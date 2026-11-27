@@ -91,9 +91,29 @@ export interface ReplayGapEvent {
   to_ts: number
 }
 export type ReplaySummary = Partial<Record<MetricKey, Metric>> & { labels?: string[] }
+export interface ReplayTraded {
+  net_pnl_paise: number | null
+  gross_pnl_paise: number | null
+  charges_paise: number | null
+  trades: number | null
+}
+export interface VixSetting {
+  op: 'above' | 'below'
+  value_x100: number
+  at: 'entry' | 'day_open'
+  origin?: string | null
+}
+export type LeftOutBy =
+  | { filter: 'excluded_dates'; day: string; setting: string[] }
+  | { filter: 'dte'; day: number | null; setting: number[] }
+  | { filter: 'weekdays'; day: string; setting: string[] }
+  | { filter: 'vix'; day: number | null; setting: VixSetting }
+  | { filter: 'regimes'; day: Record<string, string>; setting: Record<string, string[]> }
 export interface ReplayEnd {
   summary: ReplaySummary
   unknown?: Unknowns
+  traded?: ReplayTraded
+  left_out_by?: LeftOutBy[]
 }
 export type ReplayError = ErrorEnvelope['error']
 export type ReplayControl =

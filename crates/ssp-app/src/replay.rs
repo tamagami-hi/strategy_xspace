@@ -2,6 +2,7 @@ pub mod attach;
 pub mod attach_stock;
 pub mod attached;
 pub mod day;
+pub mod ended;
 pub mod grid;
 pub mod iv;
 pub mod series;

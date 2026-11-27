@@ -1,25 +1,19 @@
+use crate::replay::ended::{Ended, ended_of, unended_pnl};
 use crate::replay::step_day::{StepDay, Warm};
 use serde_json::{Value, json};
-use ssp_core::adjust::view::{Run, Stored};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
-use ssp_core::backtest::matrix::kind;
-use ssp_core::backtest::run::base_adjusted;
-use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
-use ssp_core::costs::charges::Tables;
-use ssp_core::metrics::report::OPTIMISTIC_FILLS;
-use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::Fill;
 use ssp_core::results::settings::Settings;
 use ssp_core::results::trades::Trade;
-use ssp_core::results::view::{RateUsed, StrategyVersion};
+use ssp_core::results::view::StrategyVersion;
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
 use ssp_core::spec::document::{Document, StrategyType};
@@ -60,7 +54,7 @@ pub struct Stepper<'a, D = Arc<DayColumns>> {
     registry: &'a Registry,
     day: D,
     run: Option<DayRun<'a, D>>,
-    ended: Option<Value>,
+    ended: Option<Ended>,
     closed: Vec<Value>,
     fills: Vec<Value>,
     events: Vec<Value>,
@@ -151,55 +145,9 @@ fn closed(trade: &Trade) -> Value {
     })
 }
 
-fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
+pub(crate) fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
     let plan = attached.plan.as_ref();
     plan.map(|(name, rows)| Plan { name, rows })
-}
-
-fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Value, String> {
-    let document = &attached.document;
-    let exchange = exchange(document).map_err(|error| text(&error))?;
-    let rate = |row: &RiskFreeRateRow| RateUsed {
-        id: row.id,
-        effective_from: row.effective_from,
-        rate_ppb: row.rate_ppb,
-    };
-    let run_kind = kind(document).map_err(|error| text(&error))?;
-    let run = Run {
-        exchange,
-        kind: run_kind,
-        tables: Tables {
-            charges: &attached.charges,
-            plan: plan_of(attached),
-        },
-        unverified_rates: outcome.unverified_rates,
-        capital_paise: attached.capital_paise,
-        benchmark_sharpe: None,
-        risk_free_rates: attached.risk_free_rates.iter().map(rate).collect(),
-        strategy: attached.strategy.clone(),
-        intraday: document.strategy_type == StrategyType::Intraday,
-    };
-    let stored = Stored {
-        fills: &outcome.fills,
-        trades: &outcome.trades,
-        days: std::slice::from_ref(&outcome.row),
-        path: &outcome.path,
-    };
-    let adjusted = base_adjusted(&stored, document, &run);
-    let mut metrics = adjusted.metrics;
-    if attached.optimistic {
-        metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
-    let metrics = serde_json::to_value(metrics).map_err(|error| error.to_string())?;
-    let sources = Sources {
-        days: &adjusted.days,
-        trades: &adjusted.trades,
-        fills: &outcome.fills,
-        events: &outcome.events,
-    };
-    let seen = plan_of(attached).map(|plan| PlanSeen { plan, run_kind });
-    let unknown = unknowns(&sources, seen, &metrics);
-    Ok(json!({ "summary": metrics, "unknown": unknown }))
 }
 
 pub fn range_of<D: StepDay>(
@@ -349,7 +297,8 @@ impl<'a, D: StepDay> Stepper<'a, D> {
 
     pub fn pnl(&self) -> Value {
         let Some(run) = &self.run else {
-            return self.ended_pnl();
+            let ended = self.ended.as_ref();
+            return ended.map_or_else(unended_pnl, |ended| ended.pnl.clone());
         };
         let state = run.state();
         json!({
@@ -361,22 +310,9 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         })
     }
 
-    fn ended_pnl(&self) -> Value {
-        let summary = self.ended.as_ref().map(|ended| &ended["summary"]);
-        let value =
-            |key: &str| summary.map_or(Value::Null, |summary| summary[key]["value"].clone());
-        json!({
-            "realised_paise": value("gross_pnl"),
-            "unrealised_paise": 0,
-            "charges_paise": value("charges"),
-            "slippage_paise": value("slippage_measured"),
-            "slippage_pct_paise": value("slippage_pct"),
-        })
-    }
-
     pub fn finish(&mut self) -> Result<Value, String> {
         if let Some(ended) = &self.ended {
-            return Ok(ended.clone());
+            return Ok(ended.end.clone());
         }
         let run = self.run.take().ok_or("the day has already ended")?;
         let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
@@ -385,7 +321,8 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.events.extend(events);
         self.closed = outcome.trades.iter().map(closed).collect();
         let ended = ended_of(self.attached, &outcome)?;
-        self.ended = Some(ended.clone());
-        Ok(ended)
+        let end = ended.end.clone();
+        self.ended = Some(ended);
+        Ok(end)
     }
 }

@@ -89,6 +89,17 @@ pub fn filtered_by(settings: &Settings, day: &DayKeys<'_>) -> Option<&'static st
     None
 }
 
+pub fn without_day_filters(settings: &Settings) -> Settings {
+    Settings {
+        vix: None,
+        dte: None,
+        weekdays: None,
+        excluded_dates: None,
+        regimes: None,
+        ..settings.clone()
+    }
+}
+
 pub fn kept(status: DayStatus, removed: Option<&str>) -> bool {
     removed.is_none() && matches!(status, DayStatus::Traded | DayStatus::NoTrade)
 }

@@ -3,6 +3,7 @@ use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, Ru
 use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
+use crate::adjust::filters::without_day_filters;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
@@ -11,6 +12,7 @@ use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::events::Event;
+use crate::results::settings::Settings;
 use crate::results::view::RateUsed;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
@@ -206,15 +208,15 @@ fn base_view(
 }
 
 pub fn base_adjusted(stored: &Stored<'_>, document: &Document, run: &Run<'_>) -> Adjusted {
-    let mut settings = base_settings(document);
-    if document.strategy_type != StrategyType::Intraday {
-        settings.vix = None;
-        settings.dte = None;
-        settings.weekdays = None;
-        settings.excluded_dates = None;
-        settings.regimes = None;
+    adjust(stored, &base_view_settings(document), run)
+}
+
+pub fn base_view_settings(document: &Document) -> Settings {
+    let settings = base_settings(document);
+    match document.strategy_type {
+        StrategyType::Intraday => settings,
+        _ => without_day_filters(&settings),
     }
-    adjust(stored, &settings, run)
 }
 
 pub(super) fn record(

@@ -14,6 +14,7 @@ mod as_a_run;
 mod attached;
 mod chain;
 mod closed;
+mod day_end;
 mod expressions;
 mod hold_switch;
 mod iv;

@@ -1,14 +1,5 @@
-import type {
-  ReplayEnd,
-  ReplayError,
-  ReplayEvent,
-  ReplayFill,
-  ReplayGapEvent,
-  ReplayState,
-  ReplaySummary,
-} from '../api/types/replay'
+import type { ReplayEnd, ReplayError, ReplayEvent, ReplayFill, ReplayGapEvent, ReplayState } from '../api/types/replay'
 import type { ErrorEnvelope } from '../api/types'
-import type { Unknowns } from '../api/types/unknowns'
 
 export const LOST_GRACE_MS = 5_000
 
@@ -26,14 +17,13 @@ export interface ReplayView {
   fills: ReplayFill[]
   events: ReplayEvent[]
   crossed: ReplayGapEvent[]
-  summary: ReplaySummary | null
-  unknown: Unknowns | null
+  end: ReplayEnd | null
   error: ReplayError | null
   lost: boolean
 }
 
 export function initialView(): ReplayView {
-  return { state: null, fills: [], events: [], crossed: [], summary: null, unknown: null, error: null, lost: false }
+  return { state: null, fills: [], events: [], crossed: [], end: null, error: null, lost: false }
 }
 
 function addOnce<Row>(rows: Row[], row: Row) {
@@ -54,7 +44,7 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
     case 'gap':
       return { ...view, crossed: addOnce(view.crossed, event.data) }
     case 'end':
-      return { ...view, summary: event.data.summary, unknown: event.data.unknown ?? null }
+      return { ...view, end: event.data.summary ? event.data : null }
     case 'error':
       return { ...view, error: event.data.error, state: view.state && { ...view.state, playing: false } }
     case 'lost':
@@ -73,7 +63,7 @@ function until<Row>(rows: Row[], ts: number, at: (row: Row) => number) {
 }
 
 export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' | 'events' | 'crossed'> {
-  if (view.summary !== null) {
+  if (view.end !== null) {
     return view
   }
   return {
@@ -86,8 +76,7 @@ export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' 
 export function rewound(view: ReplayView, ts: number): ReplayView {
   return {
     ...view,
-    ...reached({ ...view, summary: null }, ts),
-    summary: null,
-    unknown: null,
+    ...reached({ ...view, end: null }, ts),
+    end: null,
   }
 }

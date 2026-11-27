@@ -109,7 +109,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
         <button type="button" className={styles.change} aria-expanded={choosing} aria-controls={form} onClick={onChoosing}>
           {choosing ? 'Keep this day' : 'Change the day'}
         </button>
-        {view.summary && <DayEnd summary={view.summary} unknown={view.unknown} />}
+        {view.end && <DayEnd end={view.end} />}
         <div className={styles.tools}>
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
           {session.chain && <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />}

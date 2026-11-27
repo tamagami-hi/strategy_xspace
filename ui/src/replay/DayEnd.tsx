@@ -1,17 +1,30 @@
 import type { MetricKey } from '../api/types'
-import type { ReplaySummary } from '../api/types/replay'
-import type { Unknowns } from '../api/types/unknowns'
+import type { LeftOutBy, ReplayEnd, ReplaySummary, ReplayTraded } from '../api/types/replay'
+import { listed } from '../builder/plainParts'
 import { WarningIcon } from '../components/icons'
 import { causesOf } from '../format/causes'
+import { countText, counted } from '../format/counts'
+import { vixText } from '../format/numbers'
+import { regimeName } from '../format/regimes'
+import { formatRupees } from '../format/rupees'
+import { UNKNOWN, known } from '../format/unknown'
 import { EXCL_BROKERAGE, valueText } from '../results/Tiles'
 import styles from '../styles/replay.module.css'
+import endStyles from '../styles/replayEnd.module.css'
 import { toneOf } from './tone'
 
-const LINES: [MetricKey, string][] = [
-  ['net_pnl', 'Net P&L'],
-  ['gross_pnl', 'Gross P&L'],
-  ['charges', 'Charges'],
-  ['trades', 'Trades'],
+interface Shown {
+  name: MetricKey
+  label: string
+  value: number | null
+  text: string
+}
+
+const LINES: [MetricKey, keyof ReplayTraded, string][] = [
+  ['net_pnl', 'net_pnl_paise', 'Net P&L'],
+  ['gross_pnl', 'gross_pnl_paise', 'Gross P&L'],
+  ['charges', 'charges_paise', 'Charges'],
+  ['trades', 'trades', 'Trades'],
 ]
 const TONED: ReadonlySet<MetricKey> = new Set(['net_pnl', 'gross_pnl'])
 
@@ -19,33 +32,92 @@ function excluded(key: MetricKey, summary: ReplaySummary) {
   return key === 'net_pnl' && summary.labels?.includes(EXCL_BROKERAGE) !== false
 }
 
-function Figure({ name, label, summary }: { name: MetricKey; label: string; summary: ReplaySummary }) {
-  const metric = summary[name]
-  if (!metric) {
+function figuresOf({ summary, traded }: ReplayEnd): Shown[] {
+  return LINES.flatMap(([name, field, label]) => {
+    if (traded) {
+      const value = traded[field]
+      return [{ name, label, value, text: known(value, name === 'trades' ? countText : formatRupees) }]
+    }
+    const metric = summary[name]
+    return metric ? [{ name, label, value: metric.value, text: valueText(metric) }] : []
+  })
+}
+
+interface Said {
+  filter: string
+  setting: string
+  day: string
+}
+
+function dteText(dtes: number[]) {
+  const sorted = [...dtes].sort((one, two) => one - two)
+  const run = sorted.length > 1 && sorted.every((each, index) => index === 0 || each === sorted[index - 1] + 1)
+  return run ? `${sorted[0]} to ${sorted[sorted.length - 1]}` : listed(sorted.map(String))
+}
+
+function weekdayName(day: string) {
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)}`
+}
+
+function said(left: LeftOutBy): Said {
+  switch (left.filter) {
+    case 'excluded_dates':
+      return { filter: 'date filter', setting: counted(left.setting.length, 'dates'), day: `${left.day} listed` }
+    case 'dte':
+      return { filter: 'DTE filter', setting: dteText(left.setting), day: `DTE ${known(left.day, String)}` }
+    case 'weekdays':
+      return { filter: 'weekday filter', setting: listed(left.setting.map(weekdayName)), day: weekdayName(left.day) }
+    case 'vix': {
+      const at = left.setting.at === 'entry' ? 'entry' : 'the open'
+      const setting = `${left.setting.op} ${vixText(left.setting.value_x100)} at ${at}`
+      return { filter: 'VIX filter', setting, day: `VIX ${known(left.day, vixText)}` }
+    }
+    case 'regimes': {
+      const kinds = Object.entries(left.setting)
+      const setting = kinds.map(([kind, labels]) => `${regimeName(kind)} ${listed(labels, 'or')}`).join(', ')
+      const day = kinds.map(([kind]) => `${regimeName(kind)} ${left.day[kind] ?? UNKNOWN}`).join(', ')
+      return { filter: 'regime filter', setting, day }
+    }
+  }
+}
+
+function leftOutText(leftOutBy: readonly LeftOutBy[]): string | null {
+  if (leftOutBy.length === 0) {
     return null
   }
-  const tone = TONED.has(name) && typeof metric.value === 'number' ? toneOf(metric.value) : undefined
+  const each = leftOutBy.map(said)
+  const filters = listed(each.map(({ filter, setting }) => `${filter} (${setting})`))
+  const leaves = each.length === 1 ? 'leaves' : 'leave'
+  const days = each.map(({ day }) => day).join(', ')
+  return `The strategy's ${filters} ${leaves} this day out (${days}), so a run counts nothing for it.`
+}
+
+function Figure({ shown, summary }: { shown: Shown; summary: ReplaySummary }) {
+  const { name, label, value, text } = shown
+  const tone = TONED.has(name) && typeof value === 'number' ? toneOf(value) : undefined
   return (
     <div role="group" aria-label={label}>
       <span className={styles.label}>{label}</span>{' '}
       <strong className={styles.value} data-tone={tone}>
-        {valueText(metric)}
+        {text}
       </strong>
       {excluded(name, summary) && <span className={styles.basis}> {EXCL_BROKERAGE}</span>}
     </div>
   )
 }
 
-export function DayEnd({ summary, unknown = null }: { summary: ReplaySummary; unknown?: Unknowns | null }) {
-  const why = causesOf(unknown ?? undefined, 'net_pnl')
+export function DayEnd({ end }: { end: ReplayEnd }) {
+  const why = causesOf(end.unknown, 'net_pnl')
+  const leftOut = leftOutText(end.left_out_by ?? [])
   return (
     <div role="status" aria-label="End of the day" className={styles.ended}>
       <strong>The day has ended</strong>
       <div className={styles.figures}>
-        {LINES.map(([key, label]) => (
-          <Figure key={key} name={key} label={label} summary={summary} />
+        {figuresOf(end).map((shown) => (
+          <Figure key={shown.name} shown={shown} summary={end.summary} />
         ))}
       </div>
+      {leftOut && <p className={endStyles.leftOut}>{leftOut}</p>}
       {why && (
         <p className={styles.why}>
           <WarningIcon />

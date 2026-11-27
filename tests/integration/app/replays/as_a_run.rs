@@ -93,6 +93,16 @@ pub(super) async fn the_same_end(
     day: &str,
     setup: &Setup,
 ) -> (Vec<Value>, Value) {
+    let (fills, end, _) = ended_as_its_run(ready, strategy, day, setup).await;
+    (fills, end)
+}
+
+pub(super) async fn ended_as_its_run(
+    ready: &Ready,
+    strategy: Uuid,
+    day: &str,
+    setup: &Setup,
+) -> (Vec<Value>, Value, Value) {
     let work = &ready.work;
     let run = run_with(ready, strategy, day, setup).await;
     let wanted = run_fills(work, run).await;
@@ -111,13 +121,13 @@ pub(super) async fn the_same_end(
     let id = reply.body["replay_id"].as_str().unwrap();
     let last = reply.body["grid"]["last_ts"].as_u64().unwrap();
     let heard = listen(&work.app, &work.owner, id).await;
-    seek(work, id, last).await;
+    let state = seek(work, id, last).await;
     let end = wait_for(&heard, "end").await;
     let fills: Vec<Value> = heard.named("fill").iter().map(fill_of).collect();
     assert_eq!(fills, wanted);
     assert_eq!(end["summary"], metrics);
     heard.hang_up();
-    (wanted, end)
+    (wanted, end, state)
 }
 
 #[tokio::test]

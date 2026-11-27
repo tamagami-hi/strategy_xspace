@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ReplaySummary } from '../../src/api/types/replay'
+import type { ReplayEnd, ReplaySummary } from '../../src/api/types/replay'
 import { type StreamEvent, applyEvents, initialView, reached, rewound } from '../../src/replay/stream'
 import { GAP_FROM, GAP_TO, T0, at, event, fill, state } from './fixtures'
 
@@ -87,16 +87,25 @@ describe('the replay reducer', () => {
     expect(applyEvents(lost, [stateEvent(state(1))]).lost).toBe(false)
   })
 
-  it("keeps the day's summary at its end", () => {
-    const summary = { trades: { value: 2, n: 2, unit: 'count' as const } }
-    expect(applyEvents(initialView(), [{ kind: 'end', data: { summary } }]).summary).toEqual(summary)
+  it("keeps the day's whole end: its summary, the day as traded and the filters that leave it out", () => {
+    const end = {
+      summary: { trades: { value: 0, n: 0, unit: 'count' as const } },
+      traded: { net_pnl_paise: 312_345, gross_pnl_paise: 330_400, charges_paise: 18_055, trades: 4 },
+      left_out_by: [{ filter: 'dte' as const, day: 6, setting: [0, 1] }],
+    }
+    expect(applyEvents(initialView(), [{ kind: 'end', data: end }]).end).toEqual(end)
+  })
+
+  it('keeps no end when the day ends with no strategy attached', () => {
+    const bare = JSON.parse('{"summary":null}') as ReplayEnd
+    expect(applyEvents(initialView(), [{ kind: 'end', data: bare }]).end).toBeNull()
   })
 
   it("keeps the causes of the day's unknown figures beside its summary, and forgets them on a seek back", () => {
     const unknown = { causes: [], metrics: {} }
     const view = applyEvents(initialView(), [{ kind: 'end', data: { summary: {}, unknown } }])
-    expect(view.unknown).toEqual(unknown)
-    expect(rewound(view, T0).unknown).toBeNull()
+    expect(view.end?.unknown).toEqual(unknown)
+    expect(rewound(view, T0).end).toBeNull()
   })
 
   it('shows nothing after the second shown, keeping the same lists while there is nothing to hide', () => {
@@ -109,7 +118,7 @@ describe('the replay reducer', () => {
   })
 
   it('shows everything once the day has ended, a fill of the settlement after the last second too', () => {
-    const view = { ...initialView(), fills: [fill(99)], summary: {} as ReplaySummary }
+    const view = { ...initialView(), fills: [fill(99)], end: { summary: {} as ReplaySummary } }
     expect(reached(view, at(9)).fills).toEqual([fill(99)])
   })
 
@@ -126,6 +135,6 @@ describe('the replay reducer', () => {
     expect(view.fills).toEqual([fill(5)])
     expect(view.events).toEqual([event(10)])
     expect(view.crossed).toEqual([])
-    expect(view.summary).toBeNull()
+    expect(view.end).toBeNull()
   })
 })
