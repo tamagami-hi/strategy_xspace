@@ -13,18 +13,25 @@ describe('Clock', () => {
     expect(screen.getByText('Playing at 60x')).toBeInTheDocument()
   })
 
-  it('says an unknown spot in words and leaves an unknown VIX out, never a zero', () => {
+  it('says an unknown spot and an unknown VIX in words, never a zero', () => {
     render(<Clock ts={T0} state={state(0, { spot_paise: null, vix_x100: null, playing: false })} />)
-    expect(screen.getByText('Spot unknown at this second')).toBeInTheDocument()
-    expect(screen.queryByText(/VIX/)).not.toBeInTheDocument()
+    expect(screen.getByText('Spot unknown')).toBeInTheDocument()
+    expect(screen.getByText('VIX unknown')).toBeInTheDocument()
     expect(screen.queryByText(/₹/)).not.toBeInTheDocument()
     expect(screen.getByText('Paused')).toBeInTheDocument()
+  })
+
+  it('keeps the play chip as wide as its widest words, whatever it says', () => {
+    render(<Clock ts={T0} state={state(0, { playing: false })} />)
+    const chip = screen.getByText('Paused').closest('[data-playing]')
+    expect(chip).toHaveAttribute('data-widest', 'Playing at 60x')
   })
 
   it('says nothing of the spot before a state has come', () => {
     render(<Clock ts={T0} state={null} />)
     expect(screen.getByRole('timer', { name: 'Replay clock' })).toHaveTextContent('09:15:00')
     expect(screen.queryByText(/Spot/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/VIX/)).not.toBeInTheDocument()
   })
 })
 

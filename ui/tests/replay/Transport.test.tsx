@@ -84,6 +84,16 @@ describe('Transport', () => {
     expect(screen.getByRole('region', { name: 'Controls' })).toHaveTextContent('22,460 seconds captured, 1 gap')
   })
 
+  it('lays out the marks key, hidden, before the first fill', () => {
+    setup()
+    expect(screen.getByText(/▲ buy, ▼ sell/)).toHaveAttribute('data-shown', 'false')
+  })
+
+  it('shows the marks key once a fill is reached', () => {
+    setup(state(30), [fill(10)])
+    expect(screen.getByText(/▲ buy, ▼ sell/)).toHaveAttribute('data-shown', 'true')
+  })
+
   it('ticks each second with fills once a side, at its place in the day', () => {
     const { ticks } = setup(state(400), [fill(225), fill(225, { leg: 1, security_id: 73 }), fill(225, { side: 'buy' }), fill(300)])
     expect(ticks().map((tick) => [tick.dataset.side, placed(tick)])).toEqual([

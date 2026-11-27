@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { at, event, fill, position, state, stubFrames, trade } from './fixtures'
+import { LOST_GRACE_MS } from '../../src/replay/stream'
 import { resetCharts } from './lightweightCharts'
 import { PATH, controls, replayRoutes, sender, watch, watchWithTheStraddle } from './page'
 
@@ -32,7 +33,7 @@ describe('ReplayPage', () => {
     const { stream } = await watch()
     sender(stream, frames)(['state', state(4, { spot_paise: null, vix_x100: null })])
     expect(screen.queryByText(/Spot ₹/)).not.toBeInTheDocument()
-    expect(screen.getByText('Spot unknown at this second')).toBeInTheDocument()
+    expect(screen.getByText('Spot unknown')).toBeInTheDocument()
   })
 
   it("at 60x-sized bursts of state events updates the clock's DOM at most once a frame", async () => {
@@ -193,15 +194,40 @@ describe('ReplayPage', () => {
     expect(screen.queryByRole('status', { name: 'End of the day' })).not.toBeInTheDocument()
   })
 
-  it('says when the stream drops, until a state comes back', async () => {
+  it('says the stream dropped once it stays down past the grace, until a state comes back', async () => {
     const frames = stubFrames()
     const { stream } = await watch()
     const send = sender(stream, frames)
-    act(() => stream.fail())
-    send()
-    expect(screen.getByRole('alert')).toHaveTextContent('The stream dropped')
-    send(['state', state(3)])
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      act(() => stream.fail())
+      send()
+      act(() => vi.advanceTimersByTime(LOST_GRACE_MS - 1))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByRole('alert')).toHaveTextContent('The stream dropped')
+      send(['state', state(3)])
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never says the stream dropped when a state comes back within the grace', async () => {
+    const frames = stubFrames()
+    const { stream } = await watch()
+    const send = sender(stream, frames)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      act(() => stream.fail())
+      send()
+      act(() => vi.advanceTimersByTime(LOST_GRACE_MS - 1))
+      send(['state', state(3)])
+      act(() => vi.advanceTimersByTime(LOST_GRACE_MS))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('sends the controls it is asked for', async () => {

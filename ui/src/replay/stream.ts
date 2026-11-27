@@ -10,6 +10,8 @@ import type {
 import type { ErrorEnvelope } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
 
+export const LOST_GRACE_MS = 5_000
+
 export type StreamEvent =
   | { kind: 'state' | 'seed'; data: ReplayState }
   | { kind: 'fill'; data: ReplayFill }

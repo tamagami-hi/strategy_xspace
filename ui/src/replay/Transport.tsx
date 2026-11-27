@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { ReplayFill, ReplayGrid, ReplaySpeed, ReplayState } from '../api/types/replay'
+import type { ReplayFill, ReplayGrid, ReplayState } from '../api/types/replay'
 import { counted } from '../format/counts'
 import { istSeconds } from '../format/time'
 import styles from '../styles/replayTransport.module.css'
+import { SPEEDS } from './speeds'
 import type { ReplayMoves } from './useReplayMoves'
 
-const SPEEDS: readonly ReplaySpeed[] = [1, 2, 5, 10, 30, 60]
 const JUMPS = [
   [-300, 'Back five minutes', '−5m'],
   [-60, 'Back one minute', '−1m'],
@@ -130,7 +130,9 @@ export function Transport({
       </div>
       <p className={styles.gridText}>
         {gridText(grid)}. <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> move a second, with <kbd>Shift</kbd> a minute.
-        {fills.length > 0 && ' ▲ buy, ▼ sell; point at a mark for its fills.'}
+        <span className={styles.key} data-shown={fills.length > 0}>
+          {' ▲ buy, ▼ sell; point at a mark for its fills.'}
+        </span>
       </p>
     </section>
   )

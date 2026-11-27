@@ -14,12 +14,13 @@ import { Timeline } from './Timeline'
 import { Transport } from './Transport'
 import { useInstrumentsOf } from './useInstrumentsOf'
 import { useKeys } from './useKeys'
+import { useLasting } from './useLasting'
 import { useReplayMoves } from './useReplayMoves'
 import type { ReplaySession } from './useReplaySession'
 import { replayStore, useKeptReplay } from './replayStore'
 import { useReplayStream } from './useReplayStream'
 import { useWorkTop } from './useWorkTop'
-import { type ReplayView, reached } from './stream'
+import { LOST_GRACE_MS, type ReplayView, reached } from './stream'
 
 const NO_ROWS: never[] = []
 
@@ -93,6 +94,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const setPanelShown = (shown: boolean) => replayStore.showPanel(id, shown)
   const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
   useKeys(moves)
+  const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const { state } = view
   const position = state?.ts ?? grid.first_ts
   const { fills, events, crossed } = reached(view, position)
@@ -117,29 +119,33 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
           <FullScreen of={root} />
         </div>
       </div>
-      {view.error && (
-        <p role="alert" className={styles.problem}>
-          {view.error.message}
-        </p>
-      )}
-      {view.lost && (
-        <p role="alert" className={styles.problem}>
-          The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
-        </p>
-      )}
-      <Problems error={moves.problem} />
       <div ref={work} className={styles.work}>
         <div className={styles.main}>
-          <ChartGrid
-            session={session}
-            state={state}
-            fills={fills}
-            instruments={instruments}
-            layout={kept.layout}
-            looks={kept.looks}
-            shown={shown}
-            onLooks={kept.onLooks}
-          />
+          <div className={styles.charts}>
+            <ChartGrid
+              session={session}
+              state={state}
+              fills={fills}
+              instruments={instruments}
+              layout={kept.layout}
+              looks={kept.looks}
+              shown={shown}
+              onLooks={kept.onLooks}
+            />
+            <div className={styles.alerts}>
+              {view.error && (
+                <p role="alert" className={styles.problem}>
+                  {view.error.message}
+                </p>
+              )}
+              {dropped && (
+                <p role="alert" className={styles.problem}>
+                  The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
+                </p>
+              )}
+              <Problems error={moves.problem} />
+            </div>
+          </div>
           <Transport grid={grid} state={state} fills={fills} moves={moves} />
         </div>
         {panelShown && (

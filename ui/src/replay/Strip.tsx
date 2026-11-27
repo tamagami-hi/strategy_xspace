@@ -4,12 +4,22 @@ import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import styles from '../styles/replay.module.css'
 import { LAYOUTS, type LayoutName } from './charts/layouts'
+import { SPEEDS } from './speeds'
+
+const WIDEST_MOTION = `Playing at ${Math.max(...SPEEDS)}x`
 
 function spotText(state: ReplayState | null) {
   if (!state) {
     return ''
   }
-  return state.spot_paise === null ? 'Spot unknown at this second' : `Spot ${formatRupees(state.spot_paise)}`
+  return state.spot_paise === null ? 'Spot unknown' : `Spot ${formatRupees(state.spot_paise)}`
+}
+
+function vixFact(state: ReplayState | null) {
+  if (!state) {
+    return ''
+  }
+  return state.vix_x100 === null ? 'VIX unknown' : `VIX ${vixText(state.vix_x100)}`
 }
 
 function motionText(state: ReplayState | null) {
@@ -17,7 +27,6 @@ function motionText(state: ReplayState | null) {
 }
 
 export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) {
-  const vix = state?.vix_x100 ?? null
   return (
     <p className={styles.clock}>
       <span>
@@ -26,10 +35,10 @@ export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) 
         </strong>{' '}
         <span className={styles.zone}>IST</span>
       </span>
-      <span className={styles.fact}>{spotText(state)}</span>
-      {vix !== null && <span className={styles.fact}>VIX {vixText(vix)}</span>}
-      <span className={styles.motion} data-playing={state?.playing ?? false}>
-        {motionText(state)}
+      <span className={`${styles.fact} ${styles.spot}`}>{spotText(state)}</span>
+      <span className={`${styles.fact} ${styles.vix}`}>{vixFact(state)}</span>
+      <span className={styles.motion} data-playing={state?.playing ?? false} data-widest={WIDEST_MOTION}>
+        <span>{motionText(state)}</span>
       </span>
     </p>
   )
