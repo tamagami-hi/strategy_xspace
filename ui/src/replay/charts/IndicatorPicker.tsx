@@ -6,6 +6,7 @@ import { INDICATORS, type IndicatorKey, SLOTS } from './indicatorLines'
 interface PickerProps {
   chosen: readonly IndicatorKey[]
   unavailable: Partial<Record<IndicatorKey, string>>
+  notes: Partial<Record<IndicatorKey, string>>
   onChosen: (chosen: IndicatorKey[]) => void
 }
 
@@ -13,7 +14,7 @@ function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean
   return on ? [...chosen.filter((each) => each !== key), key] : chosen.filter((each) => each !== key)
 }
 
-export function IndicatorPicker({ chosen, unavailable, onChosen }: PickerProps) {
+export function IndicatorPicker({ chosen, unavailable, notes, onChosen }: PickerProps) {
   const [open, setOpen] = useState(false)
   const held = useRef<HTMLDivElement>(null)
   const theme = useChartTheme()
@@ -51,7 +52,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen }: PickerProps) 
           {INDICATORS.map(([key, label]) => {
             const reason = unavailable[key]
             return (
-              <label key={key} title={reason}>
+              <label key={key} title={reason ?? notes[key]}>
                 <input
                   type="checkbox"
                   checked={chosen.includes(key) && reason === undefined}
@@ -63,7 +64,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen }: PickerProps) 
               </label>
             )
           })}
-          {unavailable.vwap && <p className={styles.indicatorNote}>{unavailable.vwap}</p>}
+          {(unavailable.vwap ?? notes.vwap) && <p className={styles.indicatorNote}>{unavailable.vwap ?? notes.vwap}</p>}
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import type { VolumeAt } from './barVolume'
+import type { BarVolumes } from './barVolume'
 import { type Candle, type LineAt, candleEnd } from './candles'
 import { type DaySeries, reachedBy } from './daySeries'
 import { type Advanced, type Stream, createRun } from './indicatorRun'
@@ -51,14 +51,14 @@ export function closesOf(candles: readonly Candle[], series: DaySeries | undefin
   return { basis: [series], count: reachedBy(series.ts, position), tsAt: (at) => series.ts[at], sampleAt: (at) => series.value[at] }
 }
 
-export function barsOf(candles: readonly Candle[], volumeAt: VolumeAt, volumes: unknown, origin: number, width: number): Stream<VolumeBar | null> {
+export function barsOf(candles: readonly Candle[], bars: BarVolumes, volumes: unknown, origin: number, width: number): Stream<VolumeBar | null> {
   return {
     basis: [candles[0], volumes, width],
     count: candles.length,
     tsAt: (at) => candles[at].start,
     sampleAt: (at) => {
       const { start, high, low, close } = candles[at]
-      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: volumeAt(start) } : null
+      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: bars.volumeAt(start), restart: bars.rolledAt(start) } : null
     },
   }
 }

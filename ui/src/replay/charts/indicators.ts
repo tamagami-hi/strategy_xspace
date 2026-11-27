@@ -13,6 +13,7 @@ export interface VolumeBar {
   low: number
   close: number
   volume: number | null
+  restart?: boolean
 }
 
 export interface Stepped<S, V> {
@@ -44,6 +45,7 @@ interface Weighed {
 }
 
 const UNSEEDED: Seed = { sum: 0, count: 0, value: null }
+const UNWEIGHED: Weighed = { weighted: 0, traded: 0, lost: false }
 
 function seeded(seed: Seed, sample: number | null, n: number, weight: number): Seed {
   if (sample === null) {
@@ -123,16 +125,17 @@ export function bollingerStepper(n: number, k: number): Stepper<readonly (number
 }
 
 export const vwapStepper: Stepper<Weighed, VolumeBar | null, number> = {
-  start: { weighted: 0, traded: 0, lost: false },
+  start: UNWEIGHED,
   step: (state, bar) => {
     if (bar === null) {
       return { state, value: null }
     }
-    if (state.lost || bar.volume === null) {
-      return { state: { ...state, lost: true }, value: null }
+    const from = bar.restart === true ? UNWEIGHED : state
+    if (from.lost || bar.volume === null) {
+      return { state: { ...from, lost: true }, value: null }
     }
-    const weighted = state.weighted + ((bar.high + bar.low + bar.close) / TYPICAL_PARTS) * bar.volume
-    const traded = state.traded + bar.volume
+    const weighted = from.weighted + ((bar.high + bar.low + bar.close) / TYPICAL_PARTS) * bar.volume
+    const traded = from.traded + bar.volume
     return { state: { weighted, traded, lost: false }, value: traded === 0 ? null : weighted / traded }
   },
 }

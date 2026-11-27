@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Instrument } from '../../../src/api/types/replay'
 import type { DaySeries } from '../../../src/replay/charts/daySeries'
-import { NOT_NAMED, NO_VOLUME, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
+import { ATM_RESTART, NOT_NAMED, NO_VOLUME, STRADDLE_VWAP, vwapNote, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
 
 function instrument(kind: Instrument['kind'], key: string): Instrument {
   return { security_id: 13, key, kind, underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null, first_date: '2026-09-01', last_date: '2026-11-26' }
@@ -23,8 +23,16 @@ describe("why a chart's VWAP cannot be drawn", () => {
   })
 
   it('names the charts that carry volume, so an index chart says where VWAP can be ticked', () => {
-    expect(vwapUnavailable({ kind: 'spot' }, UNNAMED)).toMatch(/a CE, a PE, a future or a stock/)
-    expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED)).toMatch(/a CE, a PE, a future or a stock/)
+    expect(vwapUnavailable({ kind: 'spot' }, UNNAMED)).toMatch(/a CE, a PE, a straddle, a future or a stock/)
+    expect(vwapUnavailable({ kind: 'atm_iv' }, UNNAMED)).toMatch(/a CE, a PE, a straddle, a future or a stock/)
+  })
+
+  it("draws a straddle's VWAP from its legs' volume together (UI-9) and says so, the ATM one starting again at a strike change", () => {
+    expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED)).toBeNull()
+    expect(vwapUnavailable({ kind: 'atm_straddle' }, UNNAMED)).toBeNull()
+    expect(vwapNote({ kind: 'straddle', strike: 2_500_000 })).toBe(STRADDLE_VWAP)
+    expect(vwapNote({ kind: 'atm_straddle' })).toBe(`${STRADDLE_VWAP} ${ATM_RESTART}`)
+    expect(vwapNote({ kind: 'ce', strike: 2_500_000 })).toBeNull()
   })
 
   it('says an option line names no security yet, rather than calling it an index', () => {

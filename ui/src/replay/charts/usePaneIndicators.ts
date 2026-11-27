@@ -6,9 +6,11 @@ import type { DaySeries } from './daySeries'
 import { type IndicatorKey, barsOf, closesOf, createIndicatorBook } from './indicatorLines'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
-import { useVolume } from './useVolume'
+import { type VolumeSource, useVolume } from './useVolume'
 
-export const NO_VOLUME = "VWAP needs one traded security's volume, and an index, India VIX, a straddle and an IV have none: chart a CE, a PE, a future or a stock for VWAP."
+export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
+export const STRADDLE_VWAP = "A straddle's VWAP weighs the straddle's price by its CE's and PE's traded volume together."
+export const ATM_RESTART = 'It starts again in a bar where the ATM strike changes.'
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
 const NONE: readonly IndicatorKey[] = []
 
@@ -35,15 +37,33 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   return series?.security ?? null
 }
 
+function volumeSourceOf(source: ChartSource, series: DaySeries | undefined): VolumeSource | null {
+  if (source.kind === 'straddle') {
+    return { kind: 'straddle', strike: source.strike }
+  }
+  if (source.kind === 'atm_straddle') {
+    return { kind: 'atm_straddle' }
+  }
+  const security = tradedOf(source, series)
+  return security === null ? null : { kind: 'security', security }
+}
+
 export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined): string | null {
-  if (tradedOf(source, series) !== null) {
+  if (volumeSourceOf(source, series) !== null) {
     return null
   }
   return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
 }
 
+export function vwapNote(source: ChartSource): string | null {
+  if (source.kind === 'straddle') {
+    return STRADDLE_VWAP
+  }
+  return source.kind === 'atm_straddle' ? `${STRADDLE_VWAP} ${ATM_RESTART}` : null
+}
+
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin, position }: PaneIndicators) {
-  const traded = tradedOf(source, series)
+  const traded = volumeSourceOf(source, series)
   const wantsVwap = chosen.includes('vwap') && traded !== null
   const volume = useVolume(session, wantsVwap ? traded : null)
   const tally = useRef(createVolumeTally())
@@ -65,5 +85,6 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   }, [chart, candles, series, position, chosen, wantsVwap, volume.data, origin, width, drawn])
 
   const reason = vwapUnavailable(source, series)
-  return reason === null ? {} : { vwap: reason }
+  const note = vwapNote(source)
+  return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note } }
 }

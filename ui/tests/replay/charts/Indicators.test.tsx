@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { json } from '../../pages/admin/serve'
+import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
+import { ATM_RESTART, STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
-import { ATM, GRID, T0, at, state } from '../fixtures'
+import { ATM, GRID, HIGHER, T0, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
 import { DAY, dayOf, rising, seriesPath } from '../page'
 
@@ -20,13 +21,28 @@ const TRADED = {
   [`GET ${seriesPath('atm_iv')}`]: json({ ...dayOf(rising(400, 1_350)), strike: rising(400).map(() => ATM) }),
 }
 
+const ROLL = 150
+
+function minuteBars(base: number, until: number, volumeOf: (start: number, last: number) => number) {
+  return [0, 60, 120, 180, 240].map((start) => {
+    const last = Math.min(start + 60, until)
+    const high = base + last / 100
+    const low = base + (start + 1) / 100
+    return { typical: (high + low + high) / 3, volume: volumeOf(start, last) }
+  })
+}
+
+function weighed(bars: readonly { typical: number; volume: number }[]) {
+  return bars.reduce((sum, bar) => sum + bar.typical * bar.volume, 0) / bars.reduce((sum, bar) => sum + bar.volume, 0)
+}
+
 async function open(name: string) {
   await userEvent.click(pane(name).getByRole('button', { name: /^Indicators/ }))
   return within(pane(name).getByRole('group', { name: 'Indicators shown' }))
 }
 
-async function shownAt(seconds: number) {
-  const watching = await watched(TRADED)
+async function shownAt(seconds: number, routes: Record<string, Route> = {}) {
+  const watching = await watched({ ...TRADED, ...routes })
   watching.send(['state', state(seconds)])
   return { ...watching, chart: await drawn(SPOT) }
 }
@@ -124,7 +140,7 @@ describe("a chart's indicators", () => {
     const menu = await open('1')
     const vwap = menu.getByRole('checkbox', { name: 'VWAP' })
     expect(vwap).toBeDisabled()
-    expect(menu.getByText(/VWAP needs one traded security's volume.*chart a CE, a PE, a future or a stock/)).toBeInTheDocument()
+    expect(menu.getByText(/VWAP needs traded volume.*chart a CE, a PE, a straddle, a future or a stock/)).toBeInTheDocument()
   })
 
   it("draw VWAP on an option from its own security's volume, from the 09:15 bar to the replay time", async () => {
@@ -146,6 +162,42 @@ describe("a chart's indicators", () => {
     const vwap = chart.line('VWAP')?.data() ?? []
     expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
     expect(vwap.at(-1)?.value).toBeCloseTo(weighed / traded, 9)
+  })
+
+  it("draw a straddle's VWAP from its CE's and PE's volume together, and say how (UI-9)", async () => {
+    const path = seriesPath('straddle_volume', ATM)
+    const { sent } = await shownAt(290, { [`GET ${path}`]: json(dayOf(rising(400, 0).map((cumulative) => cumulative * 30))) })
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
+    const chart = await drawn('NIFTY 25,000 straddle')
+    const menu = await open('1')
+    expect(menu.getByText(STRADDLE_VWAP)).toBeInTheDocument()
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
+    expect(sent.map((each) => each.path)).toContain(path)
+    const bars = minuteBars(210, 290, (start, last) => 30 * (last - start))
+    const vwap = chart.line('VWAP')?.data() ?? []
+    expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
+    expect(vwap.at(-1)?.value).toBeCloseTo(weighed(bars), 9)
+  })
+
+  it("start the ATM straddle's VWAP again in the bar where its strike changes", async () => {
+    const strikes = rising(400, 0).map((second) => (second < ROLL ? ATM : HIGHER))
+    const cumulative = rising(400, 0).map((second) => (second < ROLL ? second * 10 : 100_000 + second * 20))
+    await shownAt(290, {
+      [`GET ${seriesPath('atm_straddle')}`]: json({ ...dayOf(rising(400, 20_000)), strike: strikes }),
+      [`GET ${seriesPath('atm_straddle_volume')}`]: json({ ...dayOf(cumulative), strike: strikes }),
+    })
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'atm_straddle')
+    const chart = await drawn('NIFTY ATM straddle')
+    const menu = await open('1')
+    expect(menu.getByText(`${STRADDLE_VWAP} ${ATM_RESTART}`)).toBeInTheDocument()
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
+    const bars = minuteBars(200, 290, (start, last) => (start < ROLL - 30 ? 10 * (last - start) : 20 * (last - Math.max(start, ROLL))))
+    const vwap = (chart.line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    expect(vwap[1]).toBeCloseTo(weighed(bars.slice(0, 2)), 9)
+    expect(vwap[2]).toBeCloseTo(bars[2].typical, 9)
+    expect(vwap[4]).toBeCloseTo(weighed(bars.slice(2)), 9)
   })
 
   it("draw an IV chart from the day's IV, in percent", async () => {

@@ -224,7 +224,7 @@ export function ChartPane({
     chart.current?.setAverages(averages)
   }, [averages, style, theme])
 
-  const unavailable = usePaneIndicators({
+  const { unavailable, notes } = usePaneIndicators({
     chart,
     session,
     source,
@@ -258,7 +258,7 @@ export function ChartPane({
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
-        <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} onChosen={(indicators) => onLook({ ...look, indicators })} />
+        <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} notes={notes} onChosen={(indicators) => onLook({ ...look, indicators })} />
         <div role="group" aria-label="Drawn as" className={styles.group}>
           {STYLES.map(([each, text, path]) => (
             <button
