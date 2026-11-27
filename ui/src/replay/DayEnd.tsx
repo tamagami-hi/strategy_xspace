@@ -1,5 +1,5 @@
 import type { MetricKey } from '../api/types'
-import type { LeftOutBy, ReplayEnd, ReplaySummary, ReplayTraded } from '../api/types/replay'
+import type { LeftOutBy, ReplayEnd, ReplayTraded } from '../api/types/replay'
 import { listed } from '../builder/plainParts'
 import { WarningIcon } from '../components/icons'
 import { causesOf } from '../format/causes'
@@ -20,7 +20,9 @@ interface Shown {
   text: string
 }
 
-const LINES: [MetricKey, keyof ReplayTraded, string][] = [
+type TradedFigure = Exclude<keyof ReplayTraded, 'labels'>
+
+const LINES: [MetricKey, TradedFigure, string][] = [
   ['net_pnl', 'net_pnl_paise', 'Net P&L'],
   ['gross_pnl', 'gross_pnl_paise', 'Gross P&L'],
   ['charges', 'charges_paise', 'Charges'],
@@ -28,8 +30,8 @@ const LINES: [MetricKey, keyof ReplayTraded, string][] = [
 ]
 const TONED: ReadonlySet<MetricKey> = new Set(['net_pnl', 'gross_pnl'])
 
-function excluded(key: MetricKey, summary: ReplaySummary) {
-  return key === 'net_pnl' && summary.labels?.includes(EXCL_BROKERAGE) !== false
+function excluded(key: MetricKey, labels: string[] | undefined) {
+  return key === 'net_pnl' && labels?.includes(EXCL_BROKERAGE) !== false
 }
 
 function figuresOf({ summary, traded }: ReplayEnd): Shown[] {
@@ -92,7 +94,7 @@ function leftOutText(leftOutBy: readonly LeftOutBy[]): string | null {
   return `The strategy's ${filters} ${leaves} this day out (${days}), so a run counts nothing for it.`
 }
 
-function Figure({ shown, summary }: { shown: Shown; summary: ReplaySummary }) {
+function Figure({ shown, labels }: { shown: Shown; labels: string[] | undefined }) {
   const { name, label, value, text } = shown
   const tone = TONED.has(name) && typeof value === 'number' ? toneOf(value) : undefined
   return (
@@ -101,20 +103,22 @@ function Figure({ shown, summary }: { shown: Shown; summary: ReplaySummary }) {
       <strong className={styles.value} data-tone={tone}>
         {text}
       </strong>
-      {excluded(name, summary) && <span className={styles.basis}> {EXCL_BROKERAGE}</span>}
+      {excluded(name, labels) && <span className={styles.basis}> {EXCL_BROKERAGE}</span>}
     </div>
   )
 }
 
 export function DayEnd({ end }: { end: ReplayEnd }) {
-  const why = causesOf(end.unknown, 'net_pnl')
+  const { traded } = end
+  const why = causesOf(traded ? (end.traded_unknown ?? end.unknown) : end.unknown, 'net_pnl')
+  const labels = traded?.labels ?? end.summary.labels
   const leftOut = leftOutText(end.left_out_by ?? [])
   return (
     <div role="status" aria-label="End of the day" className={styles.ended}>
       <strong>The day has ended</strong>
       <div className={styles.figures}>
         {figuresOf(end).map((shown) => (
-          <Figure key={shown.name} shown={shown} summary={end.summary} />
+          <Figure key={shown.name} shown={shown} labels={labels} />
         ))}
       </div>
       {leftOut && <p className={endStyles.leftOut}>{leftOut}</p>}

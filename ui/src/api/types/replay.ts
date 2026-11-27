@@ -96,6 +96,7 @@ export interface ReplayTraded {
   gross_pnl_paise: number | null
   charges_paise: number | null
   trades: number | null
+  labels?: string[]
 }
 export interface VixSetting {
   op: 'above' | 'below'
@@ -113,6 +114,7 @@ export interface ReplayEnd {
   summary: ReplaySummary
   unknown?: Unknowns
   traded?: ReplayTraded
+  traded_unknown?: Unknowns
   left_out_by?: LeftOutBy[]
 }
 export type ReplayError = ErrorEnvelope['error']

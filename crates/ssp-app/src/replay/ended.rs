@@ -1,19 +1,19 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
 use ssp_core::adjust::filters::{removed_by, without_day_filters};
-use ssp_core::adjust::view::{Run, Stored, adjust};
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::{base_adjusted, base_view_settings};
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::report::OPTIMISTIC_FILLS;
-use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
+use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::results::daily::DailyRow;
 use ssp_core::results::settings::{Settings, VixAt};
 use ssp_core::results::view::RateUsed;
 use ssp_core::spec::document::StrategyType;
-use ssp_core::tables::RiskFreeRateRow;
+use ssp_core::tables::{InstrumentKind, RiskFreeRateRow};
 
 pub struct Ended {
     pub end: Value,
@@ -108,6 +108,33 @@ pub fn unended_pnl() -> Value {
     })
 }
 
+fn viewed(
+    attached: &Attached,
+    outcome: &DayOutcome,
+    adjusted: Adjusted,
+    run_kind: InstrumentKind,
+) -> Result<(Value, Unknowns), String> {
+    let Adjusted {
+        days,
+        trades,
+        mut metrics,
+        ..
+    } = adjusted;
+    if attached.optimistic {
+        metrics.labels.push(OPTIMISTIC_FILLS.to_string());
+    }
+    let metrics = serde_json::to_value(metrics).map_err(text)?;
+    let sources = Sources {
+        days: &days,
+        trades: &trades,
+        fills: &outcome.fills,
+        events: &outcome.events,
+    };
+    let seen = plan_of(attached).map(|plan| PlanSeen { plan, run_kind });
+    let unknown = unknowns(&sources, seen, &metrics);
+    Ok((metrics, unknown))
+}
+
 pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, String> {
     let document = &attached.document;
     let run = run_of(attached, outcome)?;
@@ -117,36 +144,23 @@ pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, Stri
         days: std::slice::from_ref(&outcome.row),
         path: &outcome.path,
     };
-    let adjusted = base_adjusted(&stored, document, &run);
-    let mut metrics = adjusted.metrics;
-    if attached.optimistic {
-        metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
-    let metrics = serde_json::to_value(metrics).map_err(text)?;
-    let sources = Sources {
-        days: &adjusted.days,
-        trades: &adjusted.trades,
-        fills: &outcome.fills,
-        events: &outcome.events,
-    };
-    let seen = plan_of(attached).map(|plan| PlanSeen {
-        plan,
-        run_kind: run.kind,
-    });
-    let unknown = unknowns(&sources, seen, &metrics);
     let settings = base_view_settings(document);
-    let traded = adjust(&stored, &without_day_filters(&settings), &run).metrics;
-    let traded = serde_json::to_value(traded).map_err(text)?;
+    let base = base_adjusted(&stored, document, &run);
+    let (summary, unknown) = viewed(attached, outcome, base, run.kind)?;
+    let traded = adjust(&stored, &without_day_filters(&settings), &run);
+    let (traded, traded_unknown) = viewed(attached, outcome, traded, run.kind)?;
     let value = |key: &str| traded[key]["value"].clone();
     let end = json!({
-        "summary": metrics,
+        "summary": summary,
         "unknown": unknown,
         "traded": {
             "net_pnl_paise": value("net_pnl"),
             "gross_pnl_paise": value("gross_pnl"),
             "charges_paise": value("charges"),
             "trades": value("trades"),
+            "labels": traded["labels"],
         },
+        "traded_unknown": traded_unknown,
         "left_out_by": left_out_by(&settings, &outcome.row)?,
     });
     let pnl = json!({

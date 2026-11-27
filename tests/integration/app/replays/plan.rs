@@ -6,10 +6,10 @@ use serde_json::{Value, json};
 
 const ADMIN_PLANS: &str = "/api/v1/admin/brokerage-plans";
 const DAY: &str = "2026-10-26";
-const LATER: &str = "2026-10-27";
+pub(super) const LATER: &str = "2026-10-27";
 const EXCL_BROKERAGE: &str = "excl. brokerage";
 
-async fn plan_from(ready: &Ready, name: &str, from: &str) -> Value {
+pub(super) async fn plan_from(ready: &Ready, name: &str, from: &str) -> Value {
     let work = &ready.work;
     let plan = json!({
         "name": name, "instrument_kind": "index_option", "per_order_paise": 2000,

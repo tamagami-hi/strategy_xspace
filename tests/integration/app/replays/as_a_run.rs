@@ -93,8 +93,15 @@ pub(super) async fn the_same_end(
     day: &str,
     setup: &Setup,
 ) -> (Vec<Value>, Value) {
-    let (fills, end, _) = ended_as_its_run(ready, strategy, day, setup).await;
-    (fills, end)
+    let ended = ended_as_its_run(ready, strategy, day, setup).await;
+    (ended.fills, ended.end)
+}
+
+pub(super) struct Ended {
+    pub(super) fills: Vec<Value>,
+    pub(super) end: Value,
+    pub(super) state: Value,
+    pub(super) run: Uuid,
 }
 
 pub(super) async fn ended_as_its_run(
@@ -102,7 +109,7 @@ pub(super) async fn ended_as_its_run(
     strategy: Uuid,
     day: &str,
     setup: &Setup,
-) -> (Vec<Value>, Value, Value) {
+) -> Ended {
     let work = &ready.work;
     let run = run_with(ready, strategy, day, setup).await;
     let wanted = run_fills(work, run).await;
@@ -127,7 +134,12 @@ pub(super) async fn ended_as_its_run(
     assert_eq!(fills, wanted);
     assert_eq!(end["summary"], metrics);
     heard.hang_up();
-    (wanted, end, state)
+    Ended {
+        fills: wanted,
+        end,
+        state,
+        run,
+    }
 }
 
 #[tokio::test]

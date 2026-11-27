@@ -19,6 +19,8 @@ const NOTHING = {
   labels: ['excl. brokerage'],
 }
 
+const DAY = '2026-10-26'
+const LATER = '2026-10-30'
 const TRADED = { net_pnl_paise: 312_345, gross_pnl_paise: 330_400, charges_paise: 18_055, trades: 4 }
 
 function leftOut(left_out_by: ReplayEnd['left_out_by']): ReplayEnd {
@@ -98,6 +100,31 @@ describe('DayEnd', () => {
     expect(ended()).toHaveTextContent(
       "The strategy's date filter (2 dates) and regime filter (Trend down, Opening gap none) leave this day out (2026-11-27 listed, Trend up, Opening gap unknown), so a run counts nothing for it.",
     )
+  })
+
+  it("names why a day left out has an unknown traded net, from the traded figures' own causes", () => {
+    const late = { plan: 'the late plan', instrument_kind: 'index_option', from: LATER }
+    const cause = { part: 'brokerage', fills: 4, trades: 2, days: 1, first_day: DAY, last_day: DAY, no_plan_row: [late] }
+    render(
+      <DayEnd
+        end={{
+          ...leftOut([{ filter: 'dte', day: 6, setting: [0, 1] }]),
+          unknown: { causes: [], metrics: {} },
+          traded: { ...TRADED, net_pnl_paise: null, labels: [] },
+          traded_unknown: { causes: [cause], metrics: { net_pnl: [0] } },
+        }}
+      />,
+    )
+    expect(figure('Net P&L')).toHaveTextContent('unknown')
+    expect(ended()).toHaveTextContent(
+      `Brokerage unknown on 4 fills on ${DAY}: the late plan has no row in force for index options before ${LATER}`,
+    )
+  })
+
+  it("takes the net's basis from the traded figures' labels", () => {
+    render(<DayEnd end={{ ...leftOut([{ filter: 'weekdays', day: 'mon', setting: ['tue'] }]), traded: { ...TRADED, labels: [] } }} />)
+    expect(figure('Net P&L')).toHaveTextContent('₹3,123.45')
+    expect(ended()).not.toHaveTextContent('excl. brokerage')
   })
 
   it('shows a day its filters keep as traded and says nothing of a filter', () => {
