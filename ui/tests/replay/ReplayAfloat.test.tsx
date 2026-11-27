@@ -12,6 +12,7 @@ vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).
 const ENDED = { summary: { net_pnl: { value: 12_345, n: 1, unit: 'paise' } } }
 const CLOSED_FIRST = `The earlier replay of ${DAY}, NIFTY, was closed first.`
 const REFUSED = 'The browser did not allow full screen'
+const SAID = 'a notice'
 
 function strip() {
   return screen.getByRole('group', { name: 'The day watched' })
@@ -141,14 +142,33 @@ describe('a notice over the charts', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const faded = vi.fn()
-      const { rerender } = renderHook(({ shown }) => useFading(shown, faded), { initialProps: { shown: true } })
+      const { rerender } = renderHook(({ said }) => useFading(said, faded), { initialProps: { said: SAID as string | null } })
       act(() => vi.advanceTimersByTime(NOTICE_MS - 1))
-      rerender({ shown: false })
+      rerender({ said: null })
       act(() => vi.advanceTimersByTime(NOTICE_MS))
       expect(faded).not.toHaveBeenCalled()
-      rerender({ shown: true })
+      rerender({ said: SAID })
       act(() => vi.advanceTimersByTime(NOTICE_MS))
       expect(faded).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('starts its time again when it is said again, and calls the newest end it was given', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const first = vi.fn()
+      const newest = vi.fn()
+      const { rerender } = renderHook(({ said, faded }) => useFading(said, faded), { initialProps: { said: 1, faded: first } })
+      act(() => vi.advanceTimersByTime(NOTICE_MS - 1))
+      rerender({ said: 2, faded: first })
+      act(() => vi.advanceTimersByTime(NOTICE_MS - 1))
+      rerender({ said: 2, faded: newest })
+      expect(first).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(newest).toHaveBeenCalledOnce()
+      expect(first).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }

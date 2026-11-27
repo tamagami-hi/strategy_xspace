@@ -79,6 +79,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const { id, grid, attached, plan } = session
   const root = useRef<HTMLDivElement>(null)
   const work = useRef<HTMLDivElement>(null)
+  const play = useRef<HTMLButtonElement>(null)
   useWorkTop(root, work)
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
@@ -89,10 +90,10 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
   useKeys(moves)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
-  const [refused, setRefused] = useState(false)
+  const [refusals, setRefusals] = useState(0)
   const ending = useDismissal(view.end !== null)
-  useFading(note !== null, () => replayStore.say(null))
-  useFading(refused, () => setRefused(false))
+  useFading(note, () => replayStore.say(null))
+  useFading(refusals === 0 ? null : refusals, () => setRefusals(0))
   const { state } = view
   const position = state?.ts ?? grid.first_ts
   const { fills, events, crossed } = reached(view, position)
@@ -113,7 +114,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
           <button type="button" aria-pressed={panelShown} onClick={() => setPanelShown(!panelShown)}>
             <Either on={panelShown} yes="Hide panel" no="Show panel" />
           </button>
-          <FullScreen of={root} onRefused={setRefused} />
+          <FullScreen of={root} onRefused={(refused) => setRefusals((held) => (refused ? held + 1 : 0))} />
         </div>
       </div>
       <div ref={work} className={styles.work}>
@@ -131,12 +132,14 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
             />
             <div className={afloat.afloat}>
               {view.end && ending.open && (
-                <Dismissible name="the end of the day" onDismiss={ending.dismiss}>
+                <Dismissible name="the end of the day" after={play} onDismiss={ending.dismiss}>
                   <DayEnd end={view.end} />
                 </Dismissible>
               )}
-              {note && <Notice name="the notice" text={note} onDismiss={() => replayStore.say(null)} />}
-              {refused && <Notice name="the refusal" text="The browser did not allow full screen" onDismiss={() => setRefused(false)} />}
+              {note && <Notice name="the notice" text={note} after={play} onDismiss={() => replayStore.say(null)} />}
+              {refusals > 0 && (
+                <Notice name="the refusal" text="The browser did not allow full screen" after={play} onDismiss={() => setRefusals(0)} />
+              )}
               {view.error && (
                 <p role="alert" className={styles.problem}>
                   {view.error.message}
@@ -150,7 +153,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
               <Problems error={moves.problem} />
             </div>
           </div>
-          <Transport grid={grid} state={state} fills={fills} moves={moves} />
+          <Transport grid={grid} state={state} fills={fills} moves={moves} playRef={play} />
         </div>
         {panelShown && (
           <aside className={panel.side} aria-label="The strategy">

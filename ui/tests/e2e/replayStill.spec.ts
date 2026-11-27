@@ -173,6 +173,10 @@ for (const viewport of [VIEWPORT, WIDE]) {
     await expect(page.getByRole('status', { name: 'End of the day' })).toBeVisible({ timeout: ENDED_WITHIN_MS })
     expect.soft(await charts(page), 'the charts keep their place and size once the day has ended').toEqual(still)
     expect.soft(await heightOf(page, STRIP), 'the strip keeps its height once the day has ended').toEqual(strip)
+    await page.getByRole('button', { name: 'Hide the end of the day' }).click()
+    await expect(page.getByRole('status', { name: 'End of the day' })).toHaveCount(0)
+    await expect.soft(page.getByRole('button', { name: 'Play' }), 'Play takes the focus from the hidden end').toBeFocused()
+    expect.soft(await charts(page), 'the charts keep their place and size once the end of the day is hidden').toEqual(still)
 
     await slider.focus()
     await page.keyboard.press('Home')

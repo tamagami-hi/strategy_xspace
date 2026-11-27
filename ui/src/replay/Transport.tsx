@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type Ref, useState } from 'react'
 import type { ReplayFill, ReplayGrid, ReplayState } from '../api/types/replay'
 import { counted } from '../format/counts'
 import { istSeconds } from '../format/time'
@@ -91,11 +91,13 @@ export function Transport({
   state,
   fills,
   moves,
+  playRef,
 }: {
   grid: ReplayGrid
   state: ReplayState | null
   fills: readonly ReplayFill[]
   moves: Omit<ReplayMoves, 'problem' | 'toggle'>
+  playRef?: Ref<HTMLButtonElement>
 }) {
   const ts = state?.ts ?? grid.first_ts
   const playing = state?.playing ?? false
@@ -108,7 +110,7 @@ export function Transport({
     <section className={styles.transport} aria-label="Controls">
       <div className={styles.moves}>
         {JUMPS.slice(0, 2).map(jump)}
-        <button type="button" data-variant="primary" className={styles.play} onClick={playing ? moves.pause : moves.play}>
+        <button ref={playRef} type="button" data-variant="primary" className={styles.play} onClick={playing ? moves.pause : moves.play}>
           {playing ? 'Pause' : 'Play'}
         </button>
         <button type="button" aria-label="Step one second" title="Step one second" disabled={playing} onClick={moves.step}>

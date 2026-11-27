@@ -1,17 +1,18 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { CloseIcon } from '../components/icons'
 import styles from '../styles/replayAfloat.module.css'
-import { useLasting } from './useLasting'
 
 export const NOTICE_MS = 8_000
 
-export function useFading(shown: boolean, onFaded: () => void) {
-  const faded = useLasting(shown, NOTICE_MS)
+export function useFading(said: string | number | null, onFaded: () => void) {
+  const faded = useEffectEvent(onFaded)
   useEffect(() => {
-    if (faded) {
-      onFaded()
+    if (said === null) {
+      return undefined
     }
-  }, [faded])
+    const waiting = setTimeout(faded, NOTICE_MS)
+    return () => clearTimeout(waiting)
+  }, [said])
 }
 
 export function useDismissal(shown: boolean) {
@@ -22,10 +23,31 @@ export function useDismissal(shown: boolean) {
   return { open: shown && !dismissed, dismiss: () => setDismissed(true) }
 }
 
-export function Dismissible({ name, onDismiss, children }: { name: string; onDismiss: () => void; children: ReactNode }) {
+function useFocusPassed(after: RefObject<HTMLElement | null>) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const held = box.current
+    return () => {
+      if (held?.contains(document.activeElement)) {
+        after.current?.focus()
+      }
+    }
+  }, [after])
+  return box
+}
+
+interface DismissibleProps {
+  name: string
+  after: RefObject<HTMLElement | null>
+  onDismiss: () => void
+  children: ReactNode
+}
+
+export function Dismissible({ name, after, onDismiss, children }: DismissibleProps) {
+  const box = useFocusPassed(after)
   const label = `Hide ${name}`
   return (
-    <div className={styles.dismissible}>
+    <div ref={box} className={styles.dismissible}>
       {children}
       <button type="button" data-variant="ghost" aria-label={label} title={label} onClick={onDismiss}>
         <CloseIcon />
@@ -34,9 +56,9 @@ export function Dismissible({ name, onDismiss, children }: { name: string; onDis
   )
 }
 
-export function Notice({ name, text, onDismiss }: { name: string; text: string; onDismiss: () => void }) {
+export function Notice({ text, ...rest }: Omit<DismissibleProps, 'children'> & { text: string }) {
   return (
-    <Dismissible name={name} onDismiss={onDismiss}>
+    <Dismissible {...rest}>
       <p role="status" className={styles.notice}>
         {text}
       </p>
