@@ -213,6 +213,24 @@ describe('removing a run from the run list', () => {
     expect(asked.queryByText(NOT_ENDED)).not.toBeInTheDocument()
   })
 
+  it('keeps the question of a run the fresh read no longer lists, and then says it is already gone', async () => {
+    let reads = 0
+    listing({
+      [RUNS_PATH]: () => {
+        reads += 1
+        return json(page(reads === 1 ? [run('r1', { name: 'straddle Oct' }), run('r2')] : [run('r2')]))(undefined)
+      },
+      [`DELETE ${ONE}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    const asked = await askFromTheList()
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'straddle Oct' })).not.toBeInTheDocument())
+    expect(screen.getByRole('alertdialog', { name: QUESTION })).toBeInTheDocument()
+    await userEvent.click(asked.getByRole('button', { name: YES }))
+    expect(await asked.findByRole('alert')).toHaveTextContent(
+      "Nothing was removed: a sweep's trial goes with its sweep, or this run is already gone.",
+    )
+  })
+
   it('says of a run still going that it is cancelled first', async () => {
     listing({ [RUNS_PATH]: json(page([run('r1', { name: 'straddle Oct', status: 'running', metrics: null })])) })
     const asked = await askFromTheList()

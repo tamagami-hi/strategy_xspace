@@ -1,11 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import type { StrategyRow } from '../../api/types/strategies'
 import { Menu } from '../../components/Menu'
 import { ReadFailure } from '../../components/ReadFailure'
 import { RemoveButton } from '../../components/RemoveButton'
 import { MoreIcon } from '../../components/icons'
-import { useAskedRow } from '../../components/useAskedRow'
 import builder from '../../styles/builder.module.css'
 import styles from '../../styles/strategies.module.css'
 import { useKept } from '../shell/kept'
@@ -67,9 +67,9 @@ function Row({ row, onRemove }: { row: StrategyRow; onRemove: () => void }) {
 
 export function StrategyListPage() {
   const [archived, setArchived] = useKept('list:strategies:archived', false)
+  const [removing, setRemoving] = useState<StrategyRow | null>(null)
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
-  const removing = useAskedRow(rows)
   return (
     <section className={builder.page} aria-label="Strategies">
       <PageHeader
@@ -102,7 +102,7 @@ export function StrategyListPage() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <Row key={row.id} row={row} onRemove={() => removing.ask(row)} />
+                <Row key={row.id} row={row} onRemove={() => setRemoving(row)} />
               ))}
             </tbody>
           </table>
@@ -111,13 +111,13 @@ export function StrategyListPage() {
           <p className={styles.empty}>No strategy yet: New strategy builds the first.</p>
         )}
       </div>
-      {removing.asked && (
+      {removing && (
         <RemoveStrategy
-          id={removing.asked.id}
-          name={removing.asked.name}
-          counts={{ versions: removing.asked.latest_version, runs: removing.asked.runs }}
-          onClose={removing.done}
-          onRemoved={removing.done}
+          id={removing.id}
+          name={removing.name}
+          counts={{ versions: removing.latest_version, runs: removing.runs }}
+          onClose={() => setRemoving(null)}
+          onRemoved={() => setRemoving(null)}
         />
       )}
     </section>
