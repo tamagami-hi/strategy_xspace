@@ -11,22 +11,30 @@ const STRIP = '[role="group"][aria-label="The day watched"]'
 const TOP_PADDING = 0.5
 const PLOT = '.tv-lightweight-charts table tr:first-child > td:nth-child(2) canvas'
 
+interface PlotWatch {
+  seen: number[][]
+  watching: boolean
+}
+
 declare global {
   interface Window {
-    __plots: number[][]
+    __plots: PlotWatch
   }
 }
 
 function watchPlots(page: Page) {
   return page.evaluate((plot) => {
-    const seen: number[][] = []
-    Object.defineProperty(window, '__plots', { value: seen })
+    const watch: PlotWatch = { seen: [], watching: true }
+    window.__plots = watch
     const look = () => {
+      if (!watch.watching) {
+        return
+      }
       document.querySelectorAll('section[aria-label^="Chart "]').forEach((pane, at) => {
         const width = pane.querySelector<HTMLCanvasElement>(plot)?.width
-        const widths = seen[at] ?? []
+        const widths = watch.seen[at] ?? []
         if (width !== undefined && widths.at(-1) !== width) {
-          seen[at] = [...widths, width]
+          watch.seen[at] = [...widths, width]
         }
       })
       requestAnimationFrame(look)
@@ -36,7 +44,10 @@ function watchPlots(page: Page) {
 }
 
 async function plotsKept(page: Page) {
-  const seen = await page.evaluate(() => window.__plots)
+  const seen = await page.evaluate(() => {
+    window.__plots.watching = false
+    return window.__plots.seen
+  })
   return seen.map((widths) => (widths.length === 1 ? 'kept' : widths.join(' to ')))
 }
 
@@ -145,7 +156,6 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByText('Paused')).toBeVisible()
   await keptStill(page, still, wide, 'pause')
-  expect(await plotsKept(page), "each chart's plot keeps its width in every frame of the play").toEqual(still.map(() => 'kept'))
 
   await page.route('**/api/v1/replays/*/control', (route) =>
     route.fulfill({
@@ -157,6 +167,9 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.getByRole('alert')).toContainText('the replay refused the press')
   await keptStill(page, still, wide, 'a refused press')
+  expect(await plotsKept(page), "each chart's plot keeps its width in every frame from the first play to the refused press").toEqual(
+    still.map(() => 'kept'),
+  )
 })
 
 for (const viewport of [VIEWPORT, WIDE]) {

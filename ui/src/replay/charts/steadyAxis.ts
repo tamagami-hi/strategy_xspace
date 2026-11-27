@@ -24,10 +24,18 @@ export function holdAxisWidth(chart: IChartApi): SteadyAxis {
     frame ??= requestAnimationFrame(hold)
   }
 
+  function forget() {
+    if (frame !== null) {
+      cancelAnimationFrame(frame)
+      frame = null
+    }
+  }
+
   scale.subscribeSizeChange(drawn)
   return {
     drawn,
     afresh() {
+      forget()
       if (held > 0) {
         held = 0
         chart.applyOptions({ rightPriceScale: { minimumWidth: 0 } })
@@ -36,10 +44,7 @@ export function holdAxisWidth(chart: IChartApi): SteadyAxis {
     },
     stop() {
       scale.unsubscribeSizeChange(drawn)
-      if (frame !== null) {
-        cancelAnimationFrame(frame)
-        frame = null
-      }
+      forget()
     },
   }
 }

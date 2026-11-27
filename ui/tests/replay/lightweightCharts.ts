@@ -38,7 +38,7 @@ function inOrder(data: readonly Datum[]) {
 
 export const PRICE_PANE_HEIGHT = 200
 
-function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0) {
+function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0, changed = () => {}) {
   let data: Datum[] = []
   let lines: PriceLine[] = []
   const scale = { applyOptions: vi.fn() }
@@ -51,6 +51,7 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
     setData: vi.fn((next: Datum[]) => {
       inOrder(next)
       data = [...next]
+      changed()
     }),
     update: vi.fn((datum: Datum) => {
       const last = data.at(-1)
@@ -58,16 +59,19 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
         throw new Error('Cannot update oldest data')
       }
       data = last?.time === datum.time ? [...data.slice(0, -1), datum] : [...data, datum]
+      changed()
     }),
     applyOptions: vi.fn(),
     createPriceLine: vi.fn((line: PriceLine) => {
       const made = { ...line, applyOptions: vi.fn((next: Partial<PriceLine>) => Object.assign(made, next)) }
       lines = [...lines, made]
+      changed()
       return made
     }),
     priceScale: () => scale,
     removePriceLine: vi.fn((line: PriceLine) => {
       lines = lines.filter((each) => each !== line)
+      changed()
     }),
     coordinateToPrice: vi.fn((y: number) => PRICE_TOP - y),
     priceToCoordinate: vi.fn((price: number) => PRICE_TOP - price),
@@ -81,8 +85,10 @@ interface Held {
   extra: FakeSeries[]
   moved: ((at: Pointing) => void) | null
   removed: boolean
+  needs: number
   axis: number
   minimum: number
+  planned: boolean
   resized: (() => void)[]
 }
 
@@ -91,8 +97,22 @@ interface ChartOptions {
 }
 
 function fakeChart(box: HTMLElement, options: object) {
-  const held: Held = { series: null, extra: [], moved: null, removed: false, axis: 0, minimum: 0, resized: [] }
+  const held: Held = { series: null, extra: [], moved: null, removed: false, needs: 0, axis: 0, minimum: 0, planned: false, resized: [] }
   const paneHeights = [vi.fn(), vi.fn()]
+  const layOut = () => {
+    held.planned = false
+    const width = Math.max(held.needs, held.minimum)
+    if (width !== held.axis) {
+      held.axis = width
+      held.resized.forEach((handler) => handler())
+    }
+  }
+  const changed = () => {
+    if (!held.planned) {
+      held.planned = true
+      requestAnimationFrame(layOut)
+    }
+  }
   const scale = {
     subscribeSizeChange: vi.fn((handler: () => void) => {
       held.resized = [...held.resized, handler]
@@ -124,15 +144,17 @@ function fakeChart(box: HTMLElement, options: object) {
     markers: { setMarkers: vi.fn() },
     applyOptions: vi.fn((next: ChartOptions) => {
       held.minimum = next.rightPriceScale?.minimumWidth ?? held.minimum
+      changed()
     }),
     priceScale: vi.fn(() => ({ width: () => held.axis })),
-    laidOutAxis: (width: number) => {
-      held.axis = width
+    labelsNeed: (width: number) => {
+      held.needs = width
     },
+    laysOutAlone: changed,
+    axisWidth: () => held.axis,
     minimumAxis: () => held.minimum,
-    resize: () => held.resized.forEach((handler) => handler()),
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {
-      const made = fakeSeries(kind, options, pane)
+      const made = fakeSeries(kind, options, pane, changed)
       if (held.series === null) {
         held.series = made
       } else {
