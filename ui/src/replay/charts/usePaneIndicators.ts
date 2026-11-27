@@ -1,6 +1,6 @@
-import { type RefObject, useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useEffect, useRef } from 'react'
 import type { ReplaySession } from '../useReplaySession'
-import { bucketVolumes, sessionVwap } from './barVolume'
+import { createVolumeTally, sessionVwap } from './barVolume'
 import type { Candle } from './candles'
 import type { DaySeries } from './daySeries'
 import { type IndicatorKey, closesOf, indicatorLines } from './indicatorLines'
@@ -46,7 +46,7 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const traded = tradedOf(source, series)
   const wantsVwap = chosen.includes('vwap') && traded !== null
   const volume = useVolume(session, wantsVwap ? traded : null)
-  const volumes = useMemo(() => (volume.data ? bucketVolumes(volume.data, origin, width, position) : null), [volume.data, origin, width, position])
+  const tally = useRef(createVolumeTally())
   const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
 
   useEffect(() => {
@@ -54,13 +54,14 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     if (made === null) {
       return
     }
-    const vwap = wantsVwap && volumes !== null ? sessionVwap(candles, volumes, origin, width) : null
+    const volumeAt = wantsVwap && volume.data ? tally.current.read(volume.data, origin, width, position) : null
+    const vwap = volumeAt === null ? null : sessionVwap(candles, volumeAt, origin, width)
     const lines = indicatorLines(candles, closesOf(candles, series, width, position), chosen, vwap)
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
     made.drawIndicators(lines, before.chart !== made || before.key !== key || candles.length < before.count)
     last.current = { chart: made, key, count: candles.length }
-  }, [chart, candles, series, position, chosen, wantsVwap, volumes, origin, width, drawn])
+  }, [chart, candles, series, position, chosen, wantsVwap, volume.data, origin, width, drawn])
 
   const reason = vwapUnavailable(source, series)
   return reason === null ? {} : { vwap: reason }

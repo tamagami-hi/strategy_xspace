@@ -14,6 +14,10 @@ function series(samples: readonly [seconds: number, cumulative: number | null][]
   return { ts: samples.map(([seconds]) => at(seconds)), volume: samples.map(([, cumulative]) => cumulative) }
 }
 
+function lookup(volumes: ReadonlyMap<number, number | null>) {
+  return (start: number) => volumes.get(start) ?? null
+}
+
 function candle(start: number, close: number): Candle {
   return { start, open: close, high: close, low: close, close, seconds: 1 }
 }
@@ -54,7 +58,7 @@ describe("a chart's VWAP over its bars", () => {
   it('weighs each bar of the session by its volume and leaves the second before the session out', () => {
     const volumes = bucketVolumes(series([[0, 100], [1, 130], [2, 140]]), ORIGIN, 1, at(2))
     const candles = [candle(at(0), 50), candle(at(1), 60), candle(at(2), 70)]
-    expect(sessionVwap(candles, volumes, ORIGIN, 1)).toEqual([null, 60, (60 * 30 + 70 * 10) / 40])
+    expect(sessionVwap(candles, lookup(volumes), ORIGIN, 1)).toEqual([null, 60, (60 * 30 + 70 * 10) / 40])
   })
 
   it("counts a bar chart's first bar, which opens at the session start", () => {
@@ -63,11 +67,11 @@ describe("a chart's VWAP over its bars", () => {
       [ORIGIN, 10],
       [ORIGIN + MINUTE, 30],
     ])
-    expect(sessionVwap(candles, volumes, ORIGIN, 60)).toEqual([50, (50 * 10 + 60 * 30) / 40])
+    expect(sessionVwap(candles, lookup(volumes), ORIGIN, 60)).toEqual([50, (50 * 10 + 60 * 30) / 40])
   })
 
   it('is unknown for a bar of the session with no volume read, and after it', () => {
     const candles = [candle(at(1), 60), candle(at(2), 70)]
-    expect(sessionVwap(candles, new Map([[at(1), 10]]), ORIGIN, 1)).toEqual([60, null])
+    expect(sessionVwap(candles, lookup(new Map([[at(1), 10]])), ORIGIN, 1)).toEqual([60, null])
   })
 })
