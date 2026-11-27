@@ -76,15 +76,30 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
 
 export type FakeSeries = ReturnType<typeof fakeSeries>
 
+interface Held {
+  series: FakeSeries | null
+  extra: FakeSeries[]
+  moved: ((at: Pointing) => void) | null
+  removed: boolean
+  axis: number
+  minimum: number
+  resized: (() => void)[]
+}
+
+interface ChartOptions {
+  rightPriceScale?: { minimumWidth?: number }
+}
+
 function fakeChart(box: HTMLElement, options: object) {
-  const held: { series: FakeSeries | null; extra: FakeSeries[]; moved: ((at: Pointing) => void) | null; removed: boolean } = {
-    series: null,
-    extra: [],
-    moved: null,
-    removed: false,
-  }
+  const held: Held = { series: null, extra: [], moved: null, removed: false, axis: 0, minimum: 0, resized: [] }
   const paneHeights = [vi.fn(), vi.fn()]
   const scale = {
+    subscribeSizeChange: vi.fn((handler: () => void) => {
+      held.resized = [...held.resized, handler]
+    }),
+    unsubscribeSizeChange: vi.fn((handler: () => void) => {
+      held.resized = held.resized.filter((each) => each !== handler)
+    }),
     scrollToRealTime: vi.fn(),
     fitContent: vi.fn(),
     timeToCoordinate: vi.fn((time: number): number | null => {
@@ -107,7 +122,15 @@ function fakeChart(box: HTMLElement, options: object) {
     options,
     scale,
     markers: { setMarkers: vi.fn() },
-    applyOptions: vi.fn(),
+    applyOptions: vi.fn((next: ChartOptions) => {
+      held.minimum = next.rightPriceScale?.minimumWidth ?? held.minimum
+    }),
+    priceScale: vi.fn(() => ({ width: () => held.axis })),
+    laidOutAxis: (width: number) => {
+      held.axis = width
+    },
+    minimumAxis: () => held.minimum,
+    resize: () => held.resized.forEach((handler) => handler()),
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {
       const made = fakeSeries(kind, options, pane)
       if (held.series === null) {

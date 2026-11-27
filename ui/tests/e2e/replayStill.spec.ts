@@ -9,6 +9,36 @@ const STRATEGY = 'the still straddle'
 const ENDED_WITHIN_MS = 60_000
 const STRIP = '[role="group"][aria-label="The day watched"]'
 const TOP_PADDING = 0.5
+const PLOT = '.tv-lightweight-charts table tr:first-child > td:nth-child(2) canvas'
+
+declare global {
+  interface Window {
+    __plots: number[][]
+  }
+}
+
+function watchPlots(page: Page) {
+  return page.evaluate((plot) => {
+    const seen: number[][] = []
+    Object.defineProperty(window, '__plots', { value: seen })
+    const look = () => {
+      document.querySelectorAll('section[aria-label^="Chart "]').forEach((pane, at) => {
+        const width = pane.querySelector<HTMLCanvasElement>(plot)?.width
+        const widths = seen[at] ?? []
+        if (width !== undefined && widths.at(-1) !== width) {
+          seen[at] = [...widths, width]
+        }
+      })
+      requestAnimationFrame(look)
+    }
+    look()
+  }, PLOT)
+}
+
+async function plotsKept(page: Page) {
+  const seen = await page.evaluate(() => window.__plots)
+  return seen.map((widths) => (widths.length === 1 ? 'kept' : widths.join(' to ')))
+}
 
 function inRem(page: Page, selector: string) {
   return page.evaluate(
@@ -99,6 +129,7 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await expect(page.getByText('Paused')).toBeVisible()
   const still = await charts(page)
   const wide = await chip(page)
+  await watchPlots(page)
 
   const speeds = page.getByRole('group', { name: 'Speed' })
   await speeds.getByRole('button', { name: '60x', exact: true }).click()
@@ -114,6 +145,7 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByText('Paused')).toBeVisible()
   await keptStill(page, still, wide, 'pause')
+  expect(await plotsKept(page), "each chart's plot keeps its width in every frame of the play").toEqual(still.map(() => 'kept'))
 
   await page.route('**/api/v1/replays/*/control', (route) =>
     route.fulfill({

@@ -24,6 +24,7 @@ import { createIndicatorLayer } from './indicatorLayer'
 import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
 import type { Anchor } from './measure'
+import { holdAxisWidth } from './steadyAxis'
 
 const TRANSPARENT = 'transparent'
 const TICK_REM = 0.6875
@@ -132,6 +133,7 @@ export function createPaneChart(
     style === 'candles' ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
   const markers: ISeriesMarkersPluginApi<Time> = createSeriesMarkers(series, [])
   const indicators = createIndicatorLayer(chart, box, theme)
+  const axis = holdAxisWidth(chart)
   let times: number[] = []
   let marks: readonly Mark[] = []
   let shown: PlacedMark[] = []
@@ -169,6 +171,7 @@ export function createPaneChart(
         series.setData(bars.map(barDatum))
         chart.timeScale().scrollToRealTime()
         placeMarks()
+        axis.afresh()
         return
       }
       const grew = bars.map((bar) => {
@@ -178,6 +181,7 @@ export function createPaneChart(
       if (grew.includes(true)) {
         placeMarks()
       }
+      axis.drawn()
     },
     drawLine(points, fresh) {
       lastClose = points.findLast((point) => point.value !== null)?.value ?? (fresh ? null : lastClose)
@@ -187,6 +191,7 @@ export function createPaneChart(
         chart.timeScale().scrollToRealTime()
         lastLine = points.at(-1) ?? null
         placeMarks()
+        axis.afresh()
         return
       }
       for (const point of points) {
@@ -202,6 +207,7 @@ export function createPaneChart(
       if (points.length > 0) {
         placeMarks()
       }
+      axis.drawn()
     },
     setMarks(next) {
       marks = next
@@ -219,6 +225,7 @@ export function createPaneChart(
           axisLabelVisible: true,
         }),
       )
+      axis.drawn()
     },
     setTheme(next) {
       colours = next
@@ -227,7 +234,10 @@ export function createPaneChart(
       markers.setMarkers(markersOf(shown, next))
       indicators.setTheme(next)
     },
-    drawIndicators: (lines, fresh) => indicators.draw(lines, fresh),
+    drawIndicators(lines, fresh) {
+      indicators.draw(lines, fresh)
+      axis.drawn()
+    },
     setWidth(width) {
       isBars = width > 1
       chart.applyOptions({ timeScale: { secondsVisible: width < MINUTE } })
@@ -271,6 +281,9 @@ export function createPaneChart(
     },
     latest: () => chart.timeScale().scrollToRealTime(),
     whole: () => chart.timeScale().fitContent(),
-    remove: () => chart.remove(),
+    remove() {
+      axis.stop()
+      chart.remove()
+    },
   }
 }
