@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useMe } from '../../api/queries/admin'
 import { useAnalysisList } from '../../api/queries/analysisList'
 import { ACTIVE } from '../../api/queries/runs'
@@ -10,6 +10,7 @@ import { RemoveButton } from '../../components/RemoveButton'
 import { ReadFailure } from '../../components/ReadFailure'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
+import { useAskedRow } from '../../components/useAskedRow'
 import { istDateTime } from '../../format/time'
 import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
@@ -125,7 +126,7 @@ function filters(me: string | undefined): readonly ListFilter<AnalysisListItem>[
 export function AnalysisListPage() {
   const analyses = useAnalysisList()
   const me = useMe().data?.user.username
-  const [removing, setRemoving] = useState<AnalysisListItem | null>(null)
+  const removing = useAskedRow(analyses.data ?? [], () => analyses.refetch())
   return (
     <section className={styles.page} aria-label="Analyses">
       <PageHeader title="Analyses" meta={<span>Newest first: yours, and those of the runs shared with you</span>} />
@@ -133,19 +134,19 @@ export function AnalysisListPage() {
       <ListView
         keep="list:analyses"
         label="Analyses"
-        columns={columns(me, setRemoving)}
+        columns={columns(me, removing.ask)}
         rows={analyses.data ?? []}
         rowKey={(analysis) => analysis.id}
         searchText={(analysis) => `${kindTitle(analysis.kind)} ${subjectNames(analysis)} ${analysis.status}`}
         filters={filters(me)}
         empty={analyses.isPending ? 'Reading the analyses…' : EMPTY}
       />
-      {removing && (
+      {removing.asked && (
         <RemoveAnalysis
-          analysis={removing}
-          of={subjectNames(removing)}
-          onClose={() => setRemoving(null)}
-          onRemoved={() => setRemoving(null)}
+          analysis={removing.asked}
+          of={subjectNames(removing.asked)}
+          onClose={removing.done}
+          onRemoved={removing.done}
         />
       )}
     </section>

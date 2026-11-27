@@ -92,6 +92,21 @@ describe('removing a sweep from the sweep list', () => {
     expect(changes(sent)).toEqual([{ method: 'DELETE', path: ONE, csrf: 'the-csrf', body: undefined }])
   })
 
+  it('asks about a sweep the list showed running that has since ended, reading the list again', async () => {
+    let reads = 0
+    renderAt('/sweeps', {
+      [ME]: signedIn(),
+      [LIST]: () => {
+        reads += 1
+        return json(page([{ ...NAMED, status: reads === 1 ? 'running' : 'done' }]))(undefined)
+      },
+    })
+    const asked = await asks('Remove the strike sweep')
+    expect(await asked.findByText('This cannot be undone.')).toBeInTheDocument()
+    expect(asked.getByRole('button', { name: YES })).toBeInTheDocument()
+    expect(asked.queryByText(/^A sweep that has not ended/)).not.toBeInTheDocument()
+  })
+
   it('names a sweep that kept no name by its strategy and version', async () => {
     renderAt('/sweeps', { [ME]: signedIn(), [LIST]: json(page([SWEEP])) })
     await asks('Remove straddle, version 2', 'Remove the sweep “straddle, version 2”?')

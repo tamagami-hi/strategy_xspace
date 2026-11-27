@@ -1,5 +1,4 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { ACTIVE } from '../../api/queries/runs'
 import { useSweepList } from '../../api/queries/sweeps'
 import type { Sweep } from '../../api/types/sweeps'
@@ -8,6 +7,7 @@ import { Menu } from '../../components/Menu'
 import { RemoveButton } from '../../components/RemoveButton'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
+import { useAskedRow } from '../../components/useAskedRow'
 import { partOf } from '../../format/counts'
 import { valueText } from '../../results/Tiles'
 import components from '../../styles/components.module.css'
@@ -78,10 +78,10 @@ const COLUMNS: Column<Sweep>[] = [
 
 export function SweepListPage() {
   const sweeps = useSweepList()
-  const [removing, setRemoving] = useState<Sweep | null>(null)
+  const removing = useAskedRow(sweeps.data ?? [], () => sweeps.refetch())
   const columns: Column<Sweep>[] = [
     ...COLUMNS,
-    { key: 'actions', header: '', end: true, cell: (sweep) => <RowActions sweep={sweep} onRemove={() => setRemoving(sweep)} /> },
+    { key: 'actions', header: '', end: true, cell: (sweep) => <RowActions sweep={sweep} onRemove={() => removing.ask(sweep)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Sweeps">
@@ -97,9 +97,7 @@ export function SweepListPage() {
         filters={FILTERS}
         empty={sweeps.isPending ? 'Reading the sweeps…' : 'No sweep yet: set one up from a strategy'}
       />
-      {removing && (
-        <RemoveSweep sweep={removing} onClose={() => setRemoving(null)} onRemoved={() => setRemoving(null)} />
-      )}
+      {removing.asked && <RemoveSweep sweep={removing.asked} onClose={removing.done} onRemoved={removing.done} />}
     </section>
   )
 }

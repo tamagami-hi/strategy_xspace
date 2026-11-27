@@ -1,5 +1,4 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { ACTIVE, useRunList } from '../../api/queries/runs'
 import type { RunSummary } from '../../api/types/runs'
 import { type ListFilter, ListView } from '../../components/ListView'
@@ -7,6 +6,7 @@ import { Menu } from '../../components/Menu'
 import { RemoveButton } from '../../components/RemoveButton'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
+import { useAskedRow } from '../../components/useAskedRow'
 import { counted } from '../../format/counts'
 import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
@@ -67,12 +67,12 @@ function RowActions({ run, onRemove }: { run: RunSummary; onRemove: () => void }
 export function RunListPage() {
   const runs = useRunList()
   const [ticked, setTicked] = useKept<string[]>('list:runs:compare', [])
-  const [removing, setRemoving] = useState<RunSummary | null>(null)
   const rows = runs.data ?? []
+  const removing = useAskedRow(rows, () => runs.refetch())
   const chosen = runs.data ? ticked.filter((id) => rows.some((run) => run.id === id && run.status === 'done')) : ticked
   function removed() {
-    setTicked(chosen.filter((id) => id !== removing?.id))
-    setRemoving(null)
+    setTicked(chosen.filter((id) => id !== removing.asked?.id))
+    removing.done()
   }
   const columns: Column<RunSummary>[] = [
     {
@@ -93,7 +93,7 @@ export function RunListPage() {
     ...headlineColumns<RunSummary>(),
     { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
     { key: 'range', header: 'Range', text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
-    { key: 'actions', header: '', end: true, cell: (run) => <RowActions run={run} onRemove={() => setRemoving(run)} /> },
+    { key: 'actions', header: '', end: true, cell: (run) => <RowActions run={run} onRemove={() => removing.ask(run)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Runs">
@@ -113,9 +113,7 @@ export function RunListPage() {
         filters={FILTERS}
         empty={runs.isPending ? 'Reading the runs…' : 'No run yet'}
       />
-      {removing && (
-        <RemoveRun run={removing} onClose={() => setRemoving(null)} onRemoved={removed} />
-      )}
+      {removing.asked && <RemoveRun run={removing.asked} onClose={removing.done} onRemoved={removed} />}
     </section>
   )
 }

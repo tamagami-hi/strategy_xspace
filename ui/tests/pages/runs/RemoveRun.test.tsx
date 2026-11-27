@@ -198,6 +198,21 @@ describe('removing a run from the run list', () => {
     expect(screen.getByRole('link', { name: 'straddle Oct' })).toBeInTheDocument()
   })
 
+  it('asks about a run the list showed running that has since ended, reading the list again', async () => {
+    let reads = 0
+    listing({
+      [RUNS_PATH]: () => {
+        reads += 1
+        const status = reads === 1 ? 'running' : 'done'
+        return json(page([run('r1', { name: 'straddle Oct', status })]))(undefined)
+      },
+    })
+    const asked = await askFromTheList()
+    expect(await asked.findByText('This cannot be undone.')).toBeInTheDocument()
+    expect(asked.getByRole('button', { name: YES })).toBeEnabled()
+    expect(asked.queryByText(NOT_ENDED)).not.toBeInTheDocument()
+  })
+
   it('says of a run still going that it is cancelled first', async () => {
     listing({ [RUNS_PATH]: json(page([run('r1', { name: 'straddle Oct', status: 'running', metrics: null })])) })
     const asked = await askFromTheList()

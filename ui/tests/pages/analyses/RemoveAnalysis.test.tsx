@@ -97,6 +97,21 @@ describe('removing an analysis from the list', () => {
     expect(asked.getByText(`Its report, figures and tables go with it. ${stays}`)).toBeInTheDocument()
   })
 
+  it('asks about an analysis the list showed queued that has since finished, reading the list again', async () => {
+    let reads = 0
+    listing([], {
+      [LIST]: () => {
+        reads += 1
+        return json(page([{ ...ROW, status: reads === 1 ? 'queued' : 'done' }]))(undefined)
+      },
+    })
+    const asked = await asks('Remove The full suite of straddle Oct')
+    expect(
+      await asked.findByText('Its report, figures and tables go with it. The run and its results stay.'),
+    ).toBeInTheDocument()
+    expect(asked.queryByText(/its job is cancelled/)).not.toBeInTheDocument()
+  })
+
   it('says of a queued analysis that its job is cancelled', async () => {
     listing([{ ...ROW, status: 'queued', finished_ts: null }])
     const asked = await asks('Remove The full suite of straddle Oct')
