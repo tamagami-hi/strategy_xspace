@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useMarketStatus } from '../../api/queries/session'
 import { ReplayViewer } from '../../replay/ReplayViewer'
 import { DayBar } from '../../replay/DayBar'
@@ -30,8 +30,12 @@ export function ReplayPage() {
   const { session } = replay
   const watched = session?.id ?? null
   const [choosing, setChoosing] = useState(watched === null)
+  const [choseFor, setChoseFor] = useState(watched)
   const form = useId()
-  useEffect(() => setChoosing(watched === null), [watched])
+  if (choseFor !== watched) {
+    setChoseFor(watched)
+    setChoosing(watched === null)
+  }
   return (
     <section className={styles.page} aria-label="Replay" data-watching={session !== null}>
       {session ? (
@@ -39,7 +43,7 @@ export function ReplayPage() {
       ) : (
         <PageHeader title="Replay" meta={<span>One day, watched second by second</span>} />
       )}
-      <DayBar search={search} busy={replay.busy} session={session} note={replay.note} open={choosing} form={form} onOpen={replay.open} />
+      <DayBar search={search} busy={replay.busy} session={session} note={session ? null : replay.note} open={choosing} form={form} onOpen={replay.open} />
       <OpenProblem error={replay.problem} />
       {session && (
         <ReplayViewer key={session.id} session={session} choosing={choosing} form={form} onChoosing={() => setChoosing(!choosing)} />

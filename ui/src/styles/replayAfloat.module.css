@@ -1,0 +1,52 @@
+.afloat {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline: var(--space-3);
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+.afloat > * {
+  max-inline-size: 100%;
+  pointer-events: auto;
+}
+.afloat > [role='alert'] {
+  padding: var(--space-1) var(--space-snug);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-problem);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+}
+.dismissible {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.dismissible > :first-child {
+  padding-inline-end: 2.75rem;
+  box-shadow: var(--shadow);
+}
+.dismissible > button {
+  position: absolute;
+  inset-block-start: 0.3125rem;
+  inset-inline-end: 0.3125rem;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+}
+.dismissible > button svg {
+  width: 1rem;
+  height: 1rem;
+}
+.notice {
+  padding: var(--space-2) var(--space-snug);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}

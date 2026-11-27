@@ -1,9 +1,14 @@
-import { type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, signedInAsAdmin } from './support'
+import { type Locator, type Page, expect, test } from '@playwright/test'
+import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
+const WIDE = { width: 2400, height: 1500 }
 const DAY = '2026-10-28'
 const HUNDREDTHS = 100
+const STRATEGY = 'the still straddle'
+const ENDED_WITHIN_MS = 60_000
+const STRIP = '[role="group"][aria-label="The day watched"]'
+const TOP_PADDING = 0.5
 
 function inRem(page: Page, selector: string) {
   return page.evaluate(
@@ -25,6 +30,53 @@ function charts(page: Page) {
 
 function chip(page: Page) {
   return inRem(page, '[data-playing]')
+}
+
+function widthOf(found: Locator) {
+  return found.evaluate((node, hundredths) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+    return Math.round((node.getBoundingClientRect().width / rem) * hundredths) / hundredths
+  }, HUNDREDTHS)
+}
+
+async function heightOf(page: Page, selector: string) {
+  return (await inRem(page, selector)).map(([, , , height]) => height)
+}
+
+function belowTheTopBar(page: Page) {
+  return page.evaluate(
+    ([found, hundredths]) => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const bar = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+      const strip = document.querySelector(found)?.getBoundingClientRect().top ?? 0
+      return Math.round(((strip - bar) / rem) * hundredths) / hundredths
+    },
+    [STRIP, HUNDREDTHS] as const,
+  )
+}
+
+async function savedStraddle(page: Page, name: string) {
+  await fromTheMenu(page, 'New strategy')
+  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
+  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByRole('button', { name: 'Save as version 1' }).click()
+  await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
+}
+
+async function noReplayOpen(page: Page) {
+  const headers = { 'X-SSP-CSRF': await csrfOf(page) }
+  const opened = await page.request.post('/api/v1/replays', { headers, data: { date: DAY, underlying: 'NIFTY' } })
+  expect(opened.status()).toBe(201)
+  const { replay_id: id } = (await opened.json()) as { replay_id: string }
+  expect((await page.request.delete(`/api/v1/replays/${id}`, { headers })).ok()).toBe(true)
+}
+
+async function readyToWatch(page: Page) {
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText('09:15:00')
+  await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4)
+  await expect(page.getByText('Reading the day…')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Positions and P&L' })).toBeVisible()
 }
 
 async function keptStill(page: Page, still: number[][], wide: number[][], after: string) {
@@ -74,3 +126,58 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await expect(page.getByRole('alert')).toContainText('the replay refused the press')
   await keptStill(page, still, wide, 'a refused press')
 })
+
+for (const viewport of [VIEWPORT, WIDE]) {
+  test(`at ${viewport.width} wide the charts keep their place and size through a notice, the day's end and a seek back`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize(viewport)
+    await signedInAsAdmin(page)
+    await closeTheSessionToday(page)
+    const strategy = `${STRATEGY} at ${viewport.width}`
+    await savedStraddle(page, strategy)
+    await noReplayOpen(page)
+    await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+    await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: `${strategy} (NIFTY)` })
+    await page.getByRole('button', { name: 'Watch the day' }).click()
+    await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText('09:15:00')
+    await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: 'Four charts' }).click()
+    await readyToWatch(page)
+    await expect(page.getByText(/was closed first\.$/)).toHaveCount(0)
+    const still = await charts(page)
+    const strip = await heightOf(page, STRIP)
+    expect.soft(await belowTheTopBar(page), "nothing of the shell's stands between the top bar and the strip").toBeLessThanOrEqual(TOP_PADDING)
+    const day = page.getByRole('group', { name: 'The day watched' })
+    const wide = await widthOf(day.getByRole('button', { name: 'Change the day' }))
+
+    const panelWide = await widthOf(day.getByRole('button', { name: 'Hide panel' }))
+    await day.getByRole('button', { name: 'Hide panel' }).click()
+    expect.soft(await widthOf(day.getByRole('button', { name: 'Show panel' })), 'the panel button keeps its width').toBe(panelWide)
+    expect.soft(await heightOf(page, STRIP), 'the strip keeps its height as the panel hides').toEqual(strip)
+    await day.getByRole('button', { name: 'Show panel' }).click()
+    await expect(page.getByRole('region', { name: 'Positions and P&L' })).toBeVisible()
+    await expect.poll(() => charts(page), { message: 'the charts take their boxes again as the panel comes back' }).toEqual(still)
+
+    await day.getByRole('button', { name: 'Change the day' }).click()
+    await expect(page.getByRole('form', { name: 'Open a day' })).toBeVisible()
+    const keep = day.getByRole('button', { name: 'Keep this day' })
+    expect.soft(await widthOf(keep), 'the button keeps its width as the picker opens').toBe(wide)
+    expect.soft(await heightOf(page, STRIP), 'the strip keeps its height as the picker opens').toEqual(strip)
+    await page.getByRole('button', { name: 'Watch the day' }).click()
+    await expect(page.getByText(`The earlier replay of ${DAY}, NIFTY, was closed first.`)).toBeVisible()
+    await readyToWatch(page)
+    expect.soft(await charts(page), 'the charts keep their place and size with a notice shown').toEqual(still)
+
+    const slider = page.getByRole('slider', { name: 'Seek' })
+    await slider.focus()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('status', { name: 'End of the day' })).toBeVisible({ timeout: ENDED_WITHIN_MS })
+    expect.soft(await charts(page), 'the charts keep their place and size once the day has ended').toEqual(still)
+    expect.soft(await heightOf(page, STRIP), 'the strip keeps its height once the day has ended').toEqual(strip)
+
+    await slider.focus()
+    await page.keyboard.press('Home')
+    await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText('09:15:00')
+    await expect(page.getByRole('status', { name: 'End of the day' })).toHaveCount(0)
+    expect.soft(await charts(page), 'the charts keep their place and size once sought back before the end').toEqual(still)
+  })
+}

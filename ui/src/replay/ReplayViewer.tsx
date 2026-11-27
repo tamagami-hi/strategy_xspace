@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
+import afloat from '../styles/replayAfloat.module.css'
 import panel from '../styles/replayPanel.module.css'
+import { Dismissible, Notice, useDismissal, useFading } from './Afloat'
 import { ChainPanel } from './ChainPanel'
 import { ChartGrid } from './charts/ChartGrid'
 import { type LayoutName, type PaneLook, remember, remembered } from './charts/layouts'
@@ -9,7 +11,7 @@ import { watchingText } from './DayBar'
 import { DayEnd } from './DayEnd'
 import { PnlCard, Slippage } from './PnlCard'
 import { PositionList } from './PositionList'
-import { Clock, LayoutPicker } from './Strip'
+import { Clock, Either, LayoutPicker } from './Strip'
 import { Timeline } from './Timeline'
 import { Transport } from './Transport'
 import { useInstrumentsOf } from './useInstrumentsOf'
@@ -48,29 +50,21 @@ function useKept() {
   }
 }
 
-function FullScreen({ of }: { of: React.RefObject<HTMLDivElement | null> }) {
-  const [refused, setRefused] = useState(false)
+function FullScreen({ of, onRefused }: { of: React.RefObject<HTMLDivElement | null>; onRefused: (refused: boolean) => void }) {
   if (!document.fullscreenEnabled) {
     return null
   }
   const toggle = () => {
     const asked = document.fullscreenElement ? document.exitFullscreen() : of.current?.requestFullscreen()
     asked?.then(
-      () => setRefused(false),
-      () => setRefused(true),
+      () => onRefused(false),
+      () => onRefused(true),
     )
   }
   return (
-    <>
-      <button type="button" onClick={toggle}>
-        Full screen
-      </button>
-      {refused && (
-        <span role="status" className={styles.note}>
-          The browser did not allow it
-        </span>
-      )}
-    </>
+    <button type="button" onClick={toggle}>
+      Full screen
+    </button>
   )
 }
 
@@ -89,12 +83,16 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
   const kept = useKept()
-  const held = useKeptReplay().replay
+  const { replay: held, note } = useKeptReplay()
   const panelShown = held?.session.id === id ? held.panel : attached !== null
   const setPanelShown = (shown: boolean) => replayStore.showPanel(id, shown)
   const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
   useKeys(moves)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
+  const [refused, setRefused] = useState(false)
+  const ending = useDismissal(view.end !== null)
+  useFading(note !== null, () => replayStore.say(null))
+  useFading(refused, () => setRefused(false))
   const { state } = view
   const position = state?.ts ?? grid.first_ts
   const { fills, events, crossed } = reached(view, position)
@@ -107,16 +105,15 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
         <Clock ts={position} state={state} />
         <p className={styles.view}>{watchingText(session)}</p>
         <button type="button" className={styles.change} aria-expanded={choosing} aria-controls={form} onClick={onChoosing}>
-          {choosing ? 'Keep this day' : 'Change the day'}
+          <Either on={choosing} yes="Keep this day" no="Change the day" />
         </button>
-        {view.end && <DayEnd end={view.end} />}
         <div className={styles.tools}>
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
           {session.chain && <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />}
           <button type="button" aria-pressed={panelShown} onClick={() => setPanelShown(!panelShown)}>
-            {panelShown ? 'Hide panel' : 'Show panel'}
+            <Either on={panelShown} yes="Hide panel" no="Show panel" />
           </button>
-          <FullScreen of={root} />
+          <FullScreen of={root} onRefused={setRefused} />
         </div>
       </div>
       <div ref={work} className={styles.work}>
@@ -132,7 +129,14 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
               shown={shown}
               onLooks={kept.onLooks}
             />
-            <div className={styles.alerts}>
+            <div className={afloat.afloat}>
+              {view.end && ending.open && (
+                <Dismissible name="the end of the day" onDismiss={ending.dismiss}>
+                  <DayEnd end={view.end} />
+                </Dismissible>
+              )}
+              {note && <Notice name="the notice" text={note} onDismiss={() => replayStore.say(null)} />}
+              {refused && <Notice name="the refusal" text="The browser did not allow full screen" onDismiss={() => setRefused(false)} />}
               {view.error && (
                 <p role="alert" className={styles.problem}>
                   {view.error.message}

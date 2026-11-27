@@ -268,6 +268,9 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+.main:has([data-watching='true']) > .strip {
+  display: none;
+}
 
 .content {
   flex: 1;

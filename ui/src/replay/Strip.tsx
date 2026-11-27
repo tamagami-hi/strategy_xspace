@@ -67,3 +67,12 @@ export function LayoutPicker({ layout, onLayout }: { layout: LayoutName; onLayou
     </div>
   )
 }
+
+export function Either({ on, yes, no }: { on: boolean; yes: string; no: string }) {
+  return (
+    <span className={styles.either}>
+      <span>{on ? yes : no}</span>
+      <span aria-hidden="true">{on ? no : yes}</span>
+    </span>
+  )
+}

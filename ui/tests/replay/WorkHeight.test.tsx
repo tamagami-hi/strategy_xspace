@@ -9,6 +9,17 @@ function placedAt(top: number) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => DOMRect.fromRect({ x: 0, y: top, width: 100, height: 100 }))
 }
 
+const FOLDED = 112
+const UNFOLDED = 400
+
+function placedBelowThePicker() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => {
+    const picker = document.querySelector<HTMLFormElement>('form[aria-label="Open a day"]')
+    const top = picker !== null && !picker.hidden ? UNFOLDED : FOLDED
+    return DOMRect.fromRect({ x: 0, y: top, width: 100, height: 100 })
+  })
+}
+
 function viewer() {
   const strip = screen.getByRole('group', { name: 'The day watched' })
   if (strip.parentElement === null) {
@@ -33,5 +44,11 @@ describe('the charts of a watched day', () => {
       window.dispatchEvent(new Event('resize'))
     })
     expect(viewer().style.getPropertyValue('--work-top')).toBe('10rem')
+  })
+
+  it('measures where the work begins with the picker already folded as the day opens', async () => {
+    placedBelowThePicker()
+    await watch()
+    expect(viewer().style.getPropertyValue('--work-top')).toBe('7rem')
   })
 })
