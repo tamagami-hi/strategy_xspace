@@ -124,7 +124,7 @@ describe("a chart's indicators", () => {
     const menu = await open('1')
     const vwap = menu.getByRole('checkbox', { name: 'VWAP' })
     expect(vwap).toBeDisabled()
-    expect(menu.getByText(/VWAP needs the volume of one traded security/)).toBeInTheDocument()
+    expect(menu.getByText(/VWAP needs one traded security's volume.*chart a CE, a PE, a future or a stock/)).toBeInTheDocument()
   })
 
   it("draw VWAP on an option from its own security's volume, from the 09:15 bar to the replay time", async () => {

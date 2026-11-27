@@ -22,6 +22,11 @@ describe("why a chart's VWAP cannot be drawn", () => {
     expect(vwapUnavailable({ kind: 'security', security: instrument('IDX', 'IDX:NSE:INDIAVIX') }, undefined)).toBe(NO_VOLUME)
   })
 
+  it('names the charts that carry volume, so an index chart says where VWAP can be ticked', () => {
+    expect(vwapUnavailable({ kind: 'spot' }, UNNAMED)).toMatch(/a CE, a PE, a future or a stock/)
+    expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED)).toMatch(/a CE, a PE, a future or a stock/)
+  })
+
   it('says an option line names no security yet, rather than calling it an index', () => {
     expect(vwapUnavailable({ kind: 'pe', strike: 2_500_000 }, UNNAMED)).toBe(NOT_NAMED)
   })

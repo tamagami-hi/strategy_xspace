@@ -8,7 +8,7 @@ import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
 import { useVolume } from './useVolume'
 
-export const NO_VOLUME = 'VWAP needs the volume of one traded security: an index, India VIX, a straddle and an IV have none.'
+export const NO_VOLUME = "VWAP needs one traded security's volume, and an index, India VIX, a straddle and an IV have none: chart a CE, a PE, a future or a stock for VWAP."
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
 const NONE: readonly IndicatorKey[] = []
 
