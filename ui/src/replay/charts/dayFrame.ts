@@ -10,6 +10,7 @@ export interface DayFrame {
   fit: (on: boolean) => void
   whole: () => void
   latest: (last: number | undefined, offset: number) => void
+  stop: () => void
 }
 
 export function daySlots(origin: number, lastTs: number, width: number): number[] {
@@ -20,31 +21,42 @@ export function daySlots(origin: number, lastTs: number, width: number): number[
 
 export function createDayFrame(chart: IChartApi): DayFrame {
   const frame: ISeriesApi<'Line'> = chart.addSeries(LineSeries, UNSEEN)
+  const scale = chart.timeScale()
   let size = 0
+  let fitted = false
 
   function pricesFitted() {
     chart.panes().forEach((_, pane) => {
-      const scale = chart.priceScale('right', pane)
-      if (!scale.options().autoScale) {
-        scale.applyOptions({ autoScale: true })
+      const prices = chart.priceScale('right', pane)
+      if (!prices.options().autoScale) {
+        prices.applyOptions({ autoScale: true })
       }
     })
   }
 
+  function whole() {
+    scale.setVisibleLogicalRange({ from: 0, to: Math.max(size - 1, 0) })
+    pricesFitted()
+  }
+
+  function resized() {
+    if (fitted) {
+      whole()
+    }
+  }
+
+  scale.subscribeSizeChange(resized)
   return {
     set(slots) {
       size = slots.length
       frame.setData(slots.map((ts) => ({ time: chartTime(ts) })))
     },
     fit(on) {
+      fitted = on
       chart.applyOptions({ timeScale: { allowShiftVisibleRangeOnWhitespaceReplacement: !on } })
     },
-    whole() {
-      chart.timeScale().setVisibleLogicalRange({ from: 0, to: Math.max(size - 1, 0) })
-      pricesFitted()
-    },
+    whole,
     latest(last, offset) {
-      const scale = chart.timeScale()
       const shown = scale.getVisibleLogicalRange()
       const at = last === undefined ? null : scale.timeToIndex(last as UTCTimestamp, true)
       if (shown === null || at === null || at + offset >= shown.to - shown.from) {
@@ -53,5 +65,6 @@ export function createDayFrame(chart: IChartApi): DayFrame {
       }
       scale.setVisibleLogicalRange({ from: 0, to: at + offset })
     },
+    stop: () => scale.unsubscribeSizeChange(resized),
   }
 }

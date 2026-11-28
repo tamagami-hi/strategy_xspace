@@ -187,6 +187,7 @@ function fakeChart(box: HTMLElement, options: object) {
       held.needs = width
     },
     laysOutAlone: changed,
+    sizeChanged: () => held.resized.forEach((handler) => handler()),
     axisWidth: () => held.axis,
     minimumAxis: () => held.minimum,
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {

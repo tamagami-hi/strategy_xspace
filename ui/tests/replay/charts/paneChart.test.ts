@@ -229,6 +229,25 @@ describe('a pane chart', () => {
     expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { allowShiftVisibleRangeOnWhitespaceReplacement: true } })
   })
 
+  it('frames the whole day again at every change of its size while fitted, also when first fitted before it had a width, and not while it is not', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setFrame(DAY_MINUTES.map(at))
+    pane.drawBars([bar(0, 100)], true)
+    pane.setFit(true)
+    pane.whole()
+    chart.scale.setVisibleLogicalRange.mockClear()
+    chart.sizeChanged()
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenCalledOnce()
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: DAY_MINUTES.length - 1 })
+    chart.priceScale('right').applyOptions({ autoScale: false })
+    chart.sizeChanged()
+    expect(chart.autoScaled()).toBe(true)
+    pane.setFit(false)
+    chart.scale.setVisibleLogicalRange.mockClear()
+    chart.sizeChanged()
+    expect(chart.scale.setVisibleLogicalRange).not.toHaveBeenCalled()
+  })
+
   it("fits the RSI pane's prices too once the chart is fitted", () => {
     const { pane, chart } = paneOf('candles')
     pane.drawIndicators([RSI], true)

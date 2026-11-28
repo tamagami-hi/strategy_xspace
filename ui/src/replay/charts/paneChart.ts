@@ -283,6 +283,7 @@ export function createPaneChart(
     whole: () => day.whole(),
     remove() {
       axis.stop()
+      day.stop()
       chart.remove()
     },
   }

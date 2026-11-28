@@ -1,38 +1,14 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
+import { DAY, SETTLED_WITHIN_MS, VIEWPORT, chart, seekTo } from './replayFrame'
 import { closeTheSessionToday, fromTheMenu, signedInAsAdmin } from './support'
 
-const VIEWPORT = { width: 1280, height: 800 }
-const DAY = '2026-10-26'
 const STRATEGY = 'the four-chart straddle'
 const STRIKE = '25,050'
 const OTHER_STRIKE = '24,900'
 const PLAYED_WITHIN_MS = 60_000
 const BEFORE_THE_CE_EXIT = ((11 - 9) * 60 + 42 - 15) * 60 + 10
 const TWO_HOURS_IN = 2 * 60 * 60
-const SETTLED_WITHIN_MS = 10_000
 const READ_EVERY_MS = 100
-const FIVE_MINUTES_IN = 5 * 60
-const PAST_THE_QUARTER = 31 * 60
-const THREE_PM = 15 * 60
-const MINUTE_MS = 60_000
-const TIME_AXIS = 'tr:last-child > td:nth-child(2)'
-const PRICE_AXIS = 'tr:first-child > td:nth-child(3)'
-const CLOCK_LABEL = /^(\d{2}):(\d{2})(?::\d{2})?$/
-
-interface Painted {
-  at: number
-  texts: string[]
-}
-
-declare global {
-  interface Window {
-    __painted: WeakMap<HTMLCanvasElement, Painted>
-  }
-}
-
-function chart(page: Page, at: number) {
-  return page.getByRole('region', { name: `Chart ${at}`, exact: true })
-}
 
 function drawn(page: Page, at: number, name: string) {
   return chart(page, at).getByRole('img', { name, exact: true })
@@ -72,13 +48,6 @@ async function measuredFill(page: Page) {
   return alphaOf(fill)
 }
 
-async function seekTo(page: Page, seconds: number) {
-  const slider = page.getByRole('slider', { name: 'Seek' })
-  const first = Number(await slider.getAttribute('min'))
-  await slider.fill(String(first + seconds * 1000))
-  await slider.press('Shift')
-}
-
 function drawingOf(found: Locator) {
   return found.locator('canvas').evaluateAll((all) => all.map((each) => (each as HTMLCanvasElement).toDataURL()).join(' '))
 }
@@ -109,62 +78,6 @@ async function pointInto(page: Page, found: Locator) {
 
 async function changedFrom(found: Locator, alone: string, message: string) {
   await expect.poll(async () => (await drawingOf(found)) === alone, { message, timeout: SETTLED_WITHIN_MS }).toBe(false)
-}
-
-function watchPaintedTexts(page: Page) {
-  return page.addInitScript(() => {
-    const painted = new WeakMap<HTMLCanvasElement, Painted>()
-    Object.defineProperty(window, '__painted', { value: painted })
-    const fill = CanvasRenderingContext2D.prototype.fillText
-    CanvasRenderingContext2D.prototype.fillText = function (text: string, x: number, y: number, most?: number) {
-      const at = Number(document.timeline.currentTime)
-      const before = painted.get(this.canvas)
-      painted.set(this.canvas, { at, texts: before?.at === at ? [...before.texts, text] : [text] })
-      fill.call(this, text, x, y, most)
-    }
-  })
-}
-
-function paintedOn(page: Page, at: number, cell: string) {
-  return chart(page, at)
-    .locator(`.tv-lightweight-charts table ${cell} canvas`)
-    .evaluateAll((all) => all.flatMap((each) => window.__painted.get(each as HTMLCanvasElement)?.texts ?? []).toSorted())
-}
-
-async function latestTimeLabel(page: Page, at: number) {
-  const minutes = (await paintedOn(page, at, TIME_AXIS)).flatMap((label) => {
-    const found = CLOCK_LABEL.exec(label)
-    return found ? [Number(found[1]) * 60 + Number(found[2])] : []
-  })
-  return Math.max(-1, ...minutes)
-}
-
-async function settledPrices(page: Page, at: number) {
-  let last = await paintedOn(page, at, PRICE_AXIS)
-  await expect
-    .poll(
-      async () => {
-        const next = await paintedOn(page, at, PRICE_AXIS)
-        const same = next.join(' ') === last.join(' ')
-        last = next
-        return same && next.length > 0
-      },
-      { message: 'the price axis stops changing', timeout: SETTLED_WITHIN_MS, intervals: [READ_EVERY_MS] },
-    )
-    .toBe(true)
-  return last
-}
-
-async function dragThePriceAxis(page: Page, at: number) {
-  const axis = await chart(page, at).locator(`.tv-lightweight-charts table ${PRICE_AXIS}`).boundingBox()
-  if (axis === null) {
-    throw new Error('the price axis is not on the page')
-  }
-  await page.mouse.move(axis.x + axis.width / 2, axis.y + axis.height * 0.4)
-  await page.mouse.down()
-  await page.mouse.move(axis.x + axis.width / 2, axis.y + axis.height * 0.7, { steps: 8 })
-  await page.mouse.up()
-  await page.mouse.move(0, 0)
 }
 
 async function watchedWith(page: Page, strategy: string) {
@@ -286,58 +199,4 @@ test('only the chart under the pointer draws a crosshair, and the chart the poin
   await pointInto(page, second)
   await changedFrom(second, secondAlone, 'chart 2 draws its own crosshair under the pointer')
   expect((await settled(first)) === firstAlone, 'chart 1 keeps no line once the pointer moves to chart 2').toBe(true)
-})
-
-test("Fit frames the whole day and the prices drawn while the replay is early, drawing each bar into it, until a drag or Latest", async ({ page }) => {
-  test.setTimeout(90_000)
-  await page.setViewportSize(VIEWPORT)
-  await watchPaintedTexts(page)
-  await signedInAsAdmin(page)
-  await closeTheSessionToday(page)
-  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
-  await page.getByRole('button', { name: 'Watch the day' }).click()
-  const clock = page.getByRole('timer', { name: 'Replay clock' })
-  await expect(clock).toHaveText('09:15:00')
-  await page.mouse.move(0, 0)
-  await seekTo(page, FIVE_MINUTES_IN)
-  await expect(clock).toHaveText('09:20:00')
-  await expect(page.getByText('Paused')).toBeVisible()
-  await expect(page.getByText('Reading the day…')).toHaveCount(0)
-  const last = chart(page, 1).locator('[data-last]')
-  await expect(last).toHaveAttribute('data-last', /^\d+$/)
-  const fit = chart(page, 1).getByRole('button', { name: 'Fit' })
-  await fit.click()
-  await expect(fit).toHaveAttribute('aria-pressed', 'true')
-  await expect
-    .poll(() => latestTimeLabel(page, 1), { message: 'at 09:20 the time axis is labelled to 15:00 or later', timeout: SETTLED_WITHIN_MS })
-    .toBeGreaterThanOrEqual(THREE_PM)
-
-  const slider = page.getByRole('slider', { name: 'Seek' })
-  for (const [move, shown] of [
-    [() => page.keyboard.press('Shift+ArrowRight'), '09:21:00'],
-    [() => seekTo(page, PAST_THE_QUARTER), '09:46:00'],
-  ] as const) {
-    const before = (await last.getAttribute('data-last')) ?? ''
-    await move()
-    await expect(clock).toHaveText(shown)
-    await expect(last, `a bar is drawn into the frame by ${shown}`).not.toHaveAttribute('data-last', before)
-    const now = Number(await slider.inputValue())
-    expect(Number(await last.getAttribute('data-last')) + MINUTE_MS, "no bar is drawn past the replay's second").toBeLessThanOrEqual(now)
-    await expect(fit).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => latestTimeLabel(page, 1), { message: `the frame still reaches 15:00 at ${shown}` }).toBeGreaterThanOrEqual(THREE_PM)
-  }
-
-  const fitted = await settledPrices(page, 1)
-  await dragThePriceAxis(page, 1)
-  await expect(fit, 'a drag of the price axis turns Fit off').toHaveAttribute('aria-pressed', 'false')
-  await expect.poll(() => paintedOn(page, 1, PRICE_AXIS), { message: 'the drag moved the price axis' }).not.toEqual(fitted)
-  await fit.click()
-  await expect(fit).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(() => paintedOn(page, 1, PRICE_AXIS), { message: 'Fit fits the prices drawn again', timeout: SETTLED_WITHIN_MS }).toEqual(fitted)
-
-  await chart(page, 1).getByRole('button', { name: 'Latest' }).click()
-  await expect(fit).toHaveAttribute('aria-pressed', 'false')
-  await expect
-    .poll(() => latestTimeLabel(page, 1), { message: "Latest goes to the replay's second, not to the day's end", timeout: SETTLED_WITHIN_MS })
-    .toBeLessThan(THREE_PM)
 })
