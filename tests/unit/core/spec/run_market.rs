@@ -254,8 +254,8 @@ fn a_run_reads_today_s_minutes_as_the_table_writes_them_and_only_once_completed(
 }
 
 #[test]
-fn a_run_reads_the_earlier_sessions_strictly_before_its_day() {
-    let blank = |date, minute, spot| MinuteRow {
+fn a_run_reads_complete_earlier_sessions_of_its_own_length_strictly_before_its_day() {
+    let blank = |date, minute: u16, spot| MinuteRow {
         date,
         minute,
         spot,
@@ -263,12 +263,23 @@ fn a_run_reads_the_earlier_sessions_strictly_before_its_day() {
         min_straddle: None,
         atm_iv: None,
     };
-    let (before, today) = (date!(2026 - 10 - 27), date!(2026 - 10 - 28));
+    let day_of = |date, minutes: u16| -> Vec<MinuteRow> {
+        let spot = |minute: u16| Some(100 + i64::from(minute));
+        (0..minutes)
+            .map(|minute| blank(date, minute, spot(minute)))
+            .collect()
+    };
+    let (complete, short, today) = (
+        date!(2026 - 10 - 26),
+        date!(2026 - 10 - 27),
+        date!(2026 - 10 - 28),
+    );
     let rows = [
-        blank(before, 0, Some(100)),
-        blank(before, 1, Some(101)),
-        blank(today, 0, Some(200)),
-    ];
+        day_of(complete, 375),
+        day_of(short, 374),
+        day_of(today, 375),
+    ]
+    .concat();
     let (_root, day) = ltp_day(&[ltp_frame(SIX_DAYS_MS, 2_500_000, &[(2_500_000, 1, 1)])]);
     let read = walk(&day, &rows, &[SIX_DAYS_MS / SECOND_MS], |market, _| {
         let spot = MinuteSeries::Spot;
@@ -277,5 +288,8 @@ fn a_run_reads_the_earlier_sessions_strictly_before_its_day() {
             market.earlier_minutes(spot, 2),
         )
     });
-    assert_eq!(read, [(Some(vec![vec![Some(100.0), Some(101.0)]]), None)]);
+    let want: Vec<Option<f64>> = (0..375)
+        .map(|minute| Some(100.0 + f64::from(minute)))
+        .collect();
+    assert_eq!(read, [(Some(vec![want]), None)]);
 }

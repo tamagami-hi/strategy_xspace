@@ -4,11 +4,14 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
 use ssp_core::registry::market::{MarketRow, market_file, write_market_days};
-use ssp_core::registry::minutes::{MinuteRow, dates_held, minutes_file, read_minutes};
+use ssp_core::registry::minutes::{
+    MinuteRow, dates_held, minutes_file, read_minutes, session_minutes,
+};
 use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::table::read_table;
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -99,48 +102,52 @@ pub fn days_again(
         .collect())
 }
 
+struct Written {
+    daily: BTreeSet<Date>,
+    minutes: BTreeSet<Date>,
+}
+
 fn dates_in<E: std::fmt::Display>(
     file: &Path,
     read: impl FnOnce(&Path) -> Result<BTreeSet<Date>, E>,
-) -> Option<BTreeSet<Date>> {
+) -> Result<BTreeSet<Date>, String> {
     if !file.exists() {
-        return Some(BTreeSet::new());
+        return Ok(BTreeSet::new());
     }
-    match read(file) {
-        Ok(dates) => Some(dates),
-        Err(error) => {
-            tracing::warn!("registry_check: {} was not read: {error}", file.display());
-            None
-        }
-    }
+    read(file).map_err(|error| format!("{} was not read: {error}", file.display()))
 }
 
-fn dates_written(data: &Path, underlying: Underlying) -> Option<BTreeSet<Date>> {
+fn dates_written(data: &Path, underlying: Underlying) -> Result<Written, String> {
     let daily = dates_in(&market_file(data, underlying), |file| {
         read_table::<MarketRow>(file).map(|rows| rows.into_iter().map(|row| row.date).collect())
     })?;
     let minutes = dates_in(&minutes_file(data, underlying), dates_held)?;
-    Some(daily.intersection(&minutes).copied().collect())
+    Ok(Written { daily, minutes })
 }
 
 pub fn days_without_a_row(
     archive: &Path,
     registry: &Registry,
-    data: &Path,
+    inputs: &MarketInputs,
     listed: &[SourceDay],
 ) -> Result<Vec<SourceDay>, String> {
-    let mut written: BTreeMap<Underlying, Option<BTreeSet<Date>>> = BTreeMap::new();
-    Ok(registered_days(archive, registry)?
-        .into_iter()
-        .filter(|day| !listed.contains(day))
-        .filter(|day| {
-            written
-                .entry(day.underlying)
-                .or_insert_with(|| dates_written(data, day.underlying))
-                .as_ref()
-                .is_some_and(|dates| !dates.contains(&day.date))
-        })
-        .collect())
+    let mut written: BTreeMap<Underlying, Written> = BTreeMap::new();
+    let mut lacking = Vec::new();
+    for day in registered_days(archive, registry)? {
+        if listed.contains(&day) {
+            continue;
+        }
+        let held = match written.entry(day.underlying) {
+            Entry::Occupied(held) => held.into_mut(),
+            Entry::Vacant(empty) => empty.insert(dates_written(&inputs.data, day.underlying)?),
+        };
+        let has_minutes =
+            session_minutes(&inputs.sessions, day.underlying.name(), day.date).is_some();
+        if !held.daily.contains(&day.date) || has_minutes && !held.minutes.contains(&day.date) {
+            lacking.push(day);
+        }
+    }
+    Ok(lacking)
 }
 
 pub fn minute_rows(data: &Path, underlying: Underlying) -> Vec<MinuteRow> {

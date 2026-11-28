@@ -15,6 +15,7 @@ const EARLIER: Date = date!(2026 - 10 - 19);
 const DAY: Date = date!(2026 - 10 - 20);
 const EXPIRY: &str = "2026-10-27";
 const EVERY: u64 = 30;
+const SESSION_SECONDS: u64 = 23_100;
 const STRIKES: [i64; 9] = [
     2_480_000, 2_485_000, 2_490_000, 2_495_000, 2_500_000, 2_505_000, 2_510_000, 2_515_000,
     2_520_000,
@@ -76,7 +77,7 @@ fn frame(timestamp_ms: u64, spot: i64, traded: u64) -> Vec<u8> {
 
 fn write_session(root: &std::path::Path, date: Date, jumps: bool) {
     let open = unix_second(date, time!(09:15));
-    let frames: Vec<Vec<u8>> = (0..22_500 / EVERY)
+    let frames: Vec<Vec<u8>> = (0..SESSION_SECONDS / EVERY)
         .map(|step| {
             let since = step * EVERY;
             frame((open + since) * 1_000 + 200, spot_at(since, jumps), step)

@@ -195,7 +195,7 @@ pub fn write_market_days(
 ) -> Result<MarketWritten, MarketError> {
     let mut by_underlying: BTreeMap<Underlying, (Vec<MarketRow>, Vec<MinuteRow>)> = BTreeMap::new();
     let pricing = Pricing { rates, sessions };
-    let nifty = Underlying::from_name(NIFTY).expect("NIFTY is an underlying's name");
+    let nifty = Underlying::from_name(NIFTY);
     for source in days {
         let opened = |underlying: Underlying, columns: &[Column]| {
             DayColumns::open(archive, underlying, source.date, columns).map_err(|error| {
@@ -207,8 +207,10 @@ pub fn write_market_days(
             })
         };
         let day = Arc::new(opened(source.underlying, &QUOTES)?);
-        let is_nifty = source.underlying == nifty;
-        let other = (!is_nifty).then(|| opened(nifty, &[]).ok()).flatten();
+        let is_nifty = Some(source.underlying) == nifty;
+        let other = nifty
+            .filter(|_| !is_nifty)
+            .and_then(|nifty| opened(nifty, &[]).ok());
         let vix = if is_nifty {
             Some(day.as_ref())
         } else {
@@ -227,9 +229,19 @@ pub fn write_market_days(
         written
             .files
             .push(merge_into(&market_file(data, underlying), rows)?);
-        merge_minutes(&minutes_file(data, underlying), minutes)?;
+        if !minutes.is_empty() {
+            merge_minutes(&minutes_file(data, underlying), minutes)?;
+        }
     }
     Ok(written)
+}
+
+pub fn folder_of(path: &Path) -> Result<&Path, MarketError> {
+    let no_folder = || {
+        let error = std::io::Error::new(std::io::ErrorKind::InvalidInput, "no folder holds it");
+        MarketError::Io(path.to_path_buf(), error)
+    };
+    path.parent().ok_or_else(no_folder)
 }
 
 pub fn merge_into(path: &Path, rows: Vec<MarketRow>) -> Result<PathBuf, MarketError> {
@@ -243,7 +255,7 @@ pub fn merge_into(path: &Path, rows: Vec<MarketRow>) -> Result<PathBuf, MarketEr
     for row in rows {
         merged.insert(row.date, row);
     }
-    let folder = path.parent().expect("a market file sits in its folder");
+    let folder = folder_of(path)?;
     fs::create_dir_all(folder).map_err(|error| MarketError::Io(folder.to_path_buf(), error))?;
     let partial = path.with_extension("parquet.partial");
     let rows: Vec<MarketRow> = merged.into_values().collect();

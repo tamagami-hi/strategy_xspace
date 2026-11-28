@@ -14,6 +14,7 @@ mod value;
 pub use env::{DataMode, Env, Param, ParamValue, Underlying};
 pub use error::{E_EXPR_PARSE, E_EXPR_TYPE, E_INDICATOR_INPUT, ExprError};
 pub use evaluator::Evaluator;
+pub(crate) use indicators::move_between;
 pub use market::{
     Bar, DayRange, FutureSlot, Greek, IvRange, LegField, Market, MinuteSeries, OptionRef,
     PriceField, QuantityField, Side, Since, Source, StraddleRef, Strike,

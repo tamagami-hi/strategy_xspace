@@ -121,7 +121,7 @@ pub fn register(
             registered,
         )?);
     }
-    let unwritten = market::days_without_a_row(archive, writer.registry(), &inputs.data, &days)?;
+    let unwritten = market::days_without_a_row(archive, writer.registry(), inputs, &days)?;
     days.extend(unwritten);
     drop(writer);
     let market = market::write(archive, inputs, &days, stop);

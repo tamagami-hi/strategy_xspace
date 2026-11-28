@@ -15,8 +15,12 @@ SPEC-9, as computed here, independently of ssp-core:
 - A minute m covers [33300 + 60 m, 33300 + 60 m + 60); its value is the last
   known sample in it, unknown when it has none. A minute's move is
   |ln(x_m / x_(m-1))|, unknown unless both minutes are known.
-- The profile: at each minute the mean of the earlier sessions' moves, known
-  only when every session's move there is known; ln of it is fitted by least
+- The earlier sessions: the DAYS most recent before today that are complete,
+  T minutes long like today and with a known move at every minute after the
+  first. An untrusted day (every value null in the table), a short day and a
+  day with one unknown minute are passed over, reaching further back.
+- The profile: at each minute the mean of those sessions' moves; ln of it is
+  fitted by least
   squares (numpy.linalg.lstsq) on 1 and cos, sin(2 pi k m / T), k = 1..3, T the
   session's minutes, a minute with an unknown or zero mean left out. s(m) is
   exp of the fit at every minute.
@@ -51,8 +55,17 @@ WINDOW = 300
 SETTLE = 600
 TODAY_SECONDS = 3_600
 SEED = 20261129
-UNKNOWN_DAY_MINUTES = ((1, 100), (2, 101))
 FLAT_MINUTE = 200
+GAP_MINUTE = 100
+SHORT_MINUTES = 300
+SESSIONS = (
+    ("2026-10-12", "full"),
+    ("2026-10-13", "full"),
+    ("2026-10-14", "gap"),
+    ("2026-10-15", "untrusted"),
+    ("2026-10-16", "short"),
+    ("2026-10-19", "full"),
+)
 TODAY_GAP_MINUTE = 20
 SPIKE_FROM = 2_100
 SPIKE_SECONDS = 120
@@ -65,17 +78,30 @@ def u_shape(m: numpy.ndarray) -> numpy.ndarray:
     return 0.0006 * (1 + 2.5 * centred**2)
 
 
-def earlier_sessions(rng: numpy.random.Generator) -> list[list[int | None]]:
+def earlier_sessions(rng: numpy.random.Generator) -> list[dict]:
     sessions = []
-    for day in range(DAYS):
+    for day, (date, kind) in enumerate(SESSIONS):
         steps = rng.normal(0.0, u_shape(numpy.arange(MINUTES)) * (1 + 0.2 * day))
-        values = numpy.rint(20_000 * numpy.exp(numpy.cumsum(steps))).astype(int).tolist()
-        values[FLAT_MINUTE] = values[FLAT_MINUTE - 1]
-        sessions.append(values)
-    held: list[list[int | None]] = [list(day) for day in sessions]
-    for day, minute in UNKNOWN_DAY_MINUTES:
-        held[day][minute] = None
-    return held
+        drawn = numpy.rint(20_000 * numpy.exp(numpy.cumsum(steps))).astype(int).tolist()
+        drawn[FLAT_MINUTE] = drawn[FLAT_MINUTE - 1]
+        values: list[int | None] = list(drawn)
+        if kind == "gap":
+            values[GAP_MINUTE] = None
+        if kind == "untrusted":
+            values = [None] * MINUTES
+        if kind == "short":
+            values = values[:SHORT_MINUTES]
+        sessions.append({"date": date, "kind": kind, "values": values})
+    return sessions
+
+
+def complete(values: list) -> bool:
+    return len(values) == MINUTES and bool(numpy.all(numpy.isfinite(moves(values)[1:])))
+
+
+def counted(sessions: list[dict]) -> list[dict]:
+    chosen = [session for session in reversed(sessions) if complete(session["values"])]
+    return list(reversed(chosen[:DAYS]))
 
 
 def today_samples(rng: numpy.random.Generator) -> list[list]:
@@ -108,8 +134,8 @@ def design(minutes: numpy.ndarray) -> numpy.ndarray:
     return numpy.column_stack(columns)
 
 
-def profile(sessions: list[list]) -> numpy.ndarray:
-    mean = numpy.vstack([moves(day) for day in sessions]).mean(axis=0)
+def profile(sessions: list[dict]) -> numpy.ndarray:
+    mean = numpy.vstack([moves(day["values"]) for day in sessions]).mean(axis=0)
     used = numpy.isfinite(mean) & (mean > 0)
     minutes = numpy.arange(MINUTES)
     beta, *_ = numpy.linalg.lstsq(design(minutes[used]), numpy.log(mean[used]), rcond=None)
@@ -160,7 +186,8 @@ def main() -> None:
     rng = numpy.random.default_rng(SEED)
     sessions = earlier_sessions(rng)
     samples = today_samples(rng)
-    shape = profile(sessions)
+    chosen = counted(sessions)
+    shape = profile(chosen)
     expected = {
         "about": __doc__.strip().splitlines()[0],
         "series": "atm_straddle",
@@ -169,7 +196,9 @@ def main() -> None:
         "window_seconds": WINDOW,
         "days": DAYS,
         "settle_seconds": SETTLE,
+        "today_date": "2026-10-20",
         "earlier": sessions,
+        "counted": [session["date"] for session in chosen],
         "today": samples,
         "today_minutes": minute_values(samples),
         "profile": shape.tolist(),

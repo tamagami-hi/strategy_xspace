@@ -119,7 +119,7 @@ fn a_minute_s_atm_iv_is_the_replay_s_atm_iv_at_its_last_priced_frame() {
 }
 
 #[test]
-fn an_untrusted_axis_keeps_its_spot_and_leaves_every_option_column_null() {
+fn an_untrusted_axis_leaves_every_series_null() {
     let (root, underlying, date) = day_identity(day("archive", "NIFTY", "2026-08-27"));
     let untrusted = Arc::new(DayColumns::open(&root, underlying, date, &WIRE_ORDER).unwrap());
     assert!(untrusted.axis_untrusted());
@@ -129,14 +129,24 @@ fn an_untrusted_axis_keeps_its_spot_and_leaves_every_option_column_null() {
         sessions: &sessions,
     };
     let rows = minute_rows(&untrusted, pricing);
-    assert!(rows[0].spot.is_some() && rows[10].spot.is_some());
-    assert!(rows.iter().all(|row| row.atm_straddle.is_none()
-        && row.min_straddle.is_none()
-        && row.atm_iv.is_none()));
+    assert_eq!(rows.len(), 375);
+    let blank = |row: &MinuteRow| MinuteRow {
+        date: row.date,
+        minute: row.minute,
+        spot: None,
+        atm_straddle: None,
+        min_straddle: None,
+        atm_iv: None,
+    };
+    assert!(
+        rows.iter().all(|row| *row == blank(row)),
+        "{:?}",
+        &rows[..1]
+    );
     let (root, underlying, date) = day_identity(day("archive", "NIFTY", "2026-09-01"));
     let trusted = Arc::new(DayColumns::open(&root, underlying, date, &WIRE_ORDER).unwrap());
     let held = minute_rows(&trusted, pricing);
-    assert!(held.iter().any(|row| row.atm_straddle.is_some()));
+    assert!(held[0].spot.is_some() && held[0].atm_straddle.is_some());
 }
 
 #[test]
@@ -204,43 +214,69 @@ fn the_table_round_trips_and_a_written_day_replaces_its_rows_whole() {
     assert_eq!(names, ["SENSEX.parquet"]);
 }
 
+fn day_of(date: Date, values: &[Option<i64>]) -> Vec<MinuteRow> {
+    let minute = |index: usize| u16::try_from(index).unwrap();
+    let rows = values.iter().enumerate();
+    rows.map(|(index, spot)| row(date, minute(index), *spot))
+        .collect()
+}
+
 #[test]
-fn earlier_days_are_the_latest_sessions_strictly_before_the_day() {
-    let days = [
+fn earlier_days_reach_back_past_untrusted_short_and_gappy_days_to_complete_ones() {
+    let dates = [
+        date!(2026 - 10 - 19),
+        date!(2026 - 10 - 20),
+        date!(2026 - 10 - 21),
+        date!(2026 - 10 - 22),
+        date!(2026 - 10 - 23),
         date!(2026 - 10 - 26),
-        date!(2026 - 10 - 27),
-        date!(2026 - 10 - 28),
     ];
-    let rows = vec![
-        row(days[0], 0, Some(100)),
-        row(days[0], 1, Some(101)),
-        row(days[1], 0, Some(200)),
-        row(days[1], 2, Some(202)),
-        row(days[2], 0, Some(300)),
-    ];
+    let rows: Vec<MinuteRow> = [
+        day_of(dates[0], &[Some(100), Some(101), Some(102)]),
+        day_of(dates[1], &[Some(200), Some(201), Some(202)]),
+        day_of(dates[2], &[Some(300), None, Some(302)]),
+        day_of(dates[3], &[None, None, None]),
+        day_of(dates[4], &[Some(500), Some(501)]),
+        day_of(dates[5], &[Some(600), Some(601), Some(602)]),
+    ]
+    .concat();
     let spot = MinuteSeries::Spot;
-    let found = earlier_days(&rows, days[2], spot, 2).unwrap();
+    let today = dates[5];
+    let known = |values: &[f64]| values.iter().map(|value| Some(*value)).collect::<Vec<_>>();
+    let two = earlier_days(&rows, today, spot, 2, 3).unwrap();
     assert_eq!(
-        found,
-        [
-            vec![Some(100.0), Some(101.0)],
-            vec![Some(200.0), None, Some(202.0)]
-        ]
+        two,
+        [known(&[100.0, 101.0, 102.0]), known(&[200.0, 201.0, 202.0])]
     );
-    assert_eq!(earlier_days(&rows, days[1], spot, 2), None);
+    assert_eq!(earlier_days(&rows, today, spot, 3, 3), None);
+    let short = earlier_days(&rows, today, spot, 1, 2).unwrap();
+    assert_eq!(short, [known(&[500.0, 501.0])]);
+    assert_eq!(earlier_days(&rows, today, spot, 2, 2), None);
     assert_eq!(
-        earlier_days(&rows, days[1], spot, 1),
-        Some(vec![vec![Some(100.0), Some(101.0)]])
+        earlier_days(&rows, dates[1], spot, 1, 3).unwrap(),
+        [known(&[100.0, 101.0, 102.0])]
     );
-    let after = date!(2026 - 10 - 29);
+    let straddles = earlier_days(&rows, today, MinuteSeries::AtmStraddle, 1, 3).unwrap();
+    assert_eq!(straddles, [known(&[2.0, 2.0, 2.0])]);
     assert_eq!(
-        earlier_days(&rows, after, MinuteSeries::AtmStraddle, 1),
-        Some(vec![vec![Some(3.0)]])
+        earlier_days(&rows, today, MinuteSeries::MinStraddle, 1, 3),
+        None
     );
-    assert_eq!(
-        earlier_days(&rows, after, MinuteSeries::MinStraddle, 1),
-        Some(vec![vec![None]])
+}
+
+#[test]
+fn a_day_without_a_session_in_force_writes_no_minutes_file() {
+    let (_registry, registration) = registered(&fixture_archive());
+    let data = tempfile::tempdir().unwrap();
+    let written = write_market_days(
+        &fixture_archive(),
+        data.path(),
+        &registration.registered,
+        &[],
+        &[],
     );
+    assert_eq!(written.unwrap().minute_rows, 0);
+    assert!(!minutes_file(data.path(), named("NIFTY")).exists());
 }
 
 #[test]

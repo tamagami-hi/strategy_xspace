@@ -300,7 +300,8 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
 
     fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>> {
         let rules = &self.strategy.rules;
-        earlier_days(rules.minute_rows, rules.date, series, days)
+        let minutes = u16::try_from(self.session_minutes()?).ok()?;
+        earlier_days(rules.minute_rows, rules.date, series, days, minutes)
     }
 
     fn session_minutes(&self) -> Option<u32> {

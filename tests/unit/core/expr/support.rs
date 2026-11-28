@@ -3,8 +3,10 @@ use crate::expr::{
     MinuteSeries, OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since,
     Source, StraddleRef, Underlying, Value, compile,
 };
+use crate::registry::minutes::{MinuteRow, earlier_days};
 use crate::view::vwap::{Stamp, stamp_by};
 use std::cell::RefCell;
+use time::Date;
 
 pub const DAY_ONE: u64 = 1_000_000;
 pub const OPEN: u32 = 33_300;
@@ -32,7 +34,8 @@ pub struct Tape {
     pub atm: Option<usize>,
     pub iv_closes: Vec<f64>,
     pub seconds_per_year: Option<f64>,
-    pub earlier: Vec<(MinuteSeries, Vec<Vec<Option<f64>>>)>,
+    pub today: Option<Date>,
+    pub minute_rows: Vec<MinuteRow>,
     pub today_minutes: Vec<(MinuteSeries, Vec<Option<f64>>)>,
     pub minutes: Option<u32>,
     pub asked: RefCell<Vec<(u32, u32)>>,
@@ -194,8 +197,8 @@ impl Market for Tape {
     }
 
     fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>> {
-        let (_, held) = self.earlier.iter().find(|(of, _)| *of == series)?;
-        Some(held.get(held.len().checked_sub(days)?..)?.to_vec())
+        let minutes = u16::try_from(self.minutes?).ok()?;
+        earlier_days(&self.minute_rows, self.today?, series, days, minutes)
     }
 
     fn session_minutes(&self) -> Option<u32> {

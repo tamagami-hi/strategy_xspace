@@ -109,5 +109,19 @@ fn atm_iv_reads_quotes_as_iv_does() {
     let errors = compile("atm_iv > 0", &ohlc).err().unwrap_or_default();
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].code, E_EXPR_TYPE);
-    assert!(compile(r#"straddle("atm") > 0"#, &ohlc).is_ok());
+}
+
+#[test]
+fn a_straddle_is_refused_in_an_ohlc_run_as_atm_iv_is() {
+    let mut ohlc = env();
+    ohlc.data_mode = Some(DataMode::Ohlc);
+    for reference in ["atm", "atm+1", "strike:25000", "min"] {
+        let text = format!(r#"straddle("{reference}") > 0"#);
+        let errors = compile(&text, &ohlc).err().unwrap_or_default();
+        assert_eq!(errors.len(), 1, "{reference}: {errors:?}");
+        assert_eq!(errors[0].code, E_EXPR_TYPE, "{reference}");
+    }
+    let mut saved = env();
+    saved.data_mode = None;
+    assert!(compile(r#"straddle("min") > 0"#, &saved).is_ok());
 }

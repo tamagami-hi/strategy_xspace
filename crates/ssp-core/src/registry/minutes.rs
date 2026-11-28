@@ -2,9 +2,9 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::clock::unix_second;
 use crate::exchange::{UnderlyingKind, exchange_of};
-use crate::expr::MinuteSeries;
+use crate::expr::{MinuteSeries, move_between};
 use crate::greeks::frame_pricing;
-use crate::registry::market::MarketError;
+use crate::registry::market::{MarketError, folder_of};
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::table::{
@@ -153,16 +153,18 @@ pub fn minute_rows(day: &Arc<DayColumns>, pricing: Pricing<'_>) -> Vec<MinuteRow
     (0..minutes)
         .map(|minute| {
             let start = origin + u64::from(minute) * MINUTE;
-            let value = |series| minute_value(&view, series, start, pricing);
-            let option = |series| value(series).filter(|_| trusted);
+            let value = |series| {
+                let held = trusted.then(|| minute_value(&view, series, start, pricing));
+                held.flatten()
+            };
             let paise = |value: Option<f64>| value.map(|paise| paise as i64);
             MinuteRow {
                 date,
                 minute,
                 spot: paise(value(MinuteSeries::Spot)),
-                atm_straddle: paise(option(MinuteSeries::AtmStraddle)),
-                min_straddle: paise(option(MinuteSeries::MinStraddle)),
-                atm_iv: option(MinuteSeries::AtmIv),
+                atm_straddle: paise(value(MinuteSeries::AtmStraddle)),
+                min_straddle: paise(value(MinuteSeries::MinStraddle)),
+                atm_iv: value(MinuteSeries::AtmIv),
             }
         })
         .collect()
@@ -173,23 +175,29 @@ pub fn earlier_days(
     today: Date,
     series: MinuteSeries,
     days: usize,
+    minutes: u16,
 ) -> Option<Vec<Vec<Option<f64>>>> {
     let mut found = Vec::with_capacity(days);
     let mut end = rows.partition_point(|row| row.date < today);
     while found.len() < days && end > 0 {
         let date = rows[end - 1].date;
         let start = rows[..end].partition_point(|row| row.date < date);
-        let day = &rows[start..end];
-        let width = day.iter().map(|row| usize::from(row.minute) + 1).max()?;
-        let mut held = vec![None; width];
-        for row in day {
-            held[usize::from(row.minute)] = row.value(series);
-        }
-        found.push(held);
+        found.extend(complete(&rows[start..end], series, minutes));
         end = start;
     }
     found.reverse();
     (found.len() == days).then_some(found)
+}
+
+fn complete(day: &[MinuteRow], series: MinuteSeries, minutes: u16) -> Option<Vec<Option<f64>>> {
+    let in_order = day.iter().map(|row| row.minute).eq(0..minutes);
+    let values: Vec<Option<f64>> = day.iter().map(|row| row.value(series)).collect();
+    let moved = values.windows(2).all(|pair| {
+        let pair = pair[0].zip(pair[1]);
+        pair.and_then(|(before, now)| move_between(before, now))
+            .is_some()
+    });
+    (in_order && moved).then_some(values)
 }
 
 pub fn merge_minutes(path: &Path, rows: Vec<MinuteRow>) -> Result<PathBuf, MarketError> {
@@ -202,7 +210,7 @@ pub fn merge_minutes(path: &Path, rows: Vec<MinuteRow>) -> Result<PathBuf, Marke
     merged.retain(|row| !replaced.contains(&row.date));
     merged.extend(rows);
     merged.sort_by_key(|row| (row.date, row.minute));
-    let folder = path.parent().expect("a minutes file sits in its folder");
+    let folder = folder_of(path)?;
     fs::create_dir_all(folder).map_err(|error| MarketError::Io(folder.to_path_buf(), error))?;
     let partial = path.with_extension("parquet.partial");
     write_table(&partial, &merged).map_err(|error| MarketError::Table(partial.clone(), error))?;

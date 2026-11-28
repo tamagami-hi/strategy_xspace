@@ -1,4 +1,5 @@
 use super::{Spike, SpikePart, SpikeRule};
+use crate::archive::layout::parse_date;
 use crate::archive::support::fixtures;
 use crate::expr::indicators::profile::profile;
 use crate::expr::support::{OPEN, Tape, env};
@@ -6,7 +7,9 @@ use crate::expr::{
     E_EXPR_TYPE, E_INDICATOR_INPUT, Env, MinuteSeries, OptionRef, Side, Source, StraddleRef,
     Strike, Underlying, Value, compile,
 };
+use crate::registry::minutes::{MinuteRow, earlier_days};
 use serde_json::Value as Json;
+use time::Date;
 
 const ATM: StraddleRef = StraddleRef::At(Strike::Atm(0));
 const SERIES: MinuteSeries = MinuteSeries::AtmStraddle;
@@ -14,9 +17,24 @@ const TOLERANCE: f64 = 1e-9;
 
 struct Fixture {
     json: Json,
-    earlier: Vec<Vec<Option<f64>>>,
+    rows: Vec<MinuteRow>,
+    date: Date,
     today: Vec<(u32, Option<i64>)>,
     today_minutes: Vec<Option<f64>>,
+}
+
+fn session_rows(session: &Json) -> Vec<MinuteRow> {
+    let date = parse_date(session["date"].as_str().unwrap()).unwrap();
+    let values = session["values"].as_array().unwrap();
+    let row = |(minute, value): (usize, &Json)| MinuteRow {
+        date,
+        minute: minute as u16,
+        spot: None,
+        atm_straddle: value.as_i64(),
+        min_straddle: None,
+        atm_iv: None,
+    };
+    values.iter().enumerate().map(row).collect()
 }
 
 fn fixture() -> Fixture {
@@ -25,12 +43,9 @@ fn fixture() -> Fixture {
     let values = |day: &Json| -> Vec<Option<f64>> {
         day.as_array().unwrap().iter().map(Json::as_f64).collect()
     };
-    let earlier = json["earlier"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(values)
-        .collect();
+    let sessions = json["earlier"].as_array().unwrap();
+    let rows = sessions.iter().flat_map(session_rows).collect();
+    let date = parse_date(json["today_date"].as_str().unwrap()).unwrap();
     let today = json["today"]
         .as_array()
         .unwrap()
@@ -39,7 +54,8 @@ fn fixture() -> Fixture {
         .collect();
     let today_minutes = values(&json["today_minutes"]);
     Fixture {
-        earlier,
+        rows,
+        date,
         today,
         today_minutes,
         json,
@@ -60,7 +76,8 @@ fn tape(fixture: &Fixture, second: u32, value: Option<i64>) -> Tape {
     let mut tape = Tape::at(u64::from(second));
     tape.time = second;
     tape.straddles = value.map(|paise| vec![(ATM, paise)]).unwrap_or_default();
-    tape.earlier = vec![(SERIES, fixture.earlier.clone())];
+    tape.today = Some(fixture.date);
+    tape.minute_rows = fixture.rows.clone();
     tape.today_minutes = vec![(SERIES, fixture.today_minutes.clone())];
     tape.minutes = Some(fixture.json["minutes"].as_u64().unwrap() as u32);
     tape
@@ -84,10 +101,36 @@ fn index_env() -> Env {
     index
 }
 
+fn counted(fixture: &Fixture) -> Vec<Vec<Option<f64>>> {
+    earlier_days(&fixture.rows, fixture.date, SERIES, 3, 375).unwrap()
+}
+
+#[test]
+fn the_earlier_sessions_are_numpy_s_complete_ones_reaching_back_past_the_rest() {
+    let fixture = fixture();
+    let listed = fixture.json["counted"].as_array().unwrap();
+    let values = |session: &Json| -> Vec<Option<f64>> {
+        session["values"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(Json::as_f64)
+            .collect()
+    };
+    let sessions = fixture.json["earlier"].as_array().unwrap();
+    let want: Vec<Vec<Option<f64>>> = sessions
+        .iter()
+        .filter(|session| listed.contains(&session["date"]))
+        .map(values)
+        .collect();
+    assert_eq!(want.len(), 3);
+    assert_eq!(counted(&fixture), want);
+}
+
 #[test]
 fn the_profile_is_numpy_s_least_squares_fit_of_the_earlier_sessions() {
     let fixture = fixture();
-    let found = profile(&fixture.earlier, 375).unwrap();
+    let found = profile(&counted(&fixture), 375).unwrap();
     let want: Vec<f64> = fixture.json["profile"]
         .as_array()
         .unwrap()
@@ -206,5 +249,9 @@ fn spike_refuses_what_it_cannot_read() {
     let mut ohlc = index_env();
     ohlc.data_mode = Some(crate::expr::DataMode::Ohlc);
     assert_eq!(refused(r#"spike("atm_iv", 5m, 3, 10m).up"#, &ohlc).len(), 1);
-    assert!(refused(r#"spike("atm_straddle", 5m, 3, 10m).up"#, &ohlc).is_empty());
+    for series in ["atm_straddle", "min_straddle"] {
+        let text = format!(r#"spike("{series}", 5m, 3, 10m).up"#);
+        assert_eq!(refused(&text, &ohlc).len(), 1, "{series}");
+    }
+    assert!(refused(r#"spike("spot", 5m, 3, 10m).up"#, &ohlc).is_empty());
 }

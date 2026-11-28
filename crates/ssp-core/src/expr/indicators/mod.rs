@@ -16,6 +16,7 @@ pub(crate) use chain::{
 };
 pub(crate) use lookback::{Ago, Extreme, Lookback, Reach};
 pub(crate) use oscillators::{BandPart, Bollinger, Macd, MacdPart, Rsi};
+pub(crate) use profile::move_between;
 pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart};
 pub(crate) use spike::{Spike, SpikePart, SpikeRule};
 pub(crate) use trend::{Adx, AdxPart, Atr, Supertrend, SupertrendPart};

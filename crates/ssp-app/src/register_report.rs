@@ -147,7 +147,7 @@ pub fn market_report(
         rates: rows.rates.clone(),
         again: None,
     };
-    let days = days_without_a_row(archive, registry, data, &[])?;
+    let days = days_without_a_row(archive, registry, &inputs, &[])?;
     let written = market::write(archive, &inputs, &days, &AtomicBool::new(false));
     let listing = list_chain_days(archive, None)
         .map_err(|error| format!("could not list {}: {error}", archive.display()))?;
@@ -171,7 +171,7 @@ pub fn market_report(
         data: data.display().to_string(),
         written,
         files,
-        days_without_a_row: days_without_a_row(archive, registry, data, &[])?.len(),
+        days_without_a_row: days_without_a_row(archive, registry, &inputs, &[])?.len(),
     })
 }
 

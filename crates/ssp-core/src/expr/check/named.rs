@@ -2,7 +2,7 @@ use super::composite::Composite;
 use super::series::strike_of;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
-use crate::expr::env::Underlying;
+use crate::expr::env::{DataMode, Underlying};
 use crate::expr::indicators::{Ago, Extreme, Lookback, Reach, SpikeRule};
 use crate::expr::market::{MinuteSeries, OptionRef, Side, Source, StraddleRef, Strike};
 use crate::expr::op::{Clock, Op};
@@ -60,16 +60,20 @@ impl Checker<'_> {
             let message = "expected \"atm\", \"atm+N\", \"atm-N\", \"strike:<rupees>\" or \"min\"";
             return self.refuse_type(reference.offset, message);
         };
-        Some(self.straddle_of(chosen))
+        self.straddle_of(chosen, offset)
     }
 
-    fn straddle_of(&mut self, chosen: StraddleRef) -> Scalar {
+    fn straddle_of(&mut self, chosen: StraddleRef, offset: usize) -> Option<Scalar> {
+        if self.env.data_mode == Some(DataMode::Ohlc) {
+            let message = "an ohlc run's candles hold no frame to pair a straddle on";
+            return self.refuse_type(offset, message);
+        }
         let strike = match chosen {
             StraddleRef::At(strike) => strike,
             StraddleRef::Cheapest => Strike::Atm(0),
         };
         self.named_sources.extend(both_sides(strike));
-        self.read(Op::Straddle(chosen), ValueType::Price)
+        Some(self.read(Op::Straddle(chosen), ValueType::Price))
     }
 
     pub(super) fn atm_iv(&mut self, offset: usize) -> Option<Scalar> {
@@ -83,11 +87,17 @@ impl Checker<'_> {
             "spot" => (MinuteSeries::Spot, self.name("spot", expr.offset)?),
             "atm_straddle" => {
                 let atm = StraddleRef::At(Strike::Atm(0));
-                (MinuteSeries::AtmStraddle, self.straddle_of(atm))
+                (
+                    MinuteSeries::AtmStraddle,
+                    self.straddle_of(atm, expr.offset)?,
+                )
             }
             "min_straddle" => {
                 let cheapest = StraddleRef::Cheapest;
-                (MinuteSeries::MinStraddle, self.straddle_of(cheapest))
+                (
+                    MinuteSeries::MinStraddle,
+                    self.straddle_of(cheapest, expr.offset)?,
+                )
             }
             "atm_iv" => (MinuteSeries::AtmIv, self.atm_iv(expr.offset)?),
             _ => {
