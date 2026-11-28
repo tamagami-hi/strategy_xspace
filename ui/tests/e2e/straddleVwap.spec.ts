@@ -2,7 +2,7 @@ import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import { type APIRequestContext, type Page, expect, test } from '@playwright/test'
 import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/replay/charts/barVolume'
 import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
 import { type DaySeries, type ReplaySeriesReply, daySeries } from '../../src/replay/charts/daySeries'
@@ -17,6 +17,10 @@ const DAY = '2026-09-01'
 const WIDTHS = [1, 5, 60]
 const FALLS = 2_465_000
 const STARTED_WITHIN_MS = 60_000
+const ENDED_WITHIN_MS = 60_000
+const STOPPED_WITHIN_MS = 5_000
+const LAST_SECOND = '09:15:17'
+const VIEWPORT = { width: 1280, height: 800 }
 const SECOND_MS = 1000
 const TOO_MANY = 429
 const REGISTERED = "select count(*) from jobs where kind = 'registry_check' and status = 'done'"
@@ -75,7 +79,9 @@ test.afterAll(async () => {
   if (app !== undefined && app.exitCode === null) {
     const exited = new Promise((done) => app?.once('exit', done))
     app.kill('SIGTERM')
+    const killed = setTimeout(() => app?.kill('SIGKILL'), STOPPED_WITHIN_MS)
     await exited
+    clearTimeout(killed)
   }
   execFileSync('psql', [testDatabase, '-qc', `drop database if exists ${name} with (force)`])
   rmSync(data, { recursive: true, force: true })
@@ -176,5 +182,79 @@ test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at a
     expectSame(served.value, sum, `the ATM straddle at ${width} s`)
   }
   expect(known, 'the check compares known values, not only unknown ones').toBeGreaterThan(40)
+  await context.close()
+})
+
+interface LegendWatch {
+  heights: number[]
+  texts: string[]
+  watching: boolean
+}
+
+declare global {
+  interface Window {
+    __legend: LegendWatch
+  }
+}
+
+const LEGEND = 'section[aria-label="Chart 1"] p:has(> strong)'
+
+function watchLegend(page: Page) {
+  return page.evaluate((selector) => {
+    const watch: LegendWatch = { heights: [], texts: [], watching: true }
+    window.__legend = watch
+    const look = () => {
+      if (!watch.watching) {
+        return
+      }
+      const legend = document.querySelector(selector)
+      const height = legend?.getBoundingClientRect().height
+      const shown = legend?.querySelector('[data-vwap]')?.textContent ?? ''
+      if (height !== undefined && watch.heights.at(-1) !== height) {
+        watch.heights.push(height)
+      }
+      if (watch.texts.at(-1) !== shown) {
+        watch.texts.push(shown)
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  }, LEGEND)
+}
+
+test("with VWAP chosen a straddle chart's legend reads its value, and the legend keeps its height while the day plays", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const context = await browser.newContext({ baseURL: ORIGIN, viewport: VIEWPORT })
+  const page = await context.newPage()
+  await signIn(page)
+  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  const clock = page.getByRole('timer', { name: 'Replay clock' })
+  await expect(clock).toHaveText('09:15:00')
+  await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: 'Four charts' }).click()
+  await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4)
+  const chart = page.getByRole('region', { name: 'Chart 1', exact: true })
+  await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label: 'Straddle at a strike' })
+  await chart.getByRole('combobox', { name: 'Strike' }).selectOption({ label: '24,800' })
+  await chart.getByRole('combobox', { name: 'Timeframe' }).selectOption({ label: '1s' })
+  await chart.getByRole('button', { name: /^Indicators/ }).click()
+  await chart.getByRole('checkbox', { name: 'VWAP' }).check()
+  await page.keyboard.press('Escape')
+  const shown = chart.locator('[data-vwap]')
+  await expect(shown).toHaveText('VWAP unknown')
+  await watchLegend(page)
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x', exact: true }).click()
+  await page.getByRole('button', { name: 'Play' }).click()
+  await expect(shown).toHaveText(/^VWAP [\d,]+\.\d\d$/)
+  await expect(clock).toHaveText(LAST_SECOND, { timeout: ENDED_WITHIN_MS })
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  await expect(shown).toHaveText('VWAP unknown')
+  const watched = await page.evaluate(() => {
+    window.__legend.watching = false
+    return window.__legend
+  })
+  expect(watched.texts.filter((text) => /^VWAP \d/.test(text)).length, `the value changed as the day played: ${watched.texts.join(' | ')}`).toBeGreaterThan(3)
+  expect(watched.heights, "the legend's box keeps its height while VWAP appears, changes and goes").toHaveLength(1)
   await context.close()
 })

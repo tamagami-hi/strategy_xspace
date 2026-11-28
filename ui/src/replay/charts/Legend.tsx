@@ -9,6 +9,11 @@ export interface Reading {
   strike: number | null
 }
 
+export interface LegendVwap {
+  value: number | null | undefined
+  colour: string
+}
+
 const PERCENT = 100
 
 function toneOf(change: number) {
@@ -20,18 +25,27 @@ function changeText(change: number, before: number) {
   return `${sign}${priceText(change)} (${sign}${((change / before) * PERCENT).toFixed(2)}%)`
 }
 
+function vwapText(value: number | null | undefined) {
+  if (value === undefined) {
+    return ''
+  }
+  return value === null ? 'VWAP unknown' : `VWAP ${priceText(value)}`
+}
+
 export function Legend({
   name,
   reading,
   width,
   position,
   candles,
+  vwap,
 }: {
   name: string
   reading: Reading | null
   width: number
   position: number
   candles: boolean
+  vwap?: LegendVwap
 }) {
   if (reading === null) {
     return (
@@ -42,7 +56,7 @@ export function Legend({
     )
   }
   const { candle, before, strike } = reading
-  const change = before === null ? null : candle.close - before
+  const change = before === null || before === 0 ? null : candle.close - before
   return (
     <p className={styles.legend}>
       <strong>{name}</strong>
@@ -60,8 +74,13 @@ export function Legend({
       <span>
         {candles && <abbr title="close">C</abbr>} {priceText(candle.close)}
       </span>
-      {change !== null && before !== null && before !== 0 && (
-        <span data-tone={toneOf(change)}>{changeText(change, before)}</span>
+      <span className={styles.legendChange} data-tone={change === null ? undefined : toneOf(change)}>
+        {change === null || before === null ? '' : changeText(change, before)}
+      </span>
+      {vwap !== undefined && (
+        <span data-vwap="" className={styles.legendVwap} style={{ color: vwap.colour }}>
+          {vwapText(vwap.value)}
+        </span>
       )}
       {candles && isGapped(candle, width, position) && (
         <span className={`${styles.legendNote} ${styles.legendMore}`}>{`${candle.seconds} of ${width} seconds captured`}</span>

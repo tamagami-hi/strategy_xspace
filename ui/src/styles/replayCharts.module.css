@@ -180,6 +180,11 @@
 .legendNote {
   color: var(--color-muted);
 }
+.legendChange,
+.legendVwap {
+  min-width: 16ch;
+  white-space: nowrap;
+}
 .legend [data-tone='gain'] {
   color: var(--color-gain);
 }

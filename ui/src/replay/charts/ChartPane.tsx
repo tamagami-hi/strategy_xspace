@@ -6,10 +6,11 @@ import { type Mark, tipLines } from '../../charts/fillMarks'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
-import { type Candle, type Drawn, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
+import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
 import type { Crossed } from './crossed'
 import { type DaySeries, reachedBy } from './daySeries'
-import { Legend, type Reading } from './Legend'
+import { SLOTS } from './indicatorLines'
+import { Legend, type LegendVwap, type Reading } from './Legend'
 import { type PaneLook, type Style, WIDTHS, type Width } from './layouts'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
 import type { Instrument } from '../../api/types/replay'
@@ -99,6 +100,20 @@ function grownBy(candles: Candle[], changed: readonly Candle[]) {
 
 function strikeAt(series: DaySeries, ts: number) {
   return series.strike?.[reachedBy(series.ts, ts) - 1] ?? null
+}
+
+function valueAt(points: readonly LineAt[], ts: number) {
+  let low = 0
+  let high = points.length
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (points[middle].ts < ts) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
+  }
+  return points[low]?.ts === ts ? points[low].value : undefined
 }
 
 function readingOf(
@@ -224,7 +239,7 @@ export function ChartPane({
     chart.current?.setAverages(averages)
   }, [averages, style, theme])
 
-  const { unavailable, notes } = usePaneIndicators({
+  const { unavailable, notes, vwap } = usePaneIndicators({
     chart,
     session,
     source,
@@ -241,6 +256,10 @@ export function ChartPane({
     () => readingOf(candles, series.data, width, position, pointed),
     [candles, series.data, width, position, pointed],
   )
+  const vwapRead: LegendVwap | undefined =
+    vwap === null || reading === null
+      ? undefined
+      : { value: valueAt(vwap, reading.candle.start), colour: theme.series[SLOTS.vwap % theme.series.length] }
   const near = pointed && chart.current?.fillsNear(pointed.x)
   const seen = box.current
   return (
@@ -299,7 +318,7 @@ export function ChartPane({
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
         <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
-        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} />
+        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} />
         <ReadFailure what="The chart" query={series} />
         {series.isPending && <p className={styles.reading}>Reading the day…</p>}
         {near && pointed && seen && (

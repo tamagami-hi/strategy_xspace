@@ -2,7 +2,7 @@ import { type IChartApi, type IPriceLine, type ISeriesApi, LineSeries, LineStyle
 import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
 import type { LineAt } from './candles'
-import type { IndicatorLine } from './indicatorLines'
+import { type IndicatorLine, VWAP_TITLE } from './indicatorLines'
 
 const OVERSOLD = 30
 const OVERBOUGHT = 70
@@ -33,7 +33,7 @@ function lineOptions(line: IndicatorLine, theme: ChartTheme) {
     color: theme.series[line.slot % theme.series.length],
     lineWidth: LINE_WIDTH as 1,
     lineStyle: line.title.startsWith('BB ') && !line.title.endsWith('mid') ? LineStyle.Dashed : LineStyle.Solid,
-    lastValueVisible: line.pane === 1,
+    lastValueVisible: line.pane === 1 || line.title === VWAP_TITLE,
     priceLineVisible: false,
     crosshairMarkerVisible: false,
     ...(line.pane === 1 ? { autoscaleInfoProvider: () => OSCILLATOR_RANGE } : {}),

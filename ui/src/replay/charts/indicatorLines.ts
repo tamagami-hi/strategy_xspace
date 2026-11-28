@@ -15,6 +15,7 @@ export const INDICATORS = [
 export type IndicatorKey = (typeof INDICATORS)[number][0]
 
 export const SLOTS: Record<IndicatorKey, number> = { ema9: 1, ema21: 2, vwap: 3, bollinger: 4, rsi: 5 }
+export const VWAP_TITLE = 'VWAP'
 
 const SHORT = 9
 const LONG = 21
@@ -88,7 +89,7 @@ function vwapLine(): Line {
   const weighed = createRun(vwapStepper, single, 1)
   const passed = createRun(PASSED, single, 1)
   return {
-    titles: ['VWAP'],
+    titles: [VWAP_TITLE],
     pane: 0,
     advance: ({ bars, served }) => {
       if (served !== null) {

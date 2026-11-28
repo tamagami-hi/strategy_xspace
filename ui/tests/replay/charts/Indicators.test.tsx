@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
+import { priceText } from '../../../src/replay/charts/paneChart'
 import { STRADDLE_VWAP, atmVwapNote } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
 import { ATM, GRID, T0, at, state } from '../fixtures'
@@ -199,6 +200,25 @@ describe("a chart's indicators", () => {
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
     expectServed((chart.line('VWAP')?.data() ?? []).map((datum) => datum.value), stepped, [...MINUTE_ENDS, 290])
+  })
+
+  it("read VWAP's value in the legend for the candle the legend reads, and say where it is unknown", async () => {
+    const served = SERVED.map((value, second) => (second === 120 ? null : value))
+    const { send } = await shownAt(290, { [`GET ${vwapPath('straddle_vwap', 60, ATM)}`]: json(dayOf(served)) })
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
+    const chart = await drawn('NIFTY 25,000 straddle')
+    const legend = () => pane('1').getByText('NIFTY 25,000 straddle', { selector: 'strong' }).parentElement
+    expect(legend()).not.toHaveTextContent('VWAP')
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    await waitFor(() => expect(legend()).toHaveTextContent(`VWAP ${priceText((served[290] ?? 0) / 100)}`))
+    act(() => chart.point({ point: { x: 0, y: 30 }, time: chartTime(at(60)), sourceEvent: {} }))
+    expect(legend()).toHaveTextContent('VWAP unknown')
+    act(() => chart.point({ point: { x: 0, y: 30 }, time: chartTime(at(0)), sourceEvent: {} }))
+    expect(legend()).toHaveTextContent(`VWAP ${priceText((served[60] ?? 0) / 100)}`)
+    act(() => chart.point({}))
+    send(['state', state(295)])
+    await waitFor(() => expect(legend()).toHaveTextContent(`VWAP ${priceText((served[295] ?? 0) / 100)}`))
   })
 
   it("read a straddle's VWAP again at the chart's new width", async () => {

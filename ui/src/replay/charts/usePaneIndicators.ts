@@ -1,10 +1,10 @@
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useMemo, useRef } from 'react'
 import { istTime } from '../../format/time'
 import type { ReplaySession } from '../useReplaySession'
 import { createVolumeTally } from './barVolume'
-import type { Candle } from './candles'
+import type { Candle, LineAt } from './candles'
 import type { DaySeries } from './daySeries'
-import { type IndicatorKey, barsOf, closesOf, createIndicatorBook, servedOf } from './indicatorLines'
+import { type IndicatorKey, VWAP_TITLE, barsOf, closesOf, createIndicatorBook, servedOf } from './indicatorLines'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
 import { type StraddleSource, useStraddleVwap } from './useStraddleVwap'
@@ -78,22 +78,28 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const book = useRef(createIndicatorBook())
   const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
 
+  const read = useMemo(() => {
+    const volumes = wantsVwap && traded !== null ? volume.data : undefined
+    const bars = volumes ? barsOf(candles, tally.current.read(volumes, origin, width, position), volumes, origin, width) : null
+    const served = wantsVwap && isStraddle && vwap.data ? servedOf(candles, vwap.data, width, position) : null
+    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), bars, served })
+  }, [candles, series, position, chosen, wantsVwap, traded, isStraddle, volume.data, vwap.data, origin, width])
+
   useEffect(() => {
     const made = chart.current
     if (made === null) {
       return
     }
-    const volumes = wantsVwap && traded !== null ? volume.data : undefined
-    const bars = volumes ? barsOf(candles, tally.current.read(volumes, origin, width, position), volumes, origin, width) : null
-    const served = wantsVwap && isStraddle && vwap.data ? servedOf(candles, vwap.data, width, position) : null
-    const { lines, restarted } = book.current.read(chosen, { closes: closesOf(candles, series, width, position), bars, served })
+    const { lines, restarted } = read
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
     made.drawIndicators(lines, restarted || before.chart !== made || before.key !== key || candles.length < before.count)
     last.current = { chart: made, key, count: candles.length }
-  }, [chart, candles, series, position, chosen, wantsVwap, traded, isStraddle, volume.data, vwap.data, origin, width, drawn])
+  }, [chart, read, drawn, candles.length])
 
   const reason = vwapUnavailable(source, series)
   const note = vwapNote(source, origin)
-  return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note } }
+  const drawnVwap = read.lines.find((line) => line.title === VWAP_TITLE)?.points
+  const vwapPoints: readonly LineAt[] | null = wantsVwap && reason === null ? (drawnVwap ?? []) : null
+  return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note }, vwap: vwapPoints }
 }

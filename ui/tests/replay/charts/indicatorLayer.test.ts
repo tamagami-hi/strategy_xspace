@@ -16,6 +16,10 @@ function ema(every: number, count: number): IndicatorLine {
   return { title: 'EMA 9', slot: 1, pane: 0, points }
 }
 
+function lineOf(title: string, slot: number, pane: 0 | 1): IndicatorLine {
+  return { title, slot, pane, points: [{ ts: T0 + SECOND, value: 100 }] }
+}
+
 function layer() {
   const chart = fakeCharts().createChart(document.createElement('div'), {}) as FakeChart
   chart.addSeries('candles')
@@ -30,6 +34,16 @@ describe("a chart's indicator layer", () => {
     const finer = ema(1, 360)
     expect(() => drawn.draw([finer], false)).not.toThrow()
     expect(chart.line('EMA 9')?.data().map((datum) => datum.time)).toEqual(finer.points.map(({ ts }) => chartTime(ts)))
+  })
+
+  it("labels VWAP's value on the price axis in its colour, as the RSI pane's, and no other price line's", () => {
+    const { chart, drawn } = layer()
+    drawn.draw([ema(5, 3), lineOf('VWAP', 3, 0), lineOf('BB mid', 4, 0), lineOf('BB upper', 4, 0), lineOf('RSI 14', 5, 1)], true)
+    const shown = (title: string) => chart.line(title)?.options.lastValueVisible
+    expect(['VWAP', 'EMA 9', 'BB mid', 'BB upper', 'RSI 14'].map(shown)).toEqual([true, false, false, false, true])
+    const series = chartTheme().series
+    expect(chart.line('VWAP')?.options.color).toBe(series[3 % series.length])
+    expect(chart.line('VWAP')?.options.title).toBe('VWAP')
   })
 
   it('sends only the bars from the last one it sent while the line grows', () => {
