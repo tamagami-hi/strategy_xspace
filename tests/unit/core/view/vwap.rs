@@ -1,0 +1,148 @@
+use super::*;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+const TOLERANCE: f64 = 1e-9;
+
+#[derive(Debug, Deserialize)]
+struct Fixture {
+    cases: Vec<Case>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Case {
+    name: String,
+    open: u64,
+    readings: Vec<Reading>,
+    vwap: Vec<Expected>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Reading {
+    second: u64,
+    price: Option<i64>,
+    legs: Vec<String>,
+    volumes: BTreeMap<String, u64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Expected {
+    second: u64,
+    paise: Option<f64>,
+}
+
+fn fixture() -> Fixture {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/vwap/minute_vwap.json");
+    let text = std::fs::read_to_string(path).expect("the VWAP fixture reads");
+    serde_json::from_str(&text).expect("the VWAP fixture parses")
+}
+
+fn legs_of(names: &[String]) -> Legs<&str> {
+    match names {
+        [one] => Legs::One(one.as_str()),
+        [call, put] => Legs::Pair(call.as_str(), put.as_str()),
+        other => panic!("a reading weighs one or two legs, not {}", other.len()),
+    }
+}
+
+fn stamps_of(case: &Case) -> Vec<Stamp> {
+    let mut vwap = MinuteVwap::from(case.open);
+    let mut stamps = Vec::new();
+    for reading in &case.readings {
+        stamps.extend(vwap.reach(reading.second));
+        for (name, volume) in &reading.volumes {
+            vwap.volume(reading.second, name.as_str(), *volume);
+        }
+        if let Some(price) = reading.price {
+            vwap.price(reading.second, price, legs_of(&reading.legs));
+        }
+    }
+    stamps.extend(vwap.reach(u64::MAX));
+    stamps
+}
+
+fn agrees(found: Option<f64>, expected: Option<f64>) -> bool {
+    match (found, expected) {
+        (Some(found), Some(expected)) => (found - expected).abs() <= TOLERANCE,
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+#[test]
+fn every_worked_case_reads_its_stamps() {
+    let cases = fixture().cases;
+    assert!(cases.len() >= 9);
+    for case in &cases {
+        let stamps = stamps_of(case);
+        for expected in &case.vwap {
+            let found = stamp_by(&stamps, expected.second);
+            assert!(
+                agrees(found, expected.paise),
+                "{}: at {} found {found:?}, expected {:?}",
+                case.name,
+                expected.second,
+                expected.paise
+            );
+        }
+    }
+}
+
+#[test]
+fn spikes_worked_example_is_105_and_a_third() {
+    let cases = fixture().cases;
+    let worked = cases
+        .iter()
+        .find(|case| case.name.starts_with("spike's worked example"));
+    let stamps = stamps_of(worked.expect("the worked example is in the fixture"));
+    let vwap = stamp_by(&stamps, 33_480).expect("known once a minute weighs");
+    assert!((vwap / 100.0 - 105.333_333_333).abs() < 1e-6);
+}
+
+#[test]
+fn a_stamp_reads_the_minute_its_reach_completes() {
+    let mut vwap = MinuteVwap::from(0);
+    vwap.price(0, 100, Legs::One(()));
+    vwap.volume(0, (), 5);
+    assert_eq!(vwap.reach(59), None);
+    assert_eq!(
+        vwap.reach(60),
+        Some(Stamp {
+            end: 60,
+            vwap: None
+        })
+    );
+    vwap.volume(60, (), 15);
+    vwap.price(61, 120, Legs::One(()));
+    assert_eq!(vwap.stamp(), None);
+    assert_eq!(
+        vwap.reach(150),
+        Some(Stamp {
+            end: 120,
+            vwap: Some(120.0)
+        })
+    );
+    assert_eq!(vwap.stamp(), Some(120.0));
+    assert_eq!(vwap.reach(400), None);
+}
+
+#[test]
+fn a_reading_before_the_open_is_no_reading() {
+    let mut vwap = MinuteVwap::from(120);
+    vwap.volume(60, (), 1);
+    vwap.price(119, 10, Legs::One(()));
+    assert_eq!(vwap.reach(200), None);
+}
+
+#[test]
+fn nothing_is_stamped_by_a_second_before_the_first_minute_ends() {
+    let stamps = [Stamp {
+        end: 60,
+        vwap: Some(1.0),
+    }];
+    assert_eq!(stamp_by(&stamps, 59), None);
+    assert_eq!(stamp_by(&stamps, 60), Some(1.0));
+    assert_eq!(stamp_by(&[], 60), None);
+}

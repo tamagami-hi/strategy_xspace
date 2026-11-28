@@ -1,0 +1,148 @@
+{
+  "about": "CalSpread Spike's chart VWAP (UI-9, SPEC-8; Cal_Spread_Backend 37667d6, internal/spike/chart.go), worked by hand. Read by tests/unit/core/view/vwap.rs and ui/tests/replay/charts/minuteVwap.test.ts. A second is an IST second of the day (33300 is 09:15:00, the session's open). A reading is one second's: its price in paise (a straddle's CE + PE), the instruments whose volume weighs its minute (legs), and the cumulative volume of every instrument read at that second. A minute [m, m + 60) completes at m + 60; `vwap` is the stamp of the last minute completed by `second`, in paise, null while unknown.",
+  "cases": [
+    {
+      "name": "spike's worked example: 104 at 10 and 106 at 20 is 105.3333, and a leg that does not rise leaves it there",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 10000, "legs": ["ce", "pe"], "volumes": { "ce": 100, "pe": 200 } },
+        { "second": 33359, "price": 10200, "legs": ["ce", "pe"], "volumes": { "ce": 150, "pe": 260 } },
+        { "second": 33390, "price": 10300, "legs": ["ce", "pe"], "volumes": { "ce": 155, "pe": 280 } },
+        { "second": 33419, "price": 10400, "legs": ["ce", "pe"], "volumes": { "ce": 160, "pe": 290 } },
+        { "second": 33479, "price": 10600, "legs": ["ce", "pe"], "volumes": { "ce": 190, "pe": 310 } },
+        { "second": 33539, "price": 11000, "legs": ["ce", "pe"], "volumes": { "ce": 190, "pe": 400 } }
+      ],
+      "vwap": [
+        { "second": 33359, "paise": null },
+        { "second": 33360, "paise": null },
+        { "second": 33419, "paise": null },
+        { "second": 33420, "paise": 10400 },
+        { "second": 33479, "paise": 10400 },
+        { "second": 33480, "paise": 10533.333333333334 },
+        { "second": 33540, "paise": 10533.333333333334 },
+        { "second": 33600, "paise": 10533.333333333334 }
+      ]
+    },
+    {
+      "name": "one instrument: 104 at 10 and 106 at 20 is 105.3333, and no rise leaves it there",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 10000, "legs": ["x"], "volumes": { "x": 100 } },
+        { "second": 33359, "price": 10200, "legs": ["x"], "volumes": { "x": 150 } },
+        { "second": 33419, "price": 10400, "legs": ["x"], "volumes": { "x": 160 } },
+        { "second": 33479, "price": 10600, "legs": ["x"], "volumes": { "x": 180 } },
+        { "second": 33539, "price": 11000, "legs": ["x"], "volumes": { "x": 180 } }
+      ],
+      "vwap": [
+        { "second": 33360, "paise": null },
+        { "second": 33420, "paise": 10400 },
+        { "second": 33480, "paise": 10533.333333333334 },
+        { "second": 33540, "paise": 10533.333333333334 }
+      ]
+    },
+    {
+      "name": "a reading at a minute's first second is that minute's, price and volume",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 100, "legs": ["x"], "volumes": { "x": 10 } },
+        { "second": 33360, "price": 200, "legs": ["x"], "volumes": { "x": 20 } },
+        { "second": 33419, "price": 300, "legs": ["x"], "volumes": { "x": 50 } },
+        { "second": 33420, "price": 400, "legs": ["x"], "volumes": { "x": 60 } }
+      ],
+      "vwap": [
+        { "second": 33360, "paise": null },
+        { "second": 33419, "paise": null },
+        { "second": 33420, "paise": 300 },
+        { "second": 33479, "paise": 300 },
+        { "second": 33480, "paise": 320 }
+      ]
+    },
+    {
+      "name": "a fallen reading weighs nothing and is the next baseline",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 100, "legs": ["x"], "volumes": { "x": 100 } },
+        { "second": 33360, "price": 110, "legs": ["x"], "volumes": { "x": 150 } },
+        { "second": 33420, "price": 120, "legs": ["x"], "volumes": { "x": 90 } },
+        { "second": 33480, "price": 130, "legs": ["x"], "volumes": { "x": 100 } }
+      ],
+      "vwap": [
+        { "second": 33420, "paise": 110 },
+        { "second": 33480, "paise": 110 },
+        { "second": 33540, "paise": 113.33333333333333 }
+      ]
+    },
+    {
+      "name": "a missing reading weighs nothing until two minute ends are read",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 100, "legs": ["x"], "volumes": {} },
+        { "second": 33360, "price": 105, "legs": ["x"], "volumes": { "x": 40 } },
+        { "second": 33420, "price": 110, "legs": ["x"], "volumes": { "x": 70 } }
+      ],
+      "vwap": [
+        { "second": 33420, "paise": null },
+        { "second": 33480, "paise": 110 }
+      ]
+    },
+    {
+      "name": "a leg never read weighs its pair nothing",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 300, "legs": ["ce", "pe"], "volumes": { "ce": 10 } },
+        { "second": 33360, "price": 310, "legs": ["ce", "pe"], "volumes": { "ce": 50 } },
+        { "second": 33420, "price": 320, "legs": ["ce", "pe"], "volumes": { "ce": 90, "pe": 5 } },
+        { "second": 33480, "price": 330, "legs": ["ce", "pe"], "volumes": { "ce": 99, "pe": 25 } }
+      ],
+      "vwap": [
+        { "second": 33420, "paise": null },
+        { "second": 33480, "paise": null },
+        { "second": 33540, "paise": 330 }
+      ]
+    },
+    {
+      "name": "a minute with no price is no minute: its volume weighs the next priced one",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 100, "legs": ["x"], "volumes": { "x": 10 } },
+        { "second": 33390, "price": null, "legs": ["x"], "volumes": { "x": 30 } },
+        { "second": 33450, "price": 120, "legs": ["x"], "volumes": { "x": 50 } }
+      ],
+      "vwap": [
+        { "second": 33420, "paise": null },
+        { "second": 33480, "paise": 120 }
+      ]
+    },
+    {
+      "name": "the ATM pair changes and one total carries across it",
+      "open": 33300,
+      "readings": [
+        { "second": 33300, "price": 200, "legs": ["a_ce", "a_pe"], "volumes": { "a_ce": 10, "a_pe": 10, "b_ce": 5, "b_pe": 5 } },
+        { "second": 33400, "price": 300, "legs": ["a_ce", "a_pe"], "volumes": { "a_ce": 20, "a_pe": 30, "b_ce": 50, "b_pe": 60 } },
+        { "second": 33419, "price": 310, "legs": ["b_ce", "b_pe"], "volumes": { "b_ce": 55, "b_pe": 75 } },
+        { "second": 33479, "price": 320, "legs": ["b_ce", "b_pe"], "volumes": { "b_ce": 65, "b_pe": 95 } },
+        { "second": 33539, "price": 330, "legs": ["a_ce", "a_pe"], "volumes": { "a_ce": 40, "a_pe": 30 } }
+      ],
+      "vwap": [
+        { "second": 33360, "paise": null },
+        { "second": 33420, "paise": 310 },
+        { "second": 33480, "paise": 311.6666666666667 },
+        { "second": 33540, "paise": 311.6666666666667 }
+      ]
+    },
+    {
+      "name": "nothing before the session's open is read",
+      "open": 33300,
+      "readings": [
+        { "second": 33240, "price": 50, "legs": ["x"], "volumes": { "x": 5 } },
+        { "second": 33300, "price": 100, "legs": ["x"], "volumes": { "x": 10 } },
+        { "second": 33360, "price": 110, "legs": ["x"], "volumes": { "x": 30 } }
+      ],
+      "vwap": [
+        { "second": 33300, "paise": null },
+        { "second": 33360, "paise": null },
+        { "second": 33420, "paise": 110 }
+      ]
+    }
+  ]
+}

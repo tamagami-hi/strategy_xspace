@@ -1,0 +1,113 @@
+use std::collections::BTreeMap;
+
+pub const MINUTE: u64 = 60;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Legs<K> {
+    One(K),
+    Pair(K, K),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stamp {
+    pub end: u64,
+    pub vwap: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Forming<K> {
+    start: u64,
+    price: i64,
+    legs: Legs<K>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MinuteVwap<K> {
+    open: u64,
+    forming: Option<Forming<K>>,
+    latest: BTreeMap<K, u64>,
+    marks: BTreeMap<K, u64>,
+    weighted: f64,
+    weight: f64,
+}
+
+pub fn minute_of(second: u64) -> u64 {
+    second - second % MINUTE
+}
+
+impl<K: Ord + Copy> MinuteVwap<K> {
+    pub fn from(open: u64) -> Self {
+        Self {
+            open,
+            forming: None,
+            latest: BTreeMap::new(),
+            marks: BTreeMap::new(),
+            weighted: 0.0,
+            weight: 0.0,
+        }
+    }
+
+    pub fn reach(&mut self, second: u64) -> Option<Stamp> {
+        let done = self
+            .forming
+            .filter(|forming| minute_of(second) > forming.start)?;
+        self.forming = None;
+        let weight = self.weight_of(done.legs);
+        if weight > 0 {
+            self.weighted += done.price as f64 * weight as f64;
+            self.weight += weight as f64;
+        }
+        self.marks.clone_from(&self.latest);
+        Some(Stamp {
+            end: done.start + MINUTE,
+            vwap: self.stamp(),
+        })
+    }
+
+    fn traded(&self, key: K) -> u64 {
+        match (self.latest.get(&key), self.marks.get(&key)) {
+            (Some(now), Some(before)) => now.saturating_sub(*before),
+            _ => 0,
+        }
+    }
+
+    fn weight_of(&self, legs: Legs<K>) -> u64 {
+        match legs {
+            Legs::One(key) => self.traded(key),
+            Legs::Pair(call, put) => self.traded(call).min(self.traded(put)),
+        }
+    }
+
+    pub fn volume(&mut self, second: u64, key: K, volume: u64) {
+        if second < self.open {
+            return;
+        }
+        self.reach(second);
+        self.latest.insert(key, volume);
+    }
+
+    pub fn price(&mut self, second: u64, price: i64, legs: Legs<K>) {
+        if second < self.open {
+            return;
+        }
+        self.reach(second);
+        self.forming = Some(Forming {
+            start: minute_of(second),
+            price,
+            legs,
+        });
+    }
+
+    pub fn stamp(&self) -> Option<f64> {
+        (self.weight > 0.0).then(|| self.weighted / self.weight)
+    }
+}
+
+pub fn stamp_by(stamps: &[Stamp], second: u64) -> Option<f64> {
+    let reached = stamps.partition_point(|stamp| stamp.end <= second);
+    stamps[..reached].last()?.vwap
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/view/vwap.rs"]
+mod tests;

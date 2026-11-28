@@ -1,6 +1,7 @@
 pub mod bars;
 pub mod matrix;
 pub mod series;
+pub mod vwap;
 pub mod warmup;
 
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
