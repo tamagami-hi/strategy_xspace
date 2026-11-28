@@ -94,16 +94,6 @@ describe("a chart's indicators, by the strategy spec's definitions", () => {
     expectClose(vwap(bars), [first, (first * 100 + second * 300) / 400, (first * 100 + second * 300) / 400])
   })
 
-  it('vwap starts again on a bar that says so, after an unknown volume too', () => {
-    const bars = [
-      { high: 10, low: 10, close: 10, volume: 100 },
-      { high: 12, low: 12, close: 12, volume: null },
-      { high: 20, low: 20, close: 20, volume: 50, restart: true },
-      { high: 26, low: 26, close: 26, volume: 50 },
-    ]
-    expect(vwap(bars)).toEqual([10, null, 20, 23])
-  })
-
   it('vwap is unknown before a trade and from a bar with unknown volume to the end of the day', () => {
     const bars = [
       { high: 10, low: 10, close: 10, volume: 0 },

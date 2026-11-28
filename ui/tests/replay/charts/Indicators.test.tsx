@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
-import { ATM_RESTART, STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
+import { STRADDLE_VWAP, atmVwapNote } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
-import { ATM, GRID, HIGHER, T0, at, state } from '../fixtures'
+import { ATM, GRID, T0, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
 import { DAY, dayOf, rising, seriesPath } from '../page'
 
@@ -21,19 +21,23 @@ const TRADED = {
   [`GET ${seriesPath('atm_iv')}`]: json({ ...dayOf(rising(400, 1_350)), strike: rising(400).map(() => ATM) }),
 }
 
-const ROLL = 150
+const SERVED = rising(400, 0).map((second) => 30_000 + 7 * second)
+const MINUTE_ENDS = [60, 120, 180, 240]
 
-function minuteBars(base: number, until: number, volumeOf: (start: number, last: number) => number) {
-  return [0, 60, 120, 180, 240].map((start) => {
-    const last = Math.min(start + 60, until)
-    const high = base + last / 100
-    const low = base + (start + 1) / 100
-    return { typical: (high + low + high) / 3, volume: volumeOf(start, last) }
-  })
+function vwapPath(of: string, width: number, strike?: number) {
+  return `${seriesPath(of, strike)}&width_seconds=${width}`
 }
 
-function weighed(bars: readonly { typical: number; volume: number }[]) {
-  return bars.reduce((sum, bar) => sum + bar.typical * bar.volume, 0) / bars.reduce((sum, bar) => sum + bar.volume, 0)
+function expectServed(found: readonly (number | undefined)[], served: readonly (number | null)[], seconds: readonly number[]) {
+  expect(found).toHaveLength(seconds.length)
+  seconds.forEach((second, at) => {
+    const value = served[second]
+    if (value === null) {
+      expect(found[at], `the candle ending ${second}`).toBeUndefined()
+    } else {
+      expect(found[at], `the candle ending ${second}`).toBeCloseTo(value / 100, 9)
+    }
+  })
 }
 
 async function open(name: string) {
@@ -164,9 +168,9 @@ describe("a chart's indicators", () => {
     expect(vwap.at(-1)?.value).toBeCloseTo(weighed / traded, 9)
   })
 
-  it("draw a straddle's VWAP from its CE's and PE's volume together, and say how (UI-9)", async () => {
-    const path = seriesPath('straddle_volume', ATM)
-    const { sent } = await shownAt(290, { [`GET ${path}`]: json(dayOf(rising(400, 0).map((cumulative) => cumulative * 30))) })
+  it("draw a straddle's VWAP as served, its CE's plus its PE's, at each candle's last second so far, and say how (UI-9)", async () => {
+    const path = vwapPath('straddle_vwap', 60, ATM)
+    const { sent, send } = await shownAt(290, { [`GET ${path}`]: json(dayOf(SERVED)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
     const chart = await drawn('NIFTY 25,000 straddle')
     const menu = await open('1')
@@ -174,30 +178,45 @@ describe("a chart's indicators", () => {
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
     expect(sent.map((each) => each.path)).toContain(path)
-    const bars = minuteBars(210, 290, (start, last) => 30 * (last - start))
-    const vwap = chart.line('VWAP')?.data() ?? []
-    expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
-    expect(vwap.at(-1)?.value).toBeCloseTo(weighed(bars), 9)
+    expect(sent.filter((each) => each.path.includes('_volume'))).toEqual([])
+    const valuesOf = () => (chart.line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    expectServed(valuesOf(), SERVED, [...MINUTE_ENDS, 290])
+    const sets = chart.line('VWAP')?.setData.mock.calls.length
+    send(['state', state(295)])
+    await waitFor(() => expect(valuesOf().at(-1)).toBeCloseTo(SERVED[295] / 100, 9))
+    expectServed(valuesOf(), SERVED, [...MINUTE_ENDS, 295])
+    expect(chart.line('VWAP')?.setData.mock.calls.length, 'a tick steps the line forward').toBe(sets)
   })
 
-  it("start the ATM straddle's VWAP again in the bar where its strike changes", async () => {
-    const strikes = rising(400, 0).map((second) => (second < ROLL ? ATM : HIGHER))
-    const cumulative = rising(400, 0).map((second) => (second < ROLL ? second * 10 : 100_000 + second * 20))
-    await shownAt(290, {
-      [`GET ${seriesPath('atm_straddle')}`]: json({ ...dayOf(rising(400, 20_000)), strike: strikes }),
-      [`GET ${seriesPath('atm_straddle_volume')}`]: json({ ...dayOf(cumulative), strike: strikes }),
-    })
+  it("draw the ATM straddle's VWAP as served at each candle, stepping with the strike, unknown where it is, and say from when", async () => {
+    const stepped = SERVED.map((value, second) => (second === 180 ? null : second < 150 ? value : value + 4_000))
+    await shownAt(290, { [`GET ${vwapPath('atm_straddle_vwap', 60)}`]: json(dayOf(stepped)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'atm_straddle')
     const chart = await drawn('NIFTY ATM straddle')
     const menu = await open('1')
-    expect(menu.getByText(`${STRADDLE_VWAP} ${ATM_RESTART}`)).toBeInTheDocument()
+    expect(menu.getByText(atmVwapNote(T0))).toBeInTheDocument()
+    expect(atmVwapNote(T0)).toMatch(/each from 09:15\.$/)
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
-    const bars = minuteBars(200, 290, (start, last) => (start < ROLL - 30 ? 10 * (last - start) : 20 * (last - Math.max(start, ROLL))))
-    const vwap = (chart.line('VWAP')?.data() ?? []).map((datum) => datum.value)
-    expect(vwap[1]).toBeCloseTo(weighed(bars.slice(0, 2)), 9)
-    expect(vwap[2]).toBeCloseTo(bars[2].typical, 9)
-    expect(vwap[4]).toBeCloseTo(weighed(bars.slice(2)), 9)
+    expectServed((chart.line('VWAP')?.data() ?? []).map((datum) => datum.value), stepped, [...MINUTE_ENDS, 290])
+  })
+
+  it("read a straddle's VWAP again at the chart's new width", async () => {
+    const fives = rising(400, 0).map((second) => 50_000 + 11 * second)
+    const { sent } = await shownAt(290, {
+      [`GET ${vwapPath('straddle_vwap', 60, ATM)}`]: json(dayOf(SERVED)),
+      [`GET ${vwapPath('straddle_vwap', 5, ATM)}`]: json(dayOf(fives)),
+    })
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
+    await drawn('NIFTY 25,000 straddle')
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    await waitFor(() => expect(chartOf('NIFTY 25,000 straddle').line('VWAP')?.data().length).toBe(5))
+    await userEvent.click(within(pane('1').getByRole('group', { name: 'Timeframe' })).getByRole('button', { name: '5s' }))
+    await waitFor(() => expect(chartOf('NIFTY 25,000 straddle').line('VWAP')?.data().length).toBe(58))
+    expect(sent.map((each) => each.path)).toContain(vwapPath('straddle_vwap', 5, ATM))
+    const values = (chartOf('NIFTY 25,000 straddle').line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    expectServed(values, fives, Array.from({ length: 58 }, (_, candle) => Math.min(5 * candle + 5, 290)))
   })
 
   it("draw an IV chart from the day's IV, in percent", async () => {

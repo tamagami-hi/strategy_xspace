@@ -20,7 +20,7 @@ const NEEDS_A_STRIKE: Refused = ("strike_paise", "needed for a strike's chart");
 const NO_SUCH_STRIKE: Refused = ("strike_paise", "not a strike of the day");
 const NO_SUCH_CHART: Refused = (
     "of",
-    "spot, vix, ce, pe, straddle, atm_straddle, atm_iv, ce_iv, pe_iv, straddle_vwap, atm_straddle_vwap, straddle_volume or atm_straddle_volume",
+    "spot, vix, ce, pe, straddle, atm_straddle, atm_iv, ce_iv, pe_iv, straddle_vwap or atm_straddle_vwap",
 );
 
 fn strikes_of(day: &DayColumns) -> BTreeSet<i64> {

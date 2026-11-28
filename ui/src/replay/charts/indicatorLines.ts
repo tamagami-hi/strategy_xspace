@@ -32,6 +32,7 @@ export interface IndicatorLine {
 export interface Sources {
   closes: Stream<number | null>
   bars: Stream<VolumeBar | null> | null
+  served: Stream<number | null> | null
 }
 
 interface Line {
@@ -58,8 +59,17 @@ export function barsOf(candles: readonly Candle[], bars: BarVolumes, volumes: un
     tsAt: (at) => candles[at].start,
     sampleAt: (at) => {
       const { start, high, low, close } = candles[at]
-      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: bars.volumeAt(start), restart: bars.rolledAt(start) } : null
+      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: bars.volumeAt(start) } : null
     },
+  }
+}
+
+export function servedOf(candles: readonly Candle[], served: DaySeries, width: number, position: number): Stream<number | null> {
+  return {
+    basis: [candles[0], served, width],
+    count: candles.length,
+    tsAt: (at) => candles[at].start,
+    sampleAt: (at) => served.value[reachedBy(served.ts, Math.min(candleEnd(candles[at], width), position)) - 1] ?? null,
   }
 }
 
@@ -72,9 +82,21 @@ function closesLine<S, V>(titles: readonly string[], pane: 0 | 1, stepper: Stepp
   return { titles, pane, advance: ({ closes }) => run.advance(closes) }
 }
 
+const PASSED: Stepper<null, number | null, number> = { start: null, step: (state, value) => ({ state, value }) }
+
 function vwapLine(): Line {
-  const run = createRun(vwapStepper, single, 1)
-  return { titles: ['VWAP'], pane: 0, advance: ({ bars }) => (bars === null ? null : run.advance(bars)) }
+  const weighed = createRun(vwapStepper, single, 1)
+  const passed = createRun(PASSED, single, 1)
+  return {
+    titles: ['VWAP'],
+    pane: 0,
+    advance: ({ bars, served }) => {
+      if (served !== null) {
+        return passed.advance(served)
+      }
+      return bars === null ? null : weighed.advance(bars)
+    },
+  }
 }
 
 const LINES: Record<IndicatorKey, () => Line> = {

@@ -8,8 +8,6 @@ const FELL_AT = 70
 const LOST_AT = 130
 const QUIET_FROM = 150
 const QUIET_TO = 185
-const K1 = 2_500_000
-const K2 = 2_505_000
 
 function at(seconds: number) {
   return ORIGIN + seconds * SECOND
@@ -25,15 +23,6 @@ function cumulative(seconds: number, rate: number) {
 function day(rate = 7): VolumeSeries {
   const seconds = Array.from({ length: 204 }, (_, step) => step - 3).filter((each) => each < QUIET_FROM || each > QUIET_TO)
   return { ts: seconds.map(at), volume: seconds.map((each) => cumulative(each, rate)) }
-}
-
-function rolling(rollAt: number): VolumeSeries {
-  const seconds = Array.from({ length: 134 }, (_, step) => step - 3)
-  return {
-    ts: seconds.map(at),
-    volume: seconds.map((each) => (each < rollAt ? 100 + 7 * each : 5_000 + 3 * each)),
-    strike: seconds.map((each) => (each < rollAt ? K1 : K2)),
-  }
 }
 
 function counted(series: VolumeSeries) {
@@ -57,26 +46,11 @@ function expectSame({ volumeAt }: BarVolumes, whole: ReadonlyMap<number, number 
 
 describe("a pane's volume tally, stepped forward with the replay clock", () => {
   it.each(WIDTHS)('gives every bar the volume a whole-day bucketing gives, at each tick, %i-second bars', (width) => {
-    for (const series of [day(), rolling(71)]) {
-      const tally = createVolumeTally()
-      for (let seconds = -4; seconds <= 201; seconds += 1) {
-        expectSame(tally.read(series, ORIGIN, width, at(seconds)), bucketVolumes(series, ORIGIN, width, at(seconds)))
-      }
+    const series = day()
+    const tally = createVolumeTally()
+    for (let seconds = -4; seconds <= 201; seconds += 1) {
+      expectSame(tally.read(series, ORIGIN, width, at(seconds)), bucketVolumes(series, ORIGIN, width, at(seconds)))
     }
-  })
-
-  it("starts a bar's volume afresh from the reading where the strike changes, and marks that bar", () => {
-    const bars = createVolumeTally().read(rolling(71), ORIGIN, 60, at(130))
-    expect([ORIGIN, at(60), at(120)].map(bars.volumeAt)).toEqual([7 * 60, 3 * (120 - 71), 3 * 10])
-    expect([ORIGIN, at(60), at(120)].map(bars.rolledAt)).toEqual([false, true, false])
-  })
-
-  it("starts afresh where the strike changes at a bar's first reading too, and never marks a series with no strike", () => {
-    const bars = createVolumeTally().read(rolling(121), ORIGIN, 60, at(130))
-    expect([at(60), at(120)].map(bars.volumeAt)).toEqual([7 * 60, 3 * 9])
-    expect([at(60), at(120)].map(bars.rolledAt)).toEqual([false, true])
-    const plain = createVolumeTally().read(day(), ORIGIN, 60, at(200))
-    expect([ORIGIN, at(60), at(120), at(180)].some(plain.rolledAt)).toBe(false)
   })
 
   it.each(WIDTHS)('keeps up when the clock jumps forward unevenly, %i-second bars', (width) => {

@@ -83,6 +83,7 @@ function reader() {
     book.read(chosen, {
       closes: closesOf(candles, series, width, to),
       bars: chosen.includes('vwap') ? barsOf(candles, tally.read(VOLUME, ORIGIN, width, to), VOLUME, ORIGIN, width) : null,
+      served: null,
     })
 }
 
