@@ -1,9 +1,8 @@
 use crate::replay::grid::MILLIS;
-use crate::replay::series::{Refused, atm_at, held_strike};
+use crate::replay::series::{Refused, held_strike};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{PriceField, QuantityField, Side};
 use ssp_core::archive::chain::day::DayColumns;
-use std::collections::{BTreeMap, BTreeSet};
 
 pub const WIDTHS: [u64; 7] = [1, 5, 15, 60, 180, 300, 900];
 const QUARTER_MS: u64 = 900_000;
@@ -14,14 +13,8 @@ const NEEDS_A_WIDTH: Refused = (
 );
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VwapOf {
-    Straddle { strike: i64 },
-    AtmStraddle,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VwapAsked {
-    pub of: VwapOf,
+    pub strike: i64,
     pub width: u64,
 }
 
@@ -35,15 +28,13 @@ pub fn vwap_asked(
     strike: Option<i64>,
     width: Option<u64>,
 ) -> Option<Result<VwapAsked, Refused>> {
-    let of = match of {
-        "straddle_vwap" => held_strike(day, strike).map(|strike| VwapOf::Straddle { strike }),
-        "atm_straddle_vwap" => Ok(VwapOf::AtmStraddle),
-        _ => return None,
-    };
+    if of != "straddle_vwap" {
+        return None;
+    }
     let width = width.filter(|width| WIDTHS.contains(width));
-    Some(of.and_then(|of| {
+    Some(held_strike(day, strike).and_then(|strike| {
         let width = width.ok_or(NEEDS_A_WIDTH)?;
-        Ok(VwapAsked { of, width })
+        Ok(VwapAsked { strike, width })
     }))
 }
 
@@ -343,24 +334,6 @@ fn straddle_values(day: &DayColumns, candles: Candles, strike: i64) -> Vec<Optio
     walked.collect()
 }
 
-fn atm_values(day: &DayColumns, candles: Candles) -> Vec<Option<f64>> {
-    let atm: Vec<Option<i64>> = (0..day.len()).map(|frame| atm_at(day, frame)).collect();
-    let strikes: BTreeSet<i64> = atm.iter().flatten().copied().collect();
-    let mut held: BTreeMap<i64, Straddle> = strikes
-        .into_iter()
-        .map(|strike| (strike, Straddle::default()))
-        .collect();
-    atm.iter()
-        .enumerate()
-        .map(|(frame, strike)| {
-            for (each, straddle) in held.iter_mut() {
-                *straddle = straddle.read(day, frame, *each, candles);
-            }
-            strike.and_then(|strike| held.get(&strike)?.vwap(candles))
-        })
-        .collect()
-}
-
 pub fn vwap_view(day: &DayColumns, asked: VwapAsked, origin: u64) -> Value {
     if day.is_empty() {
         return json!({ "from_ts": null, "after": [], "value": [] });
@@ -373,10 +346,7 @@ pub fn vwap_view(day: &DayColumns, asked: VwapAsked, origin: u64) -> Value {
     let after: Vec<u64> = (0..day.len())
         .map(|frame| day.second(frame) - first)
         .collect();
-    let value = match asked.of {
-        VwapOf::Straddle { strike } => straddle_values(day, candles, strike),
-        VwapOf::AtmStraddle => atm_values(day, candles),
-    };
+    let value = straddle_values(day, candles, asked.strike);
     json!({ "from_ts": first * MILLIS, "after": after, "value": value })
 }
 

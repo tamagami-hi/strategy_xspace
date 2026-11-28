@@ -154,8 +154,8 @@ fn day_of(frames: &[Frame]) -> DayColumns {
     assembly.finish()
 }
 
-fn asked(of: VwapOf, width: u64) -> VwapAsked {
-    VwapAsked { of, width }
+fn asked(strike: i64, width: u64) -> VwapAsked {
+    VwapAsked { strike, width }
 }
 
 fn values_of(day: &DayColumns, asked: VwapAsked) -> Vec<Option<f64>> {
@@ -165,7 +165,7 @@ fn values_of(day: &DayColumns, asked: VwapAsked) -> Vec<Option<f64>> {
 }
 
 fn straddle(frames: &[Frame], strike: i64, width: u64) -> Vec<Option<f64>> {
-    values_of(&day_of(frames), asked(VwapOf::Straddle { strike }, width))
+    values_of(&day_of(frames), asked(strike, width))
 }
 
 fn added(call: &[Option<f64>], put: &[Option<f64>]) -> Vec<Option<f64>> {
@@ -227,11 +227,7 @@ const LOW_PUT_60: [Option<f64>; 6] = [
 #[test]
 fn a_straddles_vwap_is_its_ce_vwap_plus_its_pe_vwap_with_the_forming_candle_so_far() {
     let day = day_of(&worked());
-    let answer = vwap_view(
-        &day,
-        asked(VwapOf::Straddle { strike: HIGH }, 60),
-        open_ms(),
-    );
+    let answer = vwap_view(&day, asked(HIGH, 60), open_ms());
     assert_eq!(answer["from_ts"], json!(open_ms()));
     assert_eq!(answer["after"], json!([0, 1, 30, 60, 61, 90]));
     assert_near(
@@ -342,8 +338,8 @@ fn the_origin_is_the_first_second_floored_to_the_quarter_hour() {
     assert_eq!(origin_of(open_ms() - SECOND), open_ms() - quarter);
 }
 
-#[path = "vwap/atm.rs"]
-mod atm;
+#[path = "vwap/ahead.rs"]
+mod ahead;
 
 #[path = "vwap/seconds.rs"]
 mod seconds;
@@ -355,22 +351,15 @@ fn path_of(asked: Option<Result<VwapAsked, Refused>>) -> Option<Result<VwapAsked
 #[test]
 fn a_vwap_asks_for_a_strike_of_the_day_and_one_of_the_charts_widths() {
     let day = day_of(&worked());
-    let straddle = VwapOf::Straddle { strike: HIGH };
     assert_eq!(
         path_of(vwap_asked(&day, "straddle_vwap", Some(HIGH), Some(60))),
-        Some(Ok(asked(straddle, 60)))
-    );
-    assert_eq!(
-        path_of(vwap_asked(&day, "atm_straddle_vwap", None, Some(900))),
-        Some(Ok(asked(VwapOf::AtmStraddle, 900)))
+        Some(Ok(asked(HIGH, 60)))
     );
     for (of, strike, width, path) in [
         ("straddle_vwap", None, Some(60), "strike_paise"),
         ("straddle_vwap", Some(1), Some(60), "strike_paise"),
         ("straddle_vwap", Some(HIGH), None, "width_seconds"),
         ("straddle_vwap", Some(HIGH), Some(2), "width_seconds"),
-        ("atm_straddle_vwap", None, Some(30), "width_seconds"),
-        ("atm_straddle_vwap", None, None, "width_seconds"),
     ] {
         assert_eq!(
             path_of(vwap_asked(&day, of, strike, width)),

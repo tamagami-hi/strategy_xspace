@@ -75,7 +75,9 @@ describe("the ATM straddle's VWAP", () => {
     await waitFor(() => expect(drawnValues()).toHaveLength(2))
     expectServed(AT_ATM, [60, 120])
     expect(legend()).toHaveTextContent(`VWAP ${priceText((AT_ATM[120] ?? 0) / 100)} at 25,000`)
-    expect(sent.filter((each) => each.path.includes('atm_straddle_vwap'))).toEqual([])
+    const vwapReads = sent.map((each) => each.path).filter((path) => path.includes('_vwap'))
+    expect(vwapReads.length).toBeGreaterThan(0)
+    expect(vwapReads.filter((path) => !path.includes('?of=straddle_vwap&strike_paise='))).toEqual([])
   })
 
   it('is drawn again, whole, for the new strike when the ATM strike at the clock changes, and back on a seek', async () => {

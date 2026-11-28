@@ -3,7 +3,6 @@ use crate::app::{Auth, Reply, TestApp};
 use crate::market_data::signed_in;
 use reqwest::Method;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 
 const EXPIRY_DAY: &str = "2026-09-01";
 const SECOND: u64 = 1_000;
@@ -214,52 +213,6 @@ async fn a_straddles_vwap_is_the_ce_vwap_plus_the_pe_vwap_from_the_market_routes
 }
 
 #[tokio::test]
-async fn the_atm_straddles_vwap_is_the_straddles_at_each_frames_atm_strike() {
-    let (app, auth) = signed_in().await;
-    let replay = opened(&app, &auth).await;
-    let id = replay["replay_id"].as_str().unwrap();
-    let price = series(&app, &auth, id, "of=atm_straddle").await;
-    let named: Vec<Option<i64>> = price.body["strike"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(Value::as_i64)
-        .collect();
-    let held: BTreeSet<i64> = named.iter().flatten().copied().collect();
-    assert!(
-        held.len() > 1,
-        "the ATM strike moves on the fixture day: {named:?}"
-    );
-    for width in WIDTHS {
-        let query = format!("of=atm_straddle_vwap&width_seconds={width}");
-        let atm = series(&app, &auth, id, &query).await;
-        assert_eq!(atm.status, 200, "{}", atm.text);
-        assert_eq!(atm.body["after"], price.body["after"]);
-        let atm = values(&atm);
-        assert!(atm.iter().flatten().count() > 3, "{width} s: {atm:?}");
-        for strike in &held {
-            let query = format!("of=straddle_vwap&strike_paise={strike}&width_seconds={width}");
-            let straddle = values(&series(&app, &auth, id, &query).await);
-            for (at, _) in named
-                .iter()
-                .enumerate()
-                .filter(|(_, each)| **each == Some(*strike))
-            {
-                assert_near(
-                    atm[at],
-                    straddle[at],
-                    &format!("{strike} at {width} s, frame {at}"),
-                );
-            }
-        }
-        for (at, _) in named.iter().enumerate().filter(|(_, each)| each.is_none()) {
-            assert_eq!(atm[at], None, "frame {at} has no spot");
-        }
-    }
-    app.stop().await;
-}
-
-#[tokio::test]
 async fn a_straddles_vwap_asks_for_a_strike_of_the_day_and_a_charts_width() {
     let (app, auth) = signed_in().await;
     let replay = opened(&app, &auth).await;
@@ -282,15 +235,26 @@ async fn a_straddles_vwap_asks_for_a_strike_of_the_day_and_a_charts_width() {
             format!("of=straddle_vwap&strike_paise={strike}&width_seconds=2"),
             "width_seconds",
         ),
-        ("of=atm_straddle_vwap".to_string(), "width_seconds"),
-        (
-            "of=atm_straddle_vwap&width_seconds=0".to_string(),
-            "width_seconds",
-        ),
     ] {
         let reply = series(&app, &auth, id, &query).await;
         assert_eq!(reply.status, 400, "{query}: {}", reply.text);
         assert_eq!(reply.body["error"]["details"][0]["path"], path, "{query}");
+    }
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_per_candle_atm_vwap_is_refused_as_no_series_of_the_day() {
+    let (app, auth) = signed_in().await;
+    let replay = opened(&app, &auth).await;
+    let id = replay["replay_id"].as_str().unwrap();
+    for query in [
+        "of=atm_straddle_vwap&width_seconds=60",
+        "of=atm_straddle_vwap",
+    ] {
+        let reply = series(&app, &auth, id, query).await;
+        assert_eq!(reply.status, 400, "{query}: {}", reply.text);
+        assert_eq!(reply.body["error"]["details"][0]["path"], "of", "{query}");
     }
     app.stop().await;
 }
