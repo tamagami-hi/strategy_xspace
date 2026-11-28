@@ -61,7 +61,7 @@ impl Checker<'_> {
         }
     }
 
-    fn duration_argument(&mut self, expr: &Expr) -> Option<u32> {
+    pub(super) fn duration_argument(&mut self, expr: &Expr) -> Option<u32> {
         let scalar = self.value(expr)?;
         match self.constant_of(&scalar) {
             Some(Value::Duration(seconds)) if *seconds > 0 => Some(*seconds),
@@ -246,6 +246,7 @@ impl Checker<'_> {
             "iv_rank" => self.iv_rank(arguments, offset)?,
             "oi_change" => self.oi_change(arguments, offset)?,
             "pcr" => self.pcr(arguments, offset)?,
+            "lowest" | "highest" | "ago" => self.lookback(name, arguments, offset)?,
             _ => {
                 let composite = self.composite(name, arguments, offset)?;
                 return Some(Typed::Composite { composite, lag: 0 });

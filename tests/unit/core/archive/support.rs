@@ -1,3 +1,5 @@
+use crate::archive::chain::columns::WIRE_ORDER;
+use crate::archive::chain::day::DayColumns;
 use crate::archive::framing::{Framer, Step};
 use crate::archive::layout::{ChainDayFiles, Underlying, chain_day_files, parse_date};
 use crate::archive::source;
@@ -5,7 +7,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use time::Date;
 
 pub fn fixtures() -> PathBuf {
@@ -40,6 +42,43 @@ pub fn one_frame_day(
     let root = tempfile::tempdir().unwrap();
     write_day_file(root.path(), underlying, date, expiry, &[frame]);
     root
+}
+
+pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<u8> {
+    let mut frame = 1u32.to_le_bytes().to_vec();
+    frame.extend(timestamp_ms.to_le_bytes());
+    frame.extend(0u64.to_le_bytes());
+    frame.extend(spot.to_le_bytes());
+    frame.extend(1_234i64.to_le_bytes());
+    for side in 0..2 {
+        for vector in 0..15 {
+            frame.extend((rows.len() as u64).to_le_bytes());
+            for (_, call, put) in rows {
+                let value = match (vector, side) {
+                    (0, 0) => *call,
+                    (0, _) => *put,
+                    _ => 0,
+                };
+                frame.extend(value.to_le_bytes());
+            }
+        }
+        if side == 0 {
+            frame.extend((rows.len() as u64).to_le_bytes());
+            for (strike, _, _) in rows {
+                frame.extend(strike.to_le_bytes());
+            }
+        }
+    }
+    frame
+}
+
+pub fn ltp_day(frames: &[Vec<u8>]) -> (tempfile::TempDir, Arc<DayColumns>) {
+    let root = tempfile::tempdir().unwrap();
+    let frames: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+    write_day_file(root.path(), "NIFTY", "2026-10-28", "2026-11-03", &frames);
+    let date = parse_date("2026-10-28").unwrap();
+    let day = DayColumns::open(root.path(), named("NIFTY"), date, &WIRE_ORDER);
+    (root, Arc::new(day.unwrap()))
 }
 
 pub fn decompressed(path: &Path) -> Vec<u8> {

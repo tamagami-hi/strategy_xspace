@@ -1,6 +1,7 @@
 pub mod bars;
 pub mod matrix;
 pub mod series;
+pub mod straddle;
 pub mod vwap;
 pub mod warmup;
 
@@ -243,6 +244,14 @@ impl Snapshot<'_> {
 
     pub fn price(&self, side: Side, field: PriceField, position: usize) -> Option<i64> {
         self.day.price(self.frame, side, field, position)
+    }
+
+    pub fn straddle(&self, position: usize) -> Option<i64> {
+        straddle::straddle_at(self.day, self.frame, position)
+    }
+
+    pub fn cheapest_straddle(&self) -> Option<(usize, i64)> {
+        straddle::cheapest_straddle(self.day, self.frame)
     }
 
     pub fn quantity(&self, side: Side, field: QuantityField, position: usize) -> u64 {

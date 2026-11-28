@@ -1,5 +1,6 @@
 mod averages;
 mod chain;
+mod lookback;
 mod oscillators;
 mod ranges;
 mod trend;
@@ -9,8 +10,9 @@ use crate::expr::market::Bar;
 
 pub(crate) use averages::{Seeded, Sma, Wma};
 pub(crate) use chain::{
-    PcrScope, PivotKind, PivotLevel, iv_rank, oi_change, pivot, put_call_ratio,
+    PcrScope, PivotKind, PivotLevel, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
+pub(crate) use lookback::{Ago, Extreme, Lookback, Reach};
 pub(crate) use oscillators::{BandPart, Bollinger, Macd, MacdPart, Rsi};
 pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart};
 pub(crate) use trend::{Adx, AdxPart, Atr, Supertrend, SupertrendPart};
@@ -74,3 +76,7 @@ mod chain_tests;
 #[cfg(test)]
 #[path = "../../../../../tests/unit/core/expr/indicators/gaps.rs"]
 mod gap_tests;
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/core/expr/indicators/lookback.rs"]
+mod lookback_tests;

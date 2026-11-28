@@ -1,10 +1,11 @@
 use crate::replay::grid::MILLIS;
 use crate::replay::series::{Refused, atm_at, held_strike};
 use serde_json::{Value, json};
-use ssp_core::archive::chain::columns::{PriceField, QuantityField, Side};
+use ssp_core::archive::chain::columns::{QuantityField, Side};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::clock::unix_second;
 use ssp_core::view::bars::BAR_ORIGIN;
+use ssp_core::view::straddle::straddle_at;
 use ssp_core::view::vwap::{Legs, MinuteVwap};
 use std::collections::BTreeSet;
 
@@ -32,11 +33,6 @@ pub fn vwap_asked(
     }
 }
 
-fn straddle_price(day: &DayColumns, frame: usize, position: usize) -> Option<i64> {
-    let call = day.price(frame, Side::Call, PriceField::Ltp, position)?;
-    call.checked_add(day.price(frame, Side::Put, PriceField::Ltp, position)?)
-}
-
 struct Walk<'d> {
     day: &'d DayColumns,
     weighed: BTreeSet<i64>,
@@ -62,7 +58,7 @@ impl Walk<'_> {
         let position =
             priced.and_then(|strike| Some((strike, strikes.binary_search(&strike).ok()?)));
         let price =
-            position.and_then(|(strike, at)| Some((strike, straddle_price(self.day, frame, at)?)));
+            position.and_then(|(strike, at)| Some((strike, straddle_at(self.day, frame, at)?)));
         if let Some((strike, price)) = price {
             let legs = Legs::Pair((strike, Side::Call), (strike, Side::Put));
             self.vwap.price(second, price, legs);

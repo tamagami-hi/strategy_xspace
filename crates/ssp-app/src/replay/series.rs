@@ -69,8 +69,8 @@ fn option_at(day: &DayColumns, frame: usize, side: Side, strike: i64) -> Option<
 }
 
 fn straddle_at(day: &DayColumns, frame: usize, strike: i64) -> Option<i64> {
-    let call = option_at(day, frame, Side::Call, strike)?;
-    call.checked_add(option_at(day, frame, Side::Put, strike)?)
+    let position = day.strikes(frame).binary_search(&strike).ok()?;
+    ssp_core::view::straddle::straddle_at(day, frame, position)
 }
 
 pub(crate) fn atm_at(day: &DayColumns, frame: usize) -> Option<i64> {

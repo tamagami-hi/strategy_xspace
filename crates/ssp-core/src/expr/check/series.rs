@@ -23,7 +23,7 @@ fn timeframe_of(text: &str) -> Option<Timeframe> {
     }
 }
 
-fn strike_of(text: &str) -> Option<Strike> {
+pub(super) fn strike_of(text: &str) -> Option<Strike> {
     if text == "atm" {
         return Some(Strike::Atm(0));
     }
@@ -64,6 +64,7 @@ impl Checker<'_> {
             }
             "combined_premium" => Some(self.read(Op::CombinedPremium, ValueType::Price)),
             "mtm" => Some(self.read(Op::Mtm, ValueType::Price)),
+            "atm_iv" => self.atm_iv(offset),
             "time" => Some(self.push(Op::Time, Clock::Scalar, ValueType::Time, 0)),
             "dte" => Some(self.push(Op::Dte, Clock::Scalar, ValueType::Number, 0)),
             "weekday" => Some(self.push(Op::Weekday, Clock::Scalar, ValueType::Text, 0)),
@@ -241,6 +242,7 @@ impl Checker<'_> {
                 Some(Typed::Contract { source, lag: 0 })
             }
             "bar" | "candles" => self.bars(name, arguments, offset),
+            "straddle" => self.straddle(arguments, offset).map(Typed::Value),
             "leg" => self.leg(arguments, offset),
             "param" => self.param(arguments, offset).map(Typed::Value),
             "vix" => {

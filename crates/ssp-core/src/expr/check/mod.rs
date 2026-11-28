@@ -1,6 +1,7 @@
 mod composite;
 mod indicators;
 mod literals;
+mod named;
 mod series;
 
 use super::ast::{Arith, Comparison, Direction, Expr, Kind, Logic};

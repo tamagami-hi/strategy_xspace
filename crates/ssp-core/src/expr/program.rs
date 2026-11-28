@@ -100,3 +100,7 @@ pub fn compile(text: &str, env: &Env) -> Result<Program, Vec<ExprError>> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/program.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/named.rs"]
+mod named_tests;

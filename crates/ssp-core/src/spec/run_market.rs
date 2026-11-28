@@ -5,7 +5,7 @@ use crate::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use crate::clock::unix_second;
 use crate::expr::{
     Bar, DayRange, Greek, IvRange, LegField, Market, OptionRef, PriceField, QuantityField, Side,
-    Since, Source, Strike,
+    Since, Source, StraddleRef, Strike,
 };
 use crate::greeks::frame_pricing;
 use crate::results::settings::DayOfWeek;
@@ -145,6 +145,17 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         })
     }
 
+    fn straddle(&self, reference: StraddleRef) -> Option<i64> {
+        let snapshot = self.view.latest()?;
+        match reference {
+            StraddleRef::At(strike) => {
+                let side = Side::Call;
+                snapshot.straddle(position(&snapshot, &OptionRef { strike, side })?)
+            }
+            StraddleRef::Cheapest => snapshot.cheapest_straddle().map(|(_, premium)| premium),
+        }
+    }
+
     fn vix(&self, origin: Option<&str>) -> Option<f64> {
         let filter = self.strategy.rules.document.filters.vix.as_ref();
         let own = filter.and_then(|vix| vix.origin.as_deref());
@@ -272,3 +283,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         Some(rules.expressions?.sessions_per_year? * seconds as f64)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/run_market.rs"]
+mod tests;

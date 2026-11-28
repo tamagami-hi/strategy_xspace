@@ -79,15 +79,19 @@ pub(crate) fn oi_change(market: &dyn Market, source: &Source, since: Since) -> O
     Some(now as f64 - then as f64)
 }
 
-pub(crate) fn iv_rank(market: &dyn Market, days: usize) -> Option<f64> {
-    let atm_iv = |side| {
+pub(crate) fn atm_iv(market: &dyn Market) -> Option<f64> {
+    let iv = |side| {
         let option = OptionRef {
             strike: Strike::Atm(0),
             side,
         };
         market.greek(&option, Greek::Iv)
     };
-    let now = (atm_iv(Side::Call)? + atm_iv(Side::Put)?) / 2.0;
+    Some((iv(Side::Call)? + iv(Side::Put)?) / 2.0)
+}
+
+pub(crate) fn iv_rank(market: &dyn Market, days: usize) -> Option<f64> {
+    let now = atm_iv(market)?;
     let range = market.atm_iv_closes(days)?;
     let spread = range.max - range.min;
     (spread > 0.0).then(|| FULL_SCALE * (now - range.min) / spread)

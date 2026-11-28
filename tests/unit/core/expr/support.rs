@@ -1,7 +1,7 @@
 use crate::expr::{
     Bar, DataMode, DayRange, Env, Evaluator, ExprError, Greek, IvRange, LegField, Market,
     OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since, Source,
-    Underlying, Value, compile,
+    StraddleRef, Underlying, Value, compile,
 };
 use crate::view::vwap::{Stamp, stamp_by};
 
@@ -16,6 +16,7 @@ pub struct Tape {
     pub prices: Vec<(Source, PriceField, i64)>,
     pub quantities: Vec<(Source, QuantityField, u64)>,
     pub greeks: Vec<(OptionRef, Greek, f64)>,
+    pub straddles: Vec<(StraddleRef, i64)>,
     pub vix: Vec<(Option<String>, f64)>,
     pub legs: Vec<(String, LegField, i64)>,
     pub combined_premium: Option<i64>,
@@ -74,6 +75,13 @@ impl Market for Tape {
             .iter()
             .find(|(of, which, _)| of == option && *which == greek)
             .map(|row| row.2)
+    }
+
+    fn straddle(&self, reference: StraddleRef) -> Option<i64> {
+        self.straddles
+            .iter()
+            .find(|(of, _)| *of == reference)
+            .map(|row| row.1)
     }
 
     fn vix(&self, origin: Option<&str>) -> Option<f64> {

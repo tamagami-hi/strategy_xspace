@@ -34,6 +34,12 @@ pub struct OptionRef {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum StraddleRef {
+    At(Strike),
+    Cheapest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
     Spot,
     Future(FutureSlot),
@@ -88,6 +94,7 @@ pub trait Market {
     fn price(&self, source: &Source, field: PriceField) -> Option<i64>;
     fn quantity(&self, source: &Source, field: QuantityField) -> Option<u64>;
     fn greek(&self, option: &OptionRef, greek: Greek) -> Option<f64>;
+    fn straddle(&self, reference: StraddleRef) -> Option<i64>;
     fn vix(&self, origin: Option<&str>) -> Option<f64>;
     fn leg(&self, id: &str, field: LegField) -> Option<i64>;
     fn combined_premium(&self) -> Option<i64>;

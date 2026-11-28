@@ -1,10 +1,10 @@
 use super::ast::{Arith, Comparison, Direction, Logic};
 use super::indicators::{
-    BarIndicator, Indicator, OpeningRange, PcrScope, PivotKind, PivotLevel, RealisedVol, iv_rank,
-    oi_change, pivot, put_call_ratio,
+    BarIndicator, Indicator, Lookback, OpeningRange, PcrScope, PivotKind, PivotLevel, RealisedVol,
+    atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
 use super::market::{
-    Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source,
+    Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source, StraddleRef,
 };
 use super::value::{self, Value};
 use std::collections::VecDeque;
@@ -130,6 +130,8 @@ pub(super) enum Op {
     Mid(Source),
     Quantity(Source, QuantityField),
     Greek(OptionRef, Greek),
+    Straddle(StraddleRef),
+    AtmIv,
     Vix(Option<String>),
     Leg(String, LegField),
     CombinedPremium,
@@ -142,6 +144,7 @@ pub(super) enum Op {
     Not(usize),
     Crosses(Cross),
     Lag(Lag),
+    Lookback(usize, Lookback),
     Indicator(usize, Indicator),
     BarIndicator(BarIndicator),
     Vwap(usize),
@@ -187,6 +190,8 @@ fn read(op: &Op, market: &dyn Market) -> Value {
                 .map(|quantity| quantity as f64),
         ),
         Op::Greek(option, greek) => Value::from_number(market.greek(option, *greek)),
+        Op::Straddle(reference) => Value::from_price(market.straddle(*reference)),
+        Op::AtmIv => Value::from_number(atm_iv(market)),
         Op::Vix(origin) => Value::from_number(market.vix(origin.as_deref())),
         Op::Leg(id, field) => Value::from_price(market.leg(id, *field)),
         Op::CombinedPremium => Value::from_price(market.combined_premium()),
@@ -232,6 +237,7 @@ impl Op {
             Self::Not(input) => value::not(&values[*input]),
             Self::Crosses(cross) => cross.run(frame),
             Self::Lag(lag) => lag.run(frame),
+            Self::Lookback(input, state) => state.push(&values[*input], frame.second),
             Self::Indicator(input, state) => {
                 Value::from_number(state.push(values[*input].number()))
             }
