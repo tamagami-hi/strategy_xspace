@@ -10,6 +10,7 @@ pub mod session;
 pub mod step_day;
 pub mod stock;
 pub mod volume;
+pub mod vwap;
 
 use crate::catalogue::Sources;
 use crate::clock::Clock;
