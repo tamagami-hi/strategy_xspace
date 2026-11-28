@@ -19,6 +19,7 @@ mod expressions;
 mod hold_switch;
 mod iv;
 mod left_out_by;
+mod leg_rows;
 mod limits;
 mod market_hours;
 mod plan;

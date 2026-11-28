@@ -24,6 +24,7 @@ struct Quote {
 #[derive(Debug, Clone)]
 struct Frame {
     at: u64,
+    within: u64,
     spot: i64,
     quotes: Vec<Quote>,
 }
@@ -104,6 +105,7 @@ fn frame_of((at, spot, low_call, low_put, high_call, high_put): Row) -> Frame {
     Frame {
         at,
         spot,
+        within: WITHIN_A_SECOND,
         quotes: vec![low, high],
     }
 }
@@ -133,7 +135,7 @@ fn day_of(frames: &[Frame]) -> DayColumns {
     let rows = frames
         .iter()
         .enumerate()
-        .map(|(axis, frame)| (open_ms() + frame.at * SECOND + WITHIN_A_SECOND, axis as u32));
+        .map(|(axis, frame)| (open_ms() + frame.at * SECOND + frame.within, axis as u32));
     let columns = [
         Column::Price(PriceField::Ltp),
         Column::Quantity(QuantityField::Volume),
@@ -342,6 +344,9 @@ fn the_origin_is_the_first_second_floored_to_the_quarter_hour() {
 
 #[path = "vwap/atm.rs"]
 mod atm;
+
+#[path = "vwap/seconds.rs"]
+mod seconds;
 
 fn path_of(asked: Option<Result<VwapAsked, Refused>>) -> Option<Result<VwapAsked, &'static str>> {
     asked.map(|asked| asked.map_err(|(path, _)| path))

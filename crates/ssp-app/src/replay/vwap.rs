@@ -211,7 +211,8 @@ struct Leg {
 }
 
 impl Leg {
-    fn read(self, candles: Candles, ts: u64, price: Option<i64>, volume: Option<u64>) -> Self {
+    fn read(self, candles: Candles, ts: u64, reading: Reading) -> Self {
+        let Reading { price, volume } = reading;
         let counted = volume.map_or(self, |volume| self.counted(candles, ts, volume));
         let price = price.filter(|_| candles.priced(ts));
         price.map_or(counted, |price| counted.priced(candles, ts, price))
@@ -270,28 +271,66 @@ impl Leg {
 }
 
 #[derive(Debug, Clone, Copy, Default)]
+struct Reading {
+    price: Option<i64>,
+    volume: Option<u64>,
+}
+
+impl Reading {
+    fn then(self, later: Self) -> Self {
+        Self {
+            price: later.price,
+            volume: later.volume.or(self.volume),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Track {
+    settled: Leg,
+    second: Reading,
+    now: Leg,
+}
+
+impl Track {
+    fn read(self, candles: Candles, ts: u64, fresh: bool, reading: Reading) -> Self {
+        let (settled, second) = if fresh {
+            (self.now, reading)
+        } else {
+            (self.settled, self.second.then(reading))
+        };
+        let now = settled.read(candles, ts, second);
+        Self {
+            settled,
+            second,
+            now,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
 struct Straddle {
-    call: Leg,
-    put: Leg,
+    call: Track,
+    put: Track,
 }
 
 impl Straddle {
     fn read(self, day: &DayColumns, frame: usize, strike: i64, candles: Candles) -> Self {
         let ts = day.second(frame) * MILLIS;
+        let fresh = frame == 0 || day.second(frame - 1) != day.second(frame);
         let position = day.strikes(frame).binary_search(&strike).ok();
-        let leg = |leg: Leg, side: Side| {
-            let price = position.and_then(|at| day.price(frame, side, PriceField::Ltp, at));
-            let volume = position.map(|at| day.quantity(frame, side, QuantityField::Volume, at));
-            leg.read(candles, ts, price, volume)
+        let reading = |side: Side| Reading {
+            price: position.and_then(|at| day.price(frame, side, PriceField::Ltp, at)),
+            volume: position.map(|at| day.quantity(frame, side, QuantityField::Volume, at)),
         };
         Self {
-            call: leg(self.call, Side::Call),
-            put: leg(self.put, Side::Put),
+            call: self.call.read(candles, ts, fresh, reading(Side::Call)),
+            put: self.put.read(candles, ts, fresh, reading(Side::Put)),
         }
     }
 
     fn vwap(self, candles: Candles) -> Option<f64> {
-        Some(self.call.vwap(candles)? + self.put.vwap(candles)?)
+        Some(self.call.now.vwap(candles)? + self.put.now.vwap(candles)?)
     }
 }
 
