@@ -12,7 +12,7 @@ pub(crate) use chain::{
     PcrScope, PivotKind, PivotLevel, iv_rank, oi_change, pivot, put_call_ratio,
 };
 pub(crate) use oscillators::{BandPart, Bollinger, Macd, MacdPart, Rsi};
-pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart, Vwap};
+pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart};
 pub(crate) use trend::{Adx, AdxPart, Atr, Supertrend, SupertrendPart};
 
 #[derive(Debug, Clone)]
@@ -40,7 +40,6 @@ impl Indicator {
 
 #[derive(Debug, Clone)]
 pub(crate) enum BarIndicator {
-    Vwap(Vwap),
     Atr(Atr),
     Supertrend(Supertrend),
     Adx(Adx),
@@ -51,7 +50,6 @@ pub(crate) enum BarIndicator {
 impl BarIndicator {
     pub(crate) fn push(&mut self, bar: &Bar) -> Option<f64> {
         match self {
-            Self::Vwap(state) => state.push(bar),
             Self::Atr(state) => state.push(bar),
             Self::Supertrend(state) => state.push(bar),
             Self::Adx(state) => state.push(bar),

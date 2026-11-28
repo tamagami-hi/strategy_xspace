@@ -207,6 +207,11 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         bars.get(index).map(super::expressions::bar_of)
     }
 
+    fn vwap(&self, feed: usize, second: u64) -> Option<f64> {
+        let track = (*self.tracks.get(feed)?)?;
+        self.view.vwap_by(track, second)
+    }
+
     fn previous_day(&self, source: &Source) -> Option<DayRange> {
         self.previous.get(source).copied()
     }

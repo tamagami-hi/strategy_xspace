@@ -87,26 +87,6 @@ impl Donchian {
     }
 }
 
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Vwap {
-    priced: f64,
-    volume: f64,
-    is_broken: bool,
-}
-
-impl Vwap {
-    pub(crate) fn push(&mut self, bar: &Bar) -> Option<f64> {
-        if bar.volume.is_none() {
-            self.is_broken = true;
-        }
-        let volume = bar.volume.filter(|_| !self.is_broken)? as f64;
-        let typical = (bar.high as f64 + bar.low as f64 + bar.close as f64) / 3.0;
-        self.priced += typical * volume;
-        self.volume += volume;
-        (self.volume > 0.0).then(|| self.priced / self.volume)
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RangePart {
     High,

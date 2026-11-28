@@ -3,6 +3,7 @@ use crate::expr::{
     OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since, Source,
     Underlying, Value, compile,
 };
+use crate::view::vwap::{Stamp, stamp_by};
 
 pub const DAY_ONE: u64 = 1_000_000;
 
@@ -20,6 +21,7 @@ pub struct Tape {
     pub combined_premium: Option<i64>,
     pub mtm: Option<i64>,
     pub feeds: Vec<Vec<Bar>>,
+    pub stamps: Vec<Vec<Stamp>>,
     pub previous_days: Vec<(Source, DayRange)>,
     pub oi_points: Vec<(Source, Since, u64)>,
     pub chain: Vec<(Option<u64>, Option<u64>)>,
@@ -43,6 +45,11 @@ impl Tape {
 
     pub fn with_feed(mut self, bars: Vec<Bar>) -> Self {
         self.feeds.push(bars);
+        self
+    }
+
+    pub fn with_stamps(mut self, stamps: Vec<Stamp>) -> Self {
+        self.stamps.push(stamps);
         self
     }
 }
@@ -109,6 +116,11 @@ impl Market for Tape {
             .get(index)
             .filter(|bar| bar.end <= self.second)
             .copied()
+    }
+
+    fn vwap(&self, feed: usize, second: u64) -> Option<f64> {
+        let stamps = self.stamps.get(feed).filter(|_| second <= self.second)?;
+        stamp_by(stamps, second)
     }
 
     fn previous_day(&self, source: &Source) -> Option<DayRange> {

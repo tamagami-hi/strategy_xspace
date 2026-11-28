@@ -1,5 +1,6 @@
 use crate::expr::support::{DAY_ONE, Tape, evaluator, once};
 use crate::expr::{Bar, DayRange, PriceField, Source, Value};
+use crate::view::vwap::Stamp;
 
 const U: Value = Value::Unknown;
 
@@ -47,36 +48,54 @@ fn turning_bars() -> Vec<Bar> {
     .collect()
 }
 
+fn stamped(end: u64, vwap: Option<f64>) -> Stamp {
+    Stamp { end, vwap }
+}
+
+fn stamps() -> Vec<Stamp> {
+    vec![
+        stamped(60, None),
+        stamped(120, Some(10_400.0)),
+        stamped(300, Some(10_500.0)),
+        stamped(360, Some(10_600.0)),
+        stamped(600, Some(10_700.0)),
+    ]
+}
+
+fn each_stamped_bar(text: &str, bars: &[Bar]) -> Vec<Value> {
+    let mut run = evaluator(text);
+    let mut tape = Tape::at(0).with_feed(bars.to_vec()).with_stamps(stamps());
+    bars.iter()
+        .map(|bar| {
+            tape.second = bar.end;
+            run.step(&tape, bar.end)
+        })
+        .collect()
+}
+
 #[test]
-fn vwap_weighs_typical_price_by_volume_over_the_session() {
+fn vwap_reads_the_stamp_of_the_last_minute_completed_by_each_bars_close() {
     let bars = [
         hlc(300, 30, 12, 21, Some(10)),
-        hlc(600, 33, 15, 24, Some(20)),
-        hlc(900, 36, 18, 30, Some(30)),
+        hlc(600, 33, 15, 24, None),
+        hlc(900, 36, 18, 30, Some(0)),
     ];
     assert_eq!(
-        each_bar(r#"vwap(bar(spot,"5m"))"#, &bars),
-        [n(21.0), n(23.0), n(25.5)]
+        each_stamped_bar(r#"vwap(bar(spot,"5m"))"#, &bars),
+        [n(10_500.0), n(10_700.0), n(10_700.0)]
     );
 }
 
 #[test]
-fn vwap_stays_unknown_for_the_day_after_a_bar_of_unknown_volume() {
+fn vwap_is_unknown_until_a_minute_weighs() {
     let bars = [
-        hlc(300, 30, 12, 21, Some(10)),
-        hlc(600, 33, 15, 24, None),
-        hlc(900, 36, 18, 30, Some(30)),
+        hlc(60, 30, 12, 21, Some(10)),
+        hlc(120, 33, 15, 24, Some(20)),
     ];
-    assert_eq!(each_bar(r#"vwap(bar(spot,"5m"))"#, &bars), [n(21.0), U, U]);
-}
-
-#[test]
-fn vwap_with_no_volume_yet_is_unknown_and_recovers() {
-    let bars = [
-        hlc(300, 30, 12, 21, Some(0)),
-        hlc(600, 33, 15, 24, Some(20)),
-    ];
-    assert_eq!(each_bar(r#"vwap(bar(spot,"5m"))"#, &bars), [U, n(24.0)]);
+    assert_eq!(
+        each_stamped_bar(r#"vwap(bar(spot,"1m"))"#, &bars),
+        [U, n(10_400.0)]
+    );
 }
 
 #[test]
@@ -88,7 +107,8 @@ fn vwap_restarts_with_the_session_and_ignores_warm_up() {
     assert_eq!(run.step(&first, 300), U);
     run.start_day();
     let today = vec![hlc(DAY_ONE, 33, 15, 24, Some(20))];
-    let second = Tape::at(DAY_ONE).with_feed(today);
+    let stamp = vec![stamped(DAY_ONE, Some(24.0))];
+    let second = Tape::at(DAY_ONE).with_feed(today).with_stamps(stamp);
     assert_eq!(run.step(&second, DAY_ONE), n(24.0));
 }
 
@@ -97,8 +117,10 @@ fn vwap_ignores_warm_up_bars_fed_after_the_day_has_started() {
     let mut run = evaluator(r#"vwap(bar(spot,"5m"))"#);
     run.start_day();
     run.warm_up(0, &[hlc(10, 300, 300, 300, Some(99))]);
-    let tape = Tape::at(300).with_feed(vec![hlc(300, 30, 12, 21, Some(10))]);
-    assert_eq!(run.step(&tape, 300), n(21.0));
+    let tape = Tape::at(300)
+        .with_feed(vec![hlc(300, 30, 12, 21, Some(10))])
+        .with_stamps(stamps());
+    assert_eq!(run.step(&tape, 300), n(10_500.0));
 }
 
 #[test]

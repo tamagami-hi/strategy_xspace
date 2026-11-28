@@ -144,6 +144,7 @@ pub(super) enum Op {
     Lag(Lag),
     Indicator(usize, Indicator),
     BarIndicator(BarIndicator),
+    Vwap(usize),
     OpeningRange(usize, OpeningRange),
     RealisedVol(usize, u32, RealisedVol),
     Pivot(Source, PivotKind, PivotLevel),
@@ -215,7 +216,7 @@ fn annualised(deviation: Option<f64>, every: u32, market: Option<&dyn Market>) -
 
 impl Op {
     pub(super) fn is_session_bound(&self) -> bool {
-        matches!(self, Self::BarIndicator(BarIndicator::Vwap(_)))
+        matches!(self, Self::Vwap(_))
     }
 
     pub(super) fn run(&mut self, frame: &Frame) -> Value {
@@ -236,6 +237,10 @@ impl Op {
             }
             Self::BarIndicator(state) => {
                 Value::from_number(frame.bar.and_then(|bar| state.push(bar)))
+            }
+            Self::Vwap(feed) => {
+                let read = frame.market.zip(frame.bar);
+                Value::from_number(read.and_then(|(market, bar)| market.vwap(*feed, bar.end)))
             }
             Self::OpeningRange(input, state) => {
                 let time = frame.market.map(|market| market.time());

@@ -1,4 +1,5 @@
 use super::*;
+use crate::view::bars::Sample;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -145,4 +146,60 @@ fn nothing_is_stamped_by_a_second_before_the_first_minute_ends() {
     assert_eq!(stamp_by(&stamps, 59), None);
     assert_eq!(stamp_by(&stamps, 60), Some(1.0));
     assert_eq!(stamp_by(&[], 60), None);
+}
+
+fn samples_of(case: &Case) -> Option<Vec<Sample>> {
+    case.readings
+        .iter()
+        .map(|reading| match reading.legs.as_slice() {
+            [one] => Some(Sample {
+                second: reading.second,
+                ltp: reading.price,
+                volume: reading.volumes.get(one).copied(),
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn one_instruments_samples_give_every_one_leg_case_its_stamps() {
+    let cases = fixture().cases;
+    let single: Vec<(&Case, Vec<Sample>)> = cases
+        .iter()
+        .filter_map(|case| Some((case, samples_of(case)?)))
+        .collect();
+    assert!(single.len() >= 6);
+    for (case, samples) in single {
+        let stamps = minute_stamps(case.open, &samples);
+        for expected in &case.vwap {
+            let found = stamp_by(&stamps, expected.second);
+            assert!(
+                agrees(found, expected.paise),
+                "{}: at {} found {found:?}",
+                case.name,
+                expected.second
+            );
+        }
+    }
+}
+
+#[test]
+fn a_stamp_never_reads_a_sample_at_or_after_its_minutes_end() {
+    let at = |second: u64, ltp: i64, volume: u64| Sample {
+        second,
+        ltp: Some(ltp),
+        volume: Some(volume),
+    };
+    let day = [
+        at(0, 100, 10),
+        at(60, 120, 30),
+        at(119, 130, 50),
+        at(120, 999, 9_999),
+    ];
+    let whole = minute_stamps(0, &day);
+    let cut = minute_stamps(0, &day[..3]);
+    assert_eq!(stamp_by(&whole, 120), Some(130.0));
+    assert_eq!(stamp_by(&whole, 120), stamp_by(&cut, 120));
+    assert_eq!(stamp_by(&whole, 179), Some(130.0));
 }

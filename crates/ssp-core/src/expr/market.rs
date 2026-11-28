@@ -96,6 +96,7 @@ pub trait Market {
     fn dte(&self) -> Option<i64>;
     fn weekday(&self) -> &'static str;
     fn closed_bar(&self, feed: usize, index: usize) -> Option<Bar>;
+    fn vwap(&self, feed: usize, second: u64) -> Option<f64>;
     fn previous_day(&self, source: &Source) -> Option<DayRange>;
     fn oi_at(&self, source: &Source, since: Since) -> Option<u64>;
     fn chain_width(&self) -> usize;

@@ -4,6 +4,7 @@ use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+use crate::view::vwap::{Stamp, minute_stamps, stamp_by};
 use crate::view::{Holds, View};
 use time::{Date, Time};
 
@@ -32,6 +33,7 @@ pub(super) struct TrackedBars {
     pub(super) timeframe: Timeframe,
     pub(super) lookback: usize,
     pub(super) bars: Vec<Bar>,
+    pub(super) stamps: Vec<Stamp>,
 }
 
 impl PriceSeries {
@@ -122,19 +124,30 @@ impl<'r, D: Holds> View<'r, D> {
         lookback: usize,
     ) -> usize {
         let track = self.tracked.len();
+        let date = self.days.date();
+        let samples = series.all_samples(&self.days);
         let bars = day_bars(
-            self.days.date(),
+            date,
             timeframe,
-            unix_second(self.days.date(), close),
-            series.all_samples(&self.days),
+            unix_second(date, close),
+            samples.iter().copied(),
         );
+        let stamps = minute_stamps(unix_second(date, BAR_ORIGIN), &samples);
         self.tracked.push(TrackedBars {
             series,
             timeframe,
             lookback,
             bars,
+            stamps,
         });
         track
+    }
+
+    pub fn vwap_by(&self, track: usize, second: u64) -> Option<f64> {
+        if second > self.now? {
+            return None;
+        }
+        stamp_by(&self.tracked.get(track)?.stamps, second)
     }
 
     pub fn bars(&self, track: usize) -> Option<&[Bar]> {
@@ -193,3 +206,7 @@ impl<'r, D: Holds> View<'r, D> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/view/series.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/view/series_vwap.rs"]
+mod vwap_tests;

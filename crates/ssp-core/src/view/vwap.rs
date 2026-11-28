@@ -1,3 +1,4 @@
+use crate::view::bars::Sample;
 use std::collections::BTreeMap;
 
 pub const MINUTE: u64 = 60;
@@ -101,6 +102,22 @@ impl<K: Ord + Copy> MinuteVwap<K> {
     pub fn stamp(&self) -> Option<f64> {
         (self.weight > 0.0).then(|| self.weighted / self.weight)
     }
+}
+
+pub fn minute_stamps(open: u64, samples: &[Sample]) -> Vec<Stamp> {
+    let mut vwap = MinuteVwap::from(open);
+    let mut stamps = Vec::new();
+    for sample in samples {
+        stamps.extend(vwap.reach(sample.second));
+        if let Some(volume) = sample.volume {
+            vwap.volume(sample.second, (), volume);
+        }
+        if let Some(ltp) = sample.ltp {
+            vwap.price(sample.second, ltp, Legs::One(()));
+        }
+    }
+    stamps.extend(vwap.reach(u64::MAX));
+    stamps
 }
 
 pub fn stamp_by(stamps: &[Stamp], second: u64) -> Option<f64> {

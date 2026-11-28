@@ -3,7 +3,7 @@ use crate::expr::ast::Expr;
 use crate::expr::env::Underlying;
 use crate::expr::error::ExprError;
 use crate::expr::indicators::{
-    Atr, BarIndicator, Indicator, PcrScope, RealisedVol, Rsi, Seeded, Sma, Vwap, Wma,
+    Atr, BarIndicator, Indicator, PcrScope, RealisedVol, Rsi, Seeded, Sma, Wma,
 };
 use crate::expr::market::{Greek, QuantityField, Since, Source};
 use crate::expr::op::{Clock, Op};
@@ -121,7 +121,7 @@ impl Checker<'_> {
             return self.refuse_input(bars.offset, "an index has no volume");
         }
         self.columns.insert(ExtraColumn::Volume);
-        Some(self.bar_indicator(feed, BarIndicator::Vwap(Vwap::default()), 1))
+        Some(self.push(Op::Vwap(feed), Clock::Feed(feed), ValueType::Number, 1))
     }
 
     fn atr(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
