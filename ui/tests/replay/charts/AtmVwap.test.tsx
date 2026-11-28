@@ -1,11 +1,12 @@
-import { waitFor, within } from '@testing-library/react'
+import { act, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chartTime } from '../../../src/charts/chartTime'
 import { atmVwapNote } from '../../../src/replay/charts/usePaneIndicators'
 import { priceText } from '../../../src/replay/charts/paneChart'
 import { type Route, json } from '../../pages/admin/serve'
 import { SPOT, drawn, pane, watched } from '../chartPage'
-import { ATM, HIGHER, state } from '../fixtures'
+import { ATM, HIGHER, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
 import { dayOf, rising, seriesPath } from '../page'
 
@@ -43,6 +44,10 @@ function expectServed(served: readonly number[], seconds: readonly number[]) {
   seconds.forEach((second, at) => expect(found[at], `the candle ending ${second}`).toBeCloseTo((served[second] ?? 0) / 100, 9))
 }
 
+function lastSet() {
+  return chartOf(ATM_CHART).line('VWAP')?.setData.mock.lastCall?.[0]
+}
+
 function legend() {
   return pane('1').getByText(ATM_CHART, { selector: 'strong' }).parentElement
 }
@@ -74,7 +79,7 @@ describe("the ATM straddle's VWAP", () => {
     expect(menu.getByText(atmVwapNote())).toBeInTheDocument()
     await waitFor(() => expect(drawnValues()).toHaveLength(2))
     expectServed(AT_ATM, [60, 120])
-    expect(legend()).toHaveTextContent(`VWAP ${priceText((AT_ATM[120] ?? 0) / 100)} at 25,000`)
+    expect(legend()).toHaveTextContent(`VWAP ${priceText((AT_ATM[120] ?? 0) / 100)} at 25,000 now`)
     const vwapReads = sent.map((each) => each.path).filter((path) => path.includes('_vwap'))
     expect(vwapReads.length).toBeGreaterThan(0)
     expect(vwapReads.filter((path) => !path.includes('?of=straddle_vwap&strike_paise='))).toEqual([])
@@ -137,7 +142,8 @@ describe("the ATM straddle's VWAP", () => {
     })
     await waitFor(() => expect(drawnValues()).toHaveLength(2))
     send(['state', state(200, { spot_paise: ATM })])
-    await waitFor(() => expect(drawnValues().filter((value) => value !== undefined)).toEqual([]))
+    await waitFor(() => expect(lastSet(), 'the line is kept and set empty').toEqual([]))
+    expect(chartOf(ATM_CHART).line('VWAP')?.data()).toEqual([])
     expect(legend()).not.toHaveTextContent(/VWAP \d/)
     release()
     await waitFor(() => expect(drawnValues()).toHaveLength(4))
@@ -151,8 +157,22 @@ describe("the ATM straddle's VWAP", () => {
     })
     await waitFor(() => expect(drawnValues()).toHaveLength(2))
     send(['state', state(130, { spot_paise: ATM })])
-    await waitFor(() => expect(legend()).toHaveTextContent('VWAP unknown: no ATM strike'))
-    expect(drawnValues().filter((value) => value !== undefined)).toEqual([])
+    await waitFor(() => expect(legend()).toHaveTextContent('VWAP unknown: no ATM strike now'))
+    await waitFor(() => expect(lastSet(), 'the line is kept and set empty').toEqual([]))
+    expect(chartOf(ATM_CHART).line('VWAP')?.data()).toEqual([])
+  })
+
+  it("says the VWAP's strike is the one ATM at the replay's second when the crosshair reads a candle of another", async () => {
+    await atmWithVwap(200, {
+      [`GET ${seriesPath('atm_straddle')}`]: json(atmSeries()),
+      [`GET ${vwapPath(HIGHER)}`]: json(dayOf(AT_HIGHER)),
+    })
+    await waitFor(() => expect(drawnValues()).toHaveLength(4))
+    act(() => chartOf(ATM_CHART).point({ point: { x: 0, y: 30 }, time: chartTime(at(60)), sourceEvent: {} }))
+    expect(legend()).toHaveTextContent('strike 25,000')
+    expect(legend()).toHaveTextContent(`VWAP ${priceText((AT_HIGHER[120] ?? 0) / 100)} at 25,050 now`)
+    const slot = within(legend() as HTMLElement).getByText(/^VWAP .* at 25,050 now$/)
+    expect(slot).toHaveAttribute('title', "The VWAP of the straddle at 25,050, the strike ATM at the replay's second")
   })
 
   it("names a refused read of the ATM strike's series", async () => {

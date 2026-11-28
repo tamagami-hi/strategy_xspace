@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import { strikeText } from '../../src/format/strike'
 import { type DaySeries, type ReplaySeriesReply, daySeries, reachedBy } from '../../src/replay/charts/daySeries'
-import { FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
+import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
 
 const DAY = '2026-09-01'
 const VIEWPORT = { width: 1280, height: 800 }
@@ -20,6 +20,7 @@ declare global {
 let fixture: Awaited<ReturnType<typeof startFixtureApp>> | undefined
 
 test.beforeAll(async () => {
+  test.setTimeout(FIXTURE_HOOK_MS)
   fixture = await startFixtureApp()
 })
 
@@ -70,7 +71,7 @@ function expectedTexts(atm: DaySeries, served: DaySeries, clock: number, strike:
   const texts = candles.map((ts) => {
     const value = served.value[reachedBy(served.ts, ts) - 1]
     const shown = value === null || value === undefined ? 'unknown' : PRICE.format(value)
-    return `VWAP ${shown} at ${strikeText(strike)}`
+    return `VWAP ${shown} at ${strikeText(strike)} now`
   })
   return [...new Set(texts)].sort()
 }
@@ -108,12 +109,12 @@ test("the ATM straddle chart draws the straddle VWAP of the strike ATM at the cl
     strikes.push(strike)
     const served = daySeries(await read<ReplaySeriesReply>(page.request, `/api/v1/replays/${id}/series?of=straddle_vwap&strike_paise=${strike}&width_seconds=1`))
     const expected = expectedTexts(atm, served, clock, strike)
-    await expect(chart.locator('[data-vwap]')).toHaveText(new RegExp(`at ${strikeText(strike)}$`))
+    await expect(chart.locator('[data-vwap]')).toHaveText(new RegExp(`at ${strikeText(strike)} now$`))
     expect(await seenWhileSwept(page, canvas), `every VWAP point at 09:15:${seconds}, the strike ${strikeText(strike)}'s`).toEqual(expected)
     expect(expected.some((text) => /VWAP \d/.test(text)), 'known values are compared').toBe(true)
   }
   expect(strikes[0], 'the ATM strike moves between the two clocks').not.toBe(strikes[1])
   await seekTo(page, 3)
-  await expect(chart.locator('[data-vwap]')).toHaveText('VWAP unknown: no ATM strike')
+  await expect(chart.locator('[data-vwap]')).toHaveText('VWAP unknown: no ATM strike now')
   await context.close()
 })

@@ -3,7 +3,7 @@ import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/r
 import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
 import { type DaySeries, type ReplaySeriesReply, dayReach, daySeries } from '../../src/replay/charts/daySeries'
 import { barsOf, closesOf, createIndicatorBook } from '../../src/replay/charts/indicatorLines'
-import { FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
+import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
 import { csrfOf } from './support'
 
 const DAY = '2026-09-01'
@@ -41,6 +41,7 @@ interface Compared {
 let fixture: Awaited<ReturnType<typeof startFixtureApp>> | undefined
 
 test.beforeAll(async () => {
+  test.setTimeout(FIXTURE_HOOK_MS)
   fixture = await startFixtureApp()
 })
 

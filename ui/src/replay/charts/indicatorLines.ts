@@ -34,6 +34,7 @@ export interface Sources {
   closes: Stream<number | null>
   bars: Stream<VolumeBar | null> | null
   served: Stream<number | null> | null
+  waiting?: boolean
 }
 
 interface Line {
@@ -86,16 +87,29 @@ function closesLine<S, V>(titles: readonly string[], pane: 0 | 1, stepper: Stepp
 const PASSED: Stepper<null, number | null, number> = { start: null, step: (state, value) => ({ state, value }) }
 
 function vwapLine(): Line {
-  const weighed = createRun(vwapStepper, single, 1)
-  const passed = createRun(PASSED, single, 1)
+  let weighed = createRun(vwapStepper, single, 1)
+  let passed = createRun(PASSED, single, 1)
+  let emptied = false
   return {
     titles: [VWAP_TITLE],
     pane: 0,
-    advance: ({ bars, served }) => {
+    advance: ({ bars, served, waiting }) => {
       if (served !== null) {
+        emptied = false
         return passed.advance(served)
       }
-      return bars === null ? null : weighed.advance(bars)
+      if (bars !== null) {
+        emptied = false
+        return weighed.advance(bars)
+      }
+      if (waiting !== true) {
+        return null
+      }
+      const restarted = !emptied
+      emptied = true
+      weighed = createRun(vwapStepper, single, 1)
+      passed = createRun(PASSED, single, 1)
+      return { points: [[]], restarted }
     },
   }
 }

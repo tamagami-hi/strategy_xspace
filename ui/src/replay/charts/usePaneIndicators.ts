@@ -92,6 +92,7 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const isStraddle = isStraddleOf(source)
   const strike = vwapStrikeOf(source, series, position)
   const traded = tradedOf(source, series)
+  const available = vwapUnavailable(source, series) === null
   const volume = useVolume(session, wantsVwap ? traded : null)
   const vwap = useStraddleVwap(session, wantsVwap ? strike : null, width)
   const tally = useRef(createVolumeTally())
@@ -102,8 +103,8 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     const volumes = wantsVwap && traded !== null ? volume.data : undefined
     const bars = volumes ? barsOf(candles, tally.current.read(volumes, origin, width, position), volumes, origin, width) : null
     const served = wantsVwap && isStraddle && vwap.data ? servedOf(candles, vwap.data, width, position) : null
-    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), bars, served })
-  }, [candles, series, position, chosen, wantsVwap, traded, isStraddle, volume.data, vwap.data, origin, width])
+    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), bars, served, waiting: wantsVwap && available })
+  }, [candles, series, position, chosen, wantsVwap, available, traded, isStraddle, volume.data, vwap.data, origin, width])
 
   useEffect(() => {
     const made = chart.current

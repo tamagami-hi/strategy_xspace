@@ -200,7 +200,7 @@
   min-width: 16ch;
 }
 .legendVwapAt {
-  min-width: 28ch;
+  min-width: 32ch;
 }
 .legend [data-tone='gain'] {
   color: var(--color-gain);

@@ -91,7 +91,7 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
       await expect(vwap).toHaveText(/^VWAP (unknown|9,99,999\.99)$/)
       seen.add((await vwap.textContent()) ?? '')
       if (atm !== null) {
-        await expect(atm).toHaveText(/^VWAP (unknown|9,99,999\.99) at [\d,]+$/)
+        await expect(atm).toHaveText(/^VWAP (unknown|9,99,999\.99) at [\d,]+ now$/)
         seen.add((await atm.textContent()) ?? '')
       }
       seen.add((await page.getByRole('region', { name: 'Chart 1', exact: true }).locator('p:has(> strong)').textContent()) ?? '')
@@ -103,5 +103,5 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
   expect(read, 'the longest change was shown').toContain('+99,999.99 (+5000.00%)')
   expect(read, 'the longest price was shown').toContain('1,01,999.99')
   expect(read, 'the longest VWAP and its unknown were shown').toMatch(/VWAP 9,99,999\.99.*VWAP unknown|VWAP unknown.*VWAP 9,99,999\.99/)
-  expect(read, 'the ATM chart named its strike with the longest VWAP').toMatch(/VWAP 9,99,999\.99 at [\d,]+/)
+  expect(read, 'the ATM chart named its strike with the longest VWAP').toMatch(/VWAP 9,99,999\.99 at [\d,]+ now/)
 })
