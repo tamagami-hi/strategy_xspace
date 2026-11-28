@@ -7,6 +7,7 @@ import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
 import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
+import { daySlots } from './dayFrame'
 import { type DaySeries, reachedBy } from './daySeries'
 import { SLOTS } from './indicatorLines'
 import { Legend, type LegendVwap, type Reading } from './Legend'
@@ -28,7 +29,7 @@ const STYLES: readonly (readonly [Style, string, string])[] = [
 ]
 const TO_LATEST = 'M5 5l7 7-7 7M13 5l7 7-7 7'
 const TO_FIT = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
-const FIT_TITLE = 'Fit: keep the whole day so far in view as it grows; a drag, a zoom or Latest turns it off'
+const FIT_TITLE = 'Fit: frame the whole day, its bars drawn in as they come, and fit their prices; a drag, a zoom or Latest turns it off'
 const RULER = 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'
 const MEASURE_TITLE = 'Measure: drag from one point to another, or hold Shift and drag; Escape clears it'
 
@@ -171,6 +172,7 @@ export function ChartPane({
   const series = useDaySeries(session, source)
   const style = styleOf(look)
   const origin = originOf(session.grid.first_ts)
+  const lastTs = session.grid.last_ts
   const label = sourceName(source, session.underlying)
   const key = `${sourceKey(source)} ${look.width} ${style}`
   const width = look.width
@@ -198,6 +200,15 @@ export function ChartPane({
   useEffect(() => {
     chart.current?.setWidth(width)
   }, [width, style])
+
+  const slots = useMemo(() => daySlots(origin, lastTs, width), [origin, lastTs, width])
+  useEffect(() => {
+    chart.current?.setFrame(slots)
+  }, [slots, style])
+
+  useEffect(() => {
+    chart.current?.setFit(fit)
+  }, [fit, style])
 
   useEffect(() => {
     const made = chart.current

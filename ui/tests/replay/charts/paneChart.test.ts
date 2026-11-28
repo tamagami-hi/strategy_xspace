@@ -26,6 +26,8 @@ function mark(second: number, side: Mark['side'], text = `${side} at ${second}`)
   return { ts: at(second), side, text }
 }
 
+const RIGHT_BARS = 6
+const DAY_MINUTES = Array.from({ length: 30 }, (_, minute) => minute * 60)
 const RSI = { title: 'RSI 14', slot: 5, pane: 1 as const, points: [{ ts: at(60), value: 55 }] }
 
 function paneOf(style: Style) {
@@ -192,14 +194,61 @@ describe('a pane chart', () => {
     expect(options.timeScale.minBarSpacing * 23_100).toBeLessThan(200)
   })
 
-  it('goes to the latest bar, fits the day so far, and goes away', () => {
+  it('goes to the latest bar while nothing is framed, and goes away', () => {
     const { pane, chart } = paneOf('candles')
     pane.latest()
     expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
-    pane.whole()
-    expect(chart.scale.fitContent).toHaveBeenCalledOnce()
     pane.remove()
     expect(chart.isShown()).toBe(false)
+  })
+
+  it("holds the day's frame as whitespace beside its bars, through bars appended and drawn afresh", () => {
+    const { pane, chart } = paneOf('candles')
+    const day = DAY_MINUTES.map((second) => chartTime(at(second)))
+    pane.setFrame(DAY_MINUTES.map(at))
+    pane.drawBars([bar(0, 100)], true)
+    pane.drawBars([bar(60, 101)], false)
+    expect(chart.times()).toEqual(day)
+    expect(chart.data()).toEqual([datum(0, 100), datum(60, 101)])
+    pane.drawBars([bar(0, 99)], true)
+    expect(chart.times()).toEqual(day)
+  })
+
+  it('frames the whole day and fits the prices drawn, and lets a new bar move the chart only while it is not fitted', () => {
+    const { pane, chart } = paneOf('candles')
+    expect(chart.options).toMatchObject({ timeScale: { allowShiftVisibleRangeOnWhitespaceReplacement: true } })
+    pane.setFrame(DAY_MINUTES.map(at))
+    pane.drawBars([bar(0, 100)], true)
+    chart.priceScale('right').applyOptions({ autoScale: false })
+    pane.setFit(true)
+    expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { allowShiftVisibleRangeOnWhitespaceReplacement: false } })
+    pane.whole()
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: DAY_MINUTES.length - 1 })
+    expect(chart.autoScaled()).toBe(true)
+    pane.setFit(false)
+    expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { allowShiftVisibleRangeOnWhitespaceReplacement: true } })
+  })
+
+  it("fits the RSI pane's prices too once the chart is fitted", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.drawIndicators([RSI], true)
+    chart.priceScale('right', 1).applyOptions({ autoScale: false })
+    pane.whole()
+    expect(chart.autoScaled(1)).toBe(true)
+  })
+
+  it("goes to the replay's second on Latest, framing the bars so far from the first when the chart would show an empty past", () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setFrame(DAY_MINUTES.map(at))
+    pane.drawBars([bar(0, 100), bar(60, 101), bar(120, 102)], true)
+    pane.whole()
+    chart.scale.scrollToRealTime.mockClear()
+    pane.latest()
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: 2 + RIGHT_BARS })
+    expect(chart.scale.scrollToRealTime).not.toHaveBeenCalled()
+    chart.scale.setVisibleLogicalRange({ from: 0, to: 4 })
+    pane.latest()
+    expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
   })
 
   it('takes no measure point below its price pane once the RSI has a pane there', () => {

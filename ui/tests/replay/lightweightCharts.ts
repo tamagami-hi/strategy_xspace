@@ -90,14 +90,34 @@ interface Held {
   minimum: number
   planned: boolean
   resized: (() => void)[]
+  shown: { from: number; to: number } | null
+  autoScale: boolean[]
 }
 
 interface ChartOptions {
   rightPriceScale?: { minimumWidth?: number }
 }
 
+interface ScaleOptions {
+  autoScale?: boolean
+}
+
 function fakeChart(box: HTMLElement, options: object) {
-  const held: Held = { series: null, extra: [], moved: null, removed: false, needs: 0, axis: 0, minimum: 0, planned: false, resized: [] }
+  const held: Held = {
+    series: null,
+    extra: [],
+    moved: null,
+    removed: false,
+    needs: 0,
+    axis: 0,
+    minimum: 0,
+    planned: false,
+    resized: [],
+    shown: null,
+    autoScale: [],
+  }
+  const times = () =>
+    [...new Set([held.series, ...held.extra].flatMap((each) => each?.data().map((datum) => datum.time) ?? []))].sort((left, right) => left - right)
   const paneHeights = [vi.fn(), vi.fn()]
   const layOut = () => {
     held.planned = false
@@ -130,6 +150,14 @@ function fakeChart(box: HTMLElement, options: object) {
     logicalToCoordinate: vi.fn((logical: number) => logical * BAR_WIDTH),
     subscribeVisibleLogicalRangeChange: vi.fn(),
     unsubscribeVisibleLogicalRangeChange: vi.fn(),
+    setVisibleLogicalRange: vi.fn((range: { from: number; to: number }) => {
+      held.shown = range
+    }),
+    getVisibleLogicalRange: vi.fn(() => held.shown),
+    timeToIndex: vi.fn((time: number): number | null => {
+      const found = times().indexOf(time)
+      return found === -1 ? null : found
+    }),
   }
   const series = () => {
     if (held.series === null) {
@@ -146,7 +174,15 @@ function fakeChart(box: HTMLElement, options: object) {
       held.minimum = next.rightPriceScale?.minimumWidth ?? held.minimum
       changed()
     }),
-    priceScale: vi.fn(() => ({ width: () => held.axis })),
+    priceScale: vi.fn((_id: string, pane = 0) => ({
+      width: () => held.axis,
+      options: () => ({ autoScale: held.autoScale[pane] ?? true }),
+      applyOptions: (next: ScaleOptions) => {
+        held.autoScale[pane] = next.autoScale ?? held.autoScale[pane] ?? true
+      },
+    })),
+    autoScaled: (pane = 0) => held.autoScale[pane] ?? true,
+    times,
     labelsNeed: (width: number) => {
       held.needs = width
     },

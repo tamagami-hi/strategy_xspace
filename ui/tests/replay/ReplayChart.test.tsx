@@ -171,15 +171,16 @@ describe('one chart', () => {
     expect(pane('1').getByRole('button', { name: 'Candles' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('goes to its latest bar and fits the day so far when asked', async () => {
+  it("frames the whole day when asked, and goes to the replay's second on Latest", async () => {
     const { send } = await watched()
     send(['state', state(130)])
     const chart = await drawn(SPOT)
-    chart.scale.scrollToRealTime.mockClear()
     await userEvent.click(pane('1').getByRole('button', { name: 'Fit' }))
-    expect(chart.scale.fitContent).toHaveBeenCalledOnce()
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: chart.times().length - 1 })
     await userEvent.click(pane('1').getByRole('button', { name: 'Latest' }))
-    expect(chart.scale.scrollToRealTime).toHaveBeenCalledOnce()
+    const last = chart.data().at(-1)?.time ?? 0
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: chart.times().indexOf(last) + 6 })
+    expect(chart.times().indexOf(last)).toBe(2)
   })
 
   it('says a chart that could not be read, and draws nothing for it', async () => {

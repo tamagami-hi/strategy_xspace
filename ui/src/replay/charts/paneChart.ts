@@ -20,6 +20,7 @@ import { chartTime } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
 import type { Bar, LineAt } from './candles'
+import { createDayFrame } from './dayFrame'
 import { createIndicatorLayer } from './indicatorLayer'
 import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
@@ -60,6 +61,8 @@ export interface PaneChart {
   setTheme: (theme: ChartTheme) => void
   drawIndicators: (lines: readonly IndicatorLine[], fresh: boolean) => void
   setWidth: (width: number) => void
+  setFrame: (slots: readonly number[]) => void
+  setFit: (on: boolean) => void
   fillsNear: (x: number) => readonly string[] | undefined
   anchorAt: (x: number, y: number) => Anchor | null
   placeOf: (anchor: Anchor) => Placed | null
@@ -125,12 +128,20 @@ export function createPaneChart(
     ...optionsFor(theme),
     autoSize: true,
     localization: { priceFormatter: priceText },
-    timeScale: { ...optionsFor(theme).timeScale, timeVisible: true, rightOffset: RIGHT_BARS, barSpacing: spacing, minBarSpacing: LEAST_SPACING },
+    timeScale: {
+      ...optionsFor(theme).timeScale,
+      timeVisible: true,
+      rightOffset: RIGHT_BARS,
+      barSpacing: spacing,
+      minBarSpacing: LEAST_SPACING,
+      allowShiftVisibleRangeOnWhitespaceReplacement: true,
+    },
   })
   const format = { priceFormat: { type: 'custom' as const, formatter: priceText, minMove: 0.01 } }
   const series: ISeriesApi<SeriesType> =
     style === 'candles' ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
   const markers: ISeriesMarkersPluginApi<Time> = createSeriesMarkers(series, [])
+  const day = createDayFrame(chart)
   const indicators = createIndicatorLayer(chart, box, theme)
   const axis = holdAxisWidth(chart)
   let times: number[] = []
@@ -236,6 +247,8 @@ export function createPaneChart(
       isBars = width > 1
       chart.applyOptions({ timeScale: { secondsVisible: width < MINUTE } })
     },
+    setFrame: (slots) => day.set(slots),
+    setFit: (on) => day.fit(on),
     fillsNear(x) {
       const scale = chart.timeScale()
       const reach = 0.75 * rootFontPixels()
@@ -266,8 +279,8 @@ export function createPaneChart(
     holdStill(still) {
       chart.applyOptions({ handleScroll: !still, handleScale: !still })
     },
-    latest: () => chart.timeScale().scrollToRealTime(),
-    whole: () => chart.timeScale().fitContent(),
+    latest: () => day.latest(times.at(-1), RIGHT_BARS),
+    whole: () => day.whole(),
     remove() {
       axis.stop()
       chart.remove()

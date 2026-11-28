@@ -1,10 +1,11 @@
 import { act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
 import { SPOT, drawn, pane, watched } from '../chartPage'
-import { state } from '../fixtures'
-import { BAR_WIDTH, resetCharts } from '../lightweightCharts'
+import { T0, at, state } from '../fixtures'
+import { BAR_WIDTH, type FakeChart, resetCharts } from '../lightweightCharts'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
@@ -14,6 +15,23 @@ function frameOf() {
     throw new Error('the chart has no frame')
   }
   return frame
+}
+
+const LAST_MINUTE_OF_THE_DAY = at(22_440)
+
+function barsOf(chart: FakeChart) {
+  return chart.data().filter((datum) => datum.close !== undefined)
+}
+
+function wholeDay(chart: FakeChart) {
+  return { from: 0, to: chart.times().length - 1 }
+}
+
+function dragTheFrame() {
+  act(() => {
+    frameOf().dispatchEvent(new MouseEvent('pointerdown', { clientX: 10 * BAR_WIDTH, clientY: 100, buttons: 1, bubbles: true }))
+    frameOf().dispatchEvent(new MouseEvent('pointermove', { clientX: 10 * BAR_WIDTH, clientY: 160, buttons: 1, bubbles: true }))
+  })
 }
 
 function fitButton() {
@@ -32,21 +50,49 @@ describe('Fit, which keeps the whole day in view', () => {
     resetCharts()
   })
 
-  it('stays on once pressed and fits the whole day again at every new bar', async () => {
+  it('frames the whole day from its first bar to its last second while the replay is early, and draws each bar into it', async () => {
+    const { chart, send } = await shown()
+    await userEvent.click(fitButton())
+    const day = chart.times()
+    expect([day.at(0), day.at(-1)]).toEqual([chartTime(T0), chartTime(LAST_MINUTE_OF_THE_DAY)])
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith(wholeDay(chart))
+    const bars = barsOf(chart).length
+    send(['state', state(240)])
+    await vi.waitFor(() => expect(barsOf(chart).length).toBeGreaterThan(bars))
+    expect(chart.data().at(-1)?.time).toBe(chartTime(at(180)))
+    expect(chart.times()).toEqual(day)
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: day.length - 1 })
+  })
+
+  it('stays on once pressed and frames the whole day again at every new bar, until it is pressed again', async () => {
     const { chart, send } = await shown()
     await userEvent.click(fitButton())
     expect(fitButton()).toHaveAttribute('aria-pressed', 'true')
-    const fitted = chart.scale.fitContent.mock.calls.length
-    expect(fitted).toBeGreaterThan(0)
+    const framed = chart.scale.setVisibleLogicalRange.mock.calls.length
+    expect(framed).toBeGreaterThan(0)
     send(['state', state(240)])
-    await vi.waitFor(() => expect(chart.scale.fitContent.mock.calls.length).toBeGreaterThan(fitted))
+    await vi.waitFor(() => expect(chart.scale.setVisibleLogicalRange.mock.calls.length).toBeGreaterThan(framed))
     await userEvent.click(fitButton())
     expect(fitButton()).toHaveAttribute('aria-pressed', 'false')
-    const stopped = chart.scale.fitContent.mock.calls.length
+    const stopped = chart.scale.setVisibleLogicalRange.mock.calls.length
     const bars = chart.data().length
     send(['state', state(360)])
     await vi.waitFor(() => expect(chart.data().length).toBeGreaterThan(bars))
-    expect(chart.scale.fitContent.mock.calls.length).toBe(stopped)
+    expect(chart.scale.setVisibleLogicalRange.mock.calls.length).toBe(stopped)
+    expect(chart.scale.fitContent).not.toHaveBeenCalled()
+  })
+
+  it('fits the prices drawn again once pressed after a drag of the price axis, and keeps fitting them as bars arrive', async () => {
+    const { chart, send } = await shown()
+    await userEvent.click(fitButton())
+    dragTheFrame()
+    chart.priceScale('right').applyOptions({ autoScale: false })
+    expect(fitButton()).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(fitButton())
+    expect(chart.autoScaled()).toBe(true)
+    chart.priceScale('right').applyOptions({ autoScale: false })
+    send(['state', state(240)])
+    await vi.waitFor(() => expect(chart.autoScaled()).toBe(true))
   })
 
   it('turns off when the chart is dragged or zoomed by hand, or sent to its latest bar', async () => {
