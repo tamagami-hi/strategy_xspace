@@ -20,6 +20,18 @@ export function atmVwapNote(sessionStart: number) {
   return `${LEGS_ADDED}, for the strike that is ATM at each candle, each from ${istTime(sessionStart)}.`
 }
 
+interface Drawn {
+  chart: PaneChart | null
+  key: string
+  count: number
+  generation: number
+}
+
+export interface ShownVwap {
+  points: readonly LineAt[]
+  failed: Error | null
+}
+
 interface PaneIndicators {
   chart: RefObject<PaneChart | null>
   session: ReplaySession
@@ -76,7 +88,7 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const vwap = useStraddleVwap(session, wantsVwap ? straddle : null, width)
   const tally = useRef(createVolumeTally())
   const book = useRef(createIndicatorBook())
-  const last = useRef<{ chart: PaneChart | null; key: string; count: number }>({ chart: null, key: '', count: 0 })
+  const last = useRef<Drawn>({ chart: null, key: '', count: 0, generation: 0 })
 
   const read = useMemo(() => {
     const volumes = wantsVwap && traded !== null ? volume.data : undefined
@@ -90,16 +102,17 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     if (made === null) {
       return
     }
-    const { lines, restarted } = read
+    const { lines, generation } = read
     const key = `${drawn} ${lines.map((line) => line.title).join(',')}`
     const before = last.current
-    made.drawIndicators(lines, restarted || before.chart !== made || before.key !== key || candles.length < before.count)
-    last.current = { chart: made, key, count: candles.length }
+    made.drawIndicators(lines, generation !== before.generation || before.chart !== made || before.key !== key || candles.length < before.count)
+    last.current = { chart: made, key, count: candles.length, generation }
   }, [chart, read, drawn, candles.length])
 
   const reason = vwapUnavailable(source, series)
   const note = vwapNote(source, origin)
-  const drawnVwap = read.lines.find((line) => line.title === VWAP_TITLE)?.points
-  const vwapPoints: readonly LineAt[] | null = wantsVwap && reason === null ? (drawnVwap ?? []) : null
-  return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note }, vwap: vwapPoints }
+  const points = read.lines.find((line) => line.title === VWAP_TITLE)?.points ?? []
+  const failed = isStraddle ? vwap.error : volume.error
+  const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed } : null
+  return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note }, vwap: shown }
 }

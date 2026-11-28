@@ -7,7 +7,7 @@ import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/r
 import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
 import { type DaySeries, type ReplaySeriesReply, dayReach, daySeries } from '../../src/replay/charts/daySeries'
 import { barsOf, closesOf, createIndicatorBook } from '../../src/replay/charts/indicatorLines'
-import { ADMIN, csrfOf, signIn } from './support'
+import { ADMIN, csrfOf } from './support'
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url))
 const port = Number(process.env.SSP_E2E_PORT ?? 31450) + 5
@@ -67,7 +67,41 @@ function registered() {
   }
 }
 
+async function portFree() {
+  try {
+    await fetch(`${ORIGIN}/health`)
+    return false
+  } catch {
+    return true
+  }
+}
+
+async function waitOut(retryAfter: string | undefined) {
+  await new Promise((done) => setTimeout(done, Number(retryAfter ?? 1) * SECOND_MS))
+}
+
+async function loaded(page: Page, path: string): Promise<void> {
+  const reply = await page.goto(path)
+  if (reply?.status() === TOO_MANY) {
+    await waitOut(reply.headers()['retry-after'])
+    return loaded(page, path)
+  }
+  expect(reply?.ok(), `${path} answered ${reply?.status()}`).toBe(true)
+}
+
+async function signedIn(page: Page): Promise<void> {
+  const login = await page.request.post('/api/v1/auth/login', { data: ADMIN })
+  if (login.status() === TOO_MANY) {
+    await waitOut(login.headers()['retry-after'])
+    return signedIn(page)
+  }
+  expect(login.ok(), await login.text()).toBe(true)
+  await loaded(page, '/')
+  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
+}
+
 test.beforeAll(async () => {
+  expect(await portFree(), `nothing else serves on ${ORIGIN}: the other specs use SSP_E2E_PORT + 0, 1 and 2`).toBe(true)
   execFileSync('psql', [testDatabase, '-qc', `create database ${name}`])
   mkdirSync(data, { recursive: true })
   app = spawn(`${repository}target/debug/ssp-app`, [], {
@@ -158,8 +192,7 @@ function expectSame(served: readonly (number | null)[], worked: readonly (number
 async function dayOpened(browser: Browser, date: string): Promise<Day> {
   const context = await browser.newContext({ baseURL: ORIGIN })
   const page = await context.newPage()
-  await signIn(page)
-  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
+  await signedIn(page)
   const made = await page.request.post('/api/v1/replays', { data: { date, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
   expect(made.status(), await made.text()).toBe(201)
   return { context, request: page.request, date, opened: (await made.json()) as Opened }
@@ -261,9 +294,8 @@ test("with VWAP chosen a straddle chart's legend reads its value, and the legend
   test.setTimeout(120_000)
   const context = await browser.newContext({ baseURL: ORIGIN, viewport: VIEWPORT })
   const page = await context.newPage()
-  await signIn(page)
-  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
-  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await signedIn(page)
+  await loaded(page, `/replay?date=${DAY}&underlying=NIFTY`)
   await page.getByRole('button', { name: 'Watch the day' }).click()
   const clock = page.getByRole('timer', { name: 'Replay clock' })
   await expect(clock).toHaveText('09:15:00')

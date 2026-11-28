@@ -20,7 +20,7 @@ import { type ChartSource, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
 import { useHandMoves } from './useHandMoves'
 import { IndicatorPicker } from './IndicatorPicker'
-import { usePaneIndicators } from './usePaneIndicators'
+import { type ShownVwap, usePaneIndicators } from './usePaneIndicators'
 
 const SECOND_MS = 1000
 const STYLES: readonly (readonly [Style, string, string])[] = [
@@ -114,6 +114,14 @@ function valueAt(points: readonly LineAt[], ts: number) {
     }
   }
   return points[low]?.ts === ts ? points[low].value : undefined
+}
+
+function legendVwapOf(vwap: ShownVwap | null, reading: Reading | null, colour: string): LegendVwap | undefined {
+  if (vwap === null || (reading === null && vwap.failed === null)) {
+    return undefined
+  }
+  const value = reading === null ? undefined : valueAt(vwap.points, reading.candle.start)
+  return { value, colour, failed: vwap.failed }
 }
 
 function readingOf(
@@ -256,10 +264,7 @@ export function ChartPane({
     () => readingOf(candles, series.data, width, position, pointed),
     [candles, series.data, width, position, pointed],
   )
-  const vwapRead: LegendVwap | undefined =
-    vwap === null || reading === null
-      ? undefined
-      : { value: valueAt(vwap, reading.candle.start), colour: theme.series[SLOTS.vwap % theme.series.length] }
+  const vwapRead = legendVwapOf(vwap, reading, theme.series[SLOTS.vwap % theme.series.length])
   const near = pointed && chart.current?.fillsNear(pointed.x)
   const seen = box.current
   return (
@@ -318,7 +323,7 @@ export function ChartPane({
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
         <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
-        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} />
+        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} strikeSlot={series.data?.strike != null} />
         <ReadFailure what="The chart" query={series} />
         {series.isPending && <p className={styles.reading}>Reading the day…</p>}
         {near && pointed && seen && (

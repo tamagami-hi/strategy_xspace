@@ -144,6 +144,21 @@ describe("a pane's indicator book, stepped forward with the replay clock", () =>
     expect(shown(seeked.lines)).toEqual(whole(series, back, 60, at(130)))
   })
 
+  it('keeps a restart in its generation when it is read again before the lines are drawn', () => {
+    const series = day()
+    const pane = paneOf(series, 60)
+    const read = reader()
+    const drawnAt = read(series, pane(at(300)), 60, at(300)).generation
+    expect(read(series, pane(at(301)), 60, at(301)).generation).toBe(drawnAt)
+    const back = pane(at(130))
+    const discarded = read(series, back, 60, at(130))
+    const again = read(series, back, 60, at(130))
+    expect(discarded.restarted).toBe(true)
+    expect(again.restarted).toBe(false)
+    expect(again.generation).not.toBe(drawnAt)
+    expect(again.generation).toBe(discarded.generation)
+  })
+
   it('starts again after a timeframe change, also while the candles are still the old timeframe', () => {
     const series = day()
     const read = reader()

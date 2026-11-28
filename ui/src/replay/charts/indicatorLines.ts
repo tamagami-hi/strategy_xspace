@@ -115,6 +115,7 @@ const LINES: Record<IndicatorKey, () => Line> = {
 
 export function createIndicatorBook() {
   let held = new Map<IndicatorKey, Line>()
+  let generation = 0
 
   function read(chosen: readonly IndicatorKey[], sources: Sources) {
     const kept = new Map<IndicatorKey, Line>()
@@ -133,7 +134,8 @@ export function createIndicatorBook() {
       return line.titles.map((title, part) => ({ title, slot: SLOTS[key], pane: line.pane, points: advanced.points[part] }))
     })
     held = kept
-    return { lines, restarted }
+    generation += restarted ? 1 : 0
+    return { lines, restarted, generation }
   }
 
   return { read }

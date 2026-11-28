@@ -180,10 +180,24 @@
 .legendNote {
   color: var(--color-muted);
 }
+.legendStrike,
+.legendPrice,
 .legendChange,
+.legendVwap,
+.legendGap {
+  white-space: nowrap;
+}
+.legendStrike {
+  min-width: 15ch;
+}
+.legendPrice {
+  min-width: 13ch;
+}
+.legendChange {
+  min-width: 22ch;
+}
 .legendVwap {
   min-width: 16ch;
-  white-space: nowrap;
 }
 .legend [data-tone='gain'] {
   color: var(--color-gain);

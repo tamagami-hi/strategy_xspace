@@ -8,9 +8,24 @@ const CANDLE: Candle = { start: at(60), open: 25_001.5, high: 25_040, low: 24_99
 const READING: Reading = { candle: CANDLE, before: 25_000, strike: null }
 const COLOUR = 'rgb(18, 52, 86)'
 
-function legend(reading: Reading | null, more: { candles?: boolean; position?: number; vwap?: LegendVwap } = {}) {
+interface More {
+  candles?: boolean
+  position?: number
+  vwap?: LegendVwap
+  strikeSlot?: boolean
+}
+
+function legend(reading: Reading | null, more: More = {}) {
   const { container } = render(
-    <Legend name="NIFTY spot" reading={reading} width={60} position={more.position ?? at(130)} candles={more.candles ?? true} vwap={more.vwap} />,
+    <Legend
+      name="NIFTY spot"
+      reading={reading}
+      width={60}
+      position={more.position ?? at(130)}
+      candles={more.candles ?? true}
+      vwap={more.vwap}
+      strikeSlot={more.strikeSlot ?? false}
+    />,
   )
   return container.querySelector('p') as HTMLElement
 }
@@ -71,7 +86,7 @@ describe('Legend', () => {
     const waiting = legend(READING, { vwap: { value: undefined, colour: COLOUR } }).querySelector('[data-vwap]')
     expect(unknown.querySelector('[data-vwap]')?.className).toBe(known?.className)
     expect(waiting?.className).toBe(known?.className)
-    expect(waiting?.textContent).toBe('')
+    expect(waiting?.textContent).toBe('\u00a0')
     expect(text(legend(READING))).not.toContain('VWAP')
   })
 
@@ -82,6 +97,32 @@ describe('Legend', () => {
     expect(slots(first)).toEqual(slots(legend(READING, { vwap })))
     expect(slots(first)).toEqual(slots(legend({ ...READING, before: 0 }, { vwap })))
     expect(text(first)).not.toContain('%')
+  })
+
+  it('keeps a slot for every part a candle can show, whatever its values and whether seconds are missing', () => {
+    const vwap = { value: 25_004, colour: COLOUR }
+    const slots = (shown: HTMLElement) => [...shown.children].map((child) => child.className)
+    const longest: Reading = {
+      candle: { ...CANDLE, open: 1_01_999.99, high: 1_01_999.99, low: 2_000, close: 1_01_999.99, seconds: 59 },
+      before: 2_000,
+      strike: null,
+    }
+    const plain = legend(READING, { vwap, position: at(119) })
+    const long = legend(longest, { vwap: { value: 9_99_999.99, colour: COLOUR }, position: at(120) })
+    expect(text(long)).toContain('+99,999.99 (+5000.00%)')
+    expect(text(long)).toContain('VWAP 9,99,999.99')
+    expect(text(long)).toContain('59 of 60 seconds captured')
+    expect(slots(long)).toEqual(slots(plain))
+    expect([...plain.children].filter((child) => child.textContent === ''), 'an empty slot keeps its line').toEqual([])
+    const atm = legend({ ...READING, strike: ATM }, { vwap, strikeSlot: true })
+    expect(slots(legend(READING, { vwap, strikeSlot: true }))).toEqual(slots(atm))
+  })
+
+  it('names a refused VWAP read in the place of its value', () => {
+    const failed = legend(READING, { vwap: { value: undefined, colour: COLOUR, failed: new Error('the day could not be read') } })
+    expect(within(failed).getByRole('alert')).toHaveTextContent('VWAP could not be read: the day could not be read')
+    const before = legend(null, { vwap: { value: undefined, colour: COLOUR, failed: new Error('the day could not be read') } })
+    expect(text(before)).toContain('VWAP could not be read: the day could not be read')
   })
 
   it('says there is no price yet, never a zero', () => {
