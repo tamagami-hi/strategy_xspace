@@ -15,7 +15,7 @@ const OPEN_SECONDS = 9 * 3600 + 15 * 60
 const LOW_PAISE = 200_000
 const HIGH_PAISE = 10_199_999
 const LONGEST_VWAP_PAISE = 99_999_999
-const STRADDLE_SERIES = /\/api\/v1\/replays\/[^/]+\/series\?of=straddle(_vwap)?&/
+const STRADDLE_SERIES = /\/api\/v1\/replays\/[^/]+\/series\?of=(atm_)?straddle(_vwap)?(&|$)/
 const HUNDREDTHS = 100
 
 interface SeriesBody {
@@ -38,7 +38,7 @@ async function withTheLongestValues(page: Page) {
   await page.route(STRADDLE_SERIES, async (route) => {
     const reply = await route.fetch()
     const body = (await reply.json()) as SeriesBody
-    const vwap = route.request().url().includes('of=straddle_vwap')
+    const vwap = route.request().url().includes('_vwap')
     await route.fulfill({ response: reply, json: { ...body, value: body.value.map((_, at) => longestOf(at, vwap)) } })
   })
 }
@@ -79,6 +79,7 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
   await page.getByRole('button', { name: 'Watch the day' }).click()
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText('09:15:00')
   const seen = new Set<string>()
+  const atmSeen = new Set<string>()
   for (const [layout, panes] of LAYOUTS) {
     await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: layout }).click()
     await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(panes)
@@ -91,8 +92,8 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
       await expect(vwap).toHaveText(/^VWAP (unknown|9,99,999\.99)$/)
       seen.add((await vwap.textContent()) ?? '')
       if (atm !== null) {
-        await expect(atm).toHaveText(/^VWAP (unknown|9,99,999\.99) at [\d,]+ now$/)
-        seen.add((await atm.textContent()) ?? '')
+        await expect(atm).toHaveText(/^VWAP (unknown|9,99,999\.99)$/)
+        atmSeen.add((await atm.textContent()) ?? '')
       }
       seen.add((await page.getByRole('region', { name: 'Chart 1', exact: true }).locator('p:has(> strong)').textContent()) ?? '')
       heights.push(await legendHeights(page))
@@ -103,5 +104,5 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
   expect(read, 'the longest change was shown').toContain('+99,999.99 (+5000.00%)')
   expect(read, 'the longest price was shown').toContain('1,01,999.99')
   expect(read, 'the longest VWAP and its unknown were shown').toMatch(/VWAP 9,99,999\.99.*VWAP unknown|VWAP unknown.*VWAP 9,99,999\.99/)
-  expect(read, 'the ATM chart named its strike with the longest VWAP').toMatch(/VWAP 9,99,999\.99 at [\d,]+ now/)
+  expect([...atmSeen], 'the ATM chart showed the longest VWAP').toContain('VWAP 9,99,999.99')
 })

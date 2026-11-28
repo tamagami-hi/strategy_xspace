@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bollinger, ema, rsi, vwap } from '../../../src/replay/charts/indicators'
+import { bollinger, ema, rsi } from '../../../src/replay/charts/indicators'
 
 const FIXTURES = join(process.cwd(), '../tests/fixtures/indicators')
 const TOLERANCE = 1e-9
@@ -81,26 +81,5 @@ describe("a chart's indicators, by the strategy spec's definitions", () => {
   it('rsi is 100 when nothing fell, and 50 when nothing moved', () => {
     expect(rsi([1, 2, 3, 4], 2).slice(2)).toEqual([100, 100])
     expect(rsi([5, 5, 5, 5], 2).slice(2)).toEqual([50, 50])
-  })
-
-  it('vwap weighs each bar by its typical price and volume from the first bar, worked by hand', () => {
-    const bars = [
-      { high: 12, low: 9, close: 9, volume: 100 },
-      { high: 15, low: 12, close: 12, volume: 300 },
-      { high: 12, low: 12, close: 12, volume: 0 },
-    ]
-    const first = (12 + 9 + 9) / 3
-    const second = (15 + 12 + 12) / 3
-    expectClose(vwap(bars), [first, (first * 100 + second * 300) / 400, (first * 100 + second * 300) / 400])
-  })
-
-  it('vwap is unknown before a trade and from a bar with unknown volume to the end of the day', () => {
-    const bars = [
-      { high: 10, low: 10, close: 10, volume: 0 },
-      { high: 11, low: 11, close: 11, volume: 50 },
-      { high: 12, low: 12, close: 12, volume: null },
-      { high: 13, low: 13, close: 13, volume: 50 },
-    ]
-    expect(vwap(bars)).toEqual([null, 11, null, null])
   })
 })

@@ -1,8 +1,8 @@
-import type { BarVolumes } from './barVolume'
 import { type Candle, type LineAt, candleEnd } from './candles'
 import { type DaySeries, reachedBy } from './daySeries'
 import { type Advanced, type Stream, createRun } from './indicatorRun'
-import { type Stepper, type VolumeBar, bollingerStepper, emaStepper, rsiStepper, vwapStepper } from './indicators'
+import { type Stepper, bollingerStepper, emaStepper, rsiStepper } from './indicators'
+import type { MinuteRead } from './minuteVwap'
 
 export const INDICATORS = [
   ['ema9', 'EMA 9'],
@@ -32,8 +32,7 @@ export interface IndicatorLine {
 
 export interface Sources {
   closes: Stream<number | null>
-  bars: Stream<VolumeBar | null> | null
-  served: Stream<number | null> | null
+  vwap: Stream<number | null> | null
   waiting?: boolean
 }
 
@@ -54,15 +53,12 @@ export function closesOf(candles: readonly Candle[], series: DaySeries | undefin
   return { basis: [series], count: reachedBy(series.ts, position), tsAt: (at) => series.ts[at], sampleAt: (at) => series.value[at] }
 }
 
-export function barsOf(candles: readonly Candle[], bars: BarVolumes, volumes: unknown, origin: number, width: number): Stream<VolumeBar | null> {
+export function stampedOf(candles: readonly Candle[], minutes: MinuteRead, volumes: unknown, width: number, position: number): Stream<number | null> {
   return {
     basis: [candles[0], volumes, width],
     count: candles.length,
     tsAt: (at) => candles[at].start,
-    sampleAt: (at) => {
-      const { start, high, low, close } = candles[at]
-      return candleEnd(candles[at], width) > origin ? { high, low, close, volume: bars.volumeAt(start) } : null
-    },
+    sampleAt: (at) => minutes.vwapBy(Math.min(candleEnd(candles[at], width), position)),
   }
 }
 
@@ -87,27 +83,21 @@ function closesLine<S, V>(titles: readonly string[], pane: 0 | 1, stepper: Stepp
 const PASSED: Stepper<null, number | null, number> = { start: null, step: (state, value) => ({ state, value }) }
 
 function vwapLine(): Line {
-  let weighed = createRun(vwapStepper, single, 1)
   let passed = createRun(PASSED, single, 1)
   let emptied = false
   return {
     titles: [VWAP_TITLE],
     pane: 0,
-    advance: ({ bars, served, waiting }) => {
-      if (served !== null) {
+    advance: ({ vwap, waiting }) => {
+      if (vwap !== null) {
         emptied = false
-        return passed.advance(served)
-      }
-      if (bars !== null) {
-        emptied = false
-        return weighed.advance(bars)
+        return passed.advance(vwap)
       }
       if (waiting !== true) {
         return null
       }
       const restarted = !emptied
       emptied = true
-      weighed = createRun(vwapStepper, single, 1)
       passed = createRun(PASSED, single, 1)
       return { points: [[]], restarted }
     },

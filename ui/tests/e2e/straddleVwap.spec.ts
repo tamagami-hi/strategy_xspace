@@ -1,155 +1,124 @@
-import { type APIRequestContext, type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test'
-import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/replay/charts/barVolume'
-import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
-import { type DaySeries, type ReplaySeriesReply, dayReach, daySeries } from '../../src/replay/charts/daySeries'
-import { barsOf, closesOf, createIndicatorBook } from '../../src/replay/charts/indicatorLines'
+import { type APIRequestContext, type Page, expect, test } from '@playwright/test'
+import { type ReplaySeriesReply, daySeries } from '../../src/replay/charts/daySeries'
+import { priceText } from '../../src/replay/charts/paneChart'
 import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
+import { HIGH, LOW, MINUTES_DAY, writeMinutesArchive } from './minutesDay'
+import { type Legs, keyOf, legOf, minutesOf, spikesStamps, stampAt } from './minuteStamps'
 import { csrfOf } from './support'
 
-const DAY = '2026-09-01'
-const LAST_FRAME_DAY = '2026-10-29'
-const WIDTHS = [1, 5, 60]
-const FALLS = 2_465_000
-const ENDED_WITHIN_MS = 60_000
-const LAST_SECOND = '09:15:17'
 const VIEWPORT = { width: 1280, height: 800 }
-
-interface Leg {
-  price: DaySeries
-  volume: VolumeSeries
-}
-
-interface Opened {
-  replay_id: string
-  grid: { first_ts: number; last_ts: number }
-  chain: { strikes: number[] }
-}
-
-interface Day {
-  context: BrowserContext
-  request: APIRequestContext
-  date: string
-  opened: Opened
-}
-
-interface Compared {
-  known: number
-  atTheMoney: ReadonlySet<number>
-  last: Map<string, number | null>
-}
+const LAST_SECOND = '09:19:05'
+const ENDED_WITHIN_MS = 60_000
+const HUNDRED = 100
+const SIDES = ['ce', 'pe'] as const
 
 let fixture: Awaited<ReturnType<typeof startFixtureApp>> | undefined
 
 test.beforeAll(async () => {
   test.setTimeout(FIXTURE_HOOK_MS)
-  fixture = await startFixtureApp()
+  fixture = await startFixtureApp({ env: { SSP_ARCHIVE_DIR: writeMinutesArchive() } })
 })
 
 test.afterAll(async () => {
   await stopFixtureApp(fixture)
 })
 
-async function legOf(request: APIRequestContext, day: Day, kind: 'ce' | 'pe', strike: number): Promise<Leg> {
-  const price = daySeries(await read<ReplaySeriesReply>(request, `/api/v1/replays/${day.opened.replay_id}/series?of=${kind}&strike_paise=${strike}`))
-  const { fromTs, toTs } = dayReach(day.opened.grid)
-  const path = `/api/v1/market/series?security_id=${price.security}&date=${day.date}&fields=volume&from_ts=${fromTs}&to_ts=${toTs}`
-  return { price, volume: marketVolumes(await read(request, path)) }
+async function opened(page: Page) {
+  await signedIn(page)
+  const made = await page.request.post('/api/v1/replays', { data: { date: MINUTES_DAY, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+  expect(made.status(), await made.text()).toBe(201)
+  return ((await made.json()) as { replay_id: string }).replay_id
 }
 
-function grownBy(candles: readonly Candle[], changed: readonly Candle[]) {
-  const first = changed.at(0)
-  const kept = first !== undefined && candles.at(-1)?.start === first.start ? candles.slice(0, -1) : candles
-  return [...kept, ...changed]
+async function legsOf(request: APIRequestContext, id: string): Promise<Legs> {
+  const legs: Legs = new Map()
+  for (const strike of [LOW, HIGH]) {
+    for (const side of SIDES) {
+      legs.set(keyOf(strike, side), await legOf(request, id, MINUTES_DAY, side, strike))
+    }
+  }
+  return legs
 }
 
-function chartVwaps({ price, volume }: Leg, origin: number, width: number, clocks: readonly number[]) {
-  const tally = createVolumeTally()
-  const book = createIndicatorBook()
-  let drawn: Drawn = NOTHING_DRAWN
-  let candles: Candle[] = []
-  return clocks.map((clock) => {
-    const grown = advance(price, width, origin, drawn, clock)
-    candles = grownBy(candles, grown.changed)
-    drawn = grown.drawn
-    const bars = barsOf(candles, tally.read(volume, origin, width, clock), volume, origin, width)
-    const { lines } = book.read(['vwap'], { closes: closesOf(candles, price, width, clock), bars, served: null })
-    return lines[0]?.points.at(-1)?.value ?? null
+function straddleMinutes(legs: Legs, strike: number) {
+  const puts = legs.get(keyOf(strike, 'pe')) ?? []
+  const readings = (legs.get(keyOf(strike, 'ce')) ?? []).map(({ ts, ltp }) => {
+    const put = puts.find((each) => each.ts === ts)?.ltp ?? null
+    return { ts, strike, price: ltp === null || put === null ? null : ltp + put }
   })
+  return minutesOf(readings)
 }
 
-function added(call: readonly (number | null)[], put: readonly (number | null)[]) {
-  return call.map((value, at) => (value === null || put[at] === null ? null : value + (put[at] ?? 0)))
-}
-
-function expectSame(served: readonly (number | null)[], worked: readonly (number | null)[], what: string) {
-  expect(served, what).toHaveLength(worked.length)
-  served.forEach((value, at) => {
-    const expected = worked[at]
-    if (value === null || expected === null) {
-      expect(value, `${what}, frame ${at}`).toBe(expected)
+function expectServed(served: ReplaySeriesReply, stamps: ReturnType<typeof spikesStamps>, what: string) {
+  const series = daySeries(served)
+  series.ts.forEach((ts, at) => {
+    const paise = stampAt(stamps, ts)
+    const expected = paise === null ? null : paise / HUNDRED
+    const found = series.value[at]
+    if (found === null || expected === null) {
+      expect(found, `${what} at ${ts}`).toBe(expected)
     } else {
-      expect(value, `${what}, frame ${at}`).toBeCloseTo(expected, 6)
+      expect(found, `${what} at ${ts}`).toBeCloseTo(expected, 6)
     }
   })
+  return series.value.filter((value) => value !== null).length
 }
 
-async function dayOpened(browser: Browser, date: string): Promise<Day> {
+test("the server's straddle VWAPs are Spike's minute VWAP of the day's legs, at a strike and following the ATM strike, whatever the width", async ({ browser }) => {
+  test.setTimeout(120_000)
   const context = await browser.newContext({ baseURL: FIXTURE_ORIGIN })
   const page = await context.newPage()
-  await signedIn(page)
-  const made = await page.request.post('/api/v1/replays', { data: { date, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
-  expect(made.status(), await made.text()).toBe(201)
-  return { context, request: page.request, date, opened: (await made.json()) as Opened }
-}
-
-async function compared(day: Day, extra: readonly number[]): Promise<Compared> {
-  const { request, opened } = day
-  const id = opened.replay_id
-  const origin = originOf(opened.grid.first_ts)
-  const atm = await read<ReplaySeriesReply>(request, `/api/v1/replays/${id}/series?of=atm_straddle`)
-  const atmStrikes = atm.strike ?? []
-  const atTheMoney = new Set(atmStrikes.flatMap((strike) => (strike === null ? [] : [strike])))
-  const middle = opened.chain.strikes[Math.floor(opened.chain.strikes.length / 2)]
-  const strikes = [...new Set([middle, ...extra, ...atTheMoney])]
-  const legs = new Map<number, [Leg, Leg]>()
-  for (const strike of strikes) {
-    legs.set(strike, [await legOf(request, day, 'ce', strike), await legOf(request, day, 'pe', strike)])
-  }
-  const result: Compared = { known: 0, atTheMoney, last: new Map() }
-  for (const width of WIDTHS) {
-    for (const strike of strikes) {
-      const served = daySeries(await read(request, `/api/v1/replays/${id}/series?of=straddle_vwap&strike_paise=${strike}&width_seconds=${width}`))
-      const [call, put] = legs.get(strike) ?? []
-      if (call === undefined || put === undefined) {
-        throw new Error(`no legs at ${strike}`)
-      }
-      const sum = added(chartVwaps(call, origin, width, served.ts), chartVwaps(put, origin, width, served.ts))
-      expectSame(served.value, sum, `${day.date}, ${strike} at ${width} s`)
-      result.known += sum.filter((value) => value !== null).length
-      result.last.set(`${strike} ${width}`, served.value.at(-1) ?? null)
+  const id = await opened(page)
+  const legs = await legsOf(page.request, id)
+  let known = 0
+  for (const strike of [LOW, HIGH]) {
+    const stamps = spikesStamps(straddleMinutes(legs, strike), legs, SIDES)
+    const plain = await read<ReplaySeriesReply>(page.request, `/api/v1/replays/${id}/series?of=straddle_vwap&strike_paise=${strike}`)
+    known += expectServed(plain, stamps, `the straddle at ${strike}`)
+    for (const width of [1, 60, 900]) {
+      const cached = await read<ReplaySeriesReply>(page.request, `/api/v1/replays/${id}/series?of=straddle_vwap&strike_paise=${strike}&width_seconds=${width}`)
+      expect(cached, `an older dashboard's width ${width} is answered the same`).toEqual(plain)
     }
   }
-  return result
-}
-
-test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at the strikes and the ATM strikes of the day", async ({ browser }) => {
-  test.setTimeout(120_000)
-  const day = await dayOpened(browser, DAY)
-  const { known, atTheMoney } = await compared(day, [FALLS])
-  expect(atTheMoney.size, 'the ATM strike moves on the fixture day').toBeGreaterThan(1)
-  expect(known, 'the check compares known values, not only unknown ones').toBeGreaterThan(40)
-  await day.context.close()
+  const atm = daySeries(await read<ReplaySeriesReply>(page.request, `/api/v1/replays/${id}/series?of=atm_straddle`))
+  const atmReadings = atm.ts.map((ts, at) => {
+    const rupees = atm.value[at]
+    return { ts, strike: atm.strike?.[at] ?? null, price: rupees === null ? null : Math.round(rupees * HUNDRED) }
+  })
+  expect(new Set(atm.strike).size, 'the ATM strike moves on the written day').toBeGreaterThan(1)
+  const atmVwap = await read<ReplaySeriesReply>(page.request, `/api/v1/replays/${id}/series?of=atm_straddle_vwap`)
+  known += expectServed(atmVwap, spikesStamps(minutesOf(atmReadings), legs, SIDES), 'the ATM straddle')
+  expect(known, 'known values are compared, not only unknown ones').toBeGreaterThan(4)
+  await context.close()
 })
 
-test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP at the day's last frame too", async ({ browser }) => {
+test("a CE chart's VWAP is Spike's minute VWAP of its own price and volume, the same at every timeframe", async ({ browser }) => {
   test.setTimeout(120_000)
-  const day = await dayOpened(browser, LAST_FRAME_DAY)
-  const { last } = await compared(day, [])
-  const middle = day.opened.chain.strikes[Math.floor(day.opened.chain.strikes.length / 2)]
-  for (const width of WIDTHS) {
-    expect(last.get(`${middle} ${width}`), `the last frame, stamped inside the last second, at ${width} s`).toEqual(expect.any(Number))
+  const context = await browser.newContext({ baseURL: FIXTURE_ORIGIN, viewport: VIEWPORT })
+  const page = await context.newPage()
+  const id = await opened(page)
+  const legs = await legsOf(page.request, id)
+  const call = legs.get(keyOf(LOW, 'ce')) ?? []
+  const stamps = spikesStamps(minutesOf(call.map(({ ts, ltp }) => ({ ts, strike: LOW, price: ltp }))), new Map([[keyOf(LOW, 'ce'), call]]), ['ce'])
+  await loaded(page, `/replay?date=${MINUTES_DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  const chart = page.getByRole('region', { name: 'Chart 1', exact: true })
+  await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label: 'CE at a strike' })
+  await chart.getByRole('combobox', { name: 'Strike' }).selectOption(String(LOW))
+  await chart.getByRole('button', { name: /^Indicators/ }).click()
+  await chart.getByRole('checkbox', { name: 'VWAP' }).check()
+  await page.keyboard.press('Escape')
+  const slider = page.getByRole('slider', { name: 'Seek' })
+  await slider.fill(await slider.getAttribute('max') ?? '')
+  await slider.press('Shift')
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText(LAST_SECOND)
+  const end = (call.at(-1)?.ts ?? 0)
+  const expected = `VWAP ${priceText((stampAt(stamps, end) ?? 0) / HUNDRED)}`
+  for (const width of ['1m', '5m', '1s']) {
+    await chart.getByRole('group', { name: 'Timeframe' }).getByRole('button', { name: width, exact: true }).click()
+    await expect(chart.locator('[data-vwap]'), `at ${width}`).toHaveText(expected)
   }
-  await day.context.close()
+  await context.close()
 })
 
 interface LegendWatch {
@@ -194,7 +163,7 @@ test("with VWAP chosen a straddle chart's legend reads its value, and the legend
   const context = await browser.newContext({ baseURL: FIXTURE_ORIGIN, viewport: VIEWPORT })
   const page = await context.newPage()
   await signedIn(page)
-  await loaded(page, `/replay?date=${DAY}&underlying=NIFTY`)
+  await loaded(page, `/replay?date=${MINUTES_DAY}&underlying=NIFTY`)
   await page.getByRole('button', { name: 'Watch the day' }).click()
   const clock = page.getByRole('timer', { name: 'Replay clock' })
   await expect(clock).toHaveText('09:15:00')
@@ -202,7 +171,7 @@ test("with VWAP chosen a straddle chart's legend reads its value, and the legend
   await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4)
   const chart = page.getByRole('region', { name: 'Chart 1', exact: true })
   await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label: 'Straddle at a strike' })
-  await chart.getByRole('combobox', { name: 'Strike' }).selectOption({ label: '24,800' })
+  await chart.getByRole('combobox', { name: 'Strike' }).selectOption(String(HIGH))
   await chart.getByRole('combobox', { name: 'Timeframe' }).selectOption({ label: '1s' })
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
@@ -210,17 +179,15 @@ test("with VWAP chosen a straddle chart's legend reads its value, and the legend
   const shown = chart.locator('[data-vwap]')
   await expect(shown).toHaveText('VWAP unknown')
   await watchLegend(page)
-  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x', exact: true }).click()
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '10x', exact: true }).click()
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect(shown).toHaveText(/^VWAP [\d,]+\.\d\d$/)
   await expect(clock).toHaveText(LAST_SECOND, { timeout: ENDED_WITHIN_MS })
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
-  await expect(shown).toHaveText('VWAP unknown')
+  await expect(shown).toHaveText(`VWAP ${priceText((18_600 * 100 + 19_000 * 300 + 19_200 * 100) / 500 / HUNDRED)}`)
   const watched = await page.evaluate(() => {
     window.__legend.watching = false
     return window.__legend
   })
-  expect(watched.texts.filter((text) => /^VWAP \d/.test(text)).length, `the value changed as the day played: ${watched.texts.join(' | ')}`).toBeGreaterThan(3)
-  expect(watched.heights, "the legend's box keeps its height while VWAP appears, changes and goes").toHaveLength(1)
+  expect(watched.texts.filter((text) => /^VWAP \d/.test(text)).length, `the value changed as the day played: ${watched.texts.join(' | ')}`).toBeGreaterThan(2)
+  expect(watched.heights, "the legend's box keeps its height while VWAP appears and changes").toHaveLength(1)
   await context.close()
 })

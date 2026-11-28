@@ -121,8 +121,8 @@ function legendVwapOf(vwap: ShownVwap | null, reading: Reading | null, colour: s
     return undefined
   }
   const value = reading === null ? undefined : valueAt(vwap.points, reading.candle.start)
-  const at = vwap.at === undefined ? {} : { at: vwap.at }
-  return { value, colour, failed: vwap.failed, ...at }
+  const titled = vwap.title === undefined ? {} : { title: vwap.title }
+  return { value, colour, failed: vwap.failed, ...titled }
 }
 
 function readingOf(
@@ -257,7 +257,6 @@ export function ChartPane({
     chosen: look.indicators,
     drawn: key,
     width,
-    origin,
     position,
   })
 

@@ -118,21 +118,20 @@ describe('Legend', () => {
     expect(slots(legend(READING, { vwap, strikeSlot: true }))).toEqual(slots(atm))
   })
 
-  it("names the ATM strike whose VWAP it is, in room kept for the longest", () => {
+  it("reads the ATM straddle's VWAP as any other, its title saying it follows the ATM strike minute by minute", () => {
     const slots = (shown: HTMLElement) => [...shown.children].map((child) => child.className)
-    const known = legend(READING, { vwap: { value: 339.78, colour: COLOUR, at: 2_585_000 } })
-    expect(text(known)).toContain('VWAP 339.78 at 25,850 now')
-    expect(known.querySelector('[data-vwap]')).toHaveAttribute('title', "The VWAP of the straddle at 25,850, the strike ATM at the replay's second")
-    const unknown = legend(READING, { vwap: { value: null, colour: COLOUR, at: 2_585_000 } })
-    expect(text(unknown)).toContain('VWAP unknown at 25,850 now')
-    const none = legend(READING, { vwap: { value: undefined, colour: COLOUR, at: null } })
-    expect(text(none)).toContain('VWAP unknown: no ATM strike now')
-    const longest = legend(READING, { vwap: { value: 9_99_999.99, colour: COLOUR, at: 1_00_000_00 } })
-    expect(text(longest)).toContain('VWAP 9,99,999.99 at 1,00,000 now')
-    expect(slots(unknown)).toEqual(slots(known))
-    expect(slots(none)).toEqual(slots(known))
+    const title = "The ATM straddle's VWAP follows the ATM strike minute by minute, one total for the day"
+    const known = legend(READING, { vwap: { value: 339.78, colour: COLOUR, title } })
+    expect(text(known)).toContain('VWAP 339.78')
+    expect(text(known)).not.toContain(' at ')
+    expect(text(known)).not.toContain('now')
+    expect(known.querySelector('[data-vwap]')).toHaveAttribute('title', title)
+    const plain = legend(READING, { vwap: { value: 339.78, colour: COLOUR } })
+    expect(plain.querySelector('[data-vwap]')).not.toHaveAttribute('title')
+    expect(slots(known)).toEqual(slots(plain))
+    const longest = legend(READING, { vwap: { value: 9_99_999.99, colour: COLOUR, title } })
+    expect(text(longest)).toContain('VWAP 9,99,999.99')
     expect(slots(longest)).toEqual(slots(known))
-    expect(known.querySelector('[data-vwap]')?.className).not.toBe(legend(READING, { vwap: { value: 339.78, colour: COLOUR } }).querySelector('[data-vwap]')?.className)
   })
 
   it('names a refused VWAP read in the place of its value', () => {

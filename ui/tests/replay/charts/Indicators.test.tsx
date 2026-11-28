@@ -5,7 +5,7 @@ import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
 import { priceText } from '../../../src/replay/charts/paneChart'
-import { STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
+import { MINUTE_VWAP, STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
 import { ATM, GRID, T0, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
@@ -28,8 +28,13 @@ const TRADED = {
 const SERVED = rising(400, 0).map((second) => 30_000 + 7 * second)
 const MINUTE_ENDS = [60, 120, 180, 240]
 
-function vwapPath(of: string, width: number, strike?: number) {
-  return `${seriesPath(of, strike)}&width_seconds=${width}`
+function minuteVwap(minutes: readonly { price: number; weight: number }[]) {
+  const weight = minutes.reduce((sum, minute) => sum + minute.weight, 0)
+  return minutes.reduce((sum, minute) => sum + minute.price * minute.weight, 0) / weight / 100
+}
+
+function risingMinutes(count: number) {
+  return Array.from({ length: count }, (_, minute) => ({ price: 10_000 + 60 * (minute + 1) + 59, weight: 600 }))
 }
 
 function expectServed(found: readonly (number | undefined)[], served: readonly (number | null)[], seconds: readonly number[]) {
@@ -151,28 +156,22 @@ describe("a chart's indicators", () => {
     expect(menu.getByText(/VWAP needs traded volume.*chart a CE, a PE, a straddle, a future or a stock/)).toBeInTheDocument()
   })
 
-  it("draw VWAP on an option from its own security's volume, from the 09:15 bar to the replay time", async () => {
+  it("draw VWAP on an option by Spike's minutes, its own price and volume from 09:15 to the replay time, and say how", async () => {
     const { sent } = await shownAt(290)
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
     const chart = await drawn(CE_NAME)
     const menu = await open('1')
+    expect(menu.getByText(MINUTE_VWAP)).toBeInTheDocument()
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().some((datum) => typeof datum.value === 'number')).toBe(true))
     expect(sent.map((each) => each.path)).toContain(VOLUME_PATH)
-    const bars = [0, 60, 120, 180, 240].map((start) => {
-      const last = Math.min(start + 60, 290)
-      const high = 100 + last / 100
-      const low = 100 + (start + 1) / 100
-      return { typical: (high + low + high) / 3, volume: 10 * (last - start) }
-    })
-    const weighed = bars.reduce((sum, bar) => sum + bar.typical * bar.volume, 0)
-    const traded = bars.reduce((sum, bar) => sum + bar.volume, 0)
-    const vwap = chart.line('VWAP')?.data() ?? []
-    expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
-    expect(vwap.at(-1)?.value).toBeCloseTo(weighed / traded, 9)
+    const vwap = (chart.line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    const byEnd = [undefined, minuteVwap(risingMinutes(1)), minuteVwap(risingMinutes(2)), minuteVwap(risingMinutes(3)), minuteVwap(risingMinutes(3))]
+    expect(vwap).toHaveLength(byEnd.length)
+    byEnd.forEach((expected, at) => (expected === undefined ? expect(vwap[at]).toBeUndefined() : expect(vwap[at]).toBeCloseTo(expected, 9)))
   })
 
-  it("draw an option's VWAP through the day's last second, its last frame stamped inside it", async () => {
+  it("draw an option's VWAP to the day's last second, the minute still forming never in it", async () => {
     const volumes = rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 }))
     const prices = { from_ts: T0, after: [...rising(400, 0), LAST_SECOND], value: [...rising(400, 10_000), 10_500], security_id: CE_ID }
     const watching = await watched({
@@ -189,18 +188,12 @@ describe("a chart's indicators", () => {
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     const lastCandle = T0 + Math.floor((GRID.last_ts - 1000 - T0) / 60_000) * 60_000
     await waitFor(() => expect(chart.line('VWAP')?.data().at(-1)?.time).toBe(chartTime(lastCandle)))
-    const bars = [0, 1, 2, 3, 4, 5, 6].map((candle) => {
-      const first = 60 * candle + 1
-      const last = Math.min(60 * candle + 60, 399)
-      return { typical: (2 * (100 + last / 100) + 100 + first / 100) / 3, volume: 10 * (last - first + 1) }
-    })
-    const weighed = [...bars, { typical: 105, volume: 5_000 - 3_990 }]
-    const vwap = weighed.reduce((sum, bar) => sum + bar.typical * bar.volume, 0) / 5_000
-    expect(chart.line('VWAP')?.data().at(-1)?.value).toBeCloseTo(vwap, 9)
+    const minutes = [...risingMinutes(5), { price: 10_399, weight: 400 }]
+    expect(chart.line('VWAP')?.data().at(-1)?.value).toBeCloseTo(minuteVwap(minutes), 9)
   })
 
-  it("draw a straddle's VWAP as served, its CE's plus its PE's, at each candle's last second so far, and say how (UI-9)", async () => {
-    const path = vwapPath('straddle_vwap', 60, ATM)
+  it("draw a straddle's VWAP as served, at each candle's last second so far, and say how (UI-9)", async () => {
+    const path = seriesPath('straddle_vwap', ATM)
     const { sent, send } = await shownAt(290, { [`GET ${path}`]: json(dayOf(SERVED)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
     const chart = await drawn('NIFTY 25,000 straddle')
@@ -221,7 +214,7 @@ describe("a chart's indicators", () => {
 
   it("read VWAP's value in the legend for the candle the legend reads, and say where it is unknown", async () => {
     const served = SERVED.map((value, second) => (second === 120 ? null : value))
-    const { send } = await shownAt(290, { [`GET ${vwapPath('straddle_vwap', 60, ATM)}`]: json(dayOf(served)) })
+    const { send } = await shownAt(290, { [`GET ${seriesPath('straddle_vwap', ATM)}`]: json(dayOf(served)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
     const chart = await drawn('NIFTY 25,000 straddle')
     const legend = () => pane('1').getByText('NIFTY 25,000 straddle', { selector: 'strong' }).parentElement
@@ -238,12 +231,8 @@ describe("a chart's indicators", () => {
     await waitFor(() => expect(legend()).toHaveTextContent(`VWAP ${priceText((served[295] ?? 0) / 100)}`))
   })
 
-  it("read a straddle's VWAP again at the chart's new width", async () => {
-    const fives = rising(400, 0).map((second) => 50_000 + 11 * second)
-    const { sent } = await shownAt(290, {
-      [`GET ${vwapPath('straddle_vwap', 60, ATM)}`]: json(dayOf(SERVED)),
-      [`GET ${vwapPath('straddle_vwap', 5, ATM)}`]: json(dayOf(fives)),
-    })
+  it("read a straddle's VWAP once, the same one-minute line at every width", async () => {
+    const { sent } = await shownAt(290, { [`GET ${seriesPath('straddle_vwap', ATM)}`]: json(dayOf(SERVED)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
     await drawn('NIFTY 25,000 straddle')
     const menu = await open('1')
@@ -251,9 +240,9 @@ describe("a chart's indicators", () => {
     await waitFor(() => expect(chartOf('NIFTY 25,000 straddle').line('VWAP')?.data().length).toBe(5))
     await userEvent.click(within(pane('1').getByRole('group', { name: 'Timeframe' })).getByRole('button', { name: '5s' }))
     await waitFor(() => expect(chartOf('NIFTY 25,000 straddle').line('VWAP')?.data().length).toBe(58))
-    expect(sent.map((each) => each.path)).toContain(vwapPath('straddle_vwap', 5, ATM))
+    expect(sent.filter((each) => each.path.includes('_vwap')).map((each) => each.path)).toEqual([seriesPath('straddle_vwap', ATM)])
     const values = (chartOf('NIFTY 25,000 straddle').line('VWAP')?.data() ?? []).map((datum) => datum.value)
-    expectServed(values, fives, Array.from({ length: 58 }, (_, candle) => Math.min(5 * candle + 5, 290)))
+    expectServed(values, SERVED, Array.from({ length: 58 }, (_, candle) => Math.min(5 * candle + 5, 290)))
   })
 
   it("draw an IV chart from the day's IV, in percent", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Instrument } from '../../../src/api/types/replay'
 import type { DaySeries } from '../../../src/replay/charts/daySeries'
-import { NOT_NAMED, NO_VOLUME, STRADDLE_VWAP, atmVwapNote, vwapNote, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
+import { MINUTE_VWAP, NOT_NAMED, NO_VOLUME, STRADDLE_VWAP, atmVwapNote, vwapNote, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
 
 function instrument(kind: Instrument['kind'], key: string): Instrument {
   return { security_id: 13, key, kind, underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null, first_date: '2026-09-01', last_date: '2026-11-26' }
@@ -27,17 +27,21 @@ describe("why a chart's VWAP cannot be drawn", () => {
     expect(vwapUnavailable({ kind: 'atm_iv' }, UNNAMED)).toMatch(/a CE, a PE, a straddle, a future or a stock/)
   })
 
-  it("draws a straddle's VWAP and says it is its CE's VWAP plus its PE's, the ATM one the strike ATM at the replay's second's (UI-9)", () => {
-    const added = "A straddle's VWAP is its CE's VWAP plus its PE's, each as its own chart draws it"
+  it("says how each VWAP is computed, Spike's one-minute bars weighted by the minute's volume (UI-9)", () => {
     expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED)).toBeNull()
     expect(vwapUnavailable({ kind: 'atm_straddle' }, UNNAMED)).toBeNull()
-    expect(STRADDLE_VWAP).toBe(`${added}.`)
+    expect(vwapNote({ kind: 'ce', strike: 2_500_000 })).toBe(MINUTE_VWAP)
+    expect(MINUTE_VWAP).toMatch(/one-minute bars from 09:15: each minute's last price, weighted by the volume traded in that minute/)
     expect(vwapNote({ kind: 'straddle', strike: 2_500_000 })).toBe(STRADDLE_VWAP)
+    expect(STRADDLE_VWAP).toMatch(/CE plus PE at its last second with both priced, weighted by the smaller of the two legs' volume/)
+    for (const note of [MINUTE_VWAP, STRADDLE_VWAP]) {
+      expect(note).toMatch(/The first minute, and a minute whose volume is missing or fell, weighs nothing/)
+      expect(note).toMatch(/Each candle shows the VWAP of the last minute finished by its end, the same at every timeframe/)
+    }
     expect(vwapNote({ kind: 'atm_straddle' })).toBe(atmVwapNote())
     expect(atmVwapNote()).toBe(
-      `${added}. The ATM straddle draws the VWAP of the strike ATM at the replay's second, over the whole day as that strike's own chart draws it, and draws it again when that strike changes.`,
+      `${STRADDLE_VWAP} On the ATM straddle each minute is the strike ATM at its last priced second, and one total carries on through every change of strike.`,
     )
-    expect(vwapNote({ kind: 'ce', strike: 2_500_000 })).toBeNull()
   })
 
   it('says an option line names no security yet, rather than calling it an index', () => {

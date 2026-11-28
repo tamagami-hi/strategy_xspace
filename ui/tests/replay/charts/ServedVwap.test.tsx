@@ -19,8 +19,8 @@ const LAST_OF_A_SECOND = 999
 const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
 const REFUSED = { error: { code: 'internal', message: 'the day could not be read' } }
 
-function vwapPath(width: number, strike: number) {
-  return `${seriesPath('straddle_vwap', strike)}&width_seconds=${width}`
+function vwapPath(strike: number) {
+  return seriesPath('straddle_vwap', strike)
 }
 
 function rupees(values: readonly (number | null)[], seconds: readonly number[]) {
@@ -58,7 +58,7 @@ describe("a straddle's served VWAP", () => {
   })
 
   it('draws only what the clock has reached after a seek back', async () => {
-    const { send } = await straddleWithVwap(290, { [`GET ${vwapPath(60, ATM)}`]: json(dayOf(SERVED)) })
+    const { send } = await straddleWithVwap(290, { [`GET ${vwapPath(ATM)}`]: json(dayOf(SERVED)) })
     await waitFor(() => expect(drawnValues(STRADDLE)).toHaveLength(5))
     send(['state', state(130)])
     await waitFor(() => expect(drawnValues(STRADDLE)).toHaveLength(3))
@@ -67,7 +67,7 @@ describe("a straddle's served VWAP", () => {
 
   it('never draws a large value served after the clock', async () => {
     const served = SERVED.map((value, second) => (second > 295 ? HUGE : value))
-    const { send } = await straddleWithVwap(290, { [`GET ${vwapPath(60, ATM)}`]: json(dayOf(served)) })
+    const { send } = await straddleWithVwap(290, { [`GET ${vwapPath(ATM)}`]: json(dayOf(served)) })
     await waitFor(() => expect(drawnValues(STRADDLE)).toHaveLength(5))
     expectClose(drawnValues(STRADDLE), rupees(served, [60, 120, 180, 240, 290]))
     send(['state', state(295)])
@@ -82,8 +82,8 @@ describe("a straddle's served VWAP", () => {
       release = () => done(Response.json(dayOf(HIGHER_SERVED)))
     })
     await straddleWithVwap(290, {
-      [`GET ${vwapPath(60, ATM)}`]: json(dayOf(SERVED)),
-      [`GET ${vwapPath(60, HIGHER)}`]: (() => pending) as unknown as Route,
+      [`GET ${vwapPath(ATM)}`]: json(dayOf(SERVED)),
+      [`GET ${vwapPath(HIGHER)}`]: (() => pending) as unknown as Route,
     })
     await waitFor(() => expect(drawnValues(STRADDLE)).toHaveLength(5))
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Strike' }), String(HIGHER))
@@ -96,7 +96,7 @@ describe("a straddle's served VWAP", () => {
   })
 
   it('names a refused read of the served series where the VWAP would show', async () => {
-    await straddleWithVwap(290, { [`GET ${vwapPath(60, ATM)}`]: json(REFUSED, 500) })
+    await straddleWithVwap(290, { [`GET ${vwapPath(ATM)}`]: json(REFUSED, 500) })
     await waitFor(() => expect(legend(STRADDLE)).toHaveTextContent('VWAP could not be read: the day could not be read'))
     expect(drawnValues(STRADDLE).filter((value) => value !== undefined)).toEqual([])
   })

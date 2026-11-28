@@ -1,18 +1,10 @@
 const HUNDRED = 100
 const EVEN = 50
-const TYPICAL_PARTS = 3
 
 export interface Band {
   mid: number
   upper: number
   lower: number
-}
-
-export interface VolumeBar {
-  high: number
-  low: number
-  close: number
-  volume: number | null
 }
 
 export interface Stepped<S, V> {
@@ -37,14 +29,7 @@ interface Strength {
   loss: Seed
 }
 
-interface Weighed {
-  weighted: number
-  traded: number
-  lost: boolean
-}
-
 const UNSEEDED: Seed = { sum: 0, count: 0, value: null }
-const UNWEIGHED: Weighed = { weighted: 0, traded: 0, lost: false }
 
 function seeded(seed: Seed, sample: number | null, n: number, weight: number): Seed {
   if (sample === null) {
@@ -123,21 +108,6 @@ export function bollingerStepper(n: number, k: number): Stepper<readonly (number
   }
 }
 
-export const vwapStepper: Stepper<Weighed, VolumeBar | null, number> = {
-  start: UNWEIGHED,
-  step: (state, bar) => {
-    if (bar === null) {
-      return { state, value: null }
-    }
-    if (state.lost || bar.volume === null) {
-      return { state: { ...state, lost: true }, value: null }
-    }
-    const weighted = state.weighted + ((bar.high + bar.low + bar.close) / TYPICAL_PARTS) * bar.volume
-    const traded = state.traded + bar.volume
-    return { state: { weighted, traded, lost: false }, value: traded === 0 ? null : weighted / traded }
-  },
-}
-
 export function ema(values: readonly (number | null)[], n: number): (number | null)[] {
   return fold(emaStepper(n), values)
 }
@@ -148,8 +118,4 @@ export function rsi(values: readonly (number | null)[], n: number): (number | nu
 
 export function bollinger(values: readonly (number | null)[], n: number, k: number): (Band | null)[] {
   return fold(bollingerStepper(n, k), values)
-}
-
-export function vwap(bars: readonly VolumeBar[]): (number | null)[] {
-  return fold(vwapStepper, bars)
 }

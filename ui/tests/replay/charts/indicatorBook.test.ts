@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { type VolumeSeries, bucketVolumes, createVolumeTally, sessionVwap } from '../../../src/replay/charts/barVolume'
-import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance } from '../../../src/replay/charts/candles'
+import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd } from '../../../src/replay/charts/candles'
 import type { DaySeries } from '../../../src/replay/charts/daySeries'
-import { type IndicatorKey, type IndicatorLine, barsOf, closesOf, createIndicatorBook } from '../../../src/replay/charts/indicatorLines'
+import { type IndicatorKey, type IndicatorLine, closesOf, createIndicatorBook, stampedOf } from '../../../src/replay/charts/indicatorLines'
 import { bollinger, ema, rsi } from '../../../src/replay/charts/indicators'
+import { type VolumeSeries, createMinuteTally } from '../../../src/replay/charts/minuteVwap'
 
 const SECOND = 1_000
 const ORIGIN = Date.UTC(2026, 10, 26, 3, 45)
@@ -51,13 +51,17 @@ function along(ts: readonly number[], values: readonly (number | null)[]): LineA
   return ts.map((each, index) => ({ ts: each, value: values[index] ?? null }))
 }
 
+function minuteVwapOf(series: DaySeries, candles: readonly Candle[], width: number, to: number) {
+  const minutes = createMinuteTally().read(series, VOLUME, ORIGIN, to)
+  return candles.map((candle) => minutes.vwapBy(Math.min(candleEnd(candle, width), to)))
+}
+
 function whole(series: DaySeries, candles: readonly Candle[], width: number, to: number, chosen = ALL) {
   const until = series.ts.filter((ts) => ts <= to).length
   const ts = width > 1 ? candles.map((candle) => candle.start) : series.ts.slice(0, until)
   const close = width > 1 ? candles.map((candle) => candle.close) : series.value.slice(0, until)
   const bands = bollinger(close, 20, 2)
-  const volumes = bucketVolumes(VOLUME, ORIGIN, width, to)
-  const vwap = sessionVwap(candles, (start) => volumes.get(start) ?? null, ORIGIN, width)
+  const vwap = minuteVwapOf(series, candles, width, to)
   const lines: Record<IndicatorKey, Record<string, LineAt[]>> = {
     ema9: { 'EMA 9': along(ts, ema(close, 9)) },
     ema21: { 'EMA 21': along(ts, ema(close, 21)) },
@@ -78,12 +82,11 @@ function shown(lines: readonly IndicatorLine[]) {
 
 function reader() {
   const book = createIndicatorBook()
-  const tally = createVolumeTally()
+  const tally = createMinuteTally()
   return (series: DaySeries, candles: readonly Candle[], width: number, to: number, chosen = ALL) =>
     book.read(chosen, {
       closes: closesOf(candles, series, width, to),
-      bars: chosen.includes('vwap') ? barsOf(candles, tally.read(VOLUME, ORIGIN, width, to), VOLUME, ORIGIN, width) : null,
-      served: null,
+      vwap: chosen.includes('vwap') ? stampedOf(candles, tally.read(series, VOLUME, ORIGIN, to), VOLUME, width, to) : null,
     })
 }
 

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { readSeries } from '../../api/queries/replay'
 import type { ReplaySession } from '../useReplaySession'
-import { marketVolumes } from './barVolume'
+import { marketVolumes } from './minuteVwap'
 import { dayReach } from './daySeries'
 
 const FIELD = 'volume'
