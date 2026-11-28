@@ -12,7 +12,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::iv::iv_asked;
 use crate::replay::series::{asked_of, series_view};
 use crate::replay::session::Published;
-use crate::replay::vwap::{origin_of, vwap_asked};
+use crate::replay::vwap::vwap_asked;
 use crate::replay::{Control, ControlError, Handle};
 use axum::Json;
 use axum::extract::State;
@@ -59,7 +59,6 @@ pub struct ChainAsked {
 pub struct SeriesAsked {
     pub of: String,
     pub strike_paise: Option<i64>,
-    pub width_seconds: Option<u64>,
 }
 
 pub(crate) fn refused(path: &str, problem: &str) -> ApiError {
@@ -163,13 +162,12 @@ pub async fn series(
         ));
     }
     if let (ReplayDay::Chain(held), Watched::Index(underlying)) = (&day, &handle.watched)
-        && let Some(of) = vwap_asked(held, &asked.of, asked.strike_paise, asked.width_seconds)
+        && let Some(of) = vwap_asked(held, &asked.of, asked.strike_paise)
     {
         let of = of.map_err(|(path, problem)| refused(path, problem))?;
-        let origin = origin_of(handle.first_second * MILLIS);
         let date = held.date();
         return Ok(Json(
-            vwap::vwap_series(&state, *underlying, date, of, origin).await?,
+            vwap::vwap_series(&state, *underlying, date, of).await?,
         ));
     }
     let names = matches!(

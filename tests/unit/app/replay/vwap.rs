@@ -12,7 +12,6 @@ const NEAR_LOW: i64 = 2_580_500;
 const NEAR_HIGH: i64 = 2_584_900;
 const SECOND: u64 = 1_000;
 const WITHIN_A_SECOND: u64 = 500;
-const MINUTE: u64 = 60;
 
 #[derive(Debug, Clone, Copy)]
 struct Quote {
@@ -31,65 +30,96 @@ struct Frame {
 
 type Row = (u64, i64, (i64, u64), (i64, u64), (i64, u64), (i64, u64));
 
-const WORKED: [Row; 6] = [
+const WORKED: [Row; 7] = [
     (
         0,
         NEAR_LOW,
-        (30_000, 2_000),
-        (6_000, 800),
-        (20_000, 1_000),
+        (12_000, 2_000),
+        (6_000, 1_000),
+        (10_000, 1_000),
         (8_000, 500),
     ),
     (
-        1,
+        59,
         NEAR_LOW,
-        (12_000, 2_100),
-        (6_100, 900),
+        (12_100, 2_100),
+        (6_100, 1_100),
         (10_100, 1_100),
         (8_100, 600),
     ),
     (
-        30,
-        NEAR_LOW,
-        (12_200, 2_300),
-        (6_000, 1_000),
-        (9_900, 1_300),
-        (8_200, 700),
-    ),
-    (
         60,
         NEAR_LOW,
-        (12_100, 2_400),
-        (6_200, 1_200),
-        (10_000, 1_400),
-        (7_900, 1_000),
+        (12_200, 2_300),
+        (6_200, 1_150),
+        (10_200, 1_200),
+        (8_200, 650),
     ),
     (
-        61,
+        119,
         NEAR_HIGH,
-        (11_800, 2_600),
+        (12_300, 2_400),
         (6_300, 1_300),
-        (10_200, 1_500),
-        (8_000, 1_100),
+        (10_300, 1_400),
+        (8_300, 700),
     ),
     (
-        90,
+        150,
         NEAR_HIGH,
-        (11_600, 2_700),
-        (6_500, 1_600),
-        (10_400, 1_700),
-        (7_800, 1_500),
+        (12_400, 2_600),
+        (6_400, 1_350),
+        (10_400, 1_500),
+        (8_400, 900),
+    ),
+    (
+        179,
+        NEAR_LOW,
+        (12_500, 2_700),
+        (6_500, 1_500),
+        (10_500, 1_700),
+        (8_500, 1_000),
+    ),
+    (
+        181,
+        NEAR_LOW,
+        (12_600, 2_800),
+        (6_600, 1_600),
+        (10_600, 1_800),
+        (8_600, 1_100),
     ),
 ];
 
-const LATER: Row = (
-    121,
-    NEAR_HIGH,
-    (11_500, 2_800),
-    (6_600, 1_700),
-    (10_500, 2_000),
-    (7_700, 1_700),
-);
+const THIRD_MINUTE: f64 = (18_600.0 * 100.0 + 19_000.0 * 200.0) / 300.0;
+
+const HIGH_VWAP: [Option<f64>; 7] = [
+    None,
+    None,
+    None,
+    None,
+    Some(18_600.0),
+    Some(18_600.0),
+    Some((18_600.0 * 100.0 + 19_000.0 * 300.0) / 400.0),
+];
+
+const LOW_VWAP: [Option<f64>; 7] = [
+    None,
+    None,
+    None,
+    None,
+    Some(18_600.0),
+    Some(18_600.0),
+    Some((18_600.0 * 200.0 + 19_000.0 * 200.0) / 400.0),
+];
+
+const ATM_VWAP: [Option<f64>; 7] = [
+    None,
+    None,
+    None,
+    None,
+    Some(18_600.0),
+    Some(18_600.0),
+    Some(THIRD_MINUTE),
+];
 
 fn frame_of((at, spot, low_call, low_put, high_call, high_put): Row) -> Frame {
     let low = Quote {
@@ -154,25 +184,18 @@ fn day_of(frames: &[Frame]) -> DayColumns {
     assembly.finish()
 }
 
-fn asked(strike: i64, width: u64) -> VwapAsked {
-    VwapAsked { strike, width }
-}
-
 fn values_of(day: &DayColumns, asked: VwapAsked) -> Vec<Option<f64>> {
-    let answer = vwap_view(day, asked, origin_of(open_ms()));
+    let answer = vwap_view(day, asked);
     let values = answer["value"].as_array().unwrap();
     values.iter().map(Value::as_f64).collect()
 }
 
-fn straddle(frames: &[Frame], strike: i64, width: u64) -> Vec<Option<f64>> {
-    values_of(&day_of(frames), asked(strike, width))
+fn straddle(frames: &[Frame], strike: i64) -> Vec<Option<f64>> {
+    values_of(&day_of(frames), VwapAsked::Straddle { strike })
 }
 
-fn added(call: &[Option<f64>], put: &[Option<f64>]) -> Vec<Option<f64>> {
-    call.iter()
-        .zip(put)
-        .map(|(call, put)| Some((*call)? + (*put)?))
-        .collect()
+fn atm(frames: &[Frame]) -> Vec<Option<f64>> {
+    values_of(&day_of(frames), VwapAsked::AtmStraddle)
 }
 
 fn assert_near(found: &[Option<f64>], expected: &[Option<f64>], what: &str) {
@@ -188,187 +211,154 @@ fn assert_near(found: &[Option<f64>], expected: &[Option<f64>], what: &str) {
     }
 }
 
-const HIGH_CALL_60: [Option<f64>; 6] = [
-    None,
-    Some(10_100.0),
-    Some(29_900.0 / 3.0),
-    Some(10_000.0),
-    Some(10_040.0),
-    Some(7_100_000.0 / 700.0),
-];
-
-const HIGH_PUT_60: [Option<f64>; 6] = [
-    None,
-    Some(8_100.0),
-    Some(24_500.0 / 3.0),
-    Some(8_000.0),
-    Some(8_000.0),
-    Some((4_000_000.0 + 23_600.0 / 3.0 * 500.0) / 1_000.0),
-];
-
-const LOW_CALL_60: [Option<f64>; 6] = [
-    None,
-    Some(12_000.0),
-    Some(36_400.0 / 3.0),
-    Some(12_100.0),
-    Some(12_000.0),
-    Some(8_340_000.0 / 700.0),
-];
-
-const LOW_PUT_60: [Option<f64>; 6] = [
-    None,
-    Some(6_100.0),
-    Some(18_100.0 / 3.0),
-    Some(18_400.0 / 3.0),
-    Some((18_400.0 / 3.0 * 400.0 + 630_000.0) / 500.0),
-    Some((18_400.0 / 3.0 * 400.0 + 19_300.0 / 3.0 * 400.0) / 800.0),
-];
-
 #[test]
-fn a_straddles_vwap_is_its_ce_vwap_plus_its_pe_vwap_with_the_forming_candle_so_far() {
+fn a_straddles_vwap_weighs_each_minutes_last_price_by_its_smaller_legs_volume() {
     let day = day_of(&worked());
-    let answer = vwap_view(&day, asked(HIGH, 60), open_ms());
+    let answer = vwap_view(&day, VwapAsked::Straddle { strike: HIGH });
     assert_eq!(answer["from_ts"], json!(open_ms()));
-    assert_eq!(answer["after"], json!([0, 1, 30, 60, 61, 90]));
+    assert_eq!(answer["after"], json!([0, 59, 60, 119, 150, 179, 181]));
     assert_near(
-        &straddle(&worked(), HIGH, 60),
-        &added(&HIGH_CALL_60, &HIGH_PUT_60),
+        &straddle(&worked(), HIGH),
+        &HIGH_VWAP,
         "the straddle at 25,850",
     );
     assert_near(
-        &straddle(&worked(), LOW, 60),
-        &added(&LOW_CALL_60, &LOW_PUT_60),
+        &straddle(&worked(), LOW),
+        &LOW_VWAP,
         "the straddle at 25,800",
     );
 }
 
 #[test]
-fn at_width_one_each_second_is_a_candle_and_the_origins_second_only_sets_the_base() {
-    let call = [
+fn the_atm_straddle_carries_one_total_across_its_strike_changes() {
+    assert_near(&atm(&worked()), &ATM_VWAP, "the ATM straddle");
+    let mut dark = worked();
+    dark[3].spot = 0;
+    let earlier = (18_400.0 * 200.0 + 19_000.0 * 200.0) / 400.0;
+    let expected = [
         None,
-        Some(10_100.0),
-        Some(2_990_000.0 / 300.0),
-        Some(3_990_000.0 / 400.0),
-        Some(5_010_000.0 / 500.0),
-        Some(7_090_000.0 / 700.0),
+        None,
+        None,
+        None,
+        Some(18_400.0),
+        Some(18_400.0),
+        Some(earlier),
     ];
-    let put = [
+    assert_near(&atm(&dark), &expected, "no spot at 09:16:59");
+}
+
+#[test]
+fn a_strike_off_a_frames_axis_keeps_its_last_reading_and_priced_second() {
+    let mut off = worked();
+    off[3].quotes.truncate(1);
+    let second = (18_400.0 * 50.0 + 19_000.0 * 350.0) / 400.0;
+    let expected = [
         None,
-        Some(8_100.0),
-        Some(8_150.0),
-        Some(8_000.0),
-        Some(8_000.0),
-        Some(7_920.0),
+        None,
+        None,
+        None,
+        Some(18_400.0),
+        Some(18_400.0),
+        Some(second),
     ];
     assert_near(
-        &straddle(&worked(), HIGH, 1),
-        &added(&call, &put),
-        "width 1",
+        &straddle(&off, HIGH),
+        &expected,
+        "25,850 off the axis at 09:16:59",
     );
 }
 
 #[test]
-fn an_unknown_price_counts_its_volume_in_its_candle_and_a_candle_needs_a_known_price() {
+fn an_unknown_price_leaves_the_minute_its_last_priced_second() {
     let mut once = worked();
-    once[4].quotes[1].call.0 = 0;
-    let call = [10_000.0, 7_120_000.0 / 700.0];
+    once[3].quotes[1].call.0 = 0;
     let expected = [
-        Some(call[0] + 8_000.0),
-        Some(call[1] + HIGH_PUT_60[5].unwrap()),
+        None,
+        None,
+        None,
+        None,
+        Some(18_400.0),
+        Some(18_400.0),
+        Some((18_400.0 * 100.0 + 19_000.0 * 300.0) / 400.0),
     ];
     assert_near(
-        &straddle(&once, HIGH, 60)[4..],
+        &straddle(&once, HIGH),
         &expected,
-        "the CE unknown at 09:16:01",
-    );
-    let mut minute = worked();
-    minute[4].quotes[1].call.0 = 0;
-    minute[5].quotes[1].call.0 = 0;
-    minute.push(frame_of(LATER));
-    let put_later = (4_000_000.0 + 23_600.0 / 3.0 * 500.0 + 7_700.0 * 200.0) / 1_200.0;
-    let expected = [
-        Some(10_000.0 + 8_000.0),
-        Some(10_000.0 + HIGH_PUT_60[5].unwrap()),
-        Some(7_150_000.0 / 700.0 + put_later),
-    ];
-    assert_near(
-        &straddle(&minute, HIGH, 60)[4..],
-        &expected,
-        "the CE unknown through 09:16",
+        "the CE unknown at 09:16:59",
     );
 }
 
 #[test]
-fn a_legs_volume_falling_in_a_candle_makes_the_straddle_unknown_for_the_rest_of_the_day() {
+fn a_fallen_volume_weighs_nothing_and_is_the_next_baseline() {
     let mut fell = worked();
-    fell[5].quotes[1].call.1 = 1_450;
-    fell.push(frame_of(LATER));
-    let found = straddle(&fell, HIGH, 60);
-    let mut expected = added(&HIGH_CALL_60, &HIGH_PUT_60);
-    expected[5] = None;
-    expected.push(None);
-    assert_near(&found, &expected, "after the CE's volume fell");
+    fell[5].quotes[1].call.1 = 1_300;
+    fell.push(frame_of((
+        241,
+        NEAR_LOW,
+        (0, 0),
+        (0, 0),
+        (10_700, 1_900),
+        (8_700, 1_200),
+    )));
+    fell[7].quotes[0] = fell[6].quotes[0];
+    let after = (18_600.0 * 100.0 + 19_200.0 * 100.0) / 200.0;
+    let expected = [
+        None,
+        None,
+        None,
+        None,
+        Some(18_600.0),
+        Some(18_600.0),
+        Some(18_600.0),
+        Some(after),
+    ];
     assert_near(
-        &straddle(&fell, LOW, 60)[..6],
-        &added(&LOW_CALL_60, &LOW_PUT_60),
-        "the other strike",
+        &straddle(&fell, HIGH),
+        &expected,
+        "after the CE's volume fell",
     );
 }
 
 #[test]
-fn a_leg_without_a_volume_at_or_before_the_origin_is_unknown_all_day() {
-    let mut joined = worked();
-    joined[0].quotes.truncate(1);
-    assert_eq!(straddle(&joined, HIGH, 60), vec![None; 6]);
+fn two_frames_in_one_second_read_as_the_later() {
+    let mut twice = worked();
+    let mut early = twice[3].clone();
+    early.within = 100;
+    early.quotes[1].call = (99_900, 9_999);
+    twice.insert(3, early);
+    let mut expected = HIGH_VWAP.to_vec();
+    expected.insert(3, None);
     assert_near(
-        &straddle(&joined, LOW, 60),
-        &added(&LOW_CALL_60, &LOW_PUT_60),
-        "the strike on the first frame's axis",
+        &straddle(&twice, HIGH),
+        &expected,
+        "an earlier frame at 09:16:59",
     );
-    let all = worked();
-    assert_eq!(straddle(&all[1..], HIGH, 60), vec![None; 5]);
-}
-
-#[test]
-fn the_origin_is_the_first_second_floored_to_the_quarter_hour() {
-    let quarter = 15 * MINUTE * SECOND;
-    assert_eq!(origin_of(open_ms()), open_ms());
-    assert_eq!(origin_of(open_ms() + quarter - SECOND), open_ms());
-    assert_eq!(origin_of(open_ms() + quarter), open_ms() + quarter);
-    assert_eq!(origin_of(open_ms() - SECOND), open_ms() - quarter);
 }
 
 #[path = "vwap/ahead.rs"]
 mod ahead;
-
-#[path = "vwap/seconds.rs"]
-mod seconds;
 
 fn path_of(asked: Option<Result<VwapAsked, Refused>>) -> Option<Result<VwapAsked, &'static str>> {
     asked.map(|asked| asked.map_err(|(path, _)| path))
 }
 
 #[test]
-fn a_vwap_asks_for_a_strike_of_the_day_and_one_of_the_charts_widths() {
+fn a_straddle_vwap_asks_for_a_strike_of_the_day_and_the_atm_one_for_none() {
     let day = day_of(&worked());
     assert_eq!(
-        path_of(vwap_asked(&day, "straddle_vwap", Some(HIGH), Some(60))),
-        Some(Ok(asked(HIGH, 60)))
+        path_of(vwap_asked(&day, "straddle_vwap", Some(HIGH))),
+        Some(Ok(VwapAsked::Straddle { strike: HIGH }))
     );
-    for (of, strike, width, path) in [
-        ("straddle_vwap", None, Some(60), "strike_paise"),
-        ("straddle_vwap", Some(1), Some(60), "strike_paise"),
-        ("straddle_vwap", Some(HIGH), None, "width_seconds"),
-        ("straddle_vwap", Some(HIGH), Some(2), "width_seconds"),
-    ] {
+    assert_eq!(
+        path_of(vwap_asked(&day, "atm_straddle_vwap", Some(1))),
+        Some(Ok(VwapAsked::AtmStraddle))
+    );
+    for strike in [None, Some(1)] {
         assert_eq!(
-            path_of(vwap_asked(&day, of, strike, width)),
-            Some(Err(path)),
-            "{of} {strike:?} {width:?}"
+            path_of(vwap_asked(&day, "straddle_vwap", strike)),
+            Some(Err("strike_paise")),
+            "{strike:?}"
         );
     }
-    assert_eq!(
-        path_of(vwap_asked(&day, "straddle", Some(HIGH), Some(60))),
-        None
-    );
+    assert_eq!(path_of(vwap_asked(&day, "straddle", Some(HIGH))), None);
 }

@@ -1,5 +1,6 @@
 use crate::view::bars::Sample;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
+use std::hash::Hash;
 
 pub const MINUTE: u64 = 60;
 
@@ -26,8 +27,8 @@ struct Forming<K> {
 pub struct MinuteVwap<K> {
     open: u64,
     forming: Option<Forming<K>>,
-    latest: BTreeMap<K, u64>,
-    marks: BTreeMap<K, u64>,
+    latest: HashMap<K, u64>,
+    marks: HashMap<K, u64>,
     weighted: f64,
     weight: f64,
 }
@@ -36,13 +37,13 @@ pub fn minute_of(second: u64) -> u64 {
     second - second % MINUTE
 }
 
-impl<K: Ord + Copy> MinuteVwap<K> {
+impl<K: Eq + Hash + Copy> MinuteVwap<K> {
     pub fn from(open: u64) -> Self {
         Self {
             open,
             forming: None,
-            latest: BTreeMap::new(),
-            marks: BTreeMap::new(),
+            latest: HashMap::new(),
+            marks: HashMap::new(),
             weighted: 0.0,
             weight: 0.0,
         }

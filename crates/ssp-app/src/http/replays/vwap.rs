@@ -14,7 +14,6 @@ pub(super) async fn vwap_series(
     underlying: Underlying,
     date: Date,
     asked: VwapAsked,
-    origin: u64,
 ) -> Result<Value, ApiError> {
     let sources = state
         .sources
@@ -30,7 +29,7 @@ pub(super) async fn vwap_series(
         let day = day.map_err(|error| day_refused(&error))?;
         let day = day.ok_or_else(ApiError::not_found)?;
         tracing::info!(%date, underlying = underlying.name(), bytes = day.heap_bytes(), "replay vwap: the day's last prices and volume are read");
-        Ok(vwap_view(&day, asked, origin))
+        Ok(vwap_view(&day, asked))
     })
     .await?
 }

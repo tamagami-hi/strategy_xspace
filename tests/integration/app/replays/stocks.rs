@@ -112,6 +112,7 @@ async fn a_stocks_day_charts_only_its_spot_and_has_no_chain() {
         "atm_iv",
         "pe_iv&strike_paise=100000",
         "straddle_vwap&strike_paise=100000&width_seconds=60",
+        "atm_straddle_vwap",
     ] {
         let refused = get(&app, &ann, &format!("{REPLAYS}/{id}/series?of={of}")).await;
         assert_eq!(refused.status, 400, "{of}: {}", refused.text);
