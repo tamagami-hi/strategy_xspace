@@ -7,7 +7,6 @@ import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
 import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
-import type { Crossed } from './crossed'
 import { type DaySeries, reachedBy } from './daySeries'
 import { SLOTS } from './indicatorLines'
 import { Legend, type LegendVwap, type Reading } from './Legend'
@@ -46,7 +45,6 @@ export interface PaneProps {
   legs: readonly LegChoice[]
   marks: readonly Mark[]
   averages: readonly AverageLine[]
-  crossed: Crossed
   onSource: (source: ChartSource) => void
   onLook: (look: PaneLook) => void
 }
@@ -159,7 +157,6 @@ export function ChartPane({
   legs,
   marks,
   averages,
-  crossed,
   onSource,
   onLook,
 }: PaneProps) {
@@ -185,19 +182,14 @@ export function ChartPane({
     if (!box.current) {
       return undefined
     }
-    const made = createPaneChart(box.current, style, theme, (at) => {
-      setPointed(at)
-      crossed.say(name, at?.time ?? null)
-    })
+    const made = createPaneChart(box.current, style, theme, setPointed)
     chart.current = made
     progress.current = { key: '', drawn: NOTHING_DRAWN, candles: [] }
-    const quiet = crossed.hear(name, made.pointAt)
     return () => {
-      quiet()
       made.remove()
       chart.current = null
     }
-  }, [style, name, crossed])
+  }, [style])
 
   useEffect(() => {
     chart.current?.setTheme(theme)

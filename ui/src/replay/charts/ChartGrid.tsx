@@ -11,7 +11,6 @@ import type { InstrumentsOf } from '../useInstrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
 import { PaneGuard } from './PaneGuard'
-import { createCrossed } from './crossed'
 import { type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
 import type { LegChoice } from './SourcePicker'
@@ -118,7 +117,6 @@ export function ChartGrid({
   shown: { security: number; asked: number } | null
   onLooks: (looks: PaneLook[]) => void
 }) {
-  const crossed = useMemo(createCrossed, [])
   const position = state?.ts ?? session.grid.first_ts
   const spot = state?.spot_paise ?? null
   const futuresRead = useFutures(session.underlying, session.date)
@@ -140,7 +138,7 @@ export function ChartGrid({
           at={at}
           compact={isCompact(layout, at)}
           source={source}
-          {...{ session, state, fills, instruments, position, spot, legs, crossed }}
+          {...{ session, state, fills, instruments, position, spot, legs }}
           futures={futures ?? NO_FUTURES}
           look={lookAt(looks, at)}
           onSource={(next) => sources.choose(at, next)}
@@ -163,7 +161,6 @@ function Pane({
   spot,
   legs,
   futures,
-  crossed,
   look,
   onSource,
   onLook,
@@ -179,7 +176,6 @@ function Pane({
   spot: number | null
   legs: readonly LegChoice[]
   futures: readonly Instrument[]
-  crossed: ReturnType<typeof createCrossed>
   look: PaneLook
   onSource: (source: ChartSource) => void
   onLook: (look: PaneLook) => void
@@ -202,7 +198,6 @@ function Pane({
         legs={legs}
         marks={marks}
         averages={averages}
-        crossed={crossed}
         onSource={onSource}
         onLook={onLook}
       />

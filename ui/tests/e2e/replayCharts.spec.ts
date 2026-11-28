@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import { closeTheSessionToday, fromTheMenu, signedInAsAdmin } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
@@ -8,6 +8,9 @@ const STRIKE = '25,050'
 const OTHER_STRIKE = '24,900'
 const PLAYED_WITHIN_MS = 60_000
 const BEFORE_THE_CE_EXIT = ((11 - 9) * 60 + 42 - 15) * 60 + 10
+const TWO_HOURS_IN = 2 * 60 * 60
+const SETTLED_WITHIN_MS = 10_000
+const READ_EVERY_MS = 100
 
 function chart(page: Page, at: number) {
   return page.getByRole('region', { name: `Chart ${at}`, exact: true })
@@ -56,6 +59,38 @@ async function seekTo(page: Page, seconds: number) {
   const first = Number(await slider.getAttribute('min'))
   await slider.fill(String(first + seconds * 1000))
   await slider.press('Shift')
+}
+
+function drawingOf(found: Locator) {
+  return found.locator('canvas').evaluateAll((all) => all.map((each) => (each as HTMLCanvasElement).toDataURL()).join(' '))
+}
+
+async function settled(found: Locator) {
+  let last = await drawingOf(found)
+  await expect
+    .poll(
+      async () => {
+        const next = await drawingOf(found)
+        const same = next === last
+        last = next
+        return same
+      },
+      { message: 'the chart stops changing', timeout: SETTLED_WITHIN_MS, intervals: [READ_EVERY_MS] },
+    )
+    .toBe(true)
+  return last
+}
+
+async function pointInto(page: Page, found: Locator) {
+  const area = await found.boundingBox()
+  if (area === null) {
+    throw new Error('the chart is not on the page')
+  }
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+}
+
+async function changedFrom(found: Locator, alone: string, message: string) {
+  await expect.poll(async () => (await drawingOf(found)) === alone, { message, timeout: SETTLED_WITHIN_MS }).toBe(false)
 }
 
 async function watchedWith(page: Page, strategy: string) {
@@ -145,4 +180,36 @@ test('a day is watched in four charts, its positions open and then closed, and a
   expect([...new Set(reads)], 'each chart is read once').toEqual(reads)
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('only the chart under the pointer draws a crosshair, and the chart the pointer left keeps no line', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize(VIEWPORT)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  const clock = page.getByRole('timer', { name: 'Replay clock' })
+  await expect(clock).toHaveText('09:15:00')
+  await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: 'Two charts side by side' }).click()
+  await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(2)
+  await seekTo(page, TWO_HOURS_IN)
+  await expect(clock).toHaveText('11:15:00')
+  await expect(page.getByText('Paused')).toBeVisible()
+  await expect(page.getByText('Reading the day…')).toHaveCount(0)
+  const first = drawn(page, 1, 'NIFTY spot')
+  const second = drawn(page, 2, 'NIFTY ATM straddle')
+  for (const at of [1, 2]) {
+    await expect(chart(page, at).locator('[data-last]'), `chart ${at} is drawn`).toHaveAttribute('data-last', /^\d+$/)
+  }
+  const firstAlone = await settled(first)
+  const secondAlone = await settled(second)
+
+  await pointInto(page, first)
+  await changedFrom(first, firstAlone, 'chart 1 draws its own crosshair under the pointer')
+  expect((await settled(second)) === secondAlone, 'chart 2 draws no crosshair while chart 1 is pointed at').toBe(true)
+
+  await pointInto(page, second)
+  await changedFrom(second, secondAlone, 'chart 2 draws its own crosshair under the pointer')
+  expect((await settled(first)) === firstAlone, 'chart 1 keeps no line once the pointer moves to chart 2').toBe(true)
 })

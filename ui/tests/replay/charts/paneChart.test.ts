@@ -174,37 +174,16 @@ describe('a pane chart', () => {
     expect(chart.applyOptions).toHaveBeenLastCalledWith({ timeScale: { secondsVisible: false } })
   })
 
-  it('says where the pointer is when the user moves it, and nothing when another chart moves its crosshair', () => {
+  it('says where the pointer is as the user moves it and as the chart redraws under it, and nothing once it leaves', () => {
     const { chart, onPoint } = paneOf('candles')
-    const here = { point: { x: 40, y: 30 }, time: chartTime(at(60)) }
-    chart.point({ ...here, sourceEvent: {} })
+    chart.point({ point: { x: 40, y: 30 }, time: chartTime(at(60)), sourceEvent: {} })
     expect(onPoint).toHaveBeenLastCalledWith({ time: chartTime(at(60)), x: 40, y: 30 })
-    chart.point(here)
-    expect(onPoint).toHaveBeenCalledOnce()
+    chart.point({ point: { x: 40, y: 30 }, time: chartTime(at(120)) })
+    expect(onPoint).toHaveBeenLastCalledWith({ time: chartTime(at(120)), x: 40, y: 30 })
     chart.point({ point: { x: 900, y: 30 }, sourceEvent: {} })
     expect(onPoint).toHaveBeenLastCalledWith(null)
     chart.point({})
     expect(onPoint).toHaveBeenLastCalledWith(null)
-  })
-
-  it("crosses its last price at another chart's time, and clears when the pointer leaves it", () => {
-    const { pane, chart } = paneOf('candles')
-    pane.pointAt(chartTime(at(0)))
-    expect(chart.setCrosshairPosition).not.toHaveBeenCalled()
-    pane.drawBars([bar(0, 100), bar(60, 104)], true)
-    pane.pointAt(chartTime(at(0)))
-    expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(104, chartTime(at(0)), chart.series())
-    pane.pointAt(null)
-    expect(chart.clearCrosshairPosition).toHaveBeenCalled()
-  })
-
-  it('crosses no price once it is drawn empty', () => {
-    const { pane, chart } = paneOf('candles')
-    pane.drawBars([bar(0, 100)], true)
-    pane.drawBars([], true)
-    pane.pointAt(chartTime(at(0)))
-    expect(chart.setCrosshairPosition).not.toHaveBeenCalled()
-    expect(chart.clearCrosshairPosition).toHaveBeenCalledOnce()
   })
 
   it("can fit a whole day of seconds across a small chart", () => {

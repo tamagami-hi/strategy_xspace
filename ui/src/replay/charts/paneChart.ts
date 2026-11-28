@@ -60,7 +60,6 @@ export interface PaneChart {
   setTheme: (theme: ChartTheme) => void
   drawIndicators: (lines: readonly IndicatorLine[], fresh: boolean) => void
   setWidth: (width: number) => void
-  pointAt: (time: number | null) => void
   fillsNear: (x: number) => readonly string[] | undefined
   anchorAt: (x: number, y: number) => Anchor | null
   placeOf: (anchor: Anchor) => Placed | null
@@ -139,15 +138,12 @@ export function createPaneChart(
   let shown: PlacedMark[] = []
   let averages: IPriceLine[] = []
   let lastLine: LineAt | null = null
-  let lastClose: number | null = null
   let colours = theme
   let isBars = style === 'candles'
 
   series.applyOptions(seriesFor(style, theme))
-  chart.subscribeCrosshairMove(({ point, time, sourceEvent }: MouseEventParams<Time>) => {
-    if (sourceEvent !== undefined || point === undefined) {
-      onPoint(point === undefined || time === undefined ? null : { time: Number(time), x: point.x, y: point.y })
-    }
+  chart.subscribeCrosshairMove(({ point, time }: MouseEventParams<Time>) => {
+    onPoint(point === undefined || time === undefined ? null : { time: Number(time), x: point.x, y: point.y })
   })
 
   function placeMarks() {
@@ -165,7 +161,6 @@ export function createPaneChart(
 
   return {
     drawBars(bars, fresh) {
-      lastClose = bars.at(-1)?.candle?.close ?? (fresh ? null : lastClose)
       if (fresh) {
         times = bars.filter(({ candle }) => candle !== null).map(({ start }) => chartTime(start))
         series.setData(bars.map(barDatum))
@@ -184,7 +179,6 @@ export function createPaneChart(
       axis.drawn()
     },
     drawLine(points, fresh) {
-      lastClose = points.findLast((point) => point.value !== null)?.value ?? (fresh ? null : lastClose)
       if (fresh) {
         times = points.filter((point) => point.value !== null).map((point) => chartTime(point.ts))
         series.setData(broken(points))
@@ -241,13 +235,6 @@ export function createPaneChart(
     setWidth(width) {
       isBars = width > 1
       chart.applyOptions({ timeScale: { secondsVisible: width < MINUTE } })
-    },
-    pointAt(time) {
-      if (time === null || lastClose === null) {
-        chart.clearCrosshairPosition()
-        return
-      }
-      chart.setCrosshairPosition(lastClose, time as UTCTimestamp, series)
     },
     fillsNear(x) {
       const scale = chart.timeScale()

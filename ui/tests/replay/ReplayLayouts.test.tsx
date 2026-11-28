@@ -107,18 +107,26 @@ describe('charts beside each other', () => {
     expect(shownCharts().map((chart) => chart.box.getAttribute('aria-label'))).toEqual([SPOT, 'NIFTY 25,050 CE'])
   })
 
-  it('cross their crosshairs at one time, and clear them together', async () => {
+  it.each([
+    ['Two charts side by side', 2],
+    ['Two charts, one above the other', 2],
+    ['One large chart and two small', 3],
+    ['Four charts', 4],
+  ])('in %s, leave every crosshair to the chart under the pointer, drawing none on another', async (name, count) => {
     const { send } = await watched()
     send(['state', state(130)])
-    await layout('Two charts side by side')
-    const straddle = await drawn('NIFTY ATM straddle')
-    const spot = chartOf(SPOT)
-    const time = chartTime(at(60))
-    act(() => spot.point({ point: { x: 10, y: 30 }, time, sourceEvent: {} }))
-    expect(straddle.setCrosshairPosition).toHaveBeenLastCalledWith(201.3, time, straddle.series())
-    expect(spot.setCrosshairPosition).not.toHaveBeenCalled()
-    act(() => spot.point({}))
-    expect(straddle.clearCrosshairPosition).toHaveBeenCalled()
+    await layout('Four charts')
+    await layout(name)
+    await waitFor(() => expect(shownCharts().map((chart) => chart.data().length > 0)).toEqual(Array(count).fill(true)))
+    const charts = shownCharts()
+    for (const pointed of charts) {
+      act(() => pointed.point({ point: { x: 10, y: 30 }, time: chartTime(at(60)), sourceEvent: {} }))
+      act(() => pointed.point({}))
+    }
+    for (const chart of charts) {
+      expect(chart.setCrosshairPosition, chart.box.getAttribute('aria-label') ?? '').not.toHaveBeenCalled()
+      expect(chart.clearCrosshairPosition, chart.box.getAttribute('aria-label') ?? '').not.toHaveBeenCalled()
+    }
   })
 
   it("read the bar under the pointer, and the latest once it leaves", async () => {
