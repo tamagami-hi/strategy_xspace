@@ -15,8 +15,8 @@ pub use env::{DataMode, Env, Param, ParamValue, Underlying};
 pub use error::{E_EXPR_PARSE, E_EXPR_TYPE, E_INDICATOR_INPUT, ExprError};
 pub use evaluator::Evaluator;
 pub use market::{
-    Bar, DayRange, FutureSlot, Greek, IvRange, LegField, Market, OptionRef, PriceField,
-    QuantityField, Side, Since, Source, StraddleRef, Strike,
+    Bar, DayRange, FutureSlot, Greek, IvRange, LegField, Market, MinuteSeries, OptionRef,
+    PriceField, QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
 pub use program::{BarFeed, ExtraColumn, FeedKind, Program, SeriesUse, Timeframe, compile};
 pub use value::{Value, ValueType};

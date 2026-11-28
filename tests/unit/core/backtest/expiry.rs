@@ -3,7 +3,6 @@ use crate::adjust::view::{Stored, adjust};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::backtest::day::{DayRun, DaySetup, Start};
-use crate::backtest::days::column_of;
 use crate::backtest::input::AdminRows;
 use crate::backtest::support::{Bench, edited};
 use crate::backtest::vix::VixDay;
@@ -11,6 +10,7 @@ use crate::clock::unix_second;
 use crate::results::fills::FillReason;
 use crate::results::settings::{Settings, SlippageScope};
 use crate::sim::fill::Model;
+use crate::spec::series::column_of;
 use crate::spec::series::columns;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -53,6 +53,7 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
         prior_range: None,
         expressions: None,
         market_rows: &[],
+        minute_rows: &[],
         entries_end: None,
     };
     let stop = AtomicBool::new(false);
@@ -155,6 +156,7 @@ fn the_run_path_charges_a_long_itm_put_on_the_operator_s_intrinsic_basis() {
         prior_range: None,
         expressions: None,
         market_rows: &[],
+        minute_rows: &[],
         entries_end: None,
     };
     let outcome = DayRun::open(&setup, Arc::clone(&day), VixDay::of(Some(day)), Start::DAY)
@@ -216,6 +218,7 @@ fn a_sensex_expiry_uses_bse_s_close_when_nse_s_close_differs() {
         prior_range: None,
         expressions: None,
         market_rows: &[],
+        minute_rows: &[],
         entries_end: None,
     };
     let mut replay = DayRun::open(&setup, Arc::clone(&day), VixDay::of(None), Start::DAY).unwrap();

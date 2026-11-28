@@ -10,6 +10,7 @@ use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::lots::{Lot, lot_size};
 use crate::registry::market::MarketRow;
+use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
 use crate::results::daily::DailyRow;
 use crate::results::equity::{EquityCurve, EquityPoint};
@@ -44,6 +45,7 @@ pub struct DaySetup<'a> {
     pub prior_range: DayRange,
     pub expressions: Option<ExpressionDay<'a>>,
     pub market_rows: &'a [MarketRow],
+    pub minute_rows: &'a [MinuteRow],
     pub entries_end: Option<u64>,
 }
 
@@ -159,6 +161,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             session_open: window.open,
             expressions: setup.expressions,
             market_rows: setup.market_rows,
+            minute_rows: setup.minute_rows,
             entries_end: setup.entries_end,
         };
         let context = Context {

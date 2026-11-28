@@ -4,12 +4,11 @@ use crate::check_attribution::read_steps;
 use crate::check_run_files::{Files, adjusted};
 use crate::check_run_report::{Adjustment, LargestDay, Refused, Report, Timing, Viewed};
 use crate::cli::{RunArgs, USAGE};
-use crate::jobs::market::market_rows;
+use crate::jobs::market::{market_rows, minute_rows};
 use crate::jobs::transcode::LIMIT_BYTES;
 use crate::register::peak_rss_kib;
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, Underlying};
-use ssp_core::backtest::days::column_of;
 use ssp_core::backtest::input::{
     AdminRows as RunTables, DAY_BUDGET_BYTES, FillModel, Progress, RunFields,
 };
@@ -29,6 +28,7 @@ use ssp_core::results::json::read_json;
 use ssp_core::results::settings::Settings;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::spec::document::Document;
+use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::{DataMode, columns};
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
@@ -245,6 +245,11 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         .as_deref()
         .zip(underlying)
         .map_or_else(Vec::new, |(data, underlying)| market_rows(data, underlying));
+    let minute_rows = args
+        .data
+        .as_deref()
+        .zip(underlying)
+        .map_or_else(Vec::new, |(data, underlying)| minute_rows(data, underlying));
     let store = args.cache.as_ref().map(|cache| StoreAccess {
         cache: cache.clone(),
         limit: LIMIT_BYTES,
@@ -272,6 +277,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let extras = Extras {
         risk_free_rates: &rows.rates,
         market_rows: &market_rows,
+        minute_rows: &minute_rows,
         ..Extras::default()
     };
     match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {

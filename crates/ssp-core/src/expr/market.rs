@@ -40,6 +40,14 @@ pub enum StraddleRef {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum MinuteSeries {
+    Spot,
+    AtmStraddle,
+    MinStraddle,
+    AtmIv,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
     Spot,
     Future(FutureSlot),
@@ -111,4 +119,7 @@ pub trait Market {
     fn chain_quantity(&self, position: usize, side: Side, field: QuantityField) -> Option<u64>;
     fn atm_iv_closes(&self, days: usize) -> Option<IvRange>;
     fn session_seconds_per_year(&self) -> Option<f64>;
+    fn minute(&self, series: MinuteSeries, minute: u32) -> Option<f64>;
+    fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>>;
+    fn session_minutes(&self) -> Option<u32>;
 }

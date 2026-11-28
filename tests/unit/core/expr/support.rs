@@ -1,11 +1,14 @@
 use crate::expr::{
     Bar, DataMode, DayRange, Env, Evaluator, ExprError, Greek, IvRange, LegField, Market,
-    OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since, Source,
-    StraddleRef, Underlying, Value, compile,
+    MinuteSeries, OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since,
+    Source, StraddleRef, Underlying, Value, compile,
 };
 use crate::view::vwap::{Stamp, stamp_by};
+use std::cell::RefCell;
 
 pub const DAY_ONE: u64 = 1_000_000;
+pub const OPEN: u32 = 33_300;
+const MINUTE: u32 = 60;
 
 #[derive(Debug, Clone, Default)]
 pub struct Tape {
@@ -29,6 +32,10 @@ pub struct Tape {
     pub atm: Option<usize>,
     pub iv_closes: Vec<f64>,
     pub seconds_per_year: Option<f64>,
+    pub earlier: Vec<(MinuteSeries, Vec<Vec<Option<f64>>>)>,
+    pub today_minutes: Vec<(MinuteSeries, Vec<Option<f64>>)>,
+    pub minutes: Option<u32>,
+    pub asked: RefCell<Vec<(u32, u32)>>,
 }
 
 impl Tape {
@@ -173,6 +180,26 @@ impl Market for Tape {
 
     fn session_seconds_per_year(&self) -> Option<f64> {
         self.seconds_per_year
+    }
+
+    fn minute(&self, series: MinuteSeries, minute: u32) -> Option<f64> {
+        self.asked.borrow_mut().push((minute, self.time));
+        let done = OPEN + MINUTE * (minute + 1) <= self.time;
+        let (_, today) = self.today_minutes.iter().find(|(of, _)| *of == series)?;
+        today
+            .get(minute as usize)
+            .copied()
+            .flatten()
+            .filter(|_| done)
+    }
+
+    fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>> {
+        let (_, held) = self.earlier.iter().find(|(of, _)| *of == series)?;
+        Some(held.get(held.len().checked_sub(days)?..)?.to_vec())
+    }
+
+    fn session_minutes(&self) -> Option<u32> {
+        self.minutes
     }
 }
 

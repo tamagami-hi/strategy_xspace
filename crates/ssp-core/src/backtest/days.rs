@@ -8,12 +8,12 @@ use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
-use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, ClockError};
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::registry::market::MarketRow;
+use crate::registry::minutes::MinuteRow;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
@@ -24,7 +24,6 @@ use crate::results::trades::Trade;
 use crate::spec::breakout::{DayRange, prior_range};
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::{ExpressionDay, Expressions};
-use crate::spec::series::ChainColumn;
 use crate::tables::RiskFreeRateRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -48,18 +47,6 @@ pub struct Simulated {
     pub unknown_charges: BTreeSet<String>,
 }
 
-pub fn column_of(column: ChainColumn) -> Column {
-    match column {
-        ChainColumn::Ltp => Column::Price(PriceField::Ltp),
-        ChainColumn::Bid => Column::Price(PriceField::Bid),
-        ChainColumn::Ask => Column::Price(PriceField::Ask),
-        ChainColumn::BidQty => Column::Quantity(QuantityField::BidQty),
-        ChainColumn::AskQty => Column::Quantity(QuantityField::AskQty),
-        ChainColumn::Oi => Column::Quantity(QuantityField::Oi),
-        ChainColumn::Volume => Column::Quantity(QuantityField::Volume),
-    }
-}
-
 struct Runner<'a> {
     input: &'a RunInput<'a>,
     document: &'a Document,
@@ -73,6 +60,7 @@ struct Runner<'a> {
     day_ranges: Vec<DayRange>,
     expressions: Option<ExpressionDay<'a>>,
     market_rows: &'a [MarketRow],
+    minute_rows: &'a [MinuteRow],
     warm: Option<Warm<'a>>,
     entries_end: Option<u64>,
 }
@@ -83,6 +71,7 @@ pub struct Wave<'a> {
     pub in_run: Option<&'a Settings>,
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub market_rows: &'a [MarketRow],
+    pub minute_rows: &'a [MinuteRow],
     pub threads: usize,
     pub keep_equity: bool,
     pub entries_end: &'a [Option<u64>],
@@ -101,6 +90,7 @@ pub fn simulate(
         in_run,
         risk_free_rates: extras.risk_free_rates,
         market_rows: extras.market_rows,
+        minute_rows: extras.minute_rows,
         threads: 1,
         keep_equity: true,
         entries_end: &[],
@@ -191,6 +181,7 @@ pub fn simulate_wave(
                 sessions_per_year,
             }),
             market_rows: wave.market_rows,
+            minute_rows: wave.minute_rows,
             warm: warms.then_some(Warm {
                 source: &warm_source,
                 dates: &warm_dates,
@@ -349,6 +340,7 @@ impl Runner<'_> {
             prior_range: prior_range(self.document, &self.day_ranges),
             expressions: self.expressions,
             market_rows: self.market_rows,
+            minute_rows: self.minute_rows,
             entries_end: self.entries_end,
         };
         let start = Start {

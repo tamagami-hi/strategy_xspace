@@ -12,6 +12,7 @@ use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
 use crate::registry::market::MarketRow;
+use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
@@ -45,6 +46,7 @@ pub struct DayRules<'a> {
     pub session_open: u64,
     pub expressions: Option<ExpressionDay<'a>>,
     pub market_rows: &'a [MarketRow],
+    pub minute_rows: &'a [MinuteRow],
     pub entries_end: Option<u64>,
 }
 

@@ -2,7 +2,8 @@ use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
 use crate::expr::indicators::{
     Adx, AdxPart, BandPart, BarIndicator, Bollinger, Donchian, Indicator, Macd, MacdPart,
-    OpeningRange, PivotKind, PivotLevel, RangePart, Stoch, StochPart, Supertrend, SupertrendPart,
+    OpeningRange, PivotKind, PivotLevel, RangePart, Spike, SpikePart, SpikeRule, Stoch, StochPart,
+    Supertrend, SupertrendPart,
 };
 use crate::expr::market::Source;
 use crate::expr::op::{Clock, Op};
@@ -48,6 +49,10 @@ pub(super) enum Composite {
         start: u32,
         end: u32,
     },
+    Spike {
+        input: Scalar,
+        rule: SpikeRule,
+    },
 }
 
 impl Composite {
@@ -61,6 +66,7 @@ impl Composite {
             Self::Donchian { .. } => "donchian",
             Self::Pivot { .. } => "pivot",
             Self::OpeningRange { .. } => "opening_range",
+            Self::Spike { .. } => "spike",
         }
     }
 }
@@ -117,6 +123,14 @@ fn stoch_part(field: &str) -> Option<StochPart> {
     match field {
         "k" => Some(StochPart::K),
         "d" => Some(StochPart::D),
+        _ => None,
+    }
+}
+
+fn spike_part(field: &str) -> Option<SpikePart> {
+    match field {
+        "up" => Some(SpikePart::Up),
+        "down" => Some(SpikePart::Down),
         _ => None,
     }
 }
@@ -259,6 +273,7 @@ impl Checker<'_> {
             "donchian" => self.donchian(arguments, offset),
             "pivot" => self.pivot(arguments, offset),
             "opening_range" => self.opening_range(arguments, offset),
+            "spike" => self.spike(arguments, offset),
             _ => self.refuse_type(offset, format!("nothing is named {name}")),
         }
     }
@@ -318,6 +333,10 @@ impl Checker<'_> {
             Composite::OpeningRange { input, start, end } => {
                 let state = OpeningRange::new(start, end, range_part(field)?);
                 let op = Op::OpeningRange(input.slot, state);
+                Some(self.push(op, Clock::Second, ValueType::Number, 1))
+            }
+            Composite::Spike { input, rule } => {
+                let op = Op::Spike(input.slot, Spike::new(rule, spike_part(field)?));
                 Some(self.push(op, Clock::Second, ValueType::Number, 1))
             }
         }

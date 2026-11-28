@@ -1,8 +1,10 @@
+use super::composite::Composite;
 use super::series::strike_of;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
-use crate::expr::indicators::{Ago, Extreme, Lookback, Reach};
-use crate::expr::market::{OptionRef, Side, Source, StraddleRef, Strike};
+use crate::expr::env::Underlying;
+use crate::expr::indicators::{Ago, Extreme, Lookback, Reach, SpikeRule};
+use crate::expr::market::{MinuteSeries, OptionRef, Side, Source, StraddleRef, Strike};
 use crate::expr::op::{Clock, Op};
 use crate::expr::program::Timeframe;
 use crate::expr::value::ValueType;
@@ -58,17 +60,60 @@ impl Checker<'_> {
             let message = "expected \"atm\", \"atm+N\", \"atm-N\", \"strike:<rupees>\" or \"min\"";
             return self.refuse_type(reference.offset, message);
         };
+        Some(self.straddle_of(chosen))
+    }
+
+    fn straddle_of(&mut self, chosen: StraddleRef) -> Scalar {
         let strike = match chosen {
             StraddleRef::At(strike) => strike,
             StraddleRef::Cheapest => Strike::Atm(0),
         };
         self.named_sources.extend(both_sides(strike));
-        Some(self.read(Op::Straddle(chosen), ValueType::Price))
+        self.read(Op::Straddle(chosen), ValueType::Price)
     }
 
     pub(super) fn atm_iv(&mut self, offset: usize) -> Option<Scalar> {
         self.quote_field(offset)?;
         self.sources.extend(both_sides(Strike::Atm(0)));
         Some(self.read(Op::AtmIv, ValueType::Number))
+    }
+
+    fn minute_series(&mut self, expr: &Expr, text: &str) -> Option<(MinuteSeries, Scalar)> {
+        Some(match text {
+            "spot" => (MinuteSeries::Spot, self.name("spot", expr.offset)?),
+            "atm_straddle" => {
+                let atm = StraddleRef::At(Strike::Atm(0));
+                (MinuteSeries::AtmStraddle, self.straddle_of(atm))
+            }
+            "min_straddle" => {
+                let cheapest = StraddleRef::Cheapest;
+                (MinuteSeries::MinStraddle, self.straddle_of(cheapest))
+            }
+            "atm_iv" => (MinuteSeries::AtmIv, self.atm_iv(expr.offset)?),
+            _ => {
+                let message = "expected \"spot\", \"atm_straddle\", \"min_straddle\" or \"atm_iv\"";
+                return self.refuse_type(expr.offset, message);
+            }
+        })
+    }
+
+    pub(super) fn spike(&mut self, arguments: &[Expr], offset: usize) -> Option<Composite> {
+        let [series, window, days, settle] = self.arity("spike", arguments, offset)?;
+        let text = self.text_argument(series);
+        let window = self.duration_argument(window);
+        let days = self.length(days);
+        let settle = self.duration_argument(settle);
+        let (text, window, days, settle) = (text?, window?, days?, settle?);
+        if self.env.underlying == Underlying::Stock {
+            return self.refuse_input(offset, "spike reads an index's per-minute market table");
+        }
+        let (series_read, input) = self.minute_series(series, &text)?;
+        let rule = SpikeRule {
+            series: series_read,
+            window,
+            days,
+            settle,
+        };
+        Some(Composite::Spike { input, rule })
     }
 }

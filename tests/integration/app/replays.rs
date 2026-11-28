@@ -25,6 +25,7 @@ mod market_hours;
 mod plan;
 mod series;
 mod slippage;
+mod spike;
 mod stock_strategy;
 mod stocks;
 mod straddle_vwap;

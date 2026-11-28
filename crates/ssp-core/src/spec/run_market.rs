@@ -4,14 +4,18 @@ use crate::archive::chain::columns::{PriceField as ChainPrice, QuantityField as 
 use crate::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use crate::clock::unix_second;
 use crate::expr::{
-    Bar, DayRange, Greek, IvRange, LegField, Market, OptionRef, PriceField, QuantityField, Side,
-    Since, Source, StraddleRef, Strike,
+    Bar, DayRange, Greek, IvRange, LegField, Market, MinuteSeries, OptionRef, PriceField,
+    QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
 use crate::greeks::frame_pricing;
+use crate::registry::minutes::{Pricing, earlier_days, minute_value, session_minutes};
 use crate::results::settings::DayOfWeek;
 use crate::sim::book::Sim;
 use crate::spec::document::Action;
+use crate::tables::rate_in_force;
+use crate::view::bars::BAR_ORIGIN;
 use crate::view::matrix::MatrixSnapshot;
+use crate::view::vwap::MINUTE;
 use crate::view::{Holds, Snapshot, View};
 use std::collections::BTreeMap;
 use time::macros::time;
@@ -274,6 +278,35 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
             min: known.iter().copied().fold(f64::INFINITY, f64::min),
             max: known.iter().copied().fold(f64::NEG_INFINITY, f64::max),
         })
+    }
+
+    fn minute(&self, series: MinuteSeries, minute: u32) -> Option<f64> {
+        let rules = &self.strategy.rules;
+        let start = unix_second(rules.date, BAR_ORIGIN) + u64::from(minute) * MINUTE;
+        if start + MINUTE > self.now.second {
+            return None;
+        }
+        let pricing = Pricing {
+            rates: rules.risk_free_rates,
+            sessions: rules.sessions,
+        };
+        let value = minute_value(self.view, series, start, pricing)?;
+        if series == MinuteSeries::AtmIv {
+            let rate = rate_in_force(rules.risk_free_rates, rules.date);
+            self.strategy.risk_free_rate.set(rate.map(|row| row.id));
+        }
+        Some(value)
+    }
+
+    fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>> {
+        let rules = &self.strategy.rules;
+        earlier_days(rules.minute_rows, rules.date, series, days)
+    }
+
+    fn session_minutes(&self) -> Option<u32> {
+        let rules = &self.strategy.rules;
+        let (_, name) = matrix_of(rules.document);
+        session_minutes(rules.sessions, name, rules.date).map(u32::from)
     }
 
     fn session_seconds_per_year(&self) -> Option<f64> {

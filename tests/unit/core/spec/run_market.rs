@@ -3,11 +3,13 @@ use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{ltp_day, ltp_frame, named};
 use crate::backtest::support::example;
+use crate::clock::unix_second;
 use crate::costs::charges::Tables;
 use crate::exchange::Exchange;
-use crate::expr::{DataMode, Env, Underlying, Value, compile};
+use crate::expr::{DataMode, Env, Market, MinuteSeries, Underlying, Value, compile};
 use crate::greeks::frame_pricing;
 use crate::greeks::priced::{SIX_DAYS_MS, TWELVE, reference, six_day_cases, unquoted_then_priced};
+use crate::registry::minutes::{MinuteRow, Pricing, minute_rows};
 use crate::registry::table::Registry;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
@@ -43,7 +45,12 @@ fn rates() -> Vec<RiskFreeRateRow> {
     }]
 }
 
-fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Value> {
+fn walk<T>(
+    day: &Arc<DayColumns>,
+    minute_rows: &[MinuteRow],
+    seconds: &[u64],
+    mut read: impl FnMut(&dyn Market, u64) -> T,
+) -> Vec<T> {
     let document = example();
     let registry = Registry::default();
     let (rates, sessions) = (rates(), sessions());
@@ -64,6 +71,7 @@ fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Value> {
         session_open: 0,
         expressions: None,
         market_rows: &[],
+        minute_rows,
         entries_end: None,
     };
     let strategy = Strategy::new(rules);
@@ -78,13 +86,6 @@ fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Value> {
         model: Model::NEXT_TOUCH,
     };
     let sim = Sim::new(context, "NIFTY", 1, 1);
-    let env = Env {
-        parameters: Vec::new(),
-        data_mode: Some(DataMode::PerSecond),
-        underlying: Underlying::Index,
-        leg_ids: Vec::new(),
-    };
-    let mut evaluator = compile(text, &env).unwrap().evaluator();
     let mut view = View::new(Arc::clone(day), &registry);
     let previous = BTreeMap::new();
     seconds
@@ -105,9 +106,22 @@ fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Value> {
                 previous: &previous,
                 named_vix: &[],
             };
-            evaluator.step(&market, *second)
+            read(&market, *second)
         })
         .collect()
+}
+
+fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Value> {
+    let env = Env {
+        parameters: Vec::new(),
+        data_mode: Some(DataMode::PerSecond),
+        underlying: Underlying::Index,
+        leg_ids: Vec::new(),
+    };
+    let mut evaluator = compile(text, &env).unwrap().evaluator();
+    walk(day, &[], seconds, |market, second| {
+        evaluator.step(market, second)
+    })
 }
 
 fn every_second(day: &DayColumns) -> Vec<u64> {
@@ -146,6 +160,11 @@ fn atm_iv_in_an_expression_is_the_replay_s_atm_iv_line_at_every_second() {
     assert_eq!(found[0], Value::Unknown);
     let known = found[1].number().unwrap();
     assert!((known - TWELVE).abs() < 5e-4, "{known}");
+    let after = day.second(2) + 60;
+    let minute = walk(&day, &[], &[after], |market, _| {
+        market.minute(MinuteSeries::AtmIv, 385)
+    });
+    assert_eq!(minute, [found[2].number()]);
 }
 
 #[test]
@@ -185,4 +204,78 @@ fn straddles_follow_each_frame_s_own_axis_and_read_nothing_after_t() {
     let exact = read_at(&day, r#"straddle("strike:25000")"#, &seconds);
     assert_eq!(exact[2], Value::Price(18_500));
     assert_eq!(exact[3], Value::Price(18_500));
+}
+
+const SERIES: [MinuteSeries; 4] = [
+    MinuteSeries::Spot,
+    MinuteSeries::AtmStraddle,
+    MinuteSeries::MinStraddle,
+    MinuteSeries::AtmIv,
+];
+
+#[test]
+fn a_run_reads_today_s_minutes_as_the_table_writes_them_and_only_once_completed() {
+    let date = date!(2026 - 10 - 28);
+    let at = |hour: u8, minute: u8, second: u8| {
+        unix_second(date, time::Time::from_hms(hour, minute, second).unwrap())
+    };
+    let wide = [(2_490_000, 10_000, 9_000), (2_500_000, 9_000, 9_500)];
+    let narrow = [(2_500_000, 9_300, 9_800), (2_510_000, 8_000, 9_000)];
+    let (_root, day) = ltp_day(&[
+        ltp_frame(at(9, 15, 10) * SECOND_MS, 2_496_000, &wide),
+        ltp_frame(at(9, 15, 59) * SECOND_MS, 2_503_000, &narrow),
+        ltp_frame(at(9, 17, 5) * SECOND_MS, 2_512_000, &narrow),
+    ]);
+    let (rates, sessions) = (rates(), sessions());
+    let pricing = Pricing {
+        rates: &rates,
+        sessions: &sessions,
+    };
+    let table = minute_rows(&day, pricing);
+    let seconds = [at(9, 15, 59), at(9, 16, 0), at(9, 17, 59), at(9, 18, 0)];
+    let read = walk(&day, &[], &seconds, |market, _| {
+        let minutes = [0, 2].map(|minute| SERIES.map(|series| market.minute(series, minute)));
+        (minutes, market.session_minutes())
+    });
+    let row = |minute: usize| SERIES.map(|series| table[minute].value(series));
+    let none = [None; 4];
+    let found: Vec<_> = read.iter().map(|(minutes, _)| *minutes).collect();
+    assert_eq!(
+        found,
+        [
+            [none, none],
+            [row(0), none],
+            [row(0), none],
+            [row(0), row(2)]
+        ]
+    );
+    assert_eq!(row(0)[0], Some(2_503_000.0));
+    assert!(read.iter().all(|(_, minutes)| *minutes == Some(375)));
+}
+
+#[test]
+fn a_run_reads_the_earlier_sessions_strictly_before_its_day() {
+    let blank = |date, minute, spot| MinuteRow {
+        date,
+        minute,
+        spot,
+        atm_straddle: None,
+        min_straddle: None,
+        atm_iv: None,
+    };
+    let (before, today) = (date!(2026 - 10 - 27), date!(2026 - 10 - 28));
+    let rows = [
+        blank(before, 0, Some(100)),
+        blank(before, 1, Some(101)),
+        blank(today, 0, Some(200)),
+    ];
+    let (_root, day) = ltp_day(&[ltp_frame(SIX_DAYS_MS, 2_500_000, &[(2_500_000, 1, 1)])]);
+    let read = walk(&day, &rows, &[SIX_DAYS_MS / SECOND_MS], |market, _| {
+        let spot = MinuteSeries::Spot;
+        (
+            market.earlier_minutes(spot, 1),
+            market.earlier_minutes(spot, 2),
+        )
+    });
+    assert_eq!(read, [(Some(vec![vec![Some(100.0), Some(101.0)]]), None)]);
 }

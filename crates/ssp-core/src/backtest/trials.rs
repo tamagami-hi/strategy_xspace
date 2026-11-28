@@ -95,6 +95,7 @@ pub fn run_trials(
             in_run: None,
             risk_free_rates: extras.risk_free_rates,
             market_rows: extras.market_rows,
+            minute_rows: extras.minute_rows,
             threads,
             keep_equity: false,
             entries_end: &[],

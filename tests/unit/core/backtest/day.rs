@@ -1,6 +1,5 @@
 use super::*;
 use crate::archive::layout::Underlying;
-use crate::backtest::days::column_of;
 use crate::backtest::support::{Bench, example, fields};
 use crate::clock::unix_second;
 use crate::costs::support::plans;
@@ -9,6 +8,7 @@ use crate::metrics::value::Value;
 use crate::results::view::ViewDay;
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
+use crate::spec::series::column_of;
 use crate::spec::series::columns;
 use time::macros::{date, time};
 use time::{Date, Time};
@@ -55,6 +55,7 @@ impl Fixture {
             prior_range: None,
             expressions: None,
             market_rows: &[],
+            minute_rows: &[],
             entries_end: None,
         };
         let vix = VixDay::of(Some(Arc::clone(&self.day)));

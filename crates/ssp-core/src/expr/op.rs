@@ -1,7 +1,7 @@
 use super::ast::{Arith, Comparison, Direction, Logic};
 use super::indicators::{
     BarIndicator, Indicator, Lookback, OpeningRange, PcrScope, PivotKind, PivotLevel, RealisedVol,
-    atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
+    Spike, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
 use super::market::{
     Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source, StraddleRef,
@@ -150,6 +150,7 @@ pub(super) enum Op {
     Vwap(usize),
     OpeningRange(usize, OpeningRange),
     RealisedVol(usize, u32, RealisedVol),
+    Spike(usize, Spike),
     Pivot(Source, PivotKind, PivotLevel),
     OiChange(Source, Since),
     PutCallRatio(QuantityField, PcrScope),
@@ -252,6 +253,12 @@ impl Op {
                 let time = frame.market.map(|market| market.time());
                 let sample = values[*input].number();
                 Value::from_number(time.and_then(|time| state.push(sample, time)))
+            }
+            Self::Spike(input, state) => {
+                let market = frame.market;
+                let pushed =
+                    market.and_then(|market| state.push(&values[*input], frame.second, market));
+                Value::from_number(pushed)
             }
             Self::RealisedVol(input, every, state) => {
                 let deviation = state.push(values[*input].number(), frame.second);

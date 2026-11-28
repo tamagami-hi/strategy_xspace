@@ -201,6 +201,7 @@ impl Sweeper {
                 accepted,
                 risk_free_rates: &tables.risk_free_rates,
                 market_rows: &tables.market_rows,
+                minute_rows: &tables.minute_rows,
                 embargo,
             };
             let mut report = |step: &TrialProgress| {

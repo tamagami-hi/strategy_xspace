@@ -5,6 +5,7 @@ pub mod key;
 pub mod log;
 pub mod market;
 pub mod matrix;
+pub mod minutes;
 pub mod rebuild;
 pub mod record;
 pub mod register;

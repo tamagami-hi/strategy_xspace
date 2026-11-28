@@ -10,6 +10,7 @@ use ssp_app::jobs::{market as job_market, registry};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::market::{MarketRow, market_file, merge_into, write_market_days};
+use ssp_core::registry::minutes::{dates_held, minutes_file};
 use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::results::table::read_table;
 use std::path::Path;
@@ -29,6 +30,7 @@ const NIFTY_DAYS: [Date; 5] = [
 ];
 
 const BANKNIFTY_DAY: Date = date!(2026 - 09 - 01);
+const SESSION_MINUTES: u64 = 385;
 const SEPTEMBER_1: Date = date!(2026 - 09 - 01);
 const OCTOBER_29: Date = date!(2026 - 10 - 29);
 type Check = (Value, String, Option<Value>);
@@ -139,7 +141,10 @@ async fn registry_check_writes_the_market_row_of_each_day_it_registers() {
     write_priced_day(archive.path());
     let app = start(archive.path()).await;
     let first = settled(&app, 1).await;
-    assert_eq!(market(&first[0]), &json!({"rows": 6, "refused": []}));
+    assert_eq!(
+        market(&first[0]),
+        &json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []})
+    );
     let data = app.data_path();
     let nifty = rows(data, "NIFTY");
     assert_eq!(dates(&nifty), NIFTY_DAYS);
@@ -159,7 +164,10 @@ async fn registry_check_writes_the_market_row_of_each_day_it_registers() {
         .unwrap();
     drop(connection);
     let second = settled(&app, 2).await;
-    assert_eq!(market(&second[1]), &json!({"rows": 0, "refused": []}));
+    assert_eq!(
+        market(&second[1]),
+        &json!({"rows": 0, "minute_rows": 0, "refused": []})
+    );
     assert_eq!(rows(data, "NIFTY"), nifty);
     app.stop().await;
 }
@@ -188,9 +196,38 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
     let next = registry::register(archive.path(), &folder, &inputs, &AtomicBool::new(false));
     let next = next.unwrap();
     assert_eq!(next["source_days"], 0);
-    assert_eq!(next["market"], json!({"rows": 6, "refused": []}));
+    assert_eq!(
+        next["market"],
+        json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []})
+    );
     assert_eq!(dates(&rows(data.path(), "NIFTY")), NIFTY_DAYS);
     assert_eq!(dates(&rows(data.path(), "BANKNIFTY")), [BANKNIFTY_DAY]);
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn days_registered_before_the_minute_table_get_their_minutes_once() {
+    let archive = archive_copy();
+    write_priced_day(archive.path());
+    let (database, pool) = TestDatabase::migrated().await;
+    let data = tempfile::tempdir().unwrap();
+    let folder = registry::folder(data.path());
+    let inputs = job_market::inputs(&pool, data.path(), &json!({}))
+        .await
+        .unwrap();
+    let stop = AtomicBool::new(false);
+    registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let daily = rows(data.path(), "NIFTY");
+    std::fs::remove_dir_all(data.path().join("market/minutes")).unwrap();
+    let filled = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let every = json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []});
+    assert_eq!(filled["market"], every);
+    let held = dates_held(&minutes_file(data.path(), named("NIFTY"))).unwrap();
+    assert_eq!(held.into_iter().collect::<Vec<_>>(), NIFTY_DAYS);
+    assert_eq!(rows(data.path(), "NIFTY"), daily);
+    let again = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let none = json!({"rows": 0, "minute_rows": 0, "refused": []});
+    assert_eq!(again["market"], none);
     database.drop(Some(pool)).await;
 }
 
@@ -214,7 +251,10 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     let checks = settled(&app, 2).await;
     let open_ended = json!({"market_days": {"from": "2026-10-01", "to": null}});
     assert_eq!(checks[1].0, open_ended);
-    assert_eq!(market(&checks[1]), &json!({"rows": 2, "refused": []}));
+    assert_eq!(
+        market(&checks[1]),
+        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": []})
+    );
     let priced = row(data, "NIFTY", PRICED_DAY);
     let both = near_twelve(priced.atm_iv_open) && near_twelve(priced.atm_iv_close);
     assert!(both, "{priced:?}");
@@ -227,7 +267,10 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     let checks = settled(&app, 3).await;
     let bounded = json!({"market_days": {"from": "2026-09-01", "to": "2026-09-30"}});
     assert_eq!(checks[2].0, bounded);
-    assert_eq!(market(&checks[2]), &json!({"rows": 2, "refused": []}));
+    assert_eq!(
+        market(&checks[2]),
+        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": []})
+    );
     let want = expected(&app, archive.path()).await;
     let september = row(want.path(), "NIFTY", SEPTEMBER_1);
     assert_eq!(row(data, "NIFTY", SEPTEMBER_1), september);

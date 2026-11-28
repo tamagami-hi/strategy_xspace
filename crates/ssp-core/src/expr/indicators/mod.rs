@@ -2,7 +2,9 @@ mod averages;
 mod chain;
 mod lookback;
 mod oscillators;
+mod profile;
 mod ranges;
+mod spike;
 mod trend;
 mod window;
 
@@ -15,6 +17,7 @@ pub(crate) use chain::{
 pub(crate) use lookback::{Ago, Extreme, Lookback, Reach};
 pub(crate) use oscillators::{BandPart, Bollinger, Macd, MacdPart, Rsi};
 pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart};
+pub(crate) use spike::{Spike, SpikePart, SpikeRule};
 pub(crate) use trend::{Adx, AdxPart, Atr, Supertrend, SupertrendPart};
 
 #[derive(Debug, Clone)]

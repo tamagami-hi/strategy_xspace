@@ -2,6 +2,7 @@ use crate::catalogue::object::{Catalogue, Reason};
 use crate::costs::brokerage::Plan;
 use crate::metrics::report::Metrics;
 use crate::registry::market::MarketRow;
+use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
@@ -111,6 +112,7 @@ pub struct Extras<'a> {
     pub accepted: Accepted,
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub market_rows: &'a [MarketRow],
+    pub minute_rows: &'a [MinuteRow],
     pub embargo: Option<usize>,
 }
 

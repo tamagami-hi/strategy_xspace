@@ -8,6 +8,7 @@ use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::market::MarketRow;
+use ssp_core::registry::minutes::MinuteRow;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::Fill;
@@ -40,6 +41,7 @@ pub struct Attached {
     pub plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub risk_free_rates: Vec<RiskFreeRateRow>,
     pub market_rows: Vec<MarketRow>,
+    pub minute_rows: Vec<MinuteRow>,
     pub expressions: Option<Mutex<Expressions>>,
     pub named_vix: Vec<(String, VixDay)>,
     pub sessions_per_year: Option<f64>,
@@ -184,6 +186,7 @@ fn setup_of<'a>(
         prior_range: attached.prior_range,
         expressions,
         market_rows: &attached.market_rows,
+        minute_rows: &attached.minute_rows,
         entries_end: None,
     }
 }

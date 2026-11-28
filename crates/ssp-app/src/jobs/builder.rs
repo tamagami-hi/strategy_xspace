@@ -21,6 +21,7 @@ use ssp_core::catalogue::build::Query;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
 use ssp_core::registry::market::MarketRow;
+use ssp_core::registry::minutes::MinuteRow;
 use ssp_core::registry::register::source_of;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
@@ -99,6 +100,7 @@ pub(crate) struct Tables {
     pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
     pub(crate) market_rows: Vec<MarketRow>,
+    pub(crate) minute_rows: Vec<MinuteRow>,
 }
 
 fn summary_of(
@@ -151,6 +153,9 @@ impl Builder {
         let market_rows = underlying.map_or_else(Vec::new, |underlying| {
             market::market_rows(&self.app_data, underlying)
         });
+        let minute_rows = underlying.map_or_else(Vec::new, |underlying| {
+            market::minute_rows(&self.app_data, underlying)
+        });
         let plan = match run.brokerage_plan_id {
             None => None,
             Some(plan) => Some(
@@ -167,6 +172,7 @@ impl Builder {
             plan,
             risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
             market_rows,
+            minute_rows,
         })
     }
 
@@ -250,6 +256,7 @@ impl Builder {
             plan,
             risk_free_rates,
             market_rows,
+            minute_rows,
         } = self.tables(&run, &document).await?;
         let store = self.store_of(&fields);
         let parent = runs_folder(&self.app_data, run.owner_id);
@@ -300,6 +307,7 @@ impl Builder {
                 accepted,
                 risk_free_rates: &risk_free_rates,
                 market_rows: &market_rows,
+                minute_rows: &minute_rows,
                 ..Extras::default()
             };
             match backtest::run_with(&input, &extras, &mut report, &stop) {

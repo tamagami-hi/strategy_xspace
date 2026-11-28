@@ -1,6 +1,7 @@
 use super::document::{CheckOn, Document, Entry};
 use super::expr_texts::programs;
 use super::issue::{Code, Issue, Pointer};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::expr::{ExtraColumn, SeriesUse, Timeframe};
 use crate::view::bars::Timeframe as DerivedTimeframe;
 use schemars::JsonSchema;
@@ -113,6 +114,18 @@ pub enum ChainColumn {
     AskQty,
     Oi,
     Volume,
+}
+
+pub fn column_of(column: ChainColumn) -> Column {
+    match column {
+        ChainColumn::Ltp => Column::Price(PriceField::Ltp),
+        ChainColumn::Bid => Column::Price(PriceField::Bid),
+        ChainColumn::Ask => Column::Price(PriceField::Ask),
+        ChainColumn::BidQty => Column::Quantity(QuantityField::BidQty),
+        ChainColumn::AskQty => Column::Quantity(QuantityField::AskQty),
+        ChainColumn::Oi => Column::Quantity(QuantityField::Oi),
+        ChainColumn::Volume => Column::Quantity(QuantityField::Volume),
+    }
 }
 
 pub const FILL_COLUMNS: [ChainColumn; 7] = [

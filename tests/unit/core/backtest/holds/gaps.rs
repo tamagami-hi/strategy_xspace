@@ -1,10 +1,10 @@
 use super::support::*;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
-use crate::backtest::days::column_of;
 use crate::backtest::support::Bench;
 use crate::results::daily::DayStatus;
 use crate::sim::quote::{Instrument, Quotes};
+use crate::spec::series::column_of;
 use crate::spec::series::columns;
 use crate::view::View;
 use std::sync::Arc;

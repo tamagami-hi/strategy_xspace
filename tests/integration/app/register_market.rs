@@ -63,7 +63,10 @@ fn every_registered_index_day_gets_its_market_row_and_a_lost_file_is_written_aga
     let (code, report, stderr) = register_with(archive.path(), registry.path(), &extra);
     assert_eq!(code, Some(0), "{stderr}");
     let market = &report["market"];
-    assert_eq!(market["written"], json!({"rows": 6, "refused": []}));
+    assert_eq!(
+        market["written"],
+        json!({"rows": 6, "minute_rows": 6 * 375, "refused": []})
+    );
     assert_eq!(
         market["files"],
         json!([
@@ -81,12 +84,15 @@ fn every_registered_index_day_gets_its_market_row_and_a_lost_file_is_written_aga
     assert_eq!(code, Some(0));
     assert_eq!(
         again["market"]["written"],
-        json!({"rows": 0, "refused": []})
+        json!({"rows": 0, "minute_rows": 0, "refused": []})
     );
     fs::remove_file(data.path().join("market/daily/NIFTY.parquet")).unwrap();
     let (code, lost, _) = register_with(archive.path(), registry.path(), &extra);
     assert_eq!(code, Some(0));
-    assert_eq!(lost["market"]["written"], json!({"rows": 4, "refused": []}));
+    assert_eq!(
+        lost["market"]["written"],
+        json!({"rows": 4, "minute_rows": 4 * 375, "refused": []})
+    );
     assert_eq!(lost["market"]["files"][1]["rows"], 4);
 }
 

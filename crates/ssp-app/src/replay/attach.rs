@@ -7,7 +7,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::run_setup::fill_of;
 use crate::jobs::hold;
-use crate::jobs::market::market_rows;
+use crate::jobs::market::{market_rows, minute_rows};
 use crate::replay::attached::{Attached, range_of};
 use crate::replay::day::Watched;
 use crate::replay::open_day;
@@ -17,7 +17,6 @@ use ssp_core::adjust::view::base_settings;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
-use ssp_core::backtest::days::column_of;
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
@@ -32,6 +31,7 @@ use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::expressions::Expressions;
 use ssp_core::spec::read_params::defaults;
 use ssp_core::spec::resolve::resolve;
+use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
 use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamOr;
@@ -172,6 +172,11 @@ pub(crate) async fn attached_of(
             .as_deref()
             .zip(traded)
             .map_or_else(Vec::new, |(data, traded)| market_rows(data, traded)),
+        minute_rows: state
+            .app_data
+            .as_deref()
+            .zip(traded)
+            .map_or_else(Vec::new, |(data, traded)| minute_rows(data, traded)),
         expressions: expressions.map(Mutex::new),
         named_vix: Vec::new(),
         sessions_per_year: sessions_per_year(1, date, date),

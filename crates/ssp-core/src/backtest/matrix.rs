@@ -209,7 +209,10 @@ pub fn day_sources(archive: &Path, documents: &[Document]) -> Result<Sources, Ru
         .iter()
         .flat_map(crate::spec::series::columns)
         .collect();
-    let columns: Vec<_> = held.into_iter().map(super::days::column_of).collect();
+    let columns: Vec<_> = held
+        .into_iter()
+        .map(crate::spec::series::column_of)
+        .collect();
     let matrices = source_kind(document).map(|kind| MatrixSource {
         kind,
         symbols: vec![name(document).into()],

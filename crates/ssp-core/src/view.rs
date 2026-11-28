@@ -126,6 +126,18 @@ impl<'r, D: Holds> View<'r, D> {
         (0..visible).filter_map(|frame| self.snapshot(frame))
     }
 
+    pub fn captured_in(
+        &self,
+        from: u64,
+        to: u64,
+    ) -> impl DoubleEndedIterator<Item = Snapshot<'_>> + '_ {
+        let visible = self.latest.map_or(0, |latest| latest + 1);
+        let chain = self.days.chain();
+        let first = chain.map_or(0, |day| day.first_from(from));
+        let end = chain.map_or(0, |day| day.first_from(to)).min(visible);
+        (first..end.max(first)).filter_map(|frame| self.snapshot(frame))
+    }
+
     pub fn has_chain(&self) -> bool {
         self.days.chain().is_some()
     }

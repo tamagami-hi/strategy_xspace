@@ -1,0 +1,9 @@
+{
+  "command": "uv run --no-project --python 3.13 --with numpy==2.5.1 python -I tests/fixtures/spike/generate.py",
+  "files": {
+    "spike.json": "63d1fab9a3868258adbc57bcb7ba8b321171d852cbfbf8cbd0aae5c32438a87c"
+  },
+  "numpy": "2.5.1",
+  "python": "3.13.15",
+  "seed": 20261129
+}

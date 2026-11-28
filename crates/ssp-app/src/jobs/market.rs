@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
 use ssp_core::registry::market::{MarketRow, market_file, write_market_days};
+use ssp_core::registry::minutes::{MinuteRow, dates_held, minutes_file, read_minutes};
 use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::table::read_table;
@@ -98,18 +99,28 @@ pub fn days_again(
         .collect())
 }
 
-fn dates_written(data: &Path, underlying: Underlying) -> Option<BTreeSet<Date>> {
-    let file = market_file(data, underlying);
+fn dates_in<E: std::fmt::Display>(
+    file: &Path,
+    read: impl FnOnce(&Path) -> Result<BTreeSet<Date>, E>,
+) -> Option<BTreeSet<Date>> {
     if !file.exists() {
         return Some(BTreeSet::new());
     }
-    match read_table::<MarketRow>(&file) {
-        Ok(rows) => Some(rows.into_iter().map(|row| row.date).collect()),
+    match read(file) {
+        Ok(dates) => Some(dates),
         Err(error) => {
             tracing::warn!("registry_check: {} was not read: {error}", file.display());
             None
         }
     }
+}
+
+fn dates_written(data: &Path, underlying: Underlying) -> Option<BTreeSet<Date>> {
+    let daily = dates_in(&market_file(data, underlying), |file| {
+        read_table::<MarketRow>(file).map(|rows| rows.into_iter().map(|row| row.date).collect())
+    })?;
+    let minutes = dates_in(&minutes_file(data, underlying), dates_held)?;
+    Some(daily.intersection(&minutes).copied().collect())
 }
 
 pub fn days_without_a_row(
@@ -130,6 +141,17 @@ pub fn days_without_a_row(
                 .is_some_and(|dates| !dates.contains(&day.date))
         })
         .collect())
+}
+
+pub fn minute_rows(data: &Path, underlying: Underlying) -> Vec<MinuteRow> {
+    let path = minutes_file(data, underlying);
+    if !path.exists() {
+        return Vec::new();
+    }
+    read_minutes(&path).unwrap_or_else(|error| {
+        tracing::warn!("market: {} not read: {error}", path.display());
+        Vec::new()
+    })
 }
 
 pub fn market_rows(data: &Path, underlying: Underlying) -> Vec<MarketRow> {
@@ -155,7 +177,7 @@ pub fn write(
     days: &[SourceDay],
     stop: &AtomicBool,
 ) -> Value {
-    let mut rows = 0;
+    let (mut rows, mut minute_rows) = (0, 0);
     let mut refused = Vec::new();
     for day in days {
         if stop.load(Ordering::Relaxed) {
@@ -163,7 +185,10 @@ pub fn write(
         }
         let one = std::slice::from_ref(day);
         match write_market_days(archive, &inputs.data, one, &inputs.sessions, &inputs.rates) {
-            Ok(written) => rows += written.rows,
+            Ok(written) => {
+                rows += written.rows;
+                minute_rows += written.minute_rows;
+            }
             Err(error) => {
                 tracing::warn!("registry_check: no market row written: {error}");
                 refused.push(json!({
@@ -174,7 +199,7 @@ pub fn write(
             }
         }
     }
-    json!({ "rows": rows, "refused": refused })
+    json!({ "rows": rows, "minute_rows": minute_rows, "refused": refused })
 }
 
 #[cfg(test)]

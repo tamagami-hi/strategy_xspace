@@ -5,6 +5,7 @@ use crate::archive::layout::Underlying;
 use crate::clock::{opening_frames, session_frames};
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::frame_pricing;
+use crate::registry::minutes::{MinuteRow, Pricing, merge_minutes, minute_rows, minutes_file};
 use crate::registry::register::SourceDay;
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
@@ -23,7 +24,8 @@ use time::Date;
 
 pub const MARKET_FOLDER: &str = "market/daily";
 const NIFTY: &str = "NIFTY";
-const QUOTES: [Column; 2] = [
+const QUOTES: [Column; 3] = [
+    Column::Price(PriceField::Ltp),
     Column::Price(PriceField::Bid),
     Column::Price(PriceField::Ask),
 ];
@@ -58,6 +60,7 @@ pub enum MarketError {
 pub struct MarketWritten {
     pub files: Vec<PathBuf>,
     pub rows: u64,
+    pub minute_rows: u64,
 }
 
 impl Table for MarketRow {
@@ -190,7 +193,8 @@ pub fn write_market_days(
     sessions: &[SessionRow],
     rates: &[RiskFreeRateRow],
 ) -> Result<MarketWritten, MarketError> {
-    let mut by_underlying: BTreeMap<Underlying, Vec<MarketRow>> = BTreeMap::new();
+    let mut by_underlying: BTreeMap<Underlying, (Vec<MarketRow>, Vec<MinuteRow>)> = BTreeMap::new();
+    let pricing = Pricing { rates, sessions };
     let nifty = Underlying::from_name(NIFTY).expect("NIFTY is an underlying's name");
     for source in days {
         let opened = |underlying: Underlying, columns: &[Column]| {
@@ -211,17 +215,19 @@ pub fn write_market_days(
             other.as_ref()
         };
         let row = market_row(&day, vix, sessions, rates);
-        by_underlying
-            .entry(source.underlying)
-            .or_default()
-            .push(row);
+        let minutes = minute_rows(&day, pricing);
+        let (rows, held) = by_underlying.entry(source.underlying).or_default();
+        rows.push(row);
+        held.extend(minutes);
     }
     let mut written = MarketWritten::default();
-    for (underlying, rows) in by_underlying {
+    for (underlying, (rows, minutes)) in by_underlying {
         written.rows += rows.len() as u64;
+        written.minute_rows += minutes.len() as u64;
         written
             .files
             .push(merge_into(&market_file(data, underlying), rows)?);
+        merge_minutes(&minutes_file(data, underlying), minutes)?;
     }
     Ok(written)
 }
