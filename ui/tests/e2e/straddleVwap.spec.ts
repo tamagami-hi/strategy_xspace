@@ -2,10 +2,10 @@ import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { type APIRequestContext, type Page, expect, test } from '@playwright/test'
+import { type APIRequestContext, type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test'
 import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/replay/charts/barVolume'
 import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
-import { type DaySeries, type ReplaySeriesReply, daySeries } from '../../src/replay/charts/daySeries'
+import { type DaySeries, type ReplaySeriesReply, dayReach, daySeries } from '../../src/replay/charts/daySeries'
 import { barsOf, closesOf, createIndicatorBook } from '../../src/replay/charts/indicatorLines'
 import { ADMIN, csrfOf, signIn } from './support'
 
@@ -14,6 +14,7 @@ const port = Number(process.env.SSP_E2E_PORT ?? 31450) + 5
 const ORIGIN = `http://127.0.0.1:${port}`
 const ARCHIVE = `${repository}tests/fixtures/archive`
 const DAY = '2026-09-01'
+const LAST_FRAME_DAY = '2026-10-29'
 const WIDTHS = [1, 5, 60]
 const FALLS = 2_465_000
 const STARTED_WITHIN_MS = 60_000
@@ -34,6 +35,19 @@ interface Opened {
   replay_id: string
   grid: { first_ts: number; last_ts: number }
   chain: { strikes: number[] }
+}
+
+interface Day {
+  context: BrowserContext
+  request: APIRequestContext
+  date: string
+  opened: Opened
+}
+
+interface Compared {
+  known: number
+  atTheMoney: ReadonlySet<number>
+  last: Map<string, number | null>
 }
 
 const name = `ssp_test_${randomBytes(16).toString('hex')}`
@@ -97,10 +111,10 @@ async function read<T>(request: APIRequestContext, path: string): Promise<T> {
   return (await reply.json()) as T
 }
 
-async function legOf(request: APIRequestContext, opened: Opened, kind: 'ce' | 'pe', strike: number): Promise<Leg> {
-  const price = daySeries(await read<ReplaySeriesReply>(request, `/api/v1/replays/${opened.replay_id}/series?of=${kind}&strike_paise=${strike}`))
-  const { first_ts: from, last_ts: to } = opened.grid
-  const path = `/api/v1/market/series?security_id=${price.security}&date=${DAY}&fields=volume&from_ts=${from}&to_ts=${to}`
+async function legOf(request: APIRequestContext, day: Day, kind: 'ce' | 'pe', strike: number): Promise<Leg> {
+  const price = daySeries(await read<ReplaySeriesReply>(request, `/api/v1/replays/${day.opened.replay_id}/series?of=${kind}&strike_paise=${strike}`))
+  const { fromTs, toTs } = dayReach(day.opened.grid)
+  const path = `/api/v1/market/series?security_id=${price.security}&date=${day.date}&fields=volume&from_ts=${fromTs}&to_ts=${toTs}`
   return { price, volume: marketVolumes(await read(request, path)) }
 }
 
@@ -141,29 +155,30 @@ function expectSame(served: readonly (number | null)[], worked: readonly (number
   })
 }
 
-test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at a strike and at the ATM strike", async ({ browser }) => {
-  test.setTimeout(120_000)
+async function dayOpened(browser: Browser, date: string): Promise<Day> {
   const context = await browser.newContext({ baseURL: ORIGIN })
   const page = await context.newPage()
   await signIn(page)
   await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
-  const request = page.request
-  const made = await request.post('/api/v1/replays', { data: { date: DAY, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+  const made = await page.request.post('/api/v1/replays', { data: { date, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
   expect(made.status(), await made.text()).toBe(201)
-  const opened = (await made.json()) as Opened
+  return { context, request: page.request, date, opened: (await made.json()) as Opened }
+}
+
+async function compared(day: Day, extra: readonly number[]): Promise<Compared> {
+  const { request, opened } = day
   const id = opened.replay_id
   const origin = originOf(opened.grid.first_ts)
   const atm = await read<ReplaySeriesReply>(request, `/api/v1/replays/${id}/series?of=atm_straddle`)
   const atmStrikes = atm.strike ?? []
   const atTheMoney = new Set(atmStrikes.flatMap((strike) => (strike === null ? [] : [strike])))
-  expect(atTheMoney.size, 'the ATM strike moves on the fixture day').toBeGreaterThan(1)
   const middle = opened.chain.strikes[Math.floor(opened.chain.strikes.length / 2)]
-  const strikes = [...new Set([middle, FALLS, ...atTheMoney])]
+  const strikes = [...new Set([middle, ...extra, ...atTheMoney])]
   const legs = new Map<number, [Leg, Leg]>()
   for (const strike of strikes) {
-    legs.set(strike, [await legOf(request, opened, 'ce', strike), await legOf(request, opened, 'pe', strike)])
+    legs.set(strike, [await legOf(request, day, 'ce', strike), await legOf(request, day, 'pe', strike)])
   }
-  let known = 0
+  const result: Compared = { known: 0, atTheMoney, last: new Map() }
   for (const width of WIDTHS) {
     const worked = new Map<number, (number | null)[]>()
     for (const strike of strikes) {
@@ -173,16 +188,36 @@ test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at a
         throw new Error(`no legs at ${strike}`)
       }
       const sum = added(chartVwaps(call, origin, width, served.ts), chartVwaps(put, origin, width, served.ts))
-      expectSame(served.value, sum, `${strike} at ${width} s`)
-      known += sum.filter((value) => value !== null).length
+      expectSame(served.value, sum, `${day.date}, ${strike} at ${width} s`)
+      result.known += sum.filter((value) => value !== null).length
+      result.last.set(`${strike} ${width}`, served.value.at(-1) ?? null)
       worked.set(strike, sum)
     }
     const served = daySeries(await read(request, `/api/v1/replays/${id}/series?of=atm_straddle_vwap&width_seconds=${width}`))
     const sum = atmStrikes.map((strike, at) => (strike === null ? null : (worked.get(strike)?.[at] ?? null)))
-    expectSame(served.value, sum, `the ATM straddle at ${width} s`)
+    expectSame(served.value, sum, `${day.date}, the ATM straddle at ${width} s`)
   }
+  return result
+}
+
+test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at a strike and at the ATM strike", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const day = await dayOpened(browser, DAY)
+  const { known, atTheMoney } = await compared(day, [FALLS])
+  expect(atTheMoney.size, 'the ATM strike moves on the fixture day').toBeGreaterThan(1)
   expect(known, 'the check compares known values, not only unknown ones').toBeGreaterThan(40)
-  await context.close()
+  await day.context.close()
+})
+
+test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP at the day's last frame too", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const day = await dayOpened(browser, LAST_FRAME_DAY)
+  const { last } = await compared(day, [])
+  const middle = day.opened.chain.strikes[Math.floor(day.opened.chain.strikes.length / 2)]
+  for (const width of WIDTHS) {
+    expect(last.get(`${middle} ${width}`), `the last frame, stamped inside the last second, at ${width} s`).toEqual(expect.any(Number))
+  }
+  await day.context.close()
 })
 
 interface LegendWatch {

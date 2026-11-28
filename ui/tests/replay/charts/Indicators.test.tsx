@@ -15,7 +15,10 @@ vi.mock('lightweight-charts', async () => (await import('../lightweightCharts'))
 
 const CE_ID = 72
 const CE_NAME = 'NIFTY 25,000 CE'
-const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts}`
+const LAST_OF_A_SECOND = 999
+const LAST_SECOND = (GRID.last_ts - T0) / 1000
+const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
+const VOLUME_TO_THE_LAST_SECONDS_START = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts}`
 const TRADED = {
   [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), security_id: CE_ID }),
   [`GET ${VOLUME_PATH}`]: json({ rows: rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 })), gaps: [] }),
@@ -167,6 +170,33 @@ describe("a chart's indicators", () => {
     const vwap = chart.line('VWAP')?.data() ?? []
     expect(vwap[0]?.value).toBeCloseTo(bars[0].typical, 9)
     expect(vwap.at(-1)?.value).toBeCloseTo(weighed / traded, 9)
+  })
+
+  it("draw an option's VWAP through the day's last second, its last frame stamped inside it", async () => {
+    const volumes = rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 }))
+    const prices = { from_ts: T0, after: [...rising(400, 0), LAST_SECOND], value: [...rising(400, 10_000), 10_500], security_id: CE_ID }
+    const watching = await watched({
+      ...TRADED,
+      [`GET ${seriesPath('ce', ATM)}`]: json(prices),
+      [`GET ${VOLUME_TO_THE_LAST_SECONDS_START}`]: json({ rows: volumes, gaps: [] }),
+      [`GET ${VOLUME_PATH}`]: json({ rows: [...volumes, { ts: GRID.last_ts + 500, volume: 5_000 }], gaps: [] }),
+    })
+    watching.send(['state', state(LAST_SECOND, { spot_paise: ATM })])
+    await drawn(SPOT)
+    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
+    const chart = await drawn(CE_NAME)
+    const menu = await open('1')
+    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
+    const lastCandle = T0 + Math.floor((GRID.last_ts - 1000 - T0) / 60_000) * 60_000
+    await waitFor(() => expect(chart.line('VWAP')?.data().at(-1)?.time).toBe(chartTime(lastCandle)))
+    const bars = [0, 1, 2, 3, 4, 5, 6].map((candle) => {
+      const first = 60 * candle + 1
+      const last = Math.min(60 * candle + 60, 399)
+      return { typical: (2 * (100 + last / 100) + 100 + first / 100) / 3, volume: 10 * (last - first + 1) }
+    })
+    const weighed = [...bars, { typical: 105, volume: 5_000 - 3_990 }]
+    const vwap = weighed.reduce((sum, bar) => sum + bar.typical * bar.volume, 0) / 5_000
+    expect(chart.line('VWAP')?.data().at(-1)?.value).toBeCloseTo(vwap, 9)
   })
 
   it("draw a straddle's VWAP as served, its CE's plus its PE's, at each candle's last second so far, and say how (UI-9)", async () => {

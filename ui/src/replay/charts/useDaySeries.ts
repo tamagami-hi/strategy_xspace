@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { readIndiaVix, readReplaySeries, readSeries } from '../../api/queries/replay'
 import type { Instrument } from '../../api/types/replay'
 import { fieldOf } from './fields'
-import { type DaySeries, daySeries, securitySeries } from './daySeries'
+import { type DaySeries, dayReach, daySeries, securitySeries } from './daySeries'
 import { type ChartSource, sourceKey } from './source'
 import type { ReplaySession } from '../useReplaySession'
 
@@ -10,7 +10,7 @@ const NO_VIX = 'India VIX is not in the archive for this day'
 
 async function securityRead({ date, grid }: ReplaySession, security: Instrument): Promise<DaySeries> {
   const field = fieldOf(security)
-  const asked = { security: security.security_id, date, field, fromTs: grid.first_ts, toTs: grid.last_ts }
+  const asked = { security: security.security_id, date, field, ...dayReach(grid) }
   return securitySeries(await readSeries(asked), field)
 }
 

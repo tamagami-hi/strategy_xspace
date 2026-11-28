@@ -11,7 +11,9 @@ import { DAY, controls, seriesPath, seriesRead } from './page'
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
 const SEARCHED = `/api/v1/market/instruments?q=NIFTY%20fut&date=${DAY}&limit=20`
-const FUTURE_SERIES = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts}`
+const LAST_OF_A_SECOND = 999
+const FUTURE_SERIES = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
+const TO_THE_LAST_SECONDS_START = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts}`
 
 describe('what a chart is of', () => {
   beforeEach(() => {
@@ -64,6 +66,26 @@ describe('what a chart is of', () => {
     send(['state', state(2)])
     expect(chart.data().map((each) => each.value)).toEqual([100, 101, 102])
     expect(seriesRead(sent)).toEqual([seriesPath('spot'), FUTURE_SERIES])
+  })
+
+  it("draws a chosen security through the day's last second, its last frame stamped inside it", async () => {
+    const rows = [
+      { ts: at(1), ltp: 10_000 },
+      { ts: at(2), ltp: 10_100 },
+    ]
+    const last = { ts: GRID.last_ts + 500, ltp: 10_900 }
+    const { send } = await watched({
+      [`GET ${SEARCHED}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }),
+      [`GET ${TO_THE_LAST_SECONDS_START}`]: json({ rows, gaps: [] }),
+      [`GET ${FUTURE_SERIES}`]: json({ rows: [...rows, last], gaps: [] }),
+    })
+    send(['state', state((GRID.last_ts - T0) / 1000)])
+    await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'security')
+    await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY fut')
+    await screen.findByRole('option', { name: 'NIFTY future 2026-11-24' })
+    await userEvent.selectOptions(screen.getByLabelText('Security'), '9')
+    const chart = await drawn('NIFTY future 2026-11-24')
+    await waitFor(() => expect(chart.data().at(-1)?.close).toBe(109))
   })
 
   it('shows the chart of a position that is pressed, and of one closed', async () => {

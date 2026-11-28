@@ -164,7 +164,7 @@ describe('the edges of a replay', () => {
     const { send } = await watched({
       ...FOUR,
       'GET /api/v1/market/instruments?q=NIFTY&date=2026-10-29&limit=20': json({ items: [idx], next_cursor: null, total: 1 }),
-      'GET /api/v1/market/series?security_id=1&date=2026-10-29&fields=spot_price&from_ts=1793245500000&to_ts=1793268000000': json({ rows: [1, 2, 3, 4, 5].map((s) => ({ ts: at(s * 20), spot_price: 2_400_000 })), gaps: [] }),
+      'GET /api/v1/market/series?security_id=1&date=2026-10-29&fields=spot_price&from_ts=1793245500000&to_ts=1793268000999': json({ rows: [1, 2, 3, 4, 5].map((s) => ({ ts: at(s * 20), spot_price: 2_400_000 })), gaps: [] }),
     } as never)
     send(['state', state(130)])
     await drawn(SPOT)

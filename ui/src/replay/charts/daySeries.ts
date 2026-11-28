@@ -2,6 +2,7 @@ import type { SeriesReply } from '../../api/types/replay'
 
 const SECOND_MS = 1000
 const HUNDREDTHS = 100
+const LAST_OF_A_SECOND_MS = SECOND_MS - 1
 
 export interface DaySeries {
   ts: readonly number[]
@@ -44,6 +45,15 @@ export function securitySeries(reply: SeriesReply, field: string): DaySeries {
     value: reply.rows.map((row) => hundredth(row[field] ?? null)),
     strike: null,
   })
+}
+
+export interface DayReach {
+  fromTs: number
+  toTs: number
+}
+
+export function dayReach({ first_ts, last_ts }: { first_ts: number; last_ts: number }): DayReach {
+  return { fromTs: first_ts, toTs: last_ts + LAST_OF_A_SECOND_MS }
 }
 
 export function reachedBy(ts: readonly number[], to: number) {
