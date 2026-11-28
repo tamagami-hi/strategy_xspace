@@ -5,7 +5,7 @@ import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
 import { priceText } from '../../../src/replay/charts/paneChart'
-import { STRADDLE_VWAP, atmVwapNote } from '../../../src/replay/charts/usePaneIndicators'
+import { STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
 import { ATM, GRID, T0, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
@@ -217,19 +217,6 @@ describe("a chart's indicators", () => {
     await waitFor(() => expect(valuesOf().at(-1)).toBeCloseTo(SERVED[295] / 100, 9))
     expectServed(valuesOf(), SERVED, [...MINUTE_ENDS, 295])
     expect(chart.line('VWAP')?.setData.mock.calls.length, 'a tick steps the line forward').toBe(sets)
-  })
-
-  it("draw the ATM straddle's VWAP as served at each candle, stepping with the strike, unknown where it is, and say from when", async () => {
-    const stepped = SERVED.map((value, second) => (second === 180 ? null : second < 150 ? value : value + 4_000))
-    await shownAt(290, { [`GET ${vwapPath('atm_straddle_vwap', 60)}`]: json(dayOf(stepped)) })
-    await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'atm_straddle')
-    const chart = await drawn('NIFTY ATM straddle')
-    const menu = await open('1')
-    expect(menu.getByText(atmVwapNote(T0))).toBeInTheDocument()
-    expect(atmVwapNote(T0)).toMatch(/each from 09:15\.$/)
-    await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
-    await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
-    expectServed((chart.line('VWAP')?.data() ?? []).map((datum) => datum.value), stepped, [...MINUTE_ENDS, 290])
   })
 
   it("read VWAP's value in the legend for the candle the legend reads, and say where it is unknown", async () => {

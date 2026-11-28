@@ -13,6 +13,7 @@ export interface LegendVwap {
   value: number | null | undefined
   colour: string
   failed?: Error | null
+  at?: number | null
 }
 
 const PERCENT = 100
@@ -27,11 +28,15 @@ function changeText(change: number, before: number) {
   return `${sign}${priceText(change)} (${sign}${((change / before) * PERCENT).toFixed(2)}%)`
 }
 
-function vwapText(value: number | null | undefined) {
+function vwapText({ value, at }: LegendVwap) {
+  if (at === null) {
+    return 'VWAP unknown: no ATM strike'
+  }
   if (value === undefined) {
     return EMPTY
   }
-  return value === null ? 'VWAP unknown' : `VWAP ${priceText(value)}`
+  const strike = at === undefined ? '' : ` at ${strikeText(at)}`
+  return `VWAP ${value === null ? 'unknown' : priceText(value)}${strike}`
 }
 
 function gapText(seconds: number, width: number) {
@@ -39,16 +44,17 @@ function gapText(seconds: number, width: number) {
 }
 
 function VwapSlot({ vwap }: { vwap: LegendVwap }) {
+  const room = vwap.at === undefined ? styles.legendVwap : `${styles.legendVwap} ${styles.legendVwapAt}`
   if (vwap.failed) {
     return (
-      <span role="alert" data-vwap="" className={styles.legendVwap} style={{ color: vwap.colour }}>
+      <span role="alert" data-vwap="" className={room} style={{ color: vwap.colour }}>
         VWAP could not be read: {vwap.failed.message}
       </span>
     )
   }
   return (
-    <span data-vwap="" className={styles.legendVwap} style={{ color: vwap.colour }}>
-      {vwapText(vwap.value)}
+    <span data-vwap="" className={room} style={{ color: vwap.colour }}>
+      {vwapText(vwap)}
     </span>
   )
 }

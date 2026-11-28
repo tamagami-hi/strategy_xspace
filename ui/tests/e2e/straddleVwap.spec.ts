@@ -1,30 +1,18 @@
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { mkdirSync, rmSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test'
 import { type VolumeSeries, createVolumeTally, marketVolumes } from '../../src/replay/charts/barVolume'
 import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf } from '../../src/replay/charts/candles'
 import { type DaySeries, type ReplaySeriesReply, dayReach, daySeries } from '../../src/replay/charts/daySeries'
 import { barsOf, closesOf, createIndicatorBook } from '../../src/replay/charts/indicatorLines'
-import { ADMIN, csrfOf } from './support'
+import { FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
+import { csrfOf } from './support'
 
-const repository = fileURLToPath(new URL('../../../', import.meta.url))
-const port = Number(process.env.SSP_E2E_PORT ?? 31450) + 5
-const ORIGIN = `http://127.0.0.1:${port}`
-const ARCHIVE = `${repository}tests/fixtures/archive`
 const DAY = '2026-09-01'
 const LAST_FRAME_DAY = '2026-10-29'
 const WIDTHS = [1, 5, 60]
 const FALLS = 2_465_000
-const STARTED_WITHIN_MS = 60_000
 const ENDED_WITHIN_MS = 60_000
-const STOPPED_WITHIN_MS = 5_000
 const LAST_SECOND = '09:15:17'
 const VIEWPORT = { width: 1280, height: 800 }
-const SECOND_MS = 1000
-const TOO_MANY = 429
-const REGISTERED = "select count(*) from jobs where kind = 'registry_check' and status = 'done'"
 
 interface Leg {
   price: DaySeries
@@ -50,100 +38,15 @@ interface Compared {
   last: Map<string, number | null>
 }
 
-const name = `ssp_test_${randomBytes(16).toString('hex')}`
-const data = `${repository}target/e2e-data/${name}`
-const testDatabase = process.env.SSP_TEST_DATABASE_URL ?? ''
-const database = `${testDatabase.slice(0, testDatabase.lastIndexOf('/'))}/${name}`
-let app: ChildProcess | undefined
-
-function registered() {
-  if (app?.exitCode !== null && app?.exitCode !== undefined) {
-    throw new Error(`the app on the fixture archive exited ${app.exitCode}`)
-  }
-  try {
-    return execFileSync('psql', [database, '-Atc', REGISTERED], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() !== '0'
-  } catch {
-    return false
-  }
-}
-
-async function portFree() {
-  try {
-    await fetch(`${ORIGIN}/health`)
-    return false
-  } catch {
-    return true
-  }
-}
-
-async function waitOut(retryAfter: string | undefined) {
-  await new Promise((done) => setTimeout(done, Number(retryAfter ?? 1) * SECOND_MS))
-}
-
-async function loaded(page: Page, path: string): Promise<void> {
-  const reply = await page.goto(path)
-  if (reply?.status() === TOO_MANY) {
-    await waitOut(reply.headers()['retry-after'])
-    return loaded(page, path)
-  }
-  expect(reply?.ok(), `${path} answered ${reply?.status()}`).toBe(true)
-}
-
-async function signedIn(page: Page): Promise<void> {
-  const login = await page.request.post('/api/v1/auth/login', { data: ADMIN })
-  if (login.status() === TOO_MANY) {
-    await waitOut(login.headers()['retry-after'])
-    return signedIn(page)
-  }
-  expect(login.ok(), await login.text()).toBe(true)
-  await loaded(page, '/')
-  await expect(page.getByRole('button', { name: `Account: ${ADMIN.username}` })).toBeVisible()
-}
+let fixture: Awaited<ReturnType<typeof startFixtureApp>> | undefined
 
 test.beforeAll(async () => {
-  expect(await portFree(), `nothing else serves on ${ORIGIN}: the other specs use SSP_E2E_PORT + 0, 1 and 2`).toBe(true)
-  execFileSync('psql', [testDatabase, '-qc', `create database ${name}`])
-  mkdirSync(data, { recursive: true })
-  app = spawn(`${repository}target/debug/ssp-app`, [], {
-    stdio: 'ignore',
-    env: {
-      PATH: process.env.PATH,
-      SSP_HTTP_ADDR: `127.0.0.1:${port}`,
-      SSP_DATABASE_URL: database,
-      SSP_APP_DATA_DIR: data,
-      SSP_HOME: repository,
-      SSP_ARCHIVE_DIR: ARCHIVE,
-      SSP_REQUIRE_ACCESS: 'false',
-      SSP_DEV_ACCESS_EMAIL: 'e2e@strategyspace.test',
-      SSP_ADMIN_USERNAME: ADMIN.username,
-      SSP_ADMIN_PASSWORD: ADMIN.password,
-      SSP_LOG: 'warn',
-    },
-  })
-  await expect.poll(registered, { timeout: STARTED_WITHIN_MS, message: 'the fixture archive is registered' }).toBe(true)
+  fixture = await startFixtureApp()
 })
 
 test.afterAll(async () => {
-  if (app !== undefined && app.exitCode === null) {
-    const exited = new Promise((done) => app?.once('exit', done))
-    app.kill('SIGTERM')
-    const killed = setTimeout(() => app?.kill('SIGKILL'), STOPPED_WITHIN_MS)
-    await exited
-    clearTimeout(killed)
-  }
-  execFileSync('psql', [testDatabase, '-qc', `drop database if exists ${name} with (force)`])
-  rmSync(data, { recursive: true, force: true })
+  await stopFixtureApp(fixture)
 })
-
-async function read<T>(request: APIRequestContext, path: string): Promise<T> {
-  const reply = await request.get(path)
-  if (reply.status() === TOO_MANY) {
-    await new Promise((done) => setTimeout(done, Number(reply.headers()['retry-after'] ?? 1) * SECOND_MS))
-    return read(request, path)
-  }
-  expect(reply.status(), path).toBe(200)
-  return (await reply.json()) as T
-}
 
 async function legOf(request: APIRequestContext, day: Day, kind: 'ce' | 'pe', strike: number): Promise<Leg> {
   const price = daySeries(await read<ReplaySeriesReply>(request, `/api/v1/replays/${day.opened.replay_id}/series?of=${kind}&strike_paise=${strike}`))
@@ -190,7 +93,7 @@ function expectSame(served: readonly (number | null)[], worked: readonly (number
 }
 
 async function dayOpened(browser: Browser, date: string): Promise<Day> {
-  const context = await browser.newContext({ baseURL: ORIGIN })
+  const context = await browser.newContext({ baseURL: FIXTURE_ORIGIN })
   const page = await context.newPage()
   await signedIn(page)
   const made = await page.request.post('/api/v1/replays', { data: { date, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
@@ -213,7 +116,6 @@ async function compared(day: Day, extra: readonly number[]): Promise<Compared> {
   }
   const result: Compared = { known: 0, atTheMoney, last: new Map() }
   for (const width of WIDTHS) {
-    const worked = new Map<number, (number | null)[]>()
     for (const strike of strikes) {
       const served = daySeries(await read(request, `/api/v1/replays/${id}/series?of=straddle_vwap&strike_paise=${strike}&width_seconds=${width}`))
       const [call, put] = legs.get(strike) ?? []
@@ -224,16 +126,12 @@ async function compared(day: Day, extra: readonly number[]): Promise<Compared> {
       expectSame(served.value, sum, `${day.date}, ${strike} at ${width} s`)
       result.known += sum.filter((value) => value !== null).length
       result.last.set(`${strike} ${width}`, served.value.at(-1) ?? null)
-      worked.set(strike, sum)
     }
-    const served = daySeries(await read(request, `/api/v1/replays/${id}/series?of=atm_straddle_vwap&width_seconds=${width}`))
-    const sum = atmStrikes.map((strike, at) => (strike === null ? null : (worked.get(strike)?.[at] ?? null)))
-    expectSame(served.value, sum, `${day.date}, the ATM straddle at ${width} s`)
   }
   return result
 }
 
-test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at a strike and at the ATM strike", async ({ browser }) => {
+test("the server's straddle VWAP is the app's own CE VWAP plus its PE VWAP, at the strikes and the ATM strikes of the day", async ({ browser }) => {
   test.setTimeout(120_000)
   const day = await dayOpened(browser, DAY)
   const { known, atTheMoney } = await compared(day, [FALLS])
@@ -292,7 +190,7 @@ function watchLegend(page: Page) {
 
 test("with VWAP chosen a straddle chart's legend reads its value, and the legend keeps its height while the day plays", async ({ browser }) => {
   test.setTimeout(120_000)
-  const context = await browser.newContext({ baseURL: ORIGIN, viewport: VIEWPORT })
+  const context = await browser.newContext({ baseURL: FIXTURE_ORIGIN, viewport: VIEWPORT })
   const page = await context.newPage()
   await signedIn(page)
   await loaded(page, `/replay?date=${DAY}&underlying=NIFTY`)

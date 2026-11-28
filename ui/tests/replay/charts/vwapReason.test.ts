@@ -27,18 +27,17 @@ describe("why a chart's VWAP cannot be drawn", () => {
     expect(vwapUnavailable({ kind: 'atm_iv' }, UNNAMED)).toMatch(/a CE, a PE, a straddle, a future or a stock/)
   })
 
-  it("draws a straddle's VWAP and says it is its CE's VWAP plus its PE's, the ATM one from the session's first candle (UI-9)", () => {
-    const quarterPast = Date.UTC(2026, 10, 27, 3, 45)
-    const halfPast = Date.UTC(2026, 10, 27, 4, 0)
+  it("draws a straddle's VWAP and says it is its CE's VWAP plus its PE's, the ATM one the strike ATM at the replay's second's (UI-9)", () => {
     const added = "A straddle's VWAP is its CE's VWAP plus its PE's, each as its own chart draws it"
     expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED)).toBeNull()
     expect(vwapUnavailable({ kind: 'atm_straddle' }, UNNAMED)).toBeNull()
     expect(STRADDLE_VWAP).toBe(`${added}.`)
-    expect(vwapNote({ kind: 'straddle', strike: 2_500_000 }, quarterPast)).toBe(STRADDLE_VWAP)
-    expect(vwapNote({ kind: 'atm_straddle' }, quarterPast)).toBe(`${added}, for the strike that is ATM at each candle, each from 09:15.`)
-    expect(vwapNote({ kind: 'atm_straddle' }, halfPast)).toBe(atmVwapNote(halfPast))
-    expect(atmVwapNote(halfPast)).toMatch(/each from 09:30\.$/)
-    expect(vwapNote({ kind: 'ce', strike: 2_500_000 }, quarterPast)).toBeNull()
+    expect(vwapNote({ kind: 'straddle', strike: 2_500_000 })).toBe(STRADDLE_VWAP)
+    expect(vwapNote({ kind: 'atm_straddle' })).toBe(atmVwapNote())
+    expect(atmVwapNote()).toBe(
+      `${added}. The ATM straddle draws the VWAP of the strike ATM at the replay's second, over the whole day as that strike's own chart draws it, and draws it again when that strike changes.`,
+    )
+    expect(vwapNote({ kind: 'ce', strike: 2_500_000 })).toBeNull()
   })
 
   it('says an option line names no security yet, rather than calling it an index', () => {

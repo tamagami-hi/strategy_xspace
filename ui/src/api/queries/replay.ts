@@ -101,9 +101,8 @@ export function readReplaySeries(id: string, of: string, strike: number | null) 
   return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=${of}${at}`)
 }
 
-export function readStraddleVwap(id: string, kind: 'straddle' | 'atm_straddle', strike: number | null, width: number) {
-  const at = strike === null ? '' : `&strike_paise=${strike}`
-  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=${kind}_vwap${at}&width_seconds=${width}`)
+export function readStraddleVwap(id: string, strike: number, width: number) {
+  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=straddle_vwap&strike_paise=${strike}&width_seconds=${width}`)
 }
 
 export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked) {

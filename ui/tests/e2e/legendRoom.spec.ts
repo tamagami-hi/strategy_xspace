@@ -60,9 +60,9 @@ function legendHeights(page: Page) {
   }, HUNDREDTHS)
 }
 
-async function straddleWithVwap(page: Page) {
-  const chart = page.getByRole('region', { name: 'Chart 1', exact: true })
-  await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label: 'Straddle at a strike' })
+async function withVwap(page: Page, pane: number, label: string) {
+  const chart = page.getByRole('region', { name: `Chart ${pane}`, exact: true })
+  await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label })
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
   await page.keyboard.press('Escape')
@@ -82,13 +82,18 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
   for (const [layout, panes] of LAYOUTS) {
     await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: layout }).click()
     await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(panes)
-    const vwap = await straddleWithVwap(page)
+    const vwap = await withVwap(page, 1, 'Straddle at a strike')
+    const atm = panes > 1 ? await withVwap(page, 2, 'ATM straddle') : null
     const heights: number[][] = []
     for (const seconds of SEEKS) {
       await seekTo(page, seconds)
       await expect(page.getByText('Reading the day…')).toHaveCount(0)
       await expect(vwap).toHaveText(/^VWAP (unknown|9,99,999\.99)$/)
       seen.add((await vwap.textContent()) ?? '')
+      if (atm !== null) {
+        await expect(atm).toHaveText(/^VWAP (unknown|9,99,999\.99) at [\d,]+$/)
+        seen.add((await atm.textContent()) ?? '')
+      }
       seen.add((await page.getByRole('region', { name: 'Chart 1', exact: true }).locator('p:has(> strong)').textContent()) ?? '')
       heights.push(await legendHeights(page))
     }
@@ -98,4 +103,5 @@ test("at 1280 every chart's legend keeps one height from the first candle to the
   expect(read, 'the longest change was shown').toContain('+99,999.99 (+5000.00%)')
   expect(read, 'the longest price was shown').toContain('1,01,999.99')
   expect(read, 'the longest VWAP and its unknown were shown').toMatch(/VWAP 9,99,999\.99.*VWAP unknown|VWAP unknown.*VWAP 9,99,999\.99/)
+  expect(read, 'the ATM chart named its strike with the longest VWAP').toMatch(/VWAP 9,99,999\.99 at [\d,]+/)
 })

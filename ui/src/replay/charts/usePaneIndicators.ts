@@ -1,13 +1,12 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react'
-import { istTime } from '../../format/time'
 import type { ReplaySession } from '../useReplaySession'
 import { createVolumeTally } from './barVolume'
 import type { Candle, LineAt } from './candles'
-import type { DaySeries } from './daySeries'
+import { type DaySeries, reachedBy } from './daySeries'
 import { type IndicatorKey, VWAP_TITLE, barsOf, closesOf, createIndicatorBook, servedOf } from './indicatorLines'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
-import { type StraddleSource, useStraddleVwap } from './useStraddleVwap'
+import { useStraddleVwap } from './useStraddleVwap'
 import { useVolume } from './useVolume'
 
 export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
@@ -16,8 +15,8 @@ export const STRADDLE_VWAP = `${LEGS_ADDED}.`
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
 const NONE: readonly IndicatorKey[] = []
 
-export function atmVwapNote(sessionStart: number) {
-  return `${LEGS_ADDED}, for the strike that is ATM at each candle, each from ${istTime(sessionStart)}.`
+export function atmVwapNote() {
+  return `${STRADDLE_VWAP} The ATM straddle draws the VWAP of the strike ATM at the replay's second, over the whole day as that strike's own chart draws it, and draws it again when that strike changes.`
 }
 
 interface Drawn {
@@ -30,6 +29,7 @@ interface Drawn {
 export interface ShownVwap {
   points: readonly LineAt[]
   failed: Error | null
+  at?: number | null
 }
 
 interface PaneIndicators {
@@ -45,11 +45,19 @@ interface PaneIndicators {
   position: number
 }
 
-function straddleOf(source: ChartSource): StraddleSource | null {
+function isStraddleOf(source: ChartSource) {
+  return source.kind === 'straddle' || source.kind === 'atm_straddle'
+}
+
+function atmStrikeAt(series: DaySeries | undefined, position: number) {
+  return series?.strike?.[reachedBy(series.ts, position) - 1] ?? null
+}
+
+function vwapStrikeOf(source: ChartSource, series: DaySeries | undefined, position: number) {
   if (source.kind === 'straddle') {
-    return { kind: 'straddle', strike: source.strike }
+    return source.strike
   }
-  return source.kind === 'atm_straddle' ? { kind: 'atm_straddle' } : null
+  return source.kind === 'atm_straddle' ? atmStrikeAt(series, position) : null
 }
 
 function tradedOf(source: ChartSource, series: DaySeries | undefined) {
@@ -59,33 +67,33 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   if (source.kind === 'security') {
     return source.security.kind === 'IDX' ? null : source.security.security_id
   }
-  if (straddleOf(source) !== null) {
+  if (isStraddleOf(source)) {
     return null
   }
   return series?.security ?? null
 }
 
 export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined): string | null {
-  if (straddleOf(source) !== null || tradedOf(source, series) !== null) {
+  if (isStraddleOf(source) || tradedOf(source, series) !== null) {
     return null
   }
   return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
 }
 
-export function vwapNote(source: ChartSource, origin: number): string | null {
+export function vwapNote(source: ChartSource): string | null {
   if (source.kind === 'straddle') {
     return STRADDLE_VWAP
   }
-  return source.kind === 'atm_straddle' ? atmVwapNote(origin) : null
+  return source.kind === 'atm_straddle' ? atmVwapNote() : null
 }
 
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, origin, position }: PaneIndicators) {
   const wantsVwap = chosen.includes('vwap')
-  const straddle = straddleOf(source)
-  const isStraddle = straddle !== null
+  const isStraddle = isStraddleOf(source)
+  const strike = vwapStrikeOf(source, series, position)
   const traded = tradedOf(source, series)
   const volume = useVolume(session, wantsVwap ? traded : null)
-  const vwap = useStraddleVwap(session, wantsVwap ? straddle : null, width)
+  const vwap = useStraddleVwap(session, wantsVwap ? strike : null, width)
   const tally = useRef(createVolumeTally())
   const book = useRef(createIndicatorBook())
   const last = useRef<Drawn>({ chart: null, key: '', count: 0, generation: 0 })
@@ -110,9 +118,10 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   }, [chart, read, drawn, candles.length])
 
   const reason = vwapUnavailable(source, series)
-  const note = vwapNote(source, origin)
+  const note = vwapNote(source)
   const points = read.lines.find((line) => line.title === VWAP_TITLE)?.points ?? []
   const failed = isStraddle ? vwap.error : volume.error
-  const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed } : null
+  const at = source.kind === 'atm_straddle' ? { at: strike } : {}
+  const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed, ...at } : null
   return { unavailable: reason === null ? {} : { vwap: reason }, notes: note === null ? {} : { vwap: note }, vwap: shown }
 }

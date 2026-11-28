@@ -121,7 +121,8 @@ function legendVwapOf(vwap: ShownVwap | null, reading: Reading | null, colour: s
     return undefined
   }
   const value = reading === null ? undefined : valueAt(vwap.points, reading.candle.start)
-  return { value, colour, failed: vwap.failed }
+  const at = vwap.at === undefined ? {} : { at: vwap.at }
+  return { value, colour, failed: vwap.failed, ...at }
 }
 
 function readingOf(
