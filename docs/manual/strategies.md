@@ -1,0 +1,248 @@
+# Writing a strategy: the document
+
+**Status: written 2026-11-29 from the code at `1eac4dc` (`ssp-core::spec`), checked against [strategy-spec](../engine/next/strategy-spec.md) §1 to §9; corrected to the code as it changes (RULES.md rule 21).** The New strategy page writes this document: its menus fill the fields below, its expression boxes hold the text [expressions.md](expressions.md) describes, and its Parameters section is the `parameters` object of [sweeps.md](sweeps.md). This page names everything as the document does, so a validation message's path (`/legs/0/strike`) leads to its row here. The strategy spec holds the full rules and their reasons; where this page and the code disagree, the code wins and this page is corrected.
+
+## Units
+
+| What | Written as | Example |
+| --- | --- | --- |
+| money in the document | whole paise (the page's rupee boxes convert for you) | `4000` is ₹40 |
+| money inside an expression | rupees, at most 2 decimal places | `spot > 24987.35` |
+| a percentage | a number of percent, at most 7 decimal places | `25` is 25% |
+| a ratio (a delta, a multiplier, the ruin level) | a decimal, at most 9 places, not negative | `0.25` |
+| a time of day | `"HH:MM:SS"`, IST | `"09:20:00"` |
+| a duration | digits, then `s`, `m` or `h` | `"90s"`, `"5m"`, `"2h"` |
+| a date | `"YYYY-MM-DD"` | `"2026-08-15"` |
+
+Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`; a strategy's id, version and owner live beside the document, never in it.
+
+## What happens at each second
+
+For each captured second *t* of the strategy's session, in this order (a second at which a source the legs trade has no frame decides nothing):
+
+1. **Fill** the orders decided at earlier seconds, in the order they were decided. Each is priced at the touch `fill_delay_seconds` after its decision (with 0, the decision second's own touch), or under `ltp` at the decision second's LTP (the run settings, below).
+2. **Mark** every open position at *t*.
+3. **Leg risk**, legs in document order: the stop-loss, the target, then the trailing, lock and breakeven updates. A breach queues that leg's exit.
+4. **Overall risk**, in this order: the hybrid stop; the MTM stop with its trailing and lock; the target; the daily limits. A breach queues the exit of every open leg. A daily limit reached in the same second as the stop exits as the stop, which `overall_reentry` can re-enter. **Then `exit_conditions`:** one that is true while a leg is open exits every open leg.
+5. **Re-entries and lazy legs** triggered at step 3 or 4 of an earlier second whose wait is over.
+6. **Entries:** an `at_time` entry at its second, or a waiting entry inside its range when its rule holds. An entry fires only while every leg it opens is flat, so a strategy never adds to a position.
+7. **Time exits:** `exit_time`, the session's end, a holding strategy's exit day.
+
+- Every order queued at steps 3 to 7 is decided at *t* and priced at the touch `fill_delay_seconds` later. Even with a delay of 0 it is applied at the next captured second's step 1, so no later step of second *t* sees it filled. Nothing at *t* reads data after *t*.
+- The expressions are read once at each second, before step 3, so every step of one second sees the same values.
+- A leg has at most one pending order: once its exit is queued it is no longer open, so no leg is exited twice.
+- A leg that cannot be resolved (no strike fits its rule, its price is unknown, no lot size) is not entered. The event `unresolved_leg` names why: `no_spot`, `no_strike`, `strike_not_listed`, `price_unknown`, `no_security_id`, `lot_size_unknown`, `too_many_lots`, `no_risk_free_rate`, `delta_unknown` or `level_unknown`. `on_unresolved_leg` decides the rest.
+- Stops and targets compare the leg's `check_on` price with its entry fill exactly; a price at the level breaches it. The exit then fills after the run's fill delay, so it can fill worse than its level.
+
+## The top level
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `schema_version` | `1` | |
+| `name`, `description` | text | |
+| `kind` | `"builder"` | the only kind |
+| `underlying` | `{"type":"index","name":"NIFTY"}` or `{"type":"stock","symbol":"M&M"}` | any name the catalogue lists ([underlyings.md](underlyings.md)); an index name is capital letters and digits. `E_UNDERLYING` when the archive holds none of that name. A strategy never names an exchange |
+| `session` | `{"start":"09:15:00","end":"15:30:00"}` | the strategy's own window, `[start, end)`: nothing is decided outside it, and a time equal to `end` is outside. Never a parameter |
+| `strategy_type` | below | |
+| `capital` | `{"source":"run"}` | the capital is entered for each run |
+| `selection_price` | `"ltp"` or `"mid"` | the price the premium strike rules read, and the price every leg needs known to resolve. A delta rule reads delta, priced from mids, whatever this says |
+| `on_unresolved_leg` | `"skip_day"` or `"skip_leg"` | skip the strategy for the day, or enter the other legs |
+| `parameters` | an object | [sweeps.md](sweeps.md) |
+| `timing`, `filters` | below | |
+| `legs`, `lazy_legs` | lists of legs | ten at most, lazy legs counted |
+| `leg_settings` | below | |
+| `overall_risk`, `overall_reentry` | an object, or `null` | below |
+| `entry` | one of four kinds | below |
+| `exit_conditions` | a list of `{"expr":"…","exit":"all"}` | below |
+| `slippage` | `{"pct_of_premium": null}` or a percentage ≥ 0 | SIM-3: a sale books that much less, a purchase that much more. It is applied after the run to the stored fills and can be changed on the result without a rerun; `null` saves with `W_SLIPPAGE_UNSET` and is never read as 0 |
+| `ruin_level` | absent, `null`, or a fraction of the capital above 0 and at most 1 | ANA-8: the level the risk of ruin is measured against (`0.5` is half the capital). It changes no decision; with none, ruin means equity reaching zero |
+
+**`strategy_type`:**
+
+| `type` | Its other keys | Meaning |
+| --- | --- | --- |
+| `intraday` | none | squares off at `timing.exit_time`, which is required |
+| `btst` | `exit_next_day_at` (a time) | holds overnight and exits at that time on the next trading day; `exit_time` must be `null` |
+| `positional` | `entry_dte`, `exit_dte` (whole numbers 0 to 40), `exit_at` (a time) | enters on the day whose DTE is `entry_dte` and exits at `exit_at` on the day whose DTE is `exit_dte`; `entry_dte` below `exit_dte` is `E_DTE` |
+
+DTE counts calendar days to the chain's expiry, 0 on expiry day (ENG-9), so a DTE that falls on a weekend matches no session (`W_DTE_NO_SESSION`). An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
+
+## Timing
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","15:00:00"]}` | **`at`:** decided at that second, or at the first captured second within 60 s after it (`entry_delayed`); with none, the day records `entry_missed`. **`between`:** decided at the first captured second in the range at which the entry's rule holds; the end is the last second a first entry may be decided. A waiting entry (a condition, a leg's momentum, overall momentum, a breakout) needs `between` (`E_ENTRY_WINDOW`) |
+| `exit_time` | a time, or `null` | intraday: required, every open leg exits at the first captured second at or after it, and no entry or re-entry is decided from then on. A holding strategy: `null` |
+| `no_reentry_after` | a time, or `null` | stops re-entries and lazy legs; `null` lets them run to `exit_time` |
+
+All three times may be a parameter. An entry time or a range's end at or after `exit_time`, a range whose start is not before its end, or a time outside the session is `E_TIME_ORDER`.
+
+## Filters
+
+Each key is required, `null` when it is not used.
+
+| Filter | Values | Keeps a day when |
+| --- | --- | --- |
+| `dte` | a list of DTEs 0 to 40, or `null` | its DTE is listed |
+| `weekdays` | `"mon"` to `"sun"`, or `null` | its weekday is listed |
+| `vix` | `{"op":"above"|"below","value_x100":1500,"at":"entry"|"day_open","origin":null}`, or `null` | India VIX × 100 at the day's first entry second (`entry`) or the session's first captured second (`day_open`) is above or below the value. Equal, or VIX unknown, is not kept. `origin` names another index's chain file to read VIX from on a day without NIFTY's |
+| `regimes` | `{"vix_bucket":["low","mid"]}`; regimes `vix_bucket` and `realised_vol_tercile` (labels `low`, `mid`, `high`) and `trend` (`up`, `down`, `flat`); or `null` | its label, worked out at the day's first entry decision, is listed. `vix_bucket` places India VIX at that second among the terciles of earlier closes; `realised_vol_tercile` places the previous session's realised variance among its earlier terciles; `trend` compares the previous close with the mean of the last 20 closes. A label needs 20 earlier sessions; a day without one is not kept |
+| `excluded_dates` | a list of dates, or `null` | it is not listed |
+
+- **For an intraday strategy the filters are applied after the run:** the run trades every day, and the filters become the result's base view, which you change on the result without rerunning. Each change there is a trial ([sweeps.md](sweeps.md)). A BTST or positional strategy runs its filters inside the test.
+- Filters are never parameters. To compare filter settings, adjust the result.
+- A removed day is `filtered`, counted under the filter's name, and counts as a flat day in every ratio.
+- A `dte` filter on a strategy whose every leg is equity warns `W_DTE_NO_EXPIRY`; a run is refused until its caller accepts the warning, and then goes without the filter.
+
+## Legs
+
+| Field | Values |
+| --- | --- |
+| `id` | text, unique across `legs` and `lazy_legs`: what `leg("id")`, `open_lazy` and a breakout's `open` name |
+| `instrument` | `{"type":"option","side":"CE"|"PE"}`, `{"type":"future","slot":"current"|"mid"|"far"}` or `{"type":"equity"}` |
+| `action` | `"buy"` or `"sell"` |
+| `lots` | a whole number from 1; the quantity is lots × the admin's lot size for the contract |
+| `strike` | a strike rule for an option leg; `null` for a future or an equity |
+| `risk` | below |
+| `reentry`, `momentum` | `null`, or below |
+| `on_stop_loss`, `on_target` | `{"open_lazy":["id", …]}`: the lazy legs the event opens |
+
+The archive holds no stock options (`E_STOCK_OPTION`), an index has no equity leg (`E_TYPE`), and a strike rule on a future or an equity is `E_STRIKE_FOR_NON_OPTION`. Every index future leg warns `W_FUTURES_FROM` at save, whatever the dates: `INDICES_FnO` starts 2026-08-10, so earlier days have no index future.
+
+### Strike rules
+
+| `type` | Fields | Resolves to |
+| --- | --- | --- |
+| `strike_type` | `selection`: `"ATM"`, `"ITM1"` to `"ITM20"`, `"OTM1"` to `"OTM20"` | ATM is the listed strike nearest the spot (a tie takes the lower); ITM*n* and OTM*n* are *n* listed strikes away on the frame's own axis, ITM below ATM for a CE and above it for a PE |
+| `premium_range` | `lower_paise`, `upper_paise` | among strikes priced inside the range, the one nearest ATM |
+| `closest_premium` | `target_paise` | the strike priced nearest the target; a tie takes the one nearer ATM |
+| `premium_gte` | `threshold_paise` | the farthest-OTM strike priced at or above the threshold |
+| `premium_lte` | `threshold_paise` | the nearest-ATM strike priced at or below the threshold |
+| `straddle_width` | `multiplier` (a ratio), `direction`: `"up"` or `"down"` | ATM ± multiplier × (ATM CE + ATM PE), at the nearest listed strike |
+| `closest_delta` | `target` (at most 1; a PE's delta is compared as its absolute value) | the strike whose delta is nearest the target |
+| `delta_range` | `lower`, `upper` | among strikes whose absolute delta lies in the range, the one nearest its middle |
+| `exact_strike` | `strike_paise` | that strike, if the day's chain lists it |
+| `chain_pick` | `mode`: `"offset"` with `steps` (signed, counted up the axis), or `"exact"` with `strike_paise`; `picked_on`: `"YYYY-MM-DDTHH:MM:SS"` | a strike clicked on a replay's chain panel |
+
+Every rule reads the frame's own strike axis at *t*, inside ATM ± 50 listed strikes, at `selection_price`. A strike whose price or delta is unknown is left out; a rule that finds nothing leaves the leg unresolved.
+
+### Leg risk
+
+| Key | Values | Meaning |
+| --- | --- | --- |
+| `stop_loss`, `target` | `{"type":"pct","value":25}`, `{"type":"points","value_paise":4000}`, `{"type":"premium","level_paise":15000}`, `{"type":"expr_at_entry","expr":"…","as":"points"}`, or `null` | `pct` of the entry fill; `points` a distance per unit; `premium` an absolute price; `expr_at_entry` a distance in paise worked out once, at the entry decision, from an expression ([expressions.md](expressions.md)). For a sold leg the stop sits above the entry and the target below; for a bought leg the reverse |
+| `trailing` | `{"x":{"type":"pct","value":10},"y":{"type":"pct","value":5}}`, each `pct` (of the entry fill) or `points` (`value_paise`) | with *m* the best favourable move so far, the stop moves ⌊*m* / X⌋ × Y in your favour, and never back. Needs a `stop_loss` |
+| `timed_trailing` | `{"start_after":"30m"}` | the trailing and the lock start counting only that long after entry; needs a trailing or a lock |
+| `lock_and_trail` | `{"lock_at_paise","lock_profit_paise","trail_every_paise","trail_by_paise"}`, per unit | when the profit reaches `lock_at`, the stop locks `lock_profit` (not above `lock_at`); then every further `trail_every` moves it `trail_by` |
+| `check_on` | `{"type":"ltp"}`, `{"type":"touch"}` or `{"type":"candle_close","timeframe":"1m"}` | the price a breach is judged on: the LTP; the touch the exit would trade at (the ask for a sold leg, the bid for a bought one); or the close of a derived bar (`1m` `3m` `5m` `10m` `15m` `30m` `60m` `1d`), decided when the bar ends |
+
+Each new entry fill resets the leg's stop. A stop moved this second counts from the next, and an exit on a moved stop has the reason `trail` and counts as the leg's stop for its re-entry and for breakeven.
+
+**`leg_settings`:** `square_off` is `"partial"` (a leg's stop or target exits that leg only) or `"complete"` (it exits every leg and ends the day's entries and re-entries). `trail_to_breakeven` is `null`, `{"mode":"all_legs"}` or `{"mode":"sl_legs_only"}`: when one leg's stop is hit, the other open legs' stops move to their entry fills (only legs with a stop in force under `sl_legs_only`), never loosening a tighter stop.
+
+### Re-entry, momentum and lazy legs
+
+**Re-entry** after the leg's stop or target: `{"on":"stop_loss"|"target"|"both","type":"…","max_count":2}`, never after `no_reentry_after`.
+
+| `type` | Waits for | Then |
+| --- | --- | --- |
+| `re_asap` | nothing | resolves the strike again and enters at the next second |
+| `re_asap_reverse` | nothing | the same with the opposite action |
+| `re_cost` | the same contract's price to come back to the leg's first fill of the day (at or below it for a sold leg, at or above for a bought one) | re-enters that contract |
+| `re_cost_reverse` | the same | enters that contract with the opposite action |
+| `re_momentum` | the leg's `momentum`, measured afresh from the first flat second | resolves the strike again and enters; without a `momentum` it acts as `re_asap` |
+| `re_momentum_reverse` | the same | with the opposite action |
+
+**Momentum** on a leg: `{"type":"pct_up"|"pct_down"|"points_up"|"points_down","value":…}`, points in paise from 1. At the start of `timing.entry`'s range the strike is resolved and its price noted; the leg enters when its price has moved that much, before the range ends. It needs `between`, and it cannot sit beside a condition, overall-momentum or breakout entry (`E_ENTRY_KIND`).
+
+**Lazy legs** have the shape of `legs` and are not entered at the start. A leg's `on_stop_loss.open_lazy` or `on_target.open_lazy` opens them at the next captured second; one with a `momentum` then waits for it, and one already open is left as it is.
+
+## Overall risk and overall re-entry
+
+`overall_risk` judges the strategy's MTM: the day's realised and unrealised gross P&L of every leg (since entry for a holding strategy), on the `check_on` prices, unknown when any position's price is. Nothing fires until a leg has filled.
+
+| Key | Values | Exits every leg when |
+| --- | --- | --- |
+| `stop_loss` | `{"type":"mtm","value_paise":-500000}` or `{"type":"premium_pct","value":50}`, or `null` | the MTM is at or below the value (write a loss as a negative number), or has lost that percentage of the combined premium at entry, \|sold − bought\| × quantity of each leg's first fill |
+| `target` | `{"type":"mtm","value_paise":300000}` (above 0) or `{"type":"premium_pct","value":60}` | the MTM is at or above it |
+| `trailing` | `{"x_paise":100000,"y_paise":50000}` | the leg trailing's whole steps, on the MTM; needs a `stop_loss` |
+| `lock_and_trail` | the four paise amounts of a leg's lock, on the MTM | as for a leg |
+| `daily_limits` | `{"max_loss_paise":800000,"max_profit_paise":null}`, each positive or `null` | the day's MTM reaches the loss or the profit: it exits and blocks entries for the day |
+| `hybrid_stop_loss` | `{"mode":"protect_profit"|"cut_loss","activation_decay_percent","base_sl","hard_sl","scaling_factor","trail_down_with_profit","trail_distance_paise"}` | a stop on the open legs' combined premium; see the strategy spec §6 |
+| `check_on` | as for a leg | |
+
+After an overall exit no leg re-entry and no lazy leg fires that day. **`overall_reentry`** (`{"on","type","max_count"}`, a leg re-entry's types) re-enters the whole strategy after an overall stop or target; it needs an `overall_risk`. A daily limit and a `complete` square-off are not re-entered. After a re-entry the overall stop, target, trailing and lock start again: they measure the MTM from the realised P&L at the re-entry, and `premium_pct` reads the new first fills. The daily limits keep reading the whole day's MTM.
+
+## The entry
+
+`entry` is exactly one of these:
+
+| `type` | Other keys | Enters |
+| --- | --- | --- |
+| `at_time` | none | every leg at `timing.entry`, or as its own `momentum` allows |
+| `condition` | `expr` (an expression, [expressions.md](expressions.md)), `max_entries` (a whole number from 1) | every leg on the expression's **rising edge** inside `between`, at most `max_entries` times a day |
+| `overall_momentum` | `on`: `"combined_premium"`, `move`: `"points_up"` or `"points_down"`, `value_paise` | every leg when the legs' combined premium has moved that much from its value at the range's start |
+| `range_breakout` | below | the legs named for the side that breaks |
+
+**A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires.
+
+**`range_breakout`:**
+
+| Key | Values |
+| --- | --- |
+| `kind`, `range_days` | `"intraday"`, `"btst"` (the range is the previous day's) or `"positional"`. `range_days` is required for `positional` and `E_TYPE` on the other two |
+| `source` | `"spot"`, `{"future":"current"|"mid"|"far"}`, or, for `kind: "intraday"` only, `{"leg":"id"}` (that leg's contract, resolved at `range_start`; `E_TYPE` on a `btst` or `positional` range) |
+| `range_start`, `range_end` | times inside the session: the range is the source's high and low over `[range_start, range_end)`, known at the first captured second at or after `range_end`. On an intraday range, `timing.entry`'s range must start at or after `range_end` (`E_TIME_ORDER`) |
+| `breakout` | `"high"`, `"low"` or `"either"`: which side counts |
+| `buffer` | `{"type":"points","value_paise":500}` or `{"type":"pct","value":0.1}`, beyond the range's end |
+| `on_high`, `on_low` | `{"open":["id", …]}`: the legs each side opens; a side that counts must open one |
+| `stop_loss_at_range` | `null` or `"opposite_end"`: each opened leg exits when the source crosses the range's other end |
+| `check_on` | `ltp` or `candle_close` (`touch` is `E_TYPE`) |
+
+A day has one breakout. A BTST or positional range is drawn on the run's own earlier days, so on a run's first day it is unknown and does not trade.
+
+**`exit_conditions`:** each `{"expr":"…","exit":"all"}`. One true at any second while a leg is open exits every open leg (fill reason `signal`, event `exit_condition`). It is a level, with no edge, and `"all"` is the only scope: an exit condition cannot close one leg.
+
+## Run settings
+
+These belong to each run, not to the document ([http-api](../plans/next/http-api.md) §4, [simulator](../engine/next/simulator.md) §4):
+
+| Setting | Values |
+| --- | --- |
+| `data_mode` | `per_second`; `ohlc` and `hybrid` answer `422 unconfigured` until tickvault writes candles (C1) |
+| `fill_model` | `next_touch` (a buy at the ask, a sell at the bid), `same_touch`, `ltp` (the decision second's LTP, ignoring the spread); `next_bar_open` is accepted by name but refused in a `per_second` run, and waits for C1's `ohlc` runs |
+| `fill_delay_seconds` | the whole seconds after the decision at whose touch every order fills: 1 is `next_touch`'s default, 0 is the decision second's touch and is labelled optimistic; `ltp` takes only 0 |
+| `capital_paise` | the capital ratios are worked out on; `null` gives rupee metrics only |
+| `brokerage_plan_id` | an admin plan, or `null`: net P&L is then labelled "excl. brokerage" |
+| `benchmark_sharpe` | the annual Sharpe ratio `psr_benchmark` measures against, or `null` |
+| `include_untrusted_days` | `false` by default; `true` runs over the schema-1 index days (2026-07-23 to 2026-08-31), whose strike axis may be wrong |
+
+A second missing for the instrument fills at the next captured second. An option entry waits for OI above 0 (SIM-10). An exit whose delay runs past the close fills at the last touch it saw (`filled_before_its_delay`), or its decision second's touch, else it is `unfilled_at_close` and valued at the last LTP. The slippage each fill met is measured and shown beside the slippage percentage.
+
+## Validation codes
+
+Every save and every run returns all its problems at once, each `{"code","path","message"}`. Warnings (`W_…`) save; errors (`E_…`) do not. The expression codes are explained in [expressions.md](expressions.md), the parameter and sweep codes in [sweeps.md](sweeps.md).
+
+| Code | Means |
+| --- | --- |
+| `E_SCHEMA_VERSION` | `schema_version` is not 1 |
+| `E_UNKNOWN_FIELD` | a key this document does not have |
+| `E_TYPE` | a value of the wrong type or shape: a trailing with no stop, a lock's profit above its trigger, a delta above 1, an overall `mtm` target not above 0, `overall_reentry` with no `overall_risk`, a breakout side that counts and opens no leg, and the like |
+| `E_SESSION` | the session's start is not before its end |
+| `E_TIME_ORDER` | times out of order or outside the session; `exit_time` missing on an intraday strategy or set on a holding one |
+| `E_ENTRY_WINDOW` | a waiting entry with `at` instead of `between` |
+| `E_ENTRY_KIND` | a leg's momentum beside a condition, overall-momentum or breakout entry |
+| `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id |
+| `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock |
+| `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
+| `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |
+| `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a parameter naming nothing; a value that does not fit its use; a sweep that cannot be expanded |
+| `E_EXPR_PARSE`, `E_EXPR_TYPE`, `E_INDICATOR_INPUT` | an expression that does not parse, does not type-check, or gives an indicator a wrong input |
+| `E_SERIES_FOR_MODE`, `E_BAR_TIMEFRAME` | at run creation: a series the data mode lacks; a `bar_timeframe` missing or given for the wrong mode |
+| `E_DTE` | a DTE outside 0 to 40, or `entry_dte` below `exit_dte` |
+| `E_FILTER` | a VIX filter with a negative value or an unknown `op`, `at` or `origin`; an unknown regime or label; a weekday or date that is not one |
+| `E_SLIPPAGE`, `W_SLIPPAGE_UNSET` | a negative slippage percentage; no percentage set |
+| `W_DTE_NO_EXPIRY` | a `dte` filter on an equity-only strategy |
+| `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since `INDICES_FnO` starts 2026-08-10; an option hold that could reach its expiry; a positional DTE that falls on a weekend |
+
+Worked examples of whole strategies, the spike test's credit spreads among them, are in [expressions.md](expressions.md#worked-examples).
