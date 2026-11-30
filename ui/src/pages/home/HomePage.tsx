@@ -1,15 +1,14 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMe } from '../../api/queries/admin'
-import { useAnalysisList } from '../../api/queries/analysisList'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useAdminMarket, useServiceHealth, useUsage } from '../../api/queries/home'
-import { useJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
+import { useActiveJobs, useFinishedJobs, useRunList, useSharedRuns } from '../../api/queries/runs'
 import { useMarketStatus } from '../../api/queries/session'
 import { useStrategies, useUnderlyings } from '../../api/queries/strategies'
 import { useSweepList } from '../../api/queries/sweeps'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
-import { jobNames } from '../jobs/jobNames'
+import { analysesOf, jobNames } from '../jobs/jobNames'
 import { PageHeader } from '../shell/PageHeader'
 import { Activity } from './Activity'
 import { AdminCard } from './AdminCard'
@@ -21,12 +20,12 @@ import { RecentStrategies } from './RecentStrategies'
 
 function useHomeReads(admin: boolean) {
   const reads = {
-    jobs: useJobs(),
+    active: useActiveJobs(),
+    finished: useFinishedJobs(),
     runs: useRunList(),
     sweeps: useSweepList(),
     shared: useSharedRuns(),
     strategies: useStrategies(),
-    analyses: useAnalysisList(),
   }
   const shown = [
     ...Object.values(reads),
@@ -40,11 +39,13 @@ function useHomeReads(admin: boolean) {
 }
 
 function HomeCards({ admin }: { admin: boolean }) {
-  const { jobs, runs, sweeps, shared, strategies, analyses, reading } = useHomeReads(admin)
+  const { active, finished, runs, sweeps, shared, strategies, reading } = useHomeReads(admin)
   if (reading) {
     return <p className={styles.note}>Reading the home…</p>
   }
-  const names = jobNames({ runs: runs.data, sweeps: sweeps.data, analyses: analyses.data })
+  const [activeJobs, finishedJobs] = [active.data?.items, finished.data?.items]
+  const analyses = activeJobs && finishedJobs ? analysesOf([...activeJobs, ...finishedJobs]) : undefined
+  const names = jobNames({ runs: runs.data, sweeps: sweeps.data, analyses })
   return (
     <>
       <div className={styles.top}>
@@ -59,9 +60,9 @@ function HomeCards({ admin }: { admin: boolean }) {
           <ReadFailure what="The shared runs" query={shared} />
         </RecentResults>
         <div className={styles.activity}>
-          <ReadFailure what="The jobs" query={jobs} />
-          <ReadFailure what="The analyses" query={analyses} />
-          <Activity jobs={jobs.data?.items ?? []} names={names} now={Date.now()} />
+          <ReadFailure what="The running and queued jobs" query={active} />
+          <ReadFailure what="The finished jobs" query={finished} />
+          <Activity active={activeJobs ?? []} finished={finishedJobs ?? []} names={names} now={Date.now()} />
         </div>
         <div>
           <ReadFailure what="The strategies" query={strategies} />

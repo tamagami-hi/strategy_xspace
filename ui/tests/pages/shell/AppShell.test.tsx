@@ -155,7 +155,7 @@ describe('the shell', () => {
   })
 })
 
-const JOBS = '/api/v1/jobs?limit=100'
+const JOBS = '/api/v1/jobs?status=queued,claimed,running&order=newest&limit=100'
 const page = (items: unknown[]) => ({ items, next_cursor: null, total: items.length })
 const job = (id: string, status: string) => ({
   job_id: id,

@@ -123,6 +123,29 @@ export function aJobRunning(body: Record<string, unknown>) {
   return { ...body, items: items.map((job, at) => (at === 0 ? { ...running(job), started_ts: job.created_ts } : job)) }
 }
 
+export const ACTIVE_JOBS_PAGE = /\/api\/v1\/jobs\?status=queued,claimed,running&order=newest&limit=100$/
+
+const HELD_AT = Date.now()
+const A_RUNNING_JOB = {
+  job_id: 'the-steady-job',
+  kind: 'builder_run',
+  target: {},
+  status: 'running',
+  progress: null,
+  reason: null,
+  starts_after_ts: null,
+  error: null,
+  created_ts: HELD_AT,
+  started_ts: HELD_AT,
+  finished_ts: null,
+  analysis: null,
+}
+
+export function oneJobRunning(body: Record<string, unknown>) {
+  const items = body.items as Record<string, unknown>[]
+  return items.length > 0 ? aJobRunning(body) : { ...body, items: [A_RUNNING_JOB], total: 1 }
+}
+
 const API = /\/api\/v1\/(?!jobs\/stream)/
 
 export async function signedInWatched(page: Page, viewport = DESKTOP, slow = false) {

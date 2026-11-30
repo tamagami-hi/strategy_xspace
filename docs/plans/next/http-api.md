@@ -39,7 +39,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 { "items": [ … ], "next_cursor": "eyJ0…" | null, "total": 1234 }
 ```
 
-`total` is exact for lists under 10,000 rows and `null` above. Lists answer oldest first, but `analyses`, which answers newest first; only `trades` takes an `order`, so the dashboard walks `runs`, `jobs` and `shared` to the end and reverses them.
+`total` is exact for lists under 10,000 rows and `null` above. Lists answer oldest first, but `analyses`, which answers newest first; `trades` and `jobs` take an `order`, and the dashboard walks `runs`, `shared` and the Jobs page's `jobs` to the end and reverses them.
 
 ## 2. Health and the session
 
@@ -317,7 +317,7 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 
 ## 10. Job progress
 
-`GET /api/v1/jobs` (the user's own; admin sees all on the admin route) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open"|"awaiting_registration","starts_after_ts":null|…,"error","created_ts","started_ts":null|…,"finished_ts":null|…}`. With the admin's hold on, a job held by it is `queued` with `starts_after_ts`, and one stopped at the open (or when the hold is turned on in the session) comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6); with it off, `starts_after_ts` is null. `reason` is the job's `last_reason`; a run waiting for day registration is `queued` with `awaiting_registration`. This is the only live signal a background run sends (ENG-5).
+`GET /api/v1/jobs` (the user's own; admin sees all on the admin route; `?status&order&limit&cursor`: `status` names one status or several, comma-separated, as `status=queued,claimed,running`; `order` is `oldest`, the default, or `newest`, by when each job was made, and the cursor goes on in the order it was given, so a release that sends neither reads every job oldest first as before (D47); `400 bad_request` for any other `order`; each listed item also carries `analysis`, `{"subject_kind","subjects":[{"id","name"}]}` as `GET /api/v1/analyses` names them for a job of an analysis that exists, null otherwise, so the home names an analysis job without reading every analysis) and `GET /api/v1/jobs/stream` (server-sent events): a `job` event per change of any of the user's jobs, at most once a second per job, `{"job_id","kind","target","status","progress":{"days_done","days_total","pnl_paise"}|{"trials_done","trials_total"},"reason":null|"requeued_at_open"|"awaiting_registration","starts_after_ts":null|…,"error","created_ts","started_ts":null|…,"finished_ts":null|…}`. With the admin's hold on, a job held by it is `queued` with `starts_after_ts`, and one stopped at the open (or when the hold is turned on in the session) comes back `queued` with `"reason":"requeued_at_open"` (PRJ-6); with it off, `starts_after_ts` is null. `reason` is the job's `last_reason`; a run waiting for day registration is `queued` with `awaiting_registration`. This is the only live signal a background run sends (ENG-5).
 
 ## 11. Rate limits and sizes
 

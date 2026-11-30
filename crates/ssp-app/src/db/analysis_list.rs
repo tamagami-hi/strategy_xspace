@@ -38,6 +38,8 @@ macro_rules! subject_names {
     };
 }
 
+pub(crate) use subject_names;
+
 const PAGE: &str = concat!(
     "select a.id, a.kind, a.status, a.subject_kind, a.subject_ids, ",
     subject_names!(),

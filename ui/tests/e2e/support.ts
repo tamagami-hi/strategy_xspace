@@ -182,15 +182,22 @@ interface ListedJob {
   target: { analysis_id?: string }
 }
 
+export const ACTIVE_JOBS = '/api/v1/jobs?status=queued,claimed,running&order=newest&limit=500'
+const NEWEST_JOBS = '/api/v1/jobs?order=newest&limit=100'
+
+async function listedJobs(page: Page, path: string) {
+  return ((await (await page.request.get(path)).json()) as { items: ListedJob[] }).items
+}
+
 export async function roomForJobs(page: Page, needed: number) {
   const roomTaken = async () => {
-    const jobs = (await (await page.request.get('/api/v1/jobs?limit=100')).json()) as { items: ListedJob[] }
+    const [active, newest] = [await listedJobs(page, ACTIVE_JOBS), await listedJobs(page, NEWEST_JOBS)]
     const analyses = (await (await page.request.get('/api/v1/analyses?limit=500')).json()) as {
       items: { id: string; status: string }[]
     }
-    const queued = new Set(jobs.items.map((job) => job.target.analysis_id))
+    const queued = new Set(active.map((job) => job.target.analysis_id))
     const deferred = analyses.items.filter((each) => each.status === 'queued' && !queued.has(each.id))
-    const created = jobs.items.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
+    const created = newest.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
     return deferred.length === 0 ? created : Number.POSITIVE_INFINITY
   }
   await expect

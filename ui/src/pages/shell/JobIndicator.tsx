@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { jobsKey, useJobs } from '../../api/queries/runs'
+import { jobsKey, useActiveJobs } from '../../api/queries/runs'
 import { marketStatusKey } from '../../api/queries/session'
 import { openStream } from '../../api/sse'
 import styles from '../../styles/shell.module.css'
@@ -38,7 +38,7 @@ function useJobStream() {
 
 export function JobIndicator() {
   useJobStream()
-  const jobs = useJobs()
+  const jobs = useActiveJobs()
   const rows = jobs.data?.items ?? []
   const running = rows.filter((job) => job.status === 'running' || job.status === 'claimed').length
   const queued = rows.filter((job) => job.status === 'queued').length

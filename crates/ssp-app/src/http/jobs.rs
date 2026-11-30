@@ -2,9 +2,11 @@ use crate::admin::users::page_request;
 use crate::auth::login::unix_ms;
 use crate::auth::session::SignedIn;
 use crate::db::caller::Caller;
+use crate::db::job_list::{self, ListOrder, ListedJob};
 use crate::db::page::{Page, PageQuery};
 use crate::db::sessions;
 use crate::http::AppState;
+use crate::http::analysis_list::subjects;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::limits::GuardedStream;
@@ -28,6 +30,7 @@ pub const STREAM_TICK: Duration = Duration::from_secs(1);
 #[derive(Debug, Default, Deserialize)]
 pub struct JobsQuery {
     pub status: Option<String>,
+    pub order: Option<ListOrder>,
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
@@ -91,17 +94,28 @@ pub async fn list(
         limit: query.limit,
         cursor: query.cursor,
     };
-    let rows = queue::owned(
-        pool,
-        signed.user.id,
-        query.status.as_deref(),
-        &page_request(&page)?,
-    )
-    .await?;
+    let statuses: Option<Vec<String>> = query.status.as_deref().map(|text| {
+        text.split(',')
+            .map(|part| part.trim().to_string())
+            .collect()
+    });
+    let order = query.order.unwrap_or_default();
+    let request = page_request(&page)?;
+    let rows = job_list::owned(pool, signed.user.id, statuses.as_deref(), order, &request).await?;
     let hold = hold::current(pool, state.clock.now())
         .await
         .map_err(ApiError::internal)?;
-    Ok(Json(rows.map(|row| view(&row, &hold))))
+    Ok(Json(rows.map(|row| listed(&row, &hold))))
+}
+
+fn listed(row: &ListedJob, hold: &Hold) -> Value {
+    let analysis = row.subject_kind.as_ref().map_or(Value::Null, |kind| {
+        let ids = row.subject_ids.as_deref().unwrap_or_default();
+        json!({ "subject_kind": kind, "subjects": subjects(ids, &row.subject_names) })
+    });
+    let mut job = view(&row.job, hold);
+    job["analysis"] = analysis;
+    job
 }
 
 pub async fn stream(State(state): State<AppState>, signed: SignedIn) -> Result<Response, ApiError> {

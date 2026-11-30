@@ -1,7 +1,7 @@
 import type { Catalogue, MarketStatus } from '../../../src/api/types'
 import type { MarketOverview, UsageRow } from '../../../src/api/types/admin'
 import { json } from '../admin/serve'
-import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page } from '../runs/fixtures'
+import { ACTIVE_JOBS_PATH, FINISHED_JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, page } from '../runs/fixtures'
 import { CLOSED, renderAt, signedIn } from '../../support/routed'
 
 export const SWEEPS_PATH = 'GET /api/v1/sweeps?limit=500'
@@ -72,7 +72,8 @@ export function usage(username: string, bytes: number, patch: Partial<UsageRow> 
 }
 
 export const HOME_ROUTES = {
-  [JOBS_PATH]: json(page([])),
+  [ACTIVE_JOBS_PATH]: json(page([])),
+  [FINISHED_JOBS_PATH]: json(page([])),
   [RUNS_PATH]: json(page([])),
   [SWEEPS_PATH]: json(page([])),
   [ANALYSES_PATH]: json(page([])),

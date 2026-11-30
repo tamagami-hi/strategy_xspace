@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { ACTIVE } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
 import { Card } from '../../components/Card'
 import { istDate, istDateTime, istTime } from '../../format/time'
@@ -29,9 +28,15 @@ function finishedLately(jobs: JobRow[]) {
     .slice(0, FINISHED_SHOWN)
 }
 
-export function Activity({ jobs, names, now }: { jobs: JobRow[]; names: JobNames; now: number }) {
-  const active = jobs.filter((job) => ACTIVE.includes(job.status))
-  const finished = finishedLately(jobs)
+interface Shown {
+  active: JobRow[]
+  finished: JobRow[]
+  names: JobNames
+  now: number
+}
+
+export function Activity({ active, finished: ended, names, now }: Shown) {
+  const finished = finishedLately(ended)
   return (
     <Card title="Activity" actions={<Link to="/jobs">Jobs</Link>}>
       {active.length === 0 ? (

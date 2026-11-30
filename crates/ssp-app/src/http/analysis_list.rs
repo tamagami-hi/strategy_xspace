@@ -10,14 +10,17 @@ use crate::http::extract::Params;
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
+use uuid::Uuid;
+
+pub fn subjects(ids: &[Uuid], names: &[Option<String>]) -> Vec<Value> {
+    ids.iter()
+        .zip(names)
+        .map(|(id, name)| json!({ "id": id, "name": name }))
+        .collect()
+}
 
 fn view(row: ListedAnalysis) -> Value {
-    let subjects: Vec<Value> = row
-        .subject_ids
-        .iter()
-        .zip(&row.subject_names)
-        .map(|(id, name)| json!({ "id": id, "name": name }))
-        .collect();
+    let subjects = subjects(&row.subject_ids, &row.subject_names);
     json!({
         "id": row.id,
         "kind": row.kind,

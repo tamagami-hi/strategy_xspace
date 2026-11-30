@@ -9,9 +9,12 @@ import type { Range } from './strategies'
 export const jobsKey = ['jobs']
 export const runListKey = ['run-list']
 export const ACTIVE = ['queued', 'claimed', 'running']
+export const FINISHED = ['done', 'failed', 'cancelled']
 export const ACCEPTED_NO_DTE = { accepted_warnings: ['W_DTE_NO_EXPIRY'] }
 const JOB_POLL_MS = 2_000
 const LIST_POLL_MS = 10_000
+const ACTIVE_PAGE = 100
+const FINISHED_PAGE = 20
 
 export async function everyItem<T>(path: string, cursor: string | null = null): Promise<T[]> {
   const page = await getJson<Page<T>>(cursor === null ? path : `${path}&cursor=${encodeURIComponent(cursor)}`)
@@ -76,11 +79,27 @@ export function useCreateRun() {
 
 export function useJobs() {
   return useQuery({
-    queryKey: jobsKey,
+    queryKey: [...jobsKey, 'all'],
     queryFn: async () => ({ items: (await everyItem<JobRow>('/api/v1/jobs?limit=100')).toReversed() }),
     refetchInterval: (query) =>
       query.state.data?.items.some((job) => ACTIVE.includes(job.status)) ? JOB_POLL_MS : false,
   })
+}
+
+function newestPage(statuses: string[], limit: number) {
+  return () => getJson<Page<JobRow>>(`/api/v1/jobs?status=${statuses.join(',')}&order=newest&limit=${limit}`)
+}
+
+export function useActiveJobs() {
+  return useQuery({
+    queryKey: [...jobsKey, 'active'],
+    queryFn: newestPage(ACTIVE, ACTIVE_PAGE),
+    refetchInterval: (query) => ((query.state.data?.items.length ?? 0) > 0 ? JOB_POLL_MS : false),
+  })
+}
+
+export function useFinishedJobs() {
+  return useQuery({ queryKey: [...jobsKey, 'finished'], queryFn: newestPage(FINISHED, FINISHED_PAGE) })
 }
 
 export function useRunList() {

@@ -20,7 +20,18 @@ import {
   throughPolls,
   watchFrames,
 } from './steadiness'
-import { aJobRunning, idOf, menuLinks, running, signedInWatched, test, theMade, throughTheMenu } from './steadyMade'
+import {
+  ACTIVE_JOBS_PAGE,
+  aJobRunning,
+  idOf,
+  menuLinks,
+  oneJobRunning,
+  running,
+  signedInWatched,
+  test,
+  theMade,
+  throughTheMenu,
+} from './steadyMade'
 
 const RUN_TABS = ['Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events', 'Overview']
 const EVENTS_EVERY_MS = 1_500
@@ -106,17 +117,18 @@ for (const [label, viewport] of [
 test('the jobs list and the job indicator keep their content through two polls', async ({ page }) => {
   await signedInWatched(page)
   await holdActive(page, FIRST_JOBS_PAGE, aJobRunning)
+  await holdActive(page, ACTIVE_JOBS_PAGE, oneJobRunning)
   await page.goto('/jobs')
   await expect(page.getByRole('link', { name: '1 running' })).toBeVisible()
   reportPolls(await throughPolls(page, 'jobs', /\/api\/v1\/jobs\?limit=100/))
   await page.goto('/runs')
-  reportPolls(await throughPolls(page, 'job indicator on /runs', /\/api\/v1\/jobs\?limit=100/))
+  reportPolls(await throughPolls(page, 'job indicator on /runs', ACTIVE_JOBS_PAGE))
 })
 
 test('a finished run keeps its charts through the refreshes a running job brings', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInWatched(page)
-  await holdActive(page, FIRST_JOBS_PAGE, aJobRunning)
+  await holdActive(page, ACTIVE_JOBS_PAGE, oneJobRunning)
   await jobEventsEvery(page, EVENTS_EVERY_MS)
   await holdActive(page, /\/api\/v1\/analyses\/[^/]+$/, running)
   const made = await theMade(page)
@@ -163,7 +175,7 @@ test('the watched lot refresh keeps still through two polls', async ({ page }) =
 test('the watch sees the charts drawn again when a poll brings new data', async ({ page }) => {
   test.setTimeout(60_000)
   await signedInWatched(page)
-  await holdActive(page, FIRST_JOBS_PAGE, aJobRunning)
+  await holdActive(page, ACTIVE_JOBS_PAGE, oneJobRunning)
   await jobEventsEvery(page, EVENTS_EVERY_MS)
   let served = 0
   await page.route(/\/api\/v1\/runs\/[^/]+\/(equity|daily)/, async (route) => {
@@ -284,10 +296,10 @@ for (const [label, viewport] of [
   test(`the job indicator appearing moves nothing at ${label}`, async ({ page }) => {
     await signedInWatched(page, viewport)
     let busy = false
-    await page.route(FIRST_JOBS_PAGE, async (route) => {
+    await page.route(ACTIVE_JOBS_PAGE, async (route) => {
       const response = await route.fetch()
       const body = (await response.json()) as Record<string, unknown>
-      await route.fulfill({ response, json: busy ? aJobRunning(body) : idleJobs(body) })
+      await route.fulfill({ response, json: busy ? oneJobRunning(body) : idleJobs(body) })
     })
     await jobEventsEvery(page, EVENTS_EVERY_MS)
     const made = await theMade(page)

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, declareParameter, signedInAsAdmin, startTheRun } from './support'
+import { ACTIVE_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, signedInAsAdmin, startTheRun } from './support'
 
 const NAME = 'the traced straddle'
 const DRAWN_WITHIN_MS = 120_000
@@ -57,7 +57,7 @@ async function placeOf(page: Page, where: Traced['where']) {
 }
 
 async function jobsUnfinished(page: Page) {
-  const jobs = await read<{ items: { status: string }[] }>(page, '/api/v1/jobs?limit=100')
+  const jobs = await read<{ items: { status: string }[] }>(page, ACTIVE_JOBS)
   return jobs.items.filter((job) => UNFINISHED.includes(job.status)).length
 }
 

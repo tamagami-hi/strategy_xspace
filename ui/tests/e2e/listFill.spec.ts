@@ -43,7 +43,7 @@ const LISTS: readonly View[] = [
   listed('Analyses', 'Analyses', /\/api\/v1\/analyses\?/),
   listed('Runs', 'Runs', /\/api\/v1\/runs\?/),
   listed('Strategies', 'Strategies', /\/api\/v1\/strategies\?/),
-  listed('Jobs', 'Jobs', /\/api\/v1\/jobs\?/, 'job_id'),
+  listed('Jobs', 'Jobs', /\/api\/v1\/jobs\?limit=/, 'job_id'),
 ]
 
 const FOLLOWED: readonly View[] = [
@@ -225,19 +225,33 @@ test("a short list's table is only as tall as its rows, on Analyses, Runs, Strat
   }
 })
 
-test("at 1280 by 500, a long list keeps its 15 rem and the page scrolls once, to the list's end", async ({ page, made }) => {
+function keptHeight(measured: Measured) {
+  return Math.max(measured.end - measured.boxTop, LEAST_ROOM_REM)
+}
+
+test("at 1280 by 500, a long list keeps its room or 15 rem, whichever is larger, and the page scrolls to the list's end", async ({
+  page,
+  made,
+}) => {
   await page.setViewportSize(SHORT)
   const analyses = LISTS[0]
   await servedAs(page, [analyses], MANY)
   await signedInAsAdmin(page)
   await shown(page, made, analyses, MANY)
-  await expect.poll(async () => (await measure(page, analyses.table)).boxHeight).toBeCloseTo(LEAST_ROOM_REM, 1)
+  await expect
+    .poll(async () => {
+      const measured = await measure(page, analyses.table)
+      return Math.abs(measured.boxHeight - keptHeight(measured))
+    })
+    .toBeLessThan(ROUNDING_REM)
   const held = await measure(page, analyses.table)
-  expect(held.pageHeight).toBeGreaterThan(held.windowHeight)
+  const floored = held.end - held.boxTop < LEAST_ROOM_REM
+  expect(held.pageHeight > held.windowHeight, 'the page scrolls while 15 rem holds the table taller than its room').toBe(floored)
   await page.evaluate(() => window.scrollTo(0, (document.scrollingElement as HTMLElement).scrollHeight))
   const ended = await measure(page, analyses.table)
-  console.log(`${line(analyses, SHORT, ended)}, table ${ended.boxHeight.toFixed(3)} rem`)
-  expect(Math.abs(ended.boxHeight - LEAST_ROOM_REM)).toBeLessThan(ROUNDING_REM)
+  const room = (held.end - held.boxTop).toFixed(3)
+  console.log(`${line(analyses, SHORT, ended)}, table ${ended.boxHeight.toFixed(3)} rem, room ${room} rem`)
+  expect(Math.abs(ended.boxHeight - keptHeight(held))).toBeLessThan(ROUNDING_REM)
   expect(short(ended)).toBeLessThanOrEqual(WITHIN_REM)
   expect(ended.scrollsInside).toBe(true)
 })

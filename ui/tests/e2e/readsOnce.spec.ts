@@ -1,13 +1,14 @@
 import { type Page, type Request, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from './support'
+import { jobsBeyond } from './jobsBeyond'
+import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
 const RUN_JOBS = 4
+const PAGE_OF_JOBS = 100
 const BURST = 40
 const WELL_UNDER = (BURST * 4) / 5
-const ACTIVE = ['queued', 'claimed', 'running']
 let runPath = ''
 
 function counted(page: Page) {
@@ -37,11 +38,13 @@ function aroundTheLogin(seen: string[]) {
 }
 
 async function activeJobs(page: Page) {
-  const jobs = (await (await page.request.get('/api/v1/jobs?limit=100')).json()) as { items: { status: string }[] }
-  return jobs.items.filter((job) => ACTIVE.includes(job.status)).length
+  const jobs = (await (await page.request.get(ACTIVE_JOBS)).json()) as { total: number }
+  return jobs.total
 }
 
-test('a run to replay, the newest, so the overview draws it among its latest', async ({ page }) => {
+test('a run to replay, the newest, so the overview draws it among its latest, beside more jobs than a page holds', async ({
+  page,
+}) => {
   test.setTimeout(240_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
@@ -49,6 +52,7 @@ test('a run to replay, the newest, so the overview draws it among its latest', a
   await buildAndRun(page, 'the replayed straddle')
   runPath = new URL(page.url()).pathname
   await expect.poll(() => activeJobs(page), { timeout: 90_000 }).toBe(0)
+  await jobsBeyond(page, PAGE_OF_JOBS)
 })
 
 test('from sign-in to Play, the run page and the replay read each thing once, well under the burst', async ({ page }) => {

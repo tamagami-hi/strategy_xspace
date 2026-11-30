@@ -1,4 +1,5 @@
 import type { FillModel, Job, Metrics, VixRule } from '../types'
+import type { AnalysisListItem } from './analysisList'
 
 export interface JobTarget {
   run_id?: string
@@ -12,12 +13,14 @@ export interface JobProgress {
   trials_done?: number
   trials_total?: number
 }
+export type JobAnalysis = Pick<AnalysisListItem, 'subject_kind' | 'subjects'>
 export interface JobRow extends Omit<Job, 'target' | 'progress'> {
   target: JobTarget
   progress: JobProgress | null
   created_ts: number
   started_ts: number | null
   finished_ts: number | null
+  analysis?: JobAnalysis | null
 }
 export interface RunSummary {
   id: string

@@ -10,6 +10,7 @@ pub mod caller;
 pub mod cost_rows;
 pub mod feed_role;
 pub mod holdouts;
+pub mod job_list;
 pub mod jobs;
 pub mod key_page;
 pub mod lot_import;

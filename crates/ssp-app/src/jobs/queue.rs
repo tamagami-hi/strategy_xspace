@@ -1,4 +1,3 @@
-use crate::db::page::{Cursor, Page, PageRequest};
 pub use crate::jobs::kind::Kind;
 use serde_json::Value;
 use sqlx::types::Json;
@@ -273,39 +272,6 @@ pub async fn queued_count(pool: &PgPool, owner: Option<Uuid>) -> sqlx::Result<i6
     .bind(owner)
     .fetch_one(pool)
     .await
-}
-
-pub async fn owned(
-    pool: &PgPool,
-    owner: Uuid,
-    status: Option<&str>,
-    request: &PageRequest,
-) -> sqlx::Result<Page<JobRow>> {
-    let (after_at, after_id) = request.after();
-    let rows: Vec<JobRow> = sqlx::query_as(concat!(
-        "select ",
-        job_columns!(),
-        " from jobs where owner_id = $1 and ($2::text is null or status = $2) \
-         and (created_at, id) > ($3, $4) order by created_at, id limit $5"
-    ))
-    .bind(owner)
-    .bind(status)
-    .bind(after_at)
-    .bind(after_id)
-    .bind(request.fetch_limit())
-    .fetch_all(pool)
-    .await?;
-    let total: i64 = sqlx::query_scalar(
-        "select count(*) from jobs where owner_id = $1 and ($2::text is null or status = $2)",
-    )
-    .bind(owner)
-    .bind(status)
-    .fetch_one(pool)
-    .await?;
-    Ok(Page::from_rows(rows, request, total, |row| Cursor {
-        at: row.created_at,
-        id: row.id,
-    }))
 }
 
 pub async fn changed_since(

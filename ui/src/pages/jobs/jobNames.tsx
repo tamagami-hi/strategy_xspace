@@ -16,10 +16,16 @@ export interface JobNames {
   isGone: (id: string, subject: Subject) => boolean
 }
 
+type NamedAnalysis = Pick<AnalysisListItem, 'id' | 'subject_kind' | 'subjects'>
+
 interface Lists {
   runs: RunSummary[] | undefined
   sweeps: Sweep[] | undefined
-  analyses: AnalysisListItem[] | undefined
+  analyses: NamedAnalysis[] | undefined
+}
+
+export function analysesOf(jobs: readonly JobRow[]): NamedAnalysis[] {
+  return jobs.flatMap(({ target, analysis }) => (target.analysis_id && analysis ? [{ id: target.analysis_id, ...analysis }] : []))
 }
 
 function namesOf({ runs, sweeps, analyses }: Lists): ReadonlyMap<string, string> {
