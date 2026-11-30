@@ -1,0 +1,151 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# The TEST stack (DEP-10). Runs on beonedge as compose project ssp_test, beside
+# the live strategy_space project and apart from it: its own containers
+# (ssp-test-*), its own named volumes (ssp_test_*), loopback ports of its own,
+# and the market data mounted read-only exactly as the live file mounts it.
+#
+# Driven by ssp_test.sh from the operator's machine, never by the release
+# pipeline. ssp_test.sh exports every ${SSP_*} below (the archive, the SPAN
+# folder and the uid from the live paths.json, the version from `up VERSION`)
+# and refuses this file unless every name, port and mount is the test's own.
+#
+# Host network, bound to 127.0.0.1: the app runs without Cloudflare Access
+# (SSP_REQUIRE_ACCESS=false, the development sign-in), which it allows only on
+# a loopback address (accounts-and-access §2), and the driver inside
+# ssp-test-worker reaches the app at 127.0.0.1:47460. Nothing listens beyond
+# the loopback: Postgres on 127.0.0.1:47462, the app on 127.0.0.1:47460.
+#
+# No feed, no replay store and no lot refresh: runs read the archive (the
+# store's fallback), and the admin tables are copied once from the newest live
+# pre-deploy dump. The caps are small so the box keeps its capture: 4 cores and
+# 6.5 GiB in all, and the admin's market-hours hold stays on, so jobs wait for
+# the close.
+#
+# No env_file on purpose, as live: a key listed with no value takes its value
+# from env/ssp_test.env on the server (secrets made there by ssp_test.sh).
+# ─────────────────────────────────────────────────────────────────────────────
+name: ssp_test
+
+x-service: &service
+  restart: unless-stopped
+  network_mode: host
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    container_name: ssp-test-postgres
+    user: postgres
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    tmpfs:
+      - /tmp:size=64m
+      - /run/postgresql:size=1m
+    environment:
+      PGPORT: "47462"
+      POSTGRES_USER:
+      POSTGRES_PASSWORD:
+      POSTGRES_DB:
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    stop_grace_period: 60s
+    cpus: "0.5"
+    mem_limit: 512m
+
+  app:
+    <<: *service
+    image: ssp-app:${SSP_VERSION:?SSP_VERSION must be set by ssp_test.sh}
+    container_name: ssp-test-app
+    # tickvault writes the archive as uid 10001 mode 0600, so only that uid can
+    # read it, as in the live stack.
+    user: "${SSP_UID:?SSP_UID must be set by ssp_test.sh}:${SSP_UID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      SSP_HOME: /app
+      SSP_HTTP_ADDR: 127.0.0.1:47460
+      SSP_ARCHIVE_DIR: /data/archive
+      SSP_SPAN_DIR: /data/span
+      SSP_APP_DATA_DIR: /app/data
+      SSP_REQUIRE_ACCESS: "false"
+      TZ: Asia/Kolkata
+      SSP_LOG: info
+      # One builder job and one replay at a time: the budget of 2 cores.
+      SSP_MAX_JOBS_PER_USER: "1"
+      SSP_MAX_BUILDER_JOBS: "1"
+      SSP_MAX_ANALYSIS_JOBS: "1"
+      SSP_MAX_REPLAYS_PER_USER: "1"
+      SSP_DATABASE_URL:
+      SSP_ADMIN_USERNAME:
+      SSP_ADMIN_PASSWORD:
+      SSP_DEV_ACCESS_EMAIL:
+    volumes:
+      # tickvault's archive, never written: read-only at the mount, and never
+      # made by docker (as root) when it is missing.
+      - type: bind
+        source: ${SSP_ARCHIVE_ROOT:?SSP_ARCHIVE_ROOT must be set by ssp_test.sh}
+        target: /data/archive
+        read_only: true
+        bind:
+          create_host_path: false
+      # NSE's SPAN files, the operator's script's, read-only.
+      - type: bind
+        source: ${SSP_SPAN_ROOT:?SSP_SPAN_ROOT must be set by ssp_test.sh}
+        target: /data/span
+        read_only: true
+        bind:
+          create_host_path: false
+      # The test's registry, market table and results: its own volume.
+      - app-data:/app/data
+    stop_grace_period: 30s
+    cpus: "2"
+    mem_limit: 3g
+
+  worker:
+    <<: *service
+    image: ssp-worker:${SSP_VERSION}
+    container_name: ssp-test-worker
+    user: "${SSP_UID}:${SSP_UID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      SSP_APP_DATA_DIR: /app/data
+      TZ: Asia/Kolkata
+      # One analysis at a time, within architecture §6's 2,048 MiB.
+      SSP_MAX_ANALYSIS_JOBS: "1"
+      SSP_WORKER_MEMORY_MIB: "2048"
+      SSP_DATABASE_URL:
+      SSP_WORKER_CPU_SECONDS:
+      SSP_WORKER_WALL_SECONDS:
+    volumes:
+      - app-data:/app/data
+    stop_grace_period: 30s
+    cpus: "1.5"
+    mem_limit: 3g
+
+volumes:
+  pg-data:
+    name: ssp_test_pg
+  app-data:
+    name: ssp_test_data
