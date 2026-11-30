@@ -17,7 +17,8 @@
 #
 # What it never does: touch the live project strategy_space, its containers,
 # volumes, .env or paths.json (the copy here is read for the archive and SPAN
-# paths, the uid and the dump folder, and nothing writes it back), copy market
+# paths, the uid and the dump folder, and nothing writes it back; of the .env
+# only the worker's two limits are read, DEP-11), copy market
 # data off the server, listen beyond 127.0.0.1, or run sudo. Every docker
 # command names the project ssp_test, an ssp-test-* container or an image tag.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ PASSWORD_FILE="$ROOT/env/admin_password"
 HEALTH_URL=http://127.0.0.1:47460/health
 PORTS='( sport = :47460 or sport = :47462 )'
 INIT_CONTAINER=ssp-test-app-init
+LIMIT_KEYS=(SSP_WORKER_CPU_SECONDS SSP_WORKER_WALL_SECONDS)
 ADMIN_TABLES=(brokerage_plans charge_rates market_sessions lot_sizes
               exchange_holidays risk_free_rates market_events settings)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -161,6 +163,31 @@ ensure_env() {
     say "made $ENV_FILE (mode 600)"
 }
 
+set_env() {
+    local key="$1" value="$2"
+    (
+        umask 077
+        grep -v "^${key}=" "$ENV_FILE" > "$ENV_FILE.new" || true
+        [[ -z "$value" ]] || printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE.new"
+    )
+    mv -- "$ENV_FILE.new" "$ENV_FILE"
+}
+
+# The only values read from the live .env (DEP-11, the operator's answer of
+# 2026-11-30): the worker's CPU and wall-clock seconds per analysis, so a test
+# analysis stops where a live one does. Each is whole seconds or unset, and
+# one unset on live stays unset here, the worker's default.
+copy_worker_limits() {
+    local live key value
+    live="$(jq -er .vps.env_file "$ROOT/live-paths.json")"
+    [[ -r "$live" ]] || die "cannot read the live env file for the worker's limits"
+    for key in "${LIMIT_KEYS[@]}"; do
+        value="$(sed -n "s/^${key}=//p" "$live" | tail -n 1 | tr -d "\"' \r")"
+        [[ -z "$value" || "$value" =~ ^[0-9]+$ ]] || die "the live $key is not whole seconds"
+        set_env "$key" "$value"
+    done
+}
+
 # The gate between this file and the box: compose's own reading of the file,
 # checked for every name, port, mount and cap that keeps it off the live
 # stack. Only the problems are printed, never the configuration or jq's
@@ -254,6 +281,7 @@ server_up() {
             || die "$image:$version is not on the box: load its bundle first"
     done
     ensure_env
+    copy_worker_limits
     SSP_VERSION="$version"
     gate
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
@@ -289,6 +317,10 @@ server_status() {
     say "version: $SSP_VERSION"
     say "health: $(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null || printf 'no answer')"
     docker system df -v | awk '$1 ~ /^ssp_test_/ { print "   volume " $1 ": " $NF }'
+    local key
+    for key in "${LIMIT_KEYS[@]}"; do
+        say "$key: $(sed -n "s/^${key}=//p" "$ENV_FILE" 2>/dev/null | grep . || printf 'unset, the worker default')"
+    done
     [[ "$(docker inspect -f '{{.State.Running}}' ssp-test-postgres 2>/dev/null)" == true ]] || return 0
     initialised || { say "not initialised"; return 0; }
     say "hold: $(psql_test <<<"select value from public.settings where key = 'market_hours_hold'")"

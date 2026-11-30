@@ -18,10 +18,11 @@
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
 | Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
 | Admin tables | copied once, at the first start, from the newest live pre-deploy dump | entered by the admin |
+| Analysis limits | the live `.env`'s `SSP_WORKER_CPU_SECONDS` and `SSP_WORKER_WALL_SECONDS`, read at each `up` (DEP-11): 120 and 300 seconds on 2026-11-30; one unset on live stays unset, the worker's default | the same `.env` |
 | Jobs | one builder job and one analysis at a time; the market-hours hold on, so every job waits for the close | the admin's settings |
 | Its folder | `/srv/backup/STRATEGY_SPACE/test` (`beonedge`, 750) | `/srv/dev_stack/STRATEGY_SPACE/strategy_space` |
 
-It never touches the live stack: no docker command of `ssp_test.sh` names the project `strategy_space` or a container that is not `ssp-test-*`, and none edits `/srv/dev_stack`, reads the live `.env` or restarts anything it did not start. Of the live stack it reads only a copy of `paths.json`, for the archive and SPAN paths, the uid and the dump folder, and the newest pre-deploy dump, for the admin tables. No market data leaves the server: the driver runs inside `ssp-test-worker`, and only its JSON answers come back over SSH.
+It never touches the live stack: no docker command of `ssp_test.sh` names the project `strategy_space` or a container that is not `ssp-test-*`, and none edits `/srv/dev_stack` or restarts anything it did not start. Of the live stack it reads only a copy of `paths.json`, for the archive and SPAN paths, the uid, the dump folder and the `.env`'s path; the newest pre-deploy dump, for the admin tables; and two keys of the live `.env`, the worker's CPU and wall-clock seconds per analysis (DEP-11, the operator's answer of 2026-11-30), nothing else of it. No market data leaves the server: the driver runs inside `ssp-test-worker`, and only its JSON answers come back over SSH.
 
 ## Where it lives
 
@@ -46,7 +47,7 @@ release_manager/stacks/strategy_space_test/ssp_test.sh status
 `up VERSION` needs `ssp-app:VERSION` and `ssp-worker:VERSION` on the box (the live release's are; a new build's arrive with `load`). It:
 
 1. copies the stack's files and a copy of the live `paths.json` to the folder;
-2. makes the env file once, if it is missing;
+2. makes the env file once, if it is missing, and writes into it the live `.env`'s two worker limits, each whole seconds or left unset (a recreated worker takes a changed one);
 3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, its three services only, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, Postgres reading the test's own `pg_hba.conf`, a read-only root with every capability dropped and `no-new-privileges` as the only security option, nothing privileged and no host pid, ipc, devices, user namespace, added capability, host entry, group, sysctl, borrowed volume, build or replaced entrypoint, no command but Postgres's, restart `no`, the images `ssp-app`, `ssp-worker` and the pinned Postgres, only the archive, the SPAN folder and the test's `pg_hba.conf` bind-mounted and only read-only, every volume `ssp_test_*`'s own plain local volume (no other driver, no driver options), no swap beyond a memory cap, a process cap on each, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts. `pg_hba.conf` itself is read too: a network line without `scram-sha-256` is refused;
 4. removes a first start's container left by an interrupted `up`, then refuses when `127.0.0.1:47460` or `:47462` is held by anything that is not `ssp_test`;
 5. starts Postgres (recreating it when `pg_hba.conf` has changed, since the bind mount keeps the file it started with), checks `pg_hba_file_rules` for any network rule without a password, and on the first start (no `market_hours_hold` in the settings yet):
@@ -56,7 +57,7 @@ release_manager/stacks/strategy_space_test/ssp_test.sh status
 
 The app queues `registry_check` at its start, as live does, and it registers the whole archive into `ssp_test_data`, held to the close by the hold. Until it finishes no builder job starts.
 
-`status` prints the containers, the version, `/health`, the two volumes' sizes, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
+`status` prints the containers, the version, `/health`, the two volumes' sizes, the worker's two limits, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
 
 ## Loading a new build
 
@@ -118,6 +119,7 @@ On `beonedge`, with the live release's images (`0.1.1-dev.1075.g1eac4dce4.dirty`
 - **The live containers** `ssp-app`, `ssp-worker`, `ssp-postgres` and `ssp-feed` kept their ids and start times throughout.
 - **After the safety review** (review-59; `down` then `up` at 16:25 IST): `pg_hba_file_rules` in `ssp-test-postgres` holds only `local trust` and `scram-sha-256` for `127.0.0.1` and `::1`; `psql -w -h 127.0.0.1 -p 47462` with no password is refused (`fe_sendauth: no password supplied`); `/health` answered `ok` with `db` `ok`; every container's restart policy is `no`, its swap its memory cap and its pids 256 or 512; the gate refused six bad copies of the compose file (restart `unless-stopped`, a privileged service, another `hba_file`, another bind, no swap cap, the wrong image); `drive -- whoami` answered; and the live containers kept their ids and start times.
 - **After its follow-up review** (`down --volumes` then `up` at 16:31 IST, 10.4 s): a first start on new volumes ran `initdb` with the test's `pg_hba.conf` in force, copied the admin tables again (the same counts as at 11:39), and left only `local trust` and `scram-sha-256` rules; the owner's password is stored as SCRAM-SHA-256, a passwordless `psql` on the loopback is refused, and `registry_check` started at once, the market being closed. The gate also refused a `seccomp=unconfined` option, a replaced entrypoint, a volume with bind `driver_opts`, a worker command, and a `pg_hba.conf` line with `trust` or `md5`; the live containers kept their ids and start times.
+- **The worker's limits** (DEP-11, `up` again): `ssp-test-worker` was recreated with `SSP_WORKER_CPU_SECONDS=120` and `SSP_WORKER_WALL_SECONDS=300` from the live `.env`, and `ssp-test-app` was left running, its registration unbroken; no other key was read. The live containers kept their ids and start times.
 
 ## Removing it
 
