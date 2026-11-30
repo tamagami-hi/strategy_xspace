@@ -3,6 +3,7 @@ import type { Draft, LegDraft } from '../builder/draft'
 import { rupeesText } from '../builder/reading'
 import { formatRupees } from '../format/rupees'
 import { type ChainPick, atmStrike } from './ChainTable'
+import { causeOf } from './greeksUnknown'
 
 export interface RuleChoice {
   text: string
@@ -68,11 +69,19 @@ function premiumChoice(pick: ChainPick, selection: Draft['selectionPrice']): Rul
   }
 }
 
+function unknownDeltaWhy(chain: Chain, cell: ChainSide) {
+  const cause = causeOf(cell)
+  const noRate = cell.greeks_unknown === 'no_risk_free_rate' || (cause === null && chain.risk_free_rate_ppb === null)
+  if (noRate) {
+    return 'no rate entered: the delta is unknown'
+  }
+  return cause ? `the delta is unknown at this second: ${cause.full}` : 'the delta is unknown at this second'
+}
+
 function deltaChoice(chain: Chain, pick: ChainPick): RuleChoice {
   const { delta } = pick.cell
   if (delta === null) {
-    const why = chain.risk_free_rate_ppb === null ? 'no rate entered: the delta is unknown' : 'the delta is unknown at this second'
-    return { text: 'Its delta', patch: null, why }
+    return { text: 'Its delta', patch: null, why: unknownDeltaWhy(chain, pick.cell) }
   }
   const target = Math.abs(delta).toFixed(2)
   return { text: `Its delta: closest delta ${target}`, patch: { strike: 'closest_delta', delta: target }, why: null }

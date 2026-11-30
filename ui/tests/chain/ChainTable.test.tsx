@@ -83,6 +83,29 @@ describe('ChainTable', () => {
     expect(row('₹25,000.00').getAllByText('no rate entered').length).toBeGreaterThan(0)
   })
 
+  it('says once for both why an IV and a delta are unknown, in plain words, and counts the causes', () => {
+    const noBid = { ...side(3, 10250), bid_paise: null, iv: null, delta: null, greeks_unknown: 'no_bid' as const }
+    const deep = { ...side(4, 9875), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
+    const deeper = { ...side(6, 14000), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
+    const strikes = [
+      { strike_paise: 2_500_000, ce: noBid, pe: deep },
+      { strike_paise: 2_510_000, ce: null, pe: deeper },
+    ]
+    render(<ChainTable chain={{ ...CHAIN, strikes }} />)
+    const cells = row('₹25,100.00').getAllByRole('cell')
+    expect(cells.map((cell) => cell.textContent).slice(6)).toEqual(['₹140.00', '₹100.00', '₹101.00', 'unknown: under intrinsic value', '1,500'])
+    const merged = cells[9]
+    expect(merged).toHaveAttribute('colspan', '2')
+    expect(merged).toHaveAttribute('title', 'IV and delta unknown: the mid of the bid and ask is at or under the intrinsic value')
+    expect(screen.getByText('unknown: no bid')).toHaveAttribute('title', 'IV and delta unknown: no bid')
+    expect(screen.getByText('IV and delta unknown on 3 sides: 2 under intrinsic value, 1 no bid.')).toBeInTheDocument()
+  })
+
+  it('says nothing about unknown greeks when every side has its IV and delta', () => {
+    render(<ChainTable chain={CHAIN} />)
+    expect(screen.queryByText(/IV and delta unknown/)).not.toBeInTheDocument()
+  })
+
   it('hands a clicked cell to the picker, and offers no button without one', async () => {
     const pick = vi.fn()
     const { unmount } = render(<ChainTable chain={CHAIN} onPick={pick} />)

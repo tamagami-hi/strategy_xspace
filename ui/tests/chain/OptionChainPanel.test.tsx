@@ -191,6 +191,16 @@ describe('a leg from the chain', () => {
     expect(choices.getByText('the delta is unknown at this second')).toBeInTheDocument()
   })
 
+  it('names the cause the server gives for an unknown delta', async () => {
+    const deep = { ...side(3, 10250, null), iv: null, greeks_unknown: 'under_intrinsic' as const }
+    await open({ [`GET ${AT_0920}`]: json({ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: deep, pe: null }] }) })
+    const choices = await pick('CE ₹25,000.00 LTP ₹102.50')
+    expect(choices.getByRole('button', { name: 'Its delta' })).toBeDisabled()
+    expect(
+      choices.getByText('the delta is unknown at this second: the mid of the bid and ask is at or under the intrinsic value'),
+    ).toBeInTheDocument()
+  })
+
   it('needs a bid and an ask for a mid premium', async () => {
     const oneSided = { ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: { ...side(3, 10000, 0.5), bid_paise: 0 }, pe: null }] }
     await open({ [`GET ${AT_0920}`]: json(oneSided) })

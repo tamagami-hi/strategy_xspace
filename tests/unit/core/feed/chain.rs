@@ -208,22 +208,31 @@ fn atm_keeps_n_strikes_each_side_of_the_money_within_the_axis() {
 }
 
 #[test]
-fn greeks_need_a_rate_in_force_and_are_absent_without_one() {
+fn greeks_without_a_rate_in_force_name_it_and_a_chain_that_asks_none_has_none() {
     let date = date!(2026 - 10 - 29);
     let day = day_of(date);
     let mut asked = query(day.timestamp_ms(0));
+    let unasked = feed(None).chain(&asked, &[], &[]).unwrap();
+    assert!(unasked.strikes.iter().all(|row| row.call.greeks.is_none()));
     asked.greeks = true;
     let answer = feed(None).chain(&asked, &[], &[]).unwrap();
     assert_eq!(answer.forward_paise, None);
-    assert!(answer.strikes.iter().all(|row| row.call.greeks.is_none()));
+    let no_rate = Some(Err(Unknown::NoRiskFreeRate));
+    assert!(
+        answer
+            .strikes
+            .iter()
+            .all(|row| row.call.greeks == no_rate && row.put.greeks == no_rate)
+    );
     let answer = feed(None)
         .chain(&asked, &[rate(date)], &[session(date)])
         .unwrap();
     assert!(answer.forward_paise.is_some());
 }
 
-#[test]
-fn a_quote_inside_its_bounds_gets_its_iv_and_delta_from_the_rate_in_force() {
+type Quote = (Side, usize, Option<i64>, Option<i64>);
+
+fn quoted_chain(strikes: &[i64], quotes: &[Quote]) -> ChainAnswer {
     let date = date!(2026 - 10 - 29);
     let identity = ChainIdentity {
         underlying: nifty(),
@@ -233,19 +242,18 @@ fn a_quote_inside_its_bounds_gets_its_iv_and_delta_from_the_rate_in_force() {
         duplicates: 0,
         refused_frames: 0,
     };
-    let strikes = [2_450_000i64];
     let frames = std::iter::once((1_793_245_500_500, 0));
-    let mut assembly = DayAssembly::new(identity, &WIRE_ORDER, frames, &[&strikes]);
+    let mut assembly = DayAssembly::new(identity, &WIRE_ORDER, frames, &[strikes]);
     assembly.allocate();
     assembly.set_spot(0, Some(2_455_000));
-    for (side, mid) in [(Side::Call, 60_000), (Side::Put, 50_000)] {
-        assembly.set_price(0, side, PriceField::Bid, 0, Some(mid - 100));
-        assembly.set_price(0, side, PriceField::Ask, 0, Some(mid + 100));
+    for &(side, position, bid, ask) in quotes {
+        assembly.set_price(0, side, PriceField::Bid, position, bid);
+        assembly.set_price(0, side, PriceField::Ask, position, ask);
     }
     let plain = feed(None);
     let mut asked = query(1_793_245_500_500);
     asked.greeks = true;
-    let answered = answer(
+    answer(
         assembly.finish(),
         &plain.registry,
         &asked,
@@ -253,12 +261,40 @@ fn a_quote_inside_its_bounds_gets_its_iv_and_delta_from_the_rate_in_force() {
         &[session(date)],
         (false, true),
     )
-    .unwrap();
-    let call = answered.strikes[0].call.greeks.unwrap();
-    let put = answered.strikes[0].put.greeks.unwrap();
+    .unwrap()
+}
+
+#[test]
+fn a_quote_inside_its_bounds_gets_its_iv_and_delta_from_the_rate_in_force() {
+    let answered = quoted_chain(
+        &[2_450_000],
+        &[
+            (Side::Call, 0, Some(59_900), Some(60_100)),
+            (Side::Put, 0, Some(49_900), Some(50_100)),
+        ],
+    );
+    let call = answered.strikes[0].call.greeks.unwrap().unwrap();
+    let put = answered.strikes[0].put.greeks.unwrap().unwrap();
     assert!(call.iv > 0.0 && put.iv > 0.0);
     assert!(call.delta > 0.0 && put.delta < 0.0);
     assert!(answered.forward_paise.unwrap() > 2_450_000);
+}
+
+#[test]
+fn a_strike_with_no_greeks_carries_the_cause_beside_them() {
+    let answered = quoted_chain(
+        &[2_300_000, 2_450_000],
+        &[
+            (Side::Call, 0, Some(100_000), Some(120_000)),
+            (Side::Put, 0, None, Some(200)),
+            (Side::Call, 1, Some(59_900), Some(60_100)),
+            (Side::Put, 1, Some(49_900), Some(50_100)),
+        ],
+    );
+    let deep = &answered.strikes[0];
+    assert_eq!(deep.call.greeks, Some(Err(Unknown::UnderIntrinsic)));
+    assert_eq!(deep.put.greeks, Some(Err(Unknown::NoBid)));
+    assert!(matches!(answered.strikes[1].call.greeks, Some(Ok(_))));
 }
 
 #[test]

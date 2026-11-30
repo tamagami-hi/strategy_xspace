@@ -282,6 +282,12 @@ async fn the_chain_answers_its_strikes_with_both_sides() {
     assert!(strikes[1]["pe"]["volume"].as_u64().is_some());
     assert!(body["data"].get("forward_paise").is_none());
     assert_eq!(body["meta"]["origin"], "chain:NIFTY");
+    assert!(strikes[1]["ce"].get("greeks_unknown").is_none());
+    let (status, body) = fetch(open(), &format!("{path}&greeks=1")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let call = &body["data"]["strikes"][1]["ce"];
+    assert!(call.get("delta").is_none(), "{call}");
+    assert_eq!(call["greeks_unknown"], "no_risk_free_rate", "{call}");
     let (status, body) = fetch(open(), &v1("chain?underlying=NIFTY&ts=never")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "bad_time");

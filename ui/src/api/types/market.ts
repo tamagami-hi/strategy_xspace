@@ -1,3 +1,16 @@
+export type GreeksUnknown =
+  | 'no_risk_free_rate'
+  | 'unclassified'
+  | 'no_session'
+  | 'expired'
+  | 'no_forward'
+  | 'no_quote'
+  | 'no_bid'
+  | 'no_ask'
+  | 'ask_under_bid'
+  | 'under_intrinsic'
+  | 'over_upper_bound'
+  | 'solver'
 export interface ChainSide {
   security_id: number
   ltp_paise: number | null
@@ -7,6 +20,7 @@ export interface ChainSide {
   volume: number | null
   iv: number | null
   delta: number | null
+  greeks_unknown?: GreeksUnknown | null
 }
 export interface ChainStrike {
   strike_paise: number

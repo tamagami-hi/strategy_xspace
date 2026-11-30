@@ -25,12 +25,39 @@ pub enum Unknown {
     Expired,
     #[error("no strike has a usable mid on both sides")]
     NoForward,
-    #[error("the strike has no usable bid and ask")]
+    #[error("the strike has no bid and no ask")]
     NoQuote,
-    #[error("the mid is outside the option's no-arbitrage bounds")]
-    OutsideBounds,
+    #[error("the strike has no bid")]
+    NoBid,
+    #[error("the strike has no ask")]
+    NoAsk,
+    #[error("the strike's ask is under its bid")]
+    AskUnderBid,
+    #[error("the mid is at or under the option's discounted intrinsic value")]
+    UnderIntrinsic,
+    #[error("the mid is at or over the option's upper bound")]
+    OverUpperBound,
     #[error("the solver found no volatility")]
     Solver,
+}
+
+impl Unknown {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::NoRiskFreeRate => "no_risk_free_rate",
+            Self::Unclassified => "unclassified",
+            Self::NoSession => "no_session",
+            Self::Expired => "expired",
+            Self::NoForward => "no_forward",
+            Self::NoQuote => "no_quote",
+            Self::NoBid => "no_bid",
+            Self::NoAsk => "no_ask",
+            Self::AskUnderBid => "ask_under_bid",
+            Self::UnderIntrinsic => "under_intrinsic",
+            Self::OverUpperBound => "over_upper_bound",
+            Self::Solver => "solver",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -89,7 +116,7 @@ impl FramePricing {
         side: Side,
         position: usize,
     ) -> Result<Greeks, Unknown> {
-        let mid = usable_mid(chain, side, position).ok_or(Unknown::NoQuote)?;
+        let mid = quote_mid(chain, side, position)?;
         let strike = chain.strikes()[position] as f64;
         let forward = self.forward_paise;
         let discount = (-self.rate * self.years).exp();
@@ -97,8 +124,11 @@ impl FramePricing {
             Side::Call => ((forward - strike).max(0.0) * discount, forward * discount),
             Side::Put => ((strike - forward).max(0.0) * discount, strike * discount),
         };
-        if mid <= intrinsic || mid >= bound {
-            return Err(Unknown::OutsideBounds);
+        if mid <= intrinsic {
+            return Err(Unknown::UnderIntrinsic);
+        }
+        if mid >= bound {
+            return Err(Unknown::OverUpperBound);
         }
         let (forward, strike, mid) = (forward / PAISE, strike / PAISE, mid / PAISE);
         let iv = implied_volatility(side, forward, strike, self.years, self.rate, mid)?;
@@ -144,9 +174,26 @@ pub fn forward_paise(chain: &Snapshot<'_>, rate: f64, years: f64) -> Option<f64>
 }
 
 pub fn usable_mid(chain: &Snapshot<'_>, side: Side, position: usize) -> Option<f64> {
-    let bid = chain.price(side, PriceField::Bid, position)?;
-    let ask = chain.price(side, PriceField::Ask, position)?;
-    (bid > 0 && ask > 0 && ask >= bid).then(|| (bid + ask) as f64 / 2.0)
+    quote_mid(chain, side, position).ok()
+}
+
+fn quote_mid(chain: &Snapshot<'_>, side: Side, position: usize) -> Result<f64, Unknown> {
+    mid_of(
+        chain.price(side, PriceField::Bid, position),
+        chain.price(side, PriceField::Ask, position),
+    )
+}
+
+pub fn mid_of(bid: Option<i64>, ask: Option<i64>) -> Result<f64, Unknown> {
+    let bid = bid.filter(|bid| *bid > 0);
+    let ask = ask.filter(|ask| *ask > 0);
+    match (bid, ask) {
+        (None, None) => Err(Unknown::NoQuote),
+        (None, Some(_)) => Err(Unknown::NoBid),
+        (Some(_), None) => Err(Unknown::NoAsk),
+        (Some(bid), Some(ask)) if ask < bid => Err(Unknown::AskUnderBid),
+        (Some(bid), Some(ask)) => Ok((bid + ask) as f64 / 2.0),
+    }
 }
 
 pub fn implied_volatility(
@@ -160,7 +207,7 @@ pub fn implied_volatility(
     let inputs = inputs(side, forward, strike, years, rate, Some(price), None);
     let iv = inputs.calc_rational_iv().map_err(|_| Unknown::Solver)?;
     if iv == ABOVE_MAXIMUM {
-        return Err(Unknown::OutsideBounds);
+        return Err(Unknown::OverUpperBound);
     }
     (iv.is_finite() && iv > 0.0)
         .then_some(iv)
@@ -176,7 +223,13 @@ pub fn black76(
     sigma: f64,
 ) -> Result<Values, Unknown> {
     let inputs = inputs(side, forward, strike, years, rate, None, Some(sigma));
-    let solved = |value: Result<f32, String>| value.map(f64::from).map_err(|_| Unknown::Solver);
+    let solved = |value: Result<f32, String>| {
+        value
+            .ok()
+            .map(f64::from)
+            .filter(|value| value.is_finite())
+            .ok_or(Unknown::Solver)
+    };
     let price = solved(inputs.calc_price())?;
     Ok(Values {
         price,
@@ -219,3 +272,6 @@ pub(crate) mod priced;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/greeks_unknown.rs"]
+mod unknown_tests;

@@ -6,7 +6,7 @@ use crate::archive::chain::columns::{Column, Side, WIRE_ORDER};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::header::ist_date;
 use crate::archive::layout::Underlying;
-use crate::greeks::{Greeks, frame_pricing};
+use crate::greeks::{Greeks, Unknown, frame_pricing};
 use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::{Snapshot, View};
@@ -53,7 +53,7 @@ pub struct ChainWalk {
 pub struct Cell {
     pub prices: Vec<(Column, Option<i64>)>,
     pub quantities: Vec<(Column, u64)>,
-    pub greeks: Option<Greeks>,
+    pub greeks: Option<Result<Greeks, Unknown>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -75,7 +75,12 @@ pub struct ChainAnswer {
     pub axis_untrusted: bool,
 }
 
-fn cell(chain: &Snapshot<'_>, side: Side, position: usize, greeks: Option<Greeks>) -> Cell {
+fn cell(
+    chain: &Snapshot<'_>,
+    side: Side,
+    position: usize,
+    greeks: Option<Result<Greeks, Unknown>>,
+) -> Cell {
     let (mut prices, mut quantities) = (Vec::new(), Vec::new());
     for column in WIRE_ORDER {
         match column {
@@ -119,14 +124,14 @@ fn answer(
     let chain = view
         .latest()
         .ok_or_else(|| FeedError::Internal("the frame has no view".to_string()))?;
-    let pricing = query
-        .greeks
-        .then(|| frame_pricing(&chain, rates, sessions).ok())
-        .flatten();
+    let pricing = query.greeks.then(|| frame_pricing(&chain, rates, sessions));
     let greeks = |side: Side, position: usize| {
-        pricing
-            .as_ref()
-            .and_then(|pricing| pricing.greeks(&chain, side, position).ok())
+        pricing.as_ref().map(|pricing| {
+            pricing
+                .as_ref()
+                .map_err(|unknown| *unknown)
+                .and_then(|pricing| pricing.greeks(&chain, side, position))
+        })
     };
     let positions = match (window(&chain, query.strikes), strict) {
         (Some(positions), _) => positions,
@@ -149,7 +154,9 @@ fn answer(
         spot_paise: chain.spot(),
         vix_x100: chain.vix(),
         expiry: chain.expiry_date(),
-        forward_paise: pricing.map(|pricing| pricing.forward_paise.round() as i64),
+        forward_paise: pricing
+            .and_then(Result::ok)
+            .map(|pricing| pricing.forward_paise.round() as i64),
         strikes,
         stored,
         axis_untrusted,

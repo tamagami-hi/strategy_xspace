@@ -113,7 +113,7 @@ fn iv_from_a_reference_price_gives_back_its_volatility() {
     let call = |price| implied_volatility(Side::Call, 24_567.06, 24_250.0, 0.0164, 0.055, price);
     assert_eq!(call(0.0), Err(Unknown::Solver));
     assert_eq!(call(1.0), Err(Unknown::Solver));
-    assert_eq!(call(30_000.0), Err(Unknown::OutsideBounds));
+    assert_eq!(call(30_000.0), Err(Unknown::OverUpperBound));
     assert_eq!(call(f64::NAN), Err(Unknown::Solver));
 }
 
@@ -232,7 +232,7 @@ fn a_day_with_no_rate_in_force_or_no_session_has_no_iv_and_no_greeks() {
         for side in [Side::Call, Side::Put] {
             assert_eq!(
                 pricing.greeks(&chain, side, position),
-                Err(Unknown::OutsideBounds)
+                Err(Unknown::OverUpperBound)
             );
         }
     }
@@ -296,12 +296,12 @@ fn a_quote_that_cannot_give_an_iv_leaves_it_unknown() {
     let deep = chain.position_of(2_425_000).unwrap();
     assert_eq!(
         pricing.greeks(&chain, Side::Call, deep),
-        Err(Unknown::OutsideBounds)
+        Err(Unknown::UnderIntrinsic)
     );
     pricing.forward_paise = 30_000.0;
     assert_eq!(
         pricing.greeks(&chain, Side::Call, deep),
-        Err(Unknown::OutsideBounds)
+        Err(Unknown::OverUpperBound)
     );
     assert_eq!(
         usable_mid(&chain, Side::Call, deep).map(|mid| mid > 0.0),
@@ -312,7 +312,7 @@ fn a_quote_that_cannot_give_an_iv_leaves_it_unknown() {
     assert!(usable_mid(&chain, Side::Call, high).is_some());
     assert_eq!(
         pricing.greeks(&chain, Side::Put, high),
-        Err(Unknown::NoQuote)
+        Err(Unknown::AskUnderBid)
     );
     let ninth = crate::archive::support::day("archive", "NIFTY", "2026-09-01");
     let (root, underlying, date) = day_identity(ninth);
@@ -321,5 +321,6 @@ fn a_quote_that_cannot_give_an_iv_leaves_it_unknown() {
     view.advance(1_788_234_310);
     let zero_bid = view.latest().unwrap();
     assert_eq!(usable_mid(&zero_bid, Side::Put, 4), None);
+    assert_eq!(pricing.greeks(&zero_bid, Side::Put, 4), Err(Unknown::NoBid));
     assert!(usable_mid(&zero_bid, Side::Put, 3).is_some());
 }

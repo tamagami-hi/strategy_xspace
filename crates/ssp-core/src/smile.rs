@@ -133,9 +133,14 @@ impl From<Unknown> for Reason {
             Unknown::Unclassified => Self::Unclassified,
             Unknown::NoSession => Self::NoSession,
             Unknown::Expired => Self::Expired,
-            Unknown::NoForward | Unknown::NoQuote | Unknown::OutsideBounds | Unknown::Solver => {
-                Self::NoForward
-            }
+            Unknown::NoForward
+            | Unknown::NoQuote
+            | Unknown::NoBid
+            | Unknown::NoAsk
+            | Unknown::AskUnderBid
+            | Unknown::UnderIntrinsic
+            | Unknown::OverUpperBound
+            | Unknown::Solver => Self::NoForward,
         }
     }
 }

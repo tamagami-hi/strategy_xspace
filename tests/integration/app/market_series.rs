@@ -35,6 +35,7 @@ async fn the_chain_at_a_date_and_time_holds_each_side_with_its_id() {
         side.get("iv").is_some() && side.get("delta").is_some(),
         "{side}"
     );
+    assert_eq!(side["greeks_unknown"], "no_risk_free_rate", "{side}");
     app.stop().await;
 }
 

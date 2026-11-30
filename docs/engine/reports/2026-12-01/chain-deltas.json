@@ -1,0 +1,556 @@
+{
+ "sessions": [
+  {
+   "exchange": "BSE",
+   "segment": "fo",
+   "close": "15:30:00",
+   "expiring_index_close": null,
+   "effective_from": "2024-10-01"
+  },
+  {
+   "exchange": "BSE",
+   "segment": "fo",
+   "close": "15:40:00",
+   "expiring_index_close": null,
+   "effective_from": "2026-08-03"
+  },
+  {
+   "exchange": "BSE",
+   "segment": "fo",
+   "close": "15:45:00",
+   "expiring_index_close": "15:30:00",
+   "effective_from": "2026-12-07"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "cm",
+   "close": "15:30:00",
+   "expiring_index_close": null,
+   "effective_from": "2024-10-01"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "cm",
+   "close": "15:15:00",
+   "expiring_index_close": null,
+   "effective_from": "2026-08-03"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "cm",
+   "close": "15:30:00",
+   "expiring_index_close": null,
+   "effective_from": "2026-12-07"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "fo",
+   "close": "15:30:00",
+   "expiring_index_close": null,
+   "effective_from": "2024-10-01"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "fo",
+   "close": "15:40:00",
+   "expiring_index_close": null,
+   "effective_from": "2026-08-03"
+  },
+  {
+   "exchange": "NSE",
+   "segment": "fo",
+   "close": "15:45:00",
+   "expiring_index_close": "15:30:00",
+   "effective_from": "2026-12-07"
+  }
+ ],
+ "days": {
+  "NIFTY:2026-11-23": {
+   "expiry": "2026-11-23",
+   "expiry_day": true,
+   "times": {
+    "09:16:00": {
+     "strikes": 90,
+     "cells": 180,
+     "unknown": 40
+    },
+    "09:30:00": {
+     "strikes": 90,
+     "cells": 180,
+     "unknown": 28
+    },
+    "11:00:00": {
+     "strikes": 90,
+     "cells": 180,
+     "unknown": 26
+    },
+    "13:00:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 25
+    },
+    "15:00:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 41
+    },
+    "15:29:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 88
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1134,
+    "known_deltas": 886,
+    "unknown_deltas": 248,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 191,
+     "NoQuote: no bid": 39,
+     "NoQuote: no ask": 18
+    },
+    "by_cause_side_band": {
+     "NoQuote: no ask | CE | within 10%": 2,
+     "NoQuote: no ask | PE | within 10%": 14,
+     "NoQuote: no ask | PE | within 5%": 2,
+     "NoQuote: no bid | CE | within 10%": 21,
+     "NoQuote: no bid | PE | within 10%": 15,
+     "NoQuote: no bid | PE | within 5%": 3,
+     "OutsideBounds: at or under intrinsic | CE | within 1%": 4,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 26,
+     "OutsideBounds: at or under intrinsic | CE | within 2%": 3,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 22,
+     "OutsideBounds: at or under intrinsic | PE | within 1%": 2,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 101,
+     "OutsideBounds: at or under intrinsic | PE | within 2%": 2,
+     "OutsideBounds: at or under intrinsic | PE | within 5%": 31
+    },
+    "notes": {
+     "under intrinsic by 5 to 50 paise": 18,
+     "under intrinsic by 50 paise to 5 rupees": 41,
+     "under intrinsic by over 5 rupees": 132,
+     "under intrinsic, in the money by 1 to 3% of the forward": 12,
+     "under intrinsic, in the money by over 3% of the forward": 172,
+     "under intrinsic, in the money by under 1% of the forward": 7,
+     "under intrinsic: the ask too is at or under intrinsic": 16,
+     "under intrinsic: the bid is under and the ask over intrinsic": 175
+    },
+    "oi": {
+     "positive": 1134
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 0.000131
+   }
+  },
+  "NIFTY:2026-11-17": {
+   "expiry": "2026-11-17",
+   "expiry_day": true,
+   "times": {
+    "09:16:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 24
+    },
+    "09:30:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 23
+    },
+    "11:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 7
+    },
+    "13:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 14
+    },
+    "15:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 42
+    },
+    "15:29:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 119
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1212,
+    "known_deltas": 983,
+    "unknown_deltas": 229,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 137,
+     "NoQuote: no bid": 92
+    },
+    "by_cause_side_band": {
+     "NoQuote: no bid | CE | within 1%": 2,
+     "NoQuote: no bid | CE | within 10%": 23,
+     "NoQuote: no bid | CE | within 2%": 2,
+     "NoQuote: no bid | CE | within 5%": 12,
+     "NoQuote: no bid | PE | over 10%": 1,
+     "NoQuote: no bid | PE | within 10%": 42,
+     "NoQuote: no bid | PE | within 5%": 10,
+     "OutsideBounds: at or under intrinsic | CE | over 10%": 2,
+     "OutsideBounds: at or under intrinsic | CE | within 1%": 4,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 41,
+     "OutsideBounds: at or under intrinsic | CE | within 2%": 8,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 10,
+     "OutsideBounds: at or under intrinsic | PE | within 1%": 1,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 47,
+     "OutsideBounds: at or under intrinsic | PE | within 2%": 4,
+     "OutsideBounds: at or under intrinsic | PE | within 5%": 20
+    },
+    "notes": {
+     "under intrinsic by 0 to 5 paise": 4,
+     "under intrinsic by 5 to 50 paise": 29,
+     "under intrinsic by 50 paise to 5 rupees": 43,
+     "under intrinsic by less than a paisa (forward is rounded in the answer)": 1,
+     "under intrinsic by over 5 rupees": 61,
+     "under intrinsic, in the money by 1 to 3% of the forward": 19,
+     "under intrinsic, in the money by over 3% of the forward": 113,
+     "under intrinsic, in the money by under 1% of the forward": 5,
+     "under intrinsic: the ask too is at or under intrinsic": 3,
+     "under intrinsic: the bid is under and the ask over intrinsic": 134
+    },
+    "oi": {
+     "positive": 1090,
+     "zero": 122
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 3.1e-05
+   }
+  },
+  "NIFTY:2026-11-12": {
+   "expiry": "2026-11-17",
+   "expiry_day": false,
+   "times": {
+    "09:16:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 26
+    },
+    "09:30:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 18
+    },
+    "11:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 34
+    },
+    "13:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 44
+    },
+    "15:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 32
+    },
+    "15:29:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 46
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1212,
+    "known_deltas": 1012,
+    "unknown_deltas": 200,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 194,
+     "NoQuote: no ask": 6
+    },
+    "by_cause_side_band": {
+     "NoQuote: no ask | PE | within 10%": 6,
+     "OutsideBounds: at or under intrinsic | CE | over 10%": 7,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 102,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 9,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 76
+    },
+    "notes": {
+     "under intrinsic by 0 to 5 paise": 1,
+     "under intrinsic by 5 to 50 paise": 15,
+     "under intrinsic by 50 paise to 5 rupees": 48,
+     "under intrinsic by over 5 rupees": 130,
+     "under intrinsic, in the money by over 3% of the forward": 194,
+     "under intrinsic: the ask too is at or under intrinsic": 7,
+     "under intrinsic: the bid is under and the ask over intrinsic": 187
+    },
+    "oi": {
+     "positive": 1086,
+     "zero": 126
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 5e-06
+   }
+  },
+  "NIFTY:2026-11-27": {
+   "expiry": "2026-12-01",
+   "expiry_day": false,
+   "times": {
+    "09:16:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 41
+    },
+    "09:30:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 33
+    },
+    "11:00:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 25
+    },
+    "13:00:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 13
+    },
+    "15:00:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 13
+    },
+    "15:29:00": {
+     "strikes": 99,
+     "cells": 198,
+     "unknown": 16
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1188,
+    "known_deltas": 1047,
+    "unknown_deltas": 141,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 139,
+     "NoQuote: no ask": 2
+    },
+    "by_cause_side_band": {
+     "NoQuote: no ask | PE | within 10%": 2,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 47,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 4,
+     "OutsideBounds: at or under intrinsic | PE | over 10%": 4,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 69,
+     "OutsideBounds: at or under intrinsic | PE | within 5%": 15
+    },
+    "notes": {
+     "under intrinsic by 0 to 5 paise": 1,
+     "under intrinsic by 5 to 50 paise": 9,
+     "under intrinsic by 50 paise to 5 rupees": 35,
+     "under intrinsic by over 5 rupees": 94,
+     "under intrinsic, in the money by over 3% of the forward": 139,
+     "under intrinsic: the bid is under and the ask over intrinsic": 139
+    },
+    "oi": {
+     "positive": 1146,
+     "zero": 42
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 5e-06
+   }
+  },
+  "SENSEX:2026-11-26": {
+   "expiry": "2026-11-26",
+   "expiry_day": true,
+   "times": {
+    "09:16:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 37
+    },
+    "09:30:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 39
+    },
+    "11:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 11
+    },
+    "13:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 37
+    },
+    "15:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 40
+    },
+    "15:29:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 124
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1212,
+    "known_deltas": 924,
+    "unknown_deltas": 288,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 195,
+     "NoQuote: no bid": 77,
+     "NoQuote: no ask": 16
+    },
+    "by_cause_side_band": {
+     "NoQuote: no ask | CE | within 10%": 1,
+     "NoQuote: no ask | PE | within 5%": 15,
+     "NoQuote: no bid | CE | within 10%": 12,
+     "NoQuote: no bid | CE | within 5%": 24,
+     "NoQuote: no bid | PE | within 10%": 18,
+     "NoQuote: no bid | PE | within 5%": 23,
+     "OutsideBounds: at or under intrinsic | CE | within 1%": 2,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 18,
+     "OutsideBounds: at or under intrinsic | CE | within 2%": 4,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 45,
+     "OutsideBounds: at or under intrinsic | PE | within 1%": 7,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 38,
+     "OutsideBounds: at or under intrinsic | PE | within 2%": 9,
+     "OutsideBounds: at or under intrinsic | PE | within 5%": 72
+    },
+    "notes": {
+     "under intrinsic by 0 to 5 paise": 1,
+     "under intrinsic by 5 to 50 paise": 2,
+     "under intrinsic by 50 paise to 5 rupees": 32,
+     "under intrinsic by over 5 rupees": 160,
+     "under intrinsic, in the money by 1 to 3% of the forward": 42,
+     "under intrinsic, in the money by over 3% of the forward": 144,
+     "under intrinsic, in the money by under 1% of the forward": 9,
+     "under intrinsic: the ask too is at or under intrinsic": 6,
+     "under intrinsic: the bid is under and the ask over intrinsic": 189
+    },
+    "oi": {
+     "positive": 1047,
+     "zero": 165
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 2.3e-05
+   }
+  },
+  "SENSEX:2026-11-20": {
+   "expiry": "2026-11-26",
+   "expiry_day": false,
+   "times": {
+    "09:16:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 49
+    },
+    "09:30:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 28
+    },
+    "11:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 28
+    },
+    "13:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 24
+    },
+    "15:00:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 21
+    },
+    "15:29:00": {
+     "strikes": 101,
+     "cells": 202,
+     "unknown": 32
+    }
+   },
+   "market_route_equals_replay_route": true,
+   "counts": {
+    "cells": 1212,
+    "known_deltas": 1030,
+    "unknown_deltas": 182,
+    "by_cause": {
+     "OutsideBounds: at or under intrinsic": 181,
+     "NoQuote: no ask": 1
+    },
+    "by_cause_side_band": {
+     "NoQuote: no ask | PE | within 10%": 1,
+     "OutsideBounds: at or under intrinsic | CE | within 10%": 78,
+     "OutsideBounds: at or under intrinsic | CE | within 5%": 52,
+     "OutsideBounds: at or under intrinsic | PE | within 10%": 13,
+     "OutsideBounds: at or under intrinsic | PE | within 2%": 1,
+     "OutsideBounds: at or under intrinsic | PE | within 5%": 37
+    },
+    "notes": {
+     "under intrinsic by 5 to 50 paise": 1,
+     "under intrinsic by 50 paise to 5 rupees": 3,
+     "under intrinsic by over 5 rupees": 177,
+     "under intrinsic, in the money by 1 to 3% of the forward": 14,
+     "under intrinsic, in the money by over 3% of the forward": 167,
+     "under intrinsic: the bid is under and the ask over intrinsic": 181
+    },
+    "oi": {
+     "positive": 1074,
+     "zero": 138
+    },
+    "largest_gap_rust_f32_delta_vs_f64_delta": 2e-06
+   }
+  }
+ },
+ "total": {
+  "cells": 7170,
+  "known_deltas": 5882,
+  "unknown_deltas": 1288,
+  "by_cause": {
+   "OutsideBounds: at or under intrinsic": 1037,
+   "NoQuote: no bid": 208,
+   "NoQuote: no ask": 43
+  },
+  "by_cause_side_band": {
+   "NoQuote: no ask | CE | within 10%": 3,
+   "NoQuote: no ask | PE | within 10%": 23,
+   "NoQuote: no ask | PE | within 5%": 17,
+   "NoQuote: no bid | CE | within 1%": 2,
+   "NoQuote: no bid | CE | within 10%": 56,
+   "NoQuote: no bid | CE | within 2%": 2,
+   "NoQuote: no bid | CE | within 5%": 36,
+   "NoQuote: no bid | PE | over 10%": 1,
+   "NoQuote: no bid | PE | within 10%": 75,
+   "NoQuote: no bid | PE | within 5%": 36,
+   "OutsideBounds: at or under intrinsic | CE | over 10%": 9,
+   "OutsideBounds: at or under intrinsic | CE | within 1%": 10,
+   "OutsideBounds: at or under intrinsic | CE | within 10%": 312,
+   "OutsideBounds: at or under intrinsic | CE | within 2%": 15,
+   "OutsideBounds: at or under intrinsic | CE | within 5%": 142,
+   "OutsideBounds: at or under intrinsic | PE | over 10%": 4,
+   "OutsideBounds: at or under intrinsic | PE | within 1%": 10,
+   "OutsideBounds: at or under intrinsic | PE | within 10%": 344,
+   "OutsideBounds: at or under intrinsic | PE | within 2%": 16,
+   "OutsideBounds: at or under intrinsic | PE | within 5%": 175
+  },
+  "notes": {
+   "under intrinsic by 0 to 5 paise": 7,
+   "under intrinsic by 5 to 50 paise": 74,
+   "under intrinsic by 50 paise to 5 rupees": 202,
+   "under intrinsic by less than a paisa (forward is rounded in the answer)": 1,
+   "under intrinsic by over 5 rupees": 754,
+   "under intrinsic, in the money by 1 to 3% of the forward": 87,
+   "under intrinsic, in the money by over 3% of the forward": 929,
+   "under intrinsic, in the money by under 1% of the forward": 21,
+   "under intrinsic: the ask too is at or under intrinsic": 32,
+   "under intrinsic: the bid is under and the ask over intrinsic": 1005
+  },
+  "oi": {
+   "positive": 6577,
+   "zero": 593
+  },
+  "largest_gap_rust_f32_delta_vs_f64_delta": 0.000131
+ }
+}

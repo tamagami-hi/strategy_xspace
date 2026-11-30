@@ -76,10 +76,13 @@ fn side_view(cell: &Cell, security_id: Option<u32>) -> Value {
         side.insert(column.name().to_string(), json!(quantity));
     }
     let greeks = cell.greeks.as_ref();
-    side.insert("iv".to_string(), json!(greeks.map(|greeks| greeks.iv)));
+    let known = greeks.and_then(|greeks| greeks.as_ref().ok());
+    let unknown = greeks.and_then(|greeks| greeks.as_ref().err());
+    side.insert("iv".to_string(), json!(known.map(|greeks| greeks.iv)));
+    side.insert("delta".to_string(), json!(known.map(|greeks| greeks.delta)));
     side.insert(
-        "delta".to_string(),
-        json!(greeks.map(|greeks| greeks.delta)),
+        "greeks_unknown".to_string(),
+        json!(unknown.map(|unknown| unknown.code())),
     );
     Value::Object(side)
 }

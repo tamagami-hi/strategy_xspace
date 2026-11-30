@@ -66,3 +66,7 @@
   background: none;
   color: var(--color-accent-hover);
 }
+.unknownGreeks {
+  color: var(--color-unknown);
+  text-align: center;
+}

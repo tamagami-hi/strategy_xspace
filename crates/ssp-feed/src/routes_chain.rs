@@ -31,7 +31,10 @@ fn chain_cell(cell: &ChainCell) -> Value {
     for (column, quantity) in &cell.quantities {
         object.insert(column.name().to_string(), json!(quantity));
     }
-    if let Some(greeks) = &cell.greeks {
+    if let Some(Err(unknown)) = &cell.greeks {
+        object.insert("greeks_unknown".to_string(), json!(unknown.code()));
+    }
+    if let Some(Ok(greeks)) = &cell.greeks {
         for (name, value) in [
             ("iv", greeks.iv),
             ("delta", greeks.delta),
