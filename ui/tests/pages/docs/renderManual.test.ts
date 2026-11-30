@@ -28,6 +28,18 @@ describe('slugOf', () => {
   })
 })
 
+describe('a heading with a code span or a repeated name', () => {
+  it('lists a code span as its plain text and slugs it from that text', () => {
+    const { headings } = rendered('# M\n\n## The `<x>` & `y` rule\n')
+    expect(headings.at(1)).toEqual({ id: 'sweeps-the-x--y-rule', text: 'The <x> & y rule', depth: 2 })
+  })
+
+  it('never gives a repeat the id a literal heading already has', () => {
+    const { dom } = rendered('# M\n\n## Step\n\n## Step\n\n## Step 1\n')
+    expect([...dom.querySelectorAll('h3[id]')].map((each) => each.id)).toEqual(['sweeps-step', 'sweeps-step-1', 'sweeps-step-1-1'])
+  })
+})
+
 describe('the heading ids', () => {
   it('names the manual by its own id and each heading below it by the manual and its slug', () => {
     const { dom, title, headings } = rendered('# Sweeps and luck\n\n## Worked example: the spike test\n\n### Strike rules\n')

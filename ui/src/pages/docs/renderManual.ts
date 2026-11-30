@@ -54,11 +54,18 @@ export function linkTarget(href: string, manual: string, manuals: readonly strin
 }
 
 function uniqueSlugs() {
-  const seen = new Map<string, number>()
+  const taken = new Set<string>()
+  const repeats = new Map<string, number>()
   return (slug: string) => {
-    const before = seen.get(slug) ?? 0
-    seen.set(slug, before + 1)
-    return before === 0 ? slug : `${slug}-${before}`
+    let count = repeats.get(slug) ?? 0
+    let unique = count === 0 ? slug : `${slug}-${count}`
+    while (taken.has(unique)) {
+      count += 1
+      unique = `${slug}-${count}`
+    }
+    repeats.set(slug, count + 1)
+    taken.add(unique)
+    return unique
   }
 }
 

@@ -5,14 +5,14 @@ import { REFUSED, copiedText, copyText } from './clipboard'
 export const COPIED_FOR_MS = 2_000
 
 export function CopyAll({ text }: { text: string }) {
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useState({ text: '', copy: 0 })
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   async function copy() {
     const done = await copyText(text, styles.copySource)
     clearTimeout(timer.current)
-    setSaid(done ? copiedText(text) : REFUSED)
+    setSaid((before) => ({ text: done ? copiedText(text) : REFUSED, copy: before.copy + 1 }))
     setCopied(done)
     if (done) {
       timer.current = setTimeout(() => setCopied(false), COPIED_FOR_MS)
@@ -21,7 +21,7 @@ export function CopyAll({ text }: { text: string }) {
   return (
     <>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
-        {said}
+        {said.text && <span key={said.copy}>{said.text}</span>}
       </p>
       <button type="button" data-variant="primary" className={styles.copyButton} onClick={copy}>
         {copied ? 'Copied' : 'Copy all'}

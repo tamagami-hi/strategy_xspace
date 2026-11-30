@@ -124,6 +124,21 @@ describe('the docs page', () => {
     await waitFor(() => expect(button).toHaveTextContent('Copy all'), { timeout: COPIED_FOR_MS + 2_000 })
   })
 
+  it('puts a fresh message in the status region on every copy, so a second copy is announced too', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    renderAt('/docs', AS_A_VISITOR)
+    const button = await screen.findByRole('button', { name: 'Copy all' })
+    await user.click(button)
+    const status = screen.getByRole('status')
+    const first = status.firstElementChild
+    expect(first).toHaveTextContent(/Copied all three manuals/)
+    await user.click(button)
+    await waitFor(() => expect(status.firstElementChild).not.toBe(first))
+    expect(status.firstElementChild).toHaveTextContent(/Copied all three manuals/)
+  })
+
   it('says the browser refused, and what to do, when neither way of copying works', async () => {
     const user = userEvent.setup()
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
