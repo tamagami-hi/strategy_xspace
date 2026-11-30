@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NO_TRADE_FILTERS } from '../../src/api/queries/results'
+import { writeKept } from '../../src/pages/shell/kept'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DETAIL } from './fixtures'
@@ -89,6 +91,19 @@ describe("the overview's margin group", () => {
     expect(await tileOf(found, 'Gain on peak margin')).toContain('-4.76%')
     expect(within(found).queryByText(/Margin unknown/)).not.toBeInTheDocument()
     expect(within(found).queryByRole('button', { name: 'Work out the margin' })).not.toBeInTheDocument()
+  })
+
+  it("says which days each figure covers, the view's own, with a trade filter left on in the Trades tab", async () => {
+    writeKept('run:r1:base:trades:filters', { ...NO_TRADE_FILTERS, weekdays: ['mon'] })
+    const { group } = opened({ [`GET ${MARGIN}`]: json(DONE), [`GET ${MARGIN}/report`]: json(KNOWN) })
+    const found = await group()
+    expect(await tileOf(found, 'Peak margin used')).toContain('reached on 2026-10-28 at 09:20:03; over 2 held days')
+    expect(await tileOf(found, 'Share of the capital entered')).toContain('over 2 held days')
+    expect(await tileOf(found, 'Days above the capital entered')).toContain('of 2 held days')
+    const gain = await tileOf(found, 'Gain on capital')
+    expect(gain).toContain('-6.94%')
+    expect(gain).toContain("the net P&L excl. brokerage of the view's 7 days over the capital entered")
+    expect(await tileOf(found, 'Gain on peak margin')).toContain("the net P&L of the view's 7 days over the peak margin")
   })
 
   it('says the margin is being worked out while it is queued, with when it starts', async () => {

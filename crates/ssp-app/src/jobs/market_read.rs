@@ -5,17 +5,19 @@ use crate::jobs::builder::{run_folder, text};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::transcode::LIMIT_BYTES;
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::exposure::attribution::{Attribution, Given, STEP_SECONDS};
 use ssp_core::exposure::day::Market;
-use ssp_core::exposure::step::{Place, read_market};
+use ssp_core::exposure::step::{Place, StepError, published, read_market};
 use ssp_core::exposure::stored::StoredView;
-use ssp_core::margin::rows::MarginRecord;
+use ssp_core::margin::day::MarginDay;
+use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
 use ssp_core::margin::stored as margins;
 use ssp_core::margin::walk::{self as margin, margin_days};
 use ssp_core::results::json::write_json;
+use ssp_core::results::table::write_table;
 use ssp_core::results::view::VIEW_DIR;
 use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
@@ -127,20 +129,41 @@ fn read_margin(
     let walked = margin_days(&given, progress, stop).map_err(text)?;
     let (underlying, exchange) = (&stored.underlying, stored.exchange.name());
     let record = MarginRecord::of(&request.view_name, underlying, exchange, &walked);
-    margins::write_days(&request.view, &request.output, &record, &walked.days).map_err(text)?;
-    write_stored(folder, &request.output.join(VIEW_DIR))
+    let stored = stored_days(folder);
+    publish_margin(
+        &request.view,
+        &request.output,
+        &record,
+        &walked.days,
+        &stored,
+    )
+    .map_err(text)
 }
 
-fn write_stored(folder: &SpanFolder, view: &Path) -> Result<(), String> {
+fn stored_days(folder: &SpanFolder) -> Value {
     let dates = folder
         .dates()
         .inspect_err(|error| tracing::warn!("market_read: the SPAN days were not listed: {error}"))
         .unwrap_or_default();
-    let stored = json!({
+    json!({
         "stored_from": dates.first().map(Date::to_string),
         "stored_to": dates.last().map(Date::to_string),
-    });
-    write_json(&view.join(STORED_DAYS), &stored).map_err(text)
+    })
+}
+
+fn publish_margin(
+    view: &Path,
+    output: &Path,
+    record: &MarginRecord,
+    days: &[MarginDay],
+    stored: &Value,
+) -> Result<(), StepError> {
+    let rows: Vec<MarginRow> = days.iter().map(MarginRow::from).collect();
+    published(view, output, |folder| {
+        write_table(&folder.join(MARGIN_FILE), &rows)?;
+        write_json(&folder.join(RECORD_FILE), record)?;
+        write_json(&folder.join(STORED_DAYS), stored)
+    })
 }
 
 fn read_smile(
@@ -320,3 +343,7 @@ pub async fn mirror(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/market_read.rs"]
+mod tests;

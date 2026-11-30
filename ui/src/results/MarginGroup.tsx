@@ -57,11 +57,20 @@ function itemTile(label: string, name: string, report: AnalysisReport, sample = 
   return { label, value: valueText(name, item), tone: toneOf(item, signed), sample }
 }
 
+function viewDays(metrics: Metrics | undefined) {
+  const days = metrics?.net_pnl.n
+  return typeof days === 'number' ? ` of the view's ${counted(days, 'days')}` : ''
+}
+
+function heldDays(item: AnalysisItem | undefined) {
+  return typeof item?.n === 'number' ? counted(item.n, 'held days') : null
+}
+
 function gainOnCapital(metrics: Metrics | undefined, capitalPaise: number | null): TileView {
   const label = 'Gain on capital'
   const net = metrics?.net_pnl.value
   const basis = metrics?.labels.includes(EXCL_BROKERAGE) ? `the net P&L ${EXCL_BROKERAGE}` : 'the net P&L'
-  const sample = `${basis} over the capital entered`
+  const sample = `${basis}${viewDays(metrics)} over the capital entered`
   if (capitalPaise === null) {
     return { label, value: NEEDS_CAPITAL_TEXT, sample }
   }
@@ -88,12 +97,14 @@ function MarginTiles({ id, metrics, capitalPaise }: { id: string; metrics: Metri
     return report.error ? <ReadFailure what="The margin" query={report} /> : <p className={styles.note}>Reading the margin…</p>
   }
   const peak = found.items[PEAK]
+  const held = heldDays(peak)
+  const over = held === null ? '' : `over ${held}`
   const views = [
-    itemTile('Peak margin used', PEAK, found, said(peak, 'reading')),
-    itemTile('Share of the capital entered', SHARE, found, 'the peak margin over the capital'),
-    itemTile('Days above the capital entered', ABOVE, found),
+    itemTile('Peak margin used', PEAK, found, [said(peak, 'reading'), over].filter(Boolean).join('; ')),
+    itemTile('Share of the capital entered', SHARE, found, ['the peak margin over the capital', over].filter(Boolean).join(', ')),
+    itemTile('Days above the capital entered', ABOVE, found, held === null ? '' : `of ${held}`),
     gainOnCapital(metrics, capitalPaise),
-    itemTile('Gain on peak margin', ON_PEAK, found, 'the net P&L over the peak margin', true),
+    itemTile('Gain on peak margin', ON_PEAK, found, `the net P&L${viewDays(metrics)} over the peak margin`, true),
   ]
   const unknown = unknownLine(found)
   const label = said(peak, 'label')

@@ -114,9 +114,34 @@ pub async fn queue_margin(
     view_path: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
-    let mut transaction = connection.begin().await?;
-    settings::lock(&mut transaction).await?;
-    let found = analyses::margin(&mut transaction, run, adjustment).await?;
+    let mut attempt = connection.begin().await?;
+    match register_margin(&mut attempt, run, adjustment, view_path, now).await {
+        Ok(queued) => {
+            attempt.commit().await?;
+            Ok(queued)
+        }
+        Err(error) => {
+            attempt.rollback().await?;
+            tracing::warn!(run_id = %run, "analysis: the automatic margin was not registered, so the result offers it: {error}");
+            Ok(None)
+        }
+    }
+}
+
+async fn register_margin(
+    transaction: &mut PgConnection,
+    run: Uuid,
+    adjustment: Option<Uuid>,
+    view_path: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<(Uuid, Uuid)>> {
+    settings::lock(transaction).await?;
+    if analyses::margin(transaction, run, adjustment)
+        .await?
+        .is_some()
+    {
+        return Ok(None);
+    }
     let output_path = folder_name(view_path, MARGIN);
     let wanted = Automatic {
         run,
@@ -124,12 +149,7 @@ pub async fn queue_margin(
         kind: MARGIN,
         output_path: &output_path,
     };
-    let queued = match found {
-        Some(_) => None,
-        None => follow_up(&mut transaction, None, &wanted, now).await?,
-    };
-    transaction.commit().await?;
-    Ok(queued)
+    follow_up(transaction, None, &wanted, now).await
 }
 
 async fn follow_up(
