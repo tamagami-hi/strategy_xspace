@@ -1,0 +1,4 @@
+{"created": "2026-11-30T10:35+05:30", "range": ["2026-10-12", "2026-11-27"],
+ "spike": {"trail": "01a22ad2-f0ec-720f-b43d-6a0b98e0c0a1", "tier": "01a22ad3-003a-75cb-80ef-4f9741e6c649", "stop": "01a22ad3-1214-7274-8410-45a9d6dcaef2"},
+ "null": {"trail": "01a22ad2-f864-7093-bc35-66f4da70b680", "tier": "01a22ad3-08c1-70d8-b848-c1666c931baa", "stop": "01a22ad3-1abd-761f-bad9-63366ff8b604"},
+ "controls": {"spike_put_k_sweep": "01a2244a-86a2-72d4-aac2-17c08cbc4eca", "null_put_5min": "01a225ac-310e-724a-aa6e-1dcaf72b7e87"}}
