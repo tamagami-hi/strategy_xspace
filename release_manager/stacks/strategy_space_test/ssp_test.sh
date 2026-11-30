@@ -53,7 +53,7 @@ sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
         -C "$HERE" ssp_test.sh "$COMPOSE_NAME" gate.jq pg_hba.conf admin_tables_before.sql admin_tables_after.sql \
         -C "$HERE/../strategy_space" paths.json \
-        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT"
+        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT && chmod 644 $ROOT/pg_hba.conf"
 }
 
 # A bundle's tag may already name an image on the box, and the live stack may
@@ -171,6 +171,16 @@ gate() {
         --arg span "$SSP_SPAN_ROOT" --arg hba "$ROOT/pg_hba.conf" -f "$ROOT/gate.jq" 2>/dev/null)" \
         || die "the gate could not read $COMPOSE_NAME"
     [[ -z "$problems" ]] || die "refusing $COMPOSE_NAME: $problems"
+    awk '!/^[[:space:]]*(#|$)/ && $1 != "local" && $NF != "scram-sha-256" { bad = 1 } END { exit bad }' \
+        "$ROOT/pg_hba.conf" || die "refusing pg_hba.conf: a network line without scram-sha-256"
+}
+
+# What Postgres itself reads, not only the file: no network line may skip the
+# password. A changed pg_hba.conf needs a new container, since the bind mount
+# keeps the file it was started with.
+hba_in_force() {
+    [[ "$(psql_test <<<"select count(*) from pg_hba_file_rules where type <> 'local' and auth_method <> 'scram-sha-256'")" == 0 ]] \
+        || die "ssp-test-postgres reads a network rule without a password"
 }
 
 check_ports() {
@@ -220,6 +230,7 @@ copy_admin_tables() {
     local only=()
     trap "rm -f -- '$rows'" EXIT
     trap 'exit 130' INT TERM HUP
+    [[ -d "$DUMP_DIR" ]] || die "no dump folder $DUMP_DIR"
     dump="$(find "$DUMP_DIR" -maxdepth 1 -type f -name '*-before-*.dump' -printf '%f\n' | sort | tail -n 1)"
     [[ -n "$dump" ]] || die "no pre-deploy dump (*-before-*.dump) in $DUMP_DIR"
     say "admin tables from $dump"
@@ -248,7 +259,12 @@ server_up() {
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     check_ports
     printf '%s\n' "$version" > "$ROOT/version"
-    compose up -d --wait --wait-timeout 180 postgres
+    local hba_sum recreate=()
+    hba_sum="$(sha256sum "$ROOT/pg_hba.conf" | cut -d' ' -f1)"
+    [[ "$(cat "$ROOT/env/pg_hba.sha256" 2>/dev/null)" == "$hba_sum" ]] || recreate=(--force-recreate)
+    compose up -d --wait --wait-timeout 180 "${recreate[@]}" postgres
+    hba_in_force
+    printf '%s\n' "$hba_sum" > "$ROOT/env/pg_hba.sha256"
     initialised || initialise
     compose up -d
     wait_health ok || die "ssp-test-app did not answer ok on $HEALTH_URL"
@@ -296,7 +312,10 @@ server_admin_password() {
         say "kept in $PASSWORD_FILE (mode 600)"
     else
         rm -f -- "$PASSWORD_FILE.new"
-        die "the test admin's password was not reset: $(tail -n 1 "$errors" 2>/dev/null)"
+        local reason
+        reason="$(tail -n 1 "$errors" 2>/dev/null)"
+        rm -f -- "$errors"
+        die "the test admin's password was not reset: $reason"
     fi
 }
 
@@ -309,9 +328,11 @@ server_drive() {
     [[ -f "$PASSWORD_FILE" ]] || die "no test admin password yet: run admin-password first"
     user="$(sed -n 's/^SSP_ADMIN_USERNAME=//p' "$ENV_FILE")"
     dir="$(docker exec ssp-test-worker mktemp -d /tmp/ssp-test-drive.XXXXXX)"
-    docker exec -i ssp-test-worker tar -x -C "$dir"
-    docker exec -i -w "$dir" ssp-test-worker python3 -I driver.py \
-        --username "$user" --password-file /dev/stdin "$@" < "$PASSWORD_FILE" || status=$?
+    docker exec -i ssp-test-worker tar -x -C "$dir" || status=$?
+    if [[ "$status" == 0 ]]; then
+        docker exec -i -w "$dir" ssp-test-worker python3 -I driver.py \
+            --username "$user" --password-file /dev/stdin "$@" < "$PASSWORD_FILE" || status=$?
+    fi
     docker exec ssp-test-worker rm -rf "$dir"
     return "$status"
 }
@@ -336,9 +357,14 @@ image_tags() {
 }
 
 server_load_image() {
-    local tag="$1" file="$ROOT/images/$2" sha="$3" digest="$4"
+    local tag="$1" file="$ROOT/images/$2" sha="$3" digest="$4" refs
+    [[ "$tag" =~ ^ssp-(app|worker):[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || die "$tag is not an ssp-app or ssp-worker tag"
     [[ "$(sha256sum "$file" | cut -d' ' -f1)" == "$sha" ]] || die "$file arrived damaged"
     [[ "$(image_tags "$file")" == "$tag" ]] || die "$file carries a tag other than $tag: refusing"
+    refs="$(tar -xzOf "$file" index.json \
+        | jq -r '.manifests[].annotations["org.opencontainers.image.ref.name"] // empty' | sort -u)"
+    [[ -z "$refs" || "$refs" == "$tag" || "$refs" == "${tag#*:}" ]] \
+        || die "$file names another reference ($refs): refusing"
     [[ "$(server_image_state "$tag" "$digest")" == absent ]] || die "$tag appeared meanwhile: refusing"
     docker load -i "$file"
     [[ "$(server_image_state "$tag" "$digest")" == same ]] || die "$tag did not load as $digest"

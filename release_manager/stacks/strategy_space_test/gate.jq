@@ -7,6 +7,7 @@ def bytes: if type == "number" then . else (tonumber? // 0) end;
 def gib: 1073741824;
 def postgres_image: "postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
 def hba_target: "/etc/ssp-test/pg_hba.conf";
+def given(key): (.[key] // null) != null;
 
 [
   (if .name == "ssp_test" then empty else "the project is not ssp_test" end),
@@ -19,9 +20,12 @@ def hba_target: "/etc/ssp-test/pg_hba.conf";
     (if has("ports") then "\($name): publishes ports" else empty end),
     (if (.restart // "no") == "no" then empty else "\($name): restarts by itself" end),
     (if (.privileged // false) == true then "\($name): is privileged" else empty end),
-    (if has("pid") or has("ipc") or has("devices") or has("cap_add") or has("extra_hosts") or has("userns_mode")
-     then "\($name): shares the host's pid, ipc, devices or user namespace, or adds capabilities or hosts"
+    (if given("pid") or given("ipc") or given("devices") or given("cap_add") or given("extra_hosts")
+        or given("userns_mode") or given("volumes_from") or given("group_add") or given("sysctls")
+        or given("build") or given("entrypoint")
+     then "\($name): shares the host's pid, ipc, devices or user namespace, adds capabilities, hosts, groups or sysctls, borrows volumes, builds, or replaces the entrypoint"
      else empty end),
+    (if $name != "postgres" and given("command") then "\($name): replaces its image's command" else empty end),
     (if ($name == "postgres" and .image == postgres_image)
         or ($name == "app" and (.image // "" | test("^ssp-app:[0-9A-Za-z][0-9A-Za-z._-]*$")))
         or ($name == "worker" and (.image // "" | test("^ssp-worker:[0-9A-Za-z][0-9A-Za-z._-]*$")))
@@ -31,8 +35,8 @@ def hba_target: "/etc/ssp-test/pg_hba.conf";
     (if ((.pids_limit // 0) | bytes) > 0 then empty else "\($name): no pids cap" end),
     (if .read_only == true then empty else "\($name): its root is writable" end),
     (if ((.cap_drop // []) | index("ALL")) then empty else "\($name): keeps capabilities" end),
-    (if ((.security_opt // []) | index("no-new-privileges:true")) then empty
-     else "\($name): no-new-privileges is not set" end),
+    (if (.security_opt // []) == ["no-new-privileges:true"] then empty
+     else "\($name): no-new-privileges is not set, or other security options are" end),
     (if ((.cpus // 0) | bytes) > 0 and ((.mem_limit // 0) | bytes) > 0 then empty
      else "\($name): no CPU or memory cap" end),
     (.volumes // [] | .[] |
@@ -42,8 +46,9 @@ def hba_target: "/etc/ssp-test/pg_hba.conf";
              or ($name == "postgres" and .source == $hba and .target == hba_target)) then empty
       else "\($name): \(.source) is mounted, and only the archive, the SPAN folder and the test's pg_hba.conf may be, read-only and never made" end)),
   (.volumes // {} | to_entries[] |
-    if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false then empty
-    else "volume \(.key) is not ssp_test_*'s own" end),
+    if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false
+      and (.value.driver // "local") == "local" and ((.value.driver_opts // {}) | length) == 0 then empty
+    else "volume \(.key) is not ssp_test_*'s own plain local volume" end),
   ([.services[] | (.cpus // 0) | bytes] | add | if . > 4 then "the caps add up to more than 4 cores" else empty end),
   ([.services[] | (.mem_limit // 0) | bytes] | add
     | if . > 6.5 * gib then "the caps add up to more than 6.5 GiB" else empty end),
