@@ -50,12 +50,12 @@
   --color-warning-border: #f2d49b;
   --color-unknown: var(--color-warning);
   --color-held: #fff7e6;
-  --color-call: #1f5fbf;
-  --color-call-tint: #eef4fc;
-  --color-call-itm: #d6e4f7;
-  --color-put: #a3480f;
-  --color-put-tint: #fcf2ea;
-  --color-put-itm: #f7dfcc;
+  --color-call: var(--color-gain);
+  --color-call-tint: var(--color-surface);
+  --color-call-itm: #d9f0e5;
+  --color-put: var(--color-loss);
+  --color-put-tint: var(--color-surface);
+  --color-put-itm: #fbe2df;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(15 23 42 / 0.2), 0 0.0625rem 0.25rem rgb(15 23 42 / 0.06);
 }
 
@@ -90,12 +90,12 @@
     --color-warning-tint: #1e1a12;
     --color-warning-border: #4a3a1c;
     --color-held: #1e1a12;
-    --color-call: #6aa8ff;
-    --color-call-tint: #111a26;
-    --color-call-itm: #182a44;
-    --color-put: #ff9d5c;
-    --color-put-tint: #22170f;
-    --color-put-itm: #3a2414;
+    --color-call: var(--color-gain);
+    --color-call-tint: var(--color-surface);
+    --color-call-itm: #143523;
+    --color-put: var(--color-loss);
+    --color-put-tint: var(--color-surface);
+    --color-put-itm: #3b1820;
     --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
   }
 }
@@ -127,12 +127,12 @@
   --color-warning-tint: #1e1a12;
   --color-warning-border: #4a3a1c;
   --color-held: #1e1a12;
-  --color-call: #6aa8ff;
-  --color-call-tint: #111a26;
-  --color-call-itm: #182a44;
-  --color-put: #ff9d5c;
-  --color-put-tint: #22170f;
-  --color-put-itm: #3a2414;
+  --color-call: var(--color-gain);
+  --color-call-tint: var(--color-surface);
+  --color-call-itm: #143523;
+  --color-put: var(--color-loss);
+  --color-put-tint: var(--color-surface);
+  --color-put-itm: #3b1820;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
 }
 

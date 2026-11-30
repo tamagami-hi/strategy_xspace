@@ -125,7 +125,7 @@ describe('ChainTable', () => {
     expect(shaded('₹25,000.00')).toEqual([...Array(6).fill('true'), ...Array(6).fill('false')])
     expect(shaded('₹25,100.00')).toEqual([...Array(6).fill('false'), ...Array(6).fill('true')])
     expect(
-      screen.getByText('Calls left, puts right. Shaded: in the money at the spot ₹25,004.00, calls below it and puts above it.'),
+      screen.getByText('Calls left, puts right. In the money at the spot ₹25,004.00: calls below it shaded green, puts above it shaded red.'),
     ).toBeInTheDocument()
   })
 

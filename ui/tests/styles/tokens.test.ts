@@ -145,6 +145,13 @@ describe('UI-2 and UI-3: the two themes of navigation-overhaul.md §4', () => {
     expect(failing).toEqual([])
   })
 
+  it.each(Object.keys(THEMES))('colours calls with the gain green and puts with the loss red in the %s theme', (theme) => {
+    expect(resolve(THEMES[theme], '--color-call')).toBe(resolve(THEMES[theme], '--color-gain'))
+    expect(resolve(THEMES[theme], '--color-put')).toBe(resolve(THEMES[theme], '--color-loss'))
+    expect(resolve(THEMES[theme], '--color-call-tint')).toBe(resolve(THEMES[theme], '--color-surface'))
+    expect(resolve(THEMES[theme], '--color-put-tint')).toBe(resolve(THEMES[theme], '--color-surface'))
+  })
+
   it.each(Object.keys(THEMES))('passes 4.5:1 for text on its tints and on the accent in the %s theme', (theme) => {
     const failing = ON_TINTS.map(
       ([text, surface]) => [text, surface, contrast(resolve(THEMES[theme], text), resolve(THEMES[theme], surface))] as const,

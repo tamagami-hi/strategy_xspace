@@ -32,6 +32,12 @@
   text-align: right;
   white-space: nowrap;
 }
+@media (max-width: 85rem) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+  }
+}
 .table thead th {
   position: sticky;
   top: 0;

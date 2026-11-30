@@ -2,6 +2,7 @@ import { type Page, expect, test } from '@playwright/test'
 import { fromTheMenu, closeTheSessionToday, csrfOf, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
+const DESKTOP = { width: 1280, height: 800 }
 const DAY = '2026-10-28'
 const LATE_PLAN = 'the replay plan'
 const PLAN_STARTS = '2026-10-29'
@@ -56,6 +57,22 @@ test('at 375 px the replay keeps to the screen, the chart first and the chain in
   await expect(chain).toBeInViewport()
   await page.keyboard.press('Escape')
   await expect(chain).toHaveCount(0)
+})
+
+test('at 1,280 px the whole option chain shows, no column behind a sideways scroll', async ({ page }) => {
+  test.setTimeout(60_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await page.setViewportSize(DESKTOP)
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).toBeVisible()
+  await page.getByRole('button', { name: 'Step one second' }).click()
+  await page.getByRole('button', { name: 'Show the option chain' }).click()
+  const table = page.getByRole('dialog', { name: 'The option chain at this second' }).getByRole('table', { name: 'Option chain' })
+  await expect(table).toBeVisible()
+  const widths = await table.evaluate((node) => ({ table: node.scrollWidth, shown: node.parentElement?.clientWidth ?? 0 }))
+  expect(widths.table).toBeLessThanOrEqual(widths.shown)
 })
 
 test("the replay's picker delays a strategy's fills by whole seconds, 0 being the same touch", async ({ page }) => {

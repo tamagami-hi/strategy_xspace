@@ -11,7 +11,7 @@ function shadeText(spot: number | null) {
   if (spot === null) {
     return 'Calls left, puts right. The spot is unknown at this second, so nothing is shaded in the money.'
   }
-  return `Calls left, puts right. Shaded: in the money at the spot ${formatRupees(spot)}, calls below it and puts above it.`
+  return `Calls left, puts right. In the money at the spot ${formatRupees(spot)}: calls below it shaded green, puts above it shaded red.`
 }
 
 function painText({ strikePaise, read, leftOut }: MaxPain) {
