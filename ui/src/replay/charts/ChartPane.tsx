@@ -15,6 +15,7 @@ import { Legend, type LegendVwap, type Reading } from './Legend'
 import { ALL_LAYERS, type PaneLook, type Style, WIDTHS, type Width } from './layouts'
 import { type ConditionChart, type PaneLevels, blankSeries, mtmSeries } from './paneLevels'
 import { boxLines } from './boxes'
+import { floorOf } from './priceFloor'
 import { StrategyLayers } from './StrategyLayers'
 import { useStrategyDrawing } from './useStrategyDrawing'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
@@ -214,6 +215,10 @@ export function ChartPane({
       chart.current = null
     }
   }, [style])
+
+  useEffect(() => {
+    chart.current?.setFloor(floorOf(source))
+  }, [source.kind, style])
 
   useEffect(() => {
     chart.current?.setTheme(theme)

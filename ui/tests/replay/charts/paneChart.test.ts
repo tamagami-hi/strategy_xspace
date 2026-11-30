@@ -314,6 +314,17 @@ describe('a pane chart', () => {
     expect(pane.fillsNear(21)).toEqual(['Exit 1 fired at 10'])
   })
 
+  it('keeps its prices from filling the pane while the day has drawn only a few flat bars', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setFloor(0.005)
+    const options = chart.series().applyOptions.mock.lastCall?.[0] as { autoscaleInfoProvider: (original: () => unknown) => unknown }
+    const narrow = { priceRange: { minValue: 24_956, maxValue: 24_992 } }
+    expect(options.autoscaleInfoProvider(() => narrow)).toEqual({ priceRange: { minValue: 24_974 - 62.435, maxValue: 24_974 + 62.435 } })
+    pane.setFloor(null)
+    const none = chart.series().applyOptions.mock.lastCall?.[0] as typeof options
+    expect(none.autoscaleInfoProvider(() => narrow)).toBe(narrow)
+  })
+
   it('groups its prices the Indian way, with paise', () => {
     expect(priceText(2_500_000.5)).toBe('25,00,000.50')
     expect(priceText(101.7)).toBe('101.70')

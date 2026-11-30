@@ -1,4 +1,5 @@
 import {
+  type AutoscaleInfo,
   CandlestickSeries,
   CrosshairMode,
   type IChartApi,
@@ -30,6 +31,7 @@ import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
 import type { Anchor } from './measure'
 import { createPositionBoxes } from './positionBoxes'
+import { floored } from './priceFloor'
 import { holdAxisWidth } from './steadyAxis'
 
 const TRANSPARENT = 'transparent'
@@ -71,6 +73,7 @@ export interface StrategyDrawing {
 
 export interface PaneChart {
   setStrategy: (drawing: StrategyDrawing) => void
+  setFloor: (fraction: number | null) => void
   boxAt: (x: number, y: number) => PositionBox | null
   drawBars: (bars: readonly Bar[], fresh: boolean) => void
   drawLine: (points: readonly LineAt[], fresh: boolean) => void
@@ -200,6 +203,9 @@ export function createPaneChart(
   }
 
   return {
+    setFloor(fraction) {
+      series.applyOptions({ autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => floored(original(), fraction) })
+    },
     boxAt: (x, y) => boxes.at(x, y),
     setStrategy(drawing) {
       clock = { origin: drawing.origin, width: drawing.width }
