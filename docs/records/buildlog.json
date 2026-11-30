@@ -2966,6 +2966,70 @@
       "corrected": [
         "77658d6a: D50's longer subtitle wrapped at 1280 wide and hid jumped-to headings under the page header; shortened to the old length"
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D51",
+      "title": "A strategy's lines are indicators, off until ticked",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "f2cb26de",
+        "2b7f1887",
+        "bee9b864"
+      ],
+      "built": "Each strategy line on a replay chart (entry lines, the trailing line, a first_known ladder's Fibonacci rungs as one checkbox) is a checkbox under Strategy lines in that chart's Indicators menu, off by default and kept per pane; the picker counts the lines turned on. A chart's own series draws no dotted last-price line (the line the operator read as an MTM stop on every chart).",
+      "verified": [
+        {
+          "what": "UI on main at 5cd8f288",
+          "check": "typecheck, vitest with coverage, build, npm audit (.temp/localci/ui-c1201c.sh)",
+          "totals": {
+            "test_files": 247,
+            "tests": 2397,
+            "failed": 0,
+            "lines_pct": 98.05
+          }
+        },
+        {
+          "what": "journeys on main at 5cd8f288 against the real app and worker",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 185,
+            "failed": 0
+          }
+        }
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D53",
+      "title": "A leg in the chart picker says whether it was sold or bought",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "60987a2b"
+      ],
+      "built": "The replay chart picker names each of the strategy's legs with its side, \"▼ Sell · Leg 1: …\" in the loss colour and \"▲ Buy · Leg 2: …\" in the gain colour, the same arrows as the fill marks; the side comes from the position's signed quantity.",
+      "verified": [
+        {
+          "what": "UI on main at 5cd8f288",
+          "check": "typecheck, vitest with coverage, build, npm audit (.temp/localci/ui-c1201c.sh)",
+          "totals": {
+            "test_files": 247,
+            "tests": 2397,
+            "failed": 0,
+            "lines_pct": 98.05
+          }
+        },
+        {
+          "what": "journeys on main at 5cd8f288",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 185,
+            "failed": 0
+          }
+        }
+      ]
     }
   ]
 }

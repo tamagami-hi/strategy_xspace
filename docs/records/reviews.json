@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 81,
+  "nextId": 83,
   "reviews": [
     {
       "id": "review-1",
@@ -1721,6 +1721,50 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-11-30T22:01:18.197Z"
+    },
+    {
+      "id": "review-81",
+      "milestone": "D52",
+      "task": "1",
+      "track": "chainview",
+      "commit": "b1b70d7",
+      "reviewer": "claude-opus-5-5 (ecc code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0
+      },
+      "summary": "Greeks causes checked by hand: mid_of separates no bid, no ask, neither and ask under bid; OutsideBounds split into UnderIntrinsic and OverUpperBound at the same thresholds; black76 rejects non-finite values so a tiny sigma gives Solver, not NaN; Unknown::code() tested; greeks_unknown additive in the app (null when known) and the feed (only with greeks=1 and an error), feed-api.md updated. Nothing found.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T22:30:17.310Z"
+    },
+    {
+      "id": "review-82",
+      "milestone": "D52",
+      "task": "2",
+      "track": "chainview",
+      "commit": "c576d15",
+      "reviewer": "claude-opus-5-5 (ecc code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 2
+      },
+      "summary": "Max pain exact in BigInt, strikes with an unknown OI on either side left out and counted, unknown when no strike has OI, ties to the lower strike regardless of order; the hand-worked test recomputed (75000/40000/40000). ITM shading on the right sides, none when the spot is unknown. Theme tokens in light and both dark blocks. No px, comments or allow. Low: an ITM cell is a tint only (the note states the rule in words; not a regression); the max-pain note does not say it reads only strikes with both OIs known (the left-out count is shown).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T22:30:17.622Z"
     }
   ]
 }
