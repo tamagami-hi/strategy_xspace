@@ -1,0 +1,1024 @@
+[
+ {
+  "book": "NIFTY call",
+  "exit": "fib55",
+  "run": "01a22d04-7379-754d-b8a0-94dca3f01990",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -25878,
+  "won": 16,
+  "worst": -3857,
+  "best": 2922,
+  "max_drawdown": 28418,
+  "reasons": {
+   "signal": 36,
+   "time_exit": 9
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "held",
+  "run": "01a22d04-5f10-71da-b7c3-79497a2721da",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -33508,
+  "won": 18,
+  "worst": -8288,
+  "best": 3178,
+  "max_drawdown": 38331,
+  "reasons": {
+   "time_exit": 45
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "ladder101",
+  "run": "01a22d04-e91f-7194-b041-5e27cfe18105",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -20074,
+  "won": 14,
+  "worst": -4907,
+  "best": 3398,
+  "max_drawdown": 23805,
+  "reasons": {
+   "signal": 37,
+   "time_exit": 8
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "ladder102",
+  "run": "01a22d05-1091-70b7-ab79-384c4dc86d21",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -26235,
+  "won": 13,
+  "worst": -5060,
+  "best": 3441,
+  "max_drawdown": 29958,
+  "reasons": {
+   "signal": 31,
+   "time_exit": 14
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "ladder102_prem50",
+  "run": "01a22d05-4d48-739b-b6c7-f7fc3fec8fad",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -26679,
+  "won": 12,
+  "worst": -3080,
+  "best": 3441,
+  "max_drawdown": 29858,
+  "reasons": {
+   "overall_sl": 7,
+   "signal": 27,
+   "time_exit": 11
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "ladder102_stop1000",
+  "run": "01a22d05-4cf3-75fc-ad93-0c327c8e5437",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -22597,
+  "won": 8,
+  "worst": -1369,
+  "best": 3441,
+  "max_drawdown": 25775,
+  "reasons": {
+   "overall_sl": 25,
+   "signal": 16,
+   "time_exit": 4
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "ladder103",
+  "run": "01a22d05-4baa-71a6-90f9-1ca328c41da8",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -33826,
+  "won": 16,
+  "worst": -5060,
+  "best": 3441,
+  "max_drawdown": 37272,
+  "reasons": {
+   "signal": 27,
+   "time_exit": 18
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "prem100",
+  "run": "01a22d05-4e0c-7043-8674-d2d0bcc81170",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -29349,
+  "won": 18,
+  "worst": -4865,
+  "best": 3178,
+  "max_drawdown": 34172,
+  "reasons": {
+   "time_exit": 40,
+   "overall_sl": 5
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "prem25",
+  "run": "01a22d05-4d8c-725a-906d-47cded4da9dd",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -15292,
+  "won": 14,
+  "worst": -1701,
+  "best": 3178,
+  "max_drawdown": 18471,
+  "reasons": {
+   "overall_sl": 26,
+   "time_exit": 19
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "prem50",
+  "run": "01a22d05-4dcf-7218-9d7c-f7b92a70214c",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -25582,
+  "won": 16,
+  "worst": -3297,
+  "best": 3178,
+  "max_drawdown": 28760,
+  "reasons": {
+   "overall_sl": 17,
+   "time_exit": 28
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "rupee",
+  "run": "01a22d04-5f61-767b-b31e-b8dd3eed8177",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8581,
+  "won": 19,
+  "worst": -1369,
+  "best": 3018,
+  "max_drawdown": 15826,
+  "reasons": {
+   "overall_sl": 40,
+   "time_exit": 5
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "spread_gt105",
+  "run": "01a22d05-4be5-7002-a93c-b86ec699542b",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -9982,
+  "won": 12,
+  "worst": -1618,
+  "best": 2276,
+  "max_drawdown": 12258,
+  "reasons": {
+   "signal": 44,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "spread_gt110",
+  "run": "01a22d05-4c31-7085-ba91-87380e66765a",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8062,
+  "won": 14,
+  "worst": -1646,
+  "best": 2985,
+  "max_drawdown": 11157,
+  "reasons": {
+   "signal": 40,
+   "time_exit": 5
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "spread_x105",
+  "run": "01a22d05-4c8c-7631-9ceb-0814a2ec7d00",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8917,
+  "won": 12,
+  "worst": -1154,
+  "best": 2276,
+  "max_drawdown": 11193,
+  "reasons": {
+   "signal": 44,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "NIFTY call",
+  "exit": "stop1000",
+  "run": "01a22d04-5fa2-76b6-9580-5fefd22a6b81",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -16718,
+  "won": 11,
+  "worst": -1369,
+  "best": 3178,
+  "max_drawdown": 19896,
+  "reasons": {
+   "overall_sl": 32,
+   "time_exit": 13
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "fib55",
+  "run": "01a22d04-5618-72c0-8932-280b4edafa21",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 10093,
+  "won": 23,
+  "worst": -8197,
+  "best": 3134,
+  "max_drawdown": 8998,
+  "reasons": {
+   "signal": 38,
+   "time_exit": 8
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "held",
+  "run": "01a22d04-553f-727d-864b-b7ab59416a37",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -3823,
+  "won": 25,
+  "worst": -8197,
+  "best": 4087,
+  "max_drawdown": 19939,
+  "reasons": {
+   "time_exit": 46
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "ladder101",
+  "run": "01a22d04-5656-747f-b783-e5e8504b992b",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 5119,
+  "won": 17,
+  "worst": -8197,
+  "best": 3134,
+  "max_drawdown": 10083,
+  "reasons": {
+   "signal": 38,
+   "time_exit": 8
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "ladder102",
+  "run": "01a22d04-5695-75d3-b77b-ca80abd73f19",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 12569,
+  "won": 23,
+  "worst": -8197,
+  "best": 3134,
+  "max_drawdown": 10775,
+  "reasons": {
+   "signal": 32,
+   "time_exit": 14
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "ladder102_prem50",
+  "run": "01a22d04-5824-7365-b6b1-e9572800866b",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 18780,
+  "won": 23,
+  "worst": -2781,
+  "best": 3134,
+  "max_drawdown": 4564,
+  "reasons": {
+   "signal": 32,
+   "time_exit": 12,
+   "overall_sl": 2
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "ladder102_stop1000",
+  "run": "01a22d04-57dc-73d6-81f1-d80d672da8ba",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 12974,
+  "won": 20,
+  "worst": -1150,
+  "best": 3134,
+  "max_drawdown": 3968,
+  "reasons": {
+   "signal": 27,
+   "overall_sl": 12,
+   "time_exit": 7
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "ladder103",
+  "run": "01a22d04-56d4-7514-99bb-8c1159b56b3f",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 7526,
+  "won": 22,
+  "worst": -8197,
+  "best": 3134,
+  "max_drawdown": 10517,
+  "reasons": {
+   "signal": 29,
+   "time_exit": 17
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "prem100",
+  "run": "01a22d04-5ecb-7660-8c6b-354b99181cbe",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -1770,
+  "won": 25,
+  "worst": -4926,
+  "best": 4087,
+  "max_drawdown": 19908,
+  "reasons": {
+   "time_exit": 39,
+   "overall_sl": 7
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "prem25",
+  "run": "01a22d04-585e-76be-b3e5-2acab958d09e",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -40,
+  "won": 17,
+  "worst": -1691,
+  "best": 4006,
+  "max_drawdown": 9286,
+  "reasons": {
+   "time_exit": 18,
+   "overall_sl": 28
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "prem50",
+  "run": "01a22d04-589a-7762-a746-d1fdd8f5bd09",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 2951,
+  "won": 23,
+  "worst": -2781,
+  "best": 4087,
+  "max_drawdown": 11570,
+  "reasons": {
+   "time_exit": 30,
+   "overall_sl": 16
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "rupee",
+  "run": "01a22d04-5590-709e-af00-a7a9754f1493",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -1433,
+  "won": 22,
+  "worst": -1268,
+  "best": 3378,
+  "max_drawdown": 7812,
+  "reasons": {
+   "overall_sl": 41,
+   "time_exit": 5
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "spread_gt105",
+  "run": "01a22d04-5718-74cd-902c-d7c58e062f22",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -3764,
+  "won": 13,
+  "worst": -1859,
+  "best": 3387,
+  "max_drawdown": 7904,
+  "reasons": {
+   "signal": 45,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "spread_gt110",
+  "run": "01a22d04-5756-7437-9696-44de6f7703d8",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 2305,
+  "won": 17,
+  "worst": -1859,
+  "best": 4006,
+  "max_drawdown": 5695,
+  "reasons": {
+   "time_exit": 4,
+   "signal": 42
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "spread_x105",
+  "run": "01a22d04-57a0-7214-a57c-0df62637cb6f",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": -4325,
+  "won": 13,
+  "worst": -2458,
+  "best": 3387,
+  "max_drawdown": 8579,
+  "reasons": {
+   "signal": 45,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "NIFTY put",
+  "exit": "stop1000",
+  "run": "01a22d04-55da-77f4-b083-58bf5e39e85d",
+  "status": "done",
+  "trades": 46,
+  "unknown": 0,
+  "net": 2736,
+  "won": 17,
+  "worst": -1344,
+  "best": 4006,
+  "max_drawdown": 7776,
+  "reasons": {
+   "time_exit": 18,
+   "overall_sl": 28
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "fib55",
+  "run": "01a22d06-4431-7468-9ecf-6cdd8bda0b52",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -21371,
+  "won": 22,
+  "worst": -5578,
+  "best": 1852,
+  "max_drawdown": 24415,
+  "reasons": {
+   "signal": 39,
+   "time_exit": 6
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "held",
+  "run": "01a22d06-435a-761e-b941-01869cd3c37d",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -14546,
+  "won": 21,
+  "worst": -5685,
+  "best": 2898,
+  "max_drawdown": 23828,
+  "reasons": {
+   "time_exit": 45
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "ladder101",
+  "run": "01a22d06-4477-772a-b962-b65f4f9891c7",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -18001,
+  "won": 17,
+  "worst": -5033,
+  "best": 1890,
+  "max_drawdown": 19382,
+  "reasons": {
+   "signal": 39,
+   "time_exit": 6
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "ladder102",
+  "run": "01a22d06-44b8-713f-8467-8b06939ab64f",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -16936,
+  "won": 17,
+  "worst": -5033,
+  "best": 2404,
+  "max_drawdown": 19594,
+  "reasons": {
+   "signal": 34,
+   "time_exit": 11
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "ladder102_prem50",
+  "run": "01a22d2f-daf3-771d-b86d-7f5d3caacdbc",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -12142,
+  "won": 16,
+  "worst": -1899,
+  "best": 2404,
+  "max_drawdown": 14033,
+  "reasons": {
+   "signal": 29,
+   "overall_sl": 8,
+   "time_exit": 8
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "ladder102_stop1000",
+  "run": "01a22d2f-9ff7-75c1-885c-49aa2a81fa60",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -11878,
+  "won": 15,
+  "worst": -1208,
+  "best": 1890,
+  "max_drawdown": 14548,
+  "reasons": {
+   "signal": 20,
+   "overall_sl": 20,
+   "time_exit": 5
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "ladder103",
+  "run": "01a22d2e-7989-710e-9ab8-a8c5e815f0ea",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -15609,
+  "won": 21,
+  "worst": -5033,
+  "best": 2407,
+  "max_drawdown": 19196,
+  "reasons": {
+   "signal": 28,
+   "time_exit": 17
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "prem100",
+  "run": "01a22d2f-dc5a-72e8-926f-bc0bb2ed3b9b",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -9411,
+  "won": 21,
+  "worst": -3190,
+  "best": 2898,
+  "max_drawdown": 18693,
+  "reasons": {
+   "time_exit": 39,
+   "overall_sl": 6
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "prem25",
+  "run": "01a22d2f-db6b-7008-b629-371021acf5ab",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -9191,
+  "won": 15,
+  "worst": -1192,
+  "best": 2670,
+  "max_drawdown": 13932,
+  "reasons": {
+   "time_exit": 15,
+   "overall_sl": 30
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "prem50",
+  "run": "01a22d2f-dbe8-734d-983a-92b3f93b38c6",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8057,
+  "won": 19,
+  "worst": -2128,
+  "best": 2898,
+  "max_drawdown": 13207,
+  "reasons": {
+   "time_exit": 29,
+   "overall_sl": 16
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "rupee",
+  "run": "01a22d06-439a-76d2-9b18-5165d7e6e815",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -6542,
+  "won": 20,
+  "worst": -1270,
+  "best": 2670,
+  "max_drawdown": 10081,
+  "reasons": {
+   "overall_sl": 40,
+   "time_exit": 5
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "spread_gt105",
+  "run": "01a22d2f-9f1b-7790-9ce2-b74255f97c39",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8342,
+  "won": 11,
+  "worst": -946,
+  "best": 777,
+  "max_drawdown": 9014,
+  "reasons": {
+   "signal": 45
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "spread_gt110",
+  "run": "01a22d2f-9f61-7733-85be-d981c34bb57b",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -4473,
+  "won": 15,
+  "worst": -946,
+  "best": 2770,
+  "max_drawdown": 6855,
+  "reasons": {
+   "signal": 44,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "spread_x105",
+  "run": "01a22d2f-9fb4-73a0-8d1b-de60e3816de1",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -8334,
+  "won": 11,
+  "worst": -1062,
+  "best": 777,
+  "max_drawdown": 9006,
+  "reasons": {
+   "signal": 45
+  }
+ },
+ {
+  "book": "SENSEX call",
+  "exit": "stop1000",
+  "run": "01a22d06-43f4-716b-89f0-e761a927deca",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -4633,
+  "won": 18,
+  "worst": -1270,
+  "best": 2787,
+  "max_drawdown": 11803,
+  "reasons": {
+   "time_exit": 18,
+   "overall_sl": 27
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "fib55",
+  "run": "01a22d05-4f2e-75f1-92d1-1f34839306f6",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 1717,
+  "won": 21,
+  "worst": -2244,
+  "best": 2898,
+  "max_drawdown": 11082,
+  "reasons": {
+   "signal": 39,
+   "time_exit": 6
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "held",
+  "run": "01a22d05-4e46-71c8-84ca-815708631f63",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -6080,
+  "won": 27,
+  "worst": -5874,
+  "best": 2898,
+  "max_drawdown": 20450,
+  "reasons": {
+   "time_exit": 45
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "ladder101",
+  "run": "01a22d05-4f79-71c1-9836-cbb7ff1f5c55",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 2284,
+  "won": 16,
+  "worst": -2369,
+  "best": 2898,
+  "max_drawdown": 7971,
+  "reasons": {
+   "signal": 41,
+   "time_exit": 4
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "ladder102",
+  "run": "01a22d05-4fbe-75ec-919a-5a02a0ba6f4b",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 2693,
+  "won": 21,
+  "worst": -3517,
+  "best": 2898,
+  "max_drawdown": 9852,
+  "reasons": {
+   "signal": 35,
+   "time_exit": 10
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "ladder102_prem50",
+  "run": "01a22d06-0768-77ff-b96e-79fa623e37dd",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 4146,
+  "won": 20,
+  "worst": -1674,
+  "best": 2898,
+  "max_drawdown": 6704,
+  "reasons": {
+   "signal": 33,
+   "overall_sl": 3,
+   "time_exit": 9
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "ladder102_stop1000",
+  "run": "01a22d05-f392-7766-95d8-859273cfa3cc",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 3419,
+  "won": 19,
+  "worst": -1211,
+  "best": 2898,
+  "max_drawdown": 6177,
+  "reasons": {
+   "signal": 30,
+   "overall_sl": 9,
+   "time_exit": 6
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "ladder103",
+  "run": "01a22d05-501c-773d-aedc-1ac1497e9373",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 6207,
+  "won": 24,
+  "worst": -3527,
+  "best": 2898,
+  "max_drawdown": 7793,
+  "reasons": {
+   "signal": 29,
+   "time_exit": 16
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "prem100",
+  "run": "01a22d06-42df-75fd-9e15-8a31668c1173",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 401,
+  "won": 27,
+  "worst": -3178,
+  "best": 2898,
+  "max_drawdown": 13969,
+  "reasons": {
+   "overall_sl": 5,
+   "time_exit": 40
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "prem25",
+  "run": "01a22d06-4256-7285-b483-d9a61dd28487",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -48,
+  "won": 18,
+  "worst": -1077,
+  "best": 2898,
+  "max_drawdown": 7072,
+  "reasons": {
+   "overall_sl": 27,
+   "time_exit": 18
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "prem50",
+  "run": "01a22d06-429a-7321-9753-937d72b033a2",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 2680,
+  "won": 25,
+  "worst": -1854,
+  "best": 2898,
+  "max_drawdown": 8890,
+  "reasons": {
+   "overall_sl": 16,
+   "time_exit": 29
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "rupee",
+  "run": "01a22d05-4e81-7356-8a31-11672de0a226",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 4135,
+  "won": 26,
+  "worst": -1271,
+  "best": 2698,
+  "max_drawdown": 5592,
+  "reasons": {
+   "overall_sl": 33,
+   "time_exit": 12
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "spread_gt105",
+  "run": "01a22d05-5635-7427-804b-deb91e774b68",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -1906,
+  "won": 15,
+  "worst": -891,
+  "best": 2698,
+  "max_drawdown": 6770,
+  "reasons": {
+   "signal": 44,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "spread_gt110",
+  "run": "01a22d05-5671-76b1-b8ef-56d041a84c60",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -2490,
+  "won": 15,
+  "worst": -891,
+  "best": 2698,
+  "max_drawdown": 8412,
+  "reasons": {
+   "signal": 43,
+   "time_exit": 2
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "spread_x105",
+  "run": "01a22d05-6a4c-700b-bf75-47ea8011a579",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": -1767,
+  "won": 15,
+  "worst": -803,
+  "best": 2698,
+  "max_drawdown": 6631,
+  "reasons": {
+   "signal": 44,
+   "time_exit": 1
+  }
+ },
+ {
+  "book": "SENSEX put",
+  "exit": "stop1000",
+  "run": "01a22d05-4ed9-718a-9925-c58e19ad41d4",
+  "status": "done",
+  "trades": 45,
+  "unknown": 0,
+  "net": 6265,
+  "won": 22,
+  "worst": -1271,
+  "best": 2898,
+  "max_drawdown": 4673,
+  "reasons": {
+   "overall_sl": 22,
+   "time_exit": 23
+  }
+ }
+]
