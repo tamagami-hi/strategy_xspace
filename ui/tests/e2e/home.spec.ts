@@ -4,7 +4,7 @@ import { buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from 
 test.describe.configure({ mode: 'serial' })
 
 const STRATEGY = 'the home straddle'
-const RUN_JOBS = 2
+const RUN_JOBS = 4
 const SIZES = [
   { name: '1280 wide', width: 1280, height: 800 },
   { name: '375 wide', width: 375, height: 812 },
@@ -57,8 +57,10 @@ for (const size of SIZES) {
     await page.goto('/analyses')
     await expect(page.getByRole('heading', { level: 1, name: 'Analyses' })).toBeVisible()
     const table = page.getByRole('table', { name: 'Analyses' })
-    const row = table.getByRole('row').filter({ hasText: STRATEGY }).first()
-    await expect(row).toContainText('The full suite')
+    const ofTheRun = table.getByRole('row').filter({ hasText: STRATEGY })
+    const row = ofTheRun.filter({ hasText: 'The full suite' }).first()
+    await expect(row).toBeVisible()
+    await expect(ofTheRun.filter({ hasText: 'Margin' }).first()).toContainText('the base view')
     await expect(row).toContainText('you')
     await keepsToTheScreen(page, size.width, `the analyses list at ${size.name}`)
     await row.getByRole('link', { name: 'The full suite' }).click()

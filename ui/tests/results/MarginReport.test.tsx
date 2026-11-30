@@ -135,7 +135,7 @@ describe("the margin's report", () => {
   })
 
   it('has words for every number, figure and table the worker gives', () => {
-    expect(ITEMS).toHaveLength(9)
+    expect(ITEMS).toHaveLength(10)
     expect(DRAWN.toSorted()).toEqual(['margin_days', 'margin_files', 'margin_stack'])
     expect(ITEMS.filter((name) => itemLabel(name) === name || groupOfItem(name) !== 'Margin')).toEqual([])
     expect(figureTitle('margin_stack')).not.toMatch(CODE)

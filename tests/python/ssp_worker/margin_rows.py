@@ -78,16 +78,21 @@ UNREAD = SECOND | {
 NETS = (150_000, -60_000, 0)
 
 
-def of(view, rows, **record):
+STORED = {"stored_from": "2026-09-01", "stored_to": "2026-11-27"}
+
+
+def of(view, rows, stored=None, **record):
     schema = pa.schema(list(MARGIN_ROWS))
     table = pa.Table.from_pylist(list(rows), schema=schema)
-    return replace(view, margin=Margin(table, RECORD | record))
+    return replace(view, margin=Margin(table, RECORD | record, stored))
 
 
-def viewed(rows, nets=NETS, capital=16_000_000, kept=2, sessions=250.0, **record):
+def viewed(
+    rows, nets=NETS, capital=16_000_000, kept=2, sessions=250.0, stored=None, **record
+):
     view = daily_view(list(nets), start=FIRST_DAY, capital=capital, sessions=sessions)
     view = replace(view, record=view.record | {"kept_days": kept})
-    return of(view, rows, **record)
+    return of(view, rows, stored, **record)
 
 
 def computed(rows=(FIRST, SECOND), **changed):

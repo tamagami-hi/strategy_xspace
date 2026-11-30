@@ -1,9 +1,11 @@
+import hashlib
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pyarrow as pa
 
-from ssp_worker.inputs import Margin, View
+from ssp_worker.inputs import InputRefused, Margin, View, parse_json, read_bytes
 from ssp_worker.market_part import read_part
 
 MARGIN_ROWS = (
@@ -23,6 +25,8 @@ MARGIN_ROWS = (
 )
 ROWS_FILE = "view/margin.parquet"
 RECORD_FILE = "view/margin.json"
+STORED_FILE = "view/span_days.json"
+STORED = ("stored_from", "stored_to")
 RECORD = (
     "view",
     "underlying",
@@ -37,10 +41,35 @@ RECORD = (
 )
 
 
+def stored_day(path: Path, name: str, found) -> None:
+    if found is None:
+        return
+    try:
+        date.fromisoformat(found)
+    except (TypeError, ValueError):
+        raise InputRefused(f"{path}: {name} is not a date or null: {found!r}") from None
+
+
+def read_stored(folder: Path, hashes: dict) -> dict | None:
+    path = folder / STORED_FILE
+    if not path.is_file():
+        return None
+    data = read_bytes(path)
+    hashes[STORED_FILE] = hashlib.sha256(data).hexdigest()
+    found = parse_json(path, data)
+    if sorted(found) != sorted(STORED):
+        names = ", ".join(sorted(set(found) ^ set(STORED)))
+        raise InputRefused(f"{path} differs from its shape in: {names}")
+    for name in STORED:
+        stored_day(path, name, found[name])
+    return found
+
+
 def read_margin(folder: Path, view: View) -> View:
     if not (folder / ROWS_FILE).is_file():
         return view
     record, (rows,), hashes = read_part(
         folder, view, (RECORD_FILE, RECORD), {ROWS_FILE: MARGIN_ROWS}
     )
-    return replace(view, hashes=hashes, margin=Margin(rows, record))
+    stored = read_stored(folder, hashes)
+    return replace(view, hashes=hashes, margin=Margin(rows, record, stored))

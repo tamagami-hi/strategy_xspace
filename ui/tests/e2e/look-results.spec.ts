@@ -22,7 +22,7 @@ const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const OWNER = { username: 'e2e-look-owner', password: '', chosen: 'the look owner picks this phrase' }
 const RUN_TABS = ['Overview', 'Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events']
 const SWEEP_TABS = ['Summary', 'Is it real', 'Heatmap', 'Analysis']
-const RUN_JOBS = 6
+const RUN_JOBS = 10
 const SETTLE_MS = 600
 
 type Theme = keyof typeof THEMES

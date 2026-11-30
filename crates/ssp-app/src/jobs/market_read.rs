@@ -15,6 +15,7 @@ use ssp_core::exposure::stored::StoredView;
 use ssp_core::margin::rows::MarginRecord;
 use ssp_core::margin::stored as margins;
 use ssp_core::margin::walk::{self as margin, margin_days};
+use ssp_core::results::json::write_json;
 use ssp_core::results::view::VIEW_DIR;
 use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
@@ -23,7 +24,7 @@ use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 use tokio::sync::watch;
 use uuid::Uuid;
 
@@ -31,6 +32,7 @@ pub const ATTRIBUTION: &str = "attribution";
 pub const SMILE: &str = "smile";
 pub const MARGIN: &str = "margin";
 pub const NO_SPAN_FILES: &str = "the SPAN files are not configured, so no margin is worked out";
+pub const STORED_DAYS: &str = "span_days.json";
 const READS_MARKET: [&str; 3] = [ATTRIBUTION, SMILE, MARGIN];
 
 pub struct MarketRead {
@@ -125,7 +127,20 @@ fn read_margin(
     let walked = margin_days(&given, progress, stop).map_err(text)?;
     let (underlying, exchange) = (&stored.underlying, stored.exchange.name());
     let record = MarginRecord::of(&request.view_name, underlying, exchange, &walked);
-    margins::write_days(&request.view, &request.output, &record, &walked.days).map_err(text)
+    margins::write_days(&request.view, &request.output, &record, &walked.days).map_err(text)?;
+    write_stored(folder, &request.output.join(VIEW_DIR))
+}
+
+fn write_stored(folder: &SpanFolder, view: &Path) -> Result<(), String> {
+    let dates = folder
+        .dates()
+        .inspect_err(|error| tracing::warn!("market_read: the SPAN days were not listed: {error}"))
+        .unwrap_or_default();
+    let stored = json!({
+        "stored_from": dates.first().map(Date::to_string),
+        "stored_to": dates.last().map(Date::to_string),
+    });
+    write_json(&view.join(STORED_DAYS), &stored).map_err(text)
 }
 
 fn read_smile(

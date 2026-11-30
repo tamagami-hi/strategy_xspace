@@ -25,6 +25,7 @@ import type { KeptDays } from './tradeFilters'
 import { Unverified } from './Unverified'
 import { ViewName } from './ViewName'
 import { ViewPicker } from './ViewPicker'
+import { analysesOf, marginOf } from './viewAnalyses'
 import { useViewCharts } from './WorkerChart'
 
 const TABS = [
@@ -198,6 +199,15 @@ export function RunView({ state }: { state: RunViewState }) {
             days={days}
             basis={basis}
             charts={charts}
+            margin={{
+              run: detail.id,
+              adjustment: charts.adjustment,
+              margin: marginOf(analysesOf(detail, charts.adjustment, applied)),
+              metrics: shown,
+              capitalPaise: detail.capital_paise,
+              canRequest: owner,
+              starts: charts.starts,
+            }}
             onJump={(to: Jump) => setTab(to)}
           />
         )}

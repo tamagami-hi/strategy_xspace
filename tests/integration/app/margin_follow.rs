@@ -9,6 +9,8 @@ use ssp_app::clock::Clock;
 use ssp_app::db::analysis_rows::{self, NewAnalysis};
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::market_read::STORED_DAYS;
+use ssp_core::results::json::read_json;
 use uuid::Uuid;
 
 #[derive(sqlx::FromRow)]
@@ -84,6 +86,9 @@ async fn a_finished_run_works_out_its_base_view_s_margin_with_no_request() {
     assert_eq!(jobs[0].1, "market_read", "{jobs:?}");
     assert_eq!(job_ended(pool, jobs[0].0).await.0, "done");
     assert_eq!(fulls(pool, ready.run).await, 1);
+    let view = ready.work.app.data_path().join(&margin.output_path);
+    let stored: Value = read_json(&view.join("view").join(STORED_DAYS)).unwrap();
+    assert_eq!(stored, json!({"stored_from": null, "stored_to": null}));
     ready.work.app.stop().await;
 }
 

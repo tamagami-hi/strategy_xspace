@@ -8,6 +8,7 @@ from margin_rows import (
     RECORD,
     SECOND,
     SECOND_DAY,
+    STORED,
     THIRD_DAY,
     UNREAD,
     at,
@@ -32,6 +33,7 @@ from ssp_worker.analyses.margin import (
     NAME,
     PEAK,
     RETURN,
+    SHARE,
     STACK,
     UNKNOWN,
     compute,
@@ -100,12 +102,46 @@ def test_a_day_above_the_capital_is_one_past_it_and_not_at_it():
     assert computed(capital=15_242_499).items[ABOVE_CAPITAL]["value"] == 2
 
 
-def test_with_no_capital_only_the_days_above_it_are_unknown():
+def test_the_peak_s_share_of_the_capital_entered_is_the_peak_over_the_capital():
+    items = computed().items
+    assert items[SHARE]["value"] == pytest.approx(16_500_000 / 16_000_000)
+    assert (items[SHARE]["unit"], items[SHARE]["n"]) == ("ratio", 2)
+    assert items[SHARE]["method"] == "the peak margin over the run's capital"
+    assert computed(capital=33_000_000).items[SHARE]["value"] == pytest.approx(0.5)
+
+
+def test_with_no_capital_only_the_days_above_it_and_the_share_of_it_are_unknown():
     items = computed(capital=None).items
-    assert items[ABOVE_CAPITAL]["value"] is None
-    assert items[ABOVE_CAPITAL]["needs"] == "capital"
+    for name in (SHARE, ABOVE_CAPITAL):
+        assert items[name]["value"] is None, name
+        assert items[name]["needs"] == "capital", name
     unknown = [name for name in ITEMS if items[name]["value"] is None]
-    assert unknown == [ABOVE_CAPITAL]
+    assert unknown == [SHARE, ABOVE_CAPITAL]
+
+
+def test_days_with_no_file_say_from_which_date_the_span_files_are_stored():
+    out = computed([FIRST, UNREAD], stored=STORED)
+    said = "1 with no SPAN file in force; SPAN files are stored from 2026-09-01 to 2026-11-27"
+    assert reading(out.items[UNKNOWN]) == said
+    stored = out.items[UNKNOWN]["params"]["files_stored"]
+    assert stored == {"from": "2026-09-01", "to": "2026-11-27"}
+    assert out.items[SHARE]["value"] is None
+
+
+def test_the_stored_dates_are_said_only_beside_days_with_no_file():
+    elm = UNREAD | {"unknown_reason": "no_elm", "unknown_detail": "no ELM"}
+    out = computed([FIRST, elm], stored=STORED)
+    assert reading(out.items[UNKNOWN]) == "1 with no exposure margin rate"
+    assert "files_stored" not in out.items[UNKNOWN]["params"]
+    assert reading(computed(stored=STORED).items[UNKNOWN]) is None
+
+
+def test_a_day_with_no_file_and_no_stored_dates_says_only_the_count():
+    nowhere = {"stored_from": None, "stored_to": None}
+    for stored in (None, nowhere):
+        out = computed([FIRST, UNREAD], stored=stored)
+        assert reading(out.items[UNKNOWN]) == "1 with no SPAN file in force"
+        assert "files_stored" not in out.items[UNKNOWN]["params"]
 
 
 def test_with_no_sessions_per_year_only_the_annualised_return_is_unknown():

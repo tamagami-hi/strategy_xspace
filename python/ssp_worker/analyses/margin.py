@@ -19,6 +19,7 @@ DAYS = f"{NAME}_days"
 FILES = f"{NAME}_files"
 STACK = f"{NAME}_stack"
 PEAK = f"{NAME}.peak_margin"
+SHARE = f"{NAME}.peak_margin_share_of_capital"
 MEAN = f"{NAME}.mean_margin"
 RETURN = f"{NAME}.return_on_peak_margin"
 ANNUALISED = f"{NAME}.return_on_peak_margin_annualised"
@@ -27,7 +28,16 @@ DRAWDOWN = f"{NAME}.max_drawdown_on_peak_margin"
 ABOVE_CAPITAL = f"{NAME}.days_margin_above_capital"
 HELD = f"{NAME}.days_held"
 UNKNOWN = f"{NAME}.days_unknown"
-FIGURES = (PEAK, MEAN, RETURN, ANNUALISED, DAILY_RETURN, DRAWDOWN, ABOVE_CAPITAL)
+FIGURES = (
+    PEAK,
+    SHARE,
+    MEAN,
+    RETURN,
+    ANNUALISED,
+    DAILY_RETURN,
+    DRAWDOWN,
+    ABOVE_CAPITAL,
+)
 ITEMS = FIGURES + (HELD, UNKNOWN)
 PAISE_PER_RUPEE = 100
 MS_PER_SECOND = 1000
@@ -50,6 +60,7 @@ MARKS = {"prior_eod": PRIOR, "partial": PARTIAL, "carries_long_option": CARRIED}
 METHOD = {
     PEAK: "the highest of the held days' margins, a day's margin the peak, over its "
     "fills and its files, of SPAN, exposure (ELM) and the premium payable",
+    SHARE: "the peak margin over the run's capital",
     MEAN: "the mean of the held days' margins",
     RETURN: "the view's net P&L over the peak margin, added up, never compounded",
     ANNUALISED: "the same, times the sessions per year over the view's sessions",
@@ -68,8 +79,9 @@ UNITS = {
 }
 RATIO = "ratio"
 SMALL = "a day with a small margin reads large, and no equity curve follows from it"
+NO_FILE = "no_file"
 PLAIN = {
-    "no_file": "with no SPAN file in force",
+    NO_FILE: "with no SPAN file in force",
     "file_refused": "whose SPAN file was refused",
     "unreadable": "whose SPAN files could not be read",
     "contract_missing": "with a held contract that is not in its file",
@@ -193,12 +205,15 @@ def peak_items(held: Held, params: dict) -> dict:
     peak = held.peak / PAISE_PER_RUPEE
     capital = held.view.record["capital_paise"]
     if capital is None:
+        share = absent(SHARE, held, params, NEEDS_CAPITAL)
         above = absent(ABOVE_CAPITAL, held, params, NEEDS_CAPITAL)
     else:
+        share = figure(SHARE, held, held.peak / capital, params)
         count = sum(1 for margin in margins if margin > capital)
         above = figure(ABOVE_CAPITAL, held, count, params)
     return {
         PEAK: figure(PEAK, held, peak, params | reached(held)),
+        SHARE: share,
         MEAN: figure(MEAN, held, mean, params),
         ABOVE_CAPITAL: above,
     }
@@ -275,6 +290,18 @@ def held_item(held: Held) -> dict:
     return item(size, size, UNITS[HELD], METHOD[HELD], params)
 
 
+def stored_of(stored: dict | None) -> dict | None:
+    if stored is None or None in (stored["stored_from"], stored["stored_to"]):
+        return None
+    return {"from": stored["stored_from"], "to": stored["stored_to"]}
+
+
+def stored_reading(stored: dict | None) -> str:
+    if stored is None:
+        return ""
+    return f"; SPAN files are stored from {stored['from']} to {stored['to']}"
+
+
 def unknown_item(held: Held) -> dict:
     reasons = Counter(
         reason
@@ -288,8 +315,11 @@ def unknown_item(held: Held) -> dict:
         for reason, days in sorted(reasons.items())
     ]
     params = {"days_by_reason": dict(sorted(reasons.items()))}
+    stored = stored_of(held.view.margin.stored) if reasons[NO_FILE] else None
+    if stored is not None:
+        params["files_stored"] = stored
     if said:
-        params["reading"] = ", ".join(said)
+        params["reading"] = ", ".join(said) + stored_reading(stored)
     return item(count, len(held.rows), UNITS[UNKNOWN], METHOD[UNKNOWN], params)
 
 

@@ -9,6 +9,7 @@ import { reasonName } from '../format/reasons'
 import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
+import { MarginGroup, type MarginView } from './MarginGroup'
 import { TileGrid, valueText } from './Tiles'
 import { CurveStops, UnknownDays } from './Unknown'
 import { type TileBasis, metricTiles } from './tileViews'
@@ -62,6 +63,7 @@ export function OverviewTab({
   days,
   basis,
   charts,
+  margin,
   onJump,
 }: {
   run: string
@@ -70,6 +72,7 @@ export function OverviewTab({
   days: DayRow[] | undefined
   basis: TileBasis
   charts: ViewCharts
+  margin: MarginView
   onJump: (to: Jump) => void
 }) {
   const equity = useEquity(run, view, true)
@@ -78,6 +81,7 @@ export function OverviewTab({
     <>
       {metrics && <TileGrid label="Headline metrics" views={metricTiles(HEADLINE, metrics, basis)} />}
       {metrics && <LookNext run={run} view={view} metrics={metrics} onJump={onJump} />}
+      <MarginGroup {...margin} />
       <Card title="Equity" description={`The view's equity through the range. ${MARKS_CAPTION}.`}>
         <ReadFailure what="The equity curve" query={equity} />
         <ReadFailure what="The fills" query={fills} />

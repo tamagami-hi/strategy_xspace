@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile } from './support'
+
+async function runsMade(page: Page) {
+  const listed = (await (await page.request.get('/api/v1/runs?limit=500')).json()) as { items: unknown[] }
+  return listed.items.length
+}
 
 test('sign in, build the straddle, run it, read its trades, and adjust it with no new run', async ({ page }) => {
   test.setTimeout(120_000)
@@ -23,7 +28,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await expect(page).toHaveURL(/\/jobs$/)
   const newest = page.getByRole('row', { name: /^Run / }).first()
   await expect(newest).toContainText('done', { timeout: 60_000 })
-  const runs = await page.getByRole('row', { name: /^Run / }).count()
+  const runs = await runsMade(page)
   await newest.getByRole('link').first().click()
 
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
@@ -50,5 +55,5 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
 
   await fromTheMenu(page, 'Jobs')
   await expect(page.getByRole('row', { name: /^Analysis / }).first()).toBeVisible()
-  expect(await page.getByRole('row', { name: /^Run / }).count()).toBe(runs)
+  expect(await runsMade(page)).toBe(runs)
 })

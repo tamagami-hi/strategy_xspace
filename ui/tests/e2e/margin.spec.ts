@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { buildAndRun, cellsOf, shownAnalysis, signedInAsAdmin } from './support'
+import { type Page, expect, test } from '@playwright/test'
+import { buildAndRun, cellsOf, csrfOf, shownAnalysis, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -10,11 +10,30 @@ const PARTS = ['SPAN', 'Exposure (ELM)', 'Premium payable']
 const SPAN_PAISE = '₹7,800.00'
 const ELM = '₹65,000.00'
 const PEAK = '₹72,800.00'
+const WORKED_WITHIN_MS = 90_000
+const STORED = `SPAN files are stored from ${DAY} to ${DAY}`
+
+function marginUsed(page: Page) {
+  return page.getByRole('region', { name: 'Margin used' })
+}
+
+async function tileText(page: Page, name: string) {
+  const tile = marginUsed(page).getByRole('group', { name })
+  await expect(tile).toBeVisible({ timeout: WORKED_WITHIN_MS })
+  return (await tile.textContent()) ?? ''
+}
 
 test("a run's margin is worked out by itself and reads its peak, its label and its parts", async ({ page }) => {
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the margined straddle', { from: DAY, to: DAY, capital: '50000' })
+  await expect(marginUsed(page)).toContainText(LABEL)
+  expect(await tileText(page, 'Peak margin used')).toContain(`${PEAK}reached on ${DAY} at`)
+  expect(await tileText(page, 'Share of the capital entered')).toContain('146%')
+  expect(await tileText(page, 'Days above the capital entered')).toContain('1 day')
+  expect(await tileText(page, 'Gain on capital')).toMatch(/^Gain on capital-?\d+(\.\d+)?%the net P&L/)
+  expect(await tileText(page, 'Gain on peak margin')).toMatch(/^Gain on peak margin-?\d+(\.\d+)?%/)
+  await expect(marginUsed(page).getByText(/^Margin unknown/)).toHaveCount(0)
   const { analysis, numbers, id } = await shownAnalysis(page, 'margin', 'Margin')
   const [, peak, basis, , method] = await cellsOf(numbers, 'Peak margin')
   expect([peak, basis]).toEqual([PEAK, '1'])
@@ -43,6 +62,11 @@ test('a held day with no file leaves the worked out figures unknown, says why on
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the half margined range', { from: BEFORE, to: DAY })
+  expect(await tileText(page, 'Peak margin used')).toContain("needs every held day's margin")
+  expect(await tileText(page, 'Share of the capital entered')).toContain('needs')
+  expect(await tileText(page, 'Gain on capital')).toContain('needs capital')
+  await expect(marginUsed(page).getByText(`Margin unknown on 1 day of 2 held days: 1 with no SPAN file in force; ${STORED}. A figure that needs those days stays unknown.`)).toBeVisible()
+  await expect(marginUsed(page)).not.toContainText('₹')
   const { analysis, numbers, id } = await shownAnalysis(page, 'margin', 'Margin')
   expect((await cellsOf(numbers, 'Peak margin'))[1]).toBe("needs every held day's margin")
   expect((await cellsOf(numbers, 'Days of unknown margin'))[1]).toBe('1 day')
@@ -56,4 +80,21 @@ test('a held day with no file leaves the worked out figures unknown, says why on
   const unread = await cellsOf(days, BEFORE)
   expect(unread[4]).toBe('unknown')
   expect(unread.at(-1)).toBe('unknown: no SPAN file was in force for NIFTY')
+})
+
+test('a view whose margin was removed offers to work it out, and shows it once it is worked out', async ({ page }) => {
+  test.setTimeout(180_000)
+  await signedInAsAdmin(page)
+  await buildAndRun(page, 'the margin asked for again', { from: DAY, to: DAY, capital: '100000' })
+  await tileText(page, 'Peak margin used')
+  const { id } = await shownAnalysis(page, 'margin', 'Margin')
+  const removed = await page.request.delete(`/api/v1/analyses/${id}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+  expect(removed.status()).toBe(204)
+  await page.reload()
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await expect(marginUsed(page).getByText('No margin has been worked out for this view.')).toBeVisible()
+  await marginUsed(page).getByRole('button', { name: 'Work out the margin' }).click()
+  expect(await tileText(page, 'Peak margin used')).toContain(PEAK)
+  expect(await tileText(page, 'Share of the capital entered')).toContain('72.8%')
+  expect(await tileText(page, 'Days above the capital entered')).toContain('0 days')
 })

@@ -6,7 +6,7 @@ test.describe.configure({ mode: 'serial' })
 const PLAIN = { username: 'e2e-plain', password: '', chosen: 'a plain user picks this phrase' }
 const STRATEGY = 'the plain straddle'
 const PLAIN_GROUPS = ['Dashboard', 'Build', 'Test', 'Activity', 'Help', 'Account']
-const OWN_KINDS = new Set(['Run', 'Analysis'])
+const OWN_KINDS = new Set(['Run', 'Analysis', 'Market read'])
 const BELOW_THE_RATE_LIMIT_MS = 2_000
 let runPath = ''
 let strategyPath = ''

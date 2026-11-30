@@ -29,6 +29,14 @@ async function queueALotRefresh(page: Page) {
   await asked.getByRole('button', { name: 'Confirm' }).click()
 }
 
+async function analysesEnded(page: Page, path: string) {
+  const ended = async () => {
+    const run = (await (await page.request.get(`/api/v1${path}`)).json()) as { analyses: { status: string }[] }
+    return run.analyses.every((each) => ['done', 'failed', 'cancelled'].includes(each.status))
+  }
+  await expect.poll(ended, { timeout: 60_000, message: "the run's full analysis and its margin end" }).toBe(true)
+}
+
 async function askToRemove(page: Page) {
   await page.getByRole('button', { name: 'Remove this run' }).click()
   return page.getByRole('alertdialog', { name: /^Remove the run “/ })
@@ -75,6 +83,7 @@ test('a run is removed through its confirm step and is gone', async ({ page }) =
   const path = new URL(page.url()).pathname
   await page.getByRole('tab', { name: 'Statistics' }).click()
   await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
+  await analysesEnded(page, path)
 
   const asked = await askToRemove(page)
   await expect(asked.getByRole('heading', { name: /^Remove the run “the removed straddle.*”\?$/ })).toBeVisible()

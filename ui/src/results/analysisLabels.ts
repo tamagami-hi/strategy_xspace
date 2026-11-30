@@ -138,6 +138,7 @@ export const ITEM_LABELS: Record<string, string> = {
   'attribution.coverage': 'Seconds read',
   ...smileLabels(),
   'margin.peak_margin': 'Peak margin',
+  'margin.peak_margin_share_of_capital': 'Peak margin, share of the capital',
   'margin.mean_margin': 'Mean margin',
   'margin.return_on_peak_margin': 'Return on the peak margin',
   'margin.return_on_peak_margin_annualised': 'Return on the peak margin, annualised',

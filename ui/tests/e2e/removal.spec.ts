@@ -8,7 +8,7 @@ const LISTED = 'the straddle removed from the list'
 const WHOLE = 'the straddle removed with its results'
 const SPENT = 'the straddle with a spent hold-out'
 const HELD_OUT = { from_date: '2026-10-27', to_date: '2026-10-28' }
-const RUN_JOBS = 2
+const RUN_JOBS = 4
 const FINISHED_WITHIN_MS = 60_000
 const ENDED = ['done', 'failed']
 
@@ -17,7 +17,7 @@ interface Run {
   name: string
   status: string
   strategy: { id: string }
-  analyses: { analysis_id: string; status: string }[]
+  analyses: { analysis_id: string; kind: string; status: string }[]
 }
 
 async function runOf(page: Page, id: string) {
@@ -62,7 +62,11 @@ async function searchFinds(page: Page, words: string) {
 test('an analysis is removed from its page, its run then has none, and its address says it is gone', async ({ page }) => {
   test.setTimeout(180_000)
   const run = await ran(page, ANALYSED)
-  const [{ analysis_id: analysis }] = run.analyses
+  const [{ analysis_id: analysis }] = run.analyses.filter((each) => each.kind === 'full')
+  for (const { analysis_id: margin } of run.analyses.filter((each) => each.kind === 'margin')) {
+    const removed = await page.request.delete(`/api/v1/analyses/${margin}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+    expect(removed.status(), 'the margin worked out by itself goes first, leaving the full suite alone').toBe(204)
+  }
   await page.goto(`/analyses/${analysis}`)
   const question = `Remove the analysis “The full suite” of ${run.name}?`
   const asked = await ask(page, 'Remove this analysis')

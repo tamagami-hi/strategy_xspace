@@ -4,7 +4,7 @@ import { buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from 
 test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
-const RUN_JOBS = 2
+const RUN_JOBS = 4
 const BURST = 40
 const WELL_UNDER = (BURST * 4) / 5
 const ACTIVE = ['queued', 'claimed', 'running']

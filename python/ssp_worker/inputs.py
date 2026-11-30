@@ -136,6 +136,7 @@ class Smile:
 class Margin:
     rows: pa.Table
     record: dict
+    stored: dict | None = None
 
 
 @dataclass(frozen=True)

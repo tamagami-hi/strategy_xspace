@@ -6,6 +6,7 @@ use crate::span_days::{SpanDays, elm_of, nifty_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::market_read::STORED_DAYS;
 use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
 use ssp_core::results::json::read_json;
 use ssp_core::results::table::read_table;
@@ -159,6 +160,11 @@ async fn a_margin_is_worked_out_from_the_span_files_and_handed_to_the_worker() {
     for name in ["view.json", "daily.parquet", "trades.parquet"] {
         assert!(view.join(name).is_file(), "{name}");
     }
+    let stored: Value = read_json(&view.join(STORED_DAYS)).unwrap();
+    assert_eq!(
+        stored,
+        json!({"stored_from": DAYS[0], "stored_to": DAYS[1]})
+    );
     let rows: Vec<MarginRow> = read_table(&view.join(MARGIN_FILE)).unwrap();
     let dates: Vec<String> = rows.iter().map(|row| row.date.to_string()).collect();
     assert_eq!(dates, DAYS);
