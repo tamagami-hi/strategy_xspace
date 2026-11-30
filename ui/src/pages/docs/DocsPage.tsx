@@ -12,7 +12,8 @@ import { renderManual } from './renderManual'
 
 const RENDERED = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
 const ALL_TEXT = allText(MANUALS.map((manual, index) => ({ ...manual, title: RENDERED[index].title })))
-const COVERS = 'Three manuals: writing a strategy, the expression language, and parameters, sweeps and validation'
+const COVERS =
+  'Four manuals: getting started, writing a strategy, the expression language, and parameters, sweeps and validation'
 
 function inPageTarget(event: MouseEvent<HTMLElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -45,7 +46,7 @@ export function DocsPage() {
   }
   return (
     <div className={styles.page} data-framed={framed || undefined}>
-      <PageHeader title="Docs" meta={COVERS} actions={<CopyAll text={ALL_TEXT} />} />
+      <PageHeader title="Docs" meta={COVERS} actions={<CopyAll text={ALL_TEXT} manuals={MANUALS.length} />} />
       {!framed && (
         <p className={styles.visitor}>
           You are reading without signing in. <Link to="/login">Sign in</Link> to build and run strategies.

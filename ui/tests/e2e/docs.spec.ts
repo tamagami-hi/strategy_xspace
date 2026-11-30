@@ -8,8 +8,8 @@ const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const RUN_SETTINGS = 'strategies-run-settings'
 const PREFACE =
-  'StrategySpace docs, three manuals in full: Writing a strategy: the document (strategies.md); The expression language (expressions.md); Parameters, sweeps and telling a real edge from a lucky one (sweeps.md).'
-const COPIED = /^Copied all three manuals, ([\d,]+) characters$/
+  'StrategySpace docs, four manuals in full: Getting started with StrategySpace (getting-started.md); Writing a strategy: the document (strategies.md); The expression language (expressions.md); Parameters, sweeps and telling a real edge from a lucky one (sweeps.md).'
+const COPIED = /^Copied all four manuals, ([\d,]+) characters$/
 const ERROR_PAGE = /something went wrong|not found/i
 
 type Theme = keyof typeof THEMES
@@ -36,7 +36,7 @@ async function landsOn(page: Page, id: string) {
 
 async function readsTheManuals(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Docs' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: 'Writing a strategy: the document' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: 'Getting started with StrategySpace' })).toBeVisible()
   const sections = await page.locator('main section :is(h2, h3)').count()
   expect(sections).toBeGreaterThan(3)
   await expect(contents(page).getByRole('link')).toHaveCount(sections)
@@ -106,7 +106,7 @@ test('a signed-in user opens the docs from the menu, inside the shell, and jumps
   await jumpsAround(page)
 })
 
-test('Copy all puts the three manuals on the clipboard whole and says how much', async ({ browser }) => {
+test('Copy all puts the four manuals on the clipboard whole and says how much', async ({ browser }) => {
   const context = await browser.newContext({ viewport: SIZE, permissions: ['clipboard-read', 'clipboard-write'] })
   const page = await context.newPage()
   await page.goto('/docs')
@@ -120,10 +120,11 @@ test('Copy all puts the three manuals on the clipboard whole and says how much',
   const told = Number((COPIED.exec((await status.textContent()) ?? '')?.[1] ?? '').replaceAll(',', ''))
   expect([...copied].length).toBe(told)
   expect(copied.split('\n')[0]).toBe(PREFACE)
-  expect(copied).toContain('\n\n# Writing a strategy: the document\n')
+  expect(copied).toContain('\n\n# Getting started with StrategySpace\n')
+  expect(copied).toContain('\n\n---\n\n# Writing a strategy: the document\n')
   expect(copied).toContain('\n\n---\n\n# The expression language\n')
   expect(copied).toContain('\n\n---\n\n# Parameters, sweeps and telling a real edge from a lucky one\n')
-  expect(copied.split('\n---\n')).toHaveLength(3)
+  expect(copied.split('\n---\n')).toHaveLength(4)
   await expect(button).toHaveText('Copy all')
   await context.close()
 })

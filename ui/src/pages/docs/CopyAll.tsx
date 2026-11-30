@@ -4,7 +4,7 @@ import { REFUSED, copiedText, copyText } from './clipboard'
 
 export const COPIED_FOR_MS = 2_000
 
-export function CopyAll({ text }: { text: string }) {
+export function CopyAll({ text, manuals }: { text: string; manuals: number }) {
   const [said, setSaid] = useState({ text: '', copy: 0 })
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -12,7 +12,7 @@ export function CopyAll({ text }: { text: string }) {
   async function copy() {
     const done = await copyText(text, styles.copySource)
     clearTimeout(timer.current)
-    setSaid((before) => ({ text: done ? copiedText(text) : REFUSED, copy: before.copy + 1 }))
+    setSaid((before) => ({ text: done ? copiedText(text, manuals) : REFUSED, copy: before.copy + 1 }))
     setCopied(done)
     if (done) {
       timer.current = setTimeout(() => setCopied(false), COPIED_FOR_MS)

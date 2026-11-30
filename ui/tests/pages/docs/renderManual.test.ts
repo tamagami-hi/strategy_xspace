@@ -145,17 +145,19 @@ describe('the rest of the Markdown', () => {
   })
 })
 
-describe('the three manuals as served', () => {
+describe('the four manuals as served', () => {
   const all = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
   const ids = new Set(all.flatMap((manual) => manual.headings.map((heading) => heading.id)))
 
-  it('are the strategies, expressions and sweeps manuals, in that order, each under its own title', () => {
+  it('are the getting started, strategies, expressions and sweeps manuals, in that order, each under its own title', () => {
     expect(MANUALS.map((manual) => [manual.id, manual.file])).toEqual([
+      ['getting-started', 'getting-started.md'],
       ['strategies', 'strategies.md'],
       ['expressions', 'expressions.md'],
       ['sweeps', 'sweeps.md'],
     ])
     expect(all.map((manual) => manual.title)).toEqual([
+      'Getting started with StrategySpace',
       'Writing a strategy: the document',
       'The expression language',
       'Parameters, sweeps and telling a real edge from a lucky one',
@@ -165,6 +167,7 @@ describe('the three manuals as served', () => {
   it('have the heading a deep link names', () => {
     expect(ids).toContain('sweeps-worked-example-from-a-sweep-to-a-hold-out')
     expect(ids).toContain('strategies-run-settings')
+    expect(ids).toContain('getting-started-the-pages')
     expect(ids).toContain('expressions-worked-examples')
   })
 

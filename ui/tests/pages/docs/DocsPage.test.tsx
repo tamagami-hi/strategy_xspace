@@ -7,6 +7,7 @@ import { json } from '../admin/serve'
 import { renderAt, signedIn, signedOut } from '../../support/routed'
 
 const TITLES = [
+  'Getting started with StrategySpace',
   'Writing a strategy: the document',
   'The expression language',
   'Parameters, sweeps and telling a real edge from a lucky one',
@@ -58,13 +59,13 @@ describe('the docs page', () => {
     expect(screen.getByRole('button', { name: 'Copy all' })).toBeInTheDocument()
   })
 
-  it('lists the three manuals in its contents, each with its sections', async () => {
+  it('lists the four manuals in its contents, each with its sections', async () => {
     renderAt('/docs', AS_A_VISITOR)
     const nav = await contents()
     const manuals = within(nav).getAllByRole('listitem').filter((item) => item.parentElement?.parentElement === nav)
     expect(manuals.map((item) => item.querySelector('a')?.textContent)).toEqual(TITLES)
-    const sweeps = within(manuals[2]).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
-    expect(sweeps[0]).toEqual([TITLES[2], '#sweeps'])
+    const sweeps = within(manuals[3]).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
+    expect(sweeps[0]).toEqual([TITLES[3], '#sweeps'])
     expect(sweeps).toContainEqual(['Worked example: from a sweep to a hold-out', `#${WORKED_EXAMPLE}`])
     expect(sweeps).toHaveLength(10)
   })
@@ -106,7 +107,7 @@ describe('the docs page', () => {
     expect(scrolledTo()).toContain(WORKED_EXAMPLE)
   })
 
-  it('copies the three manuals whole and says so, then labels the button Copy all again', async () => {
+  it('copies the four manuals whole and says so, then labels the button Copy all again', async () => {
     const user = userEvent.setup()
     const writeText = vi.fn(async () => undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -119,7 +120,7 @@ describe('the docs page', () => {
     }
     const status = screen.getByRole('status')
     expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(status).toHaveTextContent(`Copied all three manuals, ${[...copied].length.toLocaleString('en-IN')} characters`)
+    expect(status).toHaveTextContent(`Copied all four manuals, ${[...copied].length.toLocaleString('en-IN')} characters`)
     expect(button).toHaveTextContent('Copied')
     await waitFor(() => expect(button).toHaveTextContent('Copy all'), { timeout: COPIED_FOR_MS + 2_000 })
   })
@@ -133,10 +134,10 @@ describe('the docs page', () => {
     await user.click(button)
     const status = screen.getByRole('status')
     const first = status.firstElementChild
-    expect(first).toHaveTextContent(/Copied all three manuals/)
+    expect(first).toHaveTextContent(/Copied all four manuals/)
     await user.click(button)
     await waitFor(() => expect(status.firstElementChild).not.toBe(first))
-    expect(status.firstElementChild).toHaveTextContent(/Copied all three manuals/)
+    expect(status.firstElementChild).toHaveTextContent(/Copied all four manuals/)
   })
 
   it('says the browser refused, and what to do, when neither way of copying works', async () => {

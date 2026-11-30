@@ -1,4 +1,5 @@
 import expressions from '@manual/expressions.md?raw'
+import gettingStarted from '@manual/getting-started.md?raw'
 import strategies from '@manual/strategies.md?raw'
 import sweeps from '@manual/sweeps.md?raw'
 
@@ -8,8 +9,13 @@ export interface Manual {
   source: string
 }
 
-export const MANUAL_IDS = ['strategies', 'expressions', 'sweeps'] as const
+export const MANUAL_IDS = ['getting-started', 'strategies', 'expressions', 'sweeps'] as const
 
-const SOURCES: Record<(typeof MANUAL_IDS)[number], string> = { strategies, expressions, sweeps }
+const SOURCES: Record<(typeof MANUAL_IDS)[number], string> = {
+  'getting-started': gettingStarted,
+  strategies,
+  expressions,
+  sweeps,
+}
 
 export const MANUALS: readonly Manual[] = MANUAL_IDS.map((id) => ({ id, file: `${id}.md`, source: SOURCES[id] }))

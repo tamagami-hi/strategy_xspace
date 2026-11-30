@@ -43,25 +43,26 @@ afterEach(() => {
 })
 
 describe('the text Copy all copies', () => {
-  it('is a preface naming the manuals, then each one whole, trimmed, between lines holding ---', () => {
+  it('is a preface counting and naming the manuals, then each one whole, trimmed, between lines holding ---', () => {
     expect(allText(MANUALS_SHOWN)).toBe(
-      'StrategySpace docs, three manuals in full: The first (a.md); Second, and last (b.md).\n\n' +
+      'StrategySpace docs, two manuals in full: The first (a.md); Second, and last (b.md).\n\n' +
         '# The first\n\nOne.\n\n---\n\n# Second, and last\n\nTwo.\n',
     )
   })
 
-  it('holds every word of the three manuals as served', () => {
+  it('holds every word of the four manuals as served', () => {
     const text = allText(MANUALS.map((manual) => ({ ...manual, title: manual.id })))
     expect(text.split('\n')[0]).toBe(
-      'StrategySpace docs, three manuals in full: strategies (strategies.md); expressions (expressions.md); sweeps (sweeps.md).',
+      'StrategySpace docs, four manuals in full: getting-started (getting-started.md); strategies (strategies.md); expressions (expressions.md); sweeps (sweeps.md).',
     )
     for (const manual of MANUALS) {
       expect(text).toContain(`\n\n${manual.source.trim()}\n`)
     }
   })
 
-  it('is said with its characters counted as the app counts', () => {
-    expect(copiedText('a₹\n'.repeat(4000))).toBe('Copied all three manuals, 12,000 characters')
+  it('is said with the manuals and its characters counted as the app counts', () => {
+    expect(copiedText('a₹\n'.repeat(4000), 4)).toBe('Copied all four manuals, 12,000 characters')
+    expect(copiedText('a', 12)).toBe('Copied all 12 manuals, 1 character')
   })
 })
 

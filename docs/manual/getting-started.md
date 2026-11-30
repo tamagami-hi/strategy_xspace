@@ -1,0 +1,116 @@
+# Getting started with StrategySpace
+
+StrategySpace tests trading strategies on Indian index and stock derivatives against what the market actually did, second by second. You describe a strategy once, run it over a range of past days, and read what it would have traded, earned and paid. You can also watch any single day play back with your strategy trading in it.
+
+## What it is
+
+- **The data** is an archive of per-second market data saved every trading session: the option chains of indices such as NIFTY and SENSEX with their spot, India VIX, index futures, and the F&O stocks with their futures. Each second holds the prices, the bid and ask, volume and open interest that were captured then.
+- **Finished days only.** A day can be tested once it is archived after the close. Today's session is never part of a backtest.
+- **A backtest** runs a strategy over a range of days and keeps every fill, trade and day, with its metrics and charts. A Python analysis of the result follows each run.
+- **A replay** plays one day at the speed you choose, with or without a strategy attached, and draws on its charts what the strategy sees and does at each second.
+- **No orders.** StrategySpace backtests, replays and analyses. It holds no broker account and places no orders.
+
+## Signing in
+
+Everyone reaches the app through the company's sign-in page first. Then you sign in to StrategySpace itself with the user id and password the admin gave you. These Docs need no app account: the sign-in page links to them ("Read the docs").
+
+## The pages
+
+The side menu holds every page. At its top, **New** opens a new strategy, run or sweep in one click. The top bar has search (Ctrl K, or ⌘ K on a Mac), whether the market is open, the jobs running and queued, the theme (light, dark or the system's) and your account menu.
+
+| Group | Page | What it is for |
+| --- | --- | --- |
+| Dashboard | Home | your latest finished run, what data the archive holds (with a calendar of its days), recent results, jobs and your strategies |
+| Build | Strategies | your strategies, each with its versions, runs and hold-out |
+| Build | New strategy | the builder, which writes a strategy step by step |
+| Test | New run | sets up a backtest of a strategy's version |
+| Test | Runs | every run, its status and headline numbers; tick runs to compare them |
+| Test | New sweep | sets up a sweep: one strategy run many times over its parameters |
+| Test | Sweeps | every sweep, with its best trial |
+| Test | Analyses | the Python analyses of your runs and sweeps |
+| Test | Compare | up to six finished runs side by side |
+| Test | Replay | one day played back, with a strategy or without |
+| Activity | Jobs | every run, sweep and analysis job, with its progress; cancel a run or a sweep here |
+| Activity | Shared with me | runs other users shared with you, read-only |
+| Help | Docs | these manuals |
+| Account | Change password | your app password |
+
+An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Registry and archive, Store, Holidays, Events), **Costs and rates** (Lot sizes, Charges, Sessions, Brokerage plans, Repo rate) and **System** (All jobs, Settings, Service health).
+
+## A first strategy
+
+Open **New strategy**. On a wide screen the page has three columns: an index of its sections on the left, the sections in the middle, and on the right the strategy in plain words ("Sell 1 ATM CE and 1 ATM PE on NIFTY at 09:20, …") with the validation's verdict. The sections, in order:
+
+1. **Basics and instrument:** a name, and the underlying, picked from what the archive holds. An underlying or instrument that cannot be backtested is listed but disabled, with the reason.
+2. **Timing:** intraday, BTST or positional; the entry, at a time or within a range; the exit time.
+3. **Entry:** at the entry time, on momentum, on a range breakout, or on a condition you write as an expression ([expressions.md](expressions.md)).
+4. **Legs:** each leg's action, instrument, strike rule and lots, its stop-loss and target, how it protects a profit, and any re-entry. **Show the option chain** shows a past day's chain, where clicking a call's or a put's price adds a leg.
+5. **Exits and risk:** exit conditions, and the stop, target and limits on the whole strategy.
+6. **Filters:** the days to keep, by DTE, weekday, India VIX, regime or date.
+7. **Parameters:** named values a sweep can vary.
+8. **Execution:** the slippage percentage, the price strikes are chosen by, and what to do with a leg that cannot be resolved.
+
+Common fields come first, and the rest sit under **More options**. **Validate** checks the whole document and marks each problem at its field. **Save as version 1** keeps the strategy and goes on to set up its run. A saved version never changes: editing a strategy saves a new version, and every run names the version it ran. [strategies.md](strategies.md) describes every field.
+
+## A first run
+
+**New run** (or Set up a run on the strategy's page) has these sections:
+
+- **The range:** the days to test, with calendars of the days the archive holds for every instrument the strategy trades. **Start** stays off, with the reason, while the range cannot be backtested.
+- **The run:** the fill model and the fill delay (below); the capital, which the ratios are worked out on; and a brokerage plan, or none.
+- **The benchmark:** an optional annual Sharpe ratio to measure the result against.
+- **The base view:** the strategy's own filters and slippage percentage, shown read-only.
+
+**Start** queues the run. **Jobs** and the job indicator in the top bar show it running. When the admin holds work during market hours, runs and sweeps wait for the close, and the banner says so.
+
+## Reading a result
+
+A run's result opens on **Overview**: the headline tiles (net P&L, win rate, profit factor, maximum drawdown, Sharpe, trades, expectancy, charges), the equity curve with the fills marked, the daily P&L and the margin used. The other tabs:
+
+| Tab | Holds |
+| --- | --- |
+| Performance | returns, trade statistics, risk-adjusted ratios, and costs, with the slippage the fills met |
+| Risk | drawdowns, tail risk, simulated drawdowns and the link to the market |
+| Trades | every trade, with filters; the tiles above recount for the filtered trades |
+| Days | one row per day; click a day to replay it with the strategy |
+| Breakdowns | net P&L by DTE, weekday, month, hour of entry, exit reason, leg or VIX band |
+| Statistics | whether the edge is real (the t-statistic, the probabilistic Sharpe), then the Python analysis |
+| Events | every decision the strategy made, in words |
+
+**Views and adjustments.** A result is read under a view. The **base view** applies the strategy's own filters and slippage percentage. For an intraday strategy the run trades every day and the filters are applied afterwards, so you can change them without running again: **Adjust** opens the filters (DTE, weekdays, excluded dates, regimes, India VIX) and the slippage percentage, and **Apply** records the new settings as an adjustment and switches the page to it. For a BTST or positional strategy only the slippage can be adjusted. The view picker switches between the base view and every adjustment. Each new adjustment counts as one more trial of the strategy, because trying settings is a search ([sweeps.md](sweeps.md#the-trial-ledger-why-every-trial-counts)).
+
+The owner can also **Share** a run with another user by username, who then reads it read-only, and **Remove** it. A strategy is not shared: **Give a copy**, on the strategy's Sharing tab, gives the other user a copy of their own.
+
+## Watching a day: the replay
+
+Open **Replay**, or click a day on a run's Days tab. Pick the underlying, the day and, if you like, a strategy and its version with its fill model, fill delay and brokerage plan, then press **Watch the day**.
+
+- **The charts:** one to four, in several layouts, each showing the spot, India VIX, the ATM straddle, a straddle, a call or a put at any strike of the nearest expiry, an IV, a future or any instrument the strategy trades, as candles or a line from 1 second to 15 minutes. Indicators (EMA 9 and 21, VWAP, Bollinger 20, 2 and RSI 14) step forward with the clock. **Fit** frames the whole day, **Latest** goes to the current second, and **Measure** draws the change between two points.
+- **The strategy drawn:** each position is a box on its instrument's chart, with its entry, stop and target stepping as the engine moves them. The chart **Strategy MTM** shows the strategy's MTM with its overall stop and target. The lines of each entry and exit condition are drawn too. The **Strategy** menu on each chart turns these on and off.
+- **The transport** under the charts plays, pauses, steps one second, moves back or on by one or five minutes, and plays at 1x to 60x. Space plays or pauses, and the arrow keys step.
+- **The panel** at the side shows the net so far, every position, and the events of the day in words, the newest first.
+- A chart never shows a second the replay has not reached. A replay keeps playing while you visit another page, and the day's end says what the strategy traded.
+
+## Comparing runs
+
+Tick up to six finished runs on **Runs** and press **Compare**, or add them on the Compare page. It shows their headline metrics side by side, their equity curves overlaid and the correlation of their daily P&L. With exactly two of your own runs, **Compare their Sharpe ratios** tests the difference between them.
+
+## Searching with a sweep
+
+Declare parameters in the strategy's Parameters section, saved as a version. **New sweep** then runs that version once for each combination of the parameters' values (a grid) or for a random sample of them, and ranks the trials by an objective you choose. Ticking **Walk-forward** chooses the best trial on each window of past days and tests it on the next days. The result has five tabs: Summary, Walk-forward (for a walk-forward), Is it real, Heatmap and Analysis. Every trial opens as a run. [sweeps.md](sweeps.md) says how to read the figures that tell a real edge from a lucky one, and how to keep one untouched test with a hold-out.
+
+## How the numbers are made
+
+- **No look-ahead.** A strategy deciding at a second sees only what was captured at or before it, and a bar only after its last second has passed.
+- **Fills.** An order decided at one second fills at a later touch: a buy at the ask, a sell at the bid. The fill delay, in whole seconds, is 1 by default; 0 fills at the decision second's own touch and is labelled optimistic. The `ltp` model fills at the last traded price instead, ignoring the spread.
+- **Slippage** is reported two ways. The measured slippage of each fill is its spread plus what its delay cost, against the price the strategy saw. The strategy's slippage percentage of the premium is applied after the run, and you can change it on the result.
+- **Charges** are worked out for each fill from the admin's tables for the underlying's exchange and the day: STT, exchange transaction charges, the SEBI fee, stamp duty, IPFT, clearing and GST. Brokerage comes from the plan you choose for the run; with none, the net P&L is labelled "excl. brokerage". A charge row the admin has not verified is labelled unverified on the result.
+- **Margin** is the exchange margin the positions would have blocked, worked out after the run from the exchange's latest published parameters, with no broker add-ons. The Overview shows it beside the capital you entered. It changes no decision.
+- **Unknown stays unknown.** A second the archive did not capture is a gap, never filled in. A number that cannot be worked out reads unknown, never 0, and says why: a brokerage plan with no row in force on some days, for example, leaves brokerage, GST and the net unknown on those days, and the tile names the plan and the dates.
+- **No invented values.** Lot sizes, charges and the repo rate come from the admin's tables. A run that needs a missing value is refused, naming it. The earliest index days, 2026-07-23 to 2026-08-31, were recorded in an older format whose strike axis may be wrong: runs leave them out unless you include them, and the replay does not open them.
+
+## Where to read more
+
+- [strategies.md](strategies.md): every field of a strategy, what happens at each second, the run settings and the validation codes.
+- [expressions.md](expressions.md): the expression language for conditions, with worked examples.
+- [sweeps.md](sweeps.md): parameters, sweeps, walk-forwards, the hold-out, and how to tell a real edge from a lucky one.

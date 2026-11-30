@@ -1,4 +1,4 @@
-import { counted } from '../../format/counts'
+import { countText, counted, unitOf } from '../../format/counts'
 
 export interface CopiedManual {
   file: string
@@ -7,17 +7,22 @@ export interface CopiedManual {
 }
 
 const BETWEEN_MANUALS = '\n\n---\n\n'
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
 export const REFUSED = 'The browser refused to copy. Select the text and press Ctrl C (⌘ C) instead.'
 
+function manualsText(count: number): string {
+  return `${NUMBER_WORDS[count] ?? countText(count)} ${unitOf(count, 'manuals')}`
+}
+
 export function allText(manuals: readonly CopiedManual[]): string {
   const named = manuals.map((manual) => `${manual.title} (${manual.file})`).join('; ')
-  const preface = `StrategySpace docs, three manuals in full: ${named}.`
+  const preface = `StrategySpace docs, ${manualsText(manuals.length)} in full: ${named}.`
   return `${preface}\n\n${manuals.map((manual) => manual.source.trim()).join(BETWEEN_MANUALS)}\n`
 }
 
-export function copiedText(text: string): string {
-  return `Copied all three manuals, ${counted([...text].length, 'characters')}`
+export function copiedText(text: string, manuals: number): string {
+  return `Copied all ${manualsText(manuals)}, ${counted([...text].length, 'characters')}`
 }
 
 async function throughTheClipboard(text: string) {
