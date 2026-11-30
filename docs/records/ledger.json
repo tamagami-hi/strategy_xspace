@@ -5867,7 +5867,8 @@
         {
           "id": "1",
           "track": "chainview",
-          "status": "planned",
+          "status": "landed",
+          "commit": "2d892bf",
           "also": [],
           "brief": "Measure why deltas read unknown: on real archived days (through the test stack's API, read only), count the chain's unknown Greeks by cause (greeks.rs: NoQuote, a bid or ask of 0 or an ask under the bid; OutsideBounds, a mid at or under the discounted intrinsic or at or over its upper bound; Solver; and the frame-wide NoRiskFreeRate, NoSession, Expired, NoForward). Report whether any comes from a datatype or arithmetic fault; fix any real fault, tests first. Then let each unknown Greek in the chain say its cause in words (the API carries the cause beside a null delta; the table's cell or its title shows it), as D7 does for unknown money.",
           "paths": [
@@ -5884,12 +5885,14 @@
             "no unknown invented away: a delta stays null where the model has none",
             "each unknown delta shows its cause",
             "failing tests first"
-          ]
+          ],
+          "landedAt": "2026-11-30T22:48:18.725Z"
         },
         {
           "id": "2",
           "track": "chainview",
-          "status": "planned",
+          "status": "landed",
+          "commit": "1338fbd",
           "also": [],
           "brief": "The operator's ask of 2026-12-01 on the option chain opened by Show the option chain: make calls and puts tell apart at a glance (each side headed and tinted from the theme's tokens, both themes), shade the in-the-money cells, keep the ATM mark, and mark max pain: the strike where option holders' total payout is least, from each strike's CE and PE open interest at the chain's second. Say which strikes it read; an OI that is unknown is never read as 0.",
           "paths": [
@@ -5905,14 +5908,17 @@
             "max pain worked out exactly and tested on a hand-made chain",
             "ATM and max pain marked in words as well as colour",
             "failing tests first"
-          ]
+          ],
+          "landedAt": "2026-11-30T22:48:19.276Z"
         },
         {
           "id": "close",
           "track": "chainview",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f2ae1e9",
           "also": [],
-          "brief": "Journeys that read the chain still pass with each purpose kept; dashboard.md and http-api.md describe the look, max pain and the causes."
+          "brief": "Journeys that read the chain still pass with each purpose kept; dashboard.md and http-api.md describe the look, max pain and the causes.",
+          "landedAt": "2026-11-30T22:48:19.627Z"
         }
       ]
     },

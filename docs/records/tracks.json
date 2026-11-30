@@ -1510,7 +1510,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-11-30T21:46:29.674Z"
+      "openedAt": "2026-11-30T21:46:29.674Z",
+      "closedAt": "2026-11-30T22:48:26.335Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/chainview"
+      ]
     },
     {
       "name": "legsides",
