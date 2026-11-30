@@ -6,7 +6,8 @@ import { signedInAsAdmin } from './support'
 const SHOTS = fileURLToPath(new URL('../../../.temp/homecal/shots/', import.meta.url))
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
-const LEGEND = ['Data', 'Axis untrusted', 'In the replay store', 'Expiry', 'No data']
+const NO_FILE = 'no file (a holiday or not saved)'
+const LEGEND = ['Data', 'Axis untrusted', 'In the replay store', 'Expiry', 'No file (a holiday or not saved)']
 
 type Theme = (typeof THEMES)[number]
 
@@ -54,7 +55,7 @@ for (const theme of THEMES) {
       await expect(october.getByRole('link', { name: `${date}: data. Replay NIFTY on this day`, exact: true })).toBeVisible()
     }
     await expect(october.getByRole('link', { name: '2026-10-20: data, expiry. Replay NIFTY on this day', exact: true })).toBeVisible()
-    const missing = october.getByRole('cell', { name: '2026-10-27: no data, expiry', exact: true })
+    const missing = october.getByRole('cell', { name: `2026-10-27: ${NO_FILE}, expiry`, exact: true })
     await expect(missing).toHaveText('27')
     await expect(october.getByRole('cell', { name: '2026-10-24: weekend', exact: true })).toHaveText('24')
     await expect(october.getByRole('cell', { name: '2026-10-29: outside the archive', exact: true })).toHaveText('29')

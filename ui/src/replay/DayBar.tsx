@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
-import { useMarketDays } from '../api/queries/replay'
+import { hasOptionChain } from '../api/catalogue'
+import { useMarketDays } from '../api/queries/market'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
 import type { MarketDay } from '../api/types/replay'
@@ -15,12 +16,8 @@ export interface ReplaySearch {
   run?: string
 }
 
-function hasChain({ kind, instruments }: UnderlyingEntry) {
-  return kind === 'index' && instruments.some((each) => each.instrument === 'options')
-}
-
 function canReplay(entry: UnderlyingEntry) {
-  return hasChain(entry) || (entry.kind === 'stock' && entry.instruments.some((each) => each.instrument === 'equity'))
+  return hasOptionChain(entry) || (entry.kind === 'stock' && entry.instruments.some((each) => each.instrument === 'equity'))
 }
 
 function daysOf(entry: UnderlyingEntry | undefined) {
@@ -122,8 +119,8 @@ export function DayBar({
             Underlying
             <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
               <option value="">choose one</option>
-              <Group label="Indices, with their option chains" entries={offered?.filter(hasChain)} />
-              <Group label="F&O stocks" entries={offered?.filter((each) => !hasChain(each))} />
+              <Group label="Indices, with their option chains" entries={offered?.filter(hasOptionChain)} />
+              <Group label="F&O stocks" entries={offered?.filter((each) => !hasOptionChain(each))} />
             </select>
           </label>
           <label>

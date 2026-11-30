@@ -4,11 +4,20 @@ import { useIndexDays } from '../../api/queries/market'
 import { useUnderlyings } from '../../api/queries/strategies'
 import { Card } from '../../components/Card'
 import { type DayCell, MonthTable } from '../../components/MonthTable'
-import { ReadFailure } from '../../components/ReadFailure'
 import { monthOf, shiftMonth } from '../../format/months'
 import styles from '../../styles/calendar.module.css'
+import { ReadOrRetry, UnderlyingPicker } from './CalendarControls'
 import { CalendarLegend } from './CalendarLegend'
-import { type ArchiveDays, type CalendarDay, type DayState, archiveOf, chainNames, dayOf, dayText } from './calendarDays'
+import {
+  type ArchiveDays,
+  type CalendarDay,
+  type DayState,
+  UNTRUSTED_GLYPH,
+  archiveOf,
+  chainNames,
+  dayOf,
+  dayText,
+} from './calendarDays'
 
 const TONES: Record<DayState, string | undefined> = {
   data: styles.data,
@@ -29,6 +38,11 @@ function DayFace({ day }: { day: CalendarDay }) {
   return (
     <>
       {Number(day.date.slice(-2))}
+      {day.state === 'untrusted' && (
+        <span className={styles.flag} aria-hidden="true">
+          {UNTRUSTED_GLYPH}
+        </span>
+      )}
       {day.stored && <span className={styles.stored} aria-hidden="true" />}
       {day.expiry && <span className={styles.expiry} aria-hidden="true" />}
     </>
@@ -81,7 +95,7 @@ function ShownMonth({
 }) {
   const days = useIndexDays(underlying)
   const archive = useMemo(() => (days.data ? archiveOf(days.data.days) : null), [days.data])
-  const failure = <ReadFailure what={`${underlying}'s days in the archive`} query={days} />
+  const failure = <ReadOrRetry what={`${underlying}'s days in the archive`} retry="Read the days again" query={days} />
   if (archive === null) {
     return (
       <>
@@ -114,26 +128,23 @@ export function DataCalendar() {
   const [asked, setAsked] = useState<Asked>({ underlying: null, month: null })
   const underlying = asked.underlying !== null && names.includes(asked.underlying) ? asked.underlying : (names[0] ?? null)
   const picker = (
-    <label className={styles.picker}>
-      Underlying
-      <select value={underlying ?? ''} onChange={(event) => setAsked({ underlying: event.target.value, month: null })}>
-        {names.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <UnderlyingPicker
+      names={names}
+      value={underlying}
+      placeholder={catalogue.data ? 'none' : 'Reading…'}
+      onChange={(name) => setAsked({ underlying: name, month: null })}
+    />
   )
-  const empty = catalogue.data
-    ? 'The archive holds no index option chain yet.'
-    : "No underlying is shown until the archive's catalogue is read."
   return (
     <Card title="Data calendar" description={DESCRIPTION}>
       <div className={styles.body}>
         <div className={styles.shown}>
           {underlying === null ? (
-            <p className={styles.note}>{empty}</p>
+            <>
+              <div className={styles.controls}>{picker}</div>
+              <ReadOrRetry what="The archive's catalogue" retry="Read the catalogue again" query={catalogue} />
+              {catalogue.data && <p className={styles.note}>The archive holds no index option chain yet.</p>}
+            </>
           ) : (
             <ShownMonth
               underlying={underlying}

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
 import type { Catalogue, Items, Page, PlanRow, RunCreated, StrategyDetail, Validated } from '../types'
-import type { JobRow, JobTarget, MarketDay, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
+import type { JobRow, JobTarget, RunBody, RunSummary, SetupSpec, SetupVersion, SharedRun } from '../types/runs'
 import { useToken } from './admin'
 import { keptFor } from './kept'
 import type { Range } from './strategies'
@@ -49,13 +49,6 @@ export function useCatalogue(range: Range | null, includeUntrusted: boolean) {
     queryFn: () => getJson<Catalogue>(`/api/v1/market/underlyings?from=${range?.from}&to=${range?.to}${untrusted}`),
     enabled: range !== null,
     placeholderData: keptFor('underlyings'),
-  })
-}
-
-export function useMarketDays(source: string) {
-  return useQuery({
-    queryKey: ['market', 'days', source],
-    queryFn: () => getJson<{ days: MarketDay[] }>(`/api/v1/market/days?source=${source}`),
   })
 }
 

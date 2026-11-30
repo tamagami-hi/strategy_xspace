@@ -5,7 +5,6 @@ import type { Chain } from '../types/market'
 import type { ReplaySeriesReply } from '../../replay/charts/daySeries'
 import type {
   Instrument,
-  MarketDays,
   NewReplay,
   ReplayControl,
   ReplayOpened,
@@ -31,14 +30,6 @@ export interface SeriesAsked {
 
 export function replayStreamPath(id: string) {
   return `${REPLAYS}/${id}/stream`
-}
-
-export function useMarketDays(source: string | null) {
-  return useQuery({
-    queryKey: ['market', 'days', source],
-    queryFn: () => getJson<MarketDays>(`${MARKET}/days?source=${source}`),
-    enabled: source !== null,
-  })
 }
 
 export function useInstruments(search: string, date: string) {

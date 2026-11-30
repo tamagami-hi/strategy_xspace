@@ -1,10 +1,12 @@
 import styles from '../../styles/calendar.module.css'
+import { UNTRUSTED_GLYPH } from './calendarDays'
 
 interface LegendEntry {
   name: string
   says: string
   swatch: string | undefined
   mark?: string
+  glyph?: string
 }
 
 const ENTRIES: LegendEntry[] = [
@@ -17,6 +19,7 @@ const ENTRIES: LegendEntry[] = [
     name: 'Axis untrusted',
     says: 'a schema-1 day whose strikes may be wrong, so runs leave it out unless asked and the replay does not open it',
     swatch: styles.untrusted,
+    glyph: UNTRUSTED_GLYPH,
   },
   {
     name: 'In the replay store',
@@ -25,16 +28,21 @@ const ENTRIES: LegendEntry[] = [
     mark: styles.stored,
   },
   { name: 'Expiry', says: "an expiry date the archive's option chains name", swatch: styles.plain, mark: styles.expiry },
-  { name: 'No data', says: "a weekday within the archive's range with no file", swatch: styles.none },
+  {
+    name: 'No file (a holiday or not saved)',
+    says: "a weekday within the archive's range that the archive holds no file for",
+    swatch: styles.none,
+  },
 ]
 
 export function CalendarLegend() {
   return (
     <ul className={styles.legend} aria-label="Legend">
-      {ENTRIES.map(({ name, says, swatch, mark }) => (
+      {ENTRIES.map(({ name, says, swatch, mark, glyph }) => (
         <li key={name}>
           <span className={`${styles.swatch} ${swatch}`} aria-hidden="true">
             {mark && <span className={mark} />}
+            {glyph && <span className={styles.flag}>{glyph}</span>}
           </span>
           <span>
             <strong>{name}</strong>: {says}

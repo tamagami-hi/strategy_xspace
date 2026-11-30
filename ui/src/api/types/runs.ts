@@ -85,11 +85,4 @@ export interface RunBody extends RunFieldsBody {
   strategy_version: number
   name: string
 }
-export interface MarketDay {
-  date: string
-  in_store: boolean
-  seconds: number
-  expiry: string | null
-  schema_version: number
-  axis_trusted: boolean
-}
+export type { MarketDay } from './market'

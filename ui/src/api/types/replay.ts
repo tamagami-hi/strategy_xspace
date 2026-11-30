@@ -124,17 +124,7 @@ export type ReplayControl =
   | { action: 'speed'; speed: ReplaySpeed }
   | { action: 'step'; seconds: number }
 
-export interface MarketDay {
-  date: string
-  in_store: boolean
-  seconds: number | null
-  expiry: string | null
-  schema_version: number
-  axis_trusted: boolean
-}
-export interface MarketDays {
-  days: MarketDay[]
-}
+export type { MarketDay, MarketDays } from './market'
 export interface Instrument {
   security_id: number
   key: string

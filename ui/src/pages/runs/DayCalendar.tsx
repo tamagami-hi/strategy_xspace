@@ -1,4 +1,4 @@
-import { useMarketDays } from '../../api/queries/runs'
+import { useMarketDays } from '../../api/queries/market'
 import type { MarketDay } from '../../api/types/runs'
 import { MonthTable } from '../../components/MonthTable'
 import { counted } from '../../format/counts'

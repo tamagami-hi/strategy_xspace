@@ -1,3 +1,4 @@
+import { hasOptionChain } from '../../api/catalogue'
 import type { Catalogue } from '../../api/types'
 import type { MarketDay } from '../../api/types/market'
 
@@ -17,6 +18,7 @@ export interface ArchiveDays {
   expiries: ReadonlySet<string>
 }
 
+export const UNTRUSTED_GLYPH = '!'
 const FIRST_UNDERLYING = 'NIFTY'
 const SUNDAY = 0
 const SATURDAY = 6
@@ -24,14 +26,14 @@ const SATURDAY = 6
 const STATE_WORDS: Record<DayState, string> = {
   data: 'data',
   untrusted: 'axis untrusted',
-  none: 'no data',
+  none: 'no file (a holiday or not saved)',
   weekend: 'weekend',
   outside: 'outside the archive',
 }
 
 export function chainNames(catalogue: Catalogue | undefined): string[] {
   const names = (catalogue?.underlyings ?? [])
-    .filter(({ kind, instruments }) => kind === 'index' && instruments.some((each) => each.instrument === 'options'))
+    .filter(hasOptionChain)
     .map(({ name }) => name)
   return [...names.filter((name) => name === FIRST_UNDERLYING), ...names.filter((name) => name !== FIRST_UNDERLYING)]
 }
@@ -66,11 +68,12 @@ function stateOf(archive: ArchiveDays, date: string): DayState {
 }
 
 export function dayOf(archive: ArchiveDays, date: string): CalendarDay {
+  const state = stateOf(archive, date)
   return {
     date,
-    state: stateOf(archive, date),
+    state,
     stored: archive.held.get(date)?.in_store ?? false,
-    expiry: archive.expiries.has(date),
+    expiry: state !== 'outside' && archive.expiries.has(date),
   }
 }
 

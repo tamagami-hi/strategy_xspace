@@ -1,13 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { getJson } from '../client'
 import type { Chain, MarketDays } from '../types/market'
 
-export function useIndexDays(underlying: string) {
-  const source = `index:${encodeURIComponent(underlying)}`
+const MARKET_DAYS = '/api/v1/market/days'
+const NAMED = ':'
+
+export function marketDaysKey(source: string | null) {
+  return ['market', 'days', source] as const
+}
+
+function sourceParam(source: string) {
+  const at = source.indexOf(NAMED)
+  if (at < 0) {
+    return encodeURIComponent(source)
+  }
+  return `${encodeURIComponent(source.slice(0, at))}${NAMED}${encodeURIComponent(source.slice(at + 1))}`
+}
+
+export function useMarketDays(source: string | null) {
   return useQuery({
-    queryKey: ['market', 'days', source],
-    queryFn: () => getJson<MarketDays>(`/api/v1/market/days?source=${source}`),
+    queryKey: marketDaysKey(source),
+    queryFn: source === null ? skipToken : () => getJson<MarketDays>(`${MARKET_DAYS}?source=${sourceParam(source)}`),
   })
+}
+
+export function useIndexDays(underlying: string) {
+  return useMarketDays(`index${NAMED}${underlying}`)
 }
 
 export function useChain(underlying: string, date: string, time: string) {
