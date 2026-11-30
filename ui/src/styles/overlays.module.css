@@ -82,7 +82,7 @@
 .drawer[data-wide] {
   width: fit-content;
   min-width: min(72rem, 100vw);
-  max-width: 100vw;
+  max-width: 100%;
 }
 .drawer[data-side='left'] {
   left: 0;
