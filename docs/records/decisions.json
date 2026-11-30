@@ -2324,6 +2324,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-11-30T13:15:54.158Z"
+      },
       "paths": [
         "release_manager/stacks/strategy_space_test/**",
         "tools/teststack/**"
@@ -2351,6 +2354,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-11-30T13:15:55.133Z"
+      },
       "paths": [
         "crates/ssp-core/src/spec/**",
         "crates/ssp-core/src/expr/**",
@@ -2372,6 +2378,9 @@
         "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T13:15:56.106Z"
       }
     },
     {
@@ -2389,6 +2398,9 @@
         "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T13:15:56.780Z"
       }
     },
     {
@@ -2406,6 +2418,9 @@
         "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T13:15:57.619Z"
       }
     },
     {
@@ -2423,6 +2438,9 @@
         "session": "971b8031-761c-446e-b068-e898702b0454",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T13:15:58.782Z"
       },
       "accept": [
         "ssp-test-worker runs with the live .env's SSP_WORKER_CPU_SECONDS and SSP_WORKER_WALL_SECONDS, or with neither set when live sets neither",

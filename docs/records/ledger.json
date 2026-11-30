@@ -5719,6 +5719,18 @@
     {
       "commit": "b082b74",
       "note": "CLAUDE.md's ledger block rewritten by tally views claude after D41 to D48 landed"
+    },
+    {
+      "commit": "c922d36",
+      "note": "journeys follow the run or sweep their Start made, not the first Jobs row: reading.spec failed in the whole suite on a stale list"
+    },
+    {
+      "commit": "23adaed",
+      "note": "journeys: a walk-forward's Start followed at its own route; steadyMade's fixture read waits out 429 and names its status"
+    },
+    {
+      "commit": "a3a77df",
+      "note": "journeys: every Start waits for the minute's job room (D41's margin adds a job per run); steady's virtual-table re-read checks every row kept and the drawn rows in order"
     }
   ]
 }
