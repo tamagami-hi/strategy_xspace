@@ -1,7 +1,7 @@
 use crate::replay::grid::MILLIS;
 use serde_json::{Map, Value, json};
 use ssp_core::backtest::level_book::{
-    LevelChart, LevelDef, LevelMark, LevelRole, LevelStep, LevelUnit, LevelsSince,
+    LevelChart, LevelClock, LevelDef, LevelMark, LevelRole, LevelStep, LevelUnit, LevelsSince,
 };
 use ssp_core::expr::{Anchor, FutureSlot, OptionRef, Side, Strike};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -45,6 +45,8 @@ fn role_name(role: LevelRole) -> &'static str {
         LevelRole::Holds => "holds",
         LevelRole::Live => "live",
         LevelRole::Combined => "combined",
+        LevelRole::Rung => "rung",
+        LevelRole::Chosen => "chosen",
     }
 }
 
@@ -106,10 +108,11 @@ fn def_of(def: &LevelDef) -> Value {
         "condition": def.condition,
         "part": def.part,
         "clock": match def.clock {
-            ssp_core::backtest::level_book::LevelClock::Step => "step",
-            ssp_core::backtest::level_book::LevelClock::Second => "second",
-            ssp_core::backtest::level_book::LevelClock::Bars => "bars",
-            ssp_core::backtest::level_book::LevelClock::Constant => "constant",
+            LevelClock::Step => "step",
+            LevelClock::Second => "second",
+            LevelClock::Bars => "bars",
+            LevelClock::Constant => "constant",
+            LevelClock::Changes => "changes",
         },
     })
 }
@@ -156,12 +159,32 @@ fn data_of(defs: &[LevelDef], part: &Part<'_>, from_start: bool) -> Map<String, 
         .windows(2)
         .map(|pair| pair[1] - pair[0])
         .collect();
+    let sparse = |key: &usize| defs[*key].clock == LevelClock::Changes;
     let lines: Map<String, Value> = part
         .lines
         .iter()
+        .filter(|(key, _)| !sparse(key))
         .map(|(key, values)| {
             let values = values.iter().map(|value| json!(value.map(rounded)));
             (defs[*key].key.clone(), Value::Array(values.collect()))
+        })
+        .collect();
+    let changes: Map<String, Value> = part
+        .lines
+        .iter()
+        .filter(|(key, _)| sparse(key))
+        .map(|(key, values)| {
+            let whole = defs[*key].unit == LevelUnit::Paise;
+            let known = values.iter().enumerate();
+            let pairs = known.filter_map(|(at, value)| {
+                let value = (*value)?;
+                Some(if whole {
+                    json!([at, value.round() as i64])
+                } else {
+                    json!([at, rounded(value)])
+                })
+            });
+            (defs[*key].key.clone(), Value::Array(pairs.collect()))
         })
         .collect();
     let steps = part.steps.iter().map(|step| {
@@ -181,6 +204,7 @@ fn data_of(defs: &[LevelDef], part: &Part<'_>, from_start: bool) -> Map<String, 
     );
     data.insert("after".into(), json!(after));
     data.insert("lines".into(), Value::Object(lines));
+    data.insert("changes".into(), Value::Object(changes));
     data.insert("steps".into(), Value::Array(steps.collect()));
     data.insert("marks".into(), Value::Array(marks.collect()));
     data

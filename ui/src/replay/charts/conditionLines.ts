@@ -2,8 +2,8 @@ import type { LevelDef, LevelMarkRow, LevelUnit } from '../../api/types/replay'
 import { istSeconds } from '../../format/time'
 import { type LevelBook, stepsOf } from '../levelBook'
 
-const LINE_ROLES: readonly string[] = ['trailing_line', 'entry_line', 'line', 'level']
-const ROLE_WORDS: Record<string, string> = { trailing_line: 'trailing line', entry_line: 'entry line', line: 'line', level: 'level' }
+const LINE_ROLES: readonly string[] = ['trailing_line', 'entry_line', 'line', 'level', 'rung']
+const ROLE_WORDS: Record<string, string> = { trailing_line: 'trailing line', entry_line: 'entry line', line: 'line', level: 'level', rung: 'rung' }
 const SCALES: Record<LevelUnit, number> = { paise: 0.01, number: 1, fraction: 100, bool: 1 }
 const PRICE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -11,6 +11,7 @@ export interface LinePoint {
   ts: number
   value: number | null
   live: boolean
+  rung?: number
 }
 
 export interface ConditionLine {
@@ -32,7 +33,15 @@ export function isLine(def: LevelDef) {
 }
 
 export function lineTitle(def: LevelDef) {
-  return `${ROLE_WORDS[def.role] ?? def.role} ${def.label}`
+  return def.role === 'rung' ? def.label : `${ROLE_WORDS[def.role] ?? def.role} ${def.label}`
+}
+
+function chosenAt(book: LevelBook, def: LevelDef) {
+  const steps = stepsOf(book, `${def.key}:chosen`)
+  return (ts: number) => {
+    const chosen = steps.findLast((step) => step.ts <= ts)?.value
+    return chosen === null || chosen === undefined ? undefined : chosen
+  }
 }
 
 export function conditionName(condition: string | null) {
@@ -60,12 +69,16 @@ function pointsOf(book: LevelBook, def: LevelDef, position: number, startOf: (ts
     return ends.map((ts) => ({ ts, value: value * scale, live: live(ts) }))
   }
   const byStart = new Map<number, LinePoint>()
+  const chosen = chosenAt(book, def)
+  const sparse = def.clock === 'bars' || def.clock === 'changes'
   book.seconds.forEach((ts, at) => {
     const value = values[at]
-    if (ts > position || (def.clock === 'bars' && (value === null || value === undefined))) {
+    if (ts > position || (sparse && (value === null || value === undefined))) {
       return
     }
-    byStart.set(startOf(ts), { ts: startOf(ts), value: value === null || value === undefined ? null : value * scale, live: live(ts) })
+    const rung = chosen(ts)
+    const point = { ts: startOf(ts), value: value === null || value === undefined ? null : value * scale, live: live(ts) }
+    byStart.set(startOf(ts), rung === undefined ? point : { ...point, rung })
   })
   return [...byStart.values()]
 }
@@ -95,7 +108,8 @@ export function conditionMarksOf(book: LevelBook, defs: readonly LevelDef[], lin
     if (condition === null || mark.ts > position) {
       return []
     }
-    const def = defs.find((each) => each.condition === condition && isLine(each) && each.role !== 'level') ?? defs.find((each) => each.condition === condition && isLine(each))
+    const drawn = (each: LevelDef) => each.condition === condition && isLine(each) && each.role !== 'rung'
+    const def = defs.find((each) => drawn(each) && each.role !== 'level') ?? defs.find(drawn)
     const line = lines.find((each) => each.key === def?.key)
     const point = line?.points.findLast((each) => each.ts <= mark.ts && each.value !== null)
     if (def === undefined || point === undefined || point.value === null) {

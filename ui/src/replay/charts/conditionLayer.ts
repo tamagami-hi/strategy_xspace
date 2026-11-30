@@ -4,7 +4,9 @@ import { chartTime } from '../../charts/chartTime'
 import type { ConditionLine, ConditionMark } from './conditionLines'
 
 const FIRST_SLOT = 6
+const RUNG_SLOT = 1
 const LINE_WIDTH = 2
+const RUNG_WIDTH = 1
 
 export interface ConditionLayer {
   draw: (lines: readonly ConditionLine[]) => void
@@ -15,9 +17,14 @@ export function lineColour(theme: ChartTheme, at: number) {
   return theme.series[(FIRST_SLOT + at) % theme.series.length]
 }
 
-function datum(point: ConditionLine['points'][number], colour: string, muted: string) {
+export function rungColour(theme: ChartTheme, rung: number) {
+  return theme.series[(RUNG_SLOT + rung) % theme.series.length]
+}
+
+function datum(point: ConditionLine['points'][number], colour: string, theme: ChartTheme) {
   const time = chartTime(point.ts)
-  return point.value === null ? { time } : { time, value: point.value, color: point.live ? colour : muted }
+  const shown = point.rung === undefined ? colour : rungColour(theme, point.rung)
+  return point.value === null ? { time } : { time, value: point.value, color: point.live ? shown : theme.muted }
 }
 
 export function conditionMarkers(marks: readonly ConditionMark[], theme: ChartTheme): SeriesMarker<Time>[] {
@@ -38,9 +45,10 @@ export function createConditionLayer(chart: IChartApi, theme: ChartTheme): Condi
   function paint(lines: readonly ConditionLine[]) {
     lines.forEach((line, at) => {
       const series = held.get(line.key)
-      const colour = lineColour(colours, at)
+      const colour = line.role === 'rung' ? colours.muted : lineColour(colours, at)
       series?.applyOptions({ color: colour })
-      series?.setData(line.points.map((point) => datum(point, colour, colours.muted)))
+      const rung = line.role === 'rung'
+      series?.setData(line.points.map((point) => datum(rung ? { ...point, live: true } : point, colour, colours)))
     })
   }
 
@@ -57,9 +65,9 @@ export function createConditionLayer(chart: IChartApi, theme: ChartTheme): Condi
           const series =
             held.get(line.key) ??
             chart.addSeries(LineSeries, {
-              lineWidth: LINE_WIDTH,
+              lineWidth: line.role === 'rung' ? RUNG_WIDTH : LINE_WIDTH,
               priceLineVisible: false,
-              lastValueVisible: line.role === 'trailing_line' || line.role === 'entry_line',
+              lastValueVisible: line.role !== 'line' && line.role !== 'level',
               crosshairMarkerVisible: false,
               title: line.label,
             })

@@ -3,7 +3,7 @@ import type { IChartApi } from 'lightweight-charts'
 import type { ChartTheme } from '../../../src/charts/chartTheme'
 import { chartTime } from '../../../src/charts/chartTime'
 import type { ConditionLine } from '../../../src/replay/charts/conditionLines'
-import { conditionMarkers, createConditionLayer, lineColour } from '../../../src/replay/charts/conditionLayer'
+import { conditionMarkers, createConditionLayer, lineColour, rungColour } from '../../../src/replay/charts/conditionLayer'
 import { type FakeChart, fakeCharts } from '../lightweightCharts'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
@@ -67,5 +67,22 @@ describe("a chart's condition lines", () => {
       { time: chartTime(T + 1_000), position: 'atPriceMiddle', price: 216.2, shape: 'circle', color: '#3366ff' },
       { time: chartTime(T + 2_000), position: 'atPriceMiddle', price: 99, shape: 'circle', color: '#777777' },
     ])
+  })
+
+  it("draws a ladder's rungs muted with their lengths on the axis, and the trailing line in its rung's colour", () => {
+    const dark = theme('#777777', '#3366ff')
+    const { chart, drawn } = layer(dark)
+    const rung: ConditionLine = { key: 'exit:0:0:right:rung:0', role: 'rung', label: '55 min', points: [{ ts: T + 1_000, value: 210, live: false }] }
+    const stepped: ConditionLine = {
+      ...TRAILING,
+      points: [
+        { ts: T + 1_000, value: 203.2, live: true, rung: 1 },
+        { ts: T + 2_000, value: 210, live: true, rung: 0 },
+      ],
+    }
+    drawn.draw([stepped, rung])
+    expect(chart.line('55 min')?.options).toMatchObject({ lastValueVisible: true, lineWidth: 1 })
+    expect(chart.line('55 min')?.data()).toEqual([{ time: chartTime(T + 1_000), value: 210, color: '#777777' }])
+    expect(chart.line(TRAILING.label)?.data().map((datum) => datum.color)).toEqual([rungColour(dark, 1), rungColour(dark, 0)])
   })
 })

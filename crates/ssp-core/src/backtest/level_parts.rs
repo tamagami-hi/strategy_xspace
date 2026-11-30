@@ -72,6 +72,23 @@ pub(super) fn part_defs(
             let read = LineRead::Operand(condition, index, left);
             defs.line(found, unit, clock_of(operand.clock), read);
             defs.of_part(&name, index);
+            for (at, rung) in operand.rungs.iter().enumerate() {
+                let key = format!("{own}:{side}:rung:{at}");
+                let found = named(key, LevelRole::Rung, chart.clone(), &rung.label);
+                let read = LineRead::Rung(condition, index, left, at, operand.rung_scale);
+                defs.line(found, unit, LevelClock::Changes, read);
+                defs.of_part(&name, index);
+            }
+            if !operand.rungs.is_empty() {
+                let key = format!("{own}:{side}:chosen");
+                let found = named(key, LevelRole::Chosen, chart.clone(), &operand.text);
+                defs.step(
+                    found,
+                    LevelUnit::Number,
+                    StepRead::Chosen(condition, index, left),
+                );
+                defs.of_part(&name, index);
+            }
         }
         for (truth, role, word) in [
             (Truth::Holds, LevelRole::Holds, "holds"),

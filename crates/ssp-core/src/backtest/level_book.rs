@@ -25,12 +25,30 @@ pub struct LevelsSince {
     pub marks: Vec<(u64, LevelMark)>,
 }
 
+const PAISE_STEP: f64 = 1.0;
+const NUMBER_STEP: f64 = 0.01;
+const FRACTION_STEP: f64 = 0.0001;
+
 #[derive(Debug, Clone)]
 struct Line {
     key: usize,
     read: LineRead,
     clock: LevelClock,
     values: Vec<Option<f64>>,
+    kept: Option<f64>,
+    step: f64,
+}
+
+fn step_of(unit: LevelUnit) -> f64 {
+    match unit {
+        LevelUnit::Paise => PAISE_STEP,
+        LevelUnit::Fraction => FRACTION_STEP,
+        LevelUnit::Number | LevelUnit::Bool => NUMBER_STEP,
+    }
+}
+
+fn changed(kept: Option<f64>, value: f64) -> bool {
+    kept.is_none_or(|kept| kept != value)
 }
 
 #[derive(Debug, Clone)]
@@ -51,22 +69,24 @@ impl LevelBook {
         let Defs { defs, steps, lines } = defs_of(document, comparisons);
         Self {
             last: vec![None; defs.len()],
-            defs,
             reads: steps,
             steps: Vec::new(),
             seconds: Vec::new(),
             lines: lines
                 .into_iter()
                 .map(|(key, read, clock)| Line {
+                    step: step_of(defs[key].unit),
                     key,
                     read,
                     clock,
                     values: Vec::new(),
+                    kept: None,
                 })
                 .collect(),
             marks: Vec::new(),
             taken: (0, 0, 0),
             defs_sent: false,
+            defs,
         }
     }
 
@@ -88,13 +108,24 @@ impl LevelBook {
         }
         let first = self.seconds.is_empty();
         for line in &mut self.lines {
-            let sample = line.read.of(found);
-            let kept = match line.clock {
-                LevelClock::Constant => first,
-                LevelClock::Bars => sample.sampled,
-                LevelClock::Second | LevelClock::Step => true,
+            let mut sample = line.read.of(found);
+            if line.clock == LevelClock::Changes {
+                sample.value = sample
+                    .value
+                    .map(|value| (value / line.step).round() * line.step);
+            }
+            let kept = match (line.clock, sample.value) {
+                (LevelClock::Constant, _) => first,
+                (LevelClock::Bars, _) => sample.sampled,
+                (LevelClock::Changes, Some(value)) => sample.sampled && changed(line.kept, value),
+                (LevelClock::Changes, None) => false,
+                (LevelClock::Second | LevelClock::Step, _) => true,
             };
-            line.values.push(sample.value.filter(|_| kept));
+            let value = sample.value.filter(|_| kept);
+            if line.clock == LevelClock::Changes && value.is_some() {
+                line.kept = value;
+            }
+            line.values.push(value);
         }
         self.seconds.push(second);
         let marks = found.marks.iter().cloned();
@@ -151,3 +182,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/level_lines.rs"]
 mod line_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/level_rungs.rs"]
+mod rung_tests;

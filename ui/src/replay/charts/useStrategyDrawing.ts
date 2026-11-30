@@ -46,9 +46,12 @@ export function useStrategyDrawing({ chart, book, levels, position, origin, widt
 
   return useMemo(
     () =>
-      lines.map((line, at) => {
+      lines.flatMap((line, at) => {
+        if (line.role === 'rung') {
+          return []
+        }
         const point = line.points.findLast((each) => shownAt === null || each.ts <= shownAt)
-        return { key: line.key, title: line.label, colour: lineColour(theme, at), value: point?.value ?? null, live: point?.live ?? false }
+        return [{ key: line.key, title: line.label, colour: lineColour(theme, at), value: point?.value ?? null, live: point?.live ?? false }]
       }),
     [lines, theme, shownAt],
   )

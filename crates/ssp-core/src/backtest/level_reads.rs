@@ -1,5 +1,5 @@
 use crate::spec::in_force::{BookInForce, InForce, LegInForce};
-use crate::spec::in_force_lines::{RangeInForce, Sample};
+use crate::spec::in_force_lines::{PartInForce, RangeInForce, Sample};
 use crate::spec::levels::ONE;
 
 pub(super) type LegRead = fn(&LegInForce) -> Option<i128>;
@@ -25,6 +25,7 @@ pub(super) enum StepRead {
     Hybrid(&'static str),
     Range(RangeRead),
     Part(Condition, usize, Truth),
+    Chosen(Condition, usize, bool),
     Trigger,
 }
 
@@ -32,7 +33,24 @@ pub(super) enum StepRead {
 pub(super) enum LineRead {
     Mtm,
     Operand(Condition, usize, bool),
+    Rung(Condition, usize, bool, usize, f64),
     Combined,
+}
+
+fn part_of(found: &InForce, condition: Condition, part: usize) -> Option<&PartInForce> {
+    let parts = match condition {
+        Condition::Entry(side) => found.conditions.entries.get(side),
+        Condition::Exit(index) => found.conditions.exits.get(index),
+    };
+    parts?.get(part)
+}
+
+fn rungs_of(part: &PartInForce, left: bool) -> &[Sample] {
+    if left {
+        &part.left_rungs
+    } else {
+        &part.right_rungs
+    }
 }
 
 fn truth(value: bool) -> i128 {
@@ -61,6 +79,11 @@ impl StepRead {
             Self::Part(condition, part, Truth::Live) => {
                 parts(condition)?.get(part).map(|part| truth(part.live))
             }
+            Self::Chosen(condition, part, left) => {
+                let rungs = rungs_of(part_of(found, condition, part)?, left);
+                let chosen = rungs.iter().position(|rung| rung.value.is_some())?;
+                i128::try_from(chosen).ok()
+            }
             Self::Trigger => found
                 .conditions
                 .momentum
@@ -71,13 +94,7 @@ impl StepRead {
 
 impl LineRead {
     pub(super) fn of(self, found: &InForce) -> Sample {
-        let part = |condition: Condition, part: usize| {
-            let parts = match condition {
-                Condition::Entry(side) => found.conditions.entries.get(side),
-                Condition::Exit(index) => found.conditions.exits.get(index),
-            };
-            parts.and_then(|parts| parts.get(part)).copied()
-        };
+        let part = |condition: Condition, part: usize| part_of(found, condition, part);
         let known = |value: Option<f64>| Sample {
             value,
             sampled: true,
@@ -86,6 +103,13 @@ impl LineRead {
             Self::Mtm => known(found.book.mtm.map(|paise| paise as f64)),
             Self::Operand(condition, index, left) => part(condition, index)
                 .map(|part| if left { part.left } else { part.right })
+                .unwrap_or_default(),
+            Self::Rung(condition, index, left, rung, scale) => part(condition, index)
+                .and_then(|part| rungs_of(part, left).get(rung).copied())
+                .map(|sample| Sample {
+                    value: sample.value.map(|value| value * scale),
+                    ..sample
+                })
                 .unwrap_or_default(),
             Self::Combined => known(
                 found

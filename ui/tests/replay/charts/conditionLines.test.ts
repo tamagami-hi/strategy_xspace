@@ -83,3 +83,39 @@ describe('the condition lines', () => {
     expect(lines[0].points.find((point) => point.ts === at('13:59:00'))?.value).toBeCloseTo(223.395388, 6)
   })
 })
+
+describe('a ladder of first_known lines', () => {
+  const RUNG = (at: number, label: string): LevelDef => ({ ...TRAILING, key: `exit:0:0:right:rung:${at}`, role: 'rung', label, clock: 'changes' })
+  const LADDER = addLevels(EMPTY_BOOK, {
+    from_start: true,
+    defs: [TRAILING, RUNG(0, '55 min'), RUNG(1, '13 min')],
+    from_ts: SECONDS[0],
+    after: SECONDS.slice(1).map((second, index) => (second - SECONDS[index]) / 1000),
+    lines: {
+      'exit:0:0:right': [null, null, 20_000, 21_000, 21_500, 21_600],
+      'exit:0:0:right:rung:0': [null, null, null, 21_000, null, 21_600],
+      'exit:0:0:right:rung:1': [null, null, 20_000, 20_500, 20_700, null],
+    },
+    steps: [
+      { ts: at('09:20:01'), key: 'exit:0:0:live', value: 1 },
+      { ts: at('09:20:01'), key: 'exit:0:0:right:chosen', value: 1 },
+      { ts: at('13:05:45'), key: 'exit:0:0:right:chosen', value: 0 },
+    ],
+    marks: [],
+  })
+
+  it('draws each rung from the second it is known, only where it changed, labelled by its length', () => {
+    const lines = conditionLinesOf(LADDER, LADDER.defs, at('14:00:00'), (ts) => ts)
+    const rung = lines.find((line) => line.key === 'exit:0:0:right:rung:0')
+    expect(rung?.label).toBe('55 min')
+    expect(rung?.points.map((point) => [point.ts, point.value])).toEqual([
+      [at('13:05:45'), 210],
+      [at('14:00:00'), 216],
+    ])
+  })
+
+  it('colours the trailing line by the rung it reads, so the step to the longer rung shows', () => {
+    const [trailing] = conditionLinesOf(LADDER, [TRAILING], at('14:00:00'), (ts) => ts)
+    expect(trailing.points.filter((point) => point.value !== null).map((point) => point.rung)).toEqual([1, 0, 0, 0])
+  })
+})

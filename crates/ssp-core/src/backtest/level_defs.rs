@@ -30,6 +30,8 @@ pub enum LevelRole {
     Holds,
     Live,
     Combined,
+    Rung,
+    Chosen,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +56,7 @@ pub enum LevelClock {
     Second,
     Bars,
     Constant,
+    Changes,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

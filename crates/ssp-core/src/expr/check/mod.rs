@@ -5,6 +5,7 @@ mod indicators;
 mod literals;
 mod named;
 mod relations;
+mod rungs;
 mod series;
 
 use super::ast::{Arith, Expr, Kind, Logic};
@@ -56,6 +57,7 @@ struct Checker<'e> {
     vix_origins: BTreeSet<Option<String>>,
     straddle_vwaps: BTreeSet<Strike>,
     parts: Vec<Part>,
+    ladders: Vec<rungs::Ladder>,
     errors: Vec<ExprError>,
 }
 
@@ -72,6 +74,7 @@ pub(super) fn check(expr: &Expr, env: &Env, text: &str) -> Result<Program, Vec<E
         vix_origins: BTreeSet::new(),
         straddle_vwaps: BTreeSet::new(),
         parts: Vec::new(),
+        ladders: Vec::new(),
         errors: Vec::new(),
     };
     let root = checker.value(expr);
@@ -82,7 +85,7 @@ pub(super) fn check(expr: &Expr, env: &Env, text: &str) -> Result<Program, Vec<E
         text,
         &checker.slots,
         &checker.feeds,
-        &checker.parts,
+        (&checker.parts, &checker.ladders),
         root.slot,
     );
     Ok(Program {

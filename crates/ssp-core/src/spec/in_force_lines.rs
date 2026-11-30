@@ -12,10 +12,12 @@ pub struct Sample {
     pub sampled: bool,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PartInForce {
     pub left: Sample,
     pub right: Sample,
+    pub left_rungs: Vec<Sample>,
+    pub right_rungs: Vec<Sample>,
     pub holds: Option<bool>,
     pub live: bool,
 }
@@ -67,6 +69,18 @@ fn parts(condition: &Condition, counts: bool) -> Vec<PartInForce> {
         .map(|part| PartInForce {
             left: sample(part.left.slot),
             right: sample(part.right.slot),
+            left_rungs: part
+                .left
+                .rungs
+                .iter()
+                .map(|rung| sample(rung.slot))
+                .collect(),
+            right_rungs: part
+                .right
+                .rungs
+                .iter()
+                .map(|rung| sample(rung.slot))
+                .collect(),
             holds: match evaluator.value(part.slot) {
                 Value::Bool(holds) => Some(*holds),
                 _ => None,

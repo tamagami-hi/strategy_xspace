@@ -175,3 +175,32 @@ fn marks_name_what_fired_and_why_an_edge_was_spent() {
         json!({"type": "condition", "key": "exit:0:0"})
     );
 }
+
+#[test]
+fn a_line_kept_only_where_it_changed_is_sent_as_its_changes() {
+    let mut defs = defs();
+    defs.push(def(
+        "exit:0:0:right:rung:0",
+        LevelRole::Rung,
+        LevelUnit::Paise,
+        LevelClock::Changes,
+    ));
+    let since = LevelsSince {
+        defs: Some(defs),
+        seconds: vec![100, 101, 102],
+        lines: vec![
+            (0, vec![None, None, None]),
+            (3, vec![None, Some(20_322.0), None]),
+        ],
+        steps: Vec::new(),
+        marks: Vec::new(),
+    };
+    let data = kept(&SharedLevels::default(), since, None).unwrap();
+    assert_eq!(
+        data["changes"],
+        json!({"exit:0:0:right:rung:0": [[1, 20_322]]})
+    );
+    assert!(data["lines"].get("exit:0:0:right:rung:0").is_none());
+    assert_eq!(data["defs"][3]["role"], "rung");
+    assert_eq!(data["defs"][3]["clock"], "changes");
+}

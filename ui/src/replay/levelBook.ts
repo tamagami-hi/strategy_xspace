@@ -52,8 +52,20 @@ export function cutBook(book: LevelBook, ts: number): LevelBook {
   }
 }
 
+function linesOf(event: ReplayLevels, count: number): Record<string, (number | null)[]> {
+  const spread = Object.entries(event.changes ?? {}).map(([key, pairs]) => {
+    const values: (number | null)[] = Array.from({ length: count }, () => null)
+    for (const [at, value] of pairs) {
+      values[at] = value
+    }
+    return [key, values] as const
+  })
+  return { ...event.lines, ...Object.fromEntries(spread) }
+}
+
 function appended(book: LevelBook, event: ReplayLevels): LevelBook {
   const seconds = secondsOf(event)
+  const given = linesOf(event, seconds.length)
   const held = book.seconds[book.seconds.length - 1] ?? -Infinity
   const skip = seconds.findIndex((second) => second > held)
   const from = skip < 0 ? seconds.length : skip
@@ -62,11 +74,11 @@ function appended(book: LevelBook, event: ReplayLevels): LevelBook {
   if (from >= seconds.length && steps === book.steps && marks === book.marks) {
     return book
   }
-  const keys = new Set([...Object.keys(book.lines), ...Object.keys(event.lines)])
+  const keys = new Set([...Object.keys(book.lines), ...Object.keys(given)])
   const lines = Object.fromEntries(
     [...keys].map((key) => {
       const before = book.lines[key] ?? book.seconds.map(() => null)
-      const more = (event.lines[key] ?? seconds.map(() => null)).slice(from)
+      const more = (given[key] ?? seconds.map(() => null)).slice(from)
       return [key, more.length === 0 ? before : [...before, ...more]]
     }),
   )

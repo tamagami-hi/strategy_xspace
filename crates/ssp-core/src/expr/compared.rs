@@ -35,6 +35,13 @@ pub enum OperandClock {
     Bars(usize),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rung {
+    pub slot: usize,
+    pub text: String,
+    pub label: String,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Operand {
     pub slot: usize,
@@ -43,6 +50,8 @@ pub struct Operand {
     pub clock: OperandClock,
     pub anchor: Option<Anchor>,
     pub is_anchor_read: bool,
+    pub rungs: Vec<Rung>,
+    pub rung_scale: f64,
 }
 
 impl Operand {

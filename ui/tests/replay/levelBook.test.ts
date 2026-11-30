@@ -90,3 +90,12 @@ describe('the level book', () => {
     expect(restarted.defs).toEqual([STOP])
   })
 })
+
+describe("the level book's sparse lines", () => {
+  it('spreads a line sent only where it changed over the seconds of its event', () => {
+    const book = addLevels(EMPTY_BOOK, whole({ changes: { 'exit:0:0:right:rung:0': [[1, 20_322]] } }))
+    expect(book.lines['exit:0:0:right:rung:0']).toEqual([null, 20_322, null])
+    const more = addLevels(book, later({ changes: { 'exit:0:0:right:rung:0': [[1, 20_400]] } }))
+    expect(more.lines['exit:0:0:right:rung:0']).toEqual([null, 20_322, null, null, 20_400])
+  })
+})

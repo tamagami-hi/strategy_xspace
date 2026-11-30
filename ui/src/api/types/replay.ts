@@ -168,7 +168,7 @@ export interface LevelDef {
   label: string
   condition: string | null
   part: number | null
-  clock: 'step' | 'second' | 'bars' | 'constant'
+  clock: 'step' | 'second' | 'bars' | 'constant' | 'changes'
 }
 export interface LevelStepRow {
   ts: number
@@ -190,6 +190,7 @@ export interface ReplayLevels {
   from_ts: number | null
   after: number[]
   lines: Record<string, (number | null)[]>
+  changes?: Record<string, [number, number][]>
   steps: LevelStepRow[]
   marks: LevelMarkRow[]
 }

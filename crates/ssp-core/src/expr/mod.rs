@@ -12,7 +12,7 @@ mod program;
 mod tokens;
 mod value;
 
-pub use compared::{Above, Anchor, Compared, Operand, OperandClock, Relation};
+pub use compared::{Above, Anchor, Compared, Operand, OperandClock, Relation, Rung};
 pub use env::{DataMode, Env, Param, ParamValue, Underlying};
 pub use error::{E_EXPR_PARSE, E_EXPR_TYPE, E_INDICATOR_INPUT, ExprError};
 pub use evaluator::Evaluator;

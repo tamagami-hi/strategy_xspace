@@ -123,3 +123,7 @@ mod straddle_vwap_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/compared.rs"]
 mod compared_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/rungs.rs"]
+mod rungs_tests;

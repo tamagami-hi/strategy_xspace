@@ -1,3 +1,5 @@
+use super::anchor::Span;
+use super::rungs::Ladder;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
 use crate::expr::op::Op;
@@ -29,7 +31,18 @@ impl Checker<'_> {
         }
         let slots = inputs.iter().map(|input| input.slot).collect();
         let joined: Vec<&Scalar> = inputs.iter().collect();
-        Some(self.derived(Op::FirstKnown(slots), ty, &joined))
+        let ladder = self.derived(Op::FirstKnown(slots), ty, &joined);
+        let spans = arguments.iter().zip(&inputs).map(|(argument, input)| Span {
+            slot: input.slot,
+            ty,
+            start: argument.offset,
+            end: argument.end,
+        });
+        self.ladders.push(Ladder {
+            slot: ladder.slot,
+            arguments: spans.collect(),
+        });
+        Some(ladder)
     }
 
     fn in_rupees(&mut self, arguments: &[Expr], inputs: Vec<Scalar>) -> Option<Vec<Scalar>> {

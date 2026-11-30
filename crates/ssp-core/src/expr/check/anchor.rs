@@ -1,3 +1,4 @@
+use super::rungs::{Ladder, rungs_of};
 use crate::expr::ast::{Arith, Comparison, Direction, Logic};
 use crate::expr::compared::{Above, Anchor, Compared, Operand, OperandClock, Relation};
 use crate::expr::indicators::{BarIndicator, Indicator};
@@ -177,6 +178,7 @@ struct Lister<'c> {
     slots: &'c [Slot],
     units: Vec<Units>,
     parts: &'c [Part],
+    ladders: &'c [Ladder],
     found: Vec<Compared>,
 }
 
@@ -192,7 +194,12 @@ impl Lister<'_> {
             Units::Anchored(anchor) => Some(anchor.clone()),
             Units::Constant | Units::Unanchored => None,
         };
+        let (rungs, rung_scale) = rungs_of(self.slots, self.ladders, span.slot, |start, end| {
+            self.cut(start, end)
+        });
         Operand {
+            rungs,
+            rung_scale,
             slot: span.slot,
             text: self.cut(span.start, span.end),
             ty: span.ty,
@@ -239,7 +246,7 @@ pub(super) fn comparisons(
     text: &str,
     slots: &[Slot],
     feeds: &[BarFeed],
-    parts: &[Part],
+    (parts, ladders): (&[Part], &[Ladder]),
     root: usize,
 ) -> Vec<Compared> {
     let mut units: Vec<Units> = Vec::with_capacity(slots.len());
@@ -252,6 +259,7 @@ pub(super) fn comparisons(
         slots,
         units,
         parts,
+        ladders,
         found: Vec::new(),
     };
     lister.walk(root, &[]);
