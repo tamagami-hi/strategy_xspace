@@ -123,7 +123,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   const started = startedJob(page, 'runs')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const newest = await rowOfStarted(page, 'runs', started)
+  const newest = await rowOfStarted(page, started)
   await expect(newest).toContainText('done', { timeout: 60_000 })
   await newest.getByRole('link').first().click()
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
@@ -131,17 +131,19 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
 
 const ANALYSED_WITHIN_MS = 90_000
 
-export function startedJob(page: Page, kind: 'runs' | 'sweeps'): Promise<Response> {
+const START_PATHS = { runs: '/api/v1/runs', sweeps: '/api/v1/sweeps', 'walk-forward': '/api/v1/sweeps/walk-forward' }
+
+export function startedJob(page: Page, kind: keyof typeof START_PATHS): Promise<Response> {
   return page.waitForResponse(
-    (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === `/api/v1/${kind}`,
+    (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === START_PATHS[kind],
   )
 }
 
-export async function rowOfStarted(page: Page, kind: 'runs' | 'sweeps', started: Promise<Response>): Promise<Locator> {
+export async function rowOfStarted(page: Page, started: Promise<Response>): Promise<Locator> {
   const answer = await (await started).json()
-  const id = kind === 'runs' ? answer.run_id : answer.sweep_id
-  expect(id, `the ${kind} the Start button made`).toBeTruthy()
-  return page.getByRole('row').filter({ has: page.locator(`a[href$="/${kind}/${id}"]`) })
+  const link = answer.run_id ? `/runs/${answer.run_id}` : `/sweeps/${answer.sweep_id}`
+  expect(answer.run_id ?? answer.sweep_id, 'the job the Start button made').toBeTruthy()
+  return page.getByRole('row').filter({ has: page.locator(`a[href$="${link}"]`) })
 }
 
 export async function cellsOf(table: Locator, name: string) {

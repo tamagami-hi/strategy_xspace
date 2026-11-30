@@ -166,7 +166,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   const started = startedJob(second, 'runs')
   await second.getByRole('button', { name: 'Start' }).click()
   await expect(second).toHaveURL(/\/jobs$/)
-  const run = await rowOfStarted(second, 'runs', started)
+  const run = await rowOfStarted(second, started)
   await expect(run).toContainText('done', { timeout: 45_000 })
   await run.getByRole('link').first().click()
   await expect(second.getByRole('group', { name: 'Net P&L' })).not.toContainText('excl. brokerage')

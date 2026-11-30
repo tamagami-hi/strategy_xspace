@@ -27,7 +27,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await page.getByRole('button', { name: 'Start' }).click()
 
   await expect(page).toHaveURL(/\/jobs$/)
-  const newest = await rowOfStarted(page, 'runs', started)
+  const newest = await rowOfStarted(page, started)
   await expect(newest).toContainText('done', { timeout: 60_000 })
   const runs = await runsMade(page)
   await newest.getByRole('link').first().click()

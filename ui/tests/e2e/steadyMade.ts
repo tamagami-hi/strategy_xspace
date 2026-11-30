@@ -21,9 +21,17 @@ export function idOf(path: string) {
   return path.split('/').at(-1) ?? ''
 }
 
+const BUSY = 429
+const BUSY_TRIES = 20
+const BUSY_WAIT_MS = 1_500
+
 async function read<T>(page: Page, path: string): Promise<T> {
-  const answered = await page.request.get(path)
-  expect(answered.ok(), path).toBe(true)
+  let answered = await page.request.get(path)
+  for (let tries = 1; answered.status() === BUSY && tries < BUSY_TRIES; tries += 1) {
+    await page.waitForTimeout(BUSY_WAIT_MS)
+    answered = await page.request.get(path)
+  }
+  expect(answered.ok(), `${path} answered ${answered.status()}`).toBe(true)
   return (await answered.json()) as T
 }
 

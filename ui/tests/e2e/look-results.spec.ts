@@ -73,7 +73,7 @@ async function sweptByTheAdmin(page: Page) {
   const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const sweep = await rowOfStarted(page, 'sweeps', started)
+  const sweep = await rowOfStarted(page, started)
   await expect(sweep).toContainText('done', { timeout: 90_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
