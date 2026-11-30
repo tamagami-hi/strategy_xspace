@@ -182,7 +182,7 @@ test('only the chart under the pointer draws a crosshair, and the chart the poin
   await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(2)
   await seekTo(page, TWO_HOURS_IN)
   await expect(clock).toHaveText('11:15:00')
-  await expect(page.getByText('Paused')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await expect(page.getByText('Reading the day…')).toHaveCount(0)
   const first = drawn(page, 1, 'NIFTY spot')
   const second = drawn(page, 2, 'NIFTY ATM straddle')

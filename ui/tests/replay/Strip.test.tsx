@@ -5,12 +5,12 @@ import { Clock, LayoutPicker } from '../../src/replay/Strip'
 import { T0, at, state } from './fixtures'
 
 describe('Clock', () => {
-  it('tells the second in IST, the spot, the VIX and whether it plays', () => {
+  it('tells the second in IST, the spot and the VIX, and no play state', () => {
     render(<Clock ts={at(65)} state={state(65)} />)
     expect(screen.getByRole('timer', { name: 'Replay clock' })).toHaveTextContent('09:16:05')
     expect(screen.getByText('Spot ₹25,000.65')).toBeInTheDocument()
     expect(screen.getByText('VIX 14.25')).toBeInTheDocument()
-    expect(screen.getByText('Playing at 60x')).toBeInTheDocument()
+    expect(screen.queryByText(/Playing at|Paused/)).not.toBeInTheDocument()
   })
 
   it('says an unknown spot and an unknown VIX in words, never a zero', () => {
@@ -18,13 +18,6 @@ describe('Clock', () => {
     expect(screen.getByText('Spot unknown')).toBeInTheDocument()
     expect(screen.getByText('VIX unknown')).toBeInTheDocument()
     expect(screen.queryByText(/₹/)).not.toBeInTheDocument()
-    expect(screen.getByText('Paused')).toBeInTheDocument()
-  })
-
-  it('keeps the play chip as wide as its widest words, whatever it says', () => {
-    render(<Clock ts={T0} state={state(0, { playing: false })} />)
-    const chip = screen.getByText('Paused').closest('[data-playing]')
-    expect(chip).toHaveAttribute('data-widest', 'Playing at 60x')
   })
 
   it('says nothing of the spot before a state has come', () => {

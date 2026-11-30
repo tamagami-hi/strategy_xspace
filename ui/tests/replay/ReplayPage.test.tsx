@@ -25,7 +25,8 @@ describe('ReplayPage', () => {
     await watch()
     expect(await screen.findByText(/Spot ₹25,000.00/)).toBeInTheDocument()
     expect(screen.getByText(/VIX 14.25/)).toBeInTheDocument()
-    expect(screen.getByText('Paused')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(screen.queryByText('Paused')).not.toBeInTheDocument()
   })
 
   it('leaves an unknown spot blank, never a zero', async () => {

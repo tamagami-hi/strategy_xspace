@@ -4,9 +4,6 @@ import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import styles from '../styles/replay.module.css'
 import { LAYOUTS, type LayoutName } from './charts/layouts'
-import { SPEEDS } from './speeds'
-
-const WIDEST_MOTION = `Playing at ${Math.max(...SPEEDS)}x`
 
 function spotText(state: ReplayState | null) {
   if (!state) {
@@ -22,10 +19,6 @@ function vixFact(state: ReplayState | null) {
   return state.vix_x100 === null ? 'VIX unknown' : `VIX ${vixText(state.vix_x100)}`
 }
 
-function motionText(state: ReplayState | null) {
-  return state?.playing ? `Playing at ${state.speed}x` : 'Paused'
-}
-
 export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) {
   return (
     <p className={styles.clock}>
@@ -37,9 +30,6 @@ export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) 
       </span>
       <span className={`${styles.fact} ${styles.spot}`}>{spotText(state)}</span>
       <span className={`${styles.fact} ${styles.vix}`}>{vixFact(state)}</span>
-      <span className={styles.motion} data-playing={state?.playing ?? false} data-widest={WIDEST_MOTION}>
-        <span>{motionText(state)}</span>
-      </span>
     </p>
   )
 }

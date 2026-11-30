@@ -104,7 +104,9 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
     <div className={styles.viewer} ref={root} data-panel={panelShown}>
       <div className={styles.strip} role="group" aria-label="The day watched">
         <Clock ts={position} state={state} />
-        <p className={styles.view}>{watchingText(session)}</p>
+        <p className={styles.view} title={watchingText(session)}>
+          {watchingText(session)}
+        </p>
         <button type="button" className={styles.change} aria-expanded={choosing} aria-controls={form} onClick={onChoosing}>
           <Either on={choosing} yes="Keep this day" no="Change the day" />
         </button>

@@ -3,6 +3,7 @@ import { fromTheMenu, closeTheSessionToday, csrfOf, signedInAsAdmin } from './su
 
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
+const WIDE = { width: 1600, height: 900 }
 const DAY = '2026-10-28'
 const LATE_PLAN = 'the replay plan'
 const PLAN_STARTS = '2026-10-29'
@@ -73,6 +74,29 @@ test('at 1,280 px the whole option chain shows, no column behind a sideways scro
   await expect(table).toBeVisible()
   const widths = await table.evaluate((node) => ({ table: node.scrollWidth, shown: node.parentElement?.clientWidth ?? 0 }))
   expect(widths.table).toBeLessThanOrEqual(widths.shown)
+})
+
+test('on a wide screen the strip keeps to one row with a long strategy name, and says no play state', async ({ page }) => {
+  test.setTimeout(90_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  const name = 'a strategy whose long name would push the strip onto a second row on a wide screen'
+  await savedStraddle(page, name)
+  await page.setViewportSize(WIDE)
+  await page.goto(`/replay?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('combobox', { name: 'Strategy', exact: true }).selectOption({ label: `${name} (NIFTY)` })
+  await page.getByRole('button', { name: 'Watch the day' }).click()
+  const clock = page.getByRole('timer', { name: 'Replay clock' })
+  await expect(clock).toBeVisible()
+  const strip = page.getByRole('group', { name: 'The day watched' })
+  const middle = async (found: ReturnType<Page['locator']>) => {
+    const box = await found.boundingBox()
+    return box ? box.y + box.height / 2 : Number.NaN
+  }
+  const across = Math.abs((await middle(clock)) - (await middle(strip.getByRole('button', { name: /Full screen/ }))))
+  expect(across).toBeLessThan(16)
+  await expect(strip.getByText(/Paused|Playing at/)).toHaveCount(0)
+  await expect(strip.getByText(/^Watching /)).toBeVisible()
 })
 
 test("the replay's picker delays a strategy's fills by whole seconds, 0 being the same touch", async ({ page }) => {

@@ -69,8 +69,8 @@ function charts(page: Page) {
   return inRem(page, 'section[aria-label^="Chart "]')
 }
 
-function chip(page: Page) {
-  return inRem(page, '[data-playing]')
+function strip(page: Page) {
+  return inRem(page, '[aria-label="The day watched"]')
 }
 
 function widthOf(found: Locator) {
@@ -122,7 +122,7 @@ async function readyToWatch(page: Page) {
 
 async function keptStill(page: Page, still: number[][], wide: number[][], after: string) {
   expect(await charts(page), `the charts keep their place and size after ${after}`).toEqual(still)
-  expect((await chip(page)).map(([, , width]) => width), `the play chip keeps its width after ${after}`).toEqual(wide.map(([, , width]) => width))
+  expect(await strip(page), `the strip keeps its place, width and one row after ${after}`).toEqual(wide)
 }
 
 test('the charts keep their place and size while the day plays, pauses, changes speed and says a refused press', async ({ page }) => {
@@ -137,24 +137,24 @@ test('the charts keep their place and size while the day plays, pauses, changes 
   await page.getByRole('group', { name: 'Charts shown' }).getByRole('button', { name: 'Four charts' }).click()
   await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4)
   await expect(page.getByText('Reading the day…')).toHaveCount(0)
-  await expect(page.getByText('Paused')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   const still = await charts(page)
-  const wide = await chip(page)
+  const wide = await strip(page)
   await watchPlots(page)
 
   const speeds = page.getByRole('group', { name: 'Speed' })
   await speeds.getByRole('button', { name: '60x', exact: true }).click()
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect(page.getByText('Playing at 60x')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
   await expect(clock).not.toHaveText('09:15:00')
   await keptStill(page, still, wide, 'play at 60x')
 
   await speeds.getByRole('button', { name: '1x', exact: true }).click()
-  await expect(page.getByText('Playing at 1x')).toBeVisible()
+  await expect(speeds.getByRole('button', { name: '1x', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await keptStill(page, still, wide, 'a change to 1x')
 
   await page.getByRole('button', { name: 'Pause' }).click()
-  await expect(page.getByText('Paused')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await keptStill(page, still, wide, 'pause')
 
   await page.route('**/api/v1/replays/*/control', (route) =>
