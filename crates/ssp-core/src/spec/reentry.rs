@@ -275,7 +275,7 @@ impl Strategy<'_> {
         for leg in &mut self.legs {
             leg.first_premium = None;
         }
-        for index in 0..self.rules.document.legs.len() {
+        for index in self.book_legs() {
             self.legs[index].armed = Some(Armed::new(kind, ArmedBy::Overall, from));
         }
     }

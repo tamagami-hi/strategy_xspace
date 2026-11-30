@@ -40,7 +40,10 @@ impl Strategy<'_> {
             self.breakout_entry(view, sim, now, rule);
             return;
         }
-        if matches!(self.rules.document.entry, Entry::Condition { .. }) {
+        if matches!(
+            self.rules.document.entry,
+            Entry::Condition { .. } | Entry::ConditionSides { .. }
+        ) {
             self.condition_entry(view, sim, now);
             return;
         }

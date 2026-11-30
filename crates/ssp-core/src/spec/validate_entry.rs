@@ -1,6 +1,6 @@
 use super::document::{
-    BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, EntryTime,
-    RangeBreakout,
+    BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, EntrySide,
+    EntryTime, RangeBreakout,
 };
 use super::issue::{Code, Pointer};
 
@@ -23,6 +23,50 @@ pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Poin
     if let Entry::RangeBreakout(rule) = &document.entry {
         range_times(document, rule, &root, error);
         range_shape(document, rule, &root, error);
+    }
+    if let Entry::ConditionSides { sides, .. } = &document.entry {
+        side_rules(document, sides, &root.key("sides"), error);
+    }
+}
+
+fn side_rules(
+    document: &Document,
+    sides: &[EntrySide],
+    root: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    if sides.is_empty() {
+        error(
+            Code::Type,
+            root.clone(),
+            "a sides entry has at least one side",
+        );
+    }
+    let mut opened = vec![false; document.legs.len()];
+    for (at, side) in sides.iter().enumerate() {
+        let path = root.index(at).key("open");
+        if side.open.is_empty() {
+            error(Code::Type, path.clone(), "a side opens a leg");
+        }
+        for (index, id) in side.open.iter().enumerate() {
+            match document.legs.iter().position(|leg| leg.id == *id) {
+                None => {
+                    let message = "a side opens legs of legs by their ids; a lazy leg opens on a stop or a target";
+                    error(Code::LegId, path.index(index), message);
+                }
+                Some(leg) if opened[leg] => {
+                    let message =
+                        "this leg is already opened by a side named before; each leg has one side";
+                    error(Code::LegTwoSides, path.index(index), message);
+                }
+                Some(leg) => opened[leg] = true,
+            }
+        }
+    }
+    let legs = Pointer::root().key("legs");
+    for (index, _) in opened.iter().enumerate().filter(|(_, opened)| !**opened) {
+        let message = "no side opens this leg; each leg has one side";
+        error(Code::LegNoSide, legs.index(index), message);
     }
 }
 
@@ -110,3 +154,7 @@ fn range_shape(
         error(Code::Type, root.key("buffer").key("value"), message);
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/read_sides.rs"]
+mod tests;

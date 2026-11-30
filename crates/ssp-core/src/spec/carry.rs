@@ -48,7 +48,7 @@ impl<'a> Strategy<'a> {
         self.aside = None;
         self.entered_any = false;
         self.vix_entry = None;
-        self.condition_day = fresh.condition_day;
+        self.condition_day = self.condition_day.next_day();
         let first = unix_second(rules.date, time::Time::MIDNIGHT);
         if self.exit >= first && self.exit < first.saturating_add(86_400) {
             self.exit = self.exit.min(rules.session_end.saturating_sub(1));

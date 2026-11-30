@@ -13,8 +13,8 @@ mod risk;
 mod strikes;
 
 pub use entry::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, ExitCondition,
-    ExitScope, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
+    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
+    ExitCondition, ExitScope, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 pub use overall::{
     DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,

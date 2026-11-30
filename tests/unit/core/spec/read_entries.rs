@@ -210,6 +210,12 @@ fn the_schema_lists_every_entry() {
         .collect();
     assert_eq!(
         tags,
-        ["at_time", "overall_momentum", "range_breakout", "condition"]
+        [
+            "at_time",
+            "overall_momentum",
+            "range_breakout",
+            "condition",
+            "condition_sides"
+        ]
     );
 }

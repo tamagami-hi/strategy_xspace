@@ -19,6 +19,17 @@ pub enum Entry {
         expr: String,
         max_entries: ParamOr<u32>,
     },
+    ConditionSides {
+        max_entries: ParamOr<u32>,
+        sides: Vec<EntrySide>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EntrySide {
+    pub expr: String,
+    pub open: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

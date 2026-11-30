@@ -42,7 +42,7 @@ pub(super) struct Level {
 
 #[derive(Debug, Clone, Default)]
 pub struct Expressions {
-    pub(super) entry: Option<Condition>,
+    pub(super) entries: Vec<Condition>,
     pub(super) exits: Vec<Condition>,
     pub(super) levels: Vec<Level>,
     pub(super) previous: BTreeMap<Source, DayRange>,
@@ -196,7 +196,7 @@ impl Expressions {
         for (role, program) in &compiled {
             let condition = Condition::of(program);
             match *role {
-                Role::Entry => held.entry = Some(condition),
+                Role::Entry => held.entries.push(condition),
                 Role::Exit => held.exits.push(condition),
                 Role::Level(leg, bound) => held.levels.push(Level {
                     leg,
@@ -224,12 +224,12 @@ impl Expressions {
 
     fn every(&self) -> impl Iterator<Item = &Condition> {
         let levels = self.levels.iter().map(|level| &level.condition);
-        self.entry.iter().chain(&self.exits).chain(levels)
+        self.entries.iter().chain(&self.exits).chain(levels)
     }
 
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Condition> {
         let levels = self.levels.iter_mut().map(|level| &mut level.condition);
-        self.entry.iter_mut().chain(&mut self.exits).chain(levels)
+        self.entries.iter_mut().chain(&mut self.exits).chain(levels)
     }
 
     pub(super) fn distance(&self, leg: usize, bound: Bound) -> Option<i64> {

@@ -285,6 +285,10 @@ fn resolve_entry(entry: &Entry, values: &ParamValues) -> Option<Entry> {
             expr: expr.clone(),
             max_entries: fixed(max_entries, values, count)?,
         },
+        Entry::ConditionSides { max_entries, sides } => Entry::ConditionSides {
+            max_entries: fixed(max_entries, values, count)?,
+            sides: sides.clone(),
+        },
     })
 }
 

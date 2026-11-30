@@ -1,6 +1,6 @@
 use super::document::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, ExitCondition,
-    ExitScope, FutureSlot, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
+    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
+    ExitCondition, ExitScope, FutureSlot, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 use super::issue::{Code, Pointer};
 use super::json::Json;
@@ -67,12 +67,58 @@ pub fn entry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Entry> 
                 max_entries: max_entries?,
             })
         }
+        "condition_sides" => {
+            let keys = ["type", "max_entries", "sides"];
+            let fields = reader.object(json, path, &keys, &[])?;
+            let max_entries = reader.field(&fields, "max_entries", count);
+            let sides = reader.field(&fields, "sides", entry_sides);
+            Some(Entry::ConditionSides {
+                max_entries: max_entries?,
+                sides: sides?,
+            })
+        }
         other => {
-            let built = ["at_time", "overall_momentum", "range_breakout", "condition"];
+            let built = [
+                "at_time",
+                "overall_momentum",
+                "range_breakout",
+                "condition",
+                "condition_sides",
+            ];
             reader.unknown_tag(path, other, &built, &[]);
             None
         }
     }
+}
+
+fn entry_sides(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Vec<EntrySide>> {
+    let items = reader.list(json, path)?;
+    let read: Vec<Option<EntrySide>> = items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| entry_side(reader, item, &path.index(index)))
+        .collect();
+    read.into_iter().collect()
+}
+
+fn entry_side(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<EntrySide> {
+    let fields = reader.object(json, path, &["expr", "open"], &[])?;
+    let expr = reader.field(&fields, "expr", Reader::string);
+    let open = reader.field(&fields, "open", leg_ids);
+    Some(EntrySide {
+        expr: expr?,
+        open: open?,
+    })
+}
+
+fn leg_ids(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Vec<String>> {
+    let items = reader.list(json, path)?;
+    let read: Vec<Option<String>> = items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| reader.string(item, &path.index(index)))
+        .collect();
+    read.into_iter().collect()
 }
 
 fn count(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<u32>> {
@@ -224,14 +270,6 @@ fn buffer(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Buffer> {
 
 fn opens(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<BreakoutOpen> {
     let fields = reader.object(json, path, &["open"], &[])?;
-    let open = reader.field(&fields, "open", |reader, value, path| {
-        let items = reader.list(value, path)?;
-        let read: Vec<Option<String>> = items
-            .iter()
-            .enumerate()
-            .map(|(index, item)| reader.string(item, &path.index(index)))
-            .collect();
-        read.into_iter().collect::<Option<Vec<String>>>()
-    })?;
+    let open = reader.field(&fields, "open", leg_ids)?;
     Some(BreakoutOpen { open })
 }

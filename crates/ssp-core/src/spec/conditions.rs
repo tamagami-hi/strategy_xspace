@@ -16,12 +16,22 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, MutexGuard};
 use time::{Date, Time};
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct ConditionDay {
-    holds: bool,
-    held_before: bool,
+    held: Vec<bool>,
+    rose: Option<usize>,
     entries: u32,
+    side: Option<usize>,
     exit: Option<usize>,
+}
+
+impl ConditionDay {
+    pub(super) fn next_day(&self) -> Self {
+        Self {
+            side: self.side,
+            ..Self::default()
+        }
+    }
 }
 
 struct Reading<'s, 'a, 'r, 'm, D> {
@@ -81,12 +91,12 @@ impl Strategy<'_> {
     }
 
     fn read<D: Holds>(&self, view: &View<'_, D>, sim: &Sim<'_>, now: Moment) -> ConditionDay {
-        let mut day = self.condition_day;
+        let mut day = self.condition_day.clone();
         let Some(mut expressions) = self.expressions() else {
             return day;
         };
         let Expressions {
-            entry,
+            entries,
             exits,
             levels,
             previous,
@@ -101,10 +111,13 @@ impl Strategy<'_> {
             previous,
             named_vix,
         };
-        if let Some(entry) = entry {
-            day.held_before = day.holds;
-            day.holds = reading.step(entry).is_true();
-        }
+        let holds: Vec<bool> = entries
+            .iter_mut()
+            .map(|entry| reading.step(entry).is_true())
+            .collect();
+        let before = |side: usize| day.held.get(side).copied().unwrap_or(false);
+        day.rose = (0..holds.len()).find(|side| holds[*side] && !before(*side));
+        day.held = holds;
         day.exit = None;
         for (index, exit) in exits.iter_mut().enumerate() {
             if reading.step(exit).is_true() && day.exit.is_none() {
@@ -143,9 +156,37 @@ impl Strategy<'_> {
         );
     }
 
-    fn flat(&self, sim: &Sim<'_>) -> bool {
-        let legs = self.rules.document.legs.len() as u16;
-        (0..legs).all(|leg| sim.position(leg).is_none() && !sim.has_pending(leg))
+    fn opened_by(&self, side: usize) -> Vec<usize> {
+        let document = self.rules.document;
+        match &document.entry {
+            Entry::ConditionSides { sides, .. } => sides.get(side).map_or_else(Vec::new, |side| {
+                let at = |id: &String| document.legs.iter().position(|leg| leg.id == *id);
+                side.open.iter().filter_map(at).collect()
+            }),
+            _ => (0..document.legs.len()).collect(),
+        }
+    }
+
+    pub(super) fn book_legs(&self) -> Vec<usize> {
+        match (&self.rules.document.entry, self.condition_day.side) {
+            (Entry::ConditionSides { .. }, side) => {
+                side.map_or_else(Vec::new, |side| self.opened_by(side))
+            }
+            _ => (0..self.rules.document.legs.len()).collect(),
+        }
+    }
+
+    fn flat(&self, sim: &Sim<'_>, opening: &[usize]) -> bool {
+        let document = self.rules.document;
+        let sides = matches!(document.entry, Entry::ConditionSides { .. });
+        let legs = if sides {
+            document.every_leg().count()
+        } else {
+            document.legs.len()
+        };
+        let idle = |leg: usize| sim.position(leg as u16).is_none() && !sim.has_pending(leg as u16);
+        let waiting = |leg: usize| !opening.contains(&leg) && self.legs[leg].armed.is_some();
+        (0..legs).all(idle) && !(sides && (0..legs).any(waiting))
     }
 
     pub(super) fn condition_entry<D: Holds>(
@@ -155,9 +196,13 @@ impl Strategy<'_> {
         now: Moment,
     ) {
         let document = self.rules.document;
-        let (Entry::Condition { max_entries, .. }, EntrySeconds::Between(start, end)) =
-            (&document.entry, self.entry)
-        else {
+        let most = match &document.entry {
+            Entry::Condition { max_entries, .. } | Entry::ConditionSides { max_entries, .. } => {
+                max_entries.literal()
+            }
+            _ => return,
+        };
+        let EntrySeconds::Between(start, end) = self.entry else {
             return;
         };
         let t = now.second;
@@ -171,18 +216,21 @@ impl Strategy<'_> {
                 return;
             }
         }
-        let day = self.condition_day;
-        let allowed = max_entries.literal().is_some_and(|most| day.entries < most);
-        if t > end || !day.holds || day.held_before || !allowed || !self.flat(sim) {
+        let allowed = most.is_some_and(|most| self.condition_day.entries < most);
+        let Some(side) = self.condition_day.rose.filter(|_| t <= end && allowed) else {
+            return;
+        };
+        let opening = self.opened_by(side);
+        if !self.flat(sim, &opening) {
             return;
         }
-        let every: Vec<usize> = (0..document.legs.len()).collect();
-        let found = self.resolve_legs(view, t, &every);
+        let found = self.resolve_legs(view, t, &opening);
         if found.is_empty() && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
             self.close_all();
             return;
         }
         self.condition_day.entries += 1;
+        self.condition_day.side = Some(side);
         for (index, found) in found {
             let leg = &document.legs[index];
             self.adopt(index, found, t);

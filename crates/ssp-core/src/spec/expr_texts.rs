@@ -96,19 +96,32 @@ fn level_texts(document: &Document) -> Vec<Text<'_>> {
         .collect()
 }
 
-pub(super) fn texts(document: &Document) -> Vec<Text<'_>> {
-    let root = Pointer::root();
-    let entry = match &document.entry {
-        Entry::Condition { expr, .. } => Some(Text {
-            path: root.key("entry").key("expr"),
+fn entry_texts(document: &Document) -> Vec<Text<'_>> {
+    let entry = Pointer::root().key("entry");
+    match &document.entry {
+        Entry::Condition { expr, .. } => vec![Text {
+            path: entry.key("expr"),
             text: expr,
             role: Role::Entry,
-        }),
-        _ => None,
-    };
+        }],
+        Entry::ConditionSides { sides, .. } => sides
+            .iter()
+            .enumerate()
+            .map(|(index, side)| Text {
+                path: entry.key("sides").index(index).key("expr"),
+                text: &side.expr,
+                role: Role::Entry,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+pub(super) fn texts(document: &Document) -> Vec<Text<'_>> {
+    let root = Pointer::root();
     let exits = root.key("exit_conditions");
     let conditions = document.exit_conditions.iter().enumerate();
-    entry
+    entry_texts(document)
         .into_iter()
         .chain(conditions.map(|(index, exit)| Text {
             path: exits.index(index).key("expr"),
