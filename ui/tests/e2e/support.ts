@@ -177,13 +177,24 @@ const JOBS_A_MINUTE = 30
 const MINUTE_MS = 60_000
 const ROOM_WAIT_MS = 75_000
 
+interface ListedJob {
+  created_ts: number
+  target: { analysis_id?: string }
+}
+
 export async function roomForJobs(page: Page, needed: number) {
-  const createdThisMinute = async () => {
-    const jobs = (await (await page.request.get('/api/v1/jobs?limit=100')).json()) as { items: { created_ts: number }[] }
-    return jobs.items.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
+  const roomTaken = async () => {
+    const jobs = (await (await page.request.get('/api/v1/jobs?limit=100')).json()) as { items: ListedJob[] }
+    const analyses = (await (await page.request.get('/api/v1/analyses?limit=500')).json()) as {
+      items: { id: string; status: string }[]
+    }
+    const queued = new Set(jobs.items.map((job) => job.target.analysis_id))
+    const deferred = analyses.items.filter((each) => each.status === 'queued' && !queued.has(each.id))
+    const created = jobs.items.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
+    return deferred.length === 0 ? created : Number.POSITIVE_INFINITY
   }
   await expect
-    .poll(createdThisMinute, { timeout: ROOM_WAIT_MS, intervals: [1_000] })
+    .poll(roomTaken, { timeout: ROOM_WAIT_MS, intervals: [1_000], message: 'no follow-up waits for room, and the room is there' })
     .toBeLessThanOrEqual(JOBS_A_MINUTE - needed)
 }
 
