@@ -2887,6 +2887,40 @@
         "The review's one blocking finding belongs to 515b2d17 (D42): condition_entry enters the first flat rising side, and an entry clears its legs' armed re-entry.",
         "The plan's move to docs/completed, docs/README.md's row and CLAUDE.md's line are outside the track's paths, left to main."
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D49",
+      "title": "D49: a condition chart reads cleanly, and the book's best so far is drawn",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "77f15d27",
+        "8182cb50",
+        "c164e1b3",
+        "95dab2f8"
+      ],
+      "built": "A replay chart of an entry or exit condition asks the server for no series (it asked for of=condition, which the server refuses, and showed \"The chart could not be read: the request is refused\" and \"no price yet\"); readsServerSeries and hasOwnPrice name the class in source.ts. The book's box on Strategy MTM fills its best so far in the chart gain, from the base up to the running high of MTM, stepping at each new high, read only to the replay's second (the operator's ask of 2026-12-01).",
+      "verified": [
+        {
+          "what": "local CI on the clean tree at 8bec5b74 (D49 and its review fix)",
+          "check": ".temp/localci/all-c1201.sh: cargo fmt, clippy, cargo test, ruff, pytest with coverage, typecheck, vitest with coverage, build, npm audit, the Playwright journeys",
+          "totals": {
+            "rust_passed": 3239,
+            "python_passed": 1065,
+            "vitest_passed": 2381,
+            "journeys_passed": 185,
+            "failed": 0
+          }
+        },
+        {
+          "what": "review of 77f15d27 and 8182cb50",
+          "check": "review-71 and review-72, an independent subagent: land, 0 blocking; its low note (an object per MTM second each tick) fixed in c164e1b3",
+          "totals": {
+            "blocking": 0
+          }
+        }
+      ]
     }
   ]
 }

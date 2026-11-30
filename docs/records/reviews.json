@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 73,
+  "nextId": 77,
   "reviews": [
     {
       "id": "review-1",
@@ -1593,6 +1593,70 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-11-30T20:38:24.477Z"
+    },
+    {
+      "id": "review-73",
+      "milestone": "D50",
+      "task": "1",
+      "track": "docsgeneral",
+      "commit": "f33f5b3",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "strategies.md and expressions.md name none of the operator's strategies, studies or reports and no build ids (grep for operator, spike test, D nn, SPEC-, Q-, tickvault, report, row, beonedge: only product words left). The worked examples are general (a straddle with a premium-jump exit, a future EMA crossover with an ATR stop, an opening-range breakout, RSI with a VWAP filter, a first_known ladder of spot EMAs); 13 whole documents validated on the test stack, fragments matched key by key.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:08:37.777Z"
+    },
+    {
+      "id": "review-74",
+      "milestone": "D50",
+      "task": "2",
+      "track": "docsgeneral",
+      "commit": "13c5a68",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "sweeps.md's worked example walks a general idea from a sweep to a walk-forward, the trial ledger, the hold-out and a hand-built random-entry null, with no figures from the operator's studies and none invented; no build ids or report links remain.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:08:38.086Z"
+    },
+    {
+      "id": "review-75",
+      "milestone": "D50",
+      "task": "3",
+      "track": "docsgeneral",
+      "commit": "019e4b1",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "getting-started.md (116 lines) read in full: the data, finished days only, no orders, sign-in, every side-menu page and the admin groups, a first strategy, run, result with views and adjustments, replay, compare and sweep, and how fills, slippage, charges, margin and unknowns are made. Its control names exist in the UI (Compare their Sharpe ratios, Show the option chain, Give a copy, Save as version, Watch the day, Read the docs, Set up a run, More options). Wired first in manuals.ts; Copy all counts the manuals it is given.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:08:38.420Z"
+    },
+    {
+      "id": "review-76",
+      "milestone": "D50",
+      "task": "close",
+      "track": "docsgeneral",
+      "commit": "7f33432",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "docs/README.md lists the new manual and dashboard.md's Docs page paragraph says four manuals. The docs tests point at the new headings with each test's purpose kept (52 unit tests pass, typecheck clean); the docs journey changed and runs with the full suite after landing.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:08:38.697Z"
     }
   ]
 }

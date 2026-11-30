@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "track": "docsgeneral",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "docsgeneral",
+    "at": "2026-11-30T21:06:17.945Z",
+    "lines": [
+      "D50 is built on track/docsgeneral, four commits: f33f5b30 (task 1), 13c5a689 (task 2), 019e4b10 (task 3), 7f334321 (close). Not landed: the operator's main session reviews and lands.",
+      "Not run here: the Playwright journeys (ui/tests/e2e/docs.spec.ts changed: the worked-example heading, a four-manual preface, three separators, screenshot docs-worked-example-<theme>.png). Run them after landing.",
+      "Checked at 019e4b10: npx vitest run tests/pages/docs 52 passed; npm run typecheck clean. No cargo or pytest: no Rust or Python changed.",
+      "Docs tests moved with the commits whose change they follow (rule 16 over the brief's 'close updates the tests'), so every commit is green.",
+      "Validation files, the builder script and the fragment checker are in .temp/docsgeneral/ (build_docs.py, check_fragments.py, *.json, *.result.json). 13 documents validated on the test stack with validate only; a control was refused with E_EXPR_TYPE.",
+      "clipboard.ts now counts the manuals (allText from its input, copiedText(text, count), CopyAll takes manuals={MANUALS.length}); DocsPage's header line still names the four by hand.",
+      "dashboard.md's Docs page paragraph and routes line were corrected in the close commit; D49 also edits dashboard.md on main, in another paragraph, so a rebase should apply cleanly.",
+      "Unsure: getting-started.md names the data's indices only as 'such as NIFTY and SENSEX', and the untrusted days as 2026-07-23 to 2026-08-31 (kept from the old strategies.md; data, not code)."
+    ]
+  }
+}

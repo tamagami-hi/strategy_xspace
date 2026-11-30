@@ -5674,6 +5674,97 @@
           "landedAt": "2026-11-30T20:41:12.394Z"
         }
       ]
+    },
+    {
+      "id": "D50",
+      "stage": "D",
+      "group": "plans",
+      "name": "the Docs page speaks to every user",
+      "track": "docsgeneral",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "general-manuals",
+          "what": "strategies.md, expressions.md and sweeps.md, as the Docs page shows them, name none of the operator's own strategies or studies and no build ids, with general worked examples that validate",
+          "paths": [
+            "docs/manual/strategies.md",
+            "docs/manual/expressions.md",
+            "docs/manual/sweeps.md"
+          ]
+        },
+        {
+          "id": "getting-started",
+          "what": "a Getting started manual, first on the Docs page, that walks a new user through StrategySpace as built",
+          "paths": [
+            "docs/manual/getting-started.md",
+            "ui/src/pages/docs/manuals.ts"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "docsgeneral",
+          "status": "landed",
+          "commit": "f33f5b3",
+          "also": [],
+          "brief": "The operator's ask of 2026-12-01: the manuals on the Docs page must not mention the strategies the operator is creating; make them general, for everybody to understand StrategySpace. Rewrite expressions.md and strategies.md: keep every reference fact true to the code; remove the spike credit spreads, the one book, the Fibonacci ladder as the operator's ask, the operator's straddle rule, reports, and build ids (D-numbers, SPEC-n, Q-n, rows, C1, tickvault, plan sections, versions); replace the worked examples with general ones that validate.",
+          "paths": [
+            "docs/manual/expressions.md",
+            "docs/manual/strategies.md"
+          ],
+          "covers": [
+            "general-manuals"
+          ],
+          "accept": [
+            "no mention of the operator's strategies, studies or reports, nor of build ids",
+            "every JSON example validates on the test stack",
+            "functions, fields and errors still match the code"
+          ],
+          "landedAt": "2026-11-30T21:17:48.686Z"
+        },
+        {
+          "id": "2",
+          "track": "docsgeneral",
+          "status": "landed",
+          "commit": "13c5a68",
+          "also": [],
+          "brief": "sweeps.md the same way: its worked example becomes a general one (no spike test, no figures from the operator's studies, no invented figures), keeping how to read a sweep, a walk-forward, the trial ledger, the hold-out and a random-entry null.",
+          "paths": [
+            "docs/manual/sweeps.md"
+          ],
+          "covers": [
+            "general-manuals"
+          ],
+          "landedAt": "2026-11-30T21:17:49.009Z"
+        },
+        {
+          "id": "3",
+          "track": "docsgeneral",
+          "status": "landed",
+          "commit": "019e4b1",
+          "also": [],
+          "brief": "A Getting started manual, first on the Docs page: what StrategySpace is, its pages as the side menu names them, a first strategy, run, result, replay and sweep, and how fills, costs and unknowns are treated; wired in ui/src/pages/docs/manuals.ts with its tests.",
+          "paths": [
+            "docs/manual/getting-started.md",
+            "ui/src/pages/docs/manuals.ts",
+            "ui/tests/pages/docs/"
+          ],
+          "covers": [
+            "getting-started"
+          ],
+          "landedAt": "2026-11-30T21:17:49.349Z"
+        },
+        {
+          "id": "close",
+          "track": "docsgeneral",
+          "status": "landed",
+          "commit": "7f33432",
+          "also": [],
+          "brief": "The docs tests (renderManual, clipboard, the docs journey) name the new headings with each test's purpose kept; docs/README.md lists the new manual; typecheck and the docs unit tests pass.",
+          "landedAt": "2026-11-30T21:17:49.710Z"
+        }
+      ]
     }
   ],
   "other": [

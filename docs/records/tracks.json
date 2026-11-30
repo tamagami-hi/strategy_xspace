@@ -1402,6 +1402,47 @@
       "keptFolders": [
         ".temp/closed/fibladder2"
       ]
+    },
+    {
+      "name": "docsgeneral",
+      "branch": "track/docsgeneral",
+      "worktree": ".temp/worktrees/docsgeneral",
+      "purpose": "D50: the Docs page's manuals made general for every user, with a Getting started manual",
+      "paths": [
+        "docs/manual/",
+        "docs/README.md",
+        "ui/src/pages/docs/",
+        "ui/tests/pages/docs/",
+        "ui/tests/e2e/docs.spec.ts",
+        "docs/plans/next/dashboard.md",
+        "ui/tests/pages/docs/DocsPage.test.tsx"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T20:42:18.482Z",
+      "closedAt": "2026-11-30T21:18:01.990Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/docsgeneral"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "docs/plans/next/dashboard.md",
+            "ui/tests/pages/docs/DocsPage.test.tsx"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-30T21:08:18.176Z"
+        }
+      ]
     }
   ]
 }
