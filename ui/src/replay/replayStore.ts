@@ -8,7 +8,7 @@ import { createCoalescer } from './coalescer'
 import { type ReplayView, type StreamEvent, applyEvents, initialView, rewound } from './stream'
 import type { ReplaySession } from './useReplaySession'
 
-const KINDS = ['state', 'fill', 'event', 'gap', 'end', 'error'] as const
+const KINDS = ['state', 'fill', 'event', 'gap', 'levels', 'end', 'error'] as const
 const UPDATE_GAP_MS = 334
 const REPLAYS = '/api/v1/replays'
 

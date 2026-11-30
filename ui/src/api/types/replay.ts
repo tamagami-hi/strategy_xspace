@@ -150,3 +150,45 @@ export interface RunToAttach extends RunDetail {
   capital_paise: number | null
   brokerage_plan_id?: number | null
 }
+export type LevelChartRef =
+  | { type: 'leg'; leg: number }
+  | { type: 'strategy_mtm' }
+  | { type: 'condition'; key: string }
+  | { type: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' }
+  | { type: 'straddle'; strike_paise: number }
+  | { type: 'option' | 'option_iv'; side: 'CE' | 'PE'; strike_paise: number | null }
+  | { type: 'future'; slot: 'current' | 'mid' | 'far' }
+export type LevelUnit = 'paise' | 'number' | 'fraction' | 'bool'
+export interface LevelDef {
+  key: string
+  role: string
+  unit: LevelUnit
+  chart: LevelChartRef
+  label: string
+  condition: string | null
+  part: number | null
+  clock: 'step' | 'second' | 'bars' | 'constant'
+}
+export interface LevelStepRow {
+  ts: number
+  key: string
+  value: number | null
+}
+export interface LevelMarkRow {
+  ts: number
+  kind: 'entry' | 'spent' | 'exit' | 'breakout'
+  side?: number | 'high' | 'low'
+  index?: number
+  legs?: number[]
+  spent?: string
+}
+export interface ReplayLevels {
+  from_start: boolean
+  rewound_to_ts?: number
+  defs?: LevelDef[]
+  from_ts: number | null
+  after: number[]
+  lines: Record<string, (number | null)[]>
+  steps: LevelStepRow[]
+  marks: LevelMarkRow[]
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReplayEnd, ReplaySummary } from '../../src/api/types/replay'
+import { EMPTY_BOOK } from '../../src/replay/levelBook'
 import { type StreamEvent, applyEvents, initialView, reached, rewound } from '../../src/replay/stream'
 import { GAP_FROM, GAP_TO, T0, at, event, fill, state } from './fixtures'
 
@@ -110,7 +111,7 @@ describe('the replay reducer', () => {
 
   it('shows nothing after the second shown, keeping the same lists while there is nothing to hide', () => {
     const view = { ...initialView(), fills: [fill(1), fill(9)], events: [event(2), event(8)], crossed: [{ from_ts: at(7), to_ts: at(8) }] }
-    expect(reached(view, at(7) - 1)).toEqual({ fills: [fill(1)], events: [event(2)], crossed: [] })
+    expect(reached(view, at(7) - 1)).toEqual({ fills: [fill(1)], events: [event(2)], crossed: [], levels: EMPTY_BOOK })
     const all = reached(view, at(9))
     expect(all.fills).toBe(view.fills)
     expect(all.events).toBe(view.events)
@@ -136,5 +137,30 @@ describe('the replay reducer', () => {
     expect(view.events).toEqual([event(10)])
     expect(view.crossed).toEqual([])
     expect(view.end).toBeNull()
+  })
+
+  it('keeps the levels each event brings and shows none past the second shown', () => {
+    const levels: StreamEvent = {
+      kind: 'levels',
+      data: {
+        from_start: true,
+        defs: [],
+        from_ts: at(1),
+        after: [4, 5],
+        lines: { 'book:mtm': [1, 5, 10] },
+        steps: [{ ts: at(5), key: 'leg:0:stop', value: 13_140 }],
+        marks: [{ ts: at(10), kind: 'exit', index: 0 }],
+      },
+    }
+    const view = applyEvents(initialView(), [levels])
+    expect(view.levels.seconds).toEqual([at(1), at(5), at(10)])
+    const shown = reached(view, at(5)).levels
+    expect(shown.seconds).toEqual([at(1), at(5)])
+    expect(shown.lines['book:mtm']).toEqual([1, 5])
+    expect(shown.marks).toEqual([])
+    expect(reached(view, at(10)).levels).toBe(view.levels)
+    const back = rewound(view, at(4))
+    expect(back.levels.seconds).toEqual([at(1)])
+    expect(back.levels.steps).toEqual([])
   })
 })

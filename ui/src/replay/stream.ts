@@ -1,5 +1,6 @@
-import type { ReplayEnd, ReplayError, ReplayEvent, ReplayFill, ReplayGapEvent, ReplayState } from '../api/types/replay'
+import type { ReplayEnd, ReplayError, ReplayEvent, ReplayFill, ReplayGapEvent, ReplayLevels, ReplayState } from '../api/types/replay'
 import type { ErrorEnvelope } from '../api/types'
+import { EMPTY_BOOK, type LevelBook, addLevels, cutBook } from './levelBook'
 
 export const LOST_GRACE_MS = 5_000
 
@@ -8,6 +9,7 @@ export type StreamEvent =
   | { kind: 'fill'; data: ReplayFill }
   | { kind: 'event'; data: ReplayEvent }
   | { kind: 'gap'; data: ReplayGapEvent }
+  | { kind: 'levels'; data: ReplayLevels }
   | { kind: 'end'; data: ReplayEnd }
   | { kind: 'error'; data: ErrorEnvelope }
   | { kind: 'lost' }
@@ -17,13 +19,14 @@ export interface ReplayView {
   fills: ReplayFill[]
   events: ReplayEvent[]
   crossed: ReplayGapEvent[]
+  levels: LevelBook
   end: ReplayEnd | null
   error: ReplayError | null
   lost: boolean
 }
 
 export function initialView(): ReplayView {
-  return { state: null, fills: [], events: [], crossed: [], end: null, error: null, lost: false }
+  return { state: null, fills: [], events: [], crossed: [], levels: EMPTY_BOOK, end: null, error: null, lost: false }
 }
 
 function addOnce<Row>(rows: Row[], row: Row) {
@@ -43,6 +46,8 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
       return { ...view, events: addOnce(view.events, event.data) }
     case 'gap':
       return { ...view, crossed: addOnce(view.crossed, event.data) }
+    case 'levels':
+      return { ...view, levels: addLevels(view.levels, event.data) }
     case 'end':
       return { ...view, end: event.data.summary ? event.data : null }
     case 'error':
@@ -62,7 +67,7 @@ function until<Row>(rows: Row[], ts: number, at: (row: Row) => number) {
   return rows.some((row) => at(row) > ts) ? rows.filter((row) => at(row) <= ts) : rows
 }
 
-export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' | 'events' | 'crossed'> {
+export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' | 'events' | 'crossed' | 'levels'> {
   if (view.end !== null) {
     return view
   }
@@ -70,6 +75,7 @@ export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' 
     fills: until(view.fills, ts, (fill) => fill.ts),
     events: until(view.events, ts, (event) => event.ts),
     crossed: until(view.crossed, ts, (gap) => gap.from_ts),
+    levels: cutBook(view.levels, ts),
   }
 }
 
