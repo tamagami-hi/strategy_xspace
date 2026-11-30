@@ -11,7 +11,7 @@ const TITLES = [
   'The expression language',
   'Parameters, sweeps and telling a real edge from a lucky one',
 ]
-const SPIKE_TEST = 'sweeps-worked-example-the-spike-test'
+const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const AS_A_VISITOR = { 'GET /api/v1/auth/me': signedOut, 'GET /api/v1/auth/identity': json({ access_email: null }) }
 
 const scrolled = vi.fn()
@@ -65,18 +65,18 @@ describe('the docs page', () => {
     expect(manuals.map((item) => item.querySelector('a')?.textContent)).toEqual(TITLES)
     const sweeps = within(manuals[2]).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
     expect(sweeps[0]).toEqual([TITLES[2], '#sweeps'])
-    expect(sweeps).toContainEqual(['Worked example: the spike test', `#${SPIKE_TEST}`])
+    expect(sweeps).toContainEqual(['Worked example: from a sweep to a hold-out', `#${WORKED_EXAMPLE}`])
     expect(sweeps).toHaveLength(10)
   })
 
   it('jumps to a section from the contents, smoothly, focusing it and staying on /docs', async () => {
     reducedMotion(false)
     const { router } = renderAt('/docs', AS_A_VISITOR)
-    await userEvent.click(within(await contents()).getByRole('link', { name: 'Worked example: the spike test' }))
-    expect(scrolledTo()).toEqual([SPIKE_TEST])
+    await userEvent.click(within(await contents()).getByRole('link', { name: 'Worked example: from a sweep to a hold-out' }))
+    expect(scrolledTo()).toEqual([WORKED_EXAMPLE])
     expect(scrolled).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
-    expect(document.activeElement?.id).toBe(SPIKE_TEST)
-    await waitFor(() => expect(router.state.location.hash).toBe(SPIKE_TEST))
+    expect(document.activeElement?.id).toBe(WORKED_EXAMPLE)
+    await waitFor(() => expect(router.state.location.hash).toBe(WORKED_EXAMPLE))
     expect(router.state.location.pathname).toBe('/docs')
   })
 
@@ -100,10 +100,10 @@ describe('the docs page', () => {
   })
 
   it('lands a deep link on its heading', async () => {
-    renderAt(`/docs#${SPIKE_TEST}`, AS_A_VISITOR)
+    renderAt(`/docs#${WORKED_EXAMPLE}`, AS_A_VISITOR)
     await contents()
-    await waitFor(() => expect(document.activeElement?.id).toBe(SPIKE_TEST))
-    expect(scrolledTo()).toContain(SPIKE_TEST)
+    await waitFor(() => expect(document.activeElement?.id).toBe(WORKED_EXAMPLE))
+    expect(scrolledTo()).toContain(WORKED_EXAMPLE)
   })
 
   it('copies the three manuals whole and says so, then labels the button Copy all again', async () => {

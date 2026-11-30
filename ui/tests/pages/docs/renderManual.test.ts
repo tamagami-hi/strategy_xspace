@@ -17,8 +17,8 @@ function rendered(source: string, id = 'sweeps') {
 
 describe('slugOf', () => {
   it.each([
-    ['Worked example: the spike test', 'worked-example-the-spike-test'],
-    ['The trial ledger: why every trial counts (VAL-1)', 'the-trial-ledger-why-every-trial-counts-val-1'],
+    ['Worked example: from a sweep to a hold-out', 'worked-example-from-a-sweep-to-a-hold-out'],
+    ['Walk-forward (step 2)', 'walk-forward-step-2'],
     ['Re-entry, momentum and lazy legs', 're-entry-momentum-and-lazy-legs'],
     ['Overall risk and overall re-entry', 'overall-risk-and-overall-re-entry'],
     ['The `parameters` object', 'the-parameters-object'],
@@ -42,16 +42,16 @@ describe('a heading with a code span or a repeated name', () => {
 
 describe('the heading ids', () => {
   it('names the manual by its own id and each heading below it by the manual and its slug', () => {
-    const { dom, title, headings } = rendered('# Sweeps and luck\n\n## Worked example: the spike test\n\n### Strike rules\n')
+    const { dom, title, headings } = rendered('# Sweeps and luck\n\n## Worked example: from a sweep to a hold-out\n\n### Strike rules\n')
     expect(title).toBe('Sweeps and luck')
     expect([...dom.querySelectorAll('[id]')].map((each) => each.id)).toEqual([
       'sweeps',
-      'sweeps-worked-example-the-spike-test',
+      'sweeps-worked-example-from-a-sweep-to-a-hold-out',
       'sweeps-strike-rules',
     ])
     expect(headings).toEqual([
       { id: 'sweeps', text: 'Sweeps and luck', depth: 1 },
-      { id: 'sweeps-worked-example-the-spike-test', text: 'Worked example: the spike test', depth: 2 },
+      { id: 'sweeps-worked-example-from-a-sweep-to-a-hold-out', text: 'Worked example: from a sweep to a hold-out', depth: 2 },
       { id: 'sweeps-strike-rules', text: 'Strike rules', depth: 3 },
     ])
   })
@@ -83,11 +83,11 @@ describe('linkTarget', () => {
     ['#run-settings', { kind: 'anchor', href: '#sweeps-run-settings' }],
     ['strategies.md#run-settings', { kind: 'anchor', href: '#strategies-run-settings' }],
     ['strategies.md', { kind: 'anchor', href: '#strategies' }],
-    ['sweeps.md#worked-example-the-spike-test', { kind: 'anchor', href: '#sweeps-worked-example-the-spike-test' }],
+    ['sweeps.md#worked-example-from-a-sweep-to-a-hold-out', { kind: 'anchor', href: '#sweeps-worked-example-from-a-sweep-to-a-hold-out' }],
     ['https://example.com/a', { kind: 'away', href: 'https://example.com/a' }],
     ['http://example.com', { kind: 'away', href: 'http://example.com' }],
     ['../plans/next/http-api.md', { kind: 'text' }],
-    ['../engine/reports/2026-11-29/spike-tests.md', { kind: 'text' }],
+    ['../engine/next/strategy-spec.md', { kind: 'text' }],
     ['underlyings.md', { kind: 'text' }],
     ['mailto:someone@example.com', { kind: 'text' }],
   ])('takes %s to %j', (href, target) => {
@@ -163,7 +163,7 @@ describe('the three manuals as served', () => {
   })
 
   it('have the heading a deep link names', () => {
-    expect(ids).toContain('sweeps-worked-example-the-spike-test')
+    expect(ids).toContain('sweeps-worked-example-from-a-sweep-to-a-hold-out')
     expect(ids).toContain('strategies-run-settings')
     expect(ids).toContain('expressions-worked-examples')
   })

@@ -5,7 +5,7 @@ import { ADMIN, menu, signOut, signedInAsAdmin } from './support'
 const SIZE = { width: 1280, height: 800 } as const
 const SHOTS = fileURLToPath(new URL('../../../.temp/docspage/shots/', import.meta.url))
 const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
-const SPIKE_TEST = 'sweeps-worked-example-the-spike-test'
+const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const RUN_SETTINGS = 'strategies-run-settings'
 const PREFACE =
   'StrategySpace docs, three manuals in full: Writing a strategy: the document (strategies.md); The expression language (expressions.md); Parameters, sweeps and telling a real edge from a lucky one (sweeps.md).'
@@ -44,9 +44,9 @@ async function readsTheManuals(page: Page) {
 }
 
 async function jumpsAround(page: Page) {
-  await contents(page).getByRole('link', { name: 'Worked example: the spike test' }).click()
-  await landsOn(page, SPIKE_TEST)
-  expect(new URL(page.url()).hash).toBe(`#${SPIKE_TEST}`)
+  await contents(page).getByRole('link', { name: 'Worked example: from a sweep to a hold-out' }).click()
+  await landsOn(page, WORKED_EXAMPLE)
+  expect(new URL(page.url()).hash).toBe(`#${WORKED_EXAMPLE}`)
   const between: Locator = page.locator(`section[aria-labelledby="sweeps"] a[href="#${RUN_SETTINGS}"]`).first()
   await between.click()
   await landsOn(page, RUN_SETTINGS)
@@ -87,8 +87,8 @@ test('a visitor with no app session reads the docs from the sign-in page and jum
 
 test('a deep link lands on its heading, for a visitor and in the shell', async ({ page }) => {
   await page.setViewportSize(SIZE)
-  await page.goto(`/docs#${SPIKE_TEST}`)
-  await landsOn(page, SPIKE_TEST)
+  await page.goto(`/docs#${WORKED_EXAMPLE}`)
+  await landsOn(page, WORKED_EXAMPLE)
   await signedInAsAdmin(page)
   await page.goto(`/docs#${RUN_SETTINGS}`)
   await expect(menu(page)).toBeVisible()
@@ -135,12 +135,12 @@ for (const theme of Object.keys(THEMES) as Theme[]) {
     await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
     await page.goto('/docs')
     await looksRight(page, theme, 'docs-shell')
-    await page.goto(`/docs#${SPIKE_TEST}`)
-    await landsOn(page, SPIKE_TEST)
-    await page.screenshot({ path: `${SHOTS}docs-spike-test-${theme}.png` })
+    await page.goto(`/docs#${WORKED_EXAMPLE}`)
+    await landsOn(page, WORKED_EXAMPLE)
+    await page.screenshot({ path: `${SHOTS}docs-worked-example-${theme}.png` })
     await signOut(page, ADMIN.username)
     await expect(page.getByText(/reading without signing in/)).toBeVisible()
-    await expect(page).toHaveURL(new RegExp(`/docs#${SPIKE_TEST}$`))
+    await expect(page).toHaveURL(new RegExp(`/docs#${WORKED_EXAMPLE}$`))
     await expect(menu(page)).toHaveCount(0)
     await page.goto('/docs')
     await looksRight(page, theme, 'docs-visitor')

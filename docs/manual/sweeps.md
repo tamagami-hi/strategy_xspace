@@ -1,23 +1,29 @@
 # Parameters, sweeps and telling a real edge from a lucky one
 
-**Status: written 2026-11-29 from the code at `1eac4dc` (`ssp-core::spec::params`, `ssp-core::sweep`, `ssp-core::validation`, `ssp-app`'s sweep routes), checked against [analytics-plan](../engine/next/analytics-plan.md) §2, §4 and §5, [http-api](../plans/next/http-api.md) §5 and [the validation reference](../engine/reference/validation-and-overfitting.md); corrected to the code as it changes (RULES.md rule 21).** A sweep runs one strategy many times, each time with different values of its declared parameters, and ranks the runs by a metric you choose. That makes it a search, and a search always finds something that looks good. This page says how to declare parameters, how to run sweeps, walk-forwards and a hold-out, and how to read the figures that say how much of the best result is luck.
+A sweep runs one strategy many times, each time with different values of its declared parameters, and ranks the runs by a metric you choose. That makes it a search, and a search always finds something that looks good. This page says how to declare parameters, how to run sweeps, walk-forwards and a hold-out, and how to read the figures that say how much of the best result is luck.
 
 ## Parameters
 
-A parameter is a named value in the document's `parameters` object ([strategies.md](strategies.md)), used in place of a field's value with `{"param": "name"}`, or inside an expression with `param("name")` ([expressions.md](expressions.md)):
+A parameter is a named value in the document's `parameters` object ([strategies.md](strategies.md)), used in place of a field's value with `{"param": "name"}`, or inside an expression with `param("name")` ([expressions.md](expressions.md)). Here the short straddle of [expressions.md](expressions.md#worked-examples), example A, takes its stop, entry time, strike, jump and window from five parameters:
 
 ```json
 "parameters": {
   "sl_pct":     { "value": 25,         "sweep": { "from": 15, "to": 40, "step": 5 } },
   "entry_time": { "value": "09:20:00", "sweep": { "values": ["09:20:00", "09:30:00", "09:45:00"] } },
-  "w":          { "value": "15m",      "sweep": { "values": ["5m", "10m", "15m", "20m"] } },
+  "w":          { "value": "30m",      "sweep": { "values": ["15m", "30m", "45m", "60m"] } },
   "strike":     { "value": "ATM",      "sweep": { "values": ["ATM", "OTM1", "OTM2"] } },
-  "k":          { "value": 3,          "sweep": null }
+  "jump":       { "value": 1.3,        "sweep": null }
 },
-"risk": { "stop_loss": { "type": "pct", "value": { "param": "sl_pct" } }, … },
-"timing": { "entry": { "at": { "param": "entry_time" } }, … },
-"strike": { "type": "strike_type", "selection": { "param": "strike" } }
+"timing": { "entry": { "at": { "param": "entry_time" } }, "exit_time": "15:15:00", "no_reentry_after": null },
+"legs": [
+  { "id": "ce_short", …, "strike": { "type": "strike_type", "selection": { "param": "strike" } },
+    "risk": { "stop_loss": { "type": "pct", "value": { "param": "sl_pct" } }, … }, … },
+  { "id": "pe_short", …, the same two fields, … }
+],
+"exit_conditions": [ { "expr": "combined_premium >= param(\"jump\") * lowest(combined_premium, param(\"w\"))", "exit": "all" } ]
 ```
+
+A grid over these runs 6 × 3 × 4 × 3 = 216 trials: `jump` has no sweep, so it keeps 1.3 in every one.
 
 A plain run uses each `value`. **A value is a JSON number or a string, and its use decides what it means:**
 
@@ -50,7 +56,7 @@ A plain run uses each `value`. **A value is a JSON number or a string, and its u
 
 ## Running a sweep
 
-From the Sweep setup page, or `POST /api/v1/sweeps` with the strategy, its version, the run settings of [strategies.md](strategies.md#run-settings) and:
+From the New sweep page, or `POST /api/v1/sweeps` with the strategy, its version, the run settings of [strategies.md](strategies.md#run-settings) and:
 
 | Field | Meaning |
 | --- | --- |
@@ -66,7 +72,7 @@ The objectives, each with its direction: **maximise** `net_pnl`, `gross_pnl`, `n
 
 ## Walk-forward
 
-`POST /api/v1/sweeps/walk-forward` (the Walk-forward section of the sweep page) takes the same fields, a `split` of exactly four fields, and beside it an optional `cpcv_groups`:
+`POST /api/v1/sweeps/walk-forward` (the Walk-forward section of the New sweep page) takes the same fields, a `split` of exactly four fields, and beside it an optional `cpcv_groups`:
 
 | Field | Meaning |
 | --- | --- |
@@ -78,11 +84,11 @@ In each window the sweep runs on the in-sample, the best trial by the objective 
 
 ## The hold-out
 
-Lock the most recent dates of a strategy before you run anything over them (the hold-out panel on the strategy's page, or `POST /api/v1/strategies/{id}/holdout` with `from_date` and `to_date`). The lock guards only new work: while it is locked and unspent, every new run, sweep, walk-forward or replay of that strategy whose dates touch it answers `409 holdout_locked`, but results already finished over those dates stay readable and adjustable, so a lock placed after you have looked protects nothing. A lock is refused with `409 conflict` while a run of the strategy over those dates is queued or running, and while the strategy already holds an unspent hold-out: it holds one at a time. You spend it once, with one run of the version and settings you chose (`POST /api/v1/holdouts/{id}/spend`); a second spend is `409 conflict`, and a hold-out cannot be unlocked unspent. Once it is spent, a new lock is accepted. Its result is labelled with `family_trials_before`, how many trials the strategy's ledger held before it.
+Lock the most recent dates of a strategy before you run anything over them (the Hold-out tab of the strategy's page, or `POST /api/v1/strategies/{id}/holdout` with `from_date` and `to_date`). The lock guards only new work: while it is locked and unspent, every new run, sweep, walk-forward or replay of that strategy whose dates touch it answers `409 holdout_locked`, but results already finished over those dates stay readable and adjustable, so a lock placed after you have looked protects nothing. A lock is refused with `409 conflict` while a run of the strategy over those dates is queued or running, and while the strategy already holds an unspent hold-out: it holds one at a time. You spend it once, with one run of the version and settings you chose (`POST /api/v1/holdouts/{id}/spend`); a second spend is `409 conflict`, and a hold-out cannot be unlocked unspent. Once it is spent, a new lock is accepted. Its result is labelled with `family_trials_before`, how many trials the strategy's ledger held before it.
 
-## The trial ledger: why every trial counts (VAL-1)
+## The trial ledger: why every trial counts
 
-Every run belongs to a **family**: one strategy, all its versions, over one exact date range and data mode. Every sweep trial, walk-forward trial, plain run and adjustment of it is recorded with its daily P&L series, and a deleted sweep keeps its count. So ten manual edits are ten trials, and ten VIX thresholds tried on one result are ten more. A range one day different is a new family, and overlapping ranges do not count each other: a known limit, which leaves the counts below less strict than VAL-1 intends.
+Every run belongs to a **family**: one strategy, all its versions, over one exact date range and data mode. Every sweep trial, walk-forward trial, plain run and adjustment of it is recorded with its daily P&L series, and a deleted sweep keeps its count. So ten manual edits are ten trials, and ten VIX thresholds tried on one result are ten more. A range one day different is a new family, and overlapping ranges do not count each other: a known limit, which leaves the counts below less strict than they should be.
 
 **Why the count matters.** Among N strategies with no edge, the best looks better the more you try. With the trials' Sharpe ratios spread with variance V, the expected best is about √V × ((1 − γ) Z⁻¹(1 − 1/N) + γ Z⁻¹(1 − 1/(N e))), γ = 0.5772: with V = 1, 1.575 at N = 10, 2.531 at N = 100 and 3.255 at N = 1,000. No fixed threshold survives enough searching, so the deflated figures below raise the bar with the family's count.
 
@@ -117,10 +123,11 @@ A figure that cannot be worked out is `null` with an `unknown` reason, never wor
 | `sharpe_not_positive` | the best Sharpe is not above 0, so there is nothing to haircut or protect |
 | `no_in_sample_spread` | the in-sample results do not vary, so degradation has no slope |
 | `off_the_grid`, `no_neighbours` | a trial's values are not on the declared grid; the best cell has no tried neighbour |
-| `carries_positions` | a BTST or positional strategy: CPCV paths need trade spans; its PBO is shown, marked unpurged (VAL-9) |
+| `carries_positions` | a BTST or positional strategy: CPCV paths need trade spans; its PBO is shown, marked unpurged |
 | `stopped` | the job was stopped before the figure finished; a stopped job writes no `validation` at all, so this is never served |
 
-Beside these, every run and trial reports the per-run inference of analytics-plan §2: `psr_0`, `min_trl` (the track record a Sharpe that size needs) and `t_stat_nw`. The archive holds months, not years: at 68 sessions, a probabilistic Sharpe of 0.95 against zero needs an annualised Sharpe of about 3.2, so most results honestly read "track record too short".
+
+Beside these, every run and trial reports its own inference figures: `psr_0`, `min_trl` (the track record a Sharpe that size needs) and `t_stat_nw`. The archive holds months, not years: at 68 sessions, a probabilistic Sharpe of 0.95 against zero needs an annualised Sharpe of about 3.2, so most results honestly read "track record too short".
 
 ## Using sweeps well
 
@@ -128,41 +135,57 @@ Beside these, every run and trial reports the per-run inference of analytics-pla
 - **Look for a plateau, not a peak.** A good setting has good neighbours: if k = 3 makes money and k = 2 and k = 4 lose, k = 3 is probably noise. Read `plateau` and the heatmap before the best trial's number.
 - **The best trial is flattered.** It was chosen for its result, so its result overstates what it will do next. Read `deflated_sharpe`, `haircut` and `pbo` beside it.
 - **Check it forward.** A walk-forward shows whether choosing the best on past days works on the next days; a hold-out locked before you began gives one untouched test. Spend the hold-out once, at the end.
-- **Compare it with chance.** A credit spread earns its premium whenever it is sold, so "it made money" is not "the signal works". The test is whether the signal's entries beat the same trade entered at random moments with the same time of day and DTE (the validation reference §1). **The engine has no random-entry null yet** (analytics-plan §5 defers it), but you can build one by hand: copy the strategy, make its entry `at_time` with `timing.entry.at` a parameter, sweep that time over the day in `values` (every 5 minutes, say), run it over the same days, and compare the signal's trades with the null's cells on the same time and DTE outside the app. The null is a different strategy, so its trials go on its own ledger and do not deflate the signal's.
+- **Compare it with chance.** A strategy can make money because the market paid anyone who held its position in those weeks, not because its signal works: a sold option earns its decay whenever it is held. The test is whether the signal's entries beat the same trade entered at random moments with the same time of day and DTE. The app has no random-entry null of its own, but you can build one by hand, as the worked example below does. The null is a different strategy, so its trials go on its own ledger and do not deflate the signal's.
 - **Mind the sample.** Report how many trades each trial rests on, and remember that 20 entries over one market spell can come out either way.
 
-## Worked example: the spike test
+## Worked example: from a sweep to a hold-out
 
-The spike test of 2026-11-29 ran on the live app (0.1.1-dev.1075), and [its report](../engine/reports/2026-11-29/spike-tests.md) holds the figures below, with the scripts and data beside it. It ran six grid sweeps over six TEST strategies, 22 trials in all: four spike-score strategies (NIFTY and SENSEX, call and put credits) with k swept over 2, 3, 4 and 5, which are the 16 trials of the tables here, and two NIFTY strategies on CalSpread Spike's raw percentage rule with 3 values each. Each sells the ATM option and buys OTM4 on the same side when ATM IV spikes and the spot has moved toward the short strike over 15 minutes ([expressions.md](expressions.md#worked-examples), example A): one lot, exit 15:15, no stops, `next_touch` with a 1 s delay, brokerage excluded. The range was 2026-07-23 to 2026-11-27 with untrusted days left out (60 days run), but the score needs 20 complete earlier sessions, so it first traded on 2026-10-12, about 33 trading days.
+This walks one idea from a first sweep to its one untouched test. The idea is example D of [expressions.md](expressions.md#worked-examples): buy the ATM call when the current future's RSI on 5-minute bars crosses above a level while the bar closed above its VWAP. The steps say what to do and what to read. What the figures say depends on your data.
 
-**The sweep** of k (entries, net P&L):
+1. **Lock a hold-out first.** On the strategy's Hold-out tab, lock its most recent weeks before you run anything over them. From then on no run, sweep, walk-forward or replay of this strategy may touch those dates until you spend the hold-out.
+2. **Declare the parameters.** Edit the strategy as a new version and make the RSI's length, its level and the leg's stop parameters. The leg's stop becomes `{ "type": "pct", "value": { "param": "sl_pct" } }`, and:
 
-| Strategy | k = 2 | k = 3 | k = 4 | k = 5 |
-| --- | --- | --- | --- | --- |
-| NIFTY call credit | 26, −₹21,551 | 18, −₹10,484 | 11, −₹5,041 | 6, +₹1,863 |
-| NIFTY put credit | 30, +₹6,449 | 24, +₹16,051 | 13, +₹11,332 | 5, +₹8,358 |
-| SENSEX call credit | 28, −₹20,143 | 22, −₹11,682 | 9, −₹7,367 | 5, +₹1,667 |
-| SENSEX put credit | 30, +₹7,147 | 26, +₹5,956 | 13, −₹275 | 5, −₹2,239 |
+   ```json
+   "parameters": {
+     "n":      { "value": 14, "sweep": { "values": [7, 14, 21] } },
+     "level":  { "value": 50, "sweep": { "values": [50, 55, 60] } },
+     "sl_pct": { "value": 30, "sweep": { "from": 20, "to": 40, "step": 10 } }
+   },
+   "entry": { "type": "condition", "max_entries": 2,
+     "expr": "rsi(bar(future(\"current\"), \"5m\").close, param(\"n\")) crosses_above param(\"level\") and bar(future(\"current\"), \"5m\").close > vwap(bar(future(\"current\"), \"5m\"))" },
+   "exit_conditions": [ { "expr": "rsi(bar(future(\"current\"), \"5m\").close, param(\"n\")) < 40", "exit": "all" } ]
+   ```
 
-Read naively, the NIFTY put credit at k = 3 is the find: +₹16,051 on 24 spreads, with profitable neighbours. Three cautions apply before believing it. Each cell rests on 5 to 30 entries over one spell. Each strategy over one range is its own family, so this one's ledger holds only its 4 trials, and the deflated figures discount the best of 4, although 22 related settings were tried across the six strategies: the search was wider than the ledger can see. And a put credit may simply have paid in those weeks.
+   A grid of these runs 3 × 3 × 3 = 27 trials. Write down now which result would make you drop the idea.
+3. **Run a grid sweep** from the New sweep page, over the days before the hold-out. Choose the objective before you look. A ratio such as `sharpe` needs the run's capital; `net_pnl` and `expectancy_day` do not. The Jobs page shows it running.
+4. **Read the Summary and Heatmap tabs.** The Summary shows the best trial's tiles and every trial, each opening as a run. On the Heatmap, put `n` against `level` with `sl_pct` held at the best trial's value. A broad region of good cells is a plateau; one good cell among poor ones is a peak, and probably noise.
+5. **Read the Is it real tab,** in this order:
+   - `trials_total` and `family_trials`: how many trials the figures charge for.
+   - `deflated_sharpe.probability` beside its `threshold` of 0.95: below it, the best is consistent with luck after this many trials.
+   - `pbo`: near 0.5, picking the best is no better than picking at random.
+   - `plateau`: a `median_ratio` near 1 and a high share of profitable neighbours support the best cell.
+   - `haircut`: the Sharpe ratio left after the search, the honest one.
+   - `backtest_length`: `years` above `years_available` means the history is too short for this many trials.
+6. **Run a walk-forward** of the same parameters: tick Walk-forward on the New sweep page and set the windows in sessions, for example 40 in sample, 10 out of sample and a step of 10, sliding. Read the stitched out-of-sample curve first, then whether the chosen parameters stay put from window to window or jump, then the walk-forward efficiency. Each window's in-sample has its own card on the Is it real tab.
+7. **Read the trial ledger.** Every step above added trials to the strategy's family over that range: the sweep's 27, every walk-forward window's in-sample trials and its tested one, each plain run and each adjustment. The sweep result's header gives the strategy's lifetime count. A next sweep over the same range charges for all of them, so a long search raises the bar the deflated figures set.
+8. **Build a random-entry null by hand.** On the New strategy page, make a second strategy with the same underlying, leg, stop and exit, but an entry at a time, the time a parameter swept every 15 minutes across the signal's window:
 
-**The random-entry null,** built by hand as above: four null strategies with the same spreads, entered `at_time` swept every 5 minutes from 09:20 to 15:00 (69 values), over 2026-10-12 to 2026-11-27: 276 runs, finished in under 15 minutes, giving 2,206 NIFTY and 2,205 SENSEX day-and-time cells. Each spike spread drew one cell from the cells at its own 5-minute slot on days of its own DTE, and each comparison ran 9,999 draws (seed 20261129), with p = (1 + #{null mean ≥ spike mean}) / (9,999 + 1), one-sided.
+   ```json
+   "parameters": {
+     "t": { "value": "09:45:00", "sweep": { "values": [
+       "09:45:00", "10:00:00", "10:15:00", "10:30:00", "10:45:00", "11:00:00", "11:15:00", "11:30:00", "11:45:00", "12:00:00",
+       "12:15:00", "12:30:00", "12:45:00", "13:00:00", "13:15:00", "13:30:00", "13:45:00", "14:00:00", "14:15:00", "14:30:00" ] } },
+     "sl_pct": { "value": 30, "sweep": null }
+   },
+   "timing": { "entry": { "at": { "param": "t" } }, "exit_time": "15:15:00", "no_reentry_after": null },
+   "entry": { "type": "at_time" },
+   "exit_conditions": [ { "expr": "rsi(bar(future(\"current\"), \"5m\").close, 14) < 40", "exit": "all" } ]
+   ```
 
-The null alone: a NIFTY put credit entered at any 5-minute mark made +₹261 a spread on average and won 61% (1,342 of 2,206); NIFTY call credits made −₹478 and won 46%; SENSEX puts +₹197 (58%), SENSEX calls −₹374 (44%). **This spell favoured selling puts, whenever they were sold.**
+   Keep the settings the walk-forward chose; here they are the starting values. Sweep it over the same days as the signal, with the same run settings. Each trial is the same trade entered at one time on every day. Then compare outside the app, from each run's trades (the Trades tab, or `GET /api/v1/runs/{id}/trades`):
+   - give each of the signal's trades the null trades at its own 15-minute slot, on days of its own DTE;
+   - draw one null trade for each signal trade, take the mean, and repeat many times;
+   - the one-sided p-value is (1 + the draws whose mean is at or above the signal's) ÷ (the draws + 1).
 
-The spike entries against the time-and-DTE null (spreads: spike mean against null mean, p):
-
-| Strategy | k = 2 | k = 3 | k = 4 | k = 5 |
-| --- | --- | --- | --- | --- |
-| NIFTY put | 30: +₹215 vs +₹296, 0.57 | 24: +₹669 vs +₹427, 0.32 | 13: +₹872 vs +₹530, 0.23 | 5: +₹1,672 vs +₹798, 0.09 |
-| SENSEX put | 30: +₹238 vs +₹103, 0.29 | 26: +₹229 vs +₹212, 0.47 | 13: −₹21 vs +₹153, 0.71 | 5: −₹448 vs −₹123, 0.73 |
-| NIFTY call | 26: −₹829 vs −₹647, 0.65 | 18: −₹582 vs −₹649, 0.46 | 11: −₹458 vs −₹371, 0.57 | 6: +₹311 vs −₹401, 0.29 |
-| SENSEX call | 28: −₹719 vs −₹662, 0.57 | 22: −₹531 vs −₹459, 0.58 | 9: −₹819 vs −₹693, 0.57 | 5: +₹333 vs −₹648, 0.13 |
-
-**What it shows:**
-
-- The put side's profit was the market's: every one of the 16 trials sits within noise of random entry at the same time and DTE. The lowest p is 0.09, and 16 tests at 0.05 would give about one false positive by chance alone.
-- NIFTY put's excess over the null grows with k (+₹242 at k = 3, +₹342 at k = 4, +₹874 at k = 5), which fits a small edge and fits chance just as well.
-- One spread's P&L varies by about ₹2,300 (the sample SD was ₹2,273 for k = 3's NIFTY put spreads, and ₹1,927 at 12:00 and ₹3,404 at 09:20 for the null). Telling a ₹240 excess from noise at two standard errors takes about (2 × 2,300 / 240)² ≈ 350 spreads; a ₹700 excess would take about 40.
-- Even the premise of fading a spike is weak: on NIFTY outside expiry days, ATM IV fell only about 0.085 vol points more than at random moments over the 15 to 30 minutes after a k = 3 spike, too little to pay for trading it, and after spot-up or expiry-day spikes it kept rising (the report's §4).
-- The next honest steps are more days (the score's own warm-up eats the first 20 sessions of any range), a hold-out locked on days no sweep has seen, and the same null run again on them.
+   A small p says the signal's entries beat the same trade entered at random at the same time and DTE. A large one says the market paid the trade, whenever it was made. With few trades, neither is certain.
+9. **Spend the hold-out once.** Choose the version and settings before you look, from the walk-forward rather than the sweep's best trial, and spend the hold-out on the Hold-out tab: one run over the locked dates. Compare it with the walk-forward's out-of-sample results, not with the sweep's best. Its result is labelled with `family_trials_before`, the trials searched before it. The null swept over the same dates gives its comparison too.
