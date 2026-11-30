@@ -118,7 +118,6 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
         searchText={searchTextOf}
         filters={sweep.kind === 'walk_forward' ? SAMPLES : []}
         empty="No trial is finished yet"
-        fills={false}
         tools={
           <div className={styles.controls}>
             <Choose label="Sort by" value={sort} options={choices} onChange={setSort} />

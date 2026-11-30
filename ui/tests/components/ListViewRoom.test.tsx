@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ListView } from '../../src/components/ListView'
+import { VirtualTable } from '../../src/components/VirtualTable'
 
 interface Row {
   id: number
@@ -8,9 +10,13 @@ interface Row {
 }
 
 const ROWS: Row[] = Array.from({ length: 200 }, (_, id) => ({ id, name: `run ${id}` }))
+const COLUMNS = [{ key: 'name', header: 'Run', cell: (row: Row) => row.name }]
 const ROOT_FONT = 16
 const PAGE_END = 40
 const PANEL_END = 8
+const TABLE_HEIGHT = 600
+const GAP = 12
+const CONTROL = 40
 const LEAST_ROOM_REM = 15
 
 const layout = { windowHeight: 1000, tableTop: 200, scrolled: 0 }
@@ -53,26 +59,43 @@ function scroller() {
   return screen.getByRole('table', { name: 'Runs' }).parentElement as HTMLElement
 }
 
-function placed(this: HTMLElement) {
-  const top = this.querySelector(':scope > table') ? layout.tableTop - layout.scrolled : 0
-  return { top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+function box(top: number, bottom: number) {
+  const [shownTop, shownBottom] = [top - layout.scrolled, bottom - layout.scrolled]
+  const height = shownBottom - shownTop
+  return { top: shownTop, bottom: shownBottom, left: 0, right: 0, width: 0, height, x: 0, y: shownTop, toJSON: () => ({}) } as DOMRect
 }
 
-function aList(fills?: boolean, rows: Row[] = ROWS) {
+function placed(this: HTMLElement) {
+  if (this.querySelector(':scope > table')) {
+    return box(layout.tableTop, layout.tableTop + TABLE_HEIGHT)
+  }
+  const { top, bottom } = this.dataset
+  return top === undefined ? box(0, 0) : box(Number(top), Number(bottom))
+}
+
+function onAPage(content: ReactNode) {
   return (
     <main style={{ paddingBottom: `${PAGE_END}px` }}>
-      <section style={{ paddingBottom: `${PANEL_END}px` }}>
-        <ListView
-          keep="list:room"
-          label="Runs"
-          rows={rows}
-          columns={[{ key: 'name', header: 'Run', cell: (row) => row.name }]}
-          rowKey={(row) => row.id}
-          empty="No run yet"
-          fills={fills}
-        />
-      </section>
+      <section style={{ paddingBottom: `${PANEL_END}px` }}>{content}</section>
     </main>
+  )
+}
+
+function aList(rows: Row[] = ROWS) {
+  return onAPage(
+    <ListView keep="list:room" label="Runs" rows={rows} columns={COLUMNS} rowKey={(row) => row.id} empty="No run yet" />,
+  )
+}
+
+function aTable(fills: boolean, after: ReactNode = null) {
+  const tableEnd = layout.tableTop + TABLE_HEIGHT
+  return onAPage(
+    <>
+      <div data-top={layout.tableTop} data-bottom={tableEnd}>
+        <VirtualTable label="Runs" rows={ROWS} columns={COLUMNS} rowKey={(row) => row.id} fills={fills} />
+      </div>
+      {after}
+    </>,
   )
 }
 
@@ -80,26 +103,26 @@ function rem(pixels: number) {
   return `${pixels / ROOT_FONT}rem`
 }
 
+beforeEach(() => {
+  Object.assign(layout, { windowHeight: 1000, tableTop: 200, scrolled: 0 })
+  watchers.length = 0
+  document.documentElement.style.fontSize = `${ROOT_FONT}px`
+  vi.stubGlobal('ResizeObserver', WatchedSizes)
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+    frame(0)
+    return 1
+  })
+  vi.spyOn(window, 'innerHeight', 'get').mockImplementation(() => layout.windowHeight)
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => layout.scrolled)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(placed)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  document.documentElement.style.fontSize = ''
+})
+
 describe("a ListView's table fills the window below it", () => {
-  beforeEach(() => {
-    Object.assign(layout, { windowHeight: 1000, tableTop: 200, scrolled: 0 })
-    watchers.length = 0
-    document.documentElement.style.fontSize = `${ROOT_FONT}px`
-    vi.stubGlobal('ResizeObserver', WatchedSizes)
-    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
-      frame(0)
-      return 1
-    })
-    vi.spyOn(window, 'innerHeight', 'get').mockImplementation(() => layout.windowHeight)
-    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => layout.scrolled)
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(placed)
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    document.documentElement.style.fontSize = ''
-  })
-
   it('takes the room from its top to the window bottom, less the padding below it, as its maximum height', () => {
     render(aList())
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
@@ -134,14 +157,27 @@ describe("a ListView's table fills the window below it", () => {
   })
 
   it('takes the room once its first rows arrive', () => {
-    const { rerender } = render(aList(undefined, []))
+    const { rerender } = render(aList([]))
     expect(screen.getByText('No run yet')).toBeInTheDocument()
-    rerender(aList(undefined, ROWS))
+    rerender(aList(ROWS))
+    expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
+  })
+})
+
+describe('a table that fills the window leaves room for what follows it', () => {
+  it('leaves room for a control below it, such as a load-more button, and the gap before it', () => {
+    const below = layout.tableTop + TABLE_HEIGHT + GAP
+    render(aTable(true, <div data-top={below} data-bottom={below + CONTROL} />))
+    expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - GAP - CONTROL - PANEL_END - PAGE_END))
+  })
+
+  it('takes nothing beside it for something below it', () => {
+    render(aTable(true, <div data-top={layout.tableTop} data-bottom={layout.tableTop + 2 * TABLE_HEIGHT} />))
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
   })
 
-  it('keeps the shared cap of every other table when it is not to fill the window', () => {
-    render(aList(false))
+  it('keeps the shared cap of every other table, which is not to fill the window', () => {
+    render(aTable(false))
     expect(scroller().style.maxHeight).toBe('')
     expect(watchingThePage()).toHaveLength(0)
   })

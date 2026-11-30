@@ -92,6 +92,7 @@ export function AdminEventsPage() {
       <Panel title="Market events">
         <VirtualTable
           label="Market events"
+          fills
           columns={columns}
           rows={rowsOf(pages.data)}
           rowKey={(row) => row.id}

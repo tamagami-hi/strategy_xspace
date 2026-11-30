@@ -2,6 +2,7 @@ import { type RefObject, useLayoutEffect } from 'react'
 import { rootFontPixels } from '../charts/figures'
 
 export const LEAST_ROOM_REM = 15
+const LAYOUT_ROUNDING = 1
 
 function pixels(value: string) {
   return Number.parseFloat(value) || 0
@@ -12,10 +13,25 @@ function ancestorsOf(element: HTMLElement): HTMLElement[] {
   return parent && parent !== document.documentElement ? [parent, ...ancestorsOf(parent)] : []
 }
 
+function followingOf(element: Element): Element[] {
+  const next = element.nextElementSibling
+  return next ? [next, ...followingOf(next)] : []
+}
+
+function heldBelow(element: HTMLElement) {
+  const bottom = element.getBoundingClientRect().bottom
+  return followingOf(element)
+    .map((sibling) => ({ box: sibling.getBoundingClientRect(), margin: pixels(getComputedStyle(sibling).marginBottom) }))
+    .filter(({ box }) => box.top + LAYOUT_ROUNDING >= bottom)
+    .reduce((end, { box, margin }) => Math.max(end, box.bottom + margin - bottom), 0)
+}
+
 function endBelow(element: HTMLElement) {
-  return ancestorsOf(element)
+  const holders = ancestorsOf(element)
+  const padding = holders
     .map((each) => getComputedStyle(each))
     .reduce((end, style) => end + pixels(style.paddingBottom) + pixels(style.borderBottomWidth), 0)
+  return [element, ...holders].reduce((end, each) => end + heldBelow(each), padding)
 }
 
 export function roomBelow(element: HTMLElement): string {
