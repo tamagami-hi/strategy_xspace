@@ -1443,6 +1443,25 @@
           "at": "2026-11-30T21:08:18.176Z"
         }
       ]
+    },
+    {
+      "name": "linesmenu",
+      "branch": "track/linesmenu",
+      "worktree": ".temp/worktrees/linesmenu",
+      "purpose": "D51: the strategy's condition lines and ladder rungs move into each replay chart's Indicators menu, off by default",
+      "paths": [
+        "ui/src/replay/",
+        "ui/src/styles/",
+        "ui/tests/replay/",
+        "ui/tests/e2e/",
+        "docs/plans/next/dashboard.md",
+        "docs/manual/getting-started.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T21:34:10.642Z"
     }
   ]
 }

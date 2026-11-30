@@ -5760,9 +5760,76 @@
           "track": "docsgeneral",
           "status": "landed",
           "commit": "7f33432",
-          "also": [],
+          "also": [
+            "77658d6"
+          ],
           "brief": "The docs tests (renderManual, clipboard, the docs journey) name the new headings with each test's purpose kept; docs/README.md lists the new manual; typecheck and the docs unit tests pass.",
           "landedAt": "2026-11-30T21:17:49.710Z"
+        }
+      ]
+    },
+    {
+      "id": "D51",
+      "stage": "D",
+      "group": "plans",
+      "name": "a strategy's lines are indicators, off until turned on",
+      "track": "linesmenu",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "lines-in-indicators",
+          "what": "each line a strategy draws on a replay price chart, and a first_known ladder's rungs, is a checkbox of its own in that chart's Indicators menu, off until turned on and kept with the chart",
+          "paths": [
+            "ui/src/replay/charts/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "linesmenu",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator's ask of 2026-12-01 on the live replay: the strategy's lines show all the time (on the spot chart 'entry line ago(spot, 15m)', on ATM IV 'entry line 0.98 * highest(atm_iv, 10m)', on the ATM straddle 'trailing line 1.02 * first_known(...)' and every Fibonacci rung); they must sit under each chart's Indicators menu, each turned on or off on its own, off until turned on, kept with the chart. A line turned off draws nothing: no line, no axis label, no legend row, no fired mark. The ladder's rungs are one checkbox. A condition's own chart keeps drawing its lines, since they are its content. The Strategy menu keeps Boxes and Levels; its Lines checkbox goes.",
+          "paths": [
+            "ui/src/replay/charts/",
+            "ui/tests/replay/"
+          ],
+          "covers": [
+            "lines-in-indicators"
+          ],
+          "accept": [
+            "every strategy line off on a fresh chart, each its own checkbox in Indicators",
+            "a choice kept with the chart across reloads",
+            "a condition's own chart unchanged",
+            "failing tests first"
+          ]
+        },
+        {
+          "id": "2",
+          "track": "linesmenu",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator's ask of 2026-12-01: the dotted horizontal line drawn across every replay chart at the main series' last price (lightweight-charts' default price line, coloured by the last bar: green 187.60 on a PE, red 25,895.45 on the spot, red 2,671.50 on Strategy MTM) reads as a stop line and must go. The main series of every pane keeps its last-value label on the price axis and draws no price line; no other line changes (a box's dashed entry line, a stop or target edge, an indicator).",
+          "paths": [
+            "ui/src/replay/charts/paneChart.ts",
+            "ui/tests/replay/"
+          ],
+          "covers": [
+            "lines-in-indicators"
+          ],
+          "accept": [
+            "no price line on any pane's main series, candles or line, in either style",
+            "the last value still labelled on the axis",
+            "a failing test first"
+          ]
+        },
+        {
+          "id": "close",
+          "track": "linesmenu",
+          "status": "planned",
+          "also": [],
+          "brief": "The journeys that read a strategy line turn it on first, each journey's purpose kept; dashboard.md and getting-started.md say where the lines are; typecheck and the replay unit tests pass."
         }
       ]
     }

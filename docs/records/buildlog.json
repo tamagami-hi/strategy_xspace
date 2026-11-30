@@ -2921,6 +2921,51 @@
           }
         }
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D50",
+      "title": "D50: the Docs page speaks to every user",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "f33f5b30",
+        "13c5a689",
+        "019e4b10",
+        "7f334321",
+        "77658d6a"
+      ],
+      "built": "The operator's ask of 2026-12-01: the manuals on the Docs page name none of the operator's own strategies or studies and no build ids. strategies.md, expressions.md and sweeps.md carry general worked examples (a straddle with a premium-jump exit, a future EMA crossover with an ATR stop, an opening-range breakout, RSI with a VWAP filter, a first_known ladder of spot EMAs, a sweep walked to a hold-out with a hand-built random-entry null, no figures); a new Getting started manual comes first. Built by a subagent on track/docsgeneral, reviewed and landed by the main session.",
+      "verified": [
+        {
+          "what": "the 13 whole example documents",
+          "check": "ssp_test.sh drive validate on the test stack, each fragment matched to its document key by key",
+          "totals": {
+            "valid": 13,
+            "invalid": 0
+          }
+        },
+        {
+          "what": "UI after the landing at 7695f134",
+          "check": ".temp/localci/ui-c1201b.sh: typecheck, vitest with coverage, build, npm audit, every journey",
+          "totals": {
+            "vitest_passed": 2381,
+            "journeys_passed": 181,
+            "journeys_failed": 4
+          }
+        },
+        {
+          "what": "the four docs journeys after 77658d6a (the subtitle wrapped to a second line, so a jumped-to heading landed 23 px under the page header)",
+          "check": "npm run build, then npm run e2e -- tests/e2e/docs.spec.ts",
+          "totals": {
+            "passed": 6,
+            "failed": 0
+          }
+        }
+      ],
+      "corrected": [
+        "77658d6a: D50's longer subtitle wrapped at 1280 wide and hid jumped-to headings under the page header; shortened to the old length"
+      ]
     }
   ]
 }
