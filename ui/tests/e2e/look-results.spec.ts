@@ -12,6 +12,8 @@ import {
   secondPage,
   signIn,
   signedInAsAdmin,
+  rowOfStarted,
+  startedJob,
 } from './support'
 
 test.describe.configure({ mode: 'serial' })
@@ -68,9 +70,10 @@ async function sweptByTheAdmin(page: Page) {
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const sweep = page.getByRole('row', { name: /^Sweep / }).first()
+  const sweep = await rowOfStarted(page, 'sweeps', started)
   await expect(sweep).toContainText('done', { timeout: 90_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()

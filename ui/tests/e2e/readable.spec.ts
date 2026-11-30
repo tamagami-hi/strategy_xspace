@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin, rowOfStarted, startedJob } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -108,11 +108,12 @@ test('the admin makes a reader, who runs a strategy, and the admin sweeps one', 
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const sweep = page.getByRole('row', { name: /^Sweep / }).first()
+  const sweep = await rowOfStarted(page, 'sweeps', started)
   await expect(sweep).toContainText('done', { timeout: ANALYSED_WITHIN_MS })
-  found.sweep = await linkOf(page, /^Sweep /)
+  found.sweep = new URL((await sweep.getByRole('link').first().getAttribute('href')) ?? '', page.url()).pathname
   await expect(page.getByRole('table', { name: 'Jobs' }).getByRole('row', { name: /^Analysis .*done/ }).first()).toBeVisible({
     timeout: ANALYSED_WITHIN_MS,
   })

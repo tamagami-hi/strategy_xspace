@@ -1,4 +1,4 @@
-import { type Browser, type Locator, type Page, expect } from '@playwright/test'
+import { type Browser, type Locator, type Page, type Response, expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
@@ -120,15 +120,29 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   if (plan !== undefined) {
     await page.getByRole('combobox', { name: 'Brokerage plan' }).selectOption({ label: plan })
   }
+  const started = startedJob(page, 'runs')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const newest = page.getByRole('row', { name: /^Run / }).first()
+  const newest = await rowOfStarted(page, 'runs', started)
   await expect(newest).toContainText('done', { timeout: 60_000 })
   await newest.getByRole('link').first().click()
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
 }
 
 const ANALYSED_WITHIN_MS = 90_000
+
+export function startedJob(page: Page, kind: 'runs' | 'sweeps'): Promise<Response> {
+  return page.waitForResponse(
+    (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === `/api/v1/${kind}`,
+  )
+}
+
+export async function rowOfStarted(page: Page, kind: 'runs' | 'sweeps', started: Promise<Response>): Promise<Locator> {
+  const answer = await (await started).json()
+  const id = kind === 'runs' ? answer.run_id : answer.sweep_id
+  expect(id, `the ${kind} the Start button made`).toBeTruthy()
+  return page.getByRole('row').filter({ has: page.locator(`a[href$="/${kind}/${id}"]`) })
+}
 
 export async function cellsOf(table: Locator, name: string) {
   const row = table.getByRole('row').filter({ has: table.page().getByRole('cell', { name, exact: true }) })

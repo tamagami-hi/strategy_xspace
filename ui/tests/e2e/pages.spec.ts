@@ -10,6 +10,8 @@ import {
   signIn,
   signOut,
   signedInAsAdmin,
+  rowOfStarted,
+  startedJob,
 } from './support'
 
 test.describe.configure({ mode: 'serial' })
@@ -161,9 +163,10 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   await second
     .getByRole('combobox', { name: 'Brokerage plan' })
     .selectOption({ label: 'the flat plan, index_option, from 2026-01-01' })
+  const started = startedJob(second, 'runs')
   await second.getByRole('button', { name: 'Start' }).click()
   await expect(second).toHaveURL(/\/jobs$/)
-  const run = second.getByRole('row', { name: /^Run / }).first()
+  const run = await rowOfStarted(second, 'runs', started)
   await expect(run).toContainText('done', { timeout: 45_000 })
   await run.getByRole('link').first().click()
   await expect(second.getByRole('group', { name: 'Net P&L' })).not.toContainText('excl. brokerage')

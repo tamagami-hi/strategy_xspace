@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile } from './support'
+import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile, rowOfStarted, startedJob } from './support'
 
 async function runsMade(page: Page) {
   const listed = (await (await page.request.get('/api/v1/runs?limit=500')).json()) as { items: unknown[] }
@@ -23,10 +23,11 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await expect(page.getByRole('heading', { name: 'Run the e2e straddle, version 1' })).toBeVisible()
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('2026-10-19')
   await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-10-28')
+  const started = startedJob(page, 'runs')
   await page.getByRole('button', { name: 'Start' }).click()
 
   await expect(page).toHaveURL(/\/jobs$/)
-  const newest = page.getByRole('row', { name: /^Run / }).first()
+  const newest = await rowOfStarted(page, 'runs', started)
   await expect(newest).toContainText('done', { timeout: 60_000 })
   const runs = await runsMade(page)
   await newest.getByRole('link').first().click()

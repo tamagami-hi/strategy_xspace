@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -198,9 +198,10 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await expect(page.getByLabel('Trial count')).toHaveText('4 trials')
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const sweep = page.getByRole('row', { name: /^Sweep / }).first()
+  const sweep = await rowOfStarted(page, 'sweeps', started)
   await expect(sweep).toContainText('done', { timeout: 90_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
@@ -230,9 +231,10 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
     .getByRole('radio', { name: /rolling/i })
     .check()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  const walkStarted = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const sweep = page.getByRole('row', { name: /^Walk-forward / }).first()
+  const sweep = await rowOfStarted(page, 'sweeps', walkStarted)
   await expect(sweep).toContainText('done', { timeout: 120_000 })
   await sweep.getByRole('link').first().click()
   await expect(page.getByRole('region', { name: 'Sweep result' })).toBeVisible()
@@ -336,9 +338,10 @@ test('a BTST walk-forward keeps its embargo and says what it purged', async ({ p
   ).toBeVisible()
   await expect(page.getByLabel('Trial count')).toContainText(/in each of \d+ windows?/)
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  const walkStarted = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
-  const walked = page.getByRole('row', { name: /^Walk-forward / }).first()
+  const walked = await rowOfStarted(page, 'sweeps', walkStarted)
   await expect(walked).toContainText('done', { timeout: 180_000 })
   await walked.getByRole('link').first().click()
   await openTab(page, 'Walk-forward')
