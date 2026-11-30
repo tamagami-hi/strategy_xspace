@@ -32,6 +32,7 @@ export function useDaySeries(session: ReplaySession, source: ChartSource) {
   return useQuery({
     queryKey: ['replay', session.id, 'series', sourceKey(source)],
     queryFn: () => read(session, source),
+    enabled: source.kind !== 'strategy_mtm',
     staleTime: Number.POSITIVE_INFINITY,
   })
 }

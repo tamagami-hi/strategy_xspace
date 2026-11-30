@@ -1,10 +1,12 @@
-import type { ClosedTrade, ReplayPosition } from '../api/types/replay'
+import type { ClosedTrade, ReplayFill, ReplayPosition } from '../api/types/replay'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { known } from '../format/unknown'
 import { reasonName } from '../format/reasons'
 import styles from '../styles/replayPanel.module.css'
+import { legBoxes, levelWords } from './charts/boxes'
 import { shortName } from './instrumentLabel'
+import type { LevelBook } from './levelBook'
 import { toneOf } from './tone'
 import type { InstrumentsOf } from './useInstrumentsOf'
 
@@ -46,8 +48,9 @@ function Row({
   )
 }
 
-function openText({ leg, avg_paise: average, ltp_paise: ltp }: ReplayPosition) {
-  return `Leg ${leg + 1}: ${money(average)}, now ${money(ltp)}`
+function openText({ leg, avg_paise: average, ltp_paise: ltp }: ReplayPosition, levels: string | null) {
+  const held = `Leg ${leg + 1}: ${money(average)}, now ${money(ltp)}`
+  return levels === null ? held : `${held}; ${levels}`
 }
 
 function closedText({ leg, entry_ts: entry, entry_paise: entered, exit_ts: exit, exit_paise: left, reason }: ClosedTrade) {
@@ -64,14 +67,25 @@ function byLatest(left: ClosedTrade, right: ClosedTrade) {
 export function PositionList({
   positions,
   closed,
+  fills = [],
+  levels,
+  position = 0,
   instruments,
   onShow,
 }: {
   positions: readonly ReplayPosition[]
   closed: readonly ClosedTrade[]
+  fills?: readonly ReplayFill[]
+  levels?: LevelBook
+  position?: number
   instruments: InstrumentsOf
   onShow: (security: number) => void
 }) {
+  const boxes = levels === undefined || levels.defs.length === 0 ? [] : legBoxes(fills, levels, position)
+  const wordsOf = (leg: number) => {
+    const box = boxes.find((each) => each.leg === leg && each.open)
+    return box === undefined ? null : levelWords(box, position)
+  }
   if (positions.length === 0 && closed.length === 0) {
     return <p className={styles.empty}>No position yet</p>
   }
@@ -89,7 +103,7 @@ export function PositionList({
                 pnl={row.pnl_paise}
                 onShow={() => onShow(row.security_id)}
               >
-                {openText(row)}
+                {openText(row, wordsOf(row.leg))}
               </Row>
             ))}
           </ul>

@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import type { ChartTheme } from '../../../src/charts/chartTheme'
+import type { PositionBox } from '../../../src/replay/charts/boxes'
+import { createPositionBoxes, tinted } from '../../../src/replay/charts/positionBoxes'
+
+const T = 1_000_000
+const DARK = { loss: '#f83c5c', gain: '#1de38f' }
+const LIGHT = { loss: '#b42318', gain: '#43957b' }
+
+function theme(pair: { loss: string; gain: string }): ChartTheme {
+  return { ...pair, text: '#ffffff', soft: '#cccccc', muted: '#888888', grid: '#222222', axis: '#333333', surface: '#000000', accent: '#3366ff', series: ['#111111'], sequential: [], diverging: [], body: 'Inter', mono: 'IBM Plex Mono' }
+}
+
+const BOX: PositionBox = {
+  key: 'leg:0:1',
+  leg: 0,
+  short: true,
+  qty: 65,
+  entry: 101.4,
+  from: T,
+  to: T + 4_000,
+  open: true,
+  stops: [
+    { from: T, to: T + 2_000, price: 131.4 },
+    { from: T + 2_000, to: T + 4_000, price: 126.4 },
+  ],
+  targets: [{ from: T, to: T + 4_000, price: 81.4 }],
+  exit: null,
+  steps: 1,
+  initialStop: 131.4,
+}
+
+interface Drawn {
+  fills: { style: string; alpha: number; rect: number[] }[]
+  texts: string[]
+}
+
+function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = true) {
+  const layer = createPositionBoxes({ xOf: (ts) => (ts - T) / 100 }, chosen)
+  let requests = 0
+  layer.primitive.attached?.({ series: { priceToCoordinate: (price: number) => 500 - price }, requestUpdate: () => (requests += 1) } as never)
+  layer.setShown(shown)
+  layer.draw(boxes, T + 4_000)
+  const drawn: Drawn = { fills: [], texts: [] }
+  const context = {
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    lineWidth: 1,
+    font: '',
+    textBaseline: '',
+    fillRect(...rect: number[]) {
+      drawn.fills.push({ style: this.fillStyle, alpha: this.globalAlpha, rect })
+    },
+    fillText(text: string) {
+      drawn.texts.push(text)
+    },
+    setLineDash: () => undefined,
+    beginPath: () => undefined,
+    moveTo: () => undefined,
+    lineTo: () => undefined,
+    stroke: () => undefined,
+  }
+  const target = { useMediaCoordinateSpace: (paint: (scope: { context: typeof context }) => void) => paint({ context }) }
+  const renderer = layer.primitive.paneViews?.()[0].renderer()
+  renderer?.draw(target as never)
+  return { layer, drawn, requests }
+}
+
+describe('the position boxes', () => {
+  it('tints the stop zone with the chart loss and the target zone with the chart gain in both themes', () => {
+    for (const pair of [DARK, LIGHT]) {
+      const { drawn } = drawnWith(theme(pair), [BOX])
+      const styles = [...new Set(drawn.fills.map((fill) => fill.style))]
+      expect(styles).toEqual([tinted(pair.loss, 0.16), tinted(pair.gain, 0.16)])
+    }
+    expect(tinted('#f83c5c', 0.16)).toBe('rgba(248, 60, 92, 0.16)')
+    expect(tinted('rgb(1, 2, 3)', 0.5)).toBe('rgba(1, 2, 3, 0.5)')
+  })
+
+  it('steps the stop zone at the second the engine moved it and labels an open box with its R:R now', () => {
+    const { drawn } = drawnWith(theme(DARK), [BOX])
+    const stops = drawn.fills.filter((fill) => fill.style === tinted(DARK.loss, 0.16))
+    expect(stops.map((fill) => fill.rect)).toEqual([
+      [0, 500 - 131.4, 20, 30],
+      [20, 500 - 126.4, 20, 25],
+    ].map(([x, y, w, h]) => [x, expect.closeTo(y, 6), w, expect.closeTo(h, 6)]))
+    expect(drawn.texts).toEqual(['R:R 0.80'])
+  })
+
+  it('draws a closed box fainter, with no label, and labels the open stop and target on the price axis', () => {
+    const closed = { ...BOX, open: false, exit: { ts: T + 4_000, decision: T + 3_000, reason: 'trail' } }
+    const { drawn, layer } = drawnWith(theme(DARK), [closed])
+    expect(new Set(drawn.fills.map((fill) => fill.alpha))).toEqual(new Set([0.45]))
+    expect(drawn.texts).toEqual([])
+    expect(layer.primitive.priceAxisViews?.()).toEqual([])
+    const open = drawnWith(theme(DARK), [BOX]).layer
+    expect(open.primitive.priceAxisViews?.().map((view) => view.text())).toEqual(['126.40', '81.40'])
+  })
+
+  it('keeps every drawn level in the autoscale, and leaves the chart and its scale when turned off', () => {
+    const { layer, requests } = drawnWith(theme(DARK), [BOX])
+    expect(layer.primitive.autoscaleInfo?.(0 as never, 0 as never)).toEqual({ priceRange: { minValue: 81.4, maxValue: 131.4 } })
+    expect(requests).toBeGreaterThan(0)
+    const hidden = drawnWith(theme(DARK), [BOX], false)
+    expect(hidden.drawn.fills).toEqual([])
+    expect(hidden.layer.primitive.autoscaleInfo?.(0 as never, 0 as never)).toBeNull()
+    expect(hidden.layer.primitive.priceAxisViews?.().every((view) => view.visible?.() === false)).toBe(true)
+  })
+})

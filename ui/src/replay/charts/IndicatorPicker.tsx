@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
 import { useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
 import { INDICATORS, type IndicatorKey, SLOTS } from './indicatorLines'
+import { useOpenMenu } from './useOpenMenu'
 
 interface PickerProps {
   chosen: readonly IndicatorKey[]
@@ -15,32 +15,9 @@ function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean
 }
 
 export function IndicatorPicker({ chosen, unavailable, notes, onChosen }: PickerProps) {
-  const [open, setOpen] = useState(false)
-  const held = useRef<HTMLDivElement>(null)
+  const { open, setOpen, held } = useOpenMenu()
   const theme = useChartTheme()
   const shown = chosen.filter((key) => unavailable[key] === undefined).length
-
-  useEffect(() => {
-    if (!open) {
-      return undefined
-    }
-    const away = (event: PointerEvent) => {
-      if (!held.current?.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', away)
-    window.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      window.removeEventListener('keydown', key)
-    }
-  }, [open])
 
   return (
     <div ref={held} className={styles.indicators}>

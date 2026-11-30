@@ -6,12 +6,16 @@ import { type Mark, tipLines } from '../../charts/fillMarks'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
-import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
+import type { LevelBook } from '../levelBook'
+import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, candleStart, originOf, seconds, spaced } from './candles'
 import { daySlots } from './dayFrame'
 import { type DaySeries, reachedBy } from './daySeries'
 import { SLOTS } from './indicatorLines'
 import { Legend, type LegendVwap, type Reading } from './Legend'
-import { type PaneLook, type Style, WIDTHS, type Width } from './layouts'
+import { freeLevelsOf } from './freeLevels'
+import { ALL_LAYERS, type PaneLook, type Style, WIDTHS, type Width } from './layouts'
+import { type PaneLevels, mtmSeries } from './paneLevels'
+import { StrategyLayers } from './StrategyLayers'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
 import type { Instrument } from '../../api/types/replay'
 import { Measure } from './Measure'
@@ -46,6 +50,9 @@ export interface PaneProps {
   legs: readonly LegChoice[]
   marks: readonly Mark[]
   averages: readonly AverageLine[]
+  book: LevelBook
+  levels: PaneLevels
+  strategy: boolean
   onSource: (source: ChartSource) => void
   onLook: (look: PaneLook) => void
 }
@@ -158,6 +165,9 @@ export function ChartPane({
   legs,
   marks,
   averages,
+  book,
+  levels,
+  strategy,
   onSource,
   onLook,
 }: PaneProps) {
@@ -170,6 +180,9 @@ export function ChartPane({
   const [candles, setCandles] = useState<Candle[]>([])
   const theme = useChartTheme()
   const series = useDaySeries(session, source)
+  const mtm = useMemo(() => (source.kind === 'strategy_mtm' ? mtmSeries(book) : undefined), [source.kind, book])
+  const seriesData = mtm ?? series.data
+  const layers = look.layers ?? ALL_LAYERS
   const style = styleOf(look)
   const origin = originOf(session.grid.first_ts)
   const lastTs = session.grid.last_ts
@@ -213,7 +226,7 @@ export function ChartPane({
   useEffect(() => {
     const made = chart.current
     const before = progress.current
-    if (!made || !series.data) {
+    if (!made || !seriesData) {
       if (made && before.key !== key) {
         made.drawLine([], true)
         progress.current = { key: '', drawn: NOTHING_DRAWN, candles: [] }
@@ -223,19 +236,19 @@ export function ChartPane({
     }
     const fresh = before.key !== key || position < before.drawn.to
     const from = fresh ? NOTHING_DRAWN : before.drawn
-    const grown = advance(series.data, width, origin, from, position)
+    const grown = advance(seriesData, width, origin, from, position)
     const held = grownBy(fresh ? [] : before.candles, grown.changed)
     const bars = spaced(grown.changed, from.last?.start ?? null, width)
     if (style === 'candles') {
       made.drawBars(bars, fresh)
     } else if (width === 1) {
-      made.drawLine(seconds(series.data, from, position).points, fresh)
+      made.drawLine(seconds(seriesData, from, position).points, fresh)
     } else {
       made.drawLine(bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null })), fresh)
     }
     progress.current = { key, drawn: grown.drawn, candles: held }
     setCandles(held)
-  }, [series.data, key, style, width, origin, position])
+  }, [seriesData, key, style, width, origin, position])
 
   useEffect(() => {
     if (fit) {
@@ -251,11 +264,18 @@ export function ChartPane({
     chart.current?.setAverages(averages)
   }, [averages, style, theme])
 
+  useEffect(() => {
+    const startOf = (ts: number) => candleStart(ts, origin, width)
+    const free = layers.levels ? freeLevelsOf(book, levels.free, position, startOf) : []
+    const boxes = layers.boxes ? levels.boxes : []
+    chart.current?.setStrategy({ boxes, free, position, origin, width, showBoxes: layers.boxes })
+  }, [levels, book, position, origin, width, layers.boxes, layers.levels, style])
+
   const { unavailable, notes, vwap } = usePaneIndicators({
     chart,
     session,
     source,
-    series: series.data,
+    series: seriesData,
     candles,
     chosen: look.indicators,
     drawn: key,
@@ -264,8 +284,8 @@ export function ChartPane({
   })
 
   const reading = useMemo(
-    () => readingOf(candles, series.data, width, position, pointed),
-    [candles, series.data, width, position, pointed],
+    () => readingOf(candles, seriesData, width, position, pointed),
+    [candles, seriesData, width, position, pointed],
   )
   const vwapRead = legendVwapOf(vwap, reading, theme.series[SLOTS.vwap % theme.series.length])
   const near = pointed && chart.current?.fillsNear(pointed.x)
@@ -282,10 +302,12 @@ export function ChartPane({
           legs={legs}
           chained={session.chain !== null}
           futures={futures}
+          strategy={strategy}
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
         <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} notes={notes} onChosen={(indicators) => onLook({ ...look, indicators })} />
+        {strategy && <StrategyLayers layers={layers} onLayers={(next) => onLook({ ...look, layers: next })} />}
         <div role="group" aria-label="Drawn as" className={styles.group}>
           {STYLES.map(([each, text, path]) => (
             <button
@@ -326,9 +348,9 @@ export function ChartPane({
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
         <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
-        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} strikeSlot={series.data?.strike != null} />
+        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} strikeSlot={seriesData?.strike != null} />
         <ReadFailure what="The chart" query={series} />
-        {series.isPending && <p className={styles.reading}>Reading the day…</p>}
+        {series.isPending && mtm === undefined && <p className={styles.reading}>Reading the day…</p>}
         {near && pointed && seen && (
           <FillTip at={{ x: pointed.x, y: pointed.y, width: seen.clientWidth, height: seen.clientHeight, lines: tipLines(near) }} />
         )}

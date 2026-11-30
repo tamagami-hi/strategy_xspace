@@ -78,6 +78,7 @@ export interface ReplayFill {
   qty: number
   price_paise: number
   reason: string
+  decision_ts?: number
 }
 export interface ReplayEvent {
   ts: number

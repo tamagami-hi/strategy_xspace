@@ -120,6 +120,7 @@ export function SourcePicker({
   legs,
   chained,
   futures,
+  strategy = false,
   onSource,
 }: {
   source: ChartSource
@@ -130,6 +131,7 @@ export function SourcePicker({
   legs: readonly LegChoice[]
   chained: boolean
   futures: readonly Instrument[]
+  strategy?: boolean
   onSource: (source: ChartSource) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -153,7 +155,7 @@ export function SourcePicker({
       if (strike !== null) {
         onSource({ kind: value, strike })
       }
-    } else if (value === 'spot' || value === 'vix' || value === 'atm_straddle' || value === 'atm_iv') {
+    } else if (value === 'spot' || value === 'vix' || value === 'atm_straddle' || value === 'atm_iv' || value === 'strategy_mtm') {
       onSource({ kind: value })
     }
   }
@@ -168,6 +170,11 @@ export function SourcePicker({
         <ChainGroup label="Straddle" chained={chained} options={STRADDLES} />
         <ChainGroup label="Option" chained={chained} options={OPTIONS} />
         <ChainGroup label="Implied volatility" chained={chained} options={VOLATILITIES} />
+        {strategy && (
+          <optgroup label="The strategy">
+            <option value="strategy_mtm">{sourceName({ kind: 'strategy_mtm' }, underlying)}</option>
+          </optgroup>
+        )}
         {offered.length > 0 && (
           <optgroup label="The strategy's legs">
             {offered.map((each) => (

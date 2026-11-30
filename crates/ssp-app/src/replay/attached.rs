@@ -122,6 +122,7 @@ fn fill(fill: &Fill) -> Value {
         "qty": fill.quantity,
         "price_paise": fill.fill_price,
         "reason": fill.reason.name(),
+        "decision_ts": fill.decision_ts,
     })
 }
 

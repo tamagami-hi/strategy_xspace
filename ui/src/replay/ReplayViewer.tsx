@@ -96,7 +96,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   useFading(refusals === 0 ? null : refusals, () => setRefusals(0))
   const { state } = view
   const position = state?.ts ?? grid.first_ts
-  const { fills, events, crossed } = reached(view, position)
+  const { fills, events, crossed, levels } = reached(view, position)
   const ids = idsOf({ state, fills, events })
   const instruments = useInstrumentsOf(useStable(ids, ids.join(' ')))
   const closed = useStable(state?.closed ?? NO_ROWS, JSON.stringify(state?.closed ?? NO_ROWS))
@@ -124,6 +124,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
               session={session}
               state={state}
               fills={fills}
+              levels={levels}
               instruments={instruments}
               layout={kept.layout}
               looks={kept.looks}
@@ -165,6 +166,9 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
                   <PositionList
                     positions={state?.positions ?? NO_ROWS}
                     closed={closed}
+                    fills={fills}
+                    levels={levels}
+                    position={position}
                     instruments={instruments}
                     onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}
                   />

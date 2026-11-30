@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClosedTrade, ReplayPosition } from '../../src/api/types/replay'
+import { EMPTY_BOOK, addLevels } from '../../src/replay/levelBook'
 import { PositionList } from '../../src/replay/PositionList'
 import { CE, FUTURE, PE, at, instrumentsOf, position, trade } from './fixtures'
 
@@ -90,5 +91,38 @@ describe('PositionList', () => {
     list([])
     expect(screen.getByText('No position yet')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+})
+
+describe('PositionList with the strategy levels', () => {
+  it("states each open position's stop, target and R:R in words", () => {
+    const entered = at(5)
+    const fills = [{ ts: entered, leg: 0, security_id: 41, side: 'sell' as const, qty: 65, price_paise: 10_140, reason: 'entry' }]
+    const book = addLevels(EMPTY_BOOK, {
+      from_start: true,
+      defs: [],
+      from_ts: entered,
+      after: [7],
+      lines: {},
+      steps: [
+        { ts: entered, key: 'leg:0:stop', value: 13_140 },
+        { ts: entered, key: 'leg:0:target', value: 8_140 },
+        { ts: at(12), key: 'leg:0:stop', value: 12_640 },
+      ],
+      marks: [],
+    })
+    render(
+      <PositionList
+        positions={[position({ security_id: 41 })]}
+        closed={[]}
+        fills={fills}
+        levels={{ ...book, defs: [{ key: 'leg:0:stop', role: 'stop', unit: 'paise', chart: { type: 'leg', leg: 0 }, label: 'stop', condition: null, part: null, clock: 'step' }] }}
+        position={at(12)}
+        instruments={instrumentsOf(CE, PE, FUTURE)}
+        onShow={onShow}
+      />,
+    )
+    const [row] = rows('Open positions')
+    expect(row).toHaveTextContent('stop ₹126.40, target ₹81.40, R:R 0.80')
   })
 })

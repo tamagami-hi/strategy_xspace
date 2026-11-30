@@ -23,11 +23,20 @@ export const LAYOUTS = [
 
 export type LayoutName = (typeof LAYOUTS)[number][0]
 
+export interface Layers {
+  boxes: boolean
+  levels: boolean
+  lines: boolean
+}
+
+export const ALL_LAYERS: Layers = { boxes: true, levels: true, lines: true }
+
 export interface PaneLook {
   width: Width
   style: Style
   fit?: boolean
   indicators?: IndicatorKey[]
+  layers?: Layers
 }
 
 export interface Remembered {

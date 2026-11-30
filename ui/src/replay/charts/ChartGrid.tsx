@@ -6,13 +6,15 @@ import { formatRupees } from '../../format/rupees'
 import { istSeconds } from '../../format/time'
 import { reasonName } from '../../format/reasons'
 import styles from '../../styles/replayCharts.module.css'
+import type { LevelBook } from '../levelBook'
 import { replayStore, useKeptReplay } from '../replayStore'
 import type { InstrumentsOf } from '../useInstrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
 import { PaneGuard } from './PaneGuard'
-import { type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
+import { ALL_LAYERS, type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
+import { paneLevelsOf } from './paneLevels'
 import type { LegChoice } from './SourcePicker'
 import { type ChartSource, holds, isOneSecurity, legSource, nearestStrike } from './source'
 
@@ -29,6 +31,7 @@ function isCompact(layout: LayoutName, at: number) {
 }
 
 const NO_STRIKES: readonly number[] = []
+const NO_AVERAGES: AverageLine[] = []
 const NOTHING_CHOSEN: Readonly<Record<number, ChartSource>> = {}
 const NO_FUTURES: readonly Instrument[] = []
 
@@ -102,6 +105,7 @@ export function ChartGrid({
   session,
   state,
   fills,
+  levels,
   instruments,
   layout,
   looks,
@@ -111,6 +115,7 @@ export function ChartGrid({
   session: ReplaySession
   state: ReplayState | null
   fills: readonly ReplayFill[]
+  levels: LevelBook
   instruments: InstrumentsOf
   layout: LayoutName
   looks: Remembered['looks']
@@ -138,7 +143,7 @@ export function ChartGrid({
           at={at}
           compact={isCompact(layout, at)}
           source={source}
-          {...{ session, state, fills, instruments, position, spot, legs }}
+          {...{ session, state, fills, levels, instruments, position, spot, legs }}
           futures={futures ?? NO_FUTURES}
           look={lookAt(looks, at)}
           onSource={(next) => sources.choose(at, next)}
@@ -156,6 +161,7 @@ function Pane({
   session,
   state,
   fills,
+  levels,
   instruments,
   position,
   spot,
@@ -171,6 +177,7 @@ function Pane({
   session: ReplaySession
   state: ReplayState | null
   fills: readonly ReplayFill[]
+  levels: LevelBook
   instruments: InstrumentsOf
   position: number
   spot: number | null
@@ -181,7 +188,12 @@ function Pane({
   onLook: (look: PaneLook) => void
 }) {
   const marks = useMemo(() => marksOf(source, fills, instruments), [source, fills, instruments])
-  const lines = averagesOf(source, state, instruments)
+  const drawn = useMemo(
+    () => paneLevelsOf(source, fills, levels, position, instruments, futures),
+    [source, fills, levels, position, instruments, futures],
+  )
+  const boxed = (look.layers ?? ALL_LAYERS).boxes && drawn.boxes.length > 0
+  const lines = boxed ? NO_AVERAGES : averagesOf(source, state, instruments)
   const averages = useMemo(() => lines, [JSON.stringify(lines)])
   return (
     <PaneGuard name={String(at + 1)} reset={JSON.stringify([source, look])}>
@@ -198,6 +210,9 @@ function Pane({
         legs={legs}
         marks={marks}
         averages={averages}
+        book={levels}
+        levels={drawn}
+        strategy={session.attached !== null}
         onSource={onSource}
         onLook={onLook}
       />

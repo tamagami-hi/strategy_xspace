@@ -38,9 +38,18 @@ function inOrder(data: readonly Datum[]) {
 
 export const PRICE_PANE_HEIGHT = 200
 
+export interface FakePrimitive {
+  attached?: (param: { series: unknown; chart: unknown; requestUpdate: () => void }) => void
+  paneViews?: () => readonly { renderer: () => unknown }[]
+  priceAxisViews?: () => readonly { text: () => string; visible?: () => boolean }[]
+  autoscaleInfo?: () => { priceRange: { minValue: number; maxValue: number } } | null
+}
+
 function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0, changed = () => {}) {
   let data: Datum[] = []
   let lines: PriceLine[] = []
+  let primitives: FakePrimitive[] = []
+  const requests = { count: 0 }
   const scale = { applyOptions: vi.fn() }
   return {
     kind,
@@ -62,6 +71,12 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
       changed()
     }),
     applyOptions: vi.fn(),
+    primitives: () => primitives,
+    requests,
+    attachPrimitive: vi.fn(function attach(this: unknown, primitive: FakePrimitive) {
+      primitives = [...primitives, primitive]
+      primitive.attached?.({ series: this, chart: null, requestUpdate: () => (requests.count += 1) })
+    }),
     createPriceLine: vi.fn((line: PriceLine) => {
       const made = { ...line, applyOptions: vi.fn((next: Partial<PriceLine>) => Object.assign(made, next)) }
       lines = [...lines, made]
@@ -237,6 +252,7 @@ export function fakeCharts() {
     LineSeries: 'line',
     CrosshairMode: { Normal: 0 },
     LineStyle: { Dashed: 2 },
+    LineType: { Simple: 0, WithSteps: 1 },
     createChart: (box: HTMLElement, options: object) => {
       const chart = fakeChart(box, options)
       made.push(chart)

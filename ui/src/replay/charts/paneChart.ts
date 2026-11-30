@@ -19,12 +19,15 @@ import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
-import type { Bar, LineAt } from './candles'
+import type { PositionBox } from './boxes'
+import { type Bar, type LineAt, candleStart } from './candles'
 import { createDayFrame } from './dayFrame'
+import { type FreeLevel, createFreeLevels } from './freeLevels'
 import { createIndicatorLayer } from './indicatorLayer'
 import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
 import type { Anchor } from './measure'
+import { createPositionBoxes } from './positionBoxes'
 import { holdAxisWidth } from './steadyAxis'
 
 const TRANSPARENT = 'transparent'
@@ -53,7 +56,17 @@ export interface Placed {
   y: number
 }
 
+export interface StrategyDrawing {
+  boxes: readonly PositionBox[]
+  free: readonly FreeLevel[]
+  position: number
+  origin: number
+  width: number
+  showBoxes: boolean
+}
+
 export interface PaneChart {
+  setStrategy: (drawing: StrategyDrawing) => void
   drawBars: (bars: readonly Bar[], fresh: boolean) => void
   drawLine: (points: readonly LineAt[], fresh: boolean) => void
   setMarks: (marks: readonly Mark[]) => void
@@ -144,6 +157,14 @@ export function createPaneChart(
   const day = createDayFrame(chart)
   const indicators = createIndicatorLayer(chart, box, theme)
   const axis = holdAxisWidth(chart)
+  let clock = { origin: 0, width: 1 }
+  const xOf = (ts: number) => {
+    const start = candleStart(ts, clock.origin, clock.width)
+    return chart.timeScale().timeToCoordinate(chartTime(start) as UTCTimestamp)
+  }
+  const boxes = createPositionBoxes({ xOf }, theme)
+  series.attachPrimitive(boxes.primitive)
+  const free = createFreeLevels(chart, theme)
   let times: number[] = []
   let marks: readonly Mark[] = []
   let shown: PlacedMark[] = []
@@ -171,6 +192,13 @@ export function createPaneChart(
   }
 
   return {
+    setStrategy(drawing) {
+      clock = { origin: drawing.origin, width: drawing.width }
+      boxes.setShown(drawing.showBoxes)
+      boxes.draw(drawing.boxes, drawing.position)
+      free.draw(drawing.free)
+      axis.drawn()
+    },
     drawBars(bars, fresh) {
       if (fresh) {
         times = bars.filter(({ candle }) => candle !== null).map(({ start }) => chartTime(start))
@@ -238,6 +266,8 @@ export function createPaneChart(
       series.applyOptions(seriesFor(style, next))
       markers.setMarkers(markersOf(shown, next))
       indicators.setTheme(next)
+      boxes.setTheme(next)
+      free.setTheme(next)
     },
     drawIndicators(lines, fresh) {
       indicators.draw(lines, fresh)

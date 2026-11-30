@@ -10,7 +10,7 @@ export interface StrikeSource {
 }
 
 export type ChartSource =
-  | { kind: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' }
+  | { kind: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' | 'strategy_mtm' }
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
 
@@ -36,6 +36,8 @@ export function sourceName(source: ChartSource, underlying: string) {
       return `${underlying} ATM straddle`
     case 'atm_iv':
       return `${underlying} ATM IV`
+    case 'strategy_mtm':
+      return 'Strategy MTM, gross'
     case 'security':
     case 'future':
       return instrumentName(source.security)
@@ -78,7 +80,7 @@ export function holds(source: ChartSource, instrument: Instrument) {
   if (source.kind === 'security' || source.kind === 'future') {
     return source.security.security_id === instrument.security_id
   }
-  if (isIv(source)) {
+  if (isIv(source) || source.kind === 'strategy_mtm') {
     return false
   }
   if (!('strike' in source)) {
