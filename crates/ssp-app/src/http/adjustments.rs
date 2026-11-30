@@ -194,6 +194,9 @@ pub async fn apply(
         analysis::queue_full(&mut transaction, id, Some(adjustment), &relative, now)
             .await?
             .ok_or_else(ApiError::not_found)?;
+    if state.span_configured {
+        analysis::queue_margin(&mut transaction, id, Some(adjustment), &relative, now).await?;
+    }
     adjustments::set_analysis(&mut transaction, adjustment, analysis_id).await?;
     runs::make_current(&mut transaction, id, adjustment).await?;
     if !runs::add_results_bytes(&mut transaction, &caller, id, written.bytes).await? {

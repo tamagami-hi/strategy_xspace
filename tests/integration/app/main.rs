@@ -70,6 +70,7 @@ mod limits;
 mod lock_order;
 mod login;
 mod lot_refresh;
+mod margin_follow;
 mod market_data;
 mod market_days;
 mod market_open;

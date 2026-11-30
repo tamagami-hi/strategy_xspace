@@ -1,5 +1,6 @@
-use crate::db::analyses::{self, Intent};
+use crate::db::analyses::{self, Automatic, Intent};
 use crate::db::settings::{self, admission};
+use crate::jobs::market_read::{MARGIN, folder_name, reads_market};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::storage;
 use aws_lc_rs::digest::{SHA256, digest};
@@ -94,27 +95,64 @@ pub async fn queue_full(
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
     let mut transaction = connection.begin().await?;
     settings::lock(&mut transaction).await?;
-    let intent = match analyses::full(&mut transaction, run, adjustment).await? {
-        Some(intent) => Some(intent),
-        None => {
-            let seed = seed(run, adjustment, FULL).to_string();
-            analyses::register_full(&mut transaction, run, adjustment, output_path, &seed, now)
-                .await?
-        }
+    let found = analyses::full(&mut transaction, run, adjustment).await?;
+    let wanted = Automatic {
+        run,
+        adjustment,
+        kind: FULL,
+        output_path,
     };
-    let queued = match intent {
-        Some(intent) => {
-            let job = if adjustment.is_some() {
-                queue_intent(&mut transaction, &intent, now).await?
-            } else {
-                defer_intent(&mut transaction, &intent, now).await?
-            };
-            job.map(|job| (intent.id, job))
-        }
-        None => None,
+    let queued = follow_up(&mut transaction, found, &wanted, now).await?;
+    transaction.commit().await?;
+    Ok(queued)
+}
+
+pub async fn queue_margin(
+    connection: &mut PgConnection,
+    run: Uuid,
+    adjustment: Option<Uuid>,
+    view_path: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<(Uuid, Uuid)>> {
+    let mut transaction = connection.begin().await?;
+    settings::lock(&mut transaction).await?;
+    let found = analyses::margin(&mut transaction, run, adjustment).await?;
+    let output_path = folder_name(view_path, MARGIN);
+    let wanted = Automatic {
+        run,
+        adjustment,
+        kind: MARGIN,
+        output_path: &output_path,
+    };
+    let queued = match found {
+        Some(_) => None,
+        None => follow_up(&mut transaction, None, &wanted, now).await?,
     };
     transaction.commit().await?;
     Ok(queued)
+}
+
+async fn follow_up(
+    connection: &mut PgConnection,
+    found: Option<Intent>,
+    wanted: &Automatic<'_>,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<(Uuid, Uuid)>> {
+    let intent = match found {
+        Some(intent) => Some(intent),
+        None => {
+            let seed = seed(wanted.run, wanted.adjustment, wanted.kind).to_string();
+            analyses::register(connection, wanted, &seed, now).await?
+        }
+    };
+    let Some(intent) = intent else {
+        return Ok(None);
+    };
+    let job = match wanted.adjustment {
+        Some(_) => queue_intent(connection, &intent, now).await?,
+        None => defer_intent(connection, &intent, now).await?,
+    };
+    Ok(job.map(|job| (intent.id, job)))
 }
 
 pub async fn queue_sweep(
@@ -150,14 +188,11 @@ async fn queue_intent(
         return Ok(None);
     }
     let target = json!({ "analysis_id": intent.id });
-    let job = queue::enqueue(
-        connection,
-        Some(intent.owner_id),
-        Kind::Analysis,
-        &target,
-        now,
-    )
-    .await?;
+    let kind = match reads_market(&intent.kind) {
+        true => Kind::MarketRead,
+        false => Kind::Analysis,
+    };
+    let job = queue::enqueue(connection, Some(intent.owner_id), kind, &target, now).await?;
     Ok(Some(job.id))
 }
 

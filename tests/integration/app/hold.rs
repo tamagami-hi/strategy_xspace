@@ -134,6 +134,7 @@ async fn harness(at: OffsetDateTime, handler: fn(Arc<AtomicUsize>) -> Handler) -
         tick: TICK,
         archive: None,
         data: None,
+        span_configured: false,
     };
     Harness {
         database,

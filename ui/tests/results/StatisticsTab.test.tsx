@@ -255,6 +255,27 @@ describe('the statistics tab', () => {
     expect(await within(region).findByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
   })
 
+  it('opens on the full analysis, not the margin worked out after it, and lists both', async () => {
+    const margin = { analysis_id: 'an3', adjustment_id: null, kind: 'margin', status: 'done' }
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED, margin]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      'GET /api/v1/analyses/an3': json({ ...DONE, id: 'an3', kind: 'margin', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
+    const options = within(within(region).getByLabelText('Analysis')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(['full, done', 'margin, done'])
+  })
+
+  it('opens on the margin when the view has no other analysis', async () => {
+    const margin = { analysis_id: 'an3', adjustment_id: null, kind: 'margin', status: 'done' }
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([margin]),
+      'GET /api/v1/analyses/an3': json({ ...DONE, id: 'an3', kind: 'margin', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an3')
+  })
+
   it('says analysis queued, with its start, for an adjustment just applied', async () => {
     const applied = {
       adjustment_id: 'a1',

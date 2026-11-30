@@ -1,5 +1,7 @@
 import type { Applied, RunAnalysis, RunDetail } from '../api/types'
 
+const SHOWN_ELSEWHERE = new Set(['margin'])
+
 export function analysesOf(detail: RunDetail, adjustment: string | null, applied: Applied | null): RunAnalysis[] {
   const listed = detail.analyses.filter((each) => each.adjustment_id === adjustment)
   const fresh = applied?.analysis_id
@@ -11,4 +13,8 @@ export function analysesOf(detail: RunDetail, adjustment: string | null, applied
 
 export function newestOf(listed: RunAnalysis[]): RunAnalysis | null {
   return listed.findLast((each) => each.status === 'done') ?? listed.at(-1) ?? null
+}
+
+export function firstShownOf(listed: RunAnalysis[]): RunAnalysis | null {
+  return newestOf(listed.filter((each) => !SHOWN_ELSEWHERE.has(each.kind))) ?? newestOf(listed)
 }

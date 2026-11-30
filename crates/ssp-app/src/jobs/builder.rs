@@ -50,7 +50,10 @@ pub struct Builder {
 }
 
 pub enum RunEnd<'a> {
-    Done(Option<&'a Value>),
+    Done {
+        summary: Option<&'a Value>,
+        margin: bool,
+    },
     Failed(&'a str),
     Cancelled,
     Queued,
@@ -374,7 +377,7 @@ pub async fn mirror(
             runs::mark_ended(connection, run, "failed", Some(error), now).await
         }
         RunEnd::Cancelled => runs::mark_ended(connection, run, "cancelled", None, now).await,
-        RunEnd::Done(summary) => {
+        RunEnd::Done { summary, margin } => {
             crate::db::settings::lock(connection).await?;
             let summary = summary.cloned().unwrap_or(Value::Null);
             runs::mark_done(connection, run, &summary, now).await?;
@@ -383,6 +386,9 @@ pub async fn mirror(
             let daily = format!("{base}/{VIEW_DIR}/{DAILY_FILE}");
             trials::record(connection, run, trials::FROM_RUN, None, &daily, now).await?;
             analysis::queue_full(connection, run, None, &base, now).await?;
+            if margin {
+                analysis::queue_margin(connection, run, None, &base, now).await?;
+            }
             Ok(())
         }
     }

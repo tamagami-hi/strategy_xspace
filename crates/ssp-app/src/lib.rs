@@ -249,7 +249,7 @@ async fn start_jobs(
         archive: archive.clone(),
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
-        span,
+        span: span.clone(),
     });
     let mut handlers = HashMap::from([
         (
@@ -293,6 +293,7 @@ async fn start_jobs(
         tick: runtime.job_tick,
         archive: Some(archive.clone()),
         data: Some(app_data.to_path_buf()),
+        span_configured: span.is_some(),
     };
     Ok(tokio::spawn(runner.run()))
 }

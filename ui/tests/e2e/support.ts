@@ -145,6 +145,12 @@ export async function askFor(page: Page, kind: string, section: string) {
   await asked.getByRole('button', { name: 'Request the analysis' }).click()
   await expect(asked.getByText(/^analysis requested/)).toBeVisible()
   await asked.getByRole('button', { name: 'Close' }).click()
+  return shownAnalysis(page, kind, section)
+}
+
+export async function shownAnalysis(page: Page, kind: string, section: string) {
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  const analysis = page.getByRole('region', { name: 'Statistics' })
   const listed = analysis.getByRole('combobox', { name: 'Analysis', exact: true })
   const row = listed.getByRole('option', { name: new RegExp(`^${kind},`) })
   await expect(row).toBeAttached()

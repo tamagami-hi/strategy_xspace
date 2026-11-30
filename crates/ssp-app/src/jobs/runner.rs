@@ -56,6 +56,7 @@ pub struct Runner {
     pub tick: Duration,
     pub archive: Option<PathBuf>,
     pub data: Option<PathBuf>,
+    pub span_configured: bool,
 }
 
 struct AbortOnDrop(JoinHandle<Outcome>);
@@ -331,7 +332,10 @@ impl Runner {
         };
         if let Some(run) = run.filter(|_| settled) {
             let end = match &ended {
-                Ended::Finished(Outcome::Done(summary)) => RunEnd::Done(summary.as_ref()),
+                Ended::Finished(Outcome::Done(summary)) => RunEnd::Done {
+                    summary: summary.as_ref(),
+                    margin: self.span_configured,
+                },
                 Ended::Finished(Outcome::Failed(error)) => RunEnd::Failed(error),
                 Ended::Stopped(Stop::Cancel) => RunEnd::Cancelled,
                 Ended::Finished(Outcome::Requeue(_)) | Ended::Stopped(Stop::Open) => RunEnd::Queued,

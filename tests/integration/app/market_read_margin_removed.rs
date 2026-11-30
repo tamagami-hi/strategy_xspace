@@ -42,10 +42,22 @@ async fn kept() -> (Ready, SpanDays, Uuid, PathBuf) {
     (ready, span, id, view)
 }
 
+async fn worked_out_by_itself(work: &Work, run: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "select id from analyses where kind = 'margin' and automatic and subject_ids = array[$1]",
+    )
+    .bind(run)
+    .fetch_one(&work.app.pool)
+    .await
+    .unwrap()
+}
+
 #[tokio::test]
 async fn removing_a_margin_takes_its_folder_whole_and_leaves_the_run_s_and_the_tables() {
     let (ready, _span, id, view) = kept().await;
     let work = &ready.work;
+    let first = worked_out_by_itself(work, ready.run).await;
+    deleted(work, &format!("/api/v1/analyses/{first}")).await;
     let before = run_files(&ready);
     let path = format!("/api/v1/analyses/{id}");
     let bare = work.owner.without_csrf();

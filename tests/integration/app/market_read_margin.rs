@@ -25,7 +25,7 @@ fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples")
 }
 
-pub async fn ready_with(span: Option<&SpanDays>) -> Ready {
+pub async fn finished_with(span: Option<&SpanDays>) -> Ready {
     let archive = examples();
     let mut changes = vec![("SSP_ARCHIVE_DIR", archive.to_str())];
     if let Some(span) = span {
@@ -34,6 +34,38 @@ pub async fn ready_with(span: Option<&SpanDays>) -> Ready {
     let work = work(TestApp::start_with(&changes).await).await;
     let body = run_body(work.strategy, DAYS[0], DAYS[1]);
     finished(work, body).await
+}
+
+async fn worked_out_by_itself(ready: &Ready) {
+    let pool = &ready.work.app.pool;
+    let (id, read): (Uuid, Uuid) = sqlx::query_as(
+        "select a.id, j.id from analyses a join jobs j on j.kind = 'market_read' \
+         and j.target->>'analysis_id' = a.id::text where a.kind = 'margin' and a.automatic \
+         and a.subject_ids = array[$1]",
+    )
+    .bind(ready.run)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    assert_eq!(job_ended(pool, read).await.0, "done");
+    for query in [
+        "update jobs set status = 'done' where target->>'analysis_id' = $1::text",
+        "update analyses set status = 'done' where id::text = $1::text",
+    ] {
+        sqlx::query(query)
+            .bind(id.to_string())
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+}
+
+pub async fn ready_with(span: Option<&SpanDays>) -> Ready {
+    let ready = finished_with(span).await;
+    if span.is_some() {
+        worked_out_by_itself(&ready).await;
+    }
+    ready
 }
 
 fn traded(ready: &Ready) -> Vec<Trade> {
@@ -263,10 +295,11 @@ async fn only_the_run_s_owner_asks_with_its_token_and_only_of_a_run() {
         let reply = call(work, &work.owner, of(subject, ids)).await;
         assert_eq!(reply.status, 400, "{subject}: {}", reply.text);
     }
-    let asked_for: i64 = sqlx::query_scalar("select count(*) from analyses where kind = 'margin'")
-        .fetch_one(&work.app.pool)
-        .await
-        .unwrap();
+    let asked_for: i64 =
+        sqlx::query_scalar("select count(*) from analyses where kind = 'margin' and not automatic")
+            .fetch_one(&work.app.pool)
+            .await
+            .unwrap();
     assert_eq!(asked_for, 0);
     ready.work.app.stop().await;
 }

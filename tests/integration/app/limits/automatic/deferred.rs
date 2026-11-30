@@ -154,3 +154,45 @@ async fn an_automatic_job_insert_failure_keeps_one_intent_for_retry() {
     stop(runner).await;
     app.stop().await;
 }
+
+#[tokio::test]
+async fn a_deferred_margin_is_queued_as_a_market_read_once_there_is_room() {
+    let (app, owner, strategy) = idle().await;
+    let run = stored(&app.pool, owner, strategy).await;
+    sqlx::query("update settings set value = '1' where key = 'max_queued_jobs_per_user'")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let mut connection = app.pool.acquire().await.unwrap();
+    let blocking = queue::enqueue(
+        &mut connection,
+        Some(owner),
+        Kind::Analysis,
+        &json!({}),
+        START - Duration::minutes(2),
+    )
+    .await
+    .unwrap();
+    let deferred = analysis::queue_margin(&mut connection, run, None, "stored/base", START).await;
+    drop(connection);
+    assert_eq!(deferred.unwrap(), None);
+    let read_kind = "select j.kind from analyses a join jobs j \
+        on j.target->>'analysis_id' = a.id::text where a.kind = 'margin' \
+        and a.subject_ids = array[$1]";
+    let kinds = || sqlx::query_scalar::<_, String>(read_kind).bind(run);
+    assert!(kinds().fetch_all(&app.pool).await.unwrap().is_empty());
+    sqlx::query("update jobs set status = 'cancelled' where id = $1")
+        .bind(blocking.id)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    analysis::resume_full(&app.pool, START).await.unwrap();
+    assert_eq!(kinds().fetch_all(&app.pool).await.unwrap(), ["market_read"]);
+    let output: String =
+        sqlx::query_scalar("select output_path from analyses where kind = 'margin'")
+            .fetch_one(&app.pool)
+            .await
+            .unwrap();
+    assert_eq!(output, "stored/base-margin");
+    app.stop().await;
+}
