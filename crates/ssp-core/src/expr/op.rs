@@ -157,6 +157,7 @@ pub(super) enum Op {
     OiChange(Source, Since),
     PutCallRatio(QuantityField, PcrScope),
     IvRank(usize),
+    FirstKnown(Vec<usize>),
 }
 
 #[derive(Debug, Clone)]
@@ -240,6 +241,11 @@ impl Op {
             Self::Logic(Logic::Or, left, right) => value::or(&values[*left], &values[*right]),
             Self::Not(input) => value::not(&values[*input]),
             Self::Crosses(cross) => cross.run(frame),
+            Self::FirstKnown(inputs) => inputs
+                .iter()
+                .map(|input| &values[*input])
+                .find(|value| value.is_known())
+                .map_or(Value::Unknown, Value::clone),
             Self::Lag(lag) => lag.run(frame),
             Self::Lookback(input, state) => state.push(&values[*input], frame.second),
             Self::Indicator(input, state) => {

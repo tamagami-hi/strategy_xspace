@@ -152,6 +152,7 @@ The text is cut from the expression by the parser's offsets, which gain an end b
 
 **What keeps an anchor:**
 - **Keeps it:** a constant or `param()` times or divided into an anchored operand (`1.02 * ema(…)`); a sum or difference of two operands of one anchor, or of one and a constant; and an indicator whose value is in its input's units: `sma`, `ema`, `wma`, `vwap`, `straddle_vwap`, `lowest`, `highest`, `ago`, `x[n]`, `bollinger`'s bands, `donchian`, `supertrend`'s line, `opening_range`, `pivot` and a bar's open, high, low and close.
+- **`first_known(…)`** (D48) keeps it when its arguments are all of one anchor or constants, as a sum's are, so the Fibonacci ladder `1.02 * first_known(ema(straddle("atm"), 5340), …, ema(straddle("atm"), 480))` is one trailing line on the ATM straddle chart that steps to each longer line as it becomes known; arguments of two anchors, or one that has none, drop it.
 - **Drops it:** every other indicator (`atr` is a distance, not a level; `rsi`, `macd`, `adx`, `stoch`, `realised_vol`, `spike`, `pcr`, `oi_change`, `iv_rank`), and every other combination.
 - **A constant** has no anchor and joins either side as a level.
 

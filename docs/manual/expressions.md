@@ -73,7 +73,7 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 
 ## Indicators and functions
 
-*n* counts samples on the input's own clock: `ema(spot, 20)` is 20 seconds, `ema(bar(spot, "5m").close, 20)` is 20 five-minute bars. *s* is any series of prices or numbers, *b* a `bar(…)`, *w* a duration. State on seconds starts afresh each day; state on bars carries across days, and the run warms it up from earlier days. **An unknown input sample sets an indicator back:** `ema`, `rsi`, `macd` and the Wilder averages start their seeding again from nothing, and `sma`, `wma` and `bollinger` stay unknown until the gap has left their window. Either way the indicator is known again only after *n* fresh samples (*n* + 1 for `rsi`), so `ema(leg("x").premium, n)` warms up again each time the leg goes flat and re-enters. Every indicator returns a number (paise when its input is a price), except `lowest`, `highest` and `ago`, which keep their input's type.
+*n* counts samples on the input's own clock: `ema(spot, 20)` is 20 seconds, `ema(bar(spot, "5m").close, 20)` is 20 five-minute bars. *s* is any series of prices or numbers, *b* a `bar(…)`, *w* a duration. State on seconds starts afresh each day; state on bars carries across days, and the run warms it up from earlier days. **An unknown input sample sets an indicator back:** `ema`, `rsi`, `macd` and the Wilder averages start their seeding again from nothing, and `sma`, `wma` and `bollinger` stay unknown until the gap has left their window. Either way the indicator is known again only after *n* fresh samples (*n* + 1 for `rsi`), so `ema(leg("x").premium, n)` warms up again each time the leg goes flat and re-enters. Every indicator returns a number (paise when its input is a price), except `lowest`, `highest`, `ago` and `first_known`, which keep their input's type.
 
 | Function | Returns | Known from |
 | --- | --- | --- |
@@ -98,6 +98,7 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 | `oi_change(contract, since)` | OI now less OI at `since`: `"day_open"` or a duration ago; an option or a future | both known |
 | `pcr(field, scope, n)` | puts ÷ calls of `"oi"` or `"volume"` over `"all"` strikes or `"atm_n"` (ATM and *n* each side); with `"all"` write any whole *n* | at once |
 | `spike(series, w, days, settle)` | `.up`, `.down`: the spike score, below | 09:15 + `settle`, with `days` earlier sessions |
+| `first_known(a, b, …)` | the first of its 2 to 8 arguments known at the second, all prices or all numbers (a literal is a number); unknown when none is. It runs on its arguments' clocks together, so a bar argument gives its last closed bar, and it keeps no state of its own | when any argument is |
 
 Every length is a whole number from 1 to 1,000,000; every duration argument is above 0.
 
@@ -145,7 +146,7 @@ Each message gives the character offset, counted from 0, and what was expected.
 | Code | Examples |
 | --- | --- |
 | `E_EXPR_PARSE` | `expected ')'`, `expected a value`, a time such as `25:00:00`, an unclosed string, more than 1,024 tokens |
-| `E_EXPR_TYPE` | `nothing is named foo`; `sma takes 2 argument(s)`; `no parameter is named k`; `no leg has the id x`; `a bar series needs .open .high .low .close or .volume`; `bars need one contract: a relative strike moves every second`; `24987.355 is not rupees of at most 2 decimal places`; `these numbers do not come to rupees of at most 2 decimal places` (`spot > 100 / 3`); `these two values cannot be compared`; `a condition is true or false` (an entry or exit that is a number); `a level's expression is a number of paise` (an `expr_at_entry` that is a condition) |
+| `E_EXPR_TYPE` | `nothing is named foo`; `sma takes 2 argument(s)`; `no parameter is named k`; `no leg has the id x`; `a bar series needs .open .high .low .close or .volume`; `bars need one contract: a relative strike moves every second`; `24987.355 is not rupees of at most 2 decimal places`; `these numbers do not come to rupees of at most 2 decimal places` (`spot > 100 / 3`); `these two values cannot be compared`; `first_known takes 2 to 8 arguments`; `first_known takes all prices or all numbers`; `a condition is true or false` (an entry or exit that is a number); `a level's expression is a number of paise` (an `expr_at_entry` that is a condition) |
 | `E_INDICATOR_INPUT` | `expected a whole length from 1 to 1000000`; `expected a positive duration`; `an index has no volume` (`vwap` on an index's spot); `atr reads a bar series`; `spike reads an index's per-minute market table` (a stock); `macd's fast length is below its slow one`; `a sample deviation needs 2 returns` |
 | `E_SERIES_FOR_MODE` | at run creation: a `bar()` or `candle_close` in an `ohlc` run, or `candles()` in a `per_second` run |
 
@@ -245,6 +246,30 @@ The `range_breakout` entry does the first half from menus; the expression form l
 - **The straddle's VWAP, if wanted.** The operator's straddle rule also asks that the straddle closes above its VWAP. Adding `and straddle("atm") > straddle_vwap("atm")` to each side asks for that: `straddle_vwap("atm")` is the VWAP of the minutes ended by that second, the replay's `atm_straddle_vwap` line. It is not part of this example: the IV signal stands without the straddle premium.
 
 The score is unknown until 09:20 and on any day without 20 complete earlier sessions in the per-minute table. Whether these settings pay as spreads is not yet known (the report's point 4).
+
+**The Fibonacci ladder in place of one line** (D48, the operator's ask of 2026-11-30). Example E's exit trails one length all day. The ladder trails the longest of the six Fibonacci lines that is known at each second, stepping up as each longer one appears:
+
+```json
+"exit_conditions": [ { "exit": "all",
+  "expr": "straddle(\"atm\") crosses_above 1.02 * first_known(ema(straddle(\"atm\"), 5340), ema(straddle(\"atm\"), 3300), ema(straddle(\"atm\"), 2040), ema(straddle(\"atm\"), 1260), ema(straddle(\"atm\"), 780), ema(straddle(\"atm\"), 480))" } ]
+```
+
+A second-clock EMA starts afresh at 09:15 and is known at its *n*-th sample, so with the straddle known every second the lines appear at about these times:
+
+| Line | Samples | Known from about |
+| --- | --- | --- |
+| 8 minutes | 480 | 09:23 |
+| 13 minutes | 780 | 09:28 |
+| 21 minutes | 1,260 | 09:36 |
+| 34 minutes | 2,040 | 09:49 |
+| 55 minutes | 3,300 | 10:10 |
+| 89 minutes | 5,340 | 10:44 |
+
+- **Longest first.** `first_known` takes the first argument known, so the lines are listed longest first. Before 09:23 none is known and the exit cannot fire; from 09:23 it trails the 8-minute line, from 09:28 the 13-minute, and from 10:44 the 89-minute for the rest of the day. The plain 89-minute line gives no exit at all before 10:44 (the report's point 4).
+- **The step can fire the exit.** When a longer line appears, the trailing line jumps to it at that second. So a crossing can come from the jump rather than from the straddle moving. It is likely while the straddle has been rising, since the longer, slower line sits lower then: a straddle just below the shorter line can be above the longer one, and `crosses_above` fires at the step though the straddle stood still. A unit test shows it: the straddle flat at ₹119.00, the line stepping from ₹119.33 down to ₹113.60. After a spike the straddle has risen and is falling back, which is that case, so an exit right at 09:28, 09:36, 09:49, 10:10 or 10:44 may be the step's rather than the straddle's. When the straddle has been falling, the longer line sits higher and a step lifts the line away, which cannot fire `crosses_above` on its own.
+- **A gap starts the climb again.** An unknown straddle second sets every line back (the indicators' rule above), so the ladder is unknown for the next 8 minutes, then trails the 8-minute line and climbs as each longer line returns. A single 55-minute line would be unknown for 55 minutes after the gap. A longer line that is reset while a shorter one is known hands the trail to the shorter one at that second.
+- **Parameters** work as before: each length takes one literal or `param()` on its own, and the factor can be a `param()` (`param("f") * first_known(…)`).
+- **On the chart** its anchor is the ATM straddle ([chart-levels](../plans/next/chart-levels.md) §4), so the replay's levels carry it as one trailing line.
 
 ## What the language cannot express today
 

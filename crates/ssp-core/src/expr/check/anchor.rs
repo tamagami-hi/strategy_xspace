@@ -97,20 +97,32 @@ fn is_level_bars(indicator: &BarIndicator) -> bool {
     }
 }
 
+fn shared(left: &Units, right: &Units) -> Units {
+    use Units::{Anchored, Constant, Unanchored};
+    match (left, right) {
+        (Constant, Constant) => Constant,
+        (Anchored(anchor), Constant) | (Constant, Anchored(anchor)) => Anchored(anchor.clone()),
+        (Anchored(first), Anchored(second)) if first == second => Anchored(first.clone()),
+        _ => Unanchored,
+    }
+}
+
 fn joined(op: Arith, left: &Units, right: &Units) -> Units {
     use Units::{Anchored, Constant, Unanchored};
     match (op, left, right) {
+        (Arith::Add | Arith::Subtract, ..) => shared(left, right),
         (_, Constant, Constant) => Constant,
         (Arith::Multiply, Anchored(anchor), Constant)
         | (Arith::Multiply, Constant, Anchored(anchor))
-        | (Arith::Divide, Anchored(anchor), Constant)
-        | (Arith::Add | Arith::Subtract, Anchored(anchor), Constant)
-        | (Arith::Add | Arith::Subtract, Constant, Anchored(anchor)) => Anchored(anchor.clone()),
-        (Arith::Add | Arith::Subtract, Anchored(first), Anchored(second)) if first == second => {
-            Anchored(first.clone())
-        }
+        | (Arith::Divide, Anchored(anchor), Constant) => Anchored(anchor.clone()),
         _ => Unanchored,
     }
+}
+
+fn first_known(inputs: &[usize], before: &[Units]) -> Units {
+    let mut units = inputs.iter().map(|input| &before[*input]);
+    let first = units.next().cloned().unwrap_or(Units::Unanchored);
+    units.fold(first, |so_far, next| shared(&so_far, next))
 }
 
 fn units_of(slot: &Slot, before: &[Units], feeds: &[BarFeed]) -> Units {
@@ -124,6 +136,7 @@ fn units_of(slot: &Slot, before: &[Units], feeds: &[BarFeed]) -> Units {
     let anchored = match &slot.op {
         Op::Arith(op, left, right) => return joined(*op, &before[*left], &before[*right]),
         Op::Lag(lag) => return before[lag.input].clone(),
+        Op::FirstKnown(inputs) => return first_known(inputs, before),
         Op::Lookback(input, _) | Op::OpeningRange(input, _) => return before[*input].clone(),
         Op::Indicator(input, indicator) if is_level_indicator(indicator) => {
             return before[*input].clone();

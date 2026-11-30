@@ -246,6 +246,7 @@ impl Checker<'_> {
             "straddle_vwap" => self.straddle_vwap(arguments, offset).map(Typed::Value),
             "leg" => self.leg(arguments, offset),
             "param" => self.param(arguments, offset).map(Typed::Value),
+            "first_known" => self.first_known(arguments, offset).map(Typed::Value),
             "vix" => {
                 let [origin] = self.arity("vix", arguments, offset)?;
                 let origin = self.text_argument(origin)?;
