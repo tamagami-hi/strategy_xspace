@@ -206,6 +206,8 @@ DEP-6 caps the stack at 7.5 cores and 9.25 GiB, raised by the operator on 2026-1
 
 A1's `ChainDay` held a day's raw bytes whole (NIFTY's 442 to 585 MB), so one run with its prefetched day would have held about 1.2 GB; A3's `DayColumns` holds an index day's 10 to 14 columns in 90 to 131 MiB. The budget is checked where it is built: bytes per open day in A3's tests, the peak resident memory (`VmHWM`) of `ssp-app check run` at A7's evidence. Raising `max_builder_jobs` or `max_replays_per_user`, or a third user replaying at once, needs this table measured again first (rule 19), since the cap is never raised without the operator (rule 8).
 
+The test stack `ssp_test` (DEP-10, §7) runs beside these under caps of its own, 4 cores and 6.5 GiB in all (Postgres 0.5 and 512 MiB, the app 2 and 3 GiB, the worker 1.5 and 3 GiB), with one builder job and one analysis at a time and the market-hours hold on, so its work waits for the close.
+
 Concurrency, counted per kind: a user may run all four `builder_run`, `sweep`, `walk_forward` or `market_read` jobs (`max_jobs_per_user`), the rest queued in order, and across users at most four of those run at once (`max_builder_jobs`), which is what the budget above counts; `analysis` jobs count only against `max_analysis_jobs` (two), never against a user's own; the system jobs (`transcode`, `registry_check`, `lot_refresh`, no owner) run one at a time and count against no user; two live replays per user; none of them while the market is open (§3). The numbers are configuration (`SSP_MAX_*`, [data-model](data-model.md) §4), not code.
 
 ## 7. What changes in `release_manager/`
@@ -224,6 +226,7 @@ Phase 0 built it for one image and no database. C3 extended it, and its README, 
 - the export: `lib/version.sh` reads `[workspace.package]`, and `ops_export.sh` builds the three `docker/*.Dockerfile` one at a time and checks `sqlx::migrate!` has its migrations;
 - a rollback: `ssp-app` runs its migrator with `ignore_missing`, and `ssp-worker` logs a newer migration and works on, so the previous release starts on what its successor migrated (RULES.md rule 9);
 - shellcheck: CI runs it with `-x -S warning`, its 20 findings of 2026-10-29 fixed (shellcheck 0.11.0);
+- the test stack (DEP-10, D46): `stacks/strategy_space_test/`, compose project `ssp_test` beside `strategy_space` and apart from it, with `ssp-test-postgres` on `127.0.0.1:47462`, `ssp-test-app` on `127.0.0.1:47460` and `ssp-test-worker`, all on the host network, the volumes `ssp_test_pg` and `ssp_test_data`, its folder `/srv/backup/STRATEGY_SPACE/test` and the archive and SPAN folders read-only; `ssp_test.sh` starts, loads, drives and removes it, `status.sh` never touches it, and no live name, port, volume or mount is in it ([manual](../../manual/test-stack.md));
 
 The operator's sudo is needed once, for `/srv/dev_stack/STRATEGY_SPACE/data` owned by uid 10001 ([manual](../../manual/containers-and-deployment.md)).
 

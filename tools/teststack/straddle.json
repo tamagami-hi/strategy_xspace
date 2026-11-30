@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "name": "TEST stack NIFTY straddle",
+  "description": "The test stack's proof strategy: sell the NIFTY ATM call and put at 09:20, exit at 15:15; one lot each, no stops.",
+  "kind": "builder",
+  "underlying": {
+    "type": "index",
+    "name": "NIFTY"
+  },
+  "session": {
+    "start": "09:15:00",
+    "end": "15:30:00"
+  },
+  "strategy_type": {
+    "type": "intraday"
+  },
+  "capital": {
+    "source": "run"
+  },
+  "selection_price": "ltp",
+  "on_unresolved_leg": "skip_day",
+  "parameters": {},
+  "timing": {
+    "entry": {
+      "at": "09:20:00"
+    },
+    "exit_time": "15:15:00",
+    "no_reentry_after": "15:00:00"
+  },
+  "filters": {
+    "dte": null,
+    "weekdays": null,
+    "vix": null,
+    "regimes": null,
+    "excluded_dates": null
+  },
+  "legs": [
+    {
+      "id": "ce_short",
+      "instrument": {
+        "type": "option",
+        "side": "CE"
+      },
+      "action": "sell",
+      "lots": 1,
+      "strike": {
+        "type": "strike_type",
+        "selection": "ATM"
+      },
+      "risk": {
+        "stop_loss": null,
+        "target": null,
+        "trailing": null,
+        "timed_trailing": null,
+        "lock_and_trail": null,
+        "check_on": {
+          "type": "ltp"
+        }
+      },
+      "reentry": null,
+      "momentum": null,
+      "on_stop_loss": {
+        "open_lazy": []
+      },
+      "on_target": {
+        "open_lazy": []
+      }
+    },
+    {
+      "id": "pe_short",
+      "instrument": {
+        "type": "option",
+        "side": "PE"
+      },
+      "action": "sell",
+      "lots": 1,
+      "strike": {
+        "type": "strike_type",
+        "selection": "ATM"
+      },
+      "risk": {
+        "stop_loss": null,
+        "target": null,
+        "trailing": null,
+        "timed_trailing": null,
+        "lock_and_trail": null,
+        "check_on": {
+          "type": "ltp"
+        }
+      },
+      "reentry": null,
+      "momentum": null,
+      "on_stop_loss": {
+        "open_lazy": []
+      },
+      "on_target": {
+        "open_lazy": []
+      }
+    }
+  ],
+  "lazy_legs": [],
+  "leg_settings": {
+    "square_off": "partial",
+    "trail_to_breakeven": null
+  },
+  "overall_risk": null,
+  "overall_reentry": null,
+  "entry": {
+    "type": "at_time"
+  },
+  "exit_conditions": [],
+  "slippage": {
+    "pct_of_premium": null
+  }
+}

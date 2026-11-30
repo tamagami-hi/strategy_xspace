@@ -12,6 +12,8 @@
 #   ssp_test.sh logs [SERVICE]     the last 200 lines of postgres, app or worker
 #   ssp_test.sh load BUNDLE_DIR    ship an export's app and worker images, load them
 #   ssp_test.sh admin-password     a new test admin password, kept on the server only
+#   ssp_test.sh drive [--file F]... [--] ARGS
+#                                  tools/teststack/driver.py ARGS inside ssp-test-worker
 #
 # What it never does: touch the live project strategy_space, its containers,
 # volumes, .env or paths.json (the copy here is read for the archive and SPAN
@@ -30,6 +32,7 @@ PASSWORD_FILE="$ROOT/env/admin_password"
 HEALTH_URL=http://127.0.0.1:47460/health
 PORTS='( sport = :47460 or sport = :47462 )'
 INIT_CONTAINER=ssp-test-app-init
+DRIVE_DIR=/tmp/ssp-test-drive
 ADMIN_TABLES=(brokerage_plans charge_rates market_sessions lot_sizes
               exchange_holidays risk_free_rates market_events settings)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,7 +40,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 die() { printf 'ssp_test: %s\n' "$*" >&2; exit 1; }
 say() { printf '   %s\n' "$*"; }
 usage() {
-    sed -n '/^#   ssp_test.sh up/,/^#   ssp_test.sh admin-password/p' "${BASH_SOURCE[0]}" | sed 's/^#//' >&2
+    sed -n '/^#   ssp_test.sh up/,/driver.py ARGS inside/p' "${BASH_SOURCE[0]}" | sed 's/^#//' >&2
     exit 2
 }
 
@@ -84,6 +87,25 @@ local_load() {
     say "start it with: $0 up $version"
 }
 
+local_drive() {
+    local driver_dir file
+    driver_dir="$(cd "$HERE/../../../tools/teststack" && pwd)"
+    local parts=(-C "$driver_dir" driver.py)
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --file)
+                file="${2:?--file needs a path}"
+                [[ -f "$file" ]] || die "no file $file"
+                parts+=(-C "$(cd "$(dirname "$file")" && pwd)" "$(basename "$file")")
+                shift 2 ;;
+            --) shift; break ;;
+            *) break ;;
+        esac
+    done
+    sync_files
+    tar -c "${parts[@]}" | on_server drive "$@"
+}
+
 local_main() {
     local command="${1:-}"
     [[ $# -gt 0 ]] && shift
@@ -91,6 +113,7 @@ local_main() {
         up) [[ $# -eq 1 ]] || usage; sync_files; on_server up "$1" ;;
         down|status|logs|admin-password) sync_files; on_server "$command" "$@" ;;
         load) [[ $# -eq 1 ]] || usage; local_load "$1" ;;
+        drive) local_drive "$@" ;;
         *) usage ;;
     esac
 }
@@ -270,6 +293,21 @@ server_admin_password() {
     fi
 }
 
+# The driver and its files arrive as a tar on stdin and are unpacked into the
+# worker's tmpfs; the password goes in on stdin, so the worker never needs a
+# path to the env folder and the password is never an argument.
+server_drive() {
+    local user status=0
+    [[ -f "$PASSWORD_FILE" ]] || die "no test admin password yet: run admin-password first"
+    user="$(sed -n 's/^SSP_ADMIN_USERNAME=//p' "$ENV_FILE")"
+    docker exec -i ssp-test-worker sh -c \
+        "rm -rf $DRIVE_DIR && mkdir -m 700 $DRIVE_DIR && tar -x -C $DRIVE_DIR"
+    docker exec -i -w "$DRIVE_DIR" ssp-test-worker python3 -I driver.py \
+        --username "$user" --password-file /dev/stdin "$@" < "$PASSWORD_FILE" || status=$?
+    docker exec ssp-test-worker rm -rf "$DRIVE_DIR"
+    return "$status"
+}
+
 server_image_state() {
     local id
     id="$(docker image inspect -f '{{.Id}}' "$1" 2>/dev/null)" || { printf 'absent\n'; return 0; }
@@ -294,6 +332,7 @@ server_main() {
         status) server_status ;;
         logs) compose logs --no-color --tail 200 "$@" ;;
         admin-password) server_admin_password ;;
+        drive) server_drive "$@" ;;
         image-state) server_image_state "$@" ;;
         load-image) server_load_image "$@" ;;
         *) die "unknown command on the server: $command" ;;

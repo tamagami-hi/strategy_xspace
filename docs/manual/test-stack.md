@@ -1,0 +1,125 @@
+# The test stack
+
+**A build is tested on `beonedge`, on the server's own data, in a stack of its own before it goes live (DEP-10).** The operator's words: "you can check from all the data that i have on my server, you can use the servers itself for testing but don't copy the data here, and don't touch the live space or deployed space use the /srv/backup folder as you like." The stack is compose project `ssp_test`, beside the live `strategy_space` and apart from it. Built in D46.
+
+## What it is
+
+| | The test stack | The live stack, for comparison |
+| --- | --- | --- |
+| Compose project | `ssp_test` | `strategy_space` |
+| Containers | `ssp-test-postgres`, `ssp-test-app`, `ssp-test-worker` (no feed) | `ssp-postgres`, `ssp-app`, `ssp-worker`, `ssp-feed` |
+| Network | the host's, every listener on `127.0.0.1` | bridge networks, `127.0.0.1:47450` and `:47451` published |
+| Ports | the app `127.0.0.1:47460`, Postgres `127.0.0.1:47462` | `47450`, `47451` |
+| Caps | Postgres 0.5 CPU and 512 MiB, the app 2 and 3 GiB, the worker 1.5 and 3 GiB: 4 cores and 6.5 GiB | 7.5 cores and 9.25 GiB (DEP-6) |
+| Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its registry, market table and results) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
+| Market data | the archive and the SPAN folder, read-only, never created if missing, the paths and the uid (10001) read from the live `paths.json` | the same mounts |
+| Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
+| Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
+| Admin tables | copied once, at the first start, from the newest live pre-deploy dump | entered by the admin |
+| Jobs | one builder job and one analysis at a time; the market-hours hold on, so every job waits for the close | the admin's settings |
+| Its folder | `/srv/backup/STRATEGY_SPACE/test` (`beonedge`, 750) | `/srv/dev_stack/STRATEGY_SPACE/strategy_space` |
+
+It never touches the live stack: no docker command of `ssp_test.sh` names the project `strategy_space` or a container that is not `ssp-test-*`, and none edits `/srv/dev_stack`, reads the live `.env` or restarts anything it did not start. Of the live stack it reads only a copy of `paths.json`, for the archive and SPAN paths, the uid and the dump folder, and the newest pre-deploy dump, for the admin tables. No market data leaves the server: the driver runs inside `ssp-test-worker`, and only its JSON answers come back over SSH.
+
+## Where it lives
+
+| What | Where |
+| --- | --- |
+| The compose file, the script, the gate and the admin-table SQL | `release_manager/stacks/strategy_space_test/` in the repository; copied to the server's folder by every command |
+| The driver | `tools/teststack/driver.py`, with `straddle.json`, a one-day proof strategy |
+| The env file, made on the server | `/srv/backup/STRATEGY_SPACE/test/env/ssp_test.env` (mode 600, the folder 700): the database owner's password, the seeded admin's and the development email, from `openssl rand -hex 24`; never printed and never in the repository |
+| The test admin's password | `/srv/backup/STRATEGY_SPACE/test/env/admin_password` (mode 600), written by `admin-password` |
+| The running version | `/srv/backup/STRATEGY_SPACE/test/version` |
+| Images shipped by `load` | `/srv/backup/STRATEGY_SPACE/test/images/<version>/{app,worker}.tar.gz` |
+
+## Starting it
+
+From the repository, on the operator's machine:
+
+```bash
+release_manager/stacks/strategy_space_test/ssp_test.sh up 0.1.1-dev.1075.g1eac4dce4.dirty
+release_manager/stacks/strategy_space_test/ssp_test.sh status
+```
+
+`up VERSION` needs `ssp-app:VERSION` and `ssp-worker:VERSION` on the box (the live release's are; a new build's arrive with `load`). It:
+
+1. copies the stack's files and a copy of the live `paths.json` to the folder;
+2. makes the env file once, if it is missing;
+3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, a read-only root with every capability dropped and `no-new-privileges`, only the archive and SPAN folders bind-mounted and only read-only, every volume `ssp_test_*`'s own, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts;
+4. refuses when `127.0.0.1:47460` or `:47462` is held by anything that is not `ssp_test`;
+5. starts Postgres, and on the first start (no `market_hours_hold` in the settings yet):
+   - runs the app once with no archive, so it migrates the database and seeds the test admin but starts no job runner. The runner claims a job within a second of starting, so the hold must be in the settings before it first runs, or the registration would start during the session;
+   - copies the admin tables from the newest dump in `/srv/backup/STRATEGY_SPACE/backup/db/` (`pg_restore --data-only` of `brokerage_plans`, `charge_rates`, `market_sessions`, `lot_sizes`, `exchange_holidays`, `risk_free_rates`, `market_events` and `settings` into a schema of their own, then into the tables in one transaction). Every live user a row names becomes the test admin, so a row keeps whether it was verified. The migrations' seeds are replaced; the test's own job limits stay; the store's budget is not copied; `market_hours_hold` is set on. Users, sessions, strategies, runs, jobs and the audit log are never copied;
+6. starts the app and the worker, waits for `/health` to answer `ok`, and prints the status.
+
+The app queues `registry_check` at its start, as live does, and it registers the whole archive into `ssp_test_data`, held to the close by the hold. Until it finishes no builder job starts.
+
+`status` prints the containers, the version, `/health`, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
+
+## Loading a new build
+
+```bash
+./release_manager/status.sh --do export
+release_manager/stacks/strategy_space_test/ssp_test.sh load release_manager/build/strategy_space/<version>-<stamp>
+release_manager/stacks/strategy_space_test/ssp_test.sh up <version>
+```
+
+`load BUNDLE_DIR` checks the bundle's `checksums.sha256`, reads each image's digest from its archive's `index.json`, and asks the box about the tag. A tag already there as the same image is left alone; a tag there as another image is refused, since loading would move a tag the live stack may run on. Otherwise it ships `app.tar.gz` and `worker.tar.gz` to `images/<version>/`, checks their SHA-256 on arrival, runs `docker load` and checks the tag now names the digest. The feed's image is not shipped. A live deploy's prune removes `ssp-*` tags it does not keep; when `up` then says an image is missing, load the bundle again.
+
+## Driving it
+
+Once, after the first start:
+
+```bash
+release_manager/stacks/strategy_space_test/ssp_test.sh admin-password
+```
+
+It makes a new password on the server, sets it with `ssp-app admin reset-password` inside `ssp-test-app` (from stdin, so it is never an argument) and keeps it only in `env/admin_password`.
+
+Then `drive` runs `tools/teststack/driver.py` inside `ssp-test-worker`, which is on the host network and reaches the app at `http://127.0.0.1:47460`:
+
+```bash
+T=release_manager/stacks/strategy_space_test/ssp_test.sh
+$T drive whoami
+$T drive --file tools/teststack/straddle.json -- validate straddle.json
+$T drive --file tools/teststack/straddle.json -- run straddle.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000
+$T drive --file my-sweep.json -- sweep my-sweep.json --from 2026-10-12 --to 2026-11-27 --capital-paise 50000000
+$T drive wait run <run_id>
+$T drive metrics <run_id>
+$T drive trades <run_id>
+$T drive trials <sweep_id>
+$T drive --file my_study.py -- study my_study.py <its arguments>
+```
+
+`drive` sends the driver and each `--file` as a tar on stdin, unpacked into the worker's tmpfs (`/tmp/ssp-test-drive`, removed after), and runs `python3 -I driver.py --username ssp-test-admin --password-file /dev/stdin ...` with `env/admin_password` on stdin. The driver signs in through the development sign-in and `POST /api/v1/auth/login`, keeps the `ssp_session` cookie and sends the CSRF token as `X-SSP-CSRF` on every change, retries a `429` up to 40 times, and prints one JSON answer on stdout, its progress on stderr:
+
+| Command | What it does |
+| --- | --- |
+| `whoami` | `GET /api/v1/auth/me` (without the CSRF token) and `GET /api/v1/market/status` |
+| `validate SPEC` | `POST /api/v1/strategies/validate` |
+| `run SPEC --from D --to D` | validates (a document that is not valid stops here), saves the strategy (a name already taken gets a new version), `POST /api/v1/runs`, waits, then reads its metrics and every trade |
+| `sweep SPEC --from D --to D` | the same through `POST /api/v1/sweeps` (`--kind grid` or `random`, `--objective`, `--samples`, `--seed`), then every trial |
+| `wait run\|sweep ID` | polls every 5 s until `done`, `failed` or `cancelled`, saying when a job is held and until when |
+| `metrics RUN`, `trades RUN`, `trials SWEEP` | the run's metrics, every trade, every trial, page by page |
+| `study FILE [ARGS]` | loads `FILE`, a Python file defining `study(client, args)`, and prints what it returns. Inside it the driver is `driver`, and its functions are the toolkit: `driver.validate`, `save_strategy`, `start_run`, `start_sweep`, `wait_for`, `pages`, `metrics`, `trades` and `trials`, each taking the signed-in `client` first, and `client.get(path, **query)` and `client.post(path, body)` for any other route. `docs/engine/reports/2026-11-30/one-book.js` and `exits-create.js` did the same through the live API in a browser |
+
+A run's settings are the driver's arguments: `--capital-paise`, `--fill-model` (`next_touch` unless given), `--fill-delay`, `--plan` (a brokerage plan's id), `--untrusted`, `--accept CODE`. One left out is left to the app, which applies its own or refuses the run, naming the field; the driver invents none.
+
+## Proven on 2026-11-30
+
+On `beonedge`, with the live release's images (`0.1.1-dev.1075.g1eac4dce4.dirty`):
+
+- **The first start** (`up`, 11:39 IST, 9.4 s): `/health` answered `ok`, and the admin tables came from `20261128T215857Z-before-0.1.1-dev.1075.g1eac4dce4.dirty.dump`: 1 brokerage plan, 75 charge rows (none verified on live), 9 sessions, 3,116 lot sizes, 2 risk-free rates and 8 settings; live holds no holidays and no events. A second `up`, and `down` then `up`, changed nothing and copied nothing again.
+- **The registration** waited for the hold and ran from 15:40:00 to 16:01:29 IST: 668 source-days on 88 dates, 16,227 keys, 504 market rows, on about one core (96 to 99% in three samples) and 35 to 79 MiB. The after-close `registry_check` then added the day's 8 source-days in 16 s.
+- **The driver** (`drive ... run straddle.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000`, 7 s): the run finished `done` with two trades, NIFTY 25850 CE and PE of the 1 December expiry sold at 09:20:01 for ₹165.35 and ₹169.50 and bought back at 15:15:01 for ₹58.40 and ₹316.70. Gross ₹-2,616.25, charges ₹52.79, net ₹-2,669.04, without brokerage (no plan was given) and from charge rows live has not verified. A two-trial sweep of the entry time over the same day finished too, its 09:20 trial at the run's net to the paisa and its 09:30 trial at ₹-313.33. Run again, the taken name gave the strategy its version 2 and the same net.
+- **`load`** of the 1075 bundle found both tags on the box as the same images (`8fea5003daac`, `68b885e4489e`) and shipped nothing, and the box answers `other` for a tag under another digest. Shipping and `docker load` wait for a new build's bundle to be proven.
+- **The live containers** `ssp-app`, `ssp-worker`, `ssp-postgres` and `ssp-feed` kept their ids and start times throughout.
+
+## Removing it
+
+```bash
+release_manager/stacks/strategy_space_test/ssp_test.sh down            # stops it; the data stays
+release_manager/stacks/strategy_space_test/ssp_test.sh down --volumes  # also deletes ssp_test_pg and ssp_test_data
+```
+
+After `down --volumes` the next `up` is a first start again, with the admin tables copied from the newest dump. The folder `/srv/backup/STRATEGY_SPACE/test` (the env file, the shipped images) is removed by hand, `ssh beonedge rm -rf /srv/backup/STRATEGY_SPACE/test`, when the stack is down.

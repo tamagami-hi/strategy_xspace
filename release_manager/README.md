@@ -91,6 +91,10 @@ If the health gate fails, the deploy **rolls back the images automatically** to 
 
 The VPS also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` production stacks. Every docker command here is scoped to this compose project, its container name or its own `ssp-*` image tags. Nothing prunes globally. `cloudflared` is only reported on, never restarted, because a restart would drop every other site it carries. Deploys use the Tailscale alias `beonedge`, never the public SSH alias. The four containers' caps in compose add up to 7.5 cores and 9.25 GiB (DEP-6), used only after the close, since no job runs during the session (PRJ-6).
 
+## The test stack (DEP-10)
+
+`stacks/strategy_space_test/` is compose project `ssp_test` on the same box: `ssp-test-postgres`, `ssp-test-app` and `ssp-test-worker` on the host network at `127.0.0.1:47460` and `:47462`, under 4 cores and 6.5 GiB, with volumes of their own and the archive and SPAN folders read-only. A build is tested there, on the server's own data, before it goes live. `status.sh` never touches it, and `ssp_test.sh` (`up`, `down`, `status`, `logs`, `load`, `admin-password`, `drive`) touches nothing else: it refuses a compose file that names a live container, volume or mount, and a bundle whose tag already names another image. See [docs/manual/test-stack.md](../docs/manual/test-stack.md).
+
 ## Layout
 
 ```
@@ -110,6 +114,7 @@ lib/
 stacks/
   _shared/               the VPS-native runtime (_ssp_lib, _ssp_deploy, _ssp_rollback)
   strategy_space/        paths.json, compose, entry points, .env.example, APP_GUIDE.md, edge/
+  strategy_space_test/   the test stack: compose, ssp_test.sh, its gate and the admin-table SQL
 build/                   staged bundles (gitignored)
 state/                   local ship ledger (gitignored)
 ```
