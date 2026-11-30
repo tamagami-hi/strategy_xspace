@@ -1,11 +1,10 @@
 import { type Page, type Request, expect, test } from '@playwright/test'
 import { jobsBeyond } from './jobsBeyond'
-import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from './support'
+import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
-const RUN_JOBS = 4
 const PAGE_OF_JOBS = 100
 const BURST = 40
 const WELL_UNDER = (BURST * 4) / 5

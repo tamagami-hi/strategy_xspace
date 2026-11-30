@@ -70,6 +70,7 @@ async function sweptByTheAdmin(page: Page) {
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)

@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin, rowOfStarted, startedJob } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -108,6 +108,7 @@ test('the admin makes a reader, who runs a strategy, and the admin sweeps one', 
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)

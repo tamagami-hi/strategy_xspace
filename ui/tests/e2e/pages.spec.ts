@@ -12,6 +12,8 @@ import {
   signedInAsAdmin,
   rowOfStarted,
   startedJob,
+  roomForJobs,
+  RUN_JOBS,
 } from './support'
 
 test.describe.configure({ mode: 'serial' })
@@ -163,6 +165,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   await second
     .getByRole('combobox', { name: 'Brokerage plan' })
     .selectOption({ label: 'the flat plan, index_option, from 2026-01-01' })
+  await roomForJobs(second, RUN_JOBS)
   const started = startedJob(second, 'runs')
   await second.getByRole('button', { name: 'Start' }).click()
   await expect(second).toHaveURL(/\/jobs$/)

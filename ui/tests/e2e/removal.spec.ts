@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, roomForJobs, signedInAsAdmin } from './support'
+import { buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, roomForJobs, signedInAsAdmin, RUN_JOBS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -8,7 +8,6 @@ const LISTED = 'the straddle removed from the list'
 const WHOLE = 'the straddle removed with its results'
 const SPENT = 'the straddle with a spent hold-out'
 const HELD_OUT = { from_date: '2026-10-27', to_date: '2026-10-28' }
-const RUN_JOBS = 4
 const FINISHED_WITHIN_MS = 60_000
 const ENDED = ['done', 'failed']
 

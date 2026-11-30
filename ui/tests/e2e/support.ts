@@ -120,6 +120,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   if (plan !== undefined) {
     await page.getByRole('combobox', { name: 'Brokerage plan' }).selectOption({ label: plan })
   }
+  await roomForJobs(page, RUN_JOBS)
   const started = startedJob(page, 'runs')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
@@ -130,6 +131,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
 }
 
 const ANALYSED_WITHIN_MS = 90_000
+export const RUN_JOBS = 4
 
 const START_PATHS = { runs: '/api/v1/runs', sweeps: '/api/v1/sweeps', 'walk-forward': '/api/v1/sweeps/walk-forward' }
 

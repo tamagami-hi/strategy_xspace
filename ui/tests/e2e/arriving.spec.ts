@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -198,6 +198,7 @@ test('a sweep runs its trials and draws its parameter heatmap', async ({ page })
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await expect(page.getByLabel('Trial count')).toHaveText('4 trials')
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   const started = startedJob(page, 'sweeps')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
@@ -231,6 +232,7 @@ test('a walk-forward runs its windows, in-sample against out-of-sample', async (
     .getByRole('radio', { name: /rolling/i })
     .check()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   const walkStarted = startedJob(page, 'walk-forward')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
@@ -338,6 +340,7 @@ test('a BTST walk-forward keeps its embargo and says what it purged', async ({ p
   ).toBeVisible()
   await expect(page.getByLabel('Trial count')).toContainText(/in each of \d+ windows?/)
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   const walkStarted = startedJob(page, 'walk-forward')
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)

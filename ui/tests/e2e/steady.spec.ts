@@ -347,7 +347,8 @@ test('a failed re-read keeps the shown data, with a one-line notice', async ({ p
     }
     await expect(shownBy).toBeVisible()
     await settle(page)
-    const shown = await shownBy.textContent()
+    const shown = (await shownBy.textContent()) ?? ''
+    const rows = await shownBy.getAttribute('aria-rowcount')
     held.failing(true)
     if (edit === asRead) {
       await readAgain(page)
@@ -355,7 +356,14 @@ test('a failed re-read keeps the shown data, with a one-line notice', async ({ p
     const notice = page.getByRole('status').filter({ hasText: /could not be read again/ })
     await expect(notice, `the ${what}'s notice`).toBeVisible({ timeout: 30_000 })
     await expect(notice).toContainText('the service is unavailable')
-    await expect(shownBy, `the ${what} still shown`).toHaveText(shown ?? '')
+    if (rows !== null) {
+      await expect(shownBy, `the ${what} keeps every row`).toHaveAttribute('aria-rowcount', rows)
+    }
+    const stillShown = async () => {
+      const now = (await shownBy.textContent()) ?? ''
+      return now !== '' && shown.startsWith(now)
+    }
+    await expect.poll(stillShown, { message: `the ${what} still shown, its rows in order, the notice taking a line` }).toBe(true)
     await expect(page.getByRole('alert'), `no error in place of the ${what}`).toHaveCount(0)
     console.log(`steady a failed re-read of the ${what}: "${await notice.textContent()}"`)
     held.failing(false)

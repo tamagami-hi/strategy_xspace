@@ -1,10 +1,9 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin } from './support'
+import { buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const STRATEGY = 'the home straddle'
-const RUN_JOBS = 4
 const SIZES = [
   { name: '1280 wide', width: 1280, height: 800 },
   { name: '375 wide', width: 375, height: 812 },
