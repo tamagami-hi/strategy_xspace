@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "track": "steadyaxis",
+  "current": {
+    "task": "2",
+    "from": "claude-opus-5-5",
+    "track": "steadyaxis",
+    "at": "2026-11-27T20:37:37.002Z",
+    "lines": [
+      "D32 landed: task 1 df04f6a, close 267cfa4, task 2 baceaa8 (review 21's M1: afresh() cancels a read already pending before asking for its own; stop() shares the cancel). The track is not closed: the coordinator's call.",
+      "The fake chart in ui/tests/replay/lightweightCharts.ts now lays out in an animation frame of its own. Its first change (setData, update, a price line, applyOptions) asks for the frame; the frame lays out at max(labelsNeed, minimumWidth) and fires the size change when the width changes. laysOutAlone() is a layout no draw asked for (a zoom, a resize). The old laidOutAxis() and resize() are gone.",
+      "M1's real path: a read is pending for the next frame after the chart widens its axis in a layout no draw asked for. The review's path, a raise leaving one pending, does not arise, because a raise holds the width already laid out.",
+      "Runs: red3.log (the seek-back test, 107 where 76); red3-noraise, red3-atdraw and red3-nostop prove the other six; green3.log; vitest-replay-task2.log (496); journey-task2.log (8 replay journeys on port 31480, the app copied from the image ssp-app:0.1.1-dev.1049.gf9a30191b.dirty; the copy and the links are removed).",
+      "Still open from review 21, left as the coordinator asked: L1 (a narrower font keeps the wider width until the next fresh draw), L2 (drawn() after stop() is not guarded), L4 (the strict 'kept' check could flake on a height or DPR change). M2's remaining controls are not built: a fixture day going from 1,002 to 998, and a committed real-library check (the throwaway one is .temp/steadyaxis/check/axis.cjs)."
+    ]
+  },
+  "history": [
+    {
+      "task": "close",
+      "from": "claude-opus-5-5",
+      "track": "steadyaxis",
+      "at": "2026-11-27T20:26:54.001Z",
+      "lines": [
+        "D32 landed: task 1 df04f6a (ui/src/replay/charts/steadyAxis.ts, wired in paneChart.ts), close 267cfa4 (one line in docs/plans/next/dashboard.md's replay charts paragraph). The track is not closed: the coordinator's call.",
+        "Journeys: the main checkout had no target/ (the cargo-clean loop had removed it) and no ssp-app existed on falcon. With no Rust build allowed, I copied /usr/local/bin/ssp-app out of the local image ssp-app:0.1.1-dev.1049.gf9a30191b.dirty (built from f9a30191, the HEAD D32 started from), linked it as target/debug/ssp-app, ran the journeys, then removed the copy, both symlinks and target/.",
+        "replayStill passes before and after the fix (journey-before.log, journey-after.log). The fixture NIFTY 2026-10-28 has 11 frames over the whole session, the watched play covers 09:15 to about 09:16, and no price loses a digit. The unit test tests/replay/charts/paneAxis.test.ts is the failing control (red1.log: 5 of 6 on assertions; red2-stop-broken.log proves the sixth).",
+        "Real-library check in Chromium: .temp/steadyaxis/check/axis.cjs with steady.js (steadyAxis.ts bundled by rolldown); its output is axis.out. Without the hold, a full update after 1,002 became 998 narrowed the axis from 68 to 58 CSS px; with it the axis stayed at 68, grew to 76 and held 76 at 97; a fresh draw went to 52.",
+        "lightweight-charts 5.2.1 facts found: PriceAxisWidget._onMarksChanged asks for a full layout only when the optimal width grows. Any later full update (chart.applyOptions, setData, a resize) lays out at the current width, using the previous frame's marks. Appending new time points is not a full update.",
+        "Open: not seen live, since nothing was deployed. Which live call forces the full layout during play is not identified; the hold works whichever it is. A theme switch to a narrower font keeps the wider width until the next fresh draw. No independent review was run."
+      ]
+    }
+  ]
+}

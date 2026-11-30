@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "track": "resultfix",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "resultfix",
+    "at": "2026-11-23T23:27:35.477Z",
+    "lines": [
+      "D14 is done: all 9 tasks on main, the last dd7c5b48 (the unverified banner) at 4f4d4f96's landing; 1 to 8 are live on 0.1.1-dev.972 (16dea136), 9 is not deployed.",
+      "The live comparison is .temp/resultcheck/live-comparison-2026-11-24.md in the main checkout (never commit the live P&L).",
+      "Older analyses (versions 1 and 2) keep their old worker's figures until the operator presses Analyse again."
+    ]
+  }
+}

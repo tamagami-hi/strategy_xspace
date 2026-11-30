@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "track": "home",
+  "history": [],
+  "current": {
+    "task": "2 the dashboard home and the Analyses list",
+    "from": "claude-opus-5.5",
+    "track": "home",
+    "at": "2026-11-23T05:55:33.004Z",
+    "lines": [
+      "D9 task 2 (home track): the dashboard home and /analyses with GET /api/v1/analyses, one commit, landed through land_start (ticket 855f90f9).",
+      "Home files: ui/src/pages/home/{HomePage,LatestResult,DataAndMarket,RecentResults,Activity,RecentStrategies,AdminCard,Facts}.tsx, figures.ts, facts.ts; reads in ui/src/api/queries/home.ts (admin market, usage, health, enabled for admins only).",
+      "List route: crates/ssp-app/src/db/analysis_list.rs (SQL, newest first, shares-scoped) and http/analysis_list.rs; tests/integration/app/analyses_list.rs (6 tests).",
+      "Analyses page: ui/src/pages/analyses/AnalysisListPage.tsx; kind names moved to ui/src/pages/analyses/kindNames.ts (AnalysisPage imports it).",
+      "Menu: /analyses is in KNOWN_GAPS_IN_THE_MENU of ui/tests/routes/everyRouteHasAHome.test.tsx; shell adds the MENU entry (Test, after Sweeps) and empties '/analyses' and '/analyses/$id' from the gap lists, plus crumbs '/analyses/$id' -> '/analyses'.",
+      "Builder choice: 'storage against quota' on the admin card is the replay store's use against its budget; per-user quotas stay on Users and Usage (default quota needs the settings read).",
+      "Builder choice: the equity sparklines left the home (mockup shows a table); the home reads 9 requests for an admin, 7 for a plain user; Sparkline and .spark in home.module.css stay for the charts track.",
+      "Hero cause line: only when the summary's net is unknown does the hero read /runs/{id}/metrics and pass `unknown` into metricTile's basis (D7). Recent results rows keep a bare unknown until the list routes carry causes (D7's open item).",
+      "Tokens used that main lacks until shell lands: --font-display, --color-unknown, --radius-panel (shell defines them).",
+      "instruments.spec.ts now routes the widened catalogue before sign-in, because the home reads the catalogue (same query key as the builder).",
+      "Whole journey suite at 2c8cb3b-equivalent: 103 of 105; the 2 instruments failures were mine and pass after the fix (instruments + home 7 of 7).",
+      "falcon's cargo-clean loop removed this worktree's target (over 7 GiB) mid-session; rebuild with cargo build -p ssp-app before journeys."
+    ]
+  }
+}

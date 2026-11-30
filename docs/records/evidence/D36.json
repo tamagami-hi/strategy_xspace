@@ -1,0 +1,293 @@
+{
+  "schema": 1,
+  "milestone": "D36",
+  "records": [
+    {
+      "id": "a1330ebe-f901-4d86-9a91-114afc852ea4",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplayLayouts.test.tsx",
+        "tests/replay/charts/paneChart.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:48:35Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T164835Z-2875386-red.log",
+        "sha256": "11ef03b81bbfb50fcf4b936b0bdd83ce49ed4feee327cbd170f5fe8505f2ffe1",
+        "bytes": 9186
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "UI-10: no chart calls setCrosshairPosition or clearCrosshairPosition in any 2, 3 or 4 chart layout; the pane reads a redraw under a still pointer. Fails on the shared crosshair.",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "b5259e0c-019f-4d03-901c-abb49f38ef20",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "-g",
+        "only the chart under the pointer",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:49:50Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T164950Z-2881950-red.log",
+        "sha256": "d9f93d546d756e0064d7adb512942c2a0c2ee2bcec6633ec5cafe63080f3aeec",
+        "bytes": 4645
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; UI-10 journey: chart 2's pixels unchanged while chart 1 is pointed at, chart 1 back to its own once the pointer moves to chart 2; fails on the shared crosshair.",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "1e05cdd1-b158-4cf6-840b-4fc9792af9dc",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "-g",
+        "only the chart under the pointer",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:50:21Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165021Z-2885451-red.log",
+        "sha256": "d03615be4a8a0a4471e2a3084b7f64727f840c28f90dd80a9e980c96a23b4cbc",
+        "bytes": 3979
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; UI-10 journey: chart 2's pixels unchanged while chart 1 is pointed at, chart 1 back to its own once the pointer moves to chart 2; fails on the shared crosshair.",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "09f8d9b5-f2aa-4c1b-b3c6-a377b3baf83e",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:51:31Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165131Z-2901563-green.log",
+        "sha256": "2c7239433f98770eb5b9aeb76ab2275695efcd959f3fbc8d1979ce8c69fbf819",
+        "bytes": 526
+      },
+      "summary": {
+        "passed": 501,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "UI-10: the replay suite with the shared crosshair removed",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "99eb4416-d796-4d6f-836f-67e4a26c5277",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "-g",
+        "only the chart under the pointer",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:51:51Z",
+      "seconds": 5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165151Z-2904059-green.log",
+        "sha256": "072bf737216c5b717dc9c7d23afa9fdc855c65dd6e76968890618c50b3a6b18f",
+        "bytes": 2690
+      },
+      "note": "UI-10 journey: only the pointed chart's pixels change",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "70bc4bb7-82ab-4c62-bc7f-aa9beb9fd68a",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "-g",
+        "only the chart under the pointer",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:54:54Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165454Z-2921184-red.log",
+        "sha256": "2d3675af9ecea82f4d9691a7ff4f61077159d6649638a9241b604543caa31ba4",
+        "bytes": 3972
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; UI-10 journey on canvas pixels: chart 2's canvases unchanged while chart 1 is pointed at; fails on the shared crosshair",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    },
+    {
+      "id": "cf64da3c-b938-43f1-a291-3cab2d3d1fab",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:55:33Z",
+      "seconds": 23,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165533Z-2928479-e2e.log",
+        "sha256": "b63125797284df312046dc8b20f622b42cb81fe05e893b87a33e26225df989ea",
+        "bytes": 3939
+      },
+      "note": "the replay journeys with UI-10",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "af2bcaa6-5fee-49d4-ae74-c8ba77f3b89c",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/look-chartfix.spec.ts",
+        "tests/e2e/legendRoom.spec.ts",
+        "tests/e2e/atmVwap.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:56:06Z",
+      "seconds": 125,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165606Z-2931209-e2e.log",
+        "sha256": "c7a86231dccbc08fafa29055ca356d7ad9bf022c923a05b4292745dfb7d41356",
+        "bytes": 5557
+      },
+      "note": "journeys that hover replay charts, with UI-10",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "e2231b3d-1be7-4348-8143-edbe10355281",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/look-chartfix.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:58:45Z",
+      "seconds": 16,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165845Z-2939267-e2e.log",
+        "sha256": "d21ffba29bb758016c50bfd7bf0818f179385bc7b547608b2168ec593bcbf996",
+        "bytes": 3464
+      },
+      "note": "look-chartfix with the worker: the replay's fill tooltip on pointing, with UI-10",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "662cca50-2410-48e2-a59c-ae4a3d262868",
+      "task": "1",
+      "track": "owncross",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owncross/ui",
+      "started": "2026-11-28T16:59:09Z",
+      "seconds": 64,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owncross/20261128T165909Z-2942443-coverage.log",
+        "sha256": "6aaf1666e73a7e1723dd6d7a43a48f8f29dcbcad5a6493db1f8158b3dbc9b4da",
+        "bytes": 16732
+      },
+      "summary": {
+        "passed": 2196,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "Vitest coverage with UI-10",
+      "head": "50e2b675b1ed809103f4a4f628ddfb4c4540445c",
+      "dirty": true
+    }
+  ]
+}

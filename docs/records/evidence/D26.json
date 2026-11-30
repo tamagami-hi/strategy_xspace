@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "milestone": "D26",
+  "records": [
+    {
+      "id": "a4920c58-89a8-427b-9c32-1da9cf0dd7d4",
+      "task": "1",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/vwapReason.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:04:21+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/red1.log",
+        "sha256": "82cd543e5ec9cb1967a00d2d1b8375aaf2917de30635e70321e1f9575d7acee1",
+        "bytes": 1547
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1
+      }
+    },
+    {
+      "id": "51340165-7aa6-464c-bc55-f845b082dbdb",
+      "task": "1",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:04:47+05:30",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/green1.log",
+        "sha256": "053735b566c754ad6a03698acfd0aeae3bf1a6db13f9c677289338e7e43802c8",
+        "bytes": 339
+      },
+      "summary": {
+        "passed": 166,
+        "failed": 0
+      }
+    },
+    {
+      "id": "66ada268-8b3c-4904-a859-7ebad91c2162",
+      "task": "2",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/volumeTally.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:07:32+05:30",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/red2.log",
+        "sha256": "4c8e7a70aad4e127301a27ee93711c0c98b7b1f48f0102aeda7382a432d10823",
+        "bytes": 4678
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 8
+      },
+      "note": "run against HEAD's barVolume.ts, before the tally"
+    },
+    {
+      "id": "c0f89270-b482-40f2-97cb-bab8a92f5774",
+      "task": "2",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:07:41+05:30",
+      "seconds": 10,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/green2.log",
+        "sha256": "5cd928ad0e88b8ee51a753500eaeed70d3a49e0ee4c23cbdb4553023468ed558",
+        "bytes": 632
+      },
+      "summary": {
+        "passed": 450,
+        "failed": 0
+      }
+    },
+    {
+      "id": "e340f6aa-60ab-44f7-97e6-dc25d8504fac",
+      "task": "3",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/indicatorBook.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:10:32+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/red3.log",
+        "sha256": "12375881876610b7581a735dc098ed62f6d1f51aa6e4fd1e9275af39b10b7ad9",
+        "bytes": 5960
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 9
+      }
+    },
+    {
+      "id": "5b5f204f-5282-4e9f-84a6-2ce72de5146f",
+      "task": "3",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:12:11+05:30",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/green3.log",
+        "sha256": "06d1068a756ea123176e51c459f6e63ae2cba0fe08070ae88dabf7a22407fad4",
+        "bytes": 632
+      },
+      "summary": {
+        "passed": 459,
+        "failed": 0
+      },
+      "note": "controls: a run that never carries on fails 2 book tests; settling the forming bar fails 3"
+    },
+    {
+      "id": "f23d762d-1977-4fc3-8bde-e756423726ae",
+      "task": "3",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "--root",
+        "..",
+        ".temp/indicatorspeed/bench.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/ui",
+      "started": "2026-11-27T09:14:45+05:30",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/bench.log",
+        "sha256": "380e5e5b22e3099d7af0a0a032503ef0ff3080ae325fd7c8e39f6a0eaa421bc1",
+        "bytes": 640
+      },
+      "summary": {
+        "before_mean_ms": 27.154,
+        "before_max_ms": 89.165,
+        "after_mean_ms": 0.019,
+        "after_max_ms": 0.223,
+        "restart_ms_low": 31.1,
+        "restart_ms_high": 44.3,
+        "seconds_in_day": 23070
+      },
+      "note": "all five indicators, one-second bars, 120 consecutive ticks; before is d941fb3e's code imported from .temp/indicatorspeed/before"
+    },
+    {
+      "id": "58be7580-af33-4680-9c9e-21a2d9e7bc07",
+      "task": "close",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T09:18:56+05:30",
+      "seconds": 894,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/journeys-d26.log",
+        "sha256": "1762cd2978a3f60a9e500f83b5e05831db13759ea5e018917025666ae1aa4d85",
+        "bytes": 75483
+      },
+      "summary": {
+        "passed": 148,
+        "failed": 0
+      },
+      "note": "on main at 9e528fa",
+      "label": "e2e"
+    },
+    {
+      "id": "85f8cefd-86d5-40bd-bbbe-718d5f6e724e",
+      "task": "close",
+      "track": "indicatorspeed",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T09:36:00+05:30",
+      "seconds": 120,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorspeed/.temp/indicatorspeed/coverage-d26.log",
+        "sha256": "d943b30e93fa69b493e60854129610f192d117bd7f09a834218b7a0dfef30818",
+        "bytes": 16382
+      },
+      "summary": {
+        "passed": 2150,
+        "failed": 0,
+        "lines_pct": 98.28,
+        "branches_pct": 94.48
+      },
+      "note": "on main at 9e528fa"
+    }
+  ]
+}

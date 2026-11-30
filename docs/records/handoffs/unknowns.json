@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "track": "unknowns",
+  "history": [],
+  "current": {
+    "task": "D7 close",
+    "from": "claude-opus-5-5",
+    "track": "unknowns",
+    "at": "2026-11-23T05:31:22.481Z",
+    "lines": [
+      "D7 is landed whole: task 1 at 1362a2e, task 2 at 8713fac, the close (docs) at 307d5f5; build log section D7 in docs/records (group platform).",
+      "Open: the run lists (Runs, Shared with me), a sweep's trial table, its best trial and the sweep list still read a bare unknown; naming their causes means reading each row's run files (fills, view, plan) per row, or storing a summary of the causes with the run (rule 9: additive).",
+      "Open: Q-60, whether a replay should take a brokerage plan; until answered the replay picker shows no plan warning.",
+      "The causes are computed on read in ssp-core::metrics::unknowns (mod, charged, engine, basis, parts) and served by crates/ssp-app/src/http/unknowns.rs; a new metric key must be added to basis.rs's lists or the completeness test fails.",
+      "The brokerage reason reads the plan's rows as they stand now (db::tables::plan_rows by run.json's plan name), not the rows at run time.",
+      "The UI wording lives in ui/src/format/causes.ts; the plan warning in ui/src/pages/runs/planCover.ts and PlanCover.tsx.",
+      "The operator's cargo-clean loop (.temp/cargo-clean/loop.sh in the main checkout) emptied this worktree's target/ twice when a workspace test build passed 7 GiB; rebuild ssp-app right before journeys.",
+      "Not re-measured: docs/records/checks.json (the code-check record) still stands at 70a10ab4; the operator session re-measures it."
+    ]
+  }
+}

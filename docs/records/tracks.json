@@ -1,0 +1,1167 @@
+{
+  "schema": 1,
+  "tracks": [
+    {
+      "name": "builder",
+      "branch": "track/builder",
+      "worktree": ".temp/worktrees/builder",
+      "purpose": "D3 in parallel (the operator, 2026-11-22): the builder and strategy page, then run and sweep setup and the sweep result",
+      "paths": [
+        "ui",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-22T17:54:50.457Z",
+      "closedAt": "2026-11-22T23:07:23.790Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-22T22:07:21.954Z",
+      "keptFolders": [
+        ".temp/closed/builder"
+      ]
+    },
+    {
+      "name": "admin",
+      "branch": "track/admin",
+      "worktree": ".temp/worktrees/admin",
+      "purpose": "D3 in parallel (the operator, 2026-11-22): the admin's four pages and login, then the replay and analysis pages",
+      "paths": [
+        "ui",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-22T17:54:51.058Z",
+      "closedAt": "2026-11-22T23:23:24.047Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-22T22:23:23.509Z",
+      "keptFolders": [
+        ".temp/closed/admin"
+      ]
+    },
+    {
+      "name": "slippage",
+      "branch": "track/slippage",
+      "worktree": ".temp/worktrees/slippage",
+      "purpose": "D6 task 7 (the operator, 2026-11-23, SIM-13): each fill's slippage shown as spread + delay",
+      "paths": [
+        "crates/ssp-core/src",
+        "crates/ssp-app/src",
+        "tests",
+        "docs",
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-22T23:40:17.205Z",
+      "closedAt": "2026-11-23T03:52:55.503Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-23T00:23:41.637Z",
+      "keptFolders": [
+        ".temp/closed/slippage-2026-11-23T03-52-55Z"
+      ]
+    },
+    {
+      "name": "unknowns",
+      "branch": "track/unknowns",
+      "worktree": ".temp/worktrees/unknowns",
+      "purpose": "D7: an unknown result number names its cause, and run setup names a brokerage plan that does not cover the range (the operator's run of 2026-11-23 read unknown everywhere because Basic Brokerage starts on 2 Nov and the run on 23 Jul)",
+      "paths": [
+        "crates",
+        "ui",
+        "tests",
+        "docs",
+        "python"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T03:47:02.216Z",
+      "closedAt": "2026-11-23T05:40:27.528Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/unknowns"
+      ]
+    },
+    {
+      "name": "markethold",
+      "branch": "track/markethold",
+      "worktree": ".temp/worktrees/markethold",
+      "purpose": "D8: backtesting while the market is open (PRJ-6 replaced on 2026-11-23); the market-hours hold becomes an admin switch, off",
+      "paths": [
+        "crates",
+        "python",
+        "ui",
+        "tests",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T03:56:15.316Z",
+      "closedAt": "2026-11-23T05:40:40.422Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/markethold"
+      ]
+    },
+    {
+      "name": "shell",
+      "branch": "track/shell",
+      "worktree": ".temp/worktrees/shell",
+      "purpose": "D9 task 1: UI-2's two themes, the menu with every page, breadcrumbs, search and the mobile drawer",
+      "paths": [
+        "ui",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T04:54:29.646Z",
+      "closedAt": "2026-11-23T06:40:07.023Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/shell"
+      ]
+    },
+    {
+      "name": "home",
+      "branch": "track/home",
+      "worktree": ".temp/worktrees/home",
+      "purpose": "D9 task 2: the dashboard home and the Analyses list (with its list route)",
+      "paths": [
+        "ui",
+        "crates",
+        "tests",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T04:54:30.347Z",
+      "closedAt": "2026-11-23T06:00:35.455Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/home"
+      ]
+    },
+    {
+      "name": "links",
+      "branch": "track/links",
+      "worktree": ".temp/worktrees/links",
+      "purpose": "D9 task 3: the route test and the crawl journeys over every link",
+      "paths": [
+        "ui/tests",
+        "ui/src/router.tsx"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T04:54:30.827Z",
+      "closedAt": "2026-11-23T05:40:49.622Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/links"
+      ]
+    },
+    {
+      "name": "charts",
+      "branch": "track/charts",
+      "worktree": ".temp/worktrees/charts",
+      "purpose": "D9 task 4: every chart drawn for both themes, its palette checked",
+      "paths": [
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T04:54:31.266Z",
+      "closedAt": "2026-11-23T07:42:52.812Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/charts"
+      ]
+    },
+    {
+      "name": "steady",
+      "branch": "track/steady",
+      "worktree": ".temp/worktrees/steady",
+      "purpose": "D9: the steadiness journeys stand alone, for claude-pro",
+      "paths": [
+        "ui/tests/e2e"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T05:32:40.467Z",
+      "closedAt": "2026-11-23T07:17:20.913Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/steady"
+      ]
+    },
+    {
+      "name": "results",
+      "branch": "track/results",
+      "worktree": ".temp/worktrees/results",
+      "purpose": "D9 task 5a: the run and sweep results, Compare, Analyses and Shared in the new look; UI-5's read-only line",
+      "paths": [
+        "ui",
+        "crates/ssp-app",
+        "tests/integration/app",
+        "docs/plans/next/http-api.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T06:07:57.517Z",
+      "closedAt": "2026-11-23T07:08:19.768Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/results"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "crates/ssp-app",
+            "tests/integration/app",
+            "docs/plans/next/http-api.md"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-11-23T06:30:09.990Z"
+        }
+      ]
+    },
+    {
+      "name": "setups",
+      "branch": "track/setups",
+      "worktree": ".temp/worktrees/setups",
+      "purpose": "D9 task 5b: run setup, sweep setup and the hold-out form in the new look",
+      "paths": [
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T06:07:58.217Z",
+      "closedAt": "2026-11-23T06:44:19.843Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/setups"
+      ]
+    },
+    {
+      "name": "builder",
+      "branch": "track/builder",
+      "worktree": ".temp/worktrees/builder",
+      "purpose": "D9 task 5c: the builder and the strategy pages in the new look",
+      "paths": [
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T06:07:58.767Z",
+      "closedAt": "2026-11-23T07:16:59.859Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/builder-2026-11-23T07-16-59Z"
+      ]
+    },
+    {
+      "name": "adminlook",
+      "branch": "track/adminlook",
+      "worktree": ".temp/worktrees/adminlook",
+      "purpose": "D9 task 5d: every admin page, Jobs and sign-in in the new look",
+      "paths": [
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T06:07:59.342Z",
+      "closedAt": "2026-11-23T07:09:28.914Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/adminlook"
+      ]
+    },
+    {
+      "name": "replayplan",
+      "branch": "track/replayplan",
+      "worktree": ".temp/worktrees/replayplan",
+      "purpose": "D10: a replay takes a brokerage plan (SIM-14), and the replay page in the new look, for claude-pro",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T06:08:53.684Z",
+      "closedAt": "2026-11-23T08:06:19.813Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/replayplan"
+      ]
+    },
+    {
+      "name": "d9close",
+      "branch": "track/d9close",
+      "worktree": ".temp/worktrees/d9close",
+      "purpose": "D9 close: the docs describe the new look and menu, dead styles removed, the whole suite on the tip; for claude-pro",
+      "paths": [
+        "docs",
+        "ui/src/styles",
+        "ui/tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T07:17:36.300Z",
+      "closedAt": "2026-11-23T08:33:47.090Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/d9close"
+      ]
+    },
+    {
+      "name": "chartfix",
+      "branch": "track/chartfix",
+      "worktree": ".temp/worktrees/chartfix",
+      "purpose": "D11: the findings charts left (year labels, the equity chart's empty span, sparkline colours)",
+      "paths": [
+        "python/ssp_worker",
+        "tests/python",
+        "ui/src",
+        "ui/tests",
+        "docs/plans/next/dashboard.md",
+        "docs/engine/completed/analytics/analytics-worker.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T07:46:46.097Z",
+      "closedAt": "2026-11-23T09:00:59.795Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/chartfix"
+      ]
+    },
+    {
+      "name": "replaystate",
+      "branch": "track/replaystate",
+      "worktree": ".temp/worktrees/replaystate",
+      "purpose": "D12: a replay's readers wait for its first state instead of answering an empty one (CI run 45149608876's failure)",
+      "paths": [
+        "crates/ssp-app/src",
+        "tests",
+        "docs/plans/next/http-api.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T11:19:56.755Z",
+      "closedAt": "2026-11-23T11:31:08.168Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/replaystate"
+      ]
+    },
+    {
+      "name": "sweepcancel",
+      "branch": "track/sweepcancel",
+      "worktree": ".temp/worktrees/sweepcancel",
+      "purpose": "the timing faults CI found after 0.1.1-dev.947: a committed row's folder, the row locks' order, and a day clicked before its run's underlying is read",
+      "paths": [
+        "crates/ssp-app/src",
+        "tests/integration/app",
+        "tests/unit/app",
+        "docs/plans/next",
+        "ui/src",
+        "ui/tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T14:05:41.968Z",
+      "closedAt": "2026-11-23T15:13:55.719Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/sweepcancel"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "ui/src",
+            "ui/tests"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-11-23T14:21:06.774Z"
+        }
+      ]
+    },
+    {
+      "name": "resultfix",
+      "branch": "track/resultfix",
+      "worktree": ".temp/worktrees/resultfix",
+      "purpose": "D14: the faults the operator's run of 2026-11-23 showed, and the live-trade comparison",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T17:39:41.583Z",
+      "closedAt": "2026-11-23T23:27:48.622Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/resultfix"
+      ]
+    },
+    {
+      "name": "removal",
+      "branch": "track/removal",
+      "worktree": ".temp/worktrees/removal",
+      "purpose": "D15: the operator's request of 2026-11-23, an option to remove strategies, results and analysis reports",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T18:11:51.055Z",
+      "closedAt": "2026-11-23T21:28:03.866Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/removal-2026-11-23T21-28-03Z"
+      ]
+    },
+    {
+      "name": "margin",
+      "branch": "track/margin",
+      "worktree": ".temp/worktrees/margin",
+      "purpose": "C2, the margin a book's positions blocked, from the stored SPAN files (ANA-21: built next, after D14 and D15)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-11-23T19:36:20.136Z"
+    },
+    {
+      "name": "replayfit",
+      "branch": "track/replayfit",
+      "worktree": ".temp/worktrees/replayfit",
+      "purpose": "D16: the SENSEX replay error's fixes, and the day files that arrive after the first check (the operator, 2026-11-25: \"Fix all three\")",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-25T17:45:58.731Z",
+      "closedAt": "2026-11-25T21:22:42.365Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-25T20:22:40.817Z",
+      "keptFolders": [
+        ".temp/closed/replayfit"
+      ]
+    },
+    {
+      "name": "chartroom",
+      "branch": "track/chartroom",
+      "worktree": ".temp/worktrees/chartroom",
+      "purpose": "D17: the replay page redesigned (UI-8): charts of a strike, a straddle, several at once, closed positions, readable events, a small day picker",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-25T19:22:01.809Z",
+      "closedAt": "2026-11-26T03:43:10.727Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-25T22:14:32.504Z",
+      "keptFolders": [
+        ".temp/closed/chartroom-2026-11-26T03-43-10Z"
+      ]
+    },
+    {
+      "name": "replaywide",
+      "branch": "track/replaywide",
+      "worktree": ".temp/worktrees/replaywide",
+      "purpose": "D19: the replay offers every underlying, searchable; a stock's day is watched without a strategy, options greyed; futures charted",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T04:15:45.097Z",
+      "closedAt": "2026-11-26T08:31:36.412Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-26T07:31:35.976Z",
+      "keptFolders": [
+        ".temp/closed/replaywide"
+      ]
+    },
+    {
+      "name": "trailclear",
+      "branch": "track/trailclear",
+      "worktree": ".temp/worktrees/trailclear",
+      "purpose": "D20: the builder's trailing stop and profit lock set up in plain words, with units, a live sentence and checks before saving",
+      "paths": [
+        "ui/src/builder",
+        "ui/src/styles",
+        "ui/tests/builder",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T04:33:18.443Z",
+      "closedAt": "2026-11-26T08:31:36.412Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-26T07:31:36.265Z",
+      "keptFolders": [
+        ".temp/closed/trailclear"
+      ]
+    },
+    {
+      "name": "keepstate",
+      "branch": "track/keepstate",
+      "worktree": ".temp/worktrees/keepstate",
+      "purpose": "D21: a page keeps what was left on it; the replay stays open and running while another page is visited",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T04:47:22.316Z",
+      "closedAt": "2026-11-26T08:31:40.409Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-26T07:31:36.584Z",
+      "keptFolders": [
+        ".temp/closed/keepstate"
+      ]
+    },
+    {
+      "name": "stockreplay",
+      "branch": "track/stockreplay",
+      "worktree": ".temp/worktrees/stockreplay",
+      "purpose": "D22: a plain-named stock opens as a stock; a stock strategy plays in its replay and equals its one-day run; chart_points leaves the replay stream",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T08:33:34.811Z",
+      "closedAt": "2026-11-26T11:42:47.896Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-26T10:42:47.829Z",
+      "keptFolders": [
+        ".temp/closed/stockreplay"
+      ]
+    },
+    {
+      "name": "reviewfix",
+      "branch": "track/reviewfix",
+      "worktree": ".temp/worktrees/reviewfix",
+      "purpose": "D23: the review of D19 to D21's findings outside the replay: kept state across a change of user, the adjust key, the kept apply banner, the trail's parameter, lock checks and units in labels",
+      "paths": [
+        "ui/src/pages",
+        "ui/src/api",
+        "ui/src/results",
+        "ui/src/builder",
+        "ui/src/styles",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T08:50:26.356Z",
+      "closedAt": "2026-11-26T11:27:37.534Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-11-26T10:27:37.283Z",
+      "keptFolders": [
+        ".temp/closed/reviewfix"
+      ]
+    },
+    {
+      "name": "daytools",
+      "branch": "track/daytools",
+      "worktree": ".temp/worktrees/daytools",
+      "purpose": "D24: the operator's asks of 2026-11-26 for the replay's charts and the trail words",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T13:16:41.286Z",
+      "closedAt": "2026-11-26T15:50:51.586Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/daytools"
+      ]
+    },
+    {
+      "name": "indicatorfix",
+      "branch": "track/indicatorfix",
+      "worktree": ".temp/worktrees/indicatorfix",
+      "purpose": "D25: fix what the independent review of D24 and the live walk found in the replay's indicators and IV",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-26T18:39:39.962Z",
+      "closedAt": "2026-11-26T19:20:30.794Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/indicatorfix"
+      ]
+    },
+    {
+      "name": "indicatorspeed",
+      "branch": "track/indicatorspeed",
+      "worktree": ".temp/worktrees/indicatorspeed",
+      "purpose": "The replay's indicators step forward from the last tick instead of recomputing the whole day (D25's open perf item), and VWAP's note names where it works.",
+      "paths": [
+        "ui/src/replay/charts/",
+        "ui/tests/replay/",
+        "docs/plans/next/dashboard.md",
+        "ui/src/replay/charts",
+        "ui/tests/replay"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T03:32:35.969Z",
+      "closedAt": "2026-11-27T04:10:36.173Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/indicatorspeed"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "ui/src/replay/charts",
+            "ui/tests/replay"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-27T03:35:17.217Z"
+        }
+      ]
+    },
+    {
+      "name": "straddlevwap",
+      "branch": "track/straddlevwap",
+      "worktree": ".temp/worktrees/straddlevwap",
+      "purpose": "A straddle chart's VWAP by UI-9: the server's straddle volume series and the charts' VWAP over it, the ATM one starting again at each strike change.",
+      "paths": [
+        "crates/ssp-app/src/replay",
+        "crates/ssp-app/src/http/replays.rs",
+        "crates/ssp-app/src/http/replays",
+        "tests/unit/app",
+        "tests/integration/app",
+        "ui/src/replay",
+        "ui/src/api",
+        "ui/tests/replay",
+        "ui/tests/e2e",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/dashboard.md",
+        "crates/ssp-app/src/replay.rs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T03:58:29.665Z",
+      "closedAt": "2026-11-27T04:52:36.387Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/straddlevwap"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "crates/ssp-app/src/replay.rs"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-27T04:05:48.428Z"
+        }
+      ]
+    },
+    {
+      "name": "stillcharts",
+      "branch": "track/stillcharts",
+      "worktree": ".temp/worktrees/stillcharts",
+      "purpose": "The replay's charts keep their size while it plays: a steady strip, floating alerts, a grace before 'the stream dropped', a steady hint line.",
+      "paths": [
+        "ui/src/replay",
+        "ui/src/styles",
+        "ui/tests/replay",
+        "ui/tests/e2e",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T05:32:56.100Z",
+      "closedAt": "2026-11-27T06:09:26.789Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/stillcharts"
+      ]
+    },
+    {
+      "name": "freshrow",
+      "branch": "track/freshrow",
+      "worktree": ".temp/worktrees/freshrow",
+      "purpose": "A removal question reads the row as the list holds it now, and pressing Remove re-reads the list (the run-removal race).",
+      "paths": [
+        "ui/src/pages",
+        "ui/src/components",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T18:18:18.185Z",
+      "closedAt": "2026-11-27T18:45:14.630Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/freshrow"
+      ]
+    },
+    {
+      "name": "dayend",
+      "branch": "track/dayend",
+      "worktree": ".temp/worktrees/dayend",
+      "purpose": "The replay's end shows the day as traded and names the day filter that leaves it out, instead of dropping to the base view's 0.",
+      "paths": [
+        "crates/ssp-app",
+        "crates/ssp-core",
+        "ui/src/replay/DayEnd.tsx",
+        "ui/src/replay/PnlCard.tsx",
+        "ui/src/replay/stream.ts",
+        "ui/src/replay/ReplayViewer.tsx",
+        "ui/src/api/types/replay.ts",
+        "ui/src/styles/replayEnd.module.css",
+        "ui/tests",
+        "docs/plans/next/http-api.md",
+        "docs/engine/next/simulator.md",
+        "tests/integration/app/replays.rs",
+        "tests/integration/app/replays"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T18:40:01.045Z",
+      "closedAt": "2026-11-27T19:30:37.992Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/dayend"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tests/integration/app/replays.rs",
+            "tests/integration/app/replays"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-27T19:04:30.403Z"
+        }
+      ]
+    },
+    {
+      "name": "stillend",
+      "branch": "track/stillend",
+      "worktree": ".temp/worktrees/stillend",
+      "purpose": "Nothing above the replay's charts resizes them: notices and the day-end summary float, and every changing item above keeps one size.",
+      "paths": [
+        "ui/src/replay",
+        "ui/src/pages",
+        "ui/src/styles",
+        "ui/src/components",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T18:40:01.529Z",
+      "closedAt": "2026-11-27T19:37:27.424Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/stillend"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "docs/plans/next/dashboard.md"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-27T19:04:30.743Z"
+        }
+      ]
+    },
+    {
+      "name": "steadyaxis",
+      "branch": "track/steadyaxis",
+      "worktree": ".temp/worktrees/steadyaxis",
+      "purpose": "A replay chart's price axis never narrows during play, so the plot never snaps sideways when prices lose a digit.",
+      "paths": [
+        "ui/src/replay/charts",
+        "ui/src/charts",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-27T20:06:28.678Z",
+      "closedAt": "2026-11-27T20:39:11.852Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/steadyaxis"
+      ]
+    },
+    {
+      "name": "legvwap",
+      "branch": "track/legvwap",
+      "worktree": ".temp/worktrees/legvwap",
+      "purpose": "D33: a straddle's VWAP is its CE's VWAP plus its PE's (UI-9 as replaced 2026-11-28), the ATM straddle's by the strike ATM at each candle, never starting again",
+      "paths": [
+        "crates/ssp-app/src/replay",
+        "crates/ssp-app/src/replay.rs",
+        "crates/ssp-app/src/http/replays.rs",
+        "crates/ssp-app/src/http/replays",
+        "tests/unit/app/replay",
+        "tests/integration/app/replays.rs",
+        "tests/integration/app/replays",
+        "ui/src/replay/charts",
+        "ui/src/api",
+        "ui/tests/replay",
+        "ui/tests/e2e",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/http-api.md",
+        "ui/src/styles/replayCharts.module.css"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-28T02:02:38.714Z",
+      "closedAt": "2026-11-28T03:58:57.647Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/legvwap"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "ui/src/styles/replayCharts.module.css"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-28T02:13:10.816Z"
+        }
+      ]
+    },
+    {
+      "name": "atmvwap",
+      "branch": "track/atmvwap",
+      "worktree": ".temp/worktrees/atmvwap",
+      "purpose": "D34: the ATM straddle's VWAP is the straddle VWAP at the strike ATM at the replay's second, drawn whole and drawn again when that strike changes (UI-9 as amended 2026-11-28)",
+      "paths": [
+        "ui/src/replay/charts",
+        "ui/src/api",
+        "ui/src/styles/replayCharts.module.css",
+        "ui/tests/replay",
+        "ui/tests/e2e",
+        "crates/ssp-app/src/replay",
+        "crates/ssp-app/src/replay.rs",
+        "crates/ssp-app/src/http/replays.rs",
+        "crates/ssp-app/src/http/replays",
+        "tests/unit/app/replay",
+        "tests/integration/app/replays.rs",
+        "tests/integration/app/replays",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/http-api.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-28T04:53:57.898Z",
+      "closedAt": "2026-11-28T05:42:49.533Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/atmvwap"
+      ]
+    },
+    {
+      "name": "spikevwap",
+      "branch": "track/spikevwap",
+      "worktree": ".temp/worktrees/spikevwap",
+      "purpose": "D35: every VWAP (replay charts and the builder's vwap()) by CalSpread Spike's chart formula (UI-9, SPEC-8)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-11-28T11:14:02.046Z",
+      "closedAt": "2026-11-28T13:11:07.953Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/spikevwap"
+      ]
+    },
+    {
+      "name": "owncross",
+      "branch": "track/owncross",
+      "worktree": ".temp/worktrees/owncross",
+      "purpose": "D36: the replay's crosshair drawn on the pointed chart only (UI-10)",
+      "paths": [
+        "ui/src/replay",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-28T16:42:26.878Z",
+      "closedAt": "2026-11-28T17:27:37.929Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/owncross"
+      ]
+    },
+    {
+      "name": "dayfit",
+      "branch": "track/dayfit",
+      "worktree": ".temp/worktrees/dayfit",
+      "purpose": "D37: the replay chart's Fit frames the whole day, 09:15 to the day's last second, candles drawn into it as time moves (UI-11)",
+      "paths": [
+        "ui/src/replay/charts",
+        "ui/tests",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-28T19:23:17.109Z",
+      "closedAt": "2026-11-28T20:37:34.443Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/dayfit"
+      ]
+    },
+    {
+      "name": "spike",
+      "branch": "track/spike",
+      "worktree": ".temp/worktrees/spike",
+      "purpose": "D38: spike detection in the expression language: window functions, straddle(ref) and atm_iv, the per-minute market table and spike() (SPEC-9)",
+      "paths": [
+        "crates",
+        "tests",
+        "docs/engine/next",
+        "docs/plans/next/data-model.md",
+        "docs/plans/next/architecture.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-28T19:49:09.157Z",
+      "closedAt": "2026-11-28T22:01:46.337Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/spike"
+      ]
+    },
+    {
+      "name": "docspage",
+      "branch": "track/docspage",
+      "worktree": ".temp/worktrees/docspage",
+      "purpose": "D39: the manuals at /docs, readable without an app account, with a Copy all button",
+      "paths": [
+        "ui",
+        "docker/app.Dockerfile",
+        ".dockerignore",
+        "docs/plans/next/dashboard.md",
+        "docs/README.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T04:18:46.869Z"
+    }
+  ]
+}

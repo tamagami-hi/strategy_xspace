@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "milestone": "D37",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "2",
+      "who": "claude-opus-5-5 in the operator's Chrome (a new tab, closed after), live site",
+      "device": "falcon, the operator's Chrome over CDP, 1440 by 900",
+      "build": "0.1.1-dev.1072.g1db02581b.dirty",
+      "steps": [
+        "Opened the replay of NIFTY 2026-11-27, Watch the day, stepped to 09:30:00 (paused), with each canvas's painted labels recorded (.temp/dayfit-live/live-d37.js)",
+        "One chart with Fit on: the time axis's latest label was 15:30 at 09:30",
+        "Dragged the price axis: Fit turned off and the price labels moved; pressed Fit: the price labels were exactly those before the drag",
+        "Two charts side by side: chart 1 stayed framed (latest label 15:00) without a new candle; chart 2 fitted to 15:00",
+        "Four charts, Fit on each: all four framed to 15:00; after +5m (09:35:00) all four still framed and new candles drawn to 09:35 only (screenshot)",
+        "Latest on chart 1: Fit turned off and the axis ran to 09:40",
+        "The operator's saved chart layout was restored and the tab closed"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/dayfit-live/live-d37-four.png",
+          "sha256": "0a6ab9e4b771a101975660d82d716be96d7003dde7bc265e1667488e86b1397f",
+          "bytes": 167733
+        }
+      ],
+      "by": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T20:37:23.823Z"
+    }
+  ]
+}

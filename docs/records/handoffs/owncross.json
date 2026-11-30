@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "track": "owncross",
+  "history": [],
+  "current": {
+    "task": "1",
+    "from": "claude-opus-5-5",
+    "track": "owncross",
+    "at": "2026-11-28T17:03:10.538Z",
+    "lines": [
+      "D36:1 landed at 2256dba (UI-10): only the replay chart under the pointer draws a crosshair; crossed.ts, the crossed prop, PaneChart.pointAt and its lastClose are gone.",
+      "Choice: the sourceEvent filter in paneChart.ts went too. In lightweight-charts 5.2.1, setCrosshairPosition skips the event; a move without sourceEvent comes only from updateCrosshair (the chart's own pointer re-read after a redraw), and clearPosition nulls the pane, so a cleared crosshair never re-fires.",
+      "Journey 'only the chart under the pointer draws a crosshair' in ui/tests/e2e/replayCharts.spec.ts compares each chart's canvases (toDataURL), not page screenshots: screenshots differed by 1 in 5 edge pixels at the box corner in 1 run of 4. 6 of 6 repeats passed.",
+      "The red run recorded at 16:49:57 failed in sign-in because the worktree had no ui/dist, not on the assertion. The valid reds are at 16:50:25 (screenshots) and 16:54:57 (canvases). With both checks made soft, both steps failed on the old code (.temp/owncross/journey-red-both-steps.log).",
+      "Worktree setup: ui/node_modules links to main's. ui/dist was built with npx vite build (needed by the journeys). python/.venv was linked for a look-chartfix run and then removed. Typecheck ran as tsc -p <project> --incremental with tsBuildInfoFile in .temp/owncross/tmp, so main's node_modules/.tmp was not written.",
+      "Not run here: the whole journey suite and full CI (the caller runs them)."
+    ]
+  }
+}

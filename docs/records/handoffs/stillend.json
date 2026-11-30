@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "track": "stillend",
+  "current": {
+    "task": "2",
+    "from": "claude-opus-5-5",
+    "track": "stillend",
+    "at": "2026-11-27T19:35:48.892Z",
+    "lines": [
+      "D31 task 2 landed at c2a05d0 (review 18's M3, L1, L3, and the journey pressing Hide). Task 1 e951d65, close c0e6010.",
+      "Focus: Dismissible (ui/src/replay/Afloat.tsx) takes `after`, a ref to Play/Pause (Transport's new playRef prop). A layout-effect cleanup gives focus to Play when the card holds focus as it leaves (Hide, fade, seek back). It relies on React running a parent's layout cleanup before removing its host node. A card that holds no focus leaves it alone.",
+      "Fade: useFading(said, onFaded) is keyed on what is said: the note's text, or a refusal count (refusals in ReplayViewer, 0 meaning none). The callback is a useEffectEvent, so the effect's deps are [said].",
+      "Tests: ui/tests/replay/ReplayAfloatFocus.test.tsx (4 tests); the hook tests in ReplayAfloat.test.tsx use the new signature. Both hook tests also passed on the old code, so each was proven by breaking the new code by hand: callback captured in the effect, and time keyed on said !== null.",
+      "Journey: replayStill.spec.ts presses Hide on the day's end, asserts Play is focused (soft) and the chart boxes unchanged. Red: .temp/stillend/journey-red2.log (2 failed, the focus check at 1280 and 2400). Green: journey-green2.log, journey-related4.log (33 + 3).",
+      "Left as built per the coordinator: M1 (shell strip hidden while watching) and M2 (card size over the charts' foot), both for the operator. Not done: L2 (a note can outlive its viewer if the page is left within 8 s), L4, L5, L6.",
+      ".temp/stillend/tmp still holds about 4.7 MB of caches, no FIFOs."
+    ]
+  },
+  "history": [
+    {
+      "task": "close",
+      "from": "claude-opus-5-5",
+      "track": "stillend",
+      "at": "2026-11-27T19:21:32.998Z",
+      "lines": [
+        "D31 landed: task 1 at e951d65 (fix), close at c0e6010 (dashboard.md strip paragraph). Rebased onto D30 (view.end, <DayEnd end={view.end} />) before landing.",
+        "Floating layer: ui/src/styles/replayAfloat.module.css (.afloat, .dismissible, .notice), split out so replay.module.css stays under 400 lines; components in ui/src/replay/Afloat.tsx (useDismissal, useFading, NOTICE_MS = 8 s, Dismissible, Notice).",
+        "Inside .charts: day-end card (Hide; back when the day ends again after a seek back), the closed-first notice and a refused full screen (Hide or 8 s), then the D28 alerts. Layer now 0.5 rem above the foot (was 3 rem) so it covers the time axis, not the chart's middle: look-chartfix points at a mark at mid-height and failed with 3 rem.",
+        "DayBar shows the store's note only when no day is open; ReplayPage folds the picker in the first render with a session (state adjusted in render, no effect), so useWorkTop never measures it open.",
+        "Either (Strip.tsx): two-word buttons hold both words, the other aria-hidden and visibility hidden. Used for Change the day/Keep this day and Hide panel/Show panel.",
+        "Shell: .main:has([data-watching='true']) > .strip { display: none } in shell.module.css. Builder's choice: the status strip (market banner, repo-rate and lot-refresh reminders) is not shown while a day is watched; the market chip stays. Floating it would need a dismiss per notice and a re-measure when it moves out of flow.",
+        ".figures is display: contents so DayEnd's figures wrap beside its title (two rows at 1280 instead of three). DayEnd.tsx not touched.",
+        "Journey: ui/tests/e2e/replayStill.spec.ts, two new tests at 1280x800 and 2400x1500. They close any open replay through the API first (noReplayOpen), because an earlier test's replay makes the first open say 'An older replay of yours was closed first.' and hides the difference.",
+        "Red logs: .temp/stillend/journey-red-final.log (14 soft assertions). Green: journey-green.log; replay journeys in journey-related3.log (33 passed) plus replayStill (3).",
+        "Open: at 1280x800 with four charts the day-end card covers most of the two lower charts, which are about 11 rem tall; Hide is the remedy. Live check on beonedge not done (coordinator's). .temp/stillend/tmp holds 4.7 MB of node and playwright caches, no FIFOs; my rm of it was refused by a safety check."
+      ]
+    }
+  ]
+}

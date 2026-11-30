@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "track": "steady",
+  "history": [],
+  "current": {
+    "task": "6 the steadiness journeys stand alone",
+    "from": "claude-pro (Opus 5.5)",
+    "track": "steady",
+    "at": "2026-11-23T07:13:10.809Z",
+    "lines": [
+      "D9 task 6 landed at b88c2cd: steady.spec.ts's making is a worker-scoped auto fixture `made` in steadyMade.ts (made if missing, then waits for the run's analyses, the sweep and its analysis to finish).",
+      "A new steady test needs nothing made by an earlier test: import `test` from './steadyMade'; read `made` or call theMade(page).",
+      "First-chart alone, 5 runs on falcon with 7-8 GB available and one cargo: longest task 105, 99, 141, 135, 100 ms, always the analysis page's first Plotly chart. The page has about 60 ms of headroom under the 200 ms limit; under load 25 it measured 207 ms once (76 ms in the same run's first repetition). The machine, not the page; nothing left for the operator.",
+      "Gate any timing run on room: `pgrep -x cargo` (not `pgrep -f`, which matches other agents' shells and itself) and `free -g` available >= 6; load from other tracks' Vitest and vite builds still moves the figure.",
+      "The e2e runs were at 0085f43 (main 97aefc7) and the whole suite at bd5a2fe (main 5889bd9); the landed commit was rebased over 5a and 5d (no steady file touched; 5a changed sweeps.rs by a few lines) and checked by the landing's typecheck, Vitest 1,328 and build only.",
+      "Scratch: .temp/steady/ in the steady worktree holds every log (alone-*, repeat*, firstchart/, suite.log) and the scripts alone.sh, firstchart.sh, repeat.sh."
+    ]
+  }
+}

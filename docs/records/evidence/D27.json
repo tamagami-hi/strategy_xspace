@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "milestone": "D27",
+  "records": [
+    {
+      "id": "7cfe5bae-96fa-4ee1-bef5-341ece3ae266",
+      "task": "1",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::volume"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap",
+      "started": "2026-11-27T09:30:58+05:30",
+      "seconds": 88,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/red1-unit.log",
+        "sha256": "9545ab8deed61440a9bb7cb446bd831ac64cf601dd4984fd99b8585632eda8dd",
+        "bytes": 11317
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3
+      },
+      "note": "against a stub volume module with the planned signatures"
+    },
+    {
+      "id": "1d645e03-0526-4575-9abb-381b38bd67f9",
+      "task": "1",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::straddle_volume",
+        "replays::stocks",
+        "replays::iv",
+        "replays::series"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap",
+      "started": "2026-11-27T09:33:32+05:30",
+      "seconds": 42,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/green1-routes.log",
+        "sha256": "a6722c2f1c29e3895bd3500019a1ef5f09ab4957d1754741e4f2bc0665c6802e",
+        "bytes": 1778
+      },
+      "summary": {
+        "passed": 16,
+        "failed": 0
+      },
+      "note": "with the lib's replay:: unit tests, 24 passed (green1-unit.log); clippy -D warnings and fmt --check clean"
+    },
+    {
+      "id": "d17a5e8f-b0eb-4182-b9ae-f8abbde15be4",
+      "task": "2",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/ui",
+      "started": "2026-11-27T09:42:16+05:30",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/red2.log",
+        "sha256": "d67f767fd6a305876970e9288efcf03ba3aea399e8bf8a5fdecb1ccfbb8517f8",
+        "bytes": 17352
+      },
+      "summary": {
+        "passed": 174,
+        "failed": 15
+      },
+      "note": "against HEAD's chart code (d48163e)"
+    },
+    {
+      "id": "c9d5ca7f-1c88-4f4f-8f96-0b8116782b31",
+      "task": "2",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/ui",
+      "started": "2026-11-27T09:43:09+05:30",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/green2.log",
+        "sha256": "3e59c3ea2504562a87c6972165e601328dd2cb681dafcd7eacb700569d725763",
+        "bytes": 630
+      },
+      "summary": {
+        "passed": 465,
+        "failed": 0
+      },
+      "note": "control: a VWAP that never restarts fails 2 tests; tsc clean"
+    },
+    {
+      "id": "b68046dd-3f5c-40e6-8687-b5aae1caffa6",
+      "task": "close",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T09:46:42+05:30",
+      "seconds": 894,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/journeys-d27.log",
+        "sha256": "95318c59ecaa4690a2ca6f4561112fe701b77f3b610fafc578df28ee1d4bc7e9",
+        "bytes": 74690
+      },
+      "summary": {
+        "passed": 148,
+        "failed": 0
+      },
+      "note": "on main at fc94fe18 (D26 and D27)",
+      "label": "e2e"
+    },
+    {
+      "id": "0f653137-b06c-4b29-89a0-098ab066c954",
+      "task": "close",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T10:02:00+05:30",
+      "seconds": 120,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/coverage-d27.log",
+        "sha256": "58ee752d02e0e0b7efaa1790031a96c74f9d7575dcb075fa6b4215f544a05876",
+        "bytes": 16459
+      },
+      "summary": {
+        "passed": 2156,
+        "failed": 0,
+        "lines_pct": 98.29,
+        "branches_pct": 94.5
+      },
+      "note": "on main at fc94fe18; cargo audit (3 allowed warnings) and npm audit clean"
+    },
+    {
+      "id": "1e827ab5-ae2b-40ed-a6fc-b69b46e86d83",
+      "task": "close",
+      "track": "straddlevwap",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "cargo",
+        "llvm-cov",
+        "--workspace",
+        "--summary-only"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-11-27T04:31:53Z",
+      "seconds": 312,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/straddlevwap/.temp/straddlevwap/coverage-rust-d27.log",
+        "sha256": "2310b53af541943f04bef3cf36c804ef5b1607d45db17943543ac84edfeea84f",
+        "bytes": 388504
+      },
+      "summary": {
+        "passed": 3048,
+        "failed": 0,
+        "lines_pct": 93.4
+      },
+      "note": "Rust workspace coverage on main at fc94fe18, CARGO_TARGET_DIR=.temp/localci-cov (removed after)"
+    }
+  ]
+}

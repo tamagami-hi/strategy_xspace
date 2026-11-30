@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "markethold",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "markethold",
+    "at": "2026-11-23T05:38:21.632Z",
+    "lines": [
+      "D8 is done: task 1 at 6054443, task 2 at 723b465, the close at f96d5a3; the build log's platform D8 section is appended.",
+      "Left for the operator: APP_GUIDE.md and README.md lie outside this track's paths; their hold edits wait in .temp/markethold/d8-outside-track.patch (git apply from the checkout root). Note-71 to main says so.",
+      "PRJ-6's status line still says 'decided, not built'; it is the operator's to set (built in D8: 6054443, 723b465).",
+      "beonedge keeps the always-on hold until the operator ships the next 0.1.x patch; the setting is absent there, so the patch turns the hold off.",
+      "Test helpers for the hold: TestApp::start_held (support/app.rs) and crate::hold::switch_hold for Rust; set_hold in the worker's conftest. A new test that keeps work queued inside a session must start with the hold on.",
+      "marketOpen.spec.ts skips on a weekend in IST: no F&O session can be open then whatever the calendar holds.",
+      "The whole journey suite at 723b465: 94 passed in 10.8 min, no failure (steady.spec.ts:271 did not fail here).",
+      "The landing checkout under .temp/markethold/landing has its own target dir (about a full debug build); it can go when the worktree is archived."
+    ]
+  }
+}

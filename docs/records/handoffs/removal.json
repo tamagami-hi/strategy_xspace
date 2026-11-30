@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "track": "removal",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "removal",
+    "at": "2026-11-23T21:27:46.852Z",
+    "lines": [
+      "D15 is landed (f27eda35, 16dea136) and live as 0.1.1-dev.972; not pushed.",
+      "Removal rules: the owner only (404 for anyone else); trials, counts and hold-outs stay, so a cited strategy is hidden (removed_at), never deleted; a spent hold-out's strategy can only be archived.",
+      "The analysis's files move after the commit under the claim's advisory lock (http/analysis_delete.rs clear); a folder another analysis is being run into is left alone.",
+      "The whole journey suite passed on the landed tree, 145 tests; logs in .temp/removal/tmp, shots in .temp/removal/shots."
+    ]
+  }
+}

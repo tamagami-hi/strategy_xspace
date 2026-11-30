@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "milestone": "D29",
+  "records": [
+    {
+      "id": "cec4c6bb-0acd-4119-aba1-88e8e709f384",
+      "task": "1",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/runs/RemoveRun.test.tsx",
+        "tests/pages/sweeps/RemoveSweep.test.tsx",
+        "tests/pages/analyses/RemoveAnalysis.test.tsx",
+        "tests/pages/strategies/RemoveStrategy.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:20:23Z",
+      "seconds": 10,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182023Z-1844426-red.log",
+        "sha256": "e37d747182bb4fc2ec4b7e94405c9c1a7ea03ef4f09c835ddcced21771776071",
+        "bytes": 26946
+      },
+      "summary": {
+        "passed": 57,
+        "failed": 4,
+        "ignored": 0
+      },
+      "head": "d6698dd81cd2e316f946a6038624a53ab8803d68",
+      "dirty": true
+    },
+    {
+      "id": "bddb77cc-5e6c-466d-861c-0b98b0b06693",
+      "task": "1",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/runs/RemoveRun.test.tsx",
+        "tests/pages/sweeps/RemoveSweep.test.tsx",
+        "tests/pages/analyses/RemoveAnalysis.test.tsx",
+        "tests/pages/strategies/RemoveStrategy.test.tsx",
+        "tests/pages/runs/RunListPage.test.tsx",
+        "tests/pages/sweeps/SweepListPage.test.tsx",
+        "tests/pages/analyses/AnalysisListPage.test.tsx",
+        "tests/pages/strategies/StrategyListPage.test.tsx",
+        "tests/pages/strategies/StrategyPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:21:16Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182116Z-1853050-green.log",
+        "sha256": "61f9c2f162e96162d47918a5f72f22d486fd7c08291e9492fd9c17563f037be1",
+        "bytes": 1664
+      },
+      "summary": {
+        "passed": 104,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "d6698dd81cd2e316f946a6038624a53ab8803d68",
+      "dirty": true
+    },
+    {
+      "id": "bbfa2e34-691a-47ae-a893-41bf19b12d3c",
+      "task": "1",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/runs/RemoveRun.test.tsx",
+        "tests/pages/sweeps/RemoveSweep.test.tsx",
+        "tests/pages/analyses/RemoveAnalysis.test.tsx",
+        "tests/pages/strategies/RemoveStrategy.test.tsx",
+        "tests/pages/runs/RunListPage.test.tsx",
+        "tests/pages/sweeps/SweepListPage.test.tsx",
+        "tests/pages/analyses/AnalysisListPage.test.tsx",
+        "tests/pages/strategies/StrategyListPage.test.tsx",
+        "tests/pages/strategies/StrategyPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:22:09Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182209Z-1860391-green.log",
+        "sha256": "5bda5f03ea51e85b8eb2b4f1fb881f298232e59ae05b521c6185379e3aa39d4d",
+        "bytes": 700
+      },
+      "summary": {
+        "passed": 104,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "d6698dd81cd2e316f946a6038624a53ab8803d68",
+      "dirty": true
+    },
+    {
+      "id": "788a789a-e915-45fc-9c33-e8c5da8a86c2",
+      "task": "1",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/removal.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:22:27Z",
+      "seconds": 24,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182227Z-1864181-green.log",
+        "sha256": "59ffa52bf6fee734c79e12334c0355e6ef0dd7ef6e11811a816daa889c98a3a6",
+        "bytes": 5583
+      },
+      "head": "d6698dd81cd2e316f946a6038624a53ab8803d68",
+      "dirty": true
+    },
+    {
+      "id": "10055295-7701-4800-b88f-09f585309bb7",
+      "task": "1",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "env",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/removal.spec.ts",
+        "-g",
+        "a run is removed from the run list",
+        "--repeat-each",
+        "10"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:22:59Z",
+      "seconds": 59,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182259Z-1867319-green.log",
+        "sha256": "c18b85b1da301e22e24d941ad2d40fde452add6b6fb817520fc0279ef5bf765a",
+        "bytes": 20358
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "d6698dd81cd2e316f946a6038624a53ab8803d68",
+      "dirty": true
+    },
+    {
+      "id": "047f5758-34ad-432d-a764-09fafd9e3de2",
+      "task": "2",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/runs/RemoveRun.test.tsx",
+        "tests/pages/strategies/RemoveStrategy.test.tsx",
+        "tests/pages/strategies/StrategyListPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/ui",
+      "started": "2026-11-27T18:29:24Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/freshrow/20261127T182924Z-1916930-green.log",
+        "sha256": "f94b79f34c528f5fed93ee5eb6f31f3c85ed2ea7183a47a8b2c73bec93cd6f0b",
+        "bytes": 441
+      },
+      "summary": {
+        "passed": 37,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5ecdde091fbe83d746f3e3c81ddfa5acc538bc37",
+      "dirty": true
+    },
+    {
+      "id": "464a9bb2-ad4a-4c3a-8b7a-470f3e844d1f",
+      "task": "close",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T18:27:22Z",
+      "seconds": 912,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/.temp/freshrow/journeys-d29.log",
+        "sha256": "2679c84ee5cb55bedc8d998520023a61ce143bd30912a84040f9f96f6fc10477",
+        "bytes": 74551
+      },
+      "summary": {
+        "passed": 148,
+        "failed": 0,
+        "skipped": 1
+      },
+      "note": "whole suite on main at 5ecdde0 (914da6f, the strategy list back to its pre-D29 copy plus a unit test, landed during the run); the skip is marketOpen.spec.ts, which skips on a weekend",
+      "label": "e2e"
+    },
+    {
+      "id": "262e62a8-1a82-4043-9105-5e620144a7e4",
+      "task": "close",
+      "track": "freshrow",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T18:42:56Z",
+      "seconds": 70,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/freshrow/.temp/freshrow/coverage-d29.log",
+        "sha256": "21c46edbfa99f33b64e250cc83ed7b145b3ac98b58f5f3dc46bf40467bf66938",
+        "bytes": 16463
+      },
+      "summary": {
+        "passed": 2164,
+        "failed": 0,
+        "lines_pct": 98.3
+      },
+      "note": "on main at 914da6f; npm audit --omit=dev found 0 vulnerabilities (npm-audit-d29.log beside it)"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "track": "replayfit",
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "replayfit",
+    "at": "2026-11-25T20:22:36.292Z",
+    "lines": [
+      "D16 is whole on main (09d1fec5 to 717e51f5) and live as 0.1.1-dev.995.g717e51f56.dirty since 2026-11-26 01:16 IST; 994 is kept.",
+      "717e51f5 is not pushed: the operator's word is needed.",
+      "GitHub refused CI for billing (run 45679505307); DEP-9 runs its steps on falcon.",
+      "The store's late days (23 and 25 November) are rebuilt and checked; the archive equals the store's hashes.",
+      "The operator's SENSEX Short version 1 still trades NIFTY with both wings ATM calls; theirs to correct."
+    ]
+  },
+  "history": [
+    {
+      "from": "claude-opus-5-5",
+      "track": "replayfit",
+      "at": "2026-11-25T18:49:01.320Z",
+      "lines": [
+        "D16's five tasks are on main (09d1fec5 to 6e4163ef), not pushed, not deployed.",
+        "After the deploy the first registry_check at start should queue a transcode for 2026-11-23 and 2026-11-25 (stored without NIFTY, MIDCPNIFTY, SENSEX; FINNIFTY on the 23rd): check that it is built and /market/days says in_store.",
+        "25 November's STOCKS file was unregistered at 23:00 on the 25th; the check at start registers it.",
+        "The journey filter 'replay' matches this worktree's own path (replayfit), so name a file as e2e/<name>.spec.",
+        "The operator's cargo-clean loop empties target/ past 7 GiB: rebuild ssp-app before a journey run.",
+        "A journey run stopped by killing playwright leaves serve.sh's app, worker and lot master on 31450 to 31452: TERM the serve.sh shell."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,635 @@
+{
+  "schema": 1,
+  "milestone": "D24",
+  "records": [
+    {
+      "id": "74e0909c-1ed5-4a96-99af-cf9cf0cc8f63",
+      "task": "1 unset amounts in plain words",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/plainUnset.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:47:38+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-1.log",
+        "sha256": "541cf1c3938ddfe336f906721e854030e6ed33bd8b9bdc20e1e98448ee0ccbfe",
+        "bytes": 3055
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2
+      }
+    },
+    {
+      "id": "0e22a77f-fff5-41d4-860b-a2ce45637bad",
+      "task": "1 unset amounts in plain words",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:47:51+05:30",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-1.log",
+        "sha256": "b85e80998d70665893d382f4dfdccdde640fd910d3a3583fe00721675a7f095f",
+        "bytes": 328
+      },
+      "summary": {
+        "passed": 346,
+        "failed": 0
+      },
+      "scope": "the builder's tests"
+    },
+    {
+      "id": "3ca694bf-a7ce-46b6-af85-0b309eefe8d4",
+      "task": "2 the measure box shows the candles",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/styles/measureSeeThrough.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:49:31+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-2.log",
+        "sha256": "f697a14a82df65eb8cbbdb14d1b932cc8e2e19976786b7027f83c3415ae963ac",
+        "bytes": 2222
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2
+      }
+    },
+    {
+      "id": "deb327d2-6c2d-4307-bf0e-8f58ae8491aa",
+      "task": "2 the measure box shows the candles",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/styles/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:49:38+05:30",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-2.log",
+        "sha256": "74dc33a3bbf3416adc8c470f0fd43170cd945bb806439f1dfa6987e7f4aeac07",
+        "bytes": 332
+      },
+      "summary": {
+        "passed": 28,
+        "failed": 0
+      },
+      "scope": "the style tests; the journey's check runs with the local checks at the close"
+    },
+    {
+      "id": "34e40c7d-d221-43d1-843e-96eb530f477e",
+      "task": "3 Fit follows the day",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/Fit.test.tsx",
+        "tests/replay/charts/layouts.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:51:59+05:30",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-3.log",
+        "sha256": "49e40335029e9dcaa9a25e612d17c3320cac0627ad43bf1b56d1b499a37e8a2b",
+        "bytes": 5152
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 5
+      }
+    },
+    {
+      "id": "c5e516f6-2ade-4e2e-9d37-5db144d87c7b",
+      "task": "3 Fit follows the day",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:53:26+05:30",
+      "seconds": 20,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-3.log",
+        "sha256": "0ea224f4ccfa0409fe240a2ab48bae6dd4a7b95cfe832239b4bdc2516ad4db2b",
+        "bytes": 626
+      },
+      "summary": {
+        "passed": 395,
+        "failed": 0
+      },
+      "scope": "the replay's Vitest tests"
+    },
+    {
+      "id": "b9784aa6-007e-41b0-9824-54c6f6a6e1f7",
+      "task": "4 less space above a watched day",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplaySpace.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:55:10+05:30",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-4.log",
+        "sha256": "fc7fece0c49aa3b4e391d3faa0e4fbd07535c0de2ba9efe46772e5c1306a6b81",
+        "bytes": 61005
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2
+      }
+    },
+    {
+      "id": "54727a38-2e86-48c9-ad0d-d2e9c089ad4d",
+      "task": "4 less space above a watched day",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/",
+        "tests/styles/",
+        "tests/pages/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T18:55:40+05:30",
+      "seconds": 40,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-4.log",
+        "sha256": "03ac032d940875df7929fe3adf23042857627a0b17a3c1b711d2c4b0a4c0ffd9",
+        "bytes": 559
+      },
+      "summary": {
+        "passed": 1231,
+        "failed": 0
+      },
+      "scope": "the replay, style and page Vitest tests"
+    },
+    {
+      "id": "2a8ce10e-9364-46e2-ac2f-87e86ec39ddf",
+      "task": "5 the day's IV series",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::iv",
+        "replays::stocks"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools",
+      "started": "2026-11-26T18:58:50+05:30",
+      "seconds": 300,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-5.log",
+        "sha256": "2833b3e0a1cc0d50589ee3edc878e76bcc74052bdd1d233a553c3671d9443acc",
+        "bytes": 13388
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 6
+      },
+      "note": "run on the first form of the IV tests (the trusted fixture day); they moved to the priced day after it showed the fixture's quotes give no IV"
+    },
+    {
+      "id": "f2f7ac28-10bd-4c41-a84c-656bbdecd1fb",
+      "task": "5 the day's IV series",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::",
+        "market_data::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools",
+      "started": "2026-11-26T19:09:00+05:30",
+      "seconds": 120,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-5.log",
+        "sha256": "623e944f5d8b6daa118115a7d05aa6ea245fbf5fe66c82076a1165992ecc9484",
+        "bytes": 9718
+      },
+      "summary": {
+        "passed": 104,
+        "failed": 0
+      },
+      "scope": "the replay and market integration tests (79) and the replay lib tests (25)"
+    },
+    {
+      "id": "e4b66937-908a-462c-862c-b6ce8be96f31",
+      "task": "5 the day's IV series",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools",
+      "started": "2026-11-26T19:11:00+05:30",
+      "seconds": 55,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/clippy-5.log",
+        "sha256": "d02b665a6f11799e9b2a149ea8244bd4c1453f31da4517ed3005240a99b4b5bb",
+        "bytes": 8242
+      }
+    },
+    {
+      "id": "6a860687-43ef-40b9-8d73-b19fc1f9c5a8",
+      "task": "6 the indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/indicators.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:01:22+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-6.log",
+        "sha256": "618d714d09bd69eea4e4bb4a1dac4f5106819bf3c4d46ebcf0cc423ae5985494",
+        "bytes": 6789
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 9
+      }
+    },
+    {
+      "id": "770418ee-ec84-4a3d-b116-d4a0029236c4",
+      "task": "6 the indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/barVolume.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:02:33+05:30",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-6b.log",
+        "sha256": "2c21f70a501fdbcd3aef22f382a6e1beef29fd777afaa024bdced2d693fa022b",
+        "bytes": 5136
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5
+      }
+    },
+    {
+      "id": "99e9db9c-af72-4744-9834-1cda4ea4a130",
+      "task": "6 the indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/barVolume.test.ts",
+        "tests/replay/charts/indicators.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:05:30+05:30",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-6.log",
+        "sha256": "d811fa0ae2d37f2dea0d0a1c37ed900f1f0a29178e891448caca1b109d62232c",
+        "bytes": 395
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 0
+      }
+    },
+    {
+      "id": "a6e2f7bb-8e7c-4500-85ba-3431d335fa9a",
+      "task": "7 the chart picker's IV and indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/source.test.ts",
+        "tests/replay/charts/SourcePicker.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:10:48+05:30",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-7a.log",
+        "sha256": "6f81555a3f95c7598ef3bc0e49eacb8a9dc77c3c2506e624adc5d6a179b19ccf",
+        "bytes": 19598
+      },
+      "summary": {
+        "passed": 22,
+        "failed": 9
+      },
+      "note": "the old source.ts and SourcePicker.tsx put back for the run"
+    },
+    {
+      "id": "351bf84f-e8e2-4a08-9dda-17e674c28899",
+      "task": "7 the chart picker's IV and indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:12:09+05:30",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-7b.log",
+        "sha256": "616962b3b7d05e530d950f0d20102997903e6c761754fedbc45b6081bba07581",
+        "bytes": 86531
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5
+      }
+    },
+    {
+      "id": "164e7c7a-8443-4665-a3dd-2cba5ee48ed7",
+      "task": "7 the chart picker's IV and indicators",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T19:15:48+05:30",
+      "seconds": 60,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-7-all.log",
+        "sha256": "f7638cbbb43be9bde601facf80f17ed33a251dc0a21f2efad59989412f586980",
+        "bytes": 518
+      },
+      "summary": {
+        "passed": 2114,
+        "failed": 0
+      }
+    },
+    {
+      "id": "84dee9dd-0ccf-4170-970f-92fe55a7a571",
+      "task": "8 evidence and close",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-26T19:19:40+05:30",
+      "seconds": 900,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/journeys-d24.log",
+        "sha256": "50771931cc4adea378973d070a4ae79e31ac12b2b7f611dcba19addddc6d86d2",
+        "bytes": 76312
+      },
+      "summary": {
+        "passed": 148,
+        "failed": 0
+      },
+      "note": "at ac6b30d, the whole journey suite",
+      "label": "e2e"
+    },
+    {
+      "id": "84874f5a-67e5-4abc-8604-bb130d5f693a",
+      "task": "8 evidence and close",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-26T19:34:53+05:30",
+      "seconds": 90,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/ui-coverage-ac6b30d.log",
+        "sha256": "9a2902bca8e6f34e11e9962bb0b32e6696c73f9e8af7951784d7a1eef29df0ea",
+        "bytes": 16383
+      },
+      "summary": {
+        "passed": 2114,
+        "failed": 0,
+        "lines": 98.21
+      },
+      "note": "at ac6b30d"
+    },
+    {
+      "id": "adad2e92-ee7e-408c-8362-ae719410a81b",
+      "task": "8 evidence and close",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "cargo",
+        "llvm-cov",
+        "--workspace",
+        "--summary-only"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-11-26T19:34:40+05:30",
+      "seconds": 1500,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/llvm-cov-ac6b30d.log",
+        "sha256": "90ad12cd3c827c235c17983aac747b86bf2c2fc66ed9d23309ba2472933e76c7",
+        "bytes": 387441
+      },
+      "summary": {
+        "lines": 96.73,
+        "regions": 93.4,
+        "functions": 94.93
+      },
+      "note": "at ac6b30d; replay/iv.rs 97.92% of lines, http/replays/iv.rs 93.94%"
+    },
+    {
+      "id": "c28751dc-9e9c-4220-b2d8-119ba97ade21",
+      "task": "4b the charts take the freed height",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/WorkHeight.test.tsx",
+        "tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T21:08:40+05:30",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/red-4b.log",
+        "sha256": "32f7d1c75f8cb29c29d1154ca12ba0e97d102ac70724521292b3fd195bad8a72",
+        "bytes": 2435
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 2
+      }
+    },
+    {
+      "id": "3376f0d8-ffd7-4ed5-a57f-c937af7f34bd",
+      "task": "4b the charts take the freed height",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/",
+        "tests/styles/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T21:09:53+05:30",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/green-4b.log",
+        "sha256": "d6c287bf4fb6b5daf050ee57f548da3e82217a7c09641973b9d34192927ba055",
+        "bytes": 640
+      },
+      "summary": {
+        "passed": 452,
+        "failed": 0
+      }
+    },
+    {
+      "id": "ed4c0e72-5028-4c7a-a308-d12bdb8375c9",
+      "task": "4b the charts take the freed height",
+      "track": "daytools",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts",
+        "tests/e2e/replay.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/ui",
+      "started": "2026-11-26T21:10:27+05:30",
+      "seconds": 60,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/daytools/.temp/daytools/journeys-4b.log",
+        "sha256": "99c0940351eab1bd32fd10d2de1995d0add41dd903767aed6180f0f0b5eb9f3f",
+        "bytes": 3689
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0
+      },
+      "label": "e2e"
+    }
+  ]
+}

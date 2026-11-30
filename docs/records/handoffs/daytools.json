@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "daytools",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "daytools",
+    "at": "2026-11-26T15:50:34.811Z",
+    "lines": [
+      "D24 is built and live as 0.1.1-dev.1024 (c53fe8d), every task landed; build log record plans D24.",
+      "Found live on 1023 and fixed in 4b: the work area subtracted the old header rows (now measures its top, useWorkTop) and RSI autoscaled away from 30 and 70 (now 0 to 100).",
+      "An IV line reads the day's bid and ask per request behind one semaphore; NIFTY 2026-11-25 held 36,207,464 bytes while it ran.",
+      "VWAP is drawn only on a line with its own security (ce, pe, a leg, a future, a security, a stock's spot); a straddle has none, by choice (build log 'decided').",
+      "The fixture archive's chain prices give no IV; IV tests use write_priced_day (Black-76 at 12%).",
+      "Indicators and Fit are kept per pane in localStorage strategyspace.replay.charts; the agent browser shares the operator's profile, so clear test choices after a live walk.",
+      "Not pushed: main is ahead of origin from e30b444 to c53fe8d; a push needs the operator's word.",
+      "SRC-9 records the 24 Nov removal; /srv/backup/holiday-2026-11-24/restore.sh puts it back (root)."
+    ]
+  }
+}

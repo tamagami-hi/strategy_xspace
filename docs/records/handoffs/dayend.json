@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "track": "dayend",
+  "current": {
+    "task": "2",
+    "from": "claude-opus-5-5",
+    "track": "dayend",
+    "at": "2026-11-27T19:28:57.653Z",
+    "lines": [
+      "D30:1 b6de54a, D30:close e1451ab, D30:2 027f163 (review 17's fixes) have landed; the track is the coordinator's to close.",
+      "027f163's landing checks passed: cargo test --locked 3,057 passed, 0 failed over 10 binaries; ui typecheck, Vitest 2,179 passed, build. Log: .temp/dayend/land3.log.",
+      "end now also has traded.labels and traded_unknown {causes, metrics}; DayEnd takes its why-line and its net basis from them, falling back to summary and unknown for an end without them.",
+      "Decided: a day with no entry is named by filters known at the day's start (dates, DTE, weekday, VIX at the open), as the run's Days tab says 'filtered out: dte'; never by VIX at entry or regimes. Already so through removed_by; now tested in replays/left_out_by.rs.",
+      "http-api §7 and simulator §7 were updated inside 027f163 for the new fields (docs paths are in the track).",
+      "Open: a held strategy's day stood aside by an in-run filter is not named (left_out_by empty, traded equals the base); the end has no regimes case in the integration tests (no regime labels in the fixture days); DayEnd draws only the excl. brokerage label, as before.",
+      "Left as the review allowed: text duplicated in ended.rs and attached.rs; base_view_settings matches Intraday and _.",
+      "The tally runner unsets CARGO_BUILD_JOBS: pass -j 6 to cargo explicitly; cargo test takes several filters only after --."
+    ]
+  },
+  "history": [
+    {
+      "task": "1",
+      "from": "claude-opus-5-5",
+      "track": "dayend",
+      "at": "2026-11-27T19:03:44.970Z",
+      "lines": [
+        "D30:1 is built and green in the worktree but not landed: land_start refused tests/integration/app/replays.rs, replays/as_a_run.rs and replays/day_end.rs, outside the track's paths. The parent session must track_edit addPaths [tests/integration/app/replays.rs, tests/integration/app/replays].",
+        "Commit message ready: .temp/dayend/msg1.txt (task 1); .temp/dayend/msg2.txt for task close (docs/plans/next/http-api.md, docs/engine/next/simulator.md, edited, not committed).",
+        "Task 1 files: crates/ssp-app/src/replay.rs, replay/attached.rs, replay/ended.rs (new), crates/ssp-core/src/adjust/filters.rs, backtest/run.rs, tests/integration/app/replays.rs, replays/as_a_run.rs, replays/day_end.rs (new), ui/src/api/types/replay.ts, ui/src/replay/ReplayViewer.tsx (one line), stream.ts, DayEnd.tsx, ui/src/styles/replayEnd.module.css (new), ui/tests/replay/DayEnd.test.tsx, stream.test.ts.",
+        "ui/src/replay/leftOut.ts was folded into DayEnd.tsx because the track may not land new files under ui/src/replay.",
+        "Runner unsets CARGO_BUILD_JOBS: pass -j 6 to cargo explicitly.",
+        "Red and green runs are recorded by .temp/tally/run (integration red 101, green 0; Vitest stream red, DayEnd red, kept-day DayEnd red by a hand break; green 502 Vitest; clippy core+app clean).",
+        "Open: a held strategy's day stood aside by an in-run filter is still not named in end (left_out_by is empty for held strategies)."
+      ]
+    },
+    {
+      "task": "close",
+      "from": "claude-opus-5-5",
+      "track": "dayend",
+      "at": "2026-11-27T19:10:23.810Z",
+      "lines": [
+        "D30:1 landed at b6de54a and D30:close at e1451ab; the track is the coordinator's to close.",
+        "The landing's checks for b6de54a passed: cargo test --locked 3,050 passed, 0 failed over 10 binaries; ui typecheck, Vitest 2,169 passed and the build. Log: .temp/dayend/land1.log. The docs landing ran no checks.",
+        "end gains traded {net_pnl_paise, gross_pnl_paise, charges_paise, trades} and left_out_by [{filter, day, setting}]; summary stays the base view. After the end the state's pnl is the traded view's, slippage included, so Net so far equals the traded net (the coordinator confirmed this reading).",
+        "The left-out wording lives in ui/src/replay/DayEnd.tsx, since the track could not add files under ui/src/replay; a later track may move it to its own module.",
+        "Open: a held strategy's day stood aside by an in-run filter is not named (left_out_by is empty and traded equals the base for held strategies).",
+        "Open: no Playwright journey covers a day left out; DayEnd's Vitest and replays/day_end.rs cover it.",
+        "The tally runner unsets CARGO_BUILD_JOBS: pass -j 6 to cargo explicitly.",
+        "Not done here: the build log record for D30 and docs/plans/next/dashboard.md are the coordinator's."
+      ]
+    }
+  ]
+}

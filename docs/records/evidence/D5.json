@@ -1,0 +1,382 @@
+{
+  "schema": 1,
+  "milestone": "D5",
+  "records": [
+    {
+      "id": "23ecc9db-33ea-419a-b267-4dae5d2384e3",
+      "task": "4 the delay everywhere a run is made",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T21:00:55Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T210055Z-3444042-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "982c4d3e439e5218716101666422f0748453b645",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "776c89c3-1285-4cc1-a409-bd44da042769",
+      "task": "4 the delay everywhere a run is made",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test",
+        "--",
+        "--maxWorkers=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T21:00:56Z",
+      "seconds": 46,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T210056Z-3444239-test.log",
+        "sha256": "368b44ea7b83bafa08f303ab66fd508f6f023ee5f3daaccfc42d08f63e6ed88e",
+        "bytes": 631
+      },
+      "summary": {
+        "passed": 1141,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "982c4d3e439e5218716101666422f0748453b645",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "08a0b26c-e80f-403f-869d-3ce802140847",
+      "task": "4 the delay everywhere a run is made",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T21:01:42Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T210142Z-3447995-build.log",
+        "sha256": "3f0375ca68e4584ee3d9868a9b789bdc14a9330d5ec7fd4300aa54db6ce10c09",
+        "bytes": 1268
+      },
+      "head": "982c4d3e439e5218716101666422f0748453b645",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "6ebb2a66-9427-4446-8b8a-983a0883e873",
+      "task": "4 the delay everywhere a run is made",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/runSetup.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/readable.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T21:01:45Z",
+      "seconds": 176,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T210145Z-3448468-e2e.log",
+        "sha256": "b4db5e4771b122633a6bc06c9012a0e92b204d4197de3f187537b588580370e3",
+        "bytes": 10861
+      },
+      "head": "982c4d3e439e5218716101666422f0748453b645",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "8f5c9d94-bc36-4655-91bf-98c9421cb50e",
+      "task": "4 the delay everywhere a run is made",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/runSetup.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/readable.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T21:10:27Z",
+      "seconds": 151,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T211027Z-3500897-e2e.log",
+        "sha256": "cdad2e416794307815f2b105e809afe3106262b56449b689587956f30a6a8d56",
+        "bytes": 11713
+      },
+      "note": "a re-run: the run before failed only 'a day opens from the result', 0 fills in 60 s at 60x while the dashboard track built Rust; it passes on the code before this change and after it when no build runs",
+      "head": "982c4d3e439e5218716101666422f0748453b645",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "67222dec-0268-47c8-8929-e5d0906e9817",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        ".temp/product/d5-5/fifty.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T21:19:59Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T211959Z-3568118-test.log",
+        "sha256": "95d5c7d1fc4b372d8e298363f47e77e086ec6029b438e4bbb1581c86ae24e5e8",
+        "bytes": 2390
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "cargo test -p ssp-app --test app --locked -- market_read, 50 times in a row",
+      "head": "a97010c229a1666c6f9c608623719d1080bdde87",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "3471bf23-1bb4-4f2c-b065-fc99670702a7",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T21:24:33Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T212433Z-3601451-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "a97010c229a1666c6f9c608623719d1080bdde87",
+      "dirty": true
+    },
+    {
+      "id": "d53b2476-b069-441a-9572-42d07a7066f9",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T21:24:34Z",
+      "seconds": 48,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T212434Z-3601547-clippy.log",
+        "sha256": "2ac41152eb725baa20a54e436983ffde3a5fcbf76acac43a2e97e8bd1c501871",
+        "bytes": 8158
+      },
+      "head": "a97010c229a1666c6f9c608623719d1080bdde87",
+      "dirty": true
+    },
+    {
+      "id": "2151de62-7e76-4693-8a7f-0edf296eda73",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        ".temp/product/d5-5/fifty.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T21:25:28Z",
+      "seconds": 185,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T212528Z-3612330-test.log",
+        "sha256": "d1014732c1a1018068f320261db2b5a57518fbc8a14c6d59f5659164a3352f23",
+        "bytes": 5266
+      },
+      "summary": {
+        "passed": 800,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "cargo test -p ssp-app --test app --locked -- market_read, 50 times in a row, after the claim is held back in the session",
+      "head": "a97010c229a1666c6f9c608623719d1080bdde87",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "4a05bb27-279c-4b38-a3bc-24a606ab472b",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T21:29:08Z",
+      "seconds": 142,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T212908Z-3654922-test.log",
+        "sha256": "baac6ba8c12da249d539e209cc01d83149f1a95cb63dc8c8f0b85dd59bdb75ef",
+        "bytes": 243695
+      },
+      "summary": {
+        "passed": 2647,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "a97010c229a1666c6f9c608623719d1080bdde87",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "3166808b-1b4b-452e-8d13-008f9e8ea7ba",
+      "task": "D5 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T22:19:07Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T221907Z-4128193-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "727c2b6cecd1579525c549f0b038bc877ceaed00",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "700979f9-1b38-41cf-8ba6-f2b333560b04",
+      "task": "D5 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test",
+        "--",
+        "--maxWorkers=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T22:19:08Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T221908Z-4128346-test.log",
+        "sha256": "9392e6fc401f4b98982e9b1f709819bbbc57814bd9e9a862db346be7d004d7d3",
+        "bytes": 630
+      },
+      "summary": {
+        "passed": 1170,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "727c2b6cecd1579525c549f0b038bc877ceaed00",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "f00fe6cf-3754-4806-8012-8d7621722536",
+      "task": "D5 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T22:20:14Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T222014Z-4134151-build.log",
+        "sha256": "45cdb07894df3cc0dbc0694cb794463e01aef8ae71a4b131c2334f83586fdee6",
+        "bytes": 1553
+      },
+      "head": "727c2b6cecd1579525c549f0b038bc877ceaed00",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "44742fb8-2953-4539-9c99-deeda5b66a19",
+      "task": "D5 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/ui",
+      "started": "2026-11-22T22:20:23Z",
+      "seconds": 560,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T222023Z-4135604-e2e.log",
+        "sha256": "1fd551473bed5382012e1f6abfdb3d02973f0cad3c452c6cd880f09945c542c6",
+        "bytes": 48321
+      },
+      "note": "the whole journey suite with writes resent after a 429's Retry-After",
+      "head": "727c2b6cecd1579525c549f0b038bc877ceaed00",
+      "dirty": true,
+      "label": "e2e"
+    }
+  ]
+}

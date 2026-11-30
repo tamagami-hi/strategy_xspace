@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "milestone": "D9",
+  "records": [
+    {
+      "id": "f7a84a3d-7e9b-4c2f-8fc1-6ed21a3d69cf",
+      "task": "D9 close",
+      "track": "d9close",
+      "agent": "claude-pro",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/d9close/ui",
+      "started": "2026-11-23T07:44:15Z",
+      "seconds": 879,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/d9close/20261123T074415Z-350165-e2e.log",
+        "sha256": "d27db2d29cf5bd1916941194dc3707296eb036b2634fb4c32e1a65f24c3e5afd",
+        "bytes": 70781
+      },
+      "note": "the whole journey suite on main 32cbb3f with the close",
+      "head": "46fae08b14ce33961ab21376f8b1a95b71397547",
+      "dirty": false,
+      "label": "e2e"
+    },
+    {
+      "id": "4411dc5d-5d2f-407d-94a0-89606cc05cda",
+      "task": "D9 close",
+      "track": "d9close",
+      "agent": "claude-pro",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/d9close/ui",
+      "started": "2026-11-23T07:59:38Z",
+      "seconds": 855,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/d9close/20261123T075938Z-675990-e2e.log",
+        "sha256": "d3e202b954b20ae2157941c98059d2878c5c08bd33f0088ca79a4351d3b7f1b2",
+        "bytes": 72378
+      },
+      "note": "the whole journey suite on main 8db2946 with the close",
+      "head": "9a5d091f39c392219eeb08755f553d6fdd8210a3",
+      "dirty": false,
+      "label": "e2e"
+    },
+    {
+      "id": "590d858b-d180-4192-acbd-6b7187bcb06b",
+      "task": "D9 close",
+      "track": "d9close",
+      "agent": "claude-pro",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/d9close/ui",
+      "started": "2026-11-23T08:15:37Z",
+      "seconds": 876,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/d9close/20261123T081537Z-789422-e2e.log",
+        "sha256": "5a58027c6ed9c6c98bf2764749d7d06eb45c5c1a4da33eef616f8a7151a48273",
+        "bytes": 71342
+      },
+      "note": "the whole journey suite on main 56d5d92 with the close, dist rebuilt",
+      "head": "241652b5f78f97ce060797ba4839fbcbd3a6836a",
+      "dirty": false,
+      "label": "e2e"
+    }
+  ]
+}

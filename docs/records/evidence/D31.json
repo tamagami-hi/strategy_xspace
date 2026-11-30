@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "milestone": "D31",
+  "records": [
+    {
+      "id": "d83efdbc-22fb-4d03-aeab-f1db68e75182",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T18:53:02Z",
+      "seconds": 10,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T185302Z-2176311-red.log",
+        "sha256": "4380eabeb34fb505d3854fa4843bda43a9785e1952801dd8e3c08900f0e8fbc9",
+        "bytes": 10547
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "ebcd480c-1a30-4456-8add-67771b21ed90",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T18:54:16Z",
+      "seconds": 9,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T185416Z-2188894-red.log",
+        "sha256": "46faf5ec7715ae946b073434ef4134dac0e68e59e71df319895efeb221482a32",
+        "bytes": 15879
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "54613ee3-148b-4c2d-96b2-d4ad397ea667",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T18:56:31Z",
+      "seconds": 9,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T185631Z-2208682-red.log",
+        "sha256": "5c4ed0c76a8d4509aca3b2d00e0a14ba8c69800799002bc01c8b2fa0bb9b933c",
+        "bytes": 19641
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "8a3e489a-251a-4545-b1ee-831769daa519",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplayAfloat.test.tsx",
+        "tests/replay/WorkHeight.test.tsx",
+        "tests/replay/ReplayPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T18:58:44Z",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T185844Z-2232303-red.log",
+        "sha256": "7313c9e70dbe3a462f1679403f31014538a926db7cfd54e40c0ae59fd17605fc",
+        "bytes": 67603
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 8,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "88509112-c311-406c-b9bc-5061e9fdf295",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:03:07Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T190307Z-2367531-green.log",
+        "sha256": "615f48737a7892dd7c2a2d50835272f8b4cead57fa95df1b9e0ef38623970bf6",
+        "bytes": 3054
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "11dd9e5a-1c5d-4f24-b327-1b1932c284d0",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts",
+        "tests/e2e/look-chartfix.spec.ts",
+        "tests/e2e/readable.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/pages.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:03:22Z",
+      "seconds": 199,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T190322Z-2370376-e2e.log",
+        "sha256": "31b30c49275c3224553fe1324d3905abced7f627f8e2d6d8293bf74f0edc1abc",
+        "bytes": 15154
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the replay journeys"
+    },
+    {
+      "id": "2e9cc81f-9b17-4485-9aa2-2d56a7f9debd",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplayAfloat.test.tsx",
+        "tests/replay/WorkHeight.test.tsx",
+        "tests/replay/ReplayPage.test.tsx",
+        "tests/replay/DayEnd.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:08:40Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T190840Z-2424115-green.log",
+        "sha256": "f94332eede1ea323ea6dc44dfc4b540feb6f414399ff4da003bf7d29ed431b77",
+        "bytes": 438
+      },
+      "summary": {
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "fca5591b-29cc-4b1e-a3c0-b08bded40e04",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:10:18Z",
+      "seconds": 55,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T191018Z-2452436-test.log",
+        "sha256": "9c6765f3a624098268a2387c674a41756de0aabbdc1dc3788d25d40e1072d9d8",
+        "bytes": 518
+      },
+      "summary": {
+        "passed": 2172,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "label": "test",
+      "scope": "every Vitest test"
+    },
+    {
+      "id": "bceb2e42-5630-4e72-ae0c-c5ae4e234f42",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:13:14Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T191313Z-2487526-test.log",
+        "sha256": "b5cb16b94afc5c469c48bd0184cf92e69aa54f5ea7d275db506c7137849b84f8",
+        "bytes": 518
+      },
+      "summary": {
+        "passed": 2177,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "2c92074c28582ad6409d71d6ce88cfc2a7348358",
+      "dirty": true,
+      "label": "test",
+      "scope": "every Vitest test, rebased on D30"
+    },
+    {
+      "id": "0bae40a6-551d-4e0a-b76d-c1d678178e13",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:14:15Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T191415Z-2492618-green.log",
+        "sha256": "e8de5e5732f7ac17380a8a1132137f2b6e802658d9e03942e3053005b46d922e",
+        "bytes": 3054
+      },
+      "head": "2c92074c28582ad6409d71d6ce88cfc2a7348358",
+      "dirty": true
+    },
+    {
+      "id": "cc0fd17e-f9d1-451c-bc99-57bdfeadfe0b",
+      "task": "1",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts",
+        "tests/e2e/look-chartfix.spec.ts",
+        "tests/e2e/readable.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/pages.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:14:31Z",
+      "seconds": 193,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T191431Z-2495628-e2e.log",
+        "sha256": "11952cd727bb2241d7ae630b362f76c56555e160ed0aead18a2c7f2f9400dd3e",
+        "bytes": 13757
+      },
+      "head": "2c92074c28582ad6409d71d6ce88cfc2a7348358",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the replay journeys, rebased on D30"
+    },
+    {
+      "id": "8da0c3e3-1b8c-4777-9dff-b62dd5825863",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplayAfloat.test.tsx",
+        "tests/replay/ReplayAfloatFocus.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:27:17Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T192717Z-2631543-red.log",
+        "sha256": "99357b86396a5af087dfc40bb31fb9489f799601abb6f12467bc9d2bfa2b15f7",
+        "bytes": 13013
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true
+    },
+    {
+      "id": "81b2fca7-3d38-4d84-804b-8526deb95123",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:27:38Z",
+      "seconds": 23,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T192738Z-2638367-red.log",
+        "sha256": "a512761c04e23e769a335999feb60110d66bd7c27544e99dac6a77120e1d8ed4",
+        "bytes": 6562
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true
+    },
+    {
+      "id": "61ffbb20-f334-4172-b615-e084f6eeb979",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/ReplayAfloat.test.tsx",
+        "tests/replay/ReplayAfloatFocus.test.tsx",
+        "tests/replay/ReplayPage.test.tsx",
+        "tests/replay/Transport.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:28:29Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T192829Z-2649708-green.log",
+        "sha256": "372bc26916e4ecc9172646d30e1fe4c7c034447d2016ef2b395639f05bf6b716",
+        "bytes": 449
+      },
+      "summary": {
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true
+    },
+    {
+      "id": "c61d12ac-892e-4f36-82ce-498c321a7419",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:28:55Z",
+      "seconds": 59,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T192855Z-2658910-test.log",
+        "sha256": "356b5d6f99d5f4305afad8989da4e2c1075fc6a3bec0f4067f3fd6118eb5eee9",
+        "bytes": 618
+      },
+      "summary": {
+        "passed": 2182,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true,
+      "label": "test",
+      "scope": "every Vitest test"
+    },
+    {
+      "id": "0fca3bb1-b603-4462-8a59-1d49faf697d9",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:30:06Z",
+      "seconds": 10,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T193006Z-2670004-green.log",
+        "sha256": "9624b7842539745cb366159d46258c93e0ebda6bad3b62bd8d515f137b5ed6ff",
+        "bytes": 3053
+      },
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true
+    },
+    {
+      "id": "d801b74f-1c4d-4573-88ed-61cfa684bae8",
+      "task": "2",
+      "track": "stillend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts",
+        "tests/e2e/look-chartfix.spec.ts",
+        "tests/e2e/readable.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/pages.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillend/ui",
+      "started": "2026-11-27T19:30:23Z",
+      "seconds": 183,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillend/20261127T193023Z-2675114-e2e.log",
+        "sha256": "7e44e1e6bd8c9e1382af265ededc4996815ff1557cabf4c8f89bb499cd83585e",
+        "bytes": 13757
+      },
+      "head": "c0e60109ff8df9ed55b28a126fa2ea9226453435",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the replay journeys"
+    }
+  ]
+}

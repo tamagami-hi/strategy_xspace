@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "adminlook",
+  "history": [],
+  "current": {
+    "task": "5d admin, jobs and sign-in in the new look",
+    "from": "claude-opus-5-5",
+    "track": "adminlook",
+    "at": "2026-11-23T07:04:15.716Z",
+    "lines": [
+      "D9 5d: admin (15 pages + a user's work), Jobs, sign-in and change password restyled to UI-2 after BrokeragePlans.dc.html, desktop at 1280 (UI-4).",
+      "Shared pieces: ui/src/pages/admin/Panel.tsx (Panel: title row + optional mono count, flush table; Submit: the form's action row) and admin.module.css (.panel, .form, .box, .listPanel, .table, .figure, .prose, .lead).",
+      "Fieldset panels (market, storage, Manage user) keep fieldset+legend for their group roles; CSS floats the legend into a grid item so it reads as the panel title row.",
+      "CSS trap: :has() cannot nest; the table-last rule is .panel:has(> :last-child > table).",
+      "Entry forms stay ABOVE their tables (mockup puts them below): below, the 375 steady journey measured load shift 0.12-0.24 on users, holidays, rates, charges, sessions.",
+      "crawl.spec.ts assertHealthy reads main's text with tables removed: the seeded charge note '...billed was not found' matched the old check once cost rows got shorter.",
+      "Jobs page now imports admin.module.css (.page, .listPanel) instead of results' runs.module.css.",
+      "AuthCard sets data-framed when useMe has a user, so change password inside the shell is not a full-height centred box.",
+      "Look journey: ui/tests/e2e/look-adminlook.spec.ts; screenshots in .temp/adminlook/shots (38, both themes); before-shots in .temp/adminlook/before.",
+      "results' UI-5 note: AdminUserWorkPage.test.tsx gains a 'Read only: ann's' assertion from results; on a rebase conflict keep both."
+    ]
+  }
+}

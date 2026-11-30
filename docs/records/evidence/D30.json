@@ -1,0 +1,707 @@
+{
+  "schema": 1,
+  "milestone": "D30",
+  "records": [
+    {
+      "id": "556d5282-5b12-4dce-8a43-c6165b408ef9",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::day_end"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:49:45Z",
+      "seconds": 10,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T184945Z-2146464-red.log",
+        "sha256": "9d7ad509ea7fc2cf8174f37ffae24e13f4d5971df72d0505f7bac28ec064bafa",
+        "bytes": 10525
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "e2a469b6-9862-4237-9b3b-2f1e3d9e2a0a",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::day_end"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:51:47Z",
+      "seconds": 22,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185147Z-2163557-green.log",
+        "sha256": "478b9849f5ebde8333de81813ce835d8aaeaae405fa796b8ceb09b7f5573b66e",
+        "bytes": 592
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "10663349-6e39-4714-b525-539629be2ff2",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:52:18Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185218Z-2168173-test.log",
+        "sha256": "cf0ac9c375ea2e24d537ae0c3e7b0756d49e04a466217e7b96efcf7d0b15b57c",
+        "bytes": 7214
+      },
+      "summary": {
+        "passed": 77,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "label": "test",
+      "scope": "ssp-app replays integration tests"
+    },
+    {
+      "id": "11af4fe4-89d4-4592-8f26-b816eb709333",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "adjust::",
+        "backtest::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:52:44Z",
+      "seconds": 43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185244Z-2171863-test.log",
+        "sha256": "76b91167c41ada715ae8febe9f2ac8a41656cc25955eb3f8bc807195a774ceef",
+        "bytes": 29536
+      },
+      "summary": {
+        "passed": 275,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "label": "test",
+      "scope": "ssp-core adjust and backtest unit tests"
+    },
+    {
+      "id": "9b733350-4dae-4e49-8f17-c2dcc3158288",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/stream.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T18:56:01Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185601Z-2200638-red.log",
+        "sha256": "026ea03e9be4b34e7a0ce22f30df4a32cdb838ead69c5c5ce086e9b41293e8b4",
+        "bytes": 4801
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 5,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "scope": "stream reducer tests"
+    },
+    {
+      "id": "3e0da21a-14d3-4514-8756-f7024235ec4f",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/DayEnd.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T18:56:27Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185627Z-2207331-red.log",
+        "sha256": "2b8badf12b698c1a471e95b504d6188de04a184107acd716db6df35de3ee3b70",
+        "bytes": 3217
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "scope": "DayEnd tests"
+    },
+    {
+      "id": "776c94bd-e05c-49da-b54b-d4d60e6da4ff",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/",
+        "tests/styles/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T18:57:13Z",
+      "seconds": 13,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185713Z-2214943-green.log",
+        "sha256": "9386b8ff4420534a149fc9361019372d0f28d19a34b4e6ad0d0128c9dd310141",
+        "bytes": 639
+      },
+      "summary": {
+        "passed": 502,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "scope": "DayEnd, stream and replay page tests"
+    },
+    {
+      "id": "dfdb5d07-2680-4cfe-951e-34ddec7b4445",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/DayEnd.test.tsx",
+        "-t",
+        "keep"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T18:57:34Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185734Z-2217230-red.log",
+        "sha256": "aa320448a8bcb6f77a7050d95220701a7b8320a8f44f4633ac36fd3fed7b487c",
+        "bytes": 1493
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 5
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "scope": "DayEnd kept-day test, the line forced on by hand"
+    },
+    {
+      "id": "e5de99ce-0769-43c6-9ed6-39824a9a2621",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-j",
+        "6",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:57:56Z",
+      "seconds": 55,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185756Z-2220411-clippy.log",
+        "sha256": "67cbecb2bff08f9d23c89d3c7aa1f0018dffbd6c2932efb8f2ef634155eecd68",
+        "bytes": 9288
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true
+    },
+    {
+      "id": "24721ab5-c6c0-4f64-a5b4-dd416f2ea020",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T18:59:09Z",
+      "seconds": 107,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T185909Z-2237114-test.log",
+        "sha256": "c93ee3005e10a286db1ac1d3c1b19fd749af059d8b45f2121bab92a16649c3f9",
+        "bytes": 10992
+      },
+      "summary": {
+        "passed": 29,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "label": "test",
+      "scope": "ssp-app replay unit tests"
+    },
+    {
+      "id": "9dcb5870-9a77-473a-aff8-e9d48256e213",
+      "task": "1",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/",
+        "tests/styles/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T19:02:32Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T190232Z-2361850-green.log",
+        "sha256": "ea8a969dd774a136c8232c1437c35aa502f130087ab4cab69736b35e17c24577",
+        "bytes": 639
+      },
+      "summary": {
+        "passed": 502,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "914da6f6b777a19dd3493895017484bea51bd1e4",
+      "dirty": true,
+      "scope": "replay and style Vitest after folding the wording into DayEnd"
+    },
+    {
+      "id": "768d4c6e-88c4-4477-8d78-4c218872c8d5",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::day_end",
+        "replays::left_out_by"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:16:47Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T191647Z-2512650-red.log",
+        "sha256": "77569c7a5ef73492295dd4d9665c1fb79977323082bad9edf0a2232d612ee7ba",
+        "bytes": 148
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "day_end and left_out_by before the fix"
+    },
+    {
+      "id": "38a0c45b-31ab-40c3-aebe-4b3f614a0f92",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::day_end",
+        "replays::left_out_by"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:16:55Z",
+      "seconds": 108,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T191655Z-2514217-red.log",
+        "sha256": "c5e99a364a67cbbf92d7f1b55a0c65f79eb916d00d610722880a00c69067b77f",
+        "bytes": 15496
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "day_end and left_out_by before the fix"
+    },
+    {
+      "id": "f0142d73-ae5d-4d03-b331-40a45317713f",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::day_end",
+        "replays::left_out_by"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:18:55Z",
+      "seconds": 20,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T191855Z-2533294-red.log",
+        "sha256": "ee6123e1975af1150a0a813244a77034a2528aab7a4d991a1caaf29dae45bd4f",
+        "bytes": 21577
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 9,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "hand break: left_out_by empty and traded read from wrong keys"
+    },
+    {
+      "id": "19559d27-dcca-434c-96c5-443978e8578b",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::left_out_by"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:19:33Z",
+      "seconds": 17,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T191933Z-2538442-red.log",
+        "sha256": "381dea78dbd110b666eccf2922d60536626fbd4202da042b142b75788949c00b",
+        "bytes": 4280
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "hand break: strategy's own filters, unknown VIX as 0, every day entered"
+    },
+    {
+      "id": "f47fcb78-c488-4298-b453-87ace17485e6",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::day_end",
+        "replays::left_out_by"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:21:03Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192103Z-2559510-green.log",
+        "sha256": "1e8379e92acd72c1fdba1fbe5693d0ce9508e63d542439548e380a6541456c3d",
+        "bytes": 1246
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "day_end and left_out_by after the fix"
+    },
+    {
+      "id": "924ab5e1-b96a-4230-ad8a-a9bab603c59c",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/DayEnd.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T19:21:40Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192140Z-2566345-red.log",
+        "sha256": "de7afa4cd62c31696a9abb890dba8dd8377f794e0128f57143aa0f56434afa92",
+        "bytes": 2488
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "DayEnd traded causes and labels"
+    },
+    {
+      "id": "ee592c0c-005c-4ec4-9b36-51f09dd28bcc",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/",
+        "tests/styles/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T19:21:56Z",
+      "seconds": 12,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192156Z-2569515-green.log",
+        "sha256": "1e2ebce192a76340ee4ef30932ebc569ed6b4ab736aa92b775496aeca738bf98",
+        "bytes": 639
+      },
+      "summary": {
+        "passed": 504,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "replay and style Vitest after the fix"
+    },
+    {
+      "id": "c472e5a2-faa0-4b45-bb1d-5e59ffc5b648",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/DayEnd.test.tsx",
+        "tests/replay/stream.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend/ui",
+      "started": "2026-11-27T19:22:26Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192226Z-2575964-green.log",
+        "sha256": "d2a57800c0c8005b8283f66a0d03bf5cc96943eff1cb8ff8e27a0ba45ddf4777",
+        "bytes": 374
+      },
+      "summary": {
+        "passed": 24,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "scope": "DayEnd tests after the import fix"
+    },
+    {
+      "id": "68fc6c0c-21ec-4226-9c57-bc216018e44e",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:22:29Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192229Z-2576997-clippy.log",
+        "sha256": "f72006a665579c8efb7541ccf4538b74e67a6e2673a4985c1af015fde48a9fd1",
+        "bytes": 385
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true
+    },
+    {
+      "id": "34f2fff9-a7ad-48bb-b1f2-82a124e98015",
+      "task": "2",
+      "track": "dayend",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-j",
+        "6",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/dayend",
+      "started": "2026-11-27T19:22:59Z",
+      "seconds": 28,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/dayend/20261127T192259Z-2581158-test.log",
+        "sha256": "13f1e427ffe50a9e3d958ecbc043c48085a6adccec553fba98be488657225319",
+        "bytes": 7868
+      },
+      "summary": {
+        "passed": 84,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "e1451ab0f3d60464d6c8ed9536731826e8a78504",
+      "dirty": true,
+      "label": "test",
+      "scope": "every replay integration test"
+    }
+  ]
+}

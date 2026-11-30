@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "track": "shell",
+  "history": [],
+  "current": {
+    "task": "1 the two themes, the menu, breadcrumbs and search",
+    "from": "claude-opus-5-5",
+    "track": "shell",
+    "at": "2026-11-23T06:38:58.380Z",
+    "lines": [
+      "D9 task 1 landed at e2c8433 (one commit). UI-2 tokens with UI-3's dark gain #1DE38F and loss #F83C5C; UI-4: desktop only.",
+      "Token names added: --color-menu, --color-rule, --color-menu-active, --color-on-menu-active, --color-warning-border, --color-unknown, --font-display, --radius-panel, --radius-item. The --zinc-* scale is gone. Dark --color-surface-2 is #181d24 (not §4's rule colour) so loss #F83C5C passes 4.5:1 on it.",
+      "tests/styles/tokens.test.ts fails on any var(--x) or '--x' read in src that no CSS file defines; add a name to tokens.css before using it.",
+      "Fonts: Inter, Space Grotesk, IBM Plex Mono from @fontsource(-variable) 5.3.0 (npm pack in .temp/shell/fonts), latin and latin-ext, OFL.txt holds the three copyrights.",
+      "Menu data: ui/src/pages/shell/menu.tsx (MENU, menuFor, activeEntry, QUICK_NEW); SideMenu.tsx re-exports MENU. Fold state in localStorage ssp-menu-folded (a JSON list of group names).",
+      "Breadcrumbs: crumbs.ts BELOW (detail route -> parent menu path) and trailOf; AppShell provides the trail by context, PageHeader renders it above the h1 (parents only, the h1 is the current page). PageHeader takes trail= to override.",
+      "Search: Search.tsx (Dialog + combobox/listbox), searchItems.ts (pages from menuFor(admin), runs, sweeps, strategies, analyses from their list queries, read only while open).",
+      "Admin group pages now title the h1 with the page's own name; the group is the breadcrumb, the tab strip stays.",
+      "Journeys: support.ts has menu(page) and fromTheMenu(page, name) (opens the drawer when the side menu is hidden); unscoped menu-page clicks in every spec moved to it. New spec shell.spec.ts (1280 only).",
+      "At 375 wide (UI-4): search button and market chip are hidden; actions take their own row and the h1 is text-lg so steady.spec's 375 shift stays under 0.1. No phone journey parked.",
+      "Shared fixes that kept journeys green: .table td mono with line-height 1.3125rem (integer row heights for VirtualTable), inputs/selects min-width 0 (Inter widened a select past 375 in run setup).",
+      "The e2e binary needs main's Rust with home's GET /api/v1/analyses; an older binary makes /analyses show an alert (crawl, home.spec, menu.spec Test group fail).",
+      "Left for the restyle tasks: pages' own module CSS still uses --radius (now 0.625rem) for panels; --radius-panel is the panel radius."
+    ]
+  }
+}

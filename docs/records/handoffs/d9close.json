@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "track": "d9close",
+  "history": [],
+  "current": {
+    "task": "D9 close",
+    "from": "claude-opus-5-5 (operator session, taking over from claude-pro)",
+    "track": "d9close",
+    "at": "2026-11-23T08:33:33.308Z",
+    "lines": [
+      "D9 close landed at ce5aa8e; claude-pro wrote it to the last suite, then hit its 5-hour limit at 13:45; the operator session finished it.",
+      "Whole suite at 56d5d92 with the close: 138 passed (14.6m). The run at 8db2946 failed once only because ui/dist predated D10 task 2: rebuild before any suite after a rebase.",
+      "UI-1 now covers ui/tests/e2e: compare a computed size with its token through tokenRadius (support.ts) or a probe, never a px literal.",
+      "Left to D11: styles.check reads in SetupParts.tsx and SweepFields.tsx; dashboard.md section 12 lacks D10's journeys."
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "milestone": "D24",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "8 evidence and close",
+      "who": "claude-opus-5-5 in the agent browser at strategyspace.beonedge.in",
+      "device": "falcon, the agent browser at 2000 by 1153 CSS pixels",
+      "build": "0.1.1-dev.1023.gac6b30d95 then 0.1.1-dev.1024.gc53fe8d9b",
+      "steps": [
+        "Opened NIFTY 2026-11-25 without a strategy: one strip row above the charts, the page header gone (1023).",
+        "Played to 09:33, pressed Fit: it stayed on through play and a Shift-drag measure, and a plain drag turned it off (1023).",
+        "Shift-dragged a measure on the spot: its fill read color(srgb ... / 0.14) and the candles showed through (1023).",
+        "Chose ATM IV on chart 2: read in 1.1 s, 17.32% at the 25,800 strike (1023).",
+        "Ticked EMA 9, EMA 21, Bollinger and RSI on the spot: VWAP greyed with its reason; EMA 9 and RSI drawn, the 20- and 21-bar ones blank until known (1023).",
+        "Ticked VWAP on the 25,650 CE: drawn from its volume (1023).",
+        "Set a leg's trail to In steps with its amounts blank: 'a stop trailing …% for every …% move', no 'unset value'; put it back to No (1023).",
+        "Found the work area left a band under the transport and the RSI pane's scale hid 30 and 70; fixed in c53fe8d.",
+        "On 1024: the transport ends 2.47rem from the window's bottom with no page scroll; by 09:45 the RSI pane holds 0 to 100 with its 30 and 70 lines, and EMA 9, EMA 21 and the bands draw.",
+        "Cleared the indicators and Fit from the shared browser's kept chart looks."
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/localci/live-1023-strip.png",
+          "sha256": "6cb81906acc9c2e38dd813eb9847ed8541f1893a919c306e8836278ff5972e86",
+          "bytes": 146988
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/localci/live-1023-measure.png",
+          "sha256": "5ab588ac04927a753ff306ecbc755630ec961fef6ac414578f7475f6dd9b2af7",
+          "bytes": 61200
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/localci/live-1023-indicators.png",
+          "sha256": "405499eb77b429027ac831a931cc273c90e010ea07047cae6e3400e1625951b1",
+          "bytes": 252221
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/localci/live-1024-height.png",
+          "sha256": "b743adce455d6b9c1c874066c8402096321d69b89ce45cf8fa7538ad8ecee1e2",
+          "bytes": 151224
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/localci/live-1024-rsi.png",
+          "sha256": "c185323fe6f0dff8e8b4622a1b8f9ce337b299b9beb8aeb8c03011f6f17f12b6",
+          "bytes": 71704
+        }
+      ],
+      "by": {
+        "session": "2154a43c-bf3f-488f-bfcd-705f39660b7c",
+        "track": "daytools",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-26T15:50:20.782Z"
+    }
+  ]
+}

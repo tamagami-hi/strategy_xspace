@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "milestone": "D25",
+  "records": [
+    {
+      "id": "8cbb8843-5009-4fb0-b855-f3339cf1ec25",
+      "task": "1",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/Indicators.test.tsx",
+        "tests/replay/charts/indicatorLayer.test.ts",
+        "tests/replay/charts/PaneGuard.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:12:34+05:30",
+      "seconds": 20,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t1-red.log",
+        "sha256": "d6066c3350970b537bdc07dd1b53aaddfcfeeebdd2fb031520a4b3adcbd53ba5",
+        "bytes": 9093
+      },
+      "summary": {
+        "failed": 2,
+        "passed": 6,
+        "suites_failed": 1
+      },
+      "note": "5s to 1s with EMA and RSI on: the page shows 'Something went wrong! Cannot update oldest data'; the layer throws on a finer line; PaneGuard does not exist"
+    },
+    {
+      "id": "3e59c82d-7bf5-4706-a8c2-1c7f2da12b13",
+      "task": "1",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/Indicators.test.tsx",
+        "tests/replay/charts/indicatorLayer.test.ts",
+        "tests/replay/charts/PaneGuard.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:13:57+05:30",
+      "seconds": 20,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t1-green.log",
+        "sha256": "3d04deb676d11da2d6f838f9215f58e9e6a5fb73674809e1f991690ae4b5b3c4",
+        "bytes": 434
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0
+      },
+      "note": "control: with the old indicatorLayer.ts the integration test fails again (the pane shows 'could not be drawn')"
+    },
+    {
+      "id": "270dd699-157f-4d7a-88ca-97ebce7515eb",
+      "task": "2",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/barVolume.test.ts",
+        "tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:15:42+05:30",
+      "seconds": 15,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t2-red.log",
+        "sha256": "f8bf9aa8a4ec6891e7655e88e17c0503eb412862e2a91efd966c6f1f85a9b58d",
+        "bytes": 3243
+      },
+      "summary": {
+        "failed": 3,
+        "passed": 10
+      },
+      "note": "the forming bar took volume after the clock (300 for 100); a 1m chart's first bar was left out of VWAP; the option's VWAP had no first point"
+    },
+    {
+      "id": "5af9360b-cea2-4417-a393-d15c7475a210",
+      "task": "2",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/barVolume.test.ts",
+        "tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:16:01+05:30",
+      "seconds": 15,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t2-green.log",
+        "sha256": "c1c1e347ee2c493de7047b8c0bdb7752953ec70560bfb28579273e59d48e5d77",
+        "bytes": 390
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0
+      }
+    },
+    {
+      "id": "3f9628e4-c42f-4924-8aec-06be7f4e7853",
+      "task": "3",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/indicators.test.ts",
+        "tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:18:07+05:30",
+      "seconds": 15,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t3-red.log",
+        "sha256": "b703a9e166082fe4537d6876b6c1904906c1f8f81b24354f671541bcc16aba58",
+        "bytes": 4154
+      },
+      "summary": {
+        "failed": 4,
+        "passed": 15
+      },
+      "note": "EMA, RSI and the bands bridged an unknown value; a 1s chart drew no point at an unknown second"
+    },
+    {
+      "id": "88882a65-a4f1-402b-8fe1-72d7b95cf033",
+      "task": "3",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:18:47+05:30",
+      "seconds": 30,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t3-green.log",
+        "sha256": "e877b31a59d20b7a655b261409af15e6810e707c1d5e7b08eade59da0fef6d98",
+        "bytes": 337
+      },
+      "summary": {
+        "passed": 159,
+        "failed": 0
+      },
+      "note": "the TA-Lib fixtures still agree to 1e-9 with the builder's seeded form"
+    },
+    {
+      "id": "389c0711-7526-4b0d-adc6-3fd709f8b149",
+      "task": "4",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/paneChart.test.ts",
+        "tests/replay/charts/vwapReason.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:20:48+05:30",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t4-red.log",
+        "sha256": "272bb3aa3ebc39f78a1c45282ac09fdd9e0493cd88c10c53b7d4f6ce74272a25",
+        "bytes": 5219
+      },
+      "summary": {
+        "failed": 6,
+        "passed": 17
+      },
+      "note": "a measure point below the price pane was taken; the 30/70 lines kept the old theme; the RSI scale had default margins (live: an axis label of 120); VWAP reasons missing"
+    },
+    {
+      "id": "d8c8fcb4-edb2-4df5-a0ea-71c024bfabea",
+      "task": "4",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/",
+        "tests/replay/ReplayChart.test.tsx",
+        "tests/replay/ReplayLayouts.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/ui",
+      "started": "2026-11-27T00:21:10+05:30",
+      "seconds": 35,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t4-green.log",
+        "sha256": "ed9a0e5bdcaf98c04fe3de7ac3bb6641f7f3c7c70ee2eb95c13554d7caa1d92c",
+        "bytes": 406
+      },
+      "summary": {
+        "passed": 196,
+        "failed": 0
+      }
+    },
+    {
+      "id": "0c00e326-cc24-4545-aa26-47b24956b7be",
+      "task": "5",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "http::replays::iv"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix",
+      "started": "2026-11-27T00:22:48+05:30",
+      "seconds": 190,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t5-red.log",
+        "sha256": "4cfad95a821468e9e97287bbf06fae9cbf059c937467e1807bf2902d254d0bbe",
+        "bytes": 10431
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "with the permit borrowed by the request's future, an aborted first read let the second read start beside it"
+    },
+    {
+      "id": "ba61c8d8-c464-478c-8b9d-30e28f4cfff7",
+      "task": "5",
+      "track": "indicatorfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "http::replays"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix",
+      "started": "2026-11-27T00:26:04+05:30",
+      "seconds": 60,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/indicatorfix/.temp/indicatorfix/t5-green.log",
+        "sha256": "74fe9eaedaf4410195b50954c1a01069ef79a805cd5abb35729f9931e7892711",
+        "bytes": 657
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0
+      }
+    }
+  ]
+}

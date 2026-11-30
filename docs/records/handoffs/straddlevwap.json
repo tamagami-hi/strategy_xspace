@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "track": "straddlevwap",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "straddlevwap",
+    "at": "2026-11-27T04:52:24.654Z",
+    "lines": [
+      "D27 is landed (d48163e, fc94fe1, 5d2fe7a) and live as 0.1.1-dev.1036 on beonedge since 2026-11-27 04:41 UTC.",
+      "Straddle VWAP reads of=straddle_volume / of=atm_straddle_volume; the ATM roll restarts VWAP in the bar where the strike changes (barVolume.ts rolled flag, indicators.ts vwapStepper restart).",
+      "Live walk: NIFTY 2026-11-26, ATM straddle chart, VWAP tickable with the UI-9 note, drawn at 60x.",
+      "Found on the walk: the replay strip and the alerts above the charts change height with play state, an unknown spot or VIX, and stream drops; the charts resize and repaint for a frame at the wrong pixel ratio. That is D28's.",
+      "Scratch kept in .temp/straddlevwap/ (red/green logs, msgs, land logs) and the repository's .temp/localci/*-d27*."
+    ]
+  }
+}

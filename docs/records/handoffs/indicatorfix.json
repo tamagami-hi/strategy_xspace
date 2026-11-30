@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "indicatorfix",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "indicatorfix",
+    "at": "2026-11-26T19:16:07.870Z",
+    "lines": [
+      "D25 is landed whole: 17f7f10 (timeframe change crash, PaneGuard), 11d70c3 (VWAP 09:15 bar and clock limit), 4f506d6 (1s indicators reset on unknown), 635c37a (RSI pane scale, theme, measure; VWAP reasons), 5370692 (IV permit owned by the read), d941fb3 (docs).",
+      "Review of D24 is review-11 (verdict fix, 4 blocking); its report is .temp/review-d24/review.md in the main checkout.",
+      "Not changed, on purpose: the IV route keeps one read at a time for every user and no cache (D24's decision); open_day already enforces the day budget (413).",
+      "Open: an IV line on a day with no risk-free rate is null throughout and the chart names no cause (no such day is replayable today: rates from 2026-07-23).",
+      "Open: indicators recompute over the whole day each tick; measured 39 ms per tick for all five on a full day of 1s bars under load, Bollinger about 10 ms of it (it copies its window each bar). Minute charts are a few hundred bars and cheap.",
+      "Live walk on 1024 found the crash: switching 1m to 1s with an indicator on replaced the page with 'Something went wrong! Cannot update oldest data'.",
+      "My test chart look on the operator's Chrome profile was cleared back to their two looks (localStorage strategyspace.replay.charts)."
+    ]
+  }
+}

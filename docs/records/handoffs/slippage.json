@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "track": "slippage",
+  "current": {
+    "task": "7 the slippage in two parts",
+    "from": "claude-opus-5-5",
+    "track": "slippage",
+    "at": "2026-11-23T00:23:41.328Z",
+    "lines": [
+      "D6 task 7 (SIM-13) landed on main at 90e0f6f (ticket 5659edaa); ledger_check: nothing missing. decisionsToMark lists SIM-13 (built in D6, 90e0f6f): not set by this track.",
+      "ssp-core::metrics::slippage_split: fill_parts (spread, delay) from the stored fill; split() gives total, per_trade, per_fill, entries, exits as {spread, delay}; settlement parts 0; unknown touch keeps both unknown and adds a label.",
+      "API change in GET /runs/{id}/slippage: against_mid removed; split, spread_paise/delay_paise in by_leg, by_hour, worst; decision_touch_paise in worst. http-api.md, dashboard.md, simulator.md §5 and data-model.md describe it.",
+      "Means of a part are over the fills (or trades) whose part is known, each with its own n; they add up to the total's mean only when every touch is known.",
+      "The worker's tests/python/fixtures/metrics/manifest.json hashes every metrics/*.rs: any later change there needs python3 tests/python/fixtures/metrics/generate/regenerate.py (a Rust build in target/scratch).",
+      "Flaky, not this task's: the first landing (c646f7bb) failed on sweep_ends::a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count, POST /sweeps/{id}/cancel answered 500 internal under the full suite; alone it passed 8 of 8 and the retry landed with 2,676 passed. Likely a transaction race in sweeps::cancel against the runner (crates/ssp-app/src/http/sweeps.rs cancel); worth a look by the product track.",
+      "Left for the D6 close (claude-pro): dashboard.md's Vitest count (says 1,167; 1,204 in 131 files at 90e0f6f) and the code-check record.",
+      "Checks at 90e0f6f: cargo test --workspace 2,676 passed; clippy -D warnings, fmt clean; Vitest 1,204, 98.12% lines; build; pytest 862; slippage.spec.ts and arriving.spec.ts 14 of 14 on port 31460."
+    ]
+  },
+  "history": [
+    {
+      "task": "7 the slippage in two parts",
+      "from": "claude-opus-5-5",
+      "track": "slippage",
+      "at": "2026-11-23T00:11:41.936Z",
+      "lines": [
+        "D6 task 7 (SIM-13) is commit 90e0f6f on track/slippage, landing through ticket c646f7bb; if the ledger lacks it, the landing did not finish.",
+        "ssp-core::metrics::slippage_split: fill_parts (spread, delay) from the stored fill; split() gives total, per_trade, per_fill, entries, exits as {spread, delay}; settlement parts 0; unknown touch keeps both unknown and adds a label.",
+        "API change in GET /runs/{id}/slippage: against_mid removed; split, spread_paise/delay_paise in by_leg, by_hour, worst; decision_touch_paise in worst. http-api.md, dashboard.md, simulator.md §5 and data-model.md describe it.",
+        "Means of a part are over the fills (or trades) whose part is known, each with its own n; they add up to the total's mean only when every touch is known.",
+        "The worker's tests/python/fixtures/metrics/manifest.json hashes every metrics/*.rs: any later change there needs python3 tests/python/fixtures/metrics/generate/regenerate.py (a Rust build in target/scratch).",
+        "Not done here: dashboard.md's Vitest count (1,167) and the code-check record are the D6 close's (claude-pro, product track). SIM-13's status is to be set by whoever records the decision status: built in D6 (90e0f6f), not by this track.",
+        "Checks at 90e0f6f, in this worktree: cargo test --workspace 2,676 passed; clippy -D warnings, fmt clean; Vitest 1,204 in 131 files, 98.12% lines; build; pytest 862; slippage.spec.ts and arriving.spec.ts 14 of 14 on port 31460."
+      ]
+    }
+  ]
+}

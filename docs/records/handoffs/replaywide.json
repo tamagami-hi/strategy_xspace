@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "track": "replaywide",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "replaywide",
+    "at": "2026-11-26T07:31:26.979Z",
+    "lines": [
+      "D19 landed (93de37b3, ab943688), live in 0.1.1-dev.1010 since 2026-11-26 11:39 IST.",
+      "Live bug for D22: a plain-named stock (RELIANCE) opens as an index and answers 404; route by whether the archive holds INDICES/<name>.",
+      "Stock strategies in a replay are D22 (Stepper over SourceDays, the run's own day sources).",
+      "This worktree's .temp/replaywide/tmp was emptied (no FIFOs) before idling."
+    ]
+  }
+}

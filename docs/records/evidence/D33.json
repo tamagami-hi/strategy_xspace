@@ -1,0 +1,1553 @@
+{
+  "schema": 1,
+  "milestone": "D33",
+  "records": [
+    {
+      "id": "394a5b22-2a3c-4e5f-aa38-9533a13e36aa",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:16:24Z",
+      "seconds": 18,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T021624Z-3753372-red.log",
+        "sha256": "74dc107a75cdc52af38cb0ddc8959bf0264953b521c1cd38338a162c436512f1",
+        "bytes": 6174
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 9,
+        "ignored": 0
+      },
+      "note": "unit tests against a stub that answers nothing",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "9ddf4bf5-35ea-46f1-936d-8440d9a114a3",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:17:23Z",
+      "seconds": 17,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T021723Z-3757295-green.log",
+        "sha256": "51f748c323f227f18e450988c2169d72096222e3b7bfc7dec6e978163a2ac64d",
+        "bytes": 1395
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "unit tests on the implementation",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "dd898da7-39fe-45f9-9c22-043bb7a42a1a",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:17:52Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T021752Z-3759764-red.log",
+        "sha256": "e6c34f5ecf1fc7ea595353aaf6ec00e69e1342d8bdb1557e1c3f0a600bc2b1a7",
+        "bytes": 5021
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "control: the straddle weighted by its legs' summed volume (the old UI-9)",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "002940a3-d92b-411d-95df-f6b0d307de4f",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:18:06Z",
+      "seconds": 8,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T021806Z-3761779-red.log",
+        "sha256": "5a488eaed2008c0ae15803d6d0301430c7951eebc334252f3d833259a55ca44d",
+        "bytes": 2557
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "control: the ATM straddle starts again where its strike changes (the old D27 restart)",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "45ccbf59-1e90-4d60-a612-bc37162c84bc",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:18:23Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T021823Z-3763799-red.log",
+        "sha256": "b743a3e4b4c563705d0c7220425bedc3802ea90bdb510c8ba3f6842c65b7d1c0",
+        "bytes": 5601
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 8,
+        "ignored": 0
+      },
+      "note": "control: each frame reads the next frame's volume (look-ahead, rule 6)",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "790cab2d-17d7-4bd1-a1db-bbb8becab4f8",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::straddle_vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:20:23Z",
+      "seconds": 36,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022023Z-3774207-red.log",
+        "sha256": "13c727af7ececf37807b541c2fc657af96e9caed51f0bdb51f6cc6e8a43d3ab9",
+        "bytes": 2750
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "route tests before the route is wired",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "e87d679c-da28-4c71-b591-d7e318cc35fd",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::straddle_vwap",
+        "replays::stocks::a_stocks_day_charts_only_its_spot",
+        "replays::series::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:21:18Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022118Z-3780922-green.log",
+        "sha256": "32a10fb7d5da40745c1bf7cd9c60e25c9c81f063ad6bf9a0c7d3f7f442156df3",
+        "bytes": 178
+      },
+      "note": "recorded as other, not green: it exited 1; route tests with the route wired",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "a684b9ca-8262-49be-9c91-1c8e4307b6f2",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:21:23Z",
+      "seconds": 35,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022123Z-3782242-green.log",
+        "sha256": "c65d612c9e7e330f3d1d07f0aa50d3ee62fcd1e38734f9f25d4faa25a0e15e20",
+        "bytes": 9032
+      },
+      "summary": {
+        "passed": 86,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101; route tests with the route wired",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "c9606dfe-053e-4e92-b104-2f4a576720bd",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:22:22Z",
+      "seconds": 14,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022222Z-3788376-green.log",
+        "sha256": "fde200d5b3ff4025f6f5c8ae12fac0756e6a29c33591ec2121057e978f976386",
+        "bytes": 8919
+      },
+      "summary": {
+        "passed": 86,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101; route tests with the route wired",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "2f8bbe98-30fe-4198-bccc-979ba0507e8c",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:22:59Z",
+      "seconds": 112,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022259Z-3795974-green.log",
+        "sha256": "7095c720ffa9548ba773791f0a1fb07a893be52dab7055078c2d1dc438726ccc",
+        "bytes": 17286
+      },
+      "summary": {
+        "passed": 87,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "route tests with the route wired",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "26760ac4-81a9-4285-96b2-d4f77ff3bad3",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo test --locked -j 4 -p ssp-app --lib replay:: && cargo test --locked -j 4 -p ssp-app --test app replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:26:27Z",
+      "seconds": 43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022627Z-3818526-green.log",
+        "sha256": "e460c5fee788f36fab3e940d89d6efa4ba1bba769a12a340fa8aca0ccd401806",
+        "bytes": 11671
+      },
+      "summary": {
+        "passed": 121,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "unit and route tests after clippy",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "6098d43b-8ef4-47d5-bdc0-082b4a4a5256",
+      "task": "1",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:27:40Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T022740Z-3830069-green.log",
+        "sha256": "44832c8e9dbe9239d0e41cbc2403566240c76d74c1f7d7311e5c6f568c4eb618",
+        "bytes": 1409
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "unit tests after splitting the file",
+      "head": "baceaa87f0446192afc052509124e3c6489e6b38",
+      "dirty": true
+    },
+    {
+      "id": "9fc06976-18f6-4a9a-baee-89fc5503224d",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:38:34Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T023834Z-3922714-red.log",
+        "sha256": "a8de7aaa15c5a66d03185fd86047d6be0714eebcef9f487cff18fbd320a0fe03",
+        "bytes": 2495
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "control: the served VWAP read past the clock (to the candle's end)",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "3c31afec-1068-4a84-ad32-330c1c58f6f8",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:38:46Z",
+      "seconds": 18,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T023846Z-3924383-red.log",
+        "sha256": "2a85ee04f6b14abbcb66171376b4102e8c561bd01ff83fc21a19ef01559bf119",
+        "bytes": 25363
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "control: a straddle chart draws no served VWAP",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "c5c91649-34d0-41b3-9899-7c50760a50bf",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:39:10Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T023910Z-3926512-green.log",
+        "sha256": "2475faf83bb3df4b6ecac64e4773f921b9b836c8de3a805e9c8bfb18ea7a6129",
+        "bytes": 343
+      },
+      "summary": {
+        "passed": 194,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "chart tests on the new code",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "7b519545-ebc2-451b-937c-d90e4505e64c",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cargo test --locked -j 4 -p ssp-app --lib replay:: http:: && cargo test --locked -j 4 -p ssp-app --test app replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:40:53Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024053Z-3940003-green.log",
+        "sha256": "5af6311fc288741e3024eaa14fa5196c62f9e0d30948ea4ca66ae24190eb059a",
+        "bytes": 134
+      },
+      "note": "recorded as other, not green: it exited 1; replay unit and route tests with the volume routes gone",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "388b2bd7-13dd-4afc-882c-3d8de5ffb330",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo test --locked -j 4 -p ssp-app --lib && cargo test --locked -j 4 -p ssp-app --test app replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:40:59Z",
+      "seconds": 132,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024059Z-3941421-green.log",
+        "sha256": "64b8f4d3a2377a5a4af7124193588c40c402a1f6e8e359b58d69256153ca4b6a",
+        "bytes": 37458
+      },
+      "summary": {
+        "passed": 328,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "ssp-app unit tests and replay route tests with the volume routes gone",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "b57d6566-3ce6-4daa-8c26-262e5eaf6245",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:44:51Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024451Z-3967734-green.log",
+        "sha256": "f7ae253f802a4cac1339123ad902190eeea8d84a5c276fb7f259e6a9bdd51715",
+        "bytes": 323
+      },
+      "note": "recorded as other, not green: it exited 1; cross-language: the server's straddle VWAP against the app's own CE and PE VWAP code, on a second app over the fixture archive",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "778e0e50-f966-47c6-8138-9dd4b2822c85",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:46:49Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024649Z-3981592-green.log",
+        "sha256": "8b341db72be9324995b182a84c48c900c288f898476392828297a1fe1af7bde8",
+        "bytes": 2898
+      },
+      "note": "cross-language: the server's straddle VWAP against the app's own CE and PE VWAP code, on a second app over the fixture archive",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "ddd39924-08a2-4ddd-ae72-15cc9a896563",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:47:08Z",
+      "seconds": 33,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024708Z-3983902-red.log",
+        "sha256": "8125647117f0b30e875b7bbde8a37bff551f9711ba02f2fc24924b640ef3868c",
+        "bytes": 4824
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the app's candleStart without its ts - 1000; the cross-language check must fail",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "dbf110ff-e623-4aac-92a3-b5b7cf932d5f",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:49:35Z",
+      "seconds": 49,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T024935Z-3995427-green.log",
+        "sha256": "275a86fc4394cac287e6320c00989cc03692b388fcdae873a8010aebb0c53168",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2189,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "9c5c689b-edc7-4ada-b5cc-aae25fa2afba",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/replayCharts.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:50:31Z",
+      "seconds": 49,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T025031Z-4000030-green.log",
+        "sha256": "b816d4fd9928aaf5c9245ecd8d281e928dbce70f551d836c49b2102e55e8d7fb",
+        "bytes": 5389
+      },
+      "note": "recorded as other, not green: it exited 1; the replay chart journeys beside the new one",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "c20dd87a-3c07-41af-8a8a-dbd8bb9895e2",
+      "task": "2",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/replayCharts.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T02:51:48Z",
+      "seconds": 21,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T025148Z-4006031-green.log",
+        "sha256": "62f9e2eb6c9400a1c6438995568527da149b3ac1f129790e49f85de41257c810",
+        "bytes": 3661
+      },
+      "note": "the replay chart journeys beside the new one",
+      "head": "fb59cad8089e067232b5a332ee54b5f307386790",
+      "dirty": true
+    },
+    {
+      "id": "36fd3d6a-5aa9-41ee-a252-53394dc30318",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/Legend.test.tsx tests/replay/charts/indicatorLayer.test.ts tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:00:16Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T030016Z-4072437-red.log",
+        "sha256": "233b7765e4c90b6cebdbdafd8d8a86b93aabbb41dc8f60718af1b4fe9bb2137f",
+        "bytes": 12417
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "legend and axis label tests against the charts before task 3",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "fbfeb365-43f2-4e26-9f54-f043571f3ddd",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:02:41Z",
+      "seconds": 97,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T030241Z-4088514-green.log",
+        "sha256": "6db206543934d8a37f89421352d92a394e0f4f68c2f97eea9cfc9e6e5317e1a6",
+        "bytes": 5267
+      },
+      "note": "recorded as other, not green: it exited 1; the VWAP journeys: the cross-language check and the legend while the day plays",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "a82ad8a0-1759-473d-ae3a-f96793bfc68a",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:04:52Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T030452Z-4096065-green.log",
+        "sha256": "7fb727acf6483b5efcf00f8600fc5a832cbcb7f39efaec41b921f20bdb81c965",
+        "bytes": 3298
+      },
+      "note": "the VWAP journeys: the cross-language check and the legend while the day plays",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "cceb052f-5db5-4a32-af45-470b99250d15",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/Legend.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:10:11Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T031011Z-4112273-red.log",
+        "sha256": "363416ea48e52d35b1f566188b5ebabdbf030335b56088efa8bf905a437c43bd",
+        "bytes": 1561
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "control: the change figure only when there is a bar before",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "95186aae-cba1-425b-847a-1198806c35fe",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:10:28Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T031028Z-4114246-green.log",
+        "sha256": "d169df94aa0d36218bb06b15bd66822fa0979ccf2cda99987776f8af7f34dfef",
+        "bytes": 3298
+      },
+      "note": "the VWAP journeys in four charts: the cross-language check and the legend while the day plays",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "ad045bbf-5e58-466d-8587-93733652124d",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line -g legend"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:10:53Z",
+      "seconds": 19,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T031053Z-4117028-red.log",
+        "sha256": "31ca1f87fac6134e05fd0a130a5417b997405e2180b443f76c985c026c208ff2",
+        "bytes": 4325
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the legend with no room kept for the change and VWAP; the height check must fail",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "b3c77287-840e-4d7c-803d-45f597c53123",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:11:28Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T031128Z-4119903-green.log",
+        "sha256": "3566e1c0db020f37cb6b87492f37c000c5ce1b23dd8e4c9659c172bcefcc1d79",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2194,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "363cff3a-ac74-4051-bffe-13539dd6b18d",
+      "task": "3",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/replayCharts.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:12:18Z",
+      "seconds": 30,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T031218Z-4123257-green.log",
+        "sha256": "8ef6df44952b703182732ed0e57f3f22ffb1270584673005dbcce1c2455158e6",
+        "bytes": 3947
+      },
+      "note": "the replay chart journeys and the VWAP journeys",
+      "head": "d98e743b2ada2d9e8c91643e422db33d75f8fa80",
+      "dirty": true
+    },
+    {
+      "id": "a976a8e6-0945-4f2b-b928-6fd37c074bdc",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:25:49Z",
+      "seconds": 25,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T032549Z-26681-red.log",
+        "sha256": "ad8154866409b50b65dc42a6b28a63d88cc626a3768f3c9533bafb856ab612a9",
+        "bytes": 3105
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "one-second and absent-leg tests against the server before task 4",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "ffb3c6f1-6d9d-40f0-b72a-d41e1cc2901d",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:26:49Z",
+      "seconds": 18,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T032649Z-31793-green.log",
+        "sha256": "84f8b8f504792dd3baecd74a1451588cd1ec083fff60975f0ba3c425cf894ecd",
+        "bytes": 1766
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "one-second and absent-leg tests on the merged second",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "a1f3ceeb-47f1-45b5-b257-3da15360edac",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:27:16Z",
+      "seconds": 4,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T032716Z-34225-red.log",
+        "sha256": "0af7c2a0df9392da931e068d29695b466b36b21dcd812304114311f4babd00fa",
+        "bytes": 3630
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "control: a frame off the strike's axis read as a volume of 0",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "04a58ae7-ceff-49be-92ee-a247028dbbc7",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::leg_rows"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:27:56Z",
+      "seconds": 42,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T032756Z-38190-green.log",
+        "sha256": "83443d760bb2a41b14f50046ce5d4c6a32764286d865a918204b45fae5264035",
+        "bytes": 599
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the feed pin: no row where the strike is off the axis, archive and store",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "0f0401f8-1e5c-492e-9261-7fa52a0138a7",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::leg_rows"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:28:49Z",
+      "seconds": 12,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T032849Z-43266-red.log",
+        "sha256": "316075154fecbf60652144d9812347131ec93b1bfa398c0e7f3ccba86194305f",
+        "bytes": 1833
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "control: the feed hands back a null row where the strike is off the axis (archive and store)",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "6d07a029-cbe6-42b2-bdaa-a1071265c2bd",
+      "task": "4",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo test --locked -j 4 -p ssp-app --lib && cargo test --locked -j 4 -p ssp-app --test app replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:30:03Z",
+      "seconds": 33,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033003Z-55253-green.log",
+        "sha256": "bd0847e059e4df9bd576fe26d0144bf6d84da9d5e2917e9670d004ce9b61c71e",
+        "bytes": 30093
+      },
+      "summary": {
+        "passed": 333,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "ssp-app unit tests and the replay route tests",
+      "head": "09036d4a5eafa28fc717128a33d643361017ea42",
+      "dirty": true
+    },
+    {
+      "id": "1b3d4683-15b8-4d87-b787-b2ed5bd5ce5b",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/ReplaySources.test.tsx tests/replay/charts/Indicators.test.tsx tests/replay/ReplayEdges.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:34:39Z",
+      "seconds": 14,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033439Z-104564-red.log",
+        "sha256": "2e7dab6b5dde47984951ab835f412d42cda35535c53141b7f5d2b6b2d53588e4",
+        "bytes": 34041
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "a security's last price and an option's VWAP at the day's last second, before task 5",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "f8c71cab-7961-4150-a59f-216f0fd06669",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/ReplaySources.test.tsx tests/replay/charts/Indicators.test.tsx tests/replay/ReplayEdges.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:35:45Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033545Z-109182-red.log",
+        "sha256": "71229eac27f5ecae7b9c9992cdca8a85dfd3b62990dfbdc16208f09947ce777e",
+        "bytes": 34041
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "a security's last price and an option's VWAP at the day's last second, before task 5",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "64c4c8f0-170c-4229-af65-2016748161fc",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/ReplaySources.test.tsx tests/replay/charts/Indicators.test.tsx tests/replay/ReplayEdges.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:36:50Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033650Z-115125-red.log",
+        "sha256": "3664340d59917b659329d49bf0892a6b39497f7c8250b9d90bee74651765d72b",
+        "bytes": 26838
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "the reads stopping at the last second's start, as before task 5",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "295096c4-fcc6-473a-9d37-c327442cc288",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:37:03Z",
+      "seconds": 12,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033703Z-115644-green.log",
+        "sha256": "bf3cbcbac646a2f1c6667a487f1189fb65239780ad9e60586b7e2a356bdfc39d",
+        "bytes": 682
+      },
+      "summary": {
+        "passed": 501,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the reads through the whole last second",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "b0136153-3d2c-4405-9f1c-cee444236cac",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:39:47Z",
+      "seconds": 15,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T033947Z-133901-green.log",
+        "sha256": "cac1446d4f6b5d91d21eab50d04e2ba9a4fe271093fafba49731917c626c1eb1",
+        "bytes": 3401
+      },
+      "note": "cross-language journey with the day's last frame, 2026-10-29",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "0936dba6-ddda-4728-8767-d8c6c79da203",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/straddleVwap.spec.ts --reporter=line -g \"last frame\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:40:18Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034018Z-137674-red.log",
+        "sha256": "dbfb1c2c8634fe2cb30212313f64f5d03efe353bd916fc79389dd778c33060f4",
+        "bytes": 4465
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the cross-language journey with the leg reads stopping at the last second's start",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "f94be2d4-661d-4165-a9d5-bb7844aa4b62",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:40:38Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034038Z-140043-green.log",
+        "sha256": "29898c1a4d4c98690255fc1ccc4362ad0f67e2685dd9041e251c67928c000893",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2196,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "3f7d9648-bf8f-4e1e-8b8d-a75c2e53dcfe",
+      "task": "5",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/replayCharts.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:41:28Z",
+      "seconds": 31,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034128Z-143376-green.log",
+        "sha256": "2ec74ca09ecbb78a2118cb1b7cee9dc1f6263a4a5fbe9792d01dac1ea9a32598",
+        "bytes": 4105
+      },
+      "note": "the replay journeys",
+      "head": "c850c5802aa31e8eb9920c47c37b475300e3e761",
+      "dirty": true
+    },
+    {
+      "id": "853bc9e6-127e-4e88-8e3c-384eec0f411f",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/ServedVwap.test.tsx tests/replay/charts/indicatorBook.test.ts tests/replay/charts/Legend.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:47:08Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034708Z-176472-red.log",
+        "sha256": "071f6f05ed5cd8cc85a2b33ea6b6b14d2711fc0a6924012268466e8ed41844f1",
+        "bytes": 22095
+      },
+      "summary": {
+        "passed": 22,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "failure naming, the generation and the legend slots, against the charts before task 6",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "aa8fa97d-e1a2-4d36-a8db-62f9a5c4f917",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/ServedVwap.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:47:33Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034733Z-179340-red.log",
+        "sha256": "d35afd07437c2c8a424b6efc9696f026a8ccd6b599c5d5722559ca5acd0b864f",
+        "bytes": 3143
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "control: the served VWAP read to the candle end, past the clock",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "bebe4f75-c7b2-48bf-bfdc-f7084a3c9fd0",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/ServedVwap.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:47:35Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034735Z-179580-red.log",
+        "sha256": "c3545573cce82d9360d765f063c4dc0b8df1d531433c0e1c628adf9c3b8101f5",
+        "bytes": 1482
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "control: the served VWAP keeps the old strike's values while the new is read",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "76afadf2-a15d-415a-b82b-1a8ab3024036",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/legendRoom.spec.ts tests/e2e/straddleVwap.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/replayCharts.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:49:40Z",
+      "seconds": 36,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T034940Z-190982-green.log",
+        "sha256": "8649812ae03c910810dc780143b0cd5084ef50123be6d2059c9bc88028e38457",
+        "bytes": 5981
+      },
+      "note": "recorded as other, not green: it exited 1; the legend room journey in every layout, and the replay journeys",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "8dba7572-4d0f-43ab-95e5-c715e747270c",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/legendRoom.spec.ts tests/e2e/straddleVwap.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/replayCharts.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:51:38Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T035138Z-201239-green.log",
+        "sha256": "b3dc15a2846ebc39633bbdde2a980c5e13b2ebda6bffc71ddfa95940a55a92b5",
+        "bytes": 4494
+      },
+      "note": "the legend room journey in every layout, and the replay journeys",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "5326daf6-9d90-4914-874f-1a65b7279a11",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/legendRoom.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:52:41Z",
+      "seconds": 23,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T035241Z-205409-red.log",
+        "sha256": "ac50311b36bc18e7a6494510e8565acb754ec973b0849f26ff11235cdb2dbabd",
+        "bytes": 2926
+      },
+      "note": "recorded as other, not red: it exited 0; control: the legend room journey with the legend before task 6",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "850fd10a-74a3-46c5-8657-eb4a27ef26a8",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31460 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/legendRoom.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:53:21Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T035321Z-209252-red.log",
+        "sha256": "f9272d0ae5417f8c13b6b0cacec7840f945d626a86f878056f0d30bdc428c914",
+        "bytes": 4394
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the legend room journey with the legend before task 6 (vite build alone)",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    },
+    {
+      "id": "a621a28d-5ec1-4a4b-b20a-b008f533c086",
+      "task": "6",
+      "track": "legvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/legvwap",
+      "started": "2026-11-28T03:53:47Z",
+      "seconds": 49,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/legvwap/20261128T035347Z-212802-green.log",
+        "sha256": "26408da1cb79bbb5469b3baeb4d8a59e6c3f868b0d0d5cc075f25c3e82a11200",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2204,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "d9ff20b69af0fa197a80f54b912f2704a48334e3",
+      "dirty": true
+    }
+  ]
+}

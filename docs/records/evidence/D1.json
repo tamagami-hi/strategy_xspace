@@ -300,6 +300,122 @@
       },
       "head": "6bc12a8947dad014359fafd4c3a71bd4ac54b786",
       "dirty": true
+    },
+    {
+      "id": "bc70cc2c-bd98-4334-badf-7fad3162d670",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "cargo",
+        "llvm-cov",
+        "--workspace",
+        "--locked",
+        "--ignore-filename-regex",
+        "/tests/",
+        "--fail-under-lines",
+        "80",
+        "--summary-only"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T17:38:14Z",
+      "seconds": 222,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T173814Z-919600-coverage.log",
+        "sha256": "756ed69e6564f734509178b181b7538ac4a6d49f0512d4a1b5733f19a59180ca",
+        "bytes": 334012
+      },
+      "summary": {
+        "passed": 2616,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "as CI runs it, at cb8e08b's tree",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": false
+    },
+    {
+      "id": "17c95b99-75ea-4332-85a1-8a0c16e9dff1",
+      "task": "D1 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "for i in 1 2 3 4 5; do cargo test --locked -p ssp-app --test app -- hold::late || exit 1; done"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T18:10:02Z",
+      "seconds": 155,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T181002Z-1307959-green.log",
+        "sha256": "2694c02fbe25d700411a59b4b52904add282e57d591676e38eb707e47d122484",
+        "bytes": 11491
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the late-tick hold tests, five times, with the put-back awaited",
+      "head": "98d774aa4886a96d3f871fe95195d7a5022434d1",
+      "dirty": true
+    },
+    {
+      "id": "4c0b1bad-c45b-486e-8fd4-d7034c241b73",
+      "task": "D1 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T18:23:23Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T182323Z-1523434-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "fmt at d02f2de, after 56f1dbb's test change",
+      "head": "d02f2de795d4c79cb5c61a4527d2a00262adc7e7",
+      "dirty": false
+    },
+    {
+      "id": "87b19809-ea1d-457f-ad28-b70935ab74ff",
+      "task": "D1 close",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product",
+      "started": "2026-11-22T18:23:24Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T182324Z-1523584-clippy.log",
+        "sha256": "6dc2bdab1ff56c5116614ca57b9446b68dbee690499eedbea7ec68b8ea35b3d0",
+        "bytes": 9222
+      },
+      "note": "clippy -D warnings at d02f2de, after 56f1dbb's test change",
+      "head": "d02f2de795d4c79cb5c61a4527d2a00262adc7e7",
+      "dirty": false
     }
   ]
 }

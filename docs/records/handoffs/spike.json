@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "track": "spike",
+  "current": {
+    "task": "3",
+    "from": "claude-builder",
+    "track": "spike",
+    "at": "2026-11-28T21:26:00.210Z",
+    "lines": [
+      "D38 task 3 landed at 1eac4dc (review-44's fixes). D38's three tasks are on main: 17c5a62, bf41221, 1eac4dc.",
+      "spike()'s earlier sessions: registry::minutes::earlier_days(rows, today, series, days, T) takes the `days` most recent earlier days with rows 0..T in order and a known move at every minute after the first, reaching back; RunMarket passes today's session minutes.",
+      "An axis_untrusted day holds all four series null. write_market_days skips merging an empty minute list. ssp-app jobs::market::days_without_a_row now takes the MarketInputs: a day lacks minutes only with a session in force, and an unreadable daily or minutes file is an Err naming the file.",
+      "straddle() (and spike on a straddle) is refused in an ohlc run.",
+      "Q-76 is edited: choices 1 and 4 follow task 3; choice 5 matters now. From 2026-08-03 a session runs to 15:40, so an earlier day is complete only if its minutes to 15:40 hold values; if beonedge's archive stops at 15:30, spike() stays unknown until the operator answers.",
+      "The fixture (tests/fixtures/spike) holds six earlier sessions, three of them counted; the replay test's synthetic days run to 15:40.",
+      "Cleanup done: .temp/spike/tmp, .temp/spike/measure/target, the ui/node_modules link and .temp/spike/.cargo removed."
+    ]
+  },
+  "history": [
+    {
+      "task": "1",
+      "from": "claude-builder",
+      "track": "spike",
+      "at": "2026-11-28T20:41:35.169Z",
+      "lines": [
+        "D38 task 1 landed at 17c5a62: lowest/highest/ago (expr/indicators/lookback.rs, check/named.rs), straddle(ref) and atm_iv (Op::Straddle, Op::AtmIv, Market::straddle), view::straddle shared with the replay's straddle line and straddle VWAP.",
+        "Reading built: an unknown sample is no sample of lowest/highest's window; ago returns the value of its latest sample at or before t - w, unknown when that sample is.",
+        "Tests: tests/unit/core/expr/indicators/lookback.rs, tests/unit/core/expr/named.rs, tests/unit/core/view/straddle.rs, tests/unit/core/spec/run_market.rs (builds a real RunMarket over a hand-made day). Each was seen failing with the code broken by hand (.temp/spike/break/task1.py).",
+        "ltp_frame/ltp_day (tests/unit/core/archive/support.rs) build a day of LTP-only frames for hand-worked chain tests.",
+        "The landing needs ui/node_modules in the worktree: it is a symlink to the main checkout's; .temp/spike/.cargo/config.toml caps the landing checkout's cargo at 10 jobs.",
+        "Task 2 (the per-minute table and spike()) is in progress in the worktree, uncommitted."
+      ]
+    },
+    {
+      "task": "2",
+      "from": "claude-builder",
+      "track": "spike",
+      "at": "2026-11-28T21:01:04.166Z",
+      "lines": [
+        "D38 landed: task 1 at 17c5a62, task 2 at bf41221. Q-76 (engine) is open: five readings of SPEC-9 built meanwhile (all-days means, L skipping unknown moves, the window's minutes by start in [t-w, t), null option columns on axis_untrusted days, T from 09:15 to the close in force).",
+        "Per-minute table: ssp-core::registry::minutes (MinuteRow, minute_value, minute_rows, earlier_days, merge_minutes); write_market_days writes it beside the daily row; ssp-app jobs::market counts a day without minutes as without its market rows, so the first registry_check after the release fills earlier days once.",
+        "spike(): expr/indicators/spike.rs (state, level, window) and profile.rs (the Fourier fit); check/named.rs parses it, check/composite.rs holds Composite::Spike. Market gained minute, earlier_minutes, session_minutes; DayRules/DaySetup/Extras/Wave carry minute_rows.",
+        "Fixture: tests/fixtures/spike/generate.py + spike.json (numpy 2.5.1, seed 20261129); the Rust test agrees within 1e-9.",
+        "Run vs replay: tests/integration/app/replays/spike.rs writes two synthetic NIFTY days and checks a spike strategy's replay gives its run's fills.",
+        "Measurement harness: .temp/spike/measure (release, own target dir); numbers in the task 2 commit body.",
+        "Proofs: .temp/spike/break/task2.py rounds a-j each broke the code by hand and the named tests failed on their assertions.",
+        "Stale tests after a landing: cargo clean -p ssp-app and -p ssp-core were both needed before the integration tests saw task 2.",
+        "ui/node_modules in this worktree is a symlink to the main checkout's, for tally's landing script."
+      ]
+    }
+  ]
+}

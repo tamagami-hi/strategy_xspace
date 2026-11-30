@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "track": "trailclear",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "trailclear",
+    "at": "2026-11-26T07:31:27.246Z",
+    "lines": [
+      "D20 landed (5c480b0), live in 0.1.1-dev.1010; checked live in the operator's Chrome: group, labels, sentence, the kept-above-trigger check.",
+      "Not built on purpose: the summary panel's alert still shows raw paths; the field lists name them in words.",
+      "This worktree's .temp/trailclear/tmp was emptied before idling."
+    ]
+  }
+}

@@ -11,6 +11,39 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "The first release, on the operator's word of 2026-11-22 (\"make this the first release\", then \"match cargo 0.1.0 and any changes follows we will do 0.1.x until i say so it will be patches\"). Stages A and B whole and C3, the first deploy: what runs on beonedge since 2026-11-22 as 0.1.1-dev.852.g3bb63259c, whose images are this tag's code (the commits after 3bb6325 change only tools/span-fetch, one end-to-end test and docs). Built, not in it: C1 candles and C2 SPAN margin. Open: the base view's analysis at its 2,048 MiB address-space limit; the code-check record's refresh, parked until CI runs before the next deploy."
+    },
+    {
+      "version": "0.1.1-dev.1070",
+      "commit": "2256dba",
+      "at": "2026-11-28T17:27:37.582Z",
+      "by": {
+        "session": "56745879-a82b-4c81-b333-dcd13c14dbe2",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "D36: a crosshair on the pointed replay chart only (UI-10). Deployed to beonedge on 2026-11-28 on local green (DEP-8, DEP-9)."
+    },
+    {
+      "version": "0.1.1-dev.1072",
+      "commit": "1db0258",
+      "at": "2026-11-28T20:37:24.683Z",
+      "by": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "D37: a replay chart's Fit frames the whole day on both axes and holds through a resize or layout change (UI-11). Local CI green at 1db02581 (2,205 Vitest, 98.28% lines, 158 journeys passed, 1 skipped); deployed to beonedge 2026-11-29, checked live (manual-2)."
+    },
+    {
+      "version": "0.1.1-dev.1075",
+      "commit": "1eac4dc",
+      "at": "2026-11-28T22:33:54.013Z",
+      "by": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "D38: spike detection in the expression language (SPEC-9): lowest, highest and ago; straddle(ref) with min and atm_iv; the per-minute market table; spike(series, w, days, settle) fitted on complete earlier sessions only (review-44's fixes). Local CI green at 1eac4dce (3,117 Rust tests, 96.74% lines; 2,205 Vitest; 158 journeys passed, 1 skipped); deployed to beonedge 2026-11-29, the first registry_check filled the minute table in 9 minutes (504 market rows)."
     }
   ]
 }

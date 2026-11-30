@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "track": "freshrow",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "freshrow",
+    "at": "2026-11-27T18:45:02.906Z",
+    "lines": [
+      "D29 is landed: 5ecdde0 (useAskedRow on runs, sweeps, analyses), 914da6f (strategy list back to its click-time copy, review 15's fix), 60dd68a (dashboard.md rule 11).",
+      "Not deployed: goes out with D30 (dayend) and D31 (stillend).",
+      "removal.spec.ts's repeat-each fails by design: the strategy name repeats within one database; run separate invocations to repeat it.",
+      "Reviews: .temp/review-d29/review.md (review-15 fix, review-16 land); five lows open, listed in the build log."
+    ]
+  }
+}

@@ -8,27 +8,7 @@
     "release_manager/stacks/strategy_space/APP_GUIDE.md",
     "tests/fixtures/store/README.md"
   ],
-  "tracks": [
-    {
-      "name": "product",
-      "worktree": ".temp/worktrees/product",
-      "branch": "track/product"
-    },
-    {
-      "name": "dashboard",
-      "worktree": ".temp/worktrees/dashboard",
-      "branch": "track/dashboard",
-      "test": [
-        "bash",
-        "-c",
-        "cd ui && npm run typecheck && npm test -- --maxWorkers=6 && npm run build"
-      ],
-      "paths": [
-        "ui",
-        "docs"
-      ]
-    }
-  ],
+  "tracks": [],
   "stages": [
     {
       "id": "A",
@@ -67,7 +47,68 @@
       "env": {
         "CARGO_TARGET_DIR": "{worktree}/target"
       }
-    }
+    },
+    "checks": [
+      {
+        "name": "ui",
+        "paths": [
+          "ui"
+        ],
+        "command": [
+          "bash",
+          "-c",
+          "cd ui && npm run typecheck && npm test -- --maxWorkers=4 && npm run build"
+        ]
+      },
+      {
+        "name": "rust",
+        "paths": [
+          "crates",
+          "python",
+          "tests",
+          "migrations",
+          "docker",
+          "config",
+          "release_manager",
+          ".github",
+          "Cargo.toml",
+          "Cargo.lock",
+          "rust-toolchain.toml",
+          ".dockerignore"
+        ],
+        "command": [
+          "cargo",
+          "test",
+          "--locked"
+        ]
+      },
+      {
+        "name": "python",
+        "paths": [
+          "python",
+          "tests/python"
+        ],
+        "command": [
+          "bash",
+          "-c",
+          "cd python && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked pytest ../tests/python -q"
+        ]
+      },
+      {
+        "name": "docs",
+        "paths": [
+          "docs",
+          "*.md"
+        ],
+        "command": [
+          "git",
+          "diff",
+          "--check",
+          "HEAD^",
+          "HEAD"
+        ]
+      }
+    ]
   },
   "fingerprint": {
     "paths": [
@@ -97,11 +138,14 @@
     "dir": "docs/records",
     "commitPrefix": "records:",
     "commit": true,
-    "batch": true
+    "batch": true,
+    "commitAt": "phase"
   },
   "locks": [
     "landing",
     "checks",
-    "beonedge"
+    "beonedge",
+    "e2e",
+    "e2e-2"
   ]
 }

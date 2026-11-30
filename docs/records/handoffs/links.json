@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "track": "links",
+  "history": [],
+  "current": {
+    "from": "claude",
+    "track": "links",
+    "at": "2026-11-23T05:13:46.042Z",
+    "lines": [
+      "D9 task 3 landed bf71077: ui/tests/routes/everyRouteHasAHome.test.tsx and ui/tests/e2e/crawl.spec.ts.",
+      "Route test has two gap lists shell must empty; search test fails when a *Search*.tsx appears in pages/shell: swap for entriesFor(admin) check.",
+      "Crawl makes user e2e-crawler via admin API; known routes are regexes in the spec.",
+      "steady.spec 'first chart' failed in the whole suite (1118 ms long task on analysis, load) and alone (needs earlier state); not from these files."
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "replayplan",
+  "history": [],
+  "current": {
+    "from": "claude-opus",
+    "track": "replayplan",
+    "at": "2026-11-23T08:05:46.838Z",
+    "lines": [
+      "D10 is landed whole: task 1 f9a692b (SIM-14, a replay takes a brokerage plan), task 2 8db2946 (the replay page in the new look), the close 56d5d92 (docs).",
+      "Whole journey suite on 8db2946's code: 138 passed in 14.5 min (port 31600, e2e-2). Earlier: 121 passed on task 1's tip, 137 on task 2 over f9a692b.",
+      "Screenshots of the replay picker and viewer, dark and light at 1280, are in .temp/replayplan/shots (look-replayplan.spec.ts writes them).",
+      "POST /replays: brokerage_plan_id sits on the strategy object; the end event gains `unknown` (D7's causes). A replay without a plan sends no plan field.",
+      "Open for D9's close: dashboard.md section 12 should count replay.spec.ts's fourth journey and look-replayplan.spec.ts; this track left section 12 alone.",
+      "Open: the replay's positions table has no empty-state line when no position is open.",
+      "Flake seen once in a landing: admin_import::guards::success_rebuilds_the_catalogue_and_matching_verified_rows_are_not_changed (as_of_ts a minute late under load); passed on retry.",
+      "falcon's cargo-clean loop wiped this worktree's target twice while idle; a copy of the ssp-app binary built at f9a692b's Rust is at .temp/replayplan/ssp-app.keep."
+    ]
+  }
+}

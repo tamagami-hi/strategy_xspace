@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "track": "sweepcancel",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5 (operator session, sweepcancel)",
+    "track": "sweepcancel",
+    "at": "2026-11-23T14:27:13.013Z",
+    "lines": [
+      "D13 is the timing faults CI found on 2026-11-23: 45183933909 (a sweep's cancel during a trial's commit) and 45188841771 (a day clicked early).",
+      "64abc6b: crates/ssp-app/src/uncommitted.rs; a folder goes only when its commit was never asked or was refused.",
+      "a492b8c: every path locks the job's row, then the sweep's, then the run's; tests/integration/app/lock_order.rs holds each pair half way.",
+      "f4eb362: the Days tab remembers the day asked for and opens it when the trades are read.",
+      "To reproduce such a race: a deferred constraint trigger that waits on an advisory lock (commit_races.rs), or page.route with a delay in a journey.",
+      "beonedge had no row without its folder on 2026-11-23: 3 runs, 2 adjustments, no sweep."
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "milestone": "D35",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "replay",
+      "who": "claude-opus in the agent browser on the live site",
+      "device": "the operator's Chrome (agent browser), strategyspace.beonedge.in",
+      "build": "0.1.1-dev.1069.g50e2b675b.dirty",
+      "note": "CE/PE/future/stock lines (computed in the page) and the engine's vwap() were checked by tests and the shared fixture, not on the live site.",
+      "steps": [
+        "Opened a replay of NIFTY 2026-11-27 (.temp/vwap/live-d35.js)",
+        "Recomputed Spike's formula independently from /market/series rows for 16 strikes 25,350-26,100",
+        "straddle_vwap at 25600, 25650, 25700 and 25800: 383 minute ends each, largest gap 0, no unknown mismatch; width_seconds=300 answers the same values",
+        "Points match the pre-build comparison: 337.20 (25800, 10:30), 332.54 (25700, 12:00), 319.12 (25650, 14:00), 311.69 (25600, 15:29)",
+        "atm_straddle_vwap as one running total following the ATM strike: 383 minute ends, largest gap 0; largest minute move after 09:25 is 0.48",
+        "ATM legend at 11:15, 12:45 and 15:15 reads the served value (330.82, 327.87, 319.57), one height, title says it follows the ATM strike",
+        "Data: 0 missing minute-end frames, 0 null and 0 fallen volume readings after 09:15 over the 32 legs"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/vwap/live-d35.png",
+          "sha256": "8d048a5c3b23230dc8fd75bca4196aa9c5ff0f4a06394130f35e871faabe6381",
+          "bytes": 273218
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/vwap/live-d35.js",
+          "sha256": "70fdda72b6da9a9188c6a4e1cec4e10089c127f786dd9bbef9a2ed740b0f9b04",
+          "bytes": 9496
+        }
+      ],
+      "by": {
+        "session": "a66df15a-d677-4d3e-9e67-e932d5975218",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "at": "2026-11-28T13:11:07.387Z"
+    }
+  ]
+}

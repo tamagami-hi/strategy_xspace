@@ -1,0 +1,490 @@
+{
+  "schema": 1,
+  "milestone": "D34",
+  "records": [
+    {
+      "id": "cbd238a5-2ec2-4c90-a875-3a8d065a3249",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/AtmVwap.test.tsx tests/replay/charts/Legend.test.tsx tests/replay/charts/vwapReason.test.ts tests/replay/charts/Indicators.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T04:57:03Z",
+      "seconds": 24,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T045703Z-659169-red.log",
+        "sha256": "ec906a21e44e7c5b7ea957bd9180b82d725dff58f0248b6745f664dd4de8f14b",
+        "bytes": 39161
+      },
+      "summary": {
+        "passed": 27,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "the ATM chart's VWAP of the strike ATM at the clock, against the per-candle ATM series",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "47c5d225-f188-45a8-b8be-0372c1e5b3a6",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run tests/replay/"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:01:34Z",
+      "seconds": 16,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050134Z-681735-green.log",
+        "sha256": "49770cfd95fe59ba947b43094e9a00311f29ccd065781f98ac78f703de647810",
+        "bytes": 582
+      },
+      "summary": {
+        "passed": 514,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the ATM chart's VWAP of the strike ATM at the clock, and the replay tests",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "3db46f1d-216d-4824-aaed-00ca7e46052c",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/AtmVwap.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:02:26Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050226Z-691925-red.log",
+        "sha256": "9ab42738ee2bd84c0ab7c1a8771560664f245535361fe74a0c99fc91bc777149",
+        "bytes": 1443
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "control: the indicator lines redrawn without the book's generation",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "e336d5fe-184b-4520-9772-e1e3016e5550",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/AtmVwap.test.tsx tests/replay/charts/Legend.test.tsx tests/replay/charts/vwapReason.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:02:41Z",
+      "seconds": 29,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050241Z-694698-red.log",
+        "sha256": "c51e1ae3761f32e80a9086b4b0758907b0c94cc71f7c088d277b5062afb06273",
+        "bytes": 47335
+      },
+      "summary": {
+        "passed": 16,
+        "failed": 8,
+        "ignored": 0
+      },
+      "note": "all of task 1's new tests against the per-candle ATM series",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "255008b9-9e9a-4591-8a27-f2f54878260c",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/atmVwap.spec.ts tests/e2e/straddleVwap.spec.ts tests/e2e/legendRoom.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:03:28Z",
+      "seconds": 43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050328Z-699793-green.log",
+        "sha256": "1f860d2464156a975229966fddbba065543b391833bbb055b937324809a52b64",
+        "bytes": 4723
+      },
+      "note": "the ATM VWAP journey, the cross-language and legend journeys",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "c729c8ac-6d27-40d1-8e53-5a774e5da36b",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/atmVwap.spec.ts tests/e2e/legendRoom.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:04:24Z",
+      "seconds": 25,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050424Z-704216-red.log",
+        "sha256": "d13eb87abeb036805a734e115347bb43b0d4855959cd66d0d0601dae87da01bb",
+        "bytes": 7214
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the ATM and legend journeys on the dashboard before task 1 (vite build alone)",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "21dc020a-444b-457f-98dd-7d646e3c6af4",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:05:01Z",
+      "seconds": 53,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050501Z-707570-green.log",
+        "sha256": "f558829f7a69f9a978bc8a23d40d9dedb2445ce004bd3158e74f08c4dc6415ac",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2210,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "61dd09df-9899-456c-8891-506264b04783",
+      "task": "1",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/replayCharts.spec.ts tests/e2e/replayStill.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:05:54Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050554Z-710983-green.log",
+        "sha256": "311e1d8e43b0aa1b1222d81a6696d3c37ed0bed384604ba1c95590e8325f286e",
+        "bytes": 3244
+      },
+      "note": "the replay chart journeys",
+      "head": "0fcc07840b2f29b3a41ce7c00f8223acae077afc",
+      "dirty": true
+    },
+    {
+      "id": "e8acbfa4-ebef-4de5-9916-8cf33ea1de9d",
+      "task": "2",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::straddle_vwap::the_per_candle"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:08:54Z",
+      "seconds": 43,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T050854Z-727752-red.log",
+        "sha256": "9c398a5a2c4835efffbc1975bb3c30d0b9b71badc816f0fc2b198b8b2163e3e1",
+        "bytes": 1421
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the per-candle ATM VWAP refused as an unknown series, before task 2",
+      "head": "56568f75b5e8b708fc6df7365e4016db4d636ad7",
+      "dirty": true
+    },
+    {
+      "id": "56bbf56d-cca6-4029-9a12-edb04f498667",
+      "task": "2",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo test --locked -j 4 -p ssp-app --lib replay:: && cargo test --locked -j 4 -p ssp-app --test app replays::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:11:52Z",
+      "seconds": 74,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T051152Z-747446-green.log",
+        "sha256": "0538f1fba3cdbf977ce9242b1cd71db3ac5661fbff9a0ed919d722ef5975d1d9",
+        "bytes": 11459
+      },
+      "summary": {
+        "passed": 118,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the per-candle ATM VWAP removed: unit, replay route and stock tests",
+      "head": "56568f75b5e8b708fc6df7365e4016db4d636ad7",
+      "dirty": true
+    },
+    {
+      "id": "38e730a8-e92d-4f2e-94bb-cae8ff73df51",
+      "task": "2",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/atmVwap.spec.ts tests/e2e/straddleVwap.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:13:43Z",
+      "seconds": 21,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T051343Z-763062-green.log",
+        "sha256": "561399f3600663ca179370cc95a9c88230c0e06a845a89372d5ad8c5bc76c7be",
+        "bytes": 3801
+      },
+      "note": "the fixture journeys on the server without the per-candle ATM VWAP",
+      "head": "56568f75b5e8b708fc6df7365e4016db4d636ad7",
+      "dirty": true
+    },
+    {
+      "id": "53712f60-1615-414d-bf47-52d6a30e20a0",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/AtmVwap.test.tsx tests/replay/charts/Legend.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:25:02Z",
+      "seconds": 15,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T052502Z-871664-red.log",
+        "sha256": "3170464da9a5347fa3f6e2d9b891f0dff7212ee60e8c37b3e0c480af464c3440",
+        "bytes": 20444
+      },
+      "summary": {
+        "passed": 15,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "the VWAP line kept and emptied, and its strike named as the replay second's, before task 3",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "cb9edbb3-d000-4e5f-a56f-70509b96f74d",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/zzFixtureControl.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:29:53Z",
+      "seconds": 95,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T052953Z-936237-green.log",
+        "sha256": "ebb62111ed847a3626f1848c907cce99216b5d214e9e0de4c41f9c70444367c4",
+        "bytes": 4523
+      },
+      "note": "recorded as other, not green: it exited 1; hand-run control: a fixture app that fails to start (missing binary, early exit, never registered) leaves no database, no listener, and keeps its log",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "6cc110df-57a7-45b5-99f8-31d778269678",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/zzFixtureControl.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:32:17Z",
+      "seconds": 125,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T053217Z-980390-green.log",
+        "sha256": "7e5a6013c68bc186f29e311c2b6f6c59a1c5bab6f303a8192684dd045a28a46f",
+        "bytes": 6131
+      },
+      "note": "recorded as other, not green: it exited 1; hand-run control: a fixture app that fails to start (missing binary, early exit, never registered) leaves no database, no listener, and keeps its log",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "0678f8b7-c904-470a-86f4-c6c59b1dc655",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/zzFixtureControl.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:34:37Z",
+      "seconds": 64,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T053437Z-1005983-green.log",
+        "sha256": "a8336d6c1d5b41b1996a737ddeb95b67defdd51ea0466f26b00155c10d42c7cf",
+        "bytes": 4352
+      },
+      "note": "hand-run control: a fixture app that fails to start (missing binary, early exit naming why, never registered) leaves no database, no listener, and keeps its log",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "28af9ed7-4f36-4f36-8cd8-982687a3ee71",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/atmVwap.spec.ts tests/e2e/straddleVwap.spec.ts tests/e2e/legendRoom.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/replayCharts.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:35:53Z",
+      "seconds": 52,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T053553Z-1018341-green.log",
+        "sha256": "ae3991a779fda207c241a86abff7c06fbf52ac740f28c3007fb5ce02df8c220d",
+        "bytes": 8942
+      },
+      "note": "recorded as other, not green: it exited 1; the fixture, legend room and replay journeys",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "c63f58ed-5943-48b8-8ee6-59ae8a3dcd6e",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test tests/e2e/atmVwap.spec.ts tests/e2e/straddleVwap.spec.ts tests/e2e/legendRoom.spec.ts tests/e2e/replayStill.spec.ts tests/e2e/replayCharts.spec.ts --reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:36:58Z",
+      "seconds": 58,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T053658Z-1023423-green.log",
+        "sha256": "784d63ef1fbf24dbc0b23299f52aa2c91ac96aae9bc1f4f6a8ec1d14e0b0c37f",
+        "bytes": 5484
+      },
+      "note": "the fixture, legend room and replay journeys",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    },
+    {
+      "id": "25f80037-90ee-4ca0-b92a-f1a4174f3ccb",
+      "task": "3",
+      "track": "atmvwap",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/atmvwap",
+      "started": "2026-11-28T05:38:11Z",
+      "seconds": 53,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/atmvwap/20261128T053811Z-1028693-green.log",
+        "sha256": "5a1d66e9c8113c3954b741b98cf299110efd6476026719667156b05c66335b60",
+        "bytes": 573
+      },
+      "summary": {
+        "passed": 2211,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite and the typecheck",
+      "head": "30ad78c5c3b69805c480010cf801754284de4f99",
+      "dirty": true
+    }
+  ]
+}

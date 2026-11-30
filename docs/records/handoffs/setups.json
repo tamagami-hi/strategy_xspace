@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "setups",
+  "history": [],
+  "current": {
+    "task": "5b run, sweep and hold-out setup in the new look",
+    "from": "claude-opus-5-5",
+    "track": "setups",
+    "at": "2026-11-23T06:43:52.708Z",
+    "lines": [
+      "D9 5b landed at 97aefc7 on main (base e2c8433, shell's task 1).",
+      "Setups own their look in setup.module.css: .panel (section card, --radius-panel), .panelHead, .fields (auto-fill 15rem grid), .field, .pills, .cards (fill models), .plan, .warning, .problems, .count, .table, .start, .picker.",
+      "SetupSection.tsx (pages/runs) holds SetupSection, SetupWarning (role note with WarningIcon) and SetupProblems; run and sweep setup no longer use builder/fields' Section or builder.module.css .section.",
+      "HoldoutPanel and SpendHoldout read setup.module.css's .panel, .fields and .pills; notes still read builder.module.css .note.",
+      "sectionIndex.module.css: no panel at 1280 (panel kept under 48rem), mark on the right in mono; the builder's index reads it too (note-79 to builder).",
+      "runs.module.css (results') .warning, .fills, .plainTable, .setup have no reader after 5b (note-80 to results).",
+      "Inputs in a .panel are IBM Plex Mono except input.words (run names); selects stay Inter.",
+      "Journey: ui/tests/e2e/look-setups.spec.ts, 4 tests, saves 12 shots to .temp/setups/shots/<page>-<theme>.png at 1280 (run-picker, run-setup, sweep-picker, sweep-setup, holdout-lock, holdout-spend).",
+      "Whole suite at 97aefc7's tree: 120 passed (14.2m), under the e2e lock, port 31570.",
+      "Not done: the 'change strategy' line under the title in RunSetup.dc.html was not added (restyle only, no new content)."
+    ]
+  }
+}

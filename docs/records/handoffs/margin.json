@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "track": "margin",
+  "current": {
+    "task": "10 evidence and close",
+    "from": "claude-opus-5-5",
+    "track": "margin",
+    "at": "2026-11-24T03:40:00.578Z",
+    "lines": [
+      "C2 is live (0.1.1-dev.986, e7314bff). On local main since: 44e46167 (pushed) and 1c312707 (D14 task 10, ANA-30: a day whose exits were lost is left out), not pushed or deployed on the operator's \"Not yet\" of 2026-11-24.",
+      "Operator's run 01a20b62-05d9-7315-a272-3839ffdfd4d2 (schema-1 days included, 3 s delay) shows the fault live: VIX below 12 keeps 2026-08-03. After a deploy it must be run again (stored views keep what they wrote; its stored equity stops at its first lost day).",
+      "C2 task 10 (evidence and close): the four worked books matched on beonedge and the run's margin reads on its page (evidence recorded); the operator's broker-calculator reading and the gate are left.",
+      "CI run 45314626411 on 44e46167: only 'steady first chart: analysis' failed, 211 ms against 200 on a slow runner (99 to 109 ms on falcon); one rerun of it was started.",
+      "inputs.py is 414 lines (limit 400): split it with the next change there."
+    ]
+  },
+  "history": [
+    {
+      "task": "10 evidence and close",
+      "from": "claude-opus-5-5",
+      "track": "margin",
+      "at": "2026-11-23T23:27:35.138Z",
+      "lines": [
+        "C2 is on main at 4f4d4f96 (tasks 1 to 9), not deployed; the operator's word is needed for the deploy.",
+        "Deploy notes: compose mounts /srv/data/STRATEGY_SPACE/span read-only into ssp-app and sets SSP_SPAN_DIR; no .env line. A deploy or reload refuses to start while that folder is missing; a rollback does not need it. Compact tables go under SSP_APP_DATA_DIR/market/span and are made again when missing.",
+        "After a deploy, on beonedge: ssp-app check span --span <folder> --from 2026-11-05 --to 2026-11-05 --leg NIFTY:2026-11-09:23950:CE:-65 --leg NIFTY:2026-11-09:23950:PE:-65 --leg NIFTY:2026-11-09:25050:CE:65 --leg NIFTY:2026-11-09:22550:PE:65; i1 must read SPAN 90,873.90 + ELM 62,297.56 = 153,171.46.",
+        "And 2026-11-17 with legs 25300 CE/PE -65, 25700 CE 65, 24800 PE 65: 33,215.65 + 131,513.72 = 164,729.37.",
+        "Then a margin of the operator's version 3 run (01a209eb-9b6e-764d-bb2e-96f75a854ffe) from the result page, Another analysis, margin, and compare with the broker's margin calculator for one day: that reading and the gate are the operator's.",
+        "Days before 2026-09-01 have no stored SPAN file: unknown (no_file), which is right. The operator's NIFTY runs leave those days out of the trusted axis anyway.",
+        "Q-65 to Q-71 are open under their meanwhiles; each is named in the report's note it stands behind. Q-65 decides SENSEX and BANKEX (now unknown).",
+        "Independent review's nine points and what the builder did for each: 3b3d92ee's message; the report is docs/engine/reports/2026-11-24/c2-span-files.md.",
+        "inputs.py is 414 lines (limit 400): split it with the next change there."
+      ]
+    },
+    {
+      "task": "10 evidence and close",
+      "from": "claude-opus-5-5",
+      "track": "margin",
+      "at": "2026-11-24T01:36:00.674Z",
+      "lines": [
+        "C2 tasks 1 to 9 and 12 are on main (fd8f46ba), not deployed; the operator's word is needed for the deploy. Task 10 (evidence on beonedge and the gate) is open.",
+        "Deploy notes: compose mounts /srv/data/STRATEGY_SPACE/span read-only into ssp-app and sets SSP_SPAN_DIR; no .env line. A deploy or reload refuses to start while that folder is missing; a rollback does not need it.",
+        "After a deploy, on beonedge: ssp-app check span --span <folder> --from 2026-11-05 --to 2026-11-05 --leg NIFTY:2026-11-09:23950:CE:-65 --leg NIFTY:2026-11-09:23950:PE:-65 --leg NIFTY:2026-11-09:25050:CE:65 --leg NIFTY:2026-11-09:22550:PE:65; i1 must read SPAN 90,873.90 + ELM 62,297.56 = 153,171.46.",
+        "And 2026-11-17 with legs 25300 CE/PE -65, 25700 CE 65, 24800 PE 65: 33,215.65 + 131,513.72 = 164,729.37.",
+        "Then a margin of the operator's version 3 run (01a209eb-9b6e-764d-bb2e-96f75a854ffe) from the result page; the broker's calculator reading and the gate are the operator's.",
+        "Q-65 (SENSEX and BANKEX from NSE's file), Q-69, Q-70 and Q-71 wait for the operator; each was explained to them on 2026-11-24 with a recommendation. If Q-65 is yes: the exchange the folder is read for (files.rs, walk.rs `wanted`) and the note `plainly` in the worker change, and the label must say NSE Clearing's figure.",
+        "inputs.py is 414 lines (limit 400): split it with the next change there."
+      ]
+    },
+    {
+      "task": "10 evidence and close",
+      "from": "claude-opus-5-5",
+      "track": "margin",
+      "at": "2026-11-24T02:05:22.465Z",
+      "lines": [
+        "C2 tasks 1 to 9, 12 and 13 are on main (e7314bff), not deployed; the operator's word is needed for the deploy. Task 10 (evidence on beonedge and the gate) is open.",
+        "Deploy notes: compose mounts /srv/data/STRATEGY_SPACE/span read-only into ssp-app and sets SSP_SPAN_DIR; no .env line. A deploy or reload refuses to start while that folder is missing; a rollback does not need it.",
+        "After a deploy, on beonedge: ssp-app check span --span <folder> --from 2026-11-05 --to 2026-11-05 --leg NIFTY:2026-11-09:23950:CE:-65 --leg NIFTY:2026-11-09:23950:PE:-65 --leg NIFTY:2026-11-09:25050:CE:65 --leg NIFTY:2026-11-09:22550:PE:65; i1 must read SPAN 90,873.90 + ELM 62,297.56 = 153,171.46 (read again on falcon at e7314bff's parent, the same).",
+        "And 2026-11-17 with legs 25300 CE/PE -65, 25700 CE 65, 24800 PE 65: 33,215.65 + 131,513.72 = 164,729.37. And SENSEX 2026-11-12 77300 CE/PE -20 on 2026-11-05 i1: 142,736.40 + 61,841.12 = 204,577.52.",
+        "Then a margin of the operator's version 3 run (01a209eb-9b6e-764d-bb2e-96f75a854ffe) from the result page; the broker's calculator reading, for NIFTY and SENSEX, and the gate are the operator's.",
+        "Q-69, Q-70 and Q-71 wait for the operator; each was explained to them on 2026-11-24 with a recommendation. Q-65 to Q-68, Q-72 and Q-73 are answered.",
+        "inputs.py is 414 lines (limit 400): split it with the next change there."
+      ]
+    }
+  ]
+}

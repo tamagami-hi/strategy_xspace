@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "track": "keepstate",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "keepstate",
+    "at": "2026-11-26T07:31:27.495Z",
+    "lines": [
+      "D21 landed (a3ebe87, f74115d, 2add9c0), live in 0.1.1-dev.1010.",
+      "Journeys run main's target/debug/ssp-app and ui/dist as they are: rebuild both before a journey run (the first run on 2026-11-26 served the 23 November build).",
+      "Not kept on purpose: one-shot dialogs and fields (hold-out spend, analysis request, share names, a cost row's draft, the store actions).",
+      "This worktree's .temp/keepstate/tmp was emptied before idling."
+    ]
+  }
+}

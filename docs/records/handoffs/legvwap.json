@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "track": "legvwap",
+  "current": {
+    "task": "close2",
+    "from": "claude-opus-5-5",
+    "track": "legvwap",
+    "at": "2026-11-28T03:57:36.474Z",
+    "lines": [
+      "D33 review round landed: 4 c850c58, 5 d9ff20b, 6 5c57521, close2 0fcc078. The first round's 1 fb59cad, 2 d98e743, 3 04b42a2, close 09036d4. Track not closed.",
+      "Task 4: /market/series answers no row where an option's strike is off the frame's axis, on both the archive path (read_chain skips it) and the store path (presence = the capture's axis). A chain quantity is never stored unknown, so there are no null rows. The server's skip is right and is pinned by tests/integration/app/replays/leg_rows.rs.",
+      "Task 4: the server now merges each second as the chart does: the last frame's price, and the volume of the last frame holding the strike (Track and Reading in replay/vwap.rs). DayColumns holds one frame a second, so no served day changes today.",
+      "Task 5: dayReach in daySeries.ts gives first_ts to last_ts + 999; useVolume and useDaySeries's securityRead both use it. straddleVwap.spec reads leg volumes through dayReach and checks 2026-10-29's last frame.",
+      "Task 6: LegendVwap.failed names a refused read in the legend. createIndicatorBook returns a generation, which the effect compares. Legend slots: price 13ch, change 22ch, VWAP 16ch, strike 15ch, gap = its width's longest; empty slots hold a no-break space, or they lose their line box.",
+      "Task 6: legendRoom.spec.ts runs on the main e2e stack (2026-10-26). It feeds the longest values via page.route on of=straddle and of=straddle_vwap, and checks five layouts across nine seeks.",
+      "Reserves cover realistic days. A change past +99,999.99 or +9999.99%, or a price past 1,01,999.99 with its label, would outgrow its slot.",
+      "Journeys need ui/dist (npm run build, which runs tsc first; use vite build alone for a control with old sources) and target/debug/ssp-app, rebuilt just before (the clean loop empties target/ past 7 GiB)."
+    ]
+  },
+  "history": [
+    {
+      "task": "close",
+      "from": "claude-opus-5-5",
+      "track": "legvwap",
+      "at": "2026-11-28T03:16:07.960Z",
+      "lines": [
+        "D33 landed: 1 fb59cad (server straddle_vwap / atm_straddle_vwap), 2 d98e743 (charts draw the served VWAP; *_volume routes gone), 3 04b42a2 (VWAP value on the axis and in the legend), close 09036d4 (dashboard.md). Track not closed.",
+        "Server rule (crates/ssp-app/src/replay/vwap.rs): per leg, port of candles.ts/barVolume.ts/indicators.ts. candleStart = origin + floor((ts-1000-origin)/span)*span, width 1 its own second. Origin = grid first_ts floored to 900 s.",
+        "Prices: ltp 0 unknown; frames at or before the origin are skipped above width 1. Volumes at or before the origin set the base. A candle's volume = its last reading minus the previous candle's last (or the base). Unknown if it fell, has no base, or last < base. VWAP is lost for the rest of the day after an unknown volume.",
+        "A candle exists only where a price was known. Volume in a candle with no known price is dropped: the next base is that candle's last reading. Value at frame f reads frames up to f only.",
+        "ATM: every strike that is ATM at some frame is tracked from frame 0; the value at f is the straddle at atm_at(f). No restart.",
+        "DayColumns holds one frame a second (the one timestamp rule), so the chart's last-of-each-second has nothing to drop.",
+        "Edges found while porting: (a) a leg with no volume reading at or before the origin (a strike that joins the axis later, or a day starting off the quarter hour) is unknown all day. This is the UI's rule, ported as is.",
+        "(b) useVolume reads to_ts=grid.last_ts, the last second's start, so a final frame stamped after it is dropped. CE/PE VWAP at width 1 is then unknown at the last second; measured on 2026-10-29 at 26,000: chart null, server 52,005.01. Not changed (CE/PE VWAP off limits); note-98 to main. A fix: to_ts = last_ts + 999.",
+        "Cross-language check: ui/tests/e2e/straddleVwap.spec.ts starts its own ssp-app over tests/fixtures/archive (port SSP_E2E_PORT+5, fresh DB), because the e2e archive's volume is a constant 900 (every VWAP null).",
+        "It compares the served values with the app's own advance/createVolumeTally/barsOf/indicator book on 2026-09-01: 4 strikes, the ATM straddle, widths 1, 5 and 60, to 1e-6. It honours Retry-After (the app limits to 20 requests/s, burst 40).",
+        "Legend journey in the same spec: four charts, straddle 24,800 at 1s, VWAP; one legend height through the play. The legend now reserves the change figure's room (16ch), as well as VWAP's.",
+        "The operator's cargo-clean loop empties target/ past 7 GiB; build target/debug/ssp-app just before the journeys.",
+        "The landing needs ui/node_modules in the worktree (npm ci); a path staged by git rm must be unstaged before land_start."
+      ]
+    }
+  ]
+}

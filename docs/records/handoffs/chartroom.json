@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "chartroom",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "chartroom",
+    "at": "2026-11-25T22:14:32.189Z",
+    "lines": [
+      "D17 and D18 are whole on main (a4e080ad to ffa3e0cd, and a docs commit after) and live as 0.1.1-dev.1003.gffa3e0cd3.dirty since 2026-11-26 03:40 IST; 1002, 1000 and 995 are kept.",
+      "Main is ahead of origin from 717e51f5 on: not pushed, the operator's word is needed. GitHub's CI refuses for billing; DEP-9 runs its steps on falcon.",
+      "A test strategy (TEST SENSEX straddle by Claude, safe to remove), its run and its sweep are in the operator's account on live: ask before removing.",
+      "The replay's charts read GET /replays/{id}/series once per source; chart_points in the stream is read by no page and goes in the next release.",
+      "The journeys' own app is built by .temp/chartroom/app.sh into .temp/chartroom/tgt, because the cargo-clean loop empties target/.",
+      "Playwright journey names are strategy names in one database: a new journey's strategy name must be its own (the charted straddle was taken).",
+      "Table cells stay in IBM Plex Mono (look-adminlook checks it); words are marked with VirtualTable's text column.",
+      "Full screen on the live site is not verified by hand: an automated browser is refused it."
+    ]
+  }
+}

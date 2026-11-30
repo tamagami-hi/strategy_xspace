@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "track": "builder",
+  "current": {
+    "task": "5c the builder and strategies in the new look",
+    "from": "claude-opus-5-5",
+    "track": "builder",
+    "at": "2026-11-23T07:16:27.744Z",
+    "lines": [
+      "builder track: D9 '5c the builder and strategies in the new look' landed at b37748f (ticket d64bc0c9), on main after 5a, 5b, 5d and task 6.",
+      "No mockup for the builder, the strategies list or a strategy's page: they follow RunSetup.dc.html's form language and the BrokeragePlans table (UI-2). UI-3: no gain/loss colour on these pages. UI-4: designed at 1280 only; no 375 journey parked.",
+      "Styles: builder.module.css (sections as 0.875rem panels, muted labels above fields, radio choice tiles, toggle chips, warning box, .figure for IBM Plex Mono); builderLayout.module.css (summary, definition panel, JSON preview); new strategies.module.css (list panel table, versions list, .work, .versionPicker moved here); chain.module.css (option chain, mono, ATM row on accent tint).",
+      "Every .section > legend is styled as a section title, so a fieldset with a bare legend (Give a copy) needs no markup change; .section > button sits at its own width.",
+      "Text takes a figure flag (time and date inputs are figures by type); Numeric passes it. Further figure fields: slippage, ruin level, India VIX, further DTEs, excluded dates, parameter value/from/to/step/values, strikes from ATM/away, trailing starts after.",
+      "Layout decision: the summary's right column starts at 96rem (was 80rem); at 1280 beside the 16rem menu it left the form 27.5rem and cut the instrument list, so at 1280 the summary is D3's sticky foot bar.",
+      "D2 kept on purpose: the instrument picker's table labels keep their stacked radio-over-name layout and the old 0.25rem gap. Both a 0.375rem gap and the radio beside its name moved rows 2 px and failed instruments.spec at 1280 and 375.",
+      "Markup changes: StrategyListPage (panel, table named Strategies, count, archived/copy tags, empty state), Definition read view is a <section> region named 'Version N', Versions list uses strategies.module.css, Give a copy's button is primary, More options has a chevron.",
+      "UI-5: results' ReadOnlyLine in StrategyHeader's Meta and the removed adminNote in StrategyPage were kept on rebase (imports only conflicted).",
+      "Journey: ui/tests/e2e/look-builder.spec.ts (9 tests): list, builder, a strategy's five tabs and its edit view, dark and light at 1280; asserts panels 12-14 px corners on the panel colour, Space Grotesk titles, Plex Mono figures, theme, no sideways scroll; saves 16 shots to .temp/builder/shots (before-shots in .temp/builder/before).",
+      "Checks: typecheck clean; coverage 1319 tests, lines 98.09% (statements 98.15%); whole suite on 0cf02fb (atop 97aefc7) 129 passed (14.5m), log .temp/builder/e2e-all-1.log; after the rebase my journeys + builder, instruments, documents, roles 24 passed; landing: 1328 Vitest, build green.",
+      "Nothing deferred."
+    ]
+  },
+  "history": [
+    {
+      "from": "claude-opus-5-5",
+      "track": "builder",
+      "at": "2026-11-22T18:47:24.587Z",
+      "lines": [
+        "builder track: both tasks landed. D3 '3 the builder and the strategy page' at 31d55cf; D3 '5 run setup' at 52a6fe7. Nothing is left on this track.",
+        "For D3 close (dashboard.md rewrite, rule 21): the builder's sections are now Basics and instrument, Timing, Entry, Legs, Exits and risk, Filters, Parameters, Execution; exit conditions moved from Entry to Exits and risk; Entry's radiogroup keeps the name 'Entry condition'.",
+        "The builder's plain-words summary is written in the browser from the draft (builder/plainWords.ts); validation stays the server's (Validate in the summary panel).",
+        "Index marks (builder/sections.ts): wrong for a refused path or what the form names wrong (E_ENTRY_WINDOW case, not-a-date, ruin level, repeated parameter); warned for a W_ warning and while slippage is unset (mirrors W_SLIPPAGE_UNSET); nothing set for no parameters, filters keeping every day, exits with no stop, target, condition or hybrid stop.",
+        "More options opens by itself while a field there differs from the new strategy's straddle() value; a leg opens itself on a refused risk/reentry/momentum path or when the entry waits on momentum.",
+        "The strategy page's Definition tab shows plain words and the document; the full builder appears only after 'Edit as version N'. A version the form cannot hold shows its unread paths and the JSON, no summary.",
+        "D2's picker table keeps its old label styling on purpose: the builder's new label rules skip labels inside tables, because the restyle moved rows 2 px and failed instruments.spec at 1280 and 375.",
+        "Run setup: setupSections.ts (SETUP_TITLES, setupId, runWrong, dteMark, setupMarks, setupEntries) and setup.module.css are for sweep setup (admin task 9) to reuse; the 'Show the calendar' button keeps its label when open, aria-expanded carries the state.",
+        "Scratch screenshots and e2e logs of this session are in .temp/builder/tmp/ of this worktree."
+      ]
+    },
+    {
+      "task": "12 no page flickers or jumps",
+      "from": "claude-opus-5-5",
+      "track": "builder",
+      "at": "2026-11-22T20:13:24.610Z",
+      "lines": [
+        "builder track: D3 '12 no page flickers or jumps' is one commit (fix(ui): pages keep still while they read, and through polls), landing through ticket 25b22108.",
+        "Journey: ui/tests/e2e/steady.spec.ts with helpers in steadiness.ts. It adds 150 ms to every API answer (slowAnswers) for the page-visit tests; on localhost alone most loading states never paint and shifts hide.",
+        "What it records: layout-shift entries (all, and CLS without recent input) with each moved node's rect, long tasks, fetches in flight, canvas draw calls (clearRect/fillRect/drawImage patched), MutationObserver changes split into chart and other.",
+        "Polls are forced with page.route: holdActive answers a GET with its first real body edited to status running, so each poll brings the same data; jobEventsEvery fulfils the SSE stream so EventSource reconnects and sends a job event every 1.5 s.",
+        "A control test nudges equity and daily per poll and must see canvas draws and Plotly mutations: it proves the detector is not blind.",
+        "Assertions: shift (all) < 0.1 per visit, except sign-in, where CLS is asserted (the click changes the whole page; the bare login main moving into the shell is input-driven).",
+        "Gate rule found the hard way: never gate a subtree on isPending of a query its children also observe. A failed query refetches on each new observer's mount (retryOnMount), goes back to pending, the gate unmounts the children, and it loops. Use isFirstRead (api/queries/firstRead.ts): isLoading && !isFetched.",
+        "keptFor(subject) (api/queries/kept.ts) is placeholderData that keeps data only while key[1] (the run, sweep or 'underlyings') is the same, so a new run never shows the old run's numbers.",
+        "Reserved (components/Reserved.tsx) wraps owner-only controls while access is 'checking': display contents, visibility hidden, aria-hidden, inert. StrategyHeader takes checking; RunViewState has checking.",
+        "Before numbers came from main at 2592518 built in .temp/builder/base; logs in .temp/builder/steady/ (before-slow.log, before-change.log, after-3.log) and .temp/builder/e2e-all-2.log (the full suite on the landed commit).",
+        "Full suite on the commit: 73 passed, 1 failed, 1 did not run: roles.spec.ts:134 crashes on detail.owner because target/debug/ssp-app predates cdd4400b (Rust); main's own build fails it the same way with this binary (.temp/builder/roles-main.log). It needs a binary from main's Rust.",
+        "Left, recorded as deferred on the task: the first Plotly draw is a 0.7-1.4 s long task; the job indicator shifts header actions; several pages still swap shown data for an error when a re-read fails after its retries.",
+        "The strategy page at 375 is the closest to the line, 0.0895: its pending header is shorter than the loaded one (version picker plus three actions wrap)."
+      ]
+    },
+    {
+      "task": "15 the first chart without a freeze",
+      "from": "claude-opus",
+      "track": "builder",
+      "at": "2026-11-22T21:48:02.690Z",
+      "lines": [
+        "builder track: D3 '15 the first chart without a freeze' landed at 02ea2a0 (ticket 6c0611f2), in part, 3 deferred.",
+        "Plotly: ui/src/charts/plotlyBundles.ts picks the published partial dist holding every trace a figure asks for: cartesian (bar, box, contour, heatmap, histogram*, image, pie, scatter, scatterternary, violin), finance (waterfall, candlestick, funnel, ohlc...), gl2d (scattergl, splom, parcoords); a mix no partial holds, or any other type, takes plotly.js-dist-min (kept as the fallback chunk).",
+        "A new worker trace type needs nothing (it falls to the full dist); to move it to a partial, add it to that bundle's set and a journey to traces.spec.ts.",
+        "PlotlyFigure remembers which Plotly copy drew a node and purges with it before another copy draws there.",
+        "usePlotlyPreload (one line in AppShell) waits 3 s after sign-in, then loads cartesian, finance, gl2d, each on requestIdleCallback (2 s timeout; setTimeout where absent). ssp-app counts static files against the session's 20/s, burst 40 (http.rs wraps the dashboard fallback in limits::requests); one steady setup run hit 429 with an immediate preload.",
+        "vite.config.ts postBanner puts //# allFunctionsCalledOnLoad (V8 explicit compile hints) on every plotly* chunk: idle preload longest task 332-579 ms unhinted, 230-281 hinted (probe .temp/builder/probe/firstchart.probe.ts).",
+        "Unit tests: tests/setup.ts mocks the four Plotly dists for every test; a test that watches react() mocks src/charts/plotlyBundles (plotlyFor, preloadPlotly).",
+        "Job indicator: JobIndicator always renders .jobsSlot (min-width 6.5rem), running and queued a line each; aria-label keeps the one-line text.",
+        "The narrower header exposed a late shift: AnalysisPage's header now waits for its subject's names (useQueries on the same keys as useRun/useSweep).",
+        "Failed re-read: components/ReadAgain.tsx is the one-line notice (role status); gate the page error on query.data === undefined, not isError. Done: RunResultPage, SweepResultPage and its trials, SweepAnalysis (analysis, report, figures), SurfaceSection, AnalysisPage.",
+        "Deferred on the task: results/* and the list pages keep isError-replaces-data; the idle preload task (230-281 ms under load) and a cold direct load of a chart page; PBO scattergl served in traces.spec.",
+        "steady.spec.ts: helpers moved to steadyMade.ts; afterEach unrouteAll ignoreErrors (admin's 'Response has been disposed'); the watch observes #root (gl2d adds and drops a font-probe div on body as it loads); sign-in is measured from the shell's first frame (the login-to-shell swap is a navigation; it was 0.12-0.19 and flagged input or not by timing).",
+        "New journeys: first chart (preload seen in resource timing, then in-app to run Performance, analysis, sweep Analysis; longest task < 200 ms), indicator at 1280 and 375 (shift 0, every header control in place), failed re-read for run, sweep, analysis.",
+        "traces.spec.ts: one journey per trace type; the worker's PBO scatter drew as scattergl in an isolated walk-forward run (IS 4, OOS 2, step 2, 4 groups) but not within the whole suite, so the journey serves pbo.py's shape.",
+        "Whole suite on the code (rebased at a97010c): 83 passed, 5 failed (all steady, fixed by the corrections above); steady.spec then 17 passed; landing: typecheck, 1157 Vitest, build green. Logs in .temp/builder/t15/.",
+        "tally flagged an overlap on ui/src/styles/shell.module.css with the admin track: mine adds .jobsSlot and .jobLines only."
+      ]
+    },
+    {
+      "task": "16 the app's own files outside the request limit",
+      "from": "claude-opus-5-5",
+      "track": "builder",
+      "at": "2026-11-22T22:07:17.606Z",
+      "lines": [
+        "D3 task 16 landed at 727c2b6 (rebased onto main's cf28ac4): the per-session request limit is a route_layer in crates/ssp-app/src/http.rs, so the dashboard's fallback ServeDir spends nothing; every /api/ route (the /api/{*rest} 404 too) is still limited, and Access still guards the files.",
+        "Proof: tests/integration/app/limits/files.rs sends 60 file requests in one burst (8 paths, a deep link among them): all 200; then the API still gives exactly 40 and refuses the 41st; 60 more files answer while the bucket is empty. Before the fix 20 of 60 were 429.",
+        "B9's limits::requests test that the dashboard shared the API's bucket is reversed on purpose (now: 40 API 404s exhaust it, / answers 404 not 429); the commit body says so.",
+        "Checks in the worktree before landing: fmt clean, clippy -D warnings clean, cargo test --workspace --locked 2,648 passed; the landing's run on the rebased tip 2,663 passed, 0 failed.",
+        "http-api.md §11 (the row and a paragraph) and §12 describe it.",
+        "The admin worktree's target/debug/ssp-app was replaced (cp to ssp-app.new, mv -f) with the build of 727c2b6, for D3's close journey run.",
+        "Nothing deferred."
+      ]
+    }
+  ]
+}

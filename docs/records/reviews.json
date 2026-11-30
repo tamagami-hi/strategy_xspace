@@ -1,0 +1,1011 @@
+{
+  "schema": 1,
+  "nextId": 48,
+  "reviews": [
+    {
+      "id": "review-1",
+      "milestone": "D3",
+      "task": "11 every chart in its category",
+      "track": "dashboard",
+      "commit": "2592518",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "high": 1,
+        "medium": 1
+      },
+      "summary": "HIGH: ui/src/results/WorkerChart.tsx:247 picks analysesOf(...).find(kind==='full'); the server lists analyses oldest first (crates/ssp-app/src/db/runs.rs:217 order by created_at), so every worker chart reads the FIRST full analysis of a view forever. The C3 base view whose full analysis failed keeps showing 'Not drawn yet' and the request button after a newer full analysis succeeds; each press queues another unseen analysis. MEDIUM: StatisticsTab.tsx:87 leaves out the whole Charts group, so charts_time_of_day (15-min buckets), charts_leg, charts_dte, charts_weekday and the group's 'charts' days count are no longer on the run page (only via Open this analysis), against 'no figure dropped'.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:23.002Z"
+    },
+    {
+      "id": "review-2",
+      "milestone": "D3",
+      "task": "12 no page flickers or jumps",
+      "track": "builder",
+      "commit": "6083394",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium-high": 1,
+        "low": 1
+      },
+      "summary": "ui/src/api/queries/kept.ts:1-3 keptFor(id) keeps previous data whenever the run id is unchanged, so useMetrics/useDaily/useEquity/useBreakdown/useSlippage (results.ts:120-193, keyed on view) show the OLD view's figures while RunView.tsx titles the page with the NEW view at once. Failure: owner switches base view (net Rs 34,896) to an adjustment; until the read returns the adjustment's title sits over the base view's net. Keep previous only when data.view === view. Low: PlotlyFigure.tsx:35-50 keeps the last drawing under a new view's FigureBody.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:23.398Z"
+    },
+    {
+      "id": "review-3",
+      "milestone": "D3",
+      "task": "14 readable names in place of ids",
+      "track": "dashboard",
+      "commit": "9a575cc",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1,
+        "low": 1
+      },
+      "summary": "ui/src/pages/compare/ComparePage.tsx:173 nameOf falls back to the run id: chips show UUIDs while the run list loads, and for a shared, deleted or beyond-limit run always. readable.spec.ts visits /compare without ?runs= so misses it; names are in compare.data.runs. Low: worker InputRefused texts with {run_id} (python/ssp_worker/inputs.py:293,300) reach job.error on the Jobs page.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:23.551Z"
+    },
+    {
+      "id": "review-4",
+      "milestone": "D3",
+      "task": "2 the dashboard rebuilt to the plan",
+      "track": "dashboard",
+      "commit": "44e2816",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1,
+        "low": 2
+      },
+      "summary": "Basis wording: ui/src/results/tips.ts:3 gross_pnl 'before charges and slippage' but gross is at fill prices, so measured slippage is inside it (only the percentage is not); tips.ts:43 gain_to_pain 'sum of the losing days' but ratios.rs gain_to_pain sums losing MONTHS; tips.ts:4 charges names brokerage even when the view is excl. brokerage. Same total named 'Spread slippage' (Costs tile) and 'Measured slippage' (Slippage card) while 'Against the mid' is the actual spread. Low: format/duration.ts truncates minutes over an hour (3,659 s -> '1 h 00 min'); admin ownership inferred from GET shares (5xx makes admin's own run read-only).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:23.769Z"
+    },
+    {
+      "id": "review-5",
+      "milestone": "D5",
+      "task": "1 the seen price and the wait for OI",
+      "track": "product",
+      "commit": "963c62d",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1
+      },
+      "summary": "Sim logic of SIM-10/11 reads correct (OI filter on opening orders only, untraded = day volume 0, seen price patched into fill, open position, trade and day total; unknown at close -> seen_price_unknown and total None). Blocking: note-35 reports arriving.spec.ts:115 (a day opens from the result and trades) failing in the full journey suite on main since 963c62d (0 fills after 60 s at 60x; 9 serial tests after it skipped); cf28ac4d's body confirms it at tip. CI runs e2e, so main is red; no task tracks it. Cause not proven (load timing vs the 14-column read); medium confidence it is this commit.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:24.389Z"
+    },
+    {
+      "id": "review-6",
+      "milestone": "D5",
+      "task": "2 the fill delay in seconds",
+      "track": "product",
+      "commit": "982c4d3",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Delay model sound: Touch{delay}, due = now >= ready()+N, 0/1 equal same/next touch, stops wait N after trigger, migration 0008 additive and nullable, fill_model kept in old names, record.json field skipped when None, sweeps/hold-out/replay carry it. Low: an exit decided within N s of the close falls back to its decision touch even when a later touch exists (close.rs falls_back_to_decision_touch). Low: fill_of accepts any i32 delay; 'too large' only means > i32. Note for the operator: at delay 0 a buy still fills at the ask, so measured slippage is ask - LTP, not the zero the operator's words expected; SIM-12's text settles it, worth confirming.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:24.603Z"
+    },
+    {
+      "id": "review-7",
+      "milestone": "D5",
+      "task": "3 the slippage analysis",
+      "track": "dashboard",
+      "commit": "cf28ac4",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 4
+      },
+      "summary": "Figures sound: kept days, settlements out, against-mid halves rounded once, percentage via the same pct_cost_nano as adjust. Low: per_trade mean silently drops trades with unknown slippage while total goes unknown; LegTable 'Side' is the position's side (an exit buy shows 'sold'); delayText says 'at the touch' for the ltp model. Rule 14: tests/unit/core/metrics/slippage.rs is 422 lines (new). UI-1: LEGEND_ROOM = 40 (SlippageCharts.tsx:10) and COMPACT_MARGIN {48,16,16,40} (charts/figures.ts:5) are Plotly pixel constants.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:24.716Z"
+    },
+    {
+      "id": "review-8",
+      "milestone": "D4",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "commit": "98d774a",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "MALLOC_ARENA_MAX=1 and ARROW_DEFAULT_MEMORY_POOL=system in the child env, single-threaded parquet read, MemoryError per analysis named and the report partial: sound and measured. Low: inputs.py stays at 407 lines (was 407 at v0.1.0).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:24.831Z"
+    },
+    {
+      "id": "review-9",
+      "milestone": "D1",
+      "task": "1 accounts unbound from a Google email",
+      "track": "product",
+      "commit": "d14a2a5",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "info": 1
+      },
+      "summary": "Login, session and admission no longer compare the Access email; gate still needs a verified JWT; migration 0007 is a default only, so the previous release decodes email; old seed needs SSP_ADMIN_EMAIL only while no admin exists, so a rollback starts. Accounts made after D1 cannot sign in on a rollback (recorded in the commit). Replaced tests assert the new behaviour, not weakened.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:24.945Z"
+    },
+    {
+      "id": "review-10",
+      "milestone": "D5",
+      "task": "5 the cancel test that fails sometimes",
+      "track": "product",
+      "commit": "6fd75fb",
+      "reviewer": "claude-opus-5-5 (independent phase-D review, read only)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Claim checks the hold inside its transaction and rolls back; claimed jobs cancel at once and mark_running requires status claimed (Rust and Python), so no cancelled job runs. Low: the Python worker's claim still reads the hold before claiming (supervisor.py:173, jobs.py claim), the same stale-clock race, and no task tracks it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 reviewer"
+      },
+      "at": "2026-11-22T22:06:25.055Z"
+    },
+    {
+      "id": "review-11",
+      "milestone": "D24",
+      "task": "6 the indicators",
+      "track": "daytools",
+      "commit": "c53fe8d",
+      "reviewer": "claude-opus-5-5 (ecc code-reviewer, independent, read only)",
+      "verdict": "fix",
+      "blocking": 4,
+      "findings": {
+        "high": 1,
+        "medium": 3,
+        "low": 5
+      },
+      "summary": "Over D24 (ef8cd5f..c53fe8d), weighted to the indicators and IV. High: VWAP's forming bar weighed volume after t (rule 6). Medium: indicators bridge unknown values (narrowed on checking: only at one second; minute bars skip empty bars as day_bars does); Measure takes points over the RSI pane as price-pane prices; the IV permit is released when a request is dropped while spawn_blocking runs (its claim of no budget check is wrong: open_day enforces DAY_BUDGET_BYTES). Low: VWAP not greyed on an index as another security; wrong reason without a security id; RSI 30/70 lines keep the old theme; full recompute per tick; IV with no rate gives no cause. The live walk on 1024 added: a timeframe change with an indicator on crashed the page, VWAP left out a minute chart's 09:15 bar, the RSI axis labelled 120. All but the last two lows are fixed in D25.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d24/review.md",
+        "sha256": "86a095f994b2d0ca5c3080701d62e995838b9d63bdfd6defae8886d9d6feffeb",
+        "bytes": 5416
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-26T18:53:40.024Z"
+    },
+    {
+      "id": "review-12",
+      "milestone": "D26",
+      "task": "3",
+      "track": "indicatorspeed",
+      "commit": "9e528fa",
+      "reviewer": "ecc:typescript-reviewer subagent (claude-opus-5-5), independent of the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Nothing breaks: a 30-pane random fuzz with seeks, timeframe changes and stale renders matched the whole-day compute and the layer's data at every step. Low: lines redraw whole while the first candle forms; carriesOn relies on the book restarting when an earlier point changes.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d26/review.md",
+        "sha256": "f922ea91b9dffa1b0d269e50e5b6c21700aeafa7535e9978dbd4509c7c284576",
+        "bytes": 2289
+      },
+      "by": {
+        "track": "indicatorspeed",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T03:51:53.381Z"
+    },
+    {
+      "id": "review-13",
+      "milestone": "D27",
+      "task": "2",
+      "track": "straddlevwap",
+      "commit": "fc94fe1",
+      "reviewer": "ecc:code-reviewer subagent (claude-opus-5-5), independent of the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 4
+      },
+      "summary": "Approve: frames, branch order, settled rolls, the roll rule, the restart and the React keys hold. Low: a roll at the first session reading drops that second's volume; volume has no unknown marker (pre-existing); 1 s rolled bars draw no VWAP; an empty day's from_ts is null.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d27/review.md",
+        "sha256": "d6d11a7fdcd8456d5750840c924c7f48349f7fa9c0a3b45936dea9522ca2c71a",
+        "bytes": 2746
+      },
+      "by": {
+        "track": "straddlevwap",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T04:18:34.454Z"
+    },
+    {
+      "id": "review-14",
+      "milestone": "D28",
+      "task": "1",
+      "track": "stillcharts",
+      "commit": "6a302bf",
+      "reviewer": "ecc:code-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "Approve. Medium: DayEnd still joins the strip once at the day's end (a one-time resize, kept by choice); the alert layer is not dismissable and a refused press while paused stays over the time axis until the next press. Low: useLasting correct (a lost-false-lost flip within one batch keeps the first timer; lost is also set by a failed seed read); the ch slots are minimums that fit today's index values; the tests do not prove the spot/VIX slots, the marks key after a fill or the grace in a browser.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d28/review.md",
+        "sha256": "922b4dfb7e9d6529c8b044fee07e33dab1db989109375a93026ec14775eca554",
+        "bytes": 7084
+      },
+      "by": {
+        "track": "stillcharts",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T05:45:41.695Z"
+    },
+    {
+      "id": "review-15",
+      "milestone": "D29",
+      "task": "1",
+      "track": "freshrow",
+      "commit": "5ecdde0",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1,
+        "low": 5
+      },
+      "summary": "Fix. Medium (treated as blocking, a regression): the strategy list now hands RemoveStrategy live counts, but its radio is set once (useState(cited !== null)), so a refetch on window focus that changes the run count while the question is open can leave 'The strategy alone' checked and disabled. Low: the run/sweep question shows 'cannot be removed' for one round trip before the re-read lands; the fallback is the click-time copy, not the last live row; the hook returns new callbacks each render (harmless); CostTable keeps a copied row for an edit (same class, not a removal); no test of a row leaving the list while asked about. The hook, the refetch's errors and removed()'s compare ticks are sound.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d29/review.md",
+        "sha256": "a82e7f25c7617f358c63f303d9c33af5c98e8553c6db54cc9b23e4eabf15020c",
+        "bytes": 5944
+      },
+      "by": {
+        "track": "freshrow",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T18:29:06.096Z"
+    },
+    {
+      "id": "review-16",
+      "milestone": "D29",
+      "task": "1",
+      "track": "freshrow",
+      "commit": "914da6f",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 5
+      },
+      "summary": "Land. The medium is resolved: the strategy list is back to the click-time copy, so RemoveStrategy's once-set choice cannot drift from its counts; useAskedRow stays on runs, sweeps and analyses. The new run test holds the question open while the fresh read drops the run and ends on the 404's 'already gone' (23 of 23 in RemoveRun.test.tsx). Five lows stay open, none blocking: one round trip of 'cannot be removed' before the re-read lands, the click-time fallback's wording, CostTable's copied edit row, no hook-only unit test, new callbacks each render.",
+      "follows": "review-15",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d29/review.md",
+        "sha256": "fefe7182f830f9c9edbf0e8443ccf4fd03a5c7f720fa2000469858d449cc8351",
+        "bytes": 7803
+      },
+      "by": {
+        "track": "freshrow",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T18:32:43.216Z"
+    },
+    {
+      "id": "review-17",
+      "milestone": "D30",
+      "task": "1",
+      "track": "dayend",
+      "commit": "b6de54a",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "Fix. Core correct: base_adjusted unchanged for runs, traded and the post-end pnl from the run's own booking, left_out_by through the engine's removed_by, JSON added only, nulls kept unknown, nothing else reads view.summary. Medium, treated as blocking (D7: every unknown names its cause): end.unknown comes from the base view, so a traded net that is unknown (no brokerage row) shows 'unknown' with no cause (ended.rs 120-137, DayEnd.tsx 110). Medium: the integration test covers DTE and entry VIX only, not excluded dates, weekday, regimes, VIX at the open, an unknown day value, a held strategy or a no-entry day. Low: a no-entry day still named left out by date, DTE or weekday; text duplicated and ended_of at 50 lines; traded figures carry no unverified-rates label.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d30/review.md",
+        "sha256": "0bfc9759a80cd9ce70beee5abd07373170e33874f8c5bfc193e03c958511f4da",
+        "bytes": 5815
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T19:12:45.075Z"
+    },
+    {
+      "id": "review-18",
+      "milestone": "D31",
+      "task": "1",
+      "track": "stillend",
+      "commit": "e951d65",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 3,
+        "low": 6
+      },
+      "summary": "Land. The floating layer is sound: Hide on the day-end card holds until a seek back resets it, timers clean up, the layer passes pointer events to the charts outside its cards, Either hides its second word from assistive tech, the :has() rule matches, the picker's first frame is measured folded; no test weakened, no px, no comments, every class read (482 replay Vitest pass). Medium: hiding the shell strip while watching drops the admin's lot-refresh alert and the market banner; the day-end card can reach 18 rem over the charts' foot until Hide; Hide or a fade unmounts a focused button and leaves focus on body. Low: the 8 s timer does not restart on a repeated refusal; a note can outlive its viewer; useFading's effect dependencies are incomplete; no announcement guarantee before a fade; the commit message overstates what it changed; the tests prove DOM order, and the journey never presses Hide or waits out the 8 s.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d31/review.md",
+        "sha256": "7eb078852c85a0650c1c5e06685a479137c7ec14fa13bed09f4c5588876a73a8",
+        "bytes": 9619
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T19:25:04.037Z"
+    },
+    {
+      "id": "review-19",
+      "milestone": "D30",
+      "task": "1",
+      "track": "dayend",
+      "commit": "027f163",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Land. Both mediums closed: traded_unknown is worked out over the traded view and DayEnd names the traded net's cause from it; left_out_by.rs covers an excluded date, a weekday, VIX at the open, an unknown VIX at entry, a BTST strategy and a no-entry day, each against the run's own removed_by; the kept-day test checks the run's day row and the closed trades. The no-entry rule matches the Days tab by construction (one removed_by). Low: DayEnd's fallback to the base unknown when traded_unknown is absent has no test; regimes and more filter combinations are untested (484 replay Vitest pass).",
+      "follows": "review-17",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d30/review.md",
+        "sha256": "b2be2723fa4eaa3100cb9e6004d8d62a1b1754e41fddec8e27f2aa276ae78349",
+        "bytes": 7971
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T19:30:22.276Z"
+    },
+    {
+      "id": "review-20",
+      "milestone": "D31",
+      "task": "1",
+      "track": "stillend",
+      "commit": "c2a05d0",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "Land. M3, L1 and L3 fixed: a removed card's layout cleanup runs before its node leaves, so focus goes to Play; a repeated refusal restarts the 8 s; useEffectEvent (React 19.3.1) leaves the deps exactly [said]. 489 replay Vitest pass. Low: focus() has no preventScroll (harmless here: useWorkTop measures top plus scrollY, which a scroll does not change); the seek-back removal with focus in Hide and a whole-viewer unmount are untested; useFocusPassed would re-run its cleanup for a different ref. M1 and M2 stay for the operator.",
+      "follows": "review-18",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d31/review.md",
+        "sha256": "1eda82befd4a79cb880d664ff1c87b41ad9f5b2f5d140ed0493627a419e616c3",
+        "bytes": 13844
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T19:37:19.023Z"
+    },
+    {
+      "id": "review-21",
+      "milestone": "D32",
+      "task": "1",
+      "track": "steadyaxis",
+      "commit": "df04f6a",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 2,
+        "low": 4
+      },
+      "summary": "Fix. Small and correct on cleanup: stop() unsubscribes and cancels on remove, a style change builds a fresh axis, the raise-then-size-change loop converges, frames coalesce, no leaks (495 replay Vitest pass). Medium, treated as blocking (rule 6): afresh() keeps an already pending frame (frame ??=); a raise leaves a hold pending, and a seek back in that window resets minimumWidth to 0, then the old frame reads the pre-seek wide width and re-applies it, keeping an axis width from prices after the replay's second until the next fresh draw (steadyAxis.ts 21-23, 29-36). Medium: the fake has no layout frame, so the ordering the design rests on is untested; the e2e fixture never loses a digit; the Chromium proof is only in the commit message. Low: never lowered after a font or theme change; drawn() after stop() unguarded (unreachable); the e2e watcher never stops; the e2e width check could flake on a height or ratio change.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d32/review.md",
+        "sha256": "ba1912b27373df44b7c1cb8e407fa0d7b203d81f8c0c577544dc285ce23a83c6",
+        "bytes": 7475
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T20:29:32.429Z"
+    },
+    {
+      "id": "review-22",
+      "milestone": "D32",
+      "task": "1",
+      "track": "steadyaxis",
+      "commit": "baceaa8",
+      "reviewer": "ecc:react-reviewer subagent (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "Land. M1 closed: afresh() cancels any pending read, sets the zero minimum and asks for a new read after the fresh setData; lightweight-charts 5.2.1 runs its draw frame and ours in request order, so the read follows the fresh layout on either leak path (the builder's: a layout no draw asked for). The reviewer concedes a raise fires no size change. The new fake lays out in one merged frame at max(label need, minimum) as _adjustSizeImpl does, narrowing more eagerly than the library (the conservative side); the seek-back test was red (107 where 76); settle() asserts no frames remain. 496 replay Vitest pass. Low: no lowering after a font or theme change; drawn() after stop() unguarded; the e2e width check could flake; the fixture never loses a digit; the RSI pane's unified width not verified.",
+      "follows": "review-21",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review-d32/review.md",
+        "sha256": "3194066ac7b20cc12920122b6936f190b6f80754aaaebc10bb361116fc06cb43",
+        "bytes": 12011
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-27T20:38:56.829Z"
+    },
+    {
+      "id": "review-23",
+      "milestone": "D33",
+      "task": "1",
+      "track": "legvwap",
+      "commit": "fb59cad",
+      "reviewer": "ecc:rust-reviewer (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "Rule matches the TS line by line, no look-ahead, hand-worked tests. Blocking: a leg absent from a frame is skipped where the leg chart counts a null volume (a candle ending on it is unknown and VWAP is lost for the day); frames sharing a second are not collapsed to the last as the chart does. Low: arithmetic in paise against rupees immaterial; ATM cost bounded.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/legvwap-review/rust.md",
+        "sha256": "e68279e9b94354079950c5b3fd93383dadf6e5436fa81f0e7a4b88e150a1bcca",
+        "bytes": 1991
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:20:56.257Z"
+    },
+    {
+      "id": "review-24",
+      "milestone": "D33",
+      "task": "2",
+      "track": "legvwap",
+      "commit": "d98e743",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low": 4
+      },
+      "summary": "No look-ahead, one fetch per strike and width, no stale strike shown, the old path fully gone. Blocking: a failed VWAP read (served or a leg's volume) draws nothing and names nothing; the indicator book is read in a useMemo that advances refs, so a discarded render can consume its restart. Low: test gaps (seek back, strike change pending, error, a large value after the clock); the e2e sign-in not retried on 429.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/legvwap-review/ui.md",
+        "sha256": "7e11730b0bfd633a03184ed52a8d2814a4601fc81c26d17b0edfa17f14a80d6b",
+        "bytes": 1986
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:20:56.548Z"
+    },
+    {
+      "id": "review-25",
+      "milestone": "D33",
+      "task": "3",
+      "track": "legvwap",
+      "commit": "04b42a2",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1,
+        "low": 1
+      },
+      "summary": "The axis label and legend value work. Blocking: the change and VWAP slots reserve 16ch, but a change such as \"-1,234.50 (-12.34%)\" is 19ch, so the legend can still wrap onto a second line mid-day; the height check covers one layout and short values only.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/legvwap-review/ui.md",
+        "sha256": "7e11730b0bfd633a03184ed52a8d2814a4601fc81c26d17b0edfa17f14a80d6b",
+        "bytes": 1986
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:20:56.882Z"
+    },
+    {
+      "id": "review-26",
+      "milestone": "D33",
+      "task": "1",
+      "track": "legvwap",
+      "commit": "c850c58",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Both blocking findings settled by task 4: /market/series answers no row for a strike off a frame's axis (archive and store, pinned by leg_rows.rs), so skipping the frame is the chart's reading; frames sharing a second now keep the last price and the last held volume, as lastOfEachSecond does (Track and Reading in vwap.rs), red 16,766.67 against 18,133.33 before.",
+      "follows": "review-23",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:46.012Z"
+    },
+    {
+      "id": "review-27",
+      "milestone": "D33",
+      "task": "2",
+      "track": "legvwap",
+      "commit": "5c57521",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Settled by task 6: a failed served series or leg volume read shows \"VWAP could not be read: <reason>\" in the legend's VWAP slot, before the first candle too; the book counts restarts and the draw effect compares that generation, so a discarded render cannot swallow one. The seek back, pending strike change, value after the clock and 500 are tested, each proven by a hand break.",
+      "follows": "review-24",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:46.318Z"
+    },
+    {
+      "id": "review-28",
+      "milestone": "D33",
+      "task": "3",
+      "track": "legvwap",
+      "commit": "5c57521",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Settled by task 6: every legend part keeps a ch slot sized for its longest text (prices 13ch, change 22ch, VWAP 16ch, strike 15ch, the gap note its own), empty slots hold a no-break space; legendRoom.spec.ts holds one height in all five layouts at 1280 across nine seeks with the longest values injected, red on the old legend. No px.",
+      "follows": "review-25",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:46.580Z"
+    },
+    {
+      "id": "review-29",
+      "milestone": "D33",
+      "task": "4",
+      "track": "legvwap",
+      "commit": "c850c58",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read the diff: Reading.then keeps the later price (null included) and the last held volume within a second, Track recomputes the leg from the state before the second, matching the chart's last-of-each-second read. vwap.rs 385 lines, no comments or allow.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:46.877Z"
+    },
+    {
+      "id": "review-30",
+      "milestone": "D33",
+      "task": "5",
+      "track": "legvwap",
+      "commit": "d9ff20b",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read the diff: dayReach(grid) gives first_ts to last_ts + 999 and both /market/series reads of the replay day (useVolume, securityRead) take it; no other caller asks grid.last_ts. Red before on a future's last close and an option's last-second VWAP; the cross-language journey covers the last frame on two days.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:47.248Z"
+    },
+    {
+      "id": "review-31",
+      "milestone": "D33",
+      "task": "6",
+      "track": "legvwap",
+      "commit": "5c57521",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read the diff: failure named in the VWAP slot from query.error, generation compared in the draw effect, legend slots in ch. Accepted open: a change past +99,999.99 or +9,999.99% or a price past 1,01,999.99 would overflow its slot; no traded day gives one.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T03:58:47.542Z"
+    },
+    {
+      "id": "review-32",
+      "milestone": "D34",
+      "task": "2",
+      "track": "atmvwap",
+      "commit": "f7250ae",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read the diff: atm_values, the AtmStraddle variant and the BTreeMap/BTreeSet imports gone, VwapAsked carries the strike alone, straddle_values untouched; the refusal text and http-api row updated. The one remaining mention is the route test that asks for the removed series and expects 400 on of, which accept 2 requires, so accept 1's wording yields to it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T05:21:29.627Z"
+    },
+    {
+      "id": "review-33",
+      "milestone": "D34",
+      "task": "1",
+      "track": "atmvwap",
+      "commit": "56568f7",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low": 4
+      },
+      "summary": "The product holds: K from the last frame at or before the clock, a stable shared query key, no look-ahead, a whole redraw on every K change including onto a cached strike, nothing drawn while pending. Blocking: the fixture app leaks its ssp-app and database when it fails to start, and its port check passes a non-HTTP listener; the legend does not say that the strike after VWAP is the clock's, which can differ from the read candle's own strike. Low: two assertions pass if the line is gone.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/legvwap-review/d34-ui.md",
+        "sha256": "679f46a6faada12a1306e94e085a86f87b793bed3185c259c582f5342818f6b8",
+        "bytes": 1853
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T05:22:45.465Z"
+    },
+    {
+      "id": "review-34",
+      "milestone": "D34",
+      "task": "1",
+      "track": "atmvwap",
+      "commit": "6862001",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Settled by task 3: the legend reads \"VWAP 339.78 at 25,850 now\" with a title naming the strike ATM at the replay's second, tested with the crosshair on a candle whose own strike differs; the fixture app stops its child and drops its database on any failed start, logs to .temp/fixture-app and binds to test its port, proven by three hand-run controls; the pending and unknown tests now fail if the line is removed rather than emptied.",
+      "follows": "review-33",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T05:42:48.810Z"
+    },
+    {
+      "id": "review-35",
+      "milestone": "D34",
+      "task": "3",
+      "track": "atmvwap",
+      "commit": "6862001",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read the diff: vwapText adds \"now\", the span's title names the strike, the slot grows to 32ch for \"VWAP 9,99,999.99 at 1,00,000 now\"; vwapLine empties the line once while waiting (restarted only on the first empty) and resets its runs; usePaneIndicators passes waiting only where VWAP is available. No Rust touched, so the Rust checks on 30ad78c stand.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T05:42:49.145Z"
+    },
+    {
+      "id": "review-36",
+      "milestone": "D35",
+      "task": "formula",
+      "track": "spikevwap",
+      "commit": "ff898af",
+      "reviewer": "claude-opus rust-reviewer subagent",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 3
+      },
+      "summary": "MinuteVwap matches Spike's Complete: the snapshot is the latest reading before m+60, a tick at m+60 joins the next minute, a fallen reading weighs 0 and is the next baseline, a missing one weighs 0, the value is unknown until the weight is positive and a zero-weight minute leaves it. Notes only: marks merge rather than replace (matters only for a token that stops being read), an unpriced minute's volume folds into the next priced minute, two optional tests missing.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spikevwap-review/rust.md",
+        "sha256": "838b0b856f97cc5e902599da957d1090165ed83f1aa53b2980324b43fea43619",
+        "bytes": 4347
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "at": "2026-11-28T12:36:24.831Z"
+    },
+    {
+      "id": "review-37",
+      "milestone": "D35",
+      "task": "engine",
+      "track": "spikevwap",
+      "commit": "53f1cd5",
+      "reviewer": "claude-opus rust-reviewer subagent",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "vwap(b) reads the stamp of the last minute completed by bar.end, no look-ahead; 1m and 5m bars agree at a common close, with a test. Optional: a test for a frame gap across a minute end.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spikevwap-review/rust.md",
+        "sha256": "838b0b856f97cc5e902599da957d1090165ed83f1aa53b2980324b43fea43619",
+        "bytes": 4347
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "at": "2026-11-28T12:36:25.203Z"
+    },
+    {
+      "id": "review-38",
+      "milestone": "D35",
+      "task": "replay",
+      "track": "spikevwap",
+      "commit": "1f03f6f",
+      "reviewer": "claude-opus rust-reviewer subagent",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "straddle_vwap and atm_straddle_vwap follow the formula; the ATM walk is one running total, each minute's price and weight from the strike at its last priced second (tie to the lower strike); vwap_by refuses a second after now; an old dashboard's width_seconds is answered; nothing quadratic over a full day (about 1-2M map inserts). Open for the live check: chain volume is a u64 with no unknown, so a 0 placeholder mid-day would drop the baseline.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spikevwap-review/rust.md",
+        "sha256": "838b0b856f97cc5e902599da957d1090165ed83f1aa53b2980324b43fea43619",
+        "bytes": 4347
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "at": "2026-11-28T12:36:25.508Z"
+    },
+    {
+      "id": "review-39",
+      "milestone": "D35",
+      "task": "dashboard",
+      "track": "spikevwap",
+      "commit": "50e2b67",
+      "reviewer": "claude-opus typescript-reviewer subagent",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 2,
+        "low": 4
+      },
+      "summary": "Minute boundaries, the forming candle, no read past the clock, seek-back reset, the width-free query key and the ATM legend are right; the page's tally matches Rust line for line. Medium: straddle lines are sampled at captured frames, so a missing frame at a minute's end shows the previous stamp until the next frame; a null volume keeps the last cumulative, as Spike's quote cache does. Both checked on live data before closing. Low: weak tests in places, rupees vs paise to 1e-13, the whole day downloaded.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spikevwap-review/ui.md",
+        "sha256": "10b77ceb17515636ba00a4ceef5181449ee4c62025be3992bb4a299916f63030",
+        "bytes": 6708
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "at": "2026-11-28T12:36:26.034Z"
+    },
+    {
+      "id": "review-40",
+      "milestone": "D36",
+      "task": "1",
+      "track": "owncross",
+      "commit": "2256dba",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "blocking": 0
+      },
+      "summary": "The shared crosshair is removed whole: crossed.ts, the prop, pointAt with lastClose, and the sourceEvent filter. The tests fail before the change and pass after it: the four-layout unit test, the redraw-reaches-legend check, and the two-chart canvas journey with a vacuity guard. dashboard.md says UI-10. Nothing blocks.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/owncross-review/review.md",
+        "sha256": "65bd56920c217cccdace8226db32d961c902fa47f34e37f1fae88fdde6a33173",
+        "bytes": 1181
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T17:04:21.079Z"
+    },
+    {
+      "id": "review-41",
+      "milestone": "D37",
+      "task": "1",
+      "track": "dayfit",
+      "commit": "e2bea54",
+      "reviewer": "ecc:react-reviewer (independent agent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 1,
+        "low": 3
+      },
+      "summary": "Fit loses the whole-day frame on a resize while paused: whole() runs only on a candle, style or Fit change, the chart keeps bar spacing on a width change, and panes keyed by position survive a layout switch, so pane 1 is clipped after 1 to 2 panes, full screen or a window resize until the next candle; a first Fit press on an unlaid pane is ignored the same way. Low: Latest's early-day zoom is the documented choice; no unit proof of following after Latest; layouts, widths, seek back, style and theme switches with Fit on are untested. The whitespace series, autoscale, marks, legend and effect order were checked sound.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/d37-review/review.md",
+        "sha256": "ab769b3cd94a8cba13eb823e841ce5d3991d0b0aedb015a38733e82cb22bbdf7",
+        "bytes": 2219
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T20:02:00.521Z"
+    },
+    {
+      "id": "review-42",
+      "milestone": "D37",
+      "task": "2",
+      "track": "dayfit",
+      "commit": "1db0258",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Fixes review-41's blocking finding on task 1: dayFrame keeps whether Fit is on, subscribes to the time scale's size change and frames the day and its prices again on each change while fitted, nothing while not; remove() unsubscribes. A unit test (red on e2bea54a: no call) and the replayFit journey (red: chart 1 at 11:00 after one to two charts) prove it. The journeys moved to replayFit.spec.ts and replayFrame.ts to keep files under 400 lines. review-41's low items stay open in the handoff.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T20:12:46.202Z"
+    },
+    {
+      "id": "review-43",
+      "milestone": "D37",
+      "task": "1",
+      "track": "dayfit",
+      "commit": "1db0258",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-41's one blocking finding (no re-frame on a resize while paused) is fixed by task 2 at 1db02581, read in full: a size change frames the day again while Fit is on and does nothing while it is off, with a unit test and a layout-switch journey seen red first. The low items stay open in the handoff.",
+      "follows": "review-41",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T20:12:53.996Z"
+    },
+    {
+      "id": "review-44",
+      "milestone": "D38",
+      "task": "2",
+      "track": "spike",
+      "commit": "bf41221",
+      "reviewer": "ecc:rust-reviewer (independent agent)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low-medium": 1,
+        "low": 2,
+        "test gap": 1
+      },
+      "summary": "No look-ahead, no forward fill, no NaN escaping. Blocking: (1) an earlier day with a short or partial session leaves the 7-term fit resting on a fraction of the day and extrapolated over the rest, so s(m) and every score are silently mis-scaled; (2) untrusted days keep spot but null the straddles and IV, and the previous N rows by date include them, so a straddle or IV profile is Unknown for N sessions after each one instead of reaching back to N usable sessions. Also: days without session rows are reopened and the file rewritten at every check; an expect in minutes.rs; straddle() not refused in ohlc mode; the fixture covers none of these cases.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spike-review/review.md",
+        "sha256": "c8521cbaaa5884fe7e1633271760e0776d9918bcd5b279f159b5970aa0b4b7e8",
+        "bytes": 3532
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T21:07:07.537Z"
+    },
+    {
+      "id": "review-45",
+      "milestone": "D38",
+      "task": "1",
+      "track": "spike",
+      "commit": "17c5a62",
+      "reviewer": "ecc:rust-reviewer (independent agent), with claude-opus-5-5 for the fix",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "review-44's read of task 1: the window functions keep their boundaries (strictly before t for lowest and highest, at or before t - w for ago), reset per day on seconds and carry on bars; straddle(\"min\") skips one-sided strikes, an empty axis is None, the tie takes the lower strike; atm_iv needs both legs. Its one low finding on task 1, straddle() not refused in an ohlc run, is fixed in task 3 (1eac4dce).",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/spike-review/review.md",
+        "sha256": "c8521cbaaa5884fe7e1633271760e0776d9918bcd5b279f159b5970aa0b4b7e8",
+        "bytes": 3532
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T21:27:49.274Z"
+    },
+    {
+      "id": "review-46",
+      "milestone": "D38",
+      "task": "2",
+      "track": "spike",
+      "commit": "1eac4dc",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-44's blocking findings are fixed in task 3 at 1eac4dce, read in full: earlier_days takes only complete earlier sessions of today's length (minutes 0..T in order, a known move at every minute after the first), reaching back past untrusted, short and gappy days; the table nulls all four series on an untrusted day; a day without a session row is not reopened; an unreadable daily or minutes file fails registry_check; no expect in the market writers; straddle() refused in ohlc. Checked on the live replay API: on 7 NIFTY days (29 Oct to 27 Nov) every minute 09:15 to 15:39 holds spot, ATM straddle and ATM IV, so complete days exist on real data.",
+      "follows": "review-44",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T21:27:49.586Z"
+    },
+    {
+      "id": "review-47",
+      "milestone": "D38",
+      "task": "3",
+      "track": "spike",
+      "commit": "1eac4dc",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read in full: complete() takes a day only with minutes 0..T in order and a known move between every pair, earlier_days reaches back until `days` such days or the table's start; minute_rows nulls all four series when untrusted; days_without_a_row asks for minutes only where a session row is in force and propagates an unreadable file as an error; folder_of replaces the expects; named.rs refuses straddle in ohlc. Tests seen red first per the commit (11 core, 2 app). The new completeness rule needs data to 15:40 on days since 2026-08-03: checked live, 7 NIFTY days hold every minute to 15:39 for all three series.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T21:27:58.235Z"
+    }
+  ]
+}

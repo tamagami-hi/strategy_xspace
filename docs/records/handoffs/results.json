@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "track": "results",
+  "history": [],
+  "current": {
+    "task": "5a the run and sweep results in the new look",
+    "from": "claude-opus",
+    "track": "results",
+    "at": "2026-11-23T07:02:53.659Z",
+    "lines": [
+      "D9 5a: the run and sweep results, lists, Compare, Analyses and Shared with me restyled to UI-2/UI-3 at 1280 (UI-4), with UI-5's ReadOnlyLine in the run, sweep and strategy headers.",
+      "Q-62 answered 'Remove the old ones': the old read-only sentences and src/pages/shell/readOnly.ts are gone, and their assertions moved to the new line.",
+      "docs/plans/next/dashboard.md lines 110 and 113 still quote the old sentences. They wait for D9's close, which rewrites dashboard.md (outside this track's paths).",
+      "Sweeps carry owner.username now (db/sweeps.rs joins users, and http/sweeps.rs's view). A journey binary must be built from this Rust or later.",
+      "runs.module.css: setups (5b) no longer reads .setup, .warning, .fills or .plainTable, and .choices/.reasons may have no reader. Nothing removed them yet; a later cleanup can check for readers first.",
+      "Tile rules live in styles/tiles.module.css. results.module.css is at about 380 lines, so split again before adding much.",
+      "Figure cells in .metrics tables are marked data-figure (mono). Prose cells, and values that read 'unknown: ...', stay in Inter.",
+      "Screenshots: .temp/worktrees/results/.temp/results/shots, 38 files (each page and tab, dark and light, at 1280).",
+      "The operator's cargo-clean loop deleted this worktree's target when the full cargo test run pushed it past 7 GiB. Rebuild with cargo build -p ssp-app (about 1m40s, 3.9 GiB)."
+    ]
+  }
+}

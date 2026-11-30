@@ -1,0 +1,293 @@
+{
+  "schema": 1,
+  "milestone": "D28",
+  "records": [
+    {
+      "id": "5fe436f7-f5bb-4960-ad4f-741c0511b62d",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/Strip.test.tsx",
+        "tests/replay/ReplayPage.test.tsx",
+        "tests/replay/Transport.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:34:39Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053439Z-414155-red.log",
+        "sha256": "d07cfd49ff9d14fdbc1b2310223512bf8b17db2606c890c7870b2e4502a66cfb",
+        "bytes": 20165
+      },
+      "summary": {
+        "passed": 34,
+        "failed": 6,
+        "ignored": 0
+      },
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "79547f06-c024-4c9f-b0cf-d24526ffdf6a",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "env",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:35:32Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053532Z-424170-red.log",
+        "sha256": "78c3596cbf72889818a52ede14ac3ee565349cb5fad1c7825894fdb47c21dba1",
+        "bytes": 4285
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "0afce0e3-1003-48ef-a6de-7e3deccd81c9",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay",
+        "tests/styles"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:37:06Z",
+      "seconds": 11,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053706Z-436912-green.log",
+        "sha256": "7e363a46bbb7d44a516c0710e6f9cf7ab0a4d73038e641e271efcf372e753407",
+        "bytes": 1627
+      },
+      "summary": {
+        "passed": 496,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "cb69d694-91e8-4367-9415-124cc3c31fec",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay",
+        "tests/styles"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:37:35Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053735Z-441211-green.log",
+        "sha256": "c8140fbd3e90f2b1083d391966515d0a86db25f56640d717014e7e0ea5767f69",
+        "bytes": 642
+      },
+      "summary": {
+        "passed": 497,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "d7dafc5f-c18a-4e46-ada0-63455bcb3583",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:37:55Z",
+      "seconds": 21,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053755Z-444557-green.log",
+        "sha256": "8c087efe90f6ff0b89768e6f92b5103ab3827288ab845d5d9c862a5edbad7e57",
+        "bytes": 3887
+      },
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "5a1eb73d-98f9-4d64-a97c-4eaa746f0994",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:39:44Z",
+      "seconds": 49,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T053944Z-461745-green.log",
+        "sha256": "637945bb5dd8d711ac5f5ca5ffadc9fa0e507d64966cdc713d84beceae0d94b4",
+        "bytes": 521
+      },
+      "summary": {
+        "passed": 2160,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "1d3774b3-28d8-4114-a6f1-a5c4c679c28c",
+      "task": "1",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/ui",
+      "started": "2026-11-27T05:40:33Z",
+      "seconds": 22,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/stillcharts/20261127T054033Z-465261-green.log",
+        "sha256": "40ceb7e91700fc90c3a400a016cb77bcc49cc3934175e49b26e39610fcbb78f0",
+        "bytes": 3887
+      },
+      "head": "5d2fe7a04fb80bf02b4e2294662749474ee64f05",
+      "dirty": true
+    },
+    {
+      "id": "747ae616-f5a7-4f0b-80cc-38570b8d25f0",
+      "task": "close",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T05:43:50Z",
+      "seconds": 903,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/.temp/stillcharts/journeys-d28.log",
+        "sha256": "0e3dd79956ceff169adcb2b5747ffb33c145bfe65741b40b2370ff04646c3f4b",
+        "bytes": 74996
+      },
+      "summary": {
+        "passed": 146,
+        "failed": 1,
+        "did_not_run": 2
+      },
+      "note": "whole suite on main at 6a302bf; the one failure is removal.spec.ts:92, a pre-existing race (the run list's cached row says running when Remove is pressed), untouched by D28; its file passed whole on the rerun recorded beside this",
+      "label": "e2e"
+    },
+    {
+      "id": "c255706e-ddaf-484c-9842-9a6b293f4cb5",
+      "task": "close",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/removal.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T06:00:14Z",
+      "seconds": 23,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/.temp/stillcharts/journeys-d28-removal-again.log",
+        "sha256": "7f6b36152d8490aa7bd48ab8bdb1a8cfb195f8fcffd4d7374060be6537fc30a2",
+        "bytes": 5254
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 0
+      },
+      "label": "e2e",
+      "scope": "the removal journeys, after the whole suite's one race"
+    },
+    {
+      "id": "229ace2e-8f97-4f42-b8bb-c1e82b77925e",
+      "task": "close",
+      "track": "stillcharts",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "npm",
+        "run",
+        "coverage"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-11-27T06:00:44Z",
+      "seconds": 63,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/stillcharts/.temp/stillcharts/coverage-d28.log",
+        "sha256": "4543dcbcd25b4ab1a3ce12dc06095fcc66cead632d3d93aa059e42aa206e20db",
+        "bytes": 16460
+      },
+      "summary": {
+        "passed": 2160,
+        "failed": 0,
+        "lines_pct": 98.29
+      }
+    }
+  ]
+}

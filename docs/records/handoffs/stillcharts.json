@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "track": "stillcharts",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "stillcharts",
+    "at": "2026-11-27T06:09:21.754Z",
+    "lines": [
+      "D28 is landed (6a302bf, d6698dd) and live as 0.1.1-dev.1039 on beonedge since 2026-11-27 06:07 UTC.",
+      "Cause of the flicker: useWorkTop sizes the charts from where they start, so strip or alert height changes resized and repainted every chart.",
+      "Fix: steady strip slots (chip reserve via ::after attr(data-widest), spot 17ch, VIX 11ch), alerts in .charts > .alerts at the foot, useLasting(view.lost, LOST_GRACE_MS), Transport .key[data-shown].",
+      "Journey ui/tests/e2e/replayStill.spec.ts holds chart boxes and the chip width through play, 60x, 1x, pause and a refused press.",
+      "Open: removal.spec.ts:92 race (RemoveRun keeps the run row it was opened with; the list's cached status may be running). Kept for a follow-up.",
+      "Measurements and the instrumentation script: the repository's .temp/flicker/ (findings.md, install.js)."
+    ]
+  }
+}

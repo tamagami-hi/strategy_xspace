@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "chartfix",
+  "history": [],
+  "current": {
+    "task": "1 the charts' findings fixed",
+    "from": "claude-opus",
+    "track": "chartfix",
+    "at": "2026-11-23T09:00:15.486Z",
+    "lines": [
+      "D11 task 1 landed on main at 89ba7f5 (one commit), rebased on the D9 close ce5aa8e; build log D11 (platform) appended.",
+      "Checks at the tip: pytest 877 passed, 97.95%; ruff and format clean; Vitest 1,387 in 154 files, lines 98.14%; typecheck and build clean; git diff --check clean; whole journey suite 141 passed (14.4m) on port 31620; tally's landing checks exit 0.",
+      "Screenshots: .temp/chartfix/shots/ (overview, performance, risk, breakdowns, home, replay, each -dark and -light, plus equity-tooltip and replay-tooltip crops). No overlapping marks or words in either theme.",
+      "UI-6 is built (status for the operator to set: built in D11, 89ba7f5).",
+      "Builder's choice worth knowing: a chart with a ref (the replay) keeps the default bar spacing while its points would not fill the width; the fixture day holds 11 seconds, so the replay journeys show it right-anchored.",
+      "Open, not done: Sparkline.tsx is drawn by no page since 5889bd9; attribution's Greeks chart has a raw unix-ms x axis; histogram count axes can show half-steps under ten per bin; stored reports keep old axes until re-analysed.",
+      "Worktree .temp/worktrees/chartfix and branch track/chartfix can be archived and removed (RULES.md Scratch space) once the operator is done with the shots."
+    ]
+  }
+}

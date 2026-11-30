@@ -2,18 +2,19 @@
   "schema": 1,
   "track": "dashboard",
   "current": {
-    "task": "B8 close",
-    "from": "claude/closes",
+    "task": "5 the run and replay pages read each thing once",
+    "from": "claude-opus-5-5",
     "track": "dashboard",
-    "at": "2026-11-05T06:36:14.488Z",
+    "at": "2026-11-23T00:41:19.624Z",
     "lines": [
-      "Closes, documents before the sweep: 24e541b (plans for ANA-11, delete, PRJ-10) and adcde7e (the feed's limits), each recorded with task_other; ledger_check is clean. Two commits, not one: the feed's lines came after the first had landed, on the coordinator's word. Both docs-only, so the fingerprint is data's 54c1326.",
-      "BODIES, in the main checkout's .temp/closes/: B2, B10 (group market_data); B4, B5, B7 (group engine); B8 (group platform). Only {{sweep}} markers are left in them: {{review 6}} and {{review 9}} are filled. Links checked from each group's folder. The copies from before this pass are in .temp/closes/before-2026-11-05-noon/.",
-      "gate-limits.md is in .temp/closes/, written as a section of the gate report: its links assume docs/reports/<date>/. It ends with four items for the operator: how the repo rate is used, whether ANA-12 allows the report tables and widens to the smile, a failed market read's view/, and realised_var_1s.",
-      "VAL-7's line in gate-limits.md and B7.md is reasoned from the rule, not measured, and says so: no document named it, and no real walk-forward of a held strategy has run.",
-      "PHASE 2 STILL OWNS: the build log appends, checks_set, moving plans, docs/README and group front pages, CLAUDE.md lines, both .env.example files, tally import, decision statuses. PRJ-10's status should read in force.",
-      "LEFT ON PURPOSE: build-order's A1, A2 and A7 evidence rows keep 'while tickvault is idle', as what was done. B2's and B10's evidence bullets say tickvault was idle at those checks, which is true of those runs.",
-      "FOR THE SWEEP, from engine's hand-off: tests/python/ssp_worker/analyses/test_smile.py has an import-order ruff error, on top of the ruff format note for test_walk_forward.py."
+      "claude-opus-5-5 took the dashboard track over from opencode (its credit ran out 03:59 IST); opencode's claim on D6 task 1 was released and its uncommitted work kept and finished.",
+      "Landed on main, one commit each: 4f3c4d4 D6 task 1 (review fixes), 3f9a000 task 2 (files split, Plotly margins in rem; slippage.rs split by product in 552ace8, recorded as deferred to task 3), afc3cdd task 4 (ReadFailure: data kept on a failed re-read), 70a10ab task 5 (READ_FRESH_MS 5 s, runKey shared, 43 to 32 requests sign-in to Play).",
+      "The dashboard track has no task open on D6. D6 close (product) must describe in dashboard.md: the 'Measured slippage' name, Breakdowns' worker charts, ReadFailure notices, the 5 s freshness and the delete question reading shares on open (note-53). UI-1's decision status is still 'decided, not built' (ledger_check decisionsToMark): its close sets it.",
+      "Journeys: 92 in the suite now. readsOnce.spec.ts builds its own run (the newest, so the overview draws it) and asserts each read once and at most 32 = 26 + six latest results; a new read on sign-in, the run page or the replay fails it, by design.",
+      "The suite sits near admission's 30 jobs a minute for e2e-admin: steady.spec waits with roomForJobs (support.ts). A journey that creates jobs in quick succession may need the same.",
+      "steady.spec's focus re-read waits READ_FRESH_MS + 0.5 s (imports src/api/queryClient), since a read younger than 5 s is not re-read on focus.",
+      "target/debug/ssp-app in this worktree was built here at 90e0f6f (cargo build -p ssp-app, 27 s incremental). Rebuild it if Rust changes on main.",
+      "Scratch and logs of every check: .temp/dashboard/ (d6-*-e2e.log, d6-*-coverage.log, d6-1-proofs.log, the undone-fix logs)."
     ]
   },
   "history": [
@@ -177,6 +178,111 @@
         "FOR ENGINE, not the operator's: attribution's items are the only report items in rupees, every other is in paise. The page now reads both, so the worker can stay as it is or move to paise.",
         "",
         "SMALL, left: a ratio item reads '0.007955 ratio' in the analysis table, where Tiles would write a percentage."
+      ]
+    },
+    {
+      "task": "B8 close",
+      "from": "claude/closes",
+      "track": "dashboard",
+      "at": "2026-11-05T06:36:14.488Z",
+      "lines": [
+        "Closes, documents before the sweep: 24e541b (plans for ANA-11, delete, PRJ-10) and adcde7e (the feed's limits), each recorded with task_other; ledger_check is clean. Two commits, not one: the feed's lines came after the first had landed, on the coordinator's word. Both docs-only, so the fingerprint is data's 54c1326.",
+        "BODIES, in the main checkout's .temp/closes/: B2, B10 (group market_data); B4, B5, B7 (group engine); B8 (group platform). Only {{sweep}} markers are left in them: {{review 6}} and {{review 9}} are filled. Links checked from each group's folder. The copies from before this pass are in .temp/closes/before-2026-11-05-noon/.",
+        "gate-limits.md is in .temp/closes/, written as a section of the gate report: its links assume docs/reports/<date>/. It ends with four items for the operator: how the repo rate is used, whether ANA-12 allows the report tables and widens to the smile, a failed market read's view/, and realised_var_1s.",
+        "VAL-7's line in gate-limits.md and B7.md is reasoned from the rule, not measured, and says so: no document named it, and no real walk-forward of a held strategy has run.",
+        "PHASE 2 STILL OWNS: the build log appends, checks_set, moving plans, docs/README and group front pages, CLAUDE.md lines, both .env.example files, tally import, decision statuses. PRJ-10's status should read in force.",
+        "LEFT ON PURPOSE: build-order's A1, A2 and A7 evidence rows keep 'while tickvault is idle', as what was done. B2's and B10's evidence bullets say tickvault was idle at those checks, which is true of those runs.",
+        "FOR THE SWEEP, from engine's hand-off: tests/python/ssp_worker/analyses/test_smile.py has an import-order ruff error, on top of the ruff format note for test_walk_forward.py."
+      ]
+    },
+    {
+      "task": "2 the dashboard rebuilt to the plan",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T18:18:36.219Z",
+      "lines": [
+        "D3 task 2 (this track's share after the operator's split: steps 1, 2, 3, 5) landed: 7adc42e, df750b0, e39346b, 44e2816; task_land recorded with also.",
+        "Not built here, by the split: step 4 (builder, strategy page) and step 6 setup/sweep result (builder track); replay, analysis page, admin, login rework (admin track); D3 close (dashboard.md, build log).",
+        "My unfinished builder start is a patch in main checkout .temp/handoff/2026-11-22/builder-partial-from-dashboard.patch (section index, sections.ts, More/Hint, plain summary). Untested.",
+        "ServiceHealth (pages/shell/ServiceHealth.tsx) shows on Overview to admins only until admin's System page imports it; smoke.spec reads 'Service: ok' there.",
+        "Known leftovers seen, not fixed: the equity chart's axis is in paise (pre-existing); avg holding seconds shows unrounded; LoginPage keeps a dead identity_mismatch branch and Me.user.email remains in types (D1 note).",
+        "Shared parts added on the way: Menu items take checked/detail (menuitemradio, labelled by the label); VirtualTable columns take pin {left,width}, sticky from 48rem; Tooltip text is display:none until shown (it widened phone pages otherwise).",
+        "Scratch: .temp/dashboard/shots.config.ts and shots/*.spec.ts take screenshots against the e2e server (cd ui; npx playwright test -c ../.temp/dashboard/shots.config.ts).",
+        "I ran cargo build -p ssp-app once before the split note (target/debug/ssp-app is after D1)."
+      ]
+    },
+    {
+      "task": "7 the run result's leftovers",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T18:37:37.375Z",
+      "lines": [
+        "D3 task 6 landed at 1f06079 (replay: chart wide, controls under it, positions and events in a side column, chain in the shared Drawer; analysis page header with the kind in words). Task 7 landed at 21aff14 (equity axis in rupees through PriceChart's price formatter; unit 'seconds' written by format/duration.ts spanText, shared with the jobs page).",
+        "Whole journey suite: 50 of 50 at task 7's commit before rebase; 42 of 42 at 21aff14 on main after the admin track's 2dda0b7 (it moved pages.spec's admin loop out). Builder step 4 had not landed then, so the suite has not run with it.",
+        "Left for D3 close or the dashboard track: shell.module.css .adminNav is unused since 2dda0b7 (admin asked dashboard to drop it); LoginPage's dead identity_mismatch branch and Me.user.email in types (D1).",
+        "Drawer gained a wide size (data-wide); replay.spec.ts is new (375 px replay check)."
+      ]
+    },
+    {
+      "task": "10 what a plain user sees",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T18:50:55.086Z",
+      "lines": [
+        "D3 task 10 landed: roles.spec.ts (6 journeys as a plain user the admin creates, and the admin's read-only view). Whole suite 51 of 51 before landing; Vitest 1,090, coverage 98.08%.",
+        "No gate showed a control to someone who cannot use it. Fixed: the admin's read-only line names the owner when reached from People (history state); Statistics' figure burst hit the 20/s session limit, now paced 120 ms.",
+        "Open for product (payload, not ours): owner_username in GET /runs/{id} and /strategies/{id} for admin reads, so a direct address names the owner too.",
+        "Seen, not fixed: a 429 on /auth/me shows its message in place of the page (RequireSession); quick reloads by one person can reach it."
+      ]
+    },
+    {
+      "task": "11 every chart in its category",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T19:07:22.321Z",
+      "lines": [
+        "D3 task 11 landed at 2592518: every run-result chart once in its tab and section, in a Card with heading and line; Statistics leaves out the Charts group (AnalysisView leaveOut); the analysis page keeps the whole report.",
+        "Whole suite: 55 of 55 before rebase, 58 of 58 at 2592518 on main (with d09e9cf sweep result and 8fe60a9 sweep setup). Vitest 1,098, coverage 98.08%.",
+        "Choices: underwater shows the worker's figure when drawn, else the app's SVG; app equity, calendar and breakdown bars stay (richer), worker duplicates only on the analysis page. 'Request the charts analysis' asks kind full (no charts-only kind exists).",
+        "Open, reported by product (note): ListView's search icon overlaps the placeholder: base.css input:not(...) padding ties .search input's specificity and wins by order. Not fixed in this task (shared CSS, small); next dashboard task should raise .search input specificity.",
+        "Card gained level (2|3) for nested chart cards; results/WorkerChart.tsx holds useViewCharts, WorkerChart, WorkerFigure, ChartCard."
+      ]
+    },
+    {
+      "task": "14 readable names in place of ids",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T19:46:35.149Z",
+      "lines": [
+        "D3 task 14 is built and checked in the dashboard worktree, uncommitted: land_start refused it because the dashboard track may land only ui and docs, and the task needs crates/ssp-app/src and tests/integration/app (note-20 to main asks to widen the paths).",
+        "To land once widened: land_start with files [ui, crates/ssp-app/src, tests/integration/app, docs/plans/next/http-api.md], messageFile .temp/dashboard/msg14.txt, milestone D3, task '14 readable names in place of ids'. Rebase on main first (main moved to e2e9e75 since).",
+        "Checks at the worktree (on cdd4400): cargo test --workspace --locked all ok (app 528), clippy -D warnings, fmt; Vitest 1,118, coverage 98.12%; journeys 62 of 62 with target/debug/ssp-app rebuilt.",
+        "What changed: audit target_name and readable Detail; admin jobs name for sweeps and analyses; analysis page names its run and sweep; Events tab, replay positions, event log and chart picker name the instrument via GET /market/instruments/{id}.",
+        "Not reproduced: the operator's UUID on the jobs page for who started a job; /jobs and /admin/jobs read clean in readable.spec. The Name column was blank for sweeps and analyses, now named."
+      ]
+    },
+    {
+      "task": "14 readable names in place of ids",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T19:51:02.931Z",
+      "lines": [
+        "D3 task 14 landed at 9a575cc: readable.spec.ts walks every page and tab as the admin and a plain user; audit target_name and words for Detail; admin jobs name for sweeps and analyses; analysis page names its run and sweep; Events, replay positions, event log and chart picker name the instrument.",
+        "Checks before landing: cargo test --workspace --locked ok (app 528), clippy -D warnings, fmt; Vitest 1,118, coverage 98.12%; journeys 62 of 62 (on cdd4400; e2e9e75 added only the favicon).",
+        "Not reproduced: a UUID for who started a job on /jobs or /admin/jobs; both read clean now. If the operator still sees one, a screenshot of the row would place it.",
+        "Still open from earlier: ListView's search icon over its placeholder (base.css specificity), .adminNav unused in shell.module.css, LoginPage's dead identity_mismatch branch."
+      ]
+    },
+    {
+      "task": "3 the slippage analysis",
+      "from": "claude-opus-5-5 (opencode)",
+      "track": "dashboard",
+      "at": "2026-11-22T21:57:17.722Z",
+      "lines": [
+        "D5 task 3 landed at cf28ac4: ssp-core::metrics::slippage (+ slippage_rows) works out the measured slippage of the view's kept fills against the seen price; GET /runs/{id}/slippage serves it; Performance, Costs shows a Slippage card (run's fill delay, 8 tiles, hour and distribution charts, leg, hour and worst-fill tables) beside the view's percentage.",
+        "Fill delay: the run's fill_delay_seconds from GET /runs/{id} (task 2); the per-delay counts use ts - decision_ts, since a fill's own fill_delay_seconds counts only seconds beyond the run's delay.",
+        "Checks: cargo test --workspace (app 536), clippy, fmt; Vitest 1,166, 98.18%; journeys all pass but arriving.spec.ts:115 (replay with a strategy, 0 fills in 60 s), which fails the same on main at a97010c without this change (note to main and product); its 9 serial followers did not run.",
+        "Seen tonight: this worktree's target/ was deleted twice by something outside the track (note-28). Builder's journeys use port 31450; this track ran its own with SSP_E2E_PORT=31550."
       ]
     }
   ]

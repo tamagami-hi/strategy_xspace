@@ -235,6 +235,2457 @@
       "commits": [
         "1abde34"
       ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D1",
+      "title": "sign-in by user id",
+      "date": "2026-11-22",
+      "markdown": "**Built** (`d14a2a5`, `cb8e08b`, with `041b43a`, the `product` track). ACC-1 as replaced on 2026-11-22: everyone comes through the company's one Access account, then signs in with the app's own user id and password. Login, the session check and job admission no longer compare the Access email with the account's, and `identity_mismatch` is gone. The admin creates a user by user id alone and changes no email; `ssp-app admin set-email` is removed; the seed needs `SSP_ADMIN_USERNAME` and `SSP_ADMIN_PASSWORD` only; the password rule reads the user id alone. Every route but `/health` still needs a verified Access JWT, and sessions and the audit log still record the Access email that came through. The admin's user pages lose the email column, field and rebind form. `cb8e08b` brought accounts-and-access, http-api, data-model, the dashboard plan, architecture, the deployment manual, APP_GUIDE and the README to the new sign-in.\n\n**Verified** on `falcon`, in the track's worktree, with `SSP_TEST_DATABASE_URL` on the local `ssp-test-postgres`:\n\n- Written first and seen failing on their assertions: two accounts the admin made sign in one after the other through one Access email; a session goes on through a different Access email; no route behind a session refuses a mismatched email; an account made without an email; the migrations test reading such an account as the previous release reads it; the five tests that asserted a mismatched email's refusal, replaced (`cargo test --locked -p ssp-app --test app -- …`: 8 of 9 failed before the source changed). The password rule's test was proven by a hand-break (the user id comparison removed from `check_rule`: 1 of 8 failed). The admin user page's Vitest cases failed 3 of 13 before the pages changed.\n- `cargo test --workspace --locked --no-fail-fast`: 2,616 passed, 0 failed. `cargo clippy --all-targets --locked -- -D warnings` and `cargo fmt --check`: clean. `npm run typecheck`: clean; `npm test`: 997 passed.\n- `cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80 --summary-only`, as CI runs it, on `cb8e08b`'s tree: lines 96.60% (1,604 of 47,129 missed), functions 94.62%, regions 93.24%.\n- Not run: the Playwright journeys and CI, which the operator runs before the patch ships.\n\n**Decided**\n\n- `users.email` stays `not null unique` and takes a default, `'unbound-'` and a random uuid (migration 0007), so a rollback works (rules 9, 10): the previous release decodes the email as a non-null string, so a null would break its login and user list, and the filler holds no `@`, so there it only refuses the new accounts by its own rule. This release never reads the column; a later one drops it with the emails it still holds.\n\n**Corrected**\n\n- `d14a2a5` added migration 0007 but left the worker's `NEWEST_MIGRATION` at 6, so the worker took the schema for a newer release's and logged itself as rolled back, and two Python tests failed on `main` until `041b43a` (the newest migration known against the newest file; the rolled-back worker, whose stand-in for a later migration collided with 0007). The landing ran `cargo test` alone, so the Python suite did not see it; D4's coverage run did. With the fix, `uv run --locked pytest ../tests/python --cov=ssp_worker --cov-report=term-missing --cov-fail-under=80` from `python/` passed 859 of 859 (97.98% of the worker's lines) on the tree that landed as `041b43a` and `98d774a`, and the landing's `cargo test --locked` passed 2,616 on each.\n\n**Open**\n\n- ACC-1's status line waits for the operator: only an operator session sets a decision's status.\n- The operator decides when D1 ships, as a 0.1.x patch; a later release drops `users.email`.",
+      "commits": [
+        "d14a2a5",
+        "cb8e08b",
+        "041b43a"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D4",
+      "title": "the base view's analysis",
+      "date": "2026-11-22",
+      "markdown": "**Built** (`98d774a`, the `product` track). On `beonedge` on 2026-11-22 the base view's full analysis of the operator's 84-day NIFTY run died 3 s in at its 2,048 MiB `RLIMIT_AS`, and `child.py` re-raised the `MemoryError`, so no report was written. The child reserved address space it never touched: pyarrow's default pool, mimalloc, reserves about 1 GiB at its first allocation, and glibc gives each thread that allocates a 64 MiB arena. The supervisor now gives every child `MALLOC_ARENA_MAX=1` and `ARROW_DEFAULT_MEMORY_POOL=system` beside the three thread pins, and the child reads its Parquet inputs single-threaded. An analysis that raises `MemoryError` is named in the report like any other failure, as `the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=<n>`, the analyses around it are written, and the report is `partial`; a `MemoryError` outside the analyses still exits 3 and fails the job naming the limit.\n\n**Verified**\n\n- On `beonedge`, 23:16 to 23:18 IST, over the failed job's own `job.json`, view and NIFTY market table, each run a fresh `ssp-d4-measure` container from the deployed `ssp-worker:0.1.1-dev.852.g3bb63259c`, the inputs mounted read-only, `--memory 1g`, `free -m` checked before each run (10,986 MiB available at the least), under the supervisor's environment and the job's limits ([the report](reports/2026-11-22/d4-address-space.md), `ssh beonedge 'bash -s <label> <runs> [ENV=VALUE ...]' < measure.sh`): unpinned, 1 of 10 died (exit 3) and 9 peaked at 2,028.8 to 2,035.0 MiB of `VmPeak`; `MALLOC_ARENA_MAX=1` alone 1,773.0 MiB (3 runs); the system pool alone 1,067.7 to 1,068.9 MiB (3); both, 12 of 12 completed at 747.7 to 755.1 MiB. `VmHWM` was 305.8 to 314.7 MiB every way.\n- On `falcon`, over a copy of the same inputs with the code that landed: unpinned 2,023.9 MiB (2 runs), both pins 743.3 to 749.9 MiB (3).\n- Written first and seen failing on their assertions: a full analysis under the supervisor's environment peaks under half a 2,048 MiB limit (`VmPeak` 2,017 MiB on the fixture view before the pins); an analysis stopped by its memory limit is named while the others are written (`run raised MemoryError()`). The 64 MiB supervisor test failed with the pins alone (the child exited 1 on `Failed to launch worker thread`), which is how the single-threaded read was found; a hand-break putting the threads back failed it again on its assertion.\n- From `python/`: `uv run --locked pytest ../tests/python --cov=ssp_worker --cov-report=term-missing --cov-fail-under=80`: 859 passed, 97.98% of lines; `uv run --locked ruff check` and `ruff format --check`: clean. The landing's `cargo test --locked`: 2,616 passed, for `041b43a` and for `98d774a`.\n\n**Decided**\n\n- The pins, not a larger limit: the limit is the operator's (architecture §6 budgets two analyses of 2,048 MiB in the worker's 5 GiB), and with both pins a full analysis peaks at about 37% of it. The allocator changes where memory comes from, not what is computed.\n- The child reads its inputs on its own thread: a view is a few tens of KiB, and a pyarrow thread that cannot start under `RLIMIT_AS` fails with an `ArrowException`, exit 1, that names no limit.\n- The 64 MiB supervisor test is renamed `test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs`, for what it covers since an analysis's own `MemoryError` no longer fails the job; its assertions are unchanged.\n\n**Corrected**\n\n- The analytics-worker plan said a `MemoryError` exits 3 and that an analysis over its memory limit fails the job; both now hold only outside the analyses. What B7 called its libraries reserving more is now named: mimalloc's reservation and an arena per thread. The plan is corrected in D4's docs commit.\n\n**Open**\n\n- The fix reaches `beonedge` with the next 0.1.x patch, which the operator ships; the failed base-view analysis stays failed until it is run again there. `ssp-worker` itself was not restarted (the hand-off brief): the first run after a fresh start was measured as a fresh container each time.",
+      "commits": [
+        "98d774a"
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D3",
+      "title": "dashboard overhaul",
+      "date": "2026-11-23",
+      "markdown": "**Built** (2026-11-22 and 2026-11-23, `7adc42e` to `727c2b6` and the close, the `dashboard`, `builder`, `admin` and `product` tracks, split at the operator's word to finish sooner). The dashboard rebuilt to [the overhaul's plan](../completed/dashboard-overhaul/dashboard-overhaul.md) (`5231e1e`, approved with its mockups on 2026-11-22), with no route, payload or formula changed but two additive reads (the owner's name, task 13; names for the audit log and the jobs, task 14) and the dashboard's files taken out of the API's request limit (task 16):\n\n- **The look and the shell** (`7adc42e`): tokens on a zinc scale with one cobalt accent, gain, loss and warning measured at 4.5:1 or more in both themes, Geist and Geist Mono bundled; a side menu grouped Overview, Build, Test, Activity and Admin, collapsible to icons and a drawer on a phone; the page's title and actions in the top bar; one status strip in place of three banners, the repo-rate and lot-refresh lines for admins only; no `px` in `ui/src` (UI-1), held by a test.\n- **The shared parts** (`df750b0`): tabs, dialog, drawer, menu, tooltip, card and chip, and one list design, written to the WAI-ARIA patterns with no component library (the plan's open row, settled for plain CSS modules); the section index (`31d55cf`).\n- **The pages:** the run result in eight category tabs with the view picker and Adjust in a drawer (`e39346b`); Overview, Runs, Sweeps (a new list), Shared, Jobs and Compare (`44e2816`); the replay with its chain in a drawer, and the analysis page (`1f06079`); Admin as four pages with tabs, every former path its tab, and the sign-in card (`2dda0b7`); the equity axis in rupees and a holding time as a duration (`21aff14`); the builder with its index and plain words, and the strategy page in five tabs (`31d55cf`); run setup (`52a6fe7`) and sweep setup (`8fe60a9`) with the index and the calendar folded; the sweep result in five tabs (`d09e9cf`).\n- **At the operator's asks of 2026-11-23:** what a plain user sees, walked by a journey of its own (`915ed47`); every chart of the run once, in the tab and section whose numbers it illustrates (`2592518`); the owner named on a run's and a strategy's own read, so the admin's read-only line names them on any address (`cdd4400`); no page flickers or jumps, measured by `steady.spec.ts` at 1280 and 375 wide: the shell waits for the session, headers and owner controls hold their place, a figure draws in place and a new view keeps the shown numbers (`6083394`); names, never ids, wherever a person reads: the audit log's target and detail, the analysis page's links, the instruments of the Events tab and the replay, the admin's job names (`9a575cc`); the first chart without a freeze: each figure takes the smallest Plotly dist that holds its traces and the shell preloads the three partial ones while idle, the job indicator keeps a slot of its own, and the run, sweep and analysis pages keep their data under a notice when a re-read fails (`02ea2a0`); and the dashboard's own files outside the per-session request limit, so a cold first load gets no `429` on a chunk (`727c2b6`).\n- **The close** (`c14b146`): [dashboard.md](next/dashboard.md) rewritten to describe what is built at `727c2b6` (rule 21), with who sees what (§3) and where every chart sits (§8), D5's fill delay and Slippage card included as they stand; the overhaul's plan moved to `docs/completed/dashboard-overhaul/`; and the leftovers the tracks named: the list's search icon drawn over its placeholder (`base.css`'s input rule tied `.search input` on specificity and won on order, as `main.tsx` imports `base.css` after the router), `shell.module.css`'s unused `.adminNav`, and `Me.user.email`, which `auth/me` has not sent since D1. No dead `identity_mismatch` branch was left (`2dda0b7` removed the last).\n\n**Verified** on `falcon`, from `ui/` in the `admin` worktree, on `main`'s tip `727c2b6` with the close's changes, the app binary built from that tip's Rust (the `builder` track's build for task 16's landing, the same file by checksum):\n\n- `SSP_E2E_PORT=31470 SSP_TEST_DATABASE_URL=postgres://ssp_test:…@127.0.0.1:54329/postgres npx playwright test --reporter=list`, the whole suite: 89 passed of 89, in 20 files, 9.3 min.\n- `npm run typecheck`: clean.\n- `npm run coverage -- --maxWorkers=4`: 124 files, 1,167 tests passed; statements 98.18%, branches 93.92%, functions 97.79%, lines 98.07%.\n- `tests/styles/noPx.test.ts` (UI-1), inside that run: 2 passed.\n- `npm run build`: the app's chunk 917.19 kB (283.15 kB gzipped), its CSS 52.89 kB; Plotly's cartesian 1,451.99 kB, finance 1,260.12 kB, gl2d 1,434.12 kB and full 4,650.50 kB, each read only when a figure or the preload asks.\n- The search box's test (`tests/styles/searchPadding.test.ts`) loads `components.module.css` then `base.css` into jsdom, whose cascade weighs specificity, and failed on its assertion with the old selector (padding-left `0` where the rule asks `32px`), then passed with `.search input[type='search']`. Searched (rule 17): every module rule on `input`, `select` or `textarea` against `base.css`'s; only the search box set a property `base.css` also sets at equal specificity.\n- A first run of the whole suite at `02ea2a0` with the close, before tasks 16 and D5's slippage landed: `SSP_E2E_PORT=31470 SSP_TEST_DATABASE_URL=… npx playwright test --reporter=list`, 88 passed in 10.2 min. `arriving.spec.ts:115` (a day opened from a result with its strategy, trading), reported failing in the whole suite since `963c62d` (D5 task 1), passed in both runs.\n\n**Decided**\n\n- The who-sees-what table lives in dashboard.md §3 and the chart list in §8, so the sections other documents cite keep their numbers.\n- The overhaul's plan moved to `docs/completed/dashboard-overhaul/`, as RULES.md asks of a fully built plan; dashboard.md stays in `plans/next/` while §13 is unbuilt.\n- dashboard.md describes D5's UI as it stands at `727c2b6` (the fill delay in run setup, the replay and the hold-out; the Slippage card), since it describes the dashboard as built; D5 close adds only what it changes.\n\n**Open**\n\n- CLAUDE.md's line for D3 is the operator session's, and its link to `docs/plans/next/dashboard-overhaul.md` needs the plan's new path.\n- Task 15's deferred parts: the lists and the run result's tabs still show a failed re-read as an alert rather than `ReadAgain`'s line (dashboard.md §13); the idle Plotly preload still costs one or two main-thread tasks of 230 to 281 ms on `falcon` under load; and the worker's PBO scatter (scattergl) is not drawn on the fixture's days within the suite, so `traces.spec.ts` serves a figure of `pbo.py`'s shape for it.",
+      "commits": [
+        "7adc42e",
+        "df750b0",
+        "e39346b",
+        "44e2816",
+        "1f06079",
+        "2dda0b7",
+        "21aff14",
+        "31d55cf",
+        "52a6fe7",
+        "8fe60a9",
+        "d09e9cf",
+        "915ed47",
+        "2592518",
+        "cdd4400",
+        "6083394",
+        "9a575cc",
+        "02ea2a0",
+        "727c2b6",
+        "c14b146"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D5",
+      "title": "Slippage by time: the seen price, the wait for OI, the fill delay and the slippage analysis",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "963c62d",
+        "982c4d3",
+        "cf28ac4",
+        "a97010c",
+        "6fd75fb",
+        "ae5068a"
+      ],
+      "built": "SIM-10 and SIM-11 in ssp-core::sim (963c62d): an opening order on an option leg is not priced at a second whose OI is 0, so it fills at the first later second with OI and a touch (exits never wait), and a leg whose day volume is 0 at the decision takes its first traded LTP as its seen price, or leaves its slippage unknown with a seen_price_unknown event; every fill reads 7 columns, so a run with a leg holds 14. SIM-12's fill delay (982c4d3): Model::Touch { delay_seconds }, an order decided at t filling at the touch of t + N or the next captured second after it, for every order; runs.fill_delay_seconds (migration 0008) beside fill_model; POST /runs, sweeps, hold-out spends and replays take it, GET /runs/{id} shows it, and run setup, the replay picker and the hold-out spend set it (a97010c), a day opened from a run attaching that run's delay. The slippage analysis (cf28ac4, the dashboard track): ssp-core::metrics::slippage and the Slippage card in Performance, Costs. Two fixes met on the way: the job runner claims nothing while work is held and keeps every cancel (6fd75fb, task 5), and a write the per-session limit refused is sent again after its Retry-After (ae5068a, D5 task 1's follow-up).",
+      "verified": [
+        {
+          "what": "task 1 at 963c62d",
+          "check": "its landing's cargo test --locked",
+          "totals": {
+            "passed": 2628,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 2 at 982c4d3",
+          "check": "its landing's cargo test --locked",
+          "totals": {
+            "passed": 2641,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 4 at a97010c",
+          "check": "from ui/: npm run typecheck; npm test -- --maxWorkers=4; npm run build; SSP_E2E_PORT=31480 npx playwright test tests/e2e/replay.spec.ts tests/e2e/runSetup.spec.ts tests/e2e/arriving.spec.ts tests/e2e/readable.spec.ts",
+          "totals": {
+            "vitest": 1141,
+            "journeys_passed": 21,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 5: the flaky cancel test, 50 runs in a row at 6fd75fb",
+          "check": "sh .temp/product/d5-5/fifty.sh: cargo test -p ssp-app --test app --locked -- market_read, 50 times (16 tests each)",
+          "totals": {
+            "runs_passed": 50,
+            "runs_failed": 0
+          }
+        },
+        {
+          "what": "task 5 at 6fd75fb",
+          "check": "cargo fmt --check; cargo clippy --all-targets --locked -- -D warnings; SSP_TEST_DATABASE_URL=… cargo test --workspace --locked",
+          "totals": {
+            "passed": 2647,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the replay journey fix at ae5068a (main's Rust at 727c2b6)",
+          "check": "from ui/: npm test -- --maxWorkers=4; SSP_E2E_PORT=31480 npx playwright test (the whole journey suite)",
+          "totals": {
+            "vitest": 1170,
+            "journeys_passed": 90,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the day budget with 14 columns: NIFTY 2026-11-06, the largest NIFTY chain file on beonedge (30,252,759 bytes, sha256 1cfa122b…1747f7), copied read-only through docker exec ssp-app cat",
+          "check": "target/debug/ssp-app at 727c2b6 on falcon: check register --archive .temp/product/d5-close/archive --registry <dir> --admin admin-rows.json (the seeds, sha256 4e259e77…04f55c), then check run --strategy example-a.json --from 2026-11-06 --to 2026-11-06 --out <dir>",
+          "totals": {
+            "largest_day_bytes": 123631968,
+            "largest_day_mib": 117.9,
+            "day_budget_bytes": 167772160,
+            "peak_rss_kib": 180484,
+            "days_traded": 1
+          }
+        }
+      ],
+      "decided": [
+        "\"Traded\" is the frame's day volume above 0 (task 1).",
+        "runs.fill_delay_seconds (migration 0008, integer null, >= 0) sits beside fill_model, which keeps a name the previous release knows: 0 is stored as same_touch, any other delay as next_touch, and null (a run made before) reads as its model's own, 1 or 0 (task 2).",
+        "A fill's fill_delay_seconds counts only the seconds beyond the run's delay: gaps and the OI wait (task 2).",
+        "One FillDelayField in ui/src/pages/runs is shared by run and sweep setup, the replay picker and the hold-out spend, and choosing a touch model sets its own delay (task 4).",
+        "A cancel of a job queued or claimed with no handler started ends it at once, from the admin's, a run's and a sweep's cancel; a running job asked to stop ends cancelled, never queued again, at the open, when its handler gives it back and when its lease lapses (task 5).",
+        "A write refused with 429 is sent again after its Retry-After, at most twice, only for a wait of 2 s or less; no other status is resent (ae5068a)."
+      ],
+      "corrected": [
+        "Since a965216 and 7948858 a runner tick that read the clock just before the open could still claim one job and give it back; the claim now reads the hold inside its own transaction once it has the job and rolls back while work is held, so nothing is claimed in the session (data-model §2, the claim; 6fd75fb's body says §5), and hold_late's two tests assert no claim.",
+        "arriving.spec.ts:115's 0 fills in the full journey suite were blamed on task 1 (note-35); example A's fills over the example days are unchanged (net -346,903 paise, 2026-10-28's entry decided at 09:20:02 and filled at 09:20:03). A probe of the journey's /api/ answers found its Play control refused with 429 after 46 session requests in 0.5 s; ae5068a resends it."
+      ],
+      "open": [
+        "The delay-sensitivity view (one run at several delays) comes later (SIM-12).",
+        "The Python worker's claim keeps the stale-clock race 6fd75fb fixed in Rust; it is D6 task 3.",
+        "The dashboard's run and replay pages make about 46 API requests in their first half second, near the per-session burst of 40 plus its refill; resending writes keeps a press, but the duplicated reads (/auth/me, market/status, the run's shares and adjustments, each two to six times) are the dashboard's to reduce."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D6",
+      "title": "D6, the review's fixes",
+      "date": "2026-11-23",
+      "markdown": "The independent review of phase D (opencode, 2026-11-23; reviews 7 to 10 on the board) found one high finding and five medium ones, rule breaks, six low ones and one question for the operator. D6 fixed each on the `dashboard`, `product` and `slippage` tracks, each fix with a test that failed on its assertion first, and took two findings of its own builds.\n\n**The findings and their fixes**\n\n1. **The worker charts read the oldest full analysis** (high; `WorkerChart.tsx`). The server lists a view's analyses oldest first, so a base view whose first full analysis failed stayed \"Not drawn yet\" after a newer one succeeded. Worker charts and Statistics read the newest finished full analysis, else the newest (`newestOf`, `4f3c4d4`, task 1).\n2. **A view switch showed the old view's numbers under the new view's name** (medium-high; `kept.ts`). Kept data is kept only within one view (`keptFor(id, view)`), and the line naming the view changes once the new view's metrics and days arrive (`useShownView`); a breakdown takes its name from its reply's `by` (`4f3c4d4`).\n3. **Main red in CI at `arriving.spec.ts:115`** (medium-high). Not D5 task 1: the replay's Play got `429` from the per-session limit; D5's `ae5068a` sends a refused write again after its `Retry-After`, and the whole suite passed 90 of 90 then. Task 5 (item 11) took the class: the pages' duplicate reads.\n4. **Charts left the run page** (medium; `StatisticsTab.tsx`). Breakdowns draws the worker's 15-minute time of entry (`charts_time_of_day`) and by-leg (`charts_leg`) bars beside DTE by weekday, which no app chart repeats (`4f3c4d4`).\n5. **Tooltips on the wrong basis** (medium; `tips.ts`). Gross is at the fill prices; gain to pain sums losing months; Charges names no brokerage on an excl.-brokerage view; the total against the seen price is \"Measured slippage\" everywhere (Costs tile, trades column, replay), and the mid's line, \"The spread, against the mid\", went with task 7's split (item 12) (`4f3c4d4`).\n6. **Compare showed run ids** (medium; `ComparePage.tsx`). Each chip names its run, a shared one from its detail, a `404` as \"a run since removed\"; `readable.spec.ts` picks two runs (`4f3c4d4`).\n7. **Rule 14 and UI-1** (low). Five files over 400 lines split by what they cover with no assertion changed (`3f9a000`, task 2; `tests/unit/core/metrics/slippage.rs` in `552ace8`, task 3). `LEGEND_ROOM` and `COMPACT_MARGIN` were Plotly pixel constants: `compactMargin()` reads the root font size each time a figure is built (3, 1, 1 and 2.5 rem).\n8. **The low findings.**\n   - An exit decided within its fill delay of the close filled at its decision touch though later touches came before the close. A waiting market order or triggered stop keeps the last touch it saw after its decision (`Pending::last_touch`) and fills there at the close, with the event `filled_before_its_delay` (`552ace8`, task 3; simulator §4).\n   - The Python worker read the market hold before its claim, the race `6fd75fb` fixed in Rust. It reads the clock and the hold again in the claim's transaction once it holds the row (`552ace8`).\n   - The slippage analysis's per-trade average dropped trades with no seen price silently: `unknown_trades` counts them, a label says how many, and the Per trade tile names them (`552ace8`).\n   - By leg and side read the position's side, so a buy that closed a short read \"sold\": rows group by the order's side (`552ace8`).\n   - Holding times over an hour truncated the minutes: 3,659 s reads \"1 h 01 min\" (`4f3c4d4`).\n   - An admin's own run turned read-only when its shares read failed: ownership comes from the record's `owner` (`4f3c4d4`).\n9. **Found in D5 task 5, not by the review: the worker's shutdown requeue.** Shutting down, and at the open, the worker put a child's job back in the queue though it had been asked to stop; the next worker cancelled it at its first check. `jobs.give_back` reads `cancel_requested` in the transaction that hands the job back and ends it cancelled, at shutdown and at the open (`0f880fb`, task 6).\n10. **Every page keeps its data on a failed re-read** (D3 task 15's deferred part). The run result's tabs and the list pages put an alert in place of what they showed when a re-read failed. `ReadFailure` is the class: a failed read with nothing shown is the page's alert, naming what failed; one with data last read is `ReadAgain`'s one-line notice, which goes after the next good read; data held over from another key counts as nothing read. Applied to every remaining read; Service health is left, as a failed health read is its news (`afc3cdd`, task 4).\n11. **The run and replay pages read each thing once** (found while fixing the replay journey, `ae5068a`). From sign-in to Play the session sent 43 API requests in 0.6 s against the per-session burst of 40, twelve of them the same thing again, because every read was stale at once. Every read stays fresh for 5 s (`READ_FRESH_MS`); polls, a write's invalidations and the job stream still read at once. The replay shares the run page's key for its run, and the delete question reads the shares when it opens. After: 26 requests, plus one per latest result Overview draws, 32 in the suite; `readsOnce.spec.ts` asserts each read once and at most 32, and failed first at 43 (`70a10ab`, task 5).\n12. **The review's question for the operator: at a fill delay of 0 a buy still fills at the ask**, so the analysis showed the spread as slippage where the operator expected zero. The operator answered SIM-13 on 2026-11-23: slippage in two parts that add up to it, the spread at the decision second and the delay while the order waited, zero at a delay of 0. `ssp-core::metrics::slippage_split` works both parts out from each stored fill (its seen price, its decision second's touch and its fill price), with no rerun and no stored field added; a part whose touch is unknown stays unknown and is named, and a settlement's parts are 0. `GET /runs/{id}/slippage` gains `split` and the parts in `by_leg`, `by_hour` and `worst`, and drops `against_mid`, which the split covers; the Slippage card shows the measured slippage, the spread and the delay side by side (`90e0f6f`, task 7). `slippage_delays.rs` runs one CE sold and bought back through the simulator at delays 0, 1 and 2, worked by hand: the spread stays ₹26.00 and the delay goes 0, ₹32.50 and −₹29.25.\n\n**Verified**\n\n- Task 6 at `0f880fb`: `uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80` from `python/`, 862 passed, 97.94% of lines; `ruff check` and `ruff format --check` clean; the landing's `cargo test --workspace --locked` 2,665 passed. Its two tests ended `queued` before the fix.\n- Task 3 at `552ace8`: `cargo test --workspace` 2,665 passed; pytest 860, 98% of lines; Vitest 1,185; the slippage, arriving and replay journeys 17 (its commit).\n- Tasks 1 and 2: typecheck, Vitest 1,185 in 129 files at 98.08% of lines, build, the whole journey suite 90 passed (their commits).\n- Task 4 at `afc3cdd`: typecheck clean; Vitest coverage 1,201 passed in 131 files, 98.12% of lines; build; the whole journey suite 90 passed (its commit).\n- Task 7 at `90e0f6f`: `cargo test --workspace` 2,676 passed; clippy, fmt; Vitest 1,204, 98.12% of lines; build; pytest 862; the slippage and arriving journeys 14 of 14 (its commit).\n- Task 5 at `70a10ab`: typecheck clean; Vitest coverage 1,209 passed in 132 files, 98.11% of lines; build; the whole journey suite 92 passed (its commit, on `90e0f6f`).\n- **The whole journey suite on `main`'s tip `70a10ab`**, after `cargo build -p ssp-app --locked` (at `90e0f6f`, the last commit that changed Rust) and `npm run build`, from `ui/`: `SSP_E2E_PORT=31480 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test`: 92 passed in 9.9 minutes, in 21 files, on `falcon`.\n\n**Decided**\n\n- `jobs.requeue` became `jobs.give_back`, answering `queued`, `cancelled` or nothing: a cancel wins over either give-back, as `cancel_wins` does in `ssp-app`'s runner, and a cancelled give-back records the folder's bytes as a cancel does.\n- A fill at the close from `last_touch` keeps `fill_delay_seconds` 0: it waited nothing beyond the run's delay; its event gives the delay and the seconds it waited.\n\n**Corrected**\n\n- `NEWEST_MIGRATION` was 7 though `982c4d3` added migration 0008, and `cf28ac4`'s metrics files were missing from the Rust agreement manifest; both failed pytest at `main` and were fixed in `552ace8`.\n- `data-model.md` §3 described `fill_delay_seconds` and `filled_at_decision_touch` from *t + 1*, before SIM-12's delay: now from the run's delay and after the decision.\n\n**Open**\n\n- `sweep_ends::a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count` got a `500` from the sweep cancel route once under the whole `cargo test` (8 of 8 alone), a likely race in `http/sweeps.rs` (the operator's session, 2026-11-23); not fixed here.\n- `delayText` (`ui/src/results/slippage/slippageTiles.ts`) says \"at the touch\" for a run under the `ltp` model (review 7, low); no task took it.",
+      "commits": [
+        "4f3c4d4",
+        "3f9a000",
+        "552ace8",
+        "0f880fb",
+        "afc3cdd",
+        "90e0f6f",
+        "70a10ab"
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D7",
+      "title": "D7, an unknown number says why",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "1362a2e",
+        "8713fac"
+      ],
+      "built": "The operator's run of 2026-11-23 (NIFTY 2026-07-23 to 2026-11-20, plan 'Basic Brokerage' whose only row takes effect about 2026-11-02) read a bare unknown on every net figure. Task 1 (1362a2e): ssp-core::metrics::unknowns works each unknown's causes out on read from what a run stores (the fills' charge components, the view's trades and days, the events' unknown codes, run.json's plan with its rows as they stand), so old runs get them with no rerun and nothing stored changes. A cause names its part (a charge component, a trade's exit price, a day's gross, a fill's measured slippage), its fills, trades and days with the first and last, a part it follows (GST on brokerage), and why: the plan's first row for the kind traded, or the engine's reason. GET /runs/{id}/metrics and POST /runs/compare gain `unknown`; trade, day (JSON and Arrow) and breakdown rows their parts; the trades page its parts and count. Tiles carry the cause line, cells name their parts, charts name the days they leave out, wins and losses read unknown, never 0. Task 2 (8713fac): run setup, sweep setup and the hold-out form name, beside the plan choice, a plan with no row in force for part of the range or no row for a kind the legs trade, the days that will read unknown and what to do; a warning, never a refusal.",
+      "verified": [
+        {
+          "what": "the workspace on track/unknowns at dcd6324 (task 1's tree)",
+          "check": "SSP_TEST_DATABASE_URL=… cargo test --workspace --locked --no-fail-fast",
+          "totals": {
+            "passed": 2697,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Rust lints",
+          "check": "cargo fmt --check; cargo clippy --all-targets --locked -- -D warnings",
+          "totals": {
+            "fmt": "clean",
+            "clippy": "clean"
+          }
+        },
+        {
+          "what": "the UI at 253b7ae (task 2's tree)",
+          "check": "npm run typecheck; npm run coverage -- --maxWorkers=4; npm run build",
+          "totals": {
+            "tests": 1233,
+            "files": 136,
+            "lines_pct": 98.11
+          }
+        },
+        {
+          "what": "the worker, the metrics manifest regenerated",
+          "check": "cd python && uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80; ruff check; ruff format --check",
+          "totals": {
+            "passed": 862,
+            "coverage_pct": 97.94
+          }
+        },
+        {
+          "what": "the whole journey suite on the landed tip 8713fac",
+          "check": "npm run build; SSP_E2E_PORT=31490 SSP_TEST_DATABASE_URL=… npx playwright test",
+          "totals": {
+            "passed": 100,
+            "failed": 0,
+            "minutes": 11.9
+          }
+        },
+        {
+          "what": "Vitest on the landed tip 8713fac",
+          "check": "npx vitest run --maxWorkers=4",
+          "totals": {
+            "passed": 1247,
+            "files": 137
+          }
+        },
+        {
+          "what": "each new test seen failing on its assertion first; unknowns.spec.ts's two journeys and the plan check's 'names nothing' cases seen failing with the code broken by hand",
+          "check": "cargo test -p ssp-core --lib metrics::unknowns (16 of 17 red), cargo test --test app run_unknowns (3 of 3 red, compare 1 red), vitest causes, Unknowns, ComparePage, planCover, PlanCover",
+          "totals": {
+            "core": 17,
+            "app": 4,
+            "vitest": 24,
+            "journeys": 2
+          }
+        }
+      ],
+      "decided": [
+        "The causes are worked out on each read from the stored files, never stored (rule 9), so a run kept before D7 names them too.",
+        "The brokerage reason reads the plan's rows as they stand now: a plan edited since the run names its present first row, and a fill the present rows would cover gets no reason.",
+        "A metric's basis (days' net, gross, charges, costs, trades' net, holding, slippage, components) is mapped in metrics::unknowns::basis; a test holds every metric key to a basis or to the named unattributed list.",
+        "GST's `follows` names the first other component unknown on every fill where GST is unknown.",
+        "The Arrow day stream gains an `unknown` column (the JSON array as text), so it stays the JSON's rows under the JSON's names.",
+        "A figure whose inputs are all known but which has no value reads 'not defined for this sample'.",
+        "The plan check maps legs to kinds as backtest::matrix::kind does; a BTST or positional equity leg names delivery and intraday equity, as trade_kind books a same-day close intraday.",
+        "The hold-out form reads the chosen version's legs only once a plan is chosen.",
+        "The replay picker gets no plan warning: POST /replays takes no plan (Q-60)."
+      ],
+      "corrected": [
+        "Tiles.test pinned charges by component under raw keys (stt, gst), against dashboard section 2 rule 9; it now reads STT, GST.",
+        "results.rs pinned the metrics, day and trade payloads whole; it now expects the additive `unknown` keys.",
+        "ui/src/api/types.ts reached 400 lines; the breakdown types moved to api/types/breakdown.ts, re-exported."
+      ],
+      "open": [
+        "The run lists (Runs, Shared with me), a sweep's trial table, its best trial and the sweep list still read a bare unknown: naming their causes means reading each row's run files.",
+        "Q-60: should a replay take a brokerage plan (and then warn as run setup does)?"
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D8",
+      "title": "D8: backtesting while the market is open, the hold an admin switch",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "6054443",
+        "723b465",
+        "f96d5a3"
+      ],
+      "built": "PRJ-6 as replaced on 2026-11-23: runs, sweeps, walk-forwards, analyses, replays with a strategy, the store's builds and the system jobs run through the F&O session. The hold is the admin's setting `market_hours_hold` (absent or false off, true holds every kind as PRJ-8 says), read with the calendar at each check by `jobs::hold::current` and the worker's `market_hours.held`, so a change takes effect without a restart; a replay's thread reads it from `Replays`, set at each attach and by the settings route. `GET /market/status` adds `hold_on` and `work_held`; the dashboard's strip, run and sweep setup, replay picker and days tab follow `work_held`, and admin Settings has the switch (6054443, 723b465; docs f96d5a3).",
+      "verified": [
+        {
+          "what": "Rust at 723b465",
+          "check": "SSP_TEST_DATABASE_URL=... cargo test --workspace --locked; cargo clippy --all-targets --locked -- -D warnings; cargo fmt --check",
+          "totals": {
+            "passed": 2714,
+            "failed": 0,
+            "clippy": "clean",
+            "fmt": "clean"
+          }
+        },
+        {
+          "what": "the worker at 723b465",
+          "check": "cd python && uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80; ruff check; ruff format --check . ../tests",
+          "totals": {
+            "passed": 867,
+            "failed": 0,
+            "coverage_pct": 97.95,
+            "ruff": "clean"
+          }
+        },
+        {
+          "what": "the dashboard at 723b465",
+          "check": "cd ui && npm run typecheck && npm run coverage -- --maxWorkers=4 && npm run build",
+          "totals": {
+            "passed": 1231,
+            "failed": 0,
+            "files": 134,
+            "lines_pct": 98.1
+          }
+        },
+        {
+          "what": "the whole journey suite at 723b465 on falcon",
+          "check": "cd ui && npm run build && SSP_E2E_PORT=31500 SSP_TEST_DATABASE_URL=... npx playwright test",
+          "totals": {
+            "passed": 94,
+            "failed": 0,
+            "minutes": 10.8
+          }
+        },
+        {
+          "what": "tests first",
+          "check": "the switch-off tests (Rust hold::switch, market_open, replays::hold_switch, admin_settings; the worker's test_hold; six Vitest cases; marketOpen.spec.ts) each seen failing on its assertion before the change; the hold unit test and test_market_hours by breaking the switch by hand",
+          "totals": {
+            "rust_red": 16,
+            "python_red": 4,
+            "vitest_red": 7,
+            "journey_red": 1
+          }
+        }
+      ],
+      "decided": [
+        "The key is `market_hours_hold`, a JSON boolean; the settings route refuses anything else with 400 validation_failed.",
+        "`Hold::session_open` is ssp-core::calendar's answer and `holds_work` is it with the switch on; `closed_after_session` keeps reading the market, so registry_check and lot_refresh still follow each close.",
+        "`session_open` keeps meaning the session in market/status; `held_jobs` and `queued_work_starts_ts` follow the hold, and `hold_on` and `work_held` are added.",
+        "A replay's thread keeps the switch in memory in `Replays`, refreshed at each attach and set by the settings route, as the thread cannot read Postgres.",
+        "Tests that relied on the always-on hold to keep work queued now start with it on (`TestApp::start_held`, `switch_hold`, the worker's `set_hold`), assertions unchanged, renamed `with_the_hold_on_...`.",
+        "marketOpen.spec.ts opens the e2e calendar (today's holidays removed, all-day fo rows for both exchanges) and closes it again; it skips on a weekend, when no session can be open."
+      ],
+      "corrected": [
+        "The first landing of task 1 failed on market_read::an_admin_cancel_of_a_queued_read_ends_its_analysis, which needed the hold to keep its read queued; it, the claimed-but-not-started read and sweep_ends' queued read now start with the hold on (searched every app test for an in-session clock).",
+        "The sweep setup page also said work waits through the shared setup hook; its test now names the switch, with a hold-off case beside it."
+      ],
+      "open": [
+        "APP_GUIDE.md (the admin guide) and README.md still describe the old hold: they lie outside the markethold track's paths, and their edits wait in .temp/worktrees/markethold/.temp/markethold/d8-outside-track.patch for the operator's session.",
+        "PRJ-6's status line names D8 as not built; setting it is the operator's.",
+        "beonedge runs the old hold until the operator ships the next 0.1.x patch."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D10",
+      "title": "D10: a replay takes a brokerage plan, in the new look",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "f9a692b",
+        "8db2946",
+        "56d5d92"
+      ],
+      "built": "SIM-14 (Q-60's answer): POST /replays takes an optional brokerage_plan_id on its strategy; without one a replay is \"excl. brokerage\" as before, with one brokerage and GST come from the plan's rows through the run's own DaySetup and costs code, a missing row leaves them unknown and the end event's new `unknown` names the cause as D7 does for a run. The picker offers run setup's plan choices (planChoices, shared with RunFields), names an uncovering plan with D7's PlanCover, and a day opened from a run attaches its plan. Task 2 restyled the replay page and picker to UI-2 and UI-3 at 1280 (UI-4), shots in .temp/replayplan/shots.",
+      "verified": [
+        {
+          "what": "a replay with a plan equals its one-day run with that plan in every figure, brokerage and GST among them; a late plan's cause; an unknown plan refused (replays/plan.rs, as_a_run.rs)",
+          "check": "SSP_TEST_DATABASE_URL=... cargo test --workspace --locked, at f47313d (task 1 before its rebase)",
+          "totals": {
+            "passed": 2724,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Rust lint and format, task 1",
+          "check": "cargo clippy --all-targets --locked -- -D warnings; cargo fmt --check",
+          "totals": {
+            "clippy": "clean",
+            "fmt": "clean"
+          }
+        },
+        {
+          "what": "Vitest with coverage, task 2 before the charts rebase",
+          "check": "npm run coverage -- --maxWorkers=4",
+          "totals": {
+            "passed": 1336,
+            "failed": 0,
+            "files": 147,
+            "lines_pct": 98.12
+          }
+        },
+        {
+          "what": "Vitest on task 2 rebased onto charts' 32cbb3f",
+          "check": "npx vitest run --maxWorkers=2; npm run typecheck",
+          "totals": {
+            "passed": 1371,
+            "failed": 0,
+            "files": 151
+          }
+        },
+        {
+          "what": "the whole journey suite on task 1's tip",
+          "check": "SSP_E2E_PORT=31600 npx playwright test",
+          "totals": {
+            "passed": 121,
+            "failed": 0,
+            "minutes": 13.6
+          }
+        },
+        {
+          "what": "the whole journey suite on task 2 over f9a692b",
+          "check": "SSP_E2E_PORT=31600 npx playwright test",
+          "totals": {
+            "passed": 137,
+            "failed": 0,
+            "minutes": 15.2
+          }
+        },
+        {
+          "what": "the whole journey suite on 8db2946, the code of the close's tip (the close changes docs only)",
+          "check": "SSP_E2E_PORT=31600 npx playwright test, under e2e-2",
+          "totals": {
+            "passed": 138,
+            "failed": 0,
+            "minutes": 14.5
+          }
+        }
+      ],
+      "decided": [
+        "The plan id sits on the request's strategy beside fill_model and capital_paise; a replay with no strategy has nothing to charge.",
+        "A replay without a plan sends no brokerage_plan_id at all, so its request is as before; nothing of a replay is stored, so rule 9 holds by the optional field.",
+        "The picker reads the plans and the version's legs only once a strategy is picked or the run has a plan, so readsOnce's 32-request journey is unchanged.",
+        "The day's end says excl. brokerage only when the summary's labels do, and gives the net figure's cause from end.unknown.",
+        "The viewer's positions and events stack under the chart when the viewer itself is under 64 rem (a container query, was the viewport); at 1280 beside the menu the side column was 17 rem and cut the events off."
+      ],
+      "corrected": [
+        "Task 1's first landing failed on admin_import::guards::success_rebuilds_the_catalogue_and_matching_verified_rows_are_not_changed (the catalogue's as_of_ts a minute later than asserted, under load); it passed on the retry and in the full run before. Unrelated to D10; a pre-existing timing flake."
+      ],
+      "open": [
+        "dashboard.md section 12's test counts and journey list are left to D9's close, which rewrites that file; it should add replay.spec.ts's fourth journey and look-replayplan.spec.ts.",
+        "The replay's positions table has no empty-state line when no position is open."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D9",
+      "title": "D9: every page in the menu, in a new look",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "e2c8433",
+        "5889bd9",
+        "bf71077",
+        "32cbb3f",
+        "ad9eb5a",
+        "97aefc7",
+        "b37748f",
+        "6a5763d",
+        "b88c2cd",
+        "ce5aa8e"
+      ],
+      "built": "The navigation overhaul (UI-2), desktop only (UI-4). The work, by task:\n- task 1, `e2c8433`: the two themes (dark Terminal, light Studio) with UI-3's gain and loss, the side menu with every page and quick New, breadcrumbs, search and the theme switch;\n- task 2, `5889bd9`: the dashboard home and the Analyses list, with GET /api/v1/analyses;\n- task 3, `bf71077`: a route test and a crawl over every link;\n- task 4, `32cbb3f`: every chart in both themes from one checked palette;\n- task 5a, `ad9eb5a`: the results pages restyled, with UI-5's single read-only line;\n- task 5b, `97aefc7`: the setups restyled;\n- task 5c, `b37748f`: the builder and strategies restyled;\n- task 5d, `6a5763d`: admin, jobs and sign-in restyled;\n- task 6, `b88c2cd`: the steadiness journeys standing alone.\nThe close (`ce5aa8e`) moved the plan to docs/completed and removed 12 unread style classes, with a test for any future one. It also kept fixed pixels out of the journeys (UI-1).",
+      "verified": [
+        {
+          "what": "the whole journey suite on main 56d5d92 with the close, port 31610",
+          "check": "npx playwright test --reporter=line",
+          "totals": {
+            "passed": 138,
+            "failed": 0,
+            "minutes": 14.6
+          }
+        },
+        {
+          "what": "Vitest in the landing checks at ce5aa8e",
+          "check": "npm run test (tally landing 8528ba2a)",
+          "totals": {
+            "files": 152,
+            "passed": 1375,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Vitest coverage at 56d5d92 with the close",
+          "check": "npm run coverage",
+          "totals": {
+            "tests": 1374,
+            "lines_pct": 98.14
+          }
+        },
+        {
+          "what": "the two look journeys after the UI-1 change",
+          "check": "npx playwright test look-replayplan look-setups",
+          "totals": {
+            "passed": 6,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the palette, gain against loss under deuteranopia",
+          "check": "the dataviz validator and tests/charts/palette.test.ts",
+          "totals": {
+            "dark_deltaE": 14.5,
+            "light_deltaE": 13.2
+          }
+        }
+      ],
+      "decided": [
+        "UI-2, the new look, with UI-3's terminal-style gain and loss: dark #1DE38F / #F83C5C, light text #0B6B53 / #B42318, light charts #43957B",
+        "UI-4: desktop only; no phone layout designed yet",
+        "UI-5: one 'Read only: ...' line, the old sentences removed (Q-59, Q-62)"
+      ],
+      "corrected": [
+        "A suite run at 8db2946 failed one look-replayplan check because the served build predated D10 task 2; rebuilt, the run passed",
+        "Two look journeys asserted a fixed '14px' corner; they now compare with --radius-panel resolved, and noPx.test.ts searches ui/tests/e2e too",
+        "The first-chart steadiness test ran 221 ms under load after charts' auto-sized margins; the margins went and it measured 104 ms"
+      ],
+      "open": [
+        "D11: the year axis printed as 2,026.5, the equity chart's empty left span, sparkline colours and UI-6's fill markers",
+        "SetupParts.tsx and SweepFields.tsx still read styles.check (now undefined); D11 removes the reads",
+        "Phone width is not designed (UI-4)"
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D11",
+      "title": "D11, the charts' findings fixed",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "89ba7f5"
+      ],
+      "built": "The worker's label axes (years, DTE and weekday buckets, legs, times of entry, walk-forward windows, lags, run lengths, swept values) are Plotly category axes, so a year no longer prints as 2,026.5 and \"7+\" stays beside \"0\" to \"6\"; a fan of under ten trades ticks every trade. PriceChart fits its data to the width from the first point when the data is set, never on an append, and draws UI-6's fill markers: one wordless arrow per side per drawn point in the chart gain and loss, a tooltip of the nearest mark's fills (six, then \"and N more\") inside the chart, and the caption on the equity and replay charts. The sparkline takes --chart-gain and --chart-loss. The D9 close's stale styles.check reads go, and everyClassRead also fails on a read its sheet lacks. dashboard.md and analytics-worker.md describe it; dashboard.md §12 names D10's and D11's journeys.",
+      "verified": [
+        {
+          "what": "the worker, at 89ba7f5",
+          "check": "cd python && uv run pytest ../tests/python --cov=ssp_worker --cov-fail-under=80; uv run ruff check; uv run ruff format --check",
+          "totals": {
+            "passed": 877,
+            "failed": 0,
+            "coverage_pct": 97.95
+          }
+        },
+        {
+          "what": "the dashboard, on ce5aa8e with D11",
+          "check": "cd ui && npm run typecheck && npm run coverage -- --maxWorkers=4 && npm run build",
+          "totals": {
+            "tests": 1387,
+            "files": 154,
+            "failed": 0,
+            "lines_pct": 98.14
+          }
+        },
+        {
+          "what": "the whole journey suite, on ce5aa8e with D11, dist rebuilt, port 31620",
+          "check": "cd ui && SSP_E2E_PORT=31620 npx playwright test",
+          "totals": {
+            "passed": 141,
+            "failed": 0,
+            "files": 32,
+            "minutes": 14.4
+          }
+        },
+        {
+          "what": "UI-6 and the fitted equity in both themes at 1280",
+          "check": "look-chartfix.spec.ts: the equity's line starts within the left 5% of the chart (read from its pixels), its marks found and pointed at, the tooltip at most 7 lines inside the chart; screenshots in .temp/chartfix/shots/",
+          "totals": {
+            "passed": 3,
+            "overlapping_marks": 0
+          }
+        },
+        {
+          "what": "the landing's own checks",
+          "check": "tally land 741081ec: ui typecheck, Vitest, pytest, ruff, docs",
+          "totals": {
+            "exit": 0
+          }
+        }
+      ],
+      "decided": [
+        "A chart the page appends to (the replay) keeps lightweight-charts' default bar spacing while its points would not fill the width, and fits once they would: always fitting made a replay from the open show two points a half-width apart as it played",
+        "A fill lands on a line's first drawn point at or after it and on the candle that holds it, so grouping and the tooltip match the point lightweight-charts draws the marker on",
+        "The tooltip takes the fills of the mark nearest the pointer within 0.75 rem (timeToCoordinate), since on a downsampled curve the crosshair rarely lands on a fill's exact point",
+        "Label axes are category axes (figures.diagnostics.labelled); a numeric step axis gets dtick 1 only under ten steps (whole_steps), as Plotly's own ticks are whole from ten on",
+        "ChartTheme's gainInk and lossInk go: their only reader was the marker text UI-6 removes",
+        "The time scale keeps its visible range on resize (lockVisibleTimeRangeOnResize), so a fitted curve stays fitted as its price axis settles"
+      ],
+      "corrected": [
+        "32cbb3f coloured fill labels with the text-grade --color-gain and --color-loss for contrast; with no words on the marks they take the chart pair, and the two tests that held the old colours and words changed with UI-6",
+        "ce5aa8e removed runs.module.css's .check while SetupParts.tsx and SweepFields.tsx still read it; the reads go"
+      ],
+      "open": [
+        "Sparkline.tsx is drawn by no page since 5889bd9 (D9 task 2 removed the home's sparklines); it is fixed and tested but could be deleted",
+        "attribution's Greeks chart plots its x axis as raw unix milliseconds, outside D11's label class",
+        "a histogram's count axis (days, permutations, resamples) can show half-steps when every bin holds fewer than ten: a value axis, left as it is",
+        "the fixture's replay day holds 11 seconds, so the journeys' replay chart stays right-anchored at the default spacing; a real day fits once it holds a width of points",
+        "stored reports keep their old numeric axes until their analysis is run again"
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D12",
+      "title": "D12, a replay's state is never empty",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "ca85072"
+      ],
+      "built": "GET /replays/{id}, the chain route and the stream's first event wait for the replay's first state instead of answering an empty one. A replay whose thread ends without a state answers not found on the read and the chain, and its stream closes. POST /replays stays immediate.",
+      "verified": [
+        {
+          "what": "Rust workspace on the fix",
+          "check": "cargo test --workspace --locked",
+          "totals": {
+            "passed": 2727,
+            "failed": 0
+          }
+        },
+        {
+          "what": "replay tests with the thread delayed 500 ms",
+          "check": "cargo test -p ssp-app --test app replays::",
+          "totals": {
+            "passed": 51,
+            "failed": 0
+          }
+        },
+        {
+          "what": "replay journeys",
+          "check": "npx playwright test replay.spec.ts look-replayplan.spec.ts",
+          "totals": {
+            "passed": 6,
+            "failed": 0
+          }
+        }
+      ],
+      "corrected": [
+        "CI run 45149608876 attempt 1 failed a_second_the_replay_has_not_reached_is_refused at chain.rs:22 on an empty state; the race dates from 49d7249. Reproduced by delaying the thread 500 ms; 0 of 52 runs failed without a delay"
+      ],
+      "open": [
+        "The dashboard's stream reducer would still throw on a null state if one ever came; the server no longer sends one"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D13",
+      "title": "The timing faults CI found",
+      "date": "2026-11-23",
+      "markdown": "",
+      "commits": [
+        "64abc6b",
+        "a492b8c",
+        "f4eb362"
+      ],
+      "built": "A result's folder goes only when its commit was never asked or was refused, so a row that says done keeps its files through a cancel, a client that leaves, a shutdown or a lost answer. Cancels, the runner and a trial's record lock rows in one order: the job's, the sweep's, the run's. A day clicked before the trades are read opens once they are.",
+      "verified": [
+        {
+          "what": "the whole Rust suite at a492b8c",
+          "check": "cargo test --locked",
+          "totals": {
+            "passed": 2738,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Vitest at f4eb362",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 1388,
+            "failed": 0,
+            "lines": "98.14%"
+          }
+        },
+        {
+          "what": "the arriving and readsOnce journeys at f4eb362",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 15,
+            "failed": 0
+          }
+        },
+        {
+          "what": "beonedge, read only: every done run and adjustment has its folder",
+          "check": "psql and ls in the containers",
+          "totals": {
+            "runs": 3,
+            "adjustments": 2,
+            "sweeps": 0
+          }
+        }
+      ],
+      "corrected": [
+        "D6's open item, a sweep's cancel answering 500 once, was a deadlock between the cancel and the runner; a run's cancel had it too."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D15",
+      "title": "Strategies, results and analyses can be removed",
+      "date": "2026-11-24",
+      "markdown": "",
+      "commits": [
+        "f27eda35",
+        "f3f572ec",
+        "16dea136"
+      ],
+      "built": "The operator's request of 2026-11-23. DELETE /analyses/{id} and DELETE /strategies/{id}?results=true (f27eda35, migration 0009), and the Remove actions on the lists and pages of strategies, runs, sweeps and analyses (16dea136).",
+      "verified": [
+        {
+          "what": "the app",
+          "check": "cargo test -p ssp-app --locked",
+          "totals": {
+            "passed": 834,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the dashboard",
+          "check": "npx vitest run",
+          "totals": {
+            "passed": 1673,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite on the landed tree",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 145,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the landing's tip",
+          "check": "tally land, check tip (Rust, Python, dashboard, docs)",
+          "totals": {
+            "python": 1004,
+            "vitest": 1673,
+            "exit": 0
+          }
+        },
+        {
+          "what": "live as 0.1.1-dev.972",
+          "check": "the strategy's Remove dialog opened and cancelled on the live site; migrated to version 9; nothing was removed",
+          "totals": {
+            "health": "ok"
+          }
+        }
+      ],
+      "corrected": [
+        "An independent review found the analysis's files moved with no lock, a deadlock against a run's delete, file copies on the server's threads and a 500 from a plain delete against a new run; each is fixed with a test that failed first.",
+        "Choosing a view moved the whole result by 44 px as the header wrapped under a longer label; the old menu hid it by scrolling the page. The view picker has one width (the steady journey, 0.29 to 0).",
+        "The first landing found an old race in the stock lot import's test (it did not wait for the start-up registry check), the second a fixture manifest I had not regenerated in 4b75552b; neither changed the app."
+      ],
+      "open": [
+        "At 1280 the runs and sweeps action column needs a sideways scroll, as before.",
+        "/replay?run= of a removed run is unchanged.",
+        "Two removals of one comparison at the same moment can still make Postgres abort one of them; it rolls back whole."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D14",
+      "title": "The results reviewed on the live site",
+      "date": "2026-11-24",
+      "markdown": "",
+      "commits": [
+        "21f9f078",
+        "64230de7",
+        "1f5d2b6f",
+        "696935aa",
+        "ada0c8c7",
+        "4b75552b",
+        "d07dbd9e",
+        "e98eb2e4",
+        "dd7c5b48"
+      ],
+      "built": "The result page, the worker's report and the engine were read against the live site and the operator's live trades, and what was wrong is fixed. The equity curve is the view's (kept days, net of charges); the benchmark figures are unknown when a kept day's net is; ATM IV is read at the first second that prices it; a brokerage plan of percentage 0 or cap 0 is refused. One unknown day blanks only the numbers that need P&L, and fits at their boundary say so. Charts fit their range, units are right, every unknown or undefined figure names its cause, and no code name or raw float is shown. Derived bars hold the frames after their start up to their end (BAR-3 as replaced). The worker image installs the tree's worker and the export refuses an image whose installed worker differs.",
+      "verified": [
+        {
+          "what": "the landing checks at e98eb2e4/16dea136 and at 4f4d4f96 (with C2)",
+          "check": "fmt, clippy, cargo test, Vitest, ruff, pytest at 4f4d4f96",
+          "totals": {
+            "rust": 2975,
+            "vitest": 1695,
+            "python": 1040,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite at 4f4d4f96",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 147,
+            "failed": 0
+          }
+        },
+        {
+          "what": "version 3 of the operator's strategy on the live site against their live machine, 8 comparable days, per lot, gross",
+          "check": "runs 01a209eb-f08c-7427-a73a-46db1333e37c (4 s) and 01a209eb-9b6e-764d-bb2e-96f75a854ffe (1 s) on 0.1.1-dev.972",
+          "totals": {
+            "live_rupees": "25,307.75",
+            "delay_4s": "25,415.00 (+0.4%)",
+            "delay_1s": "28,044.25 (+10.8%)",
+            "strikes_matched_days": "8 of 8"
+          }
+        },
+        {
+          "what": "every tab of the result page on 0.1.1-dev.972 by hand",
+          "check": "agent browser: no bare unknown on seven of eight tabs; Statistics' seven unknowns each name a reason",
+          "totals": {
+            "tabs": 8
+          }
+        }
+      ],
+      "decided": [
+        "BAR-3 replaced (Q-63, the operator's yes, confirmed on the board): a derived bar holds the frames stamped after its start up to and including its end.",
+        "Q-64: exits follow the slippage logic entries have (SIM-12 stays)."
+      ],
+      "corrected": [
+        "Every analysis since 2026-11-23 08:20 IST ran the worker of 0f880fb5 from a cached wheel (task 6); the two version 3 runs were analysed again on the new worker, older analyses keep their old figures until analysed again.",
+        "The 4 s delay was chosen on the same days it is measured on, so the 0.4% is a fit, not an independent check."
+      ],
+      "open": [
+        "2026-11-06 does not match: the live machine's day is DTE 3 with about 28 orders, not this strategy; what ran then is the operator's to say.",
+        "Our charges differ from the broker's on 3 November (-Rs 23.94) and 23 November (+Rs 58.08); the operator asked that the CSV's charges not be counted.",
+        "Run pages wait about 6 s: the equity answer is 810 KB uncompressed (proposed as its own session).",
+        "The unverified banner in words (dd7c5b48) is on main, not deployed."
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "C2",
+      "title": "The margin a book's positions blocked, and the return on it: built, not deployed",
+      "date": "2026-11-24",
+      "markdown": "",
+      "commits": [
+        "eae32042",
+        "c89e5f33",
+        "92603135",
+        "9bedf420",
+        "1fabd6e6",
+        "fa840662",
+        "306484b5",
+        "fcdbc975",
+        "5388ee1a",
+        "3b3d92ee",
+        "4f4d4f96"
+      ],
+      "built": "ssp-core::span reads NSE's SPAN files (streaming, refused when malformed) and the two ELM files; ssp-core::margin works out a book's SPAN, exposure and premium and walks a view's held days over the files that existed at each moment (a file counts from the second after its stamped minute). ssp-app check span reports the stored files and margins a book by hand; POST /analyses takes kind margin of a run or an adjustment over the read-only folder SSP_SPAN_DIR; the worker writes the peak, the mean, the returns and the days with every unknown named; the result page's Another analysis offers it. An independent review's nine points are fixed (3b3d92ee).",
+      "verified": [
+        {
+          "what": "the landing checks at 4f4d4f96",
+          "check": "fmt, clippy, cargo test, Vitest, ruff, pytest",
+          "totals": {
+            "rust": 2975,
+            "vitest": 1695,
+            "python": 1040,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite at 4f4d4f96, margin.spec.ts among them",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 147,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the real files of 57 stored days, and six days through check span on falcon",
+          "check": "docs/engine/reports/2026-11-24/c2-span-files.md",
+          "totals": {
+            "files_read": 36,
+            "refused": 0,
+            "seconds": "49.2",
+            "peak_mib": "54.4"
+          }
+        },
+        {
+          "what": "the operator's four legs on two days, as the plan's section 10 works them",
+          "check": "check span --leg on falcon",
+          "totals": {
+            "2026-11-05 i1": "90,873.90 + 62,297.56 = 153,171.46",
+            "2026-11-17": "33,215.65 + 131,513.72 = 164,729.37"
+          }
+        }
+      ],
+      "decided": [
+        "Built under the meanwhiles of Q-65 to Q-71, each named in the report it stands behind (ANA-15 to ANA-18 and ANA-21 decide the rest)."
+      ],
+      "corrected": [
+        "The SPAN files of 2026-07-23 to 2026-08-31 are not needed for the operator's NIFTY runs: the days before the axis is trusted are left out of them.",
+        "Days before 2026-09-01 have no stored SPAN file, so a run that holds one reads unknown (no_file) for that day."
+      ],
+      "open": [
+        "Task 10: the evidence on beonedge (check span and one margin of a real run), the operator's own calculator reading and the gate, after a deploy, which waits for the operator.",
+        "Q-65 (SENSEX and BANKEX), Q-66 to Q-71.",
+        "A deploy needs the folder /srv/data/STRATEGY_SPACE/span; a rollback does not. No .env line changes."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D16",
+      "title": "A strategy on its own underlying, and a day kept whole",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "09d1fec5",
+        "6cb8e311",
+        "ed4e14c5",
+        "024ad3ec",
+        "6e4163ef"
+      ],
+      "built": "The operator's SENSEX replay was refused because the strategy named SENSEX Short was saved trading NIFTY. The replay's picker names each strategy's underlyings and offers those that trade the day's, the refusal names both, and a new strategy starts with no underlying and no name (UI-7). A file tickvault finishes after the first check joins its stored day, and a late STOCKS file is registered the same day. Remove is a button of its own, in view on every list (the operator, 2026-11-25).",
+      "verified": [
+        {
+          "what": "the landing's tip, 6e4163ef",
+          "check": "tally land, check tip (fmt, clippy, cargo test, Vitest, docs)",
+          "totals": {
+            "rust": 3004,
+            "vitest": 1710,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite before the landing",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 145,
+            "failed": 1,
+            "did_not_run": 1
+          }
+        },
+        {
+          "what": "removal.spec.ts with its row scrolled to, the one failing file, the only change since",
+          "check": "npx playwright test e2e/removal.spec",
+          "totals": {
+            "passed": 4,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the operator's error reproduced and a SENSEX day replayed alone on the live site",
+          "check": "the agent browser on 0.1.1-dev.989, nothing saved",
+          "totals": {
+            "seconds": 23091,
+            "gaps": 4
+          }
+        }
+      ],
+      "corrected": [
+        "An independent review of the late-file fix found that an unregistered source would have failed the rebuild of a registered late one, and that one unreadable stored day stopped the check of every other; both fixed with tests.",
+        "A review of the dashboard changes found the pinned column painting over the sticky header, a blocked Remove with its reason on hover only, and a refused save kept after an edit; fixed."
+      ],
+      "open": [
+        "A day is rebuilt whole for each late file, up to four times after a close; the rebuild's time on beonedge is not measured.",
+        "A SENSEX strategy attached to a replay on the live site is not tested: it needs a saved version in the operator's account.",
+        "Not deployed."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D17",
+      "title": "The replay page redesigned",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "a4e080ad",
+        "c0998a18"
+      ],
+      "built": "The replay is one workspace: a day bar of one row that folds once a day is watched; one to four charts (lightweight-charts) of the spot, India VIX, the ATM straddle, a straddle, CE or PE at any strike, the strategy's legs or another security, as candles or a line from 1 s to 15 min by BAR-3's rule, built in the page from GET /replays/{id}/series and drawn only to the replay's second; a transport docked under them; a 20 rem panel that keeps every position, open and closed, and tells events as sentences that seek when pressed. The replay's chain route reads its second to the end; it had been one second behind and answered 404 at the first. The handle holds the day weakly and a stream ends when its replay closes.",
+      "verified": [
+        {
+          "what": "the landing's tip, c0998a18",
+          "check": "tally land, check tip (fmt, clippy, cargo test, Vitest, pytest, docs)",
+          "totals": {
+            "rust": 3022,
+            "vitest": 1975,
+            "python": 1044,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite before the landing, the two failures rerun after their fixes",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 146,
+            "rerun_passed": 2
+          }
+        },
+        {
+          "what": "Rust line coverage at c0998a18",
+          "check": "cargo llvm-cov --workspace --fail-under-lines 80",
+          "totals": {
+            "lines_percent": 96.79
+          }
+        },
+        {
+          "what": "dashboard coverage",
+          "check": "npm run coverage",
+          "totals": {
+            "statements_percent": 98.38
+          }
+        },
+        {
+          "what": "the live site on 1000, NIFTY 2026-11-23 from a run: the replay's day end equals the run's day, net 9,841.89",
+          "check": "the agent browser",
+          "totals": {
+            "net_paise": 984189
+          }
+        },
+        {
+          "what": "the live site, SENSEX 2026-11-18 with a SENSEX strategy made for the test: the replay equals its run's day, net 2,769.95, gross 2,940.00, charges 33.46",
+          "check": "the agent browser",
+          "totals": {
+            "net_paise": 276995
+          }
+        },
+        {
+          "what": "the page's candles of a SENSEX CE, 2026-11-25, against the server's derived bars at 1, 3, 5 and 15 minutes",
+          "check": "the agent browser, in page",
+          "totals": {
+            "same": 617,
+            "differ": 0
+          }
+        },
+        {
+          "what": "NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX and BANKEX each opened in four charts on live, the partial days of 8 and 24 November among them",
+          "check": "the agent browser",
+          "totals": {
+            "days": 8,
+            "errors": 0
+          }
+        }
+      ],
+      "decided": [
+        "One endpoint serves a chart's whole day from the day the replay holds; the page draws none of it past the replay's second, so no seek reads again.",
+        "Candles are built in the page by BAR-3's rule with a forming bar; a bar with nothing known keeps its place on the time axis and is not drawn.",
+        "The first charts are the spot, the ATM straddle and the CE and PE at the first known ATM strike; a strike stays until the user changes it.",
+        "A chart draws every fill on the spot, the VIX and the ATM straddle, and elsewhere the fills of the instruments it holds.",
+        "Net so far is realised plus unrealised less charges and the percentage slippage, so at the day's end it equals the day's net.",
+        "Orders are left out of the events until asked for; events are grouped by minute, newest first.",
+        "chart_points stays in the stream one release, so a page left open through a deploy still works."
+      ],
+      "corrected": [
+        "Two reviews and a tester that broke the source by hand 75 times found: the ATM strike named from a second not reached yet, gaps closed up on bars over a second, presses lost between a seek and its state, fills shown after a seek back, an ATM named with no spot known, a strike hidden by its leg, a chart left under another's name, an unreadable instrument shown as nothing, a fill marked on the next minute's line point; all fixed with tests."
+      ],
+      "open": [
+        "Full screen is not verified on the live site: the automated browser is refused it (the page says so).",
+        "chart_points is read by no page and goes in the next release.",
+        "The full-screen element holds the option chain drawer by a unit test only."
+      ]
+    },
+    {
+      "group": "platform",
+      "milestone": "D18",
+      "title": "What a walk of every page found",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "6d633ad0",
+        "82ce287f",
+        "23dcb2e5",
+        "2e46f93d",
+        "3724e253",
+        "ffa3e0cd"
+      ],
+      "built": "Every page and tab of the live site was walked in the browser, fixed, deployed and walked again, three times (0.1.1-dev.1000, 1002, 1003). Fixed: a session's four event streams (sixteen, and the jobs stream asked again after a refusal); Compare's equity broken on every day a view filters out, and its correlation of 1.00 from two shared days; tables whose words were right-aligned and cut; the Trades entry time; Jobs that named nothing; legs counted from 0 in breakdowns; strikes as rupees; regime codes; the option chain opened at its lowest strike; a replay picker of 232 underlyings where six can be replayed; a 500 on INDIAVIX's days, and feed errors said to the user and not logged; bars too short for their rounded end drawn nowhere; a refused full screen.",
+      "verified": [
+        {
+          "what": "the last landing, ffa3e0cd",
+          "check": "tally land, check tip",
+          "totals": {
+            "vitest": 1981,
+            "failed": 0
+          }
+        },
+        {
+          "what": "3724e253's landing",
+          "check": "tally land, check tip",
+          "totals": {
+            "rust": 3024,
+            "vitest": 1979,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite on 2e46f93d",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the journeys of the charts and the replay on ffa3e0cd",
+          "check": "npx playwright test (6 files)",
+          "totals": {
+            "passed": 22
+          }
+        },
+        {
+          "what": "28 pages and every tab of the live site on 1003",
+          "check": "the agent browser: console, failed requests, alerts",
+          "totals": {
+            "pages": 28,
+            "alerts": 0,
+            "page_errors": 0
+          }
+        },
+        {
+          "what": "every admin page on the local app at 1280",
+          "check": "playwright, 24 paths and their tabs",
+          "totals": {
+            "problems": 0
+          }
+        }
+      ],
+      "decided": [
+        "A column of words reads from the left and wraps; every table cell stays in IBM Plex Mono (UI-2).",
+        "A correlation below five shared days is said as too few whoever worked it out.",
+        "The worker counts legs from 1; a stored report keeps 0 until analysed again.",
+        "A chart of more than twenty bars, or a histogram, has square bars."
+      ],
+      "open": [
+        "The admin pages were walked on the local app only: the live session is a user's.",
+        "Change password, Sign out, Share, a hold-out and the last step of Remove were not pressed on the live site; the journeys cover them.",
+        "GET /strategies/{id}/holdout answers 404 for a strategy with none, which the browser's console shows; as designed.",
+        "A test strategy, its run and its sweep are left in the operator's account (TEST SENSEX straddle by Claude, safe to remove), for them to remove or say."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D19",
+      "title": "Every underlying in the replay, its futures, and a measure tool",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "93de37b3",
+        "ab943688"
+      ],
+      "built": "POST /replays takes an F&O stock, watched without a strategy from its STOCKS row (store first); the session is generic over its day; /market/instruments takes underlying. The day bar groups the indices and the 225 stocks; a stock's option charts are greyed and its chain panel gone; a Futures group charts the day's futures from the market series; Measure (or Shift-drag) draws the change, percent, bars and time between two points.",
+      "verified": [
+        {
+          "what": "stock replay and instruments filter",
+          "check": "cargo test -p ssp-app --test app -- replays market_data",
+          "totals": {
+            "passed": 68,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Vitest at ab943688",
+          "check": "npx vitest run",
+          "totals": {
+            "passed": 1993,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on 0.1.1-dev.1010: M&M day, NIFTY futures chart, measure by mouse, leave and return",
+          "check": "operator's Chrome, tab 4",
+          "totals": {
+            "passed": 5,
+            "failed": 1
+          }
+        }
+      ],
+      "decided": [
+        "A stock's day is watched without a strategy for now: the replay's stepper ran only over a chain (the engine runs stock strategies as backtests); D22 builds it.",
+        "The underlying stays one native dropdown, grouped, found by typing its first letters (the operator: 'its fine').",
+        "Futures chart from GET /market/series by security id, for indices and stocks alike."
+      ],
+      "open": [
+        "Live: a plain-named stock (RELIANCE, HDFCBANK) answers 404, as Underlying::from_name accepts any capitals-and-digits name and the route took it for an index; fixed in D22 task 1."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D20",
+      "title": "A trail set up in plain words",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "5c480b0"
+      ],
+      "built": "Each leg has a Protect profit group under its stop (No, In steps, Lock a profit, Both) with units on every amount (a leg's lock in ₹ a unit of premium), a live sentence for the leg's side, and checks at the field; the overall trail and lock sit under the overall stop in ₹ of MTM; Trail to breakeven reads what it does. The document format is unchanged.",
+      "verified": [
+        {
+          "what": "Vitest at the track's tip",
+          "check": "npx vitest run",
+          "totals": {
+            "passed": 2030,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live: group, labels, sentence and the kept-above-trigger check",
+          "check": "operator's Chrome, tab 4",
+          "totals": {
+            "passed": 1,
+            "failed": 0
+          }
+        }
+      ],
+      "decided": [
+        "The field checks do not block Save, as the ruin level does not; the server still refuses a half-filled lock.",
+        "Changing the one unit choice sets both step units; stored mixed units open and save unchanged."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D21",
+      "title": "A page keeps what was left on it",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "a3ebe87",
+        "f74115d",
+        "2add9c0"
+      ],
+      "built": "The replay's session, stream and view live in replayStore outside the page, so a replay keeps playing while another page is shown and closes only on another day or signing out (DELETE before the logout). useKept keeps each page's forms, drafts, tabs, filters and searches; the side menu returns to a page's last address; a setup forgets its form once its run or sweep starts.",
+      "verified": [
+        {
+          "what": "journeys at f74115d (fresh builds)",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 147,
+            "failed": 1
+          }
+        },
+        {
+          "what": "the failed journey and the setup journeys at 2add9c0",
+          "check": "npx playwright test reading runSetup sweepSetup arriving look-setups",
+          "totals": {
+            "passed": 26,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Vitest and coverage at 2add9c0",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2065,
+            "failed": 0,
+            "lines": "98.28%"
+          }
+        },
+        {
+          "what": "Rust coverage at 2add9c0",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "lines": "96.78%"
+          }
+        },
+        {
+          "what": "live: replay kept across pages, draft kept",
+          "check": "operator's Chrome, tab 4",
+          "totals": {
+            "passed": 2,
+            "failed": 0
+          }
+        }
+      ],
+      "decided": [
+        "A replay keeps running while away, rather than pausing.",
+        "Kept state lives in a module store keyed by what it belongs to, not in hidden mounted pages (TanStack Router has no keep-alive).",
+        "The menu's New run returns to the last setup; the picker is reached by an explicit link."
+      ],
+      "corrected": [
+        "A started run's form came back to the next setup of the strategy (journey reading.spec); a setup now forgets its form once started (2add9c0)."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D23",
+      "title": "What the review of D19 to D21 found outside the replay",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "3dc8f51"
+      ],
+      "built": "Kept page state belongs to the signed-in user: sign-in and the session read key it by user (keptFor) and a 401 forgets it, so another user never sees the last one's forms. The run result keeps its counter on return, the adjustments panel's typed value is plain state, a parameterised trail value is written as {param} and read back with its span, and the builder's fields carry their unit inside the label.",
+      "verified": [
+        {
+          "what": "journeys at 3dc8f51 (fresh builds)",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Vitest and coverage at 3dc8f51",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2077,
+            "failed": 0,
+            "lines": "98.28%"
+          }
+        },
+        {
+          "what": "Rust tests and coverage at 3dc8f51",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "passed": 3034,
+            "failed": 0,
+            "lines": "96.70%"
+          }
+        },
+        {
+          "what": "npm and cargo audits at 3dc8f51",
+          "check": "npm audit; cargo audit",
+          "totals": {
+            "vulnerabilities": 0,
+            "allowed_warnings": 3
+          }
+        },
+        {
+          "what": "images start read-only as uid 10001",
+          "check": "docker run --read-only --cap-drop ALL on 0.1.1-dev.1015",
+          "totals": {
+            "passed": 3,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on 0.1.1-dev.1015: units inside the labels, dark and light",
+          "check": "operator's Chrome, own tab",
+          "totals": {
+            "passed": 2,
+            "failed": 0
+          }
+        }
+      ],
+      "decided": [
+        "Kept state is keyed by user rather than cleared on every sign-in, so a user returning to the same browser keeps their forms."
+      ],
+      "corrected": [
+        "The first landing timed out (fd5c6bff) and relanded unchanged."
+      ],
+      "open": [
+        "The plain-words line reads 'a stop trailing an unset value for every an unset value move' while a leg's trail fields are still empty (plainLeg.ts)."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D22",
+      "title": "A stock strategy plays in its replay",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "b936eeb",
+        "3cc6314",
+        "7c3305e",
+        "be5db7c",
+        "ef8cd5f"
+      ],
+      "built": "A stock's day opens by its name in capitals alone (RELIANCE answered 404 before), and a strategy of that stock plays in its replay over the STOCKS matrix: the replay and the day run are generic over the day's form (StepDay), with the stock's own warm-up, prior range and named VIX; a strategy of another underlying is refused on strategy_version. chart_points left the replay stream. The review's replay findings are fixed, and what the day's close settles (a fill at the decision touch, an unfilled entry) now reaches the replay as fills and events before a last state with the day closed and end.",
+      "verified": [
+        {
+          "what": "journeys at 3dc8f51 (fresh builds)",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Rust tests and coverage at 3dc8f51",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "passed": 3034,
+            "failed": 0,
+            "lines": "96.70%"
+          }
+        },
+        {
+          "what": "Vitest and coverage at 3dc8f51",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2077,
+            "failed": 0,
+            "lines": "98.28%"
+          }
+        },
+        {
+          "what": "the stock strategy's replay against its run at three exits; the two close cases failed before ef8cd5f",
+          "check": "cargo test -p ssp-app --test app replays",
+          "totals": {
+            "passed": 67,
+            "failed": 0
+          }
+        },
+        {
+          "what": "replay journeys at ef8cd5f",
+          "check": "npx playwright test replay.spec replayCharts.spec look-replayplan.spec",
+          "totals": {
+            "passed": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on 0.1.1-dev.1015: RELIANCE day, futures chart, greyed option charts, measure and Escape, replay kept across pages",
+          "check": "operator's Chrome, own tab",
+          "totals": {
+            "passed": 5,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on 0.1.1-dev.1016: M&M shares strategy's replay of 2026-11-25 against its run (fills, gross, charges, net, both slippages)",
+          "check": "operator's Chrome, own tab; GET /runs/{id}/fills and /metrics",
+          "totals": {
+            "passed": 6,
+            "failed": 0
+          }
+        }
+      ],
+      "decided": [
+        "A stock's time exit at 15:15 is decided at 15:14:59 and filled at its decision touch, since the NSE cash session of F&O stocks closes at 15:15 from 2026-08-03 (market_sessions); the run is the reference and the replay follows it.",
+        "The stepper counts the fills it has sent and keeps the sent events as a multiset, since finish re-sorts the day's events."
+      ],
+      "corrected": [
+        "Live on 1015 an M&M shares replay ended with the position open and no exit fill while its run sold at 15:14:59: publish() sent the last state before finish and never sent the close's fills (ef8cd5f).",
+        "http-api.md said a strategy reading a stock answers 422 on any replay; only an index's day refuses one (ef8cd5f)."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D24",
+      "title": "A replay's charts read the day better",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "e30b444",
+        "890a4db",
+        "741c0cc",
+        "2ccce12",
+        "a738a70",
+        "be9b838",
+        "ac6b30d",
+        "c53fe8d"
+      ],
+      "built": "The operator's asks of 2026-11-26. A blank amount in plain words reads as its unit with a gap (₹…, …%), as D20's trail sentence does. The measure box is a tint the candles show through. Fit stays on and fits the whole day as it grows, until a drag, a zoom or Latest. A watched day has one row above its charts: the page header and the day bar fold into the clock strip, and the work area measures where it starts and fills the window (c53fe8d, found walking 1023 live, where the freed space had sat as a band under the transport). GET /replays/{id}/series gives atm_iv, ce_iv and pe_iv from the greeks module's IV at each second, from the day's bid and ask read for the request one at a time, and names the security behind a ce, pe or stock spot line. Each chart offers the IV lines (and each leg's), and an Indicators dropdown of checkboxes: EMA 9, EMA 21, VWAP and Bollinger 20, 2 on the chart, RSI 14 in a pane below on a 0 to 100 scale, by strategy-spec section 8 over the chart's own bars; VWAP from the line's security's volume (BAR-3), greyed with its reason on an index, VIX, a straddle or an IV.",
+      "verified": [
+        {
+          "what": "the whole journey suite at ac6b30d",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the replay journeys with the height check at c53fe8d",
+          "check": "npx playwright test replayCharts, look-replayplan, replay",
+          "totals": {
+            "passed": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "every Vitest test and the dashboard's coverage at ac6b30d",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2114,
+            "failed": 0,
+            "lines": 98.21
+          }
+        },
+        {
+          "what": "the workspace's coverage at ac6b30d",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "lines": 96.73
+          }
+        },
+        {
+          "what": "EMA, RSI and Bollinger against TA-Lib's fixtures",
+          "check": "vitest indicators.test.ts",
+          "totals": {
+            "passed": 9,
+            "failed": 0
+          }
+        },
+        {
+          "what": "a strike's and the ATM IV against the chain route on the priced day (12%)",
+          "check": "cargo test replays::iv",
+          "totals": {
+            "passed": 5,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the IV read's memory on beonedge, NIFTY 2026-11-25",
+          "check": "the app's log line replay iv",
+          "totals": {
+            "bytes": 36207464
+          }
+        },
+        {
+          "what": "live on 1023: the strip, Fit, the see-through box, the ATM IV (17.32% at 25,800, read in 1.1 s), EMA 9 and RSI, VWAP greyed on the spot and drawn on a CE, the trail words",
+          "check": "a walk in the browser",
+          "totals": {
+            "seen": true
+          }
+        }
+      ],
+      "decided": [
+        "The 2026-11-24 holiday's false files were moved out by the operator's hand and the store's index entry dropped (SRC-9).",
+        "An IV line is in hundredths of a percent and reads the day's bid and ask for its request, one read at a time, rather than holding them in every replay.",
+        "VWAP on a straddle is not drawn: it has no volume of its own, and summing two legs' VWAPs would be a definition of the builder's own."
+      ],
+      "corrected": [
+        "1023's work area still subtracted the old header rows; c53fe8d fills the window.",
+        "1023's RSI pane autoscaled away from its 30 and 70 lines; c53fe8d keeps 0 to 100."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D25",
+      "title": "What the review of D24 found",
+      "date": "2026-11-26",
+      "markdown": "",
+      "commits": [
+        "17f7f10",
+        "11d70c3",
+        "4f506d6",
+        "635c37a",
+        "5370692",
+        "d941fb3"
+      ],
+      "built": "The fixes for what an independent review of D24 (review-11) and a walk of 0.1.1-dev.1024 found in the replay's indicators and IV. A timeframe change with an indicator on no longer replaces the page with 'Something went wrong! Cannot update oldest data': a line is drawn whole whenever its points do not carry on from those it sent, and each chart sits in its own PaneGuard. VWAP counts a minute chart's 09:15 bar and no volume after the replay's second (rule 6). One-second EMA, RSI and Bollinger start again after an unknown second, as the builder's per-second indicators do (rule 5). The RSI pane keeps 0 to 100 with its 30 and 70 lines in the theme, Measure takes points in the price pane only, and VWAP is greyed on an index picked as another security and names an option line not named yet. An IV read keeps its turn until it ends.",
+      "verified": [
+        {
+          "what": "the whole journey suite at d941fb3",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "every Vitest test and the dashboard's coverage at 635c37a (the UI is unchanged after it)",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2132,
+            "failed": 0,
+            "lines": 98.25
+          }
+        },
+        {
+          "what": "the workspace's tests and coverage at d941fb3",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "lines": 96.73
+          }
+        },
+        {
+          "what": "the audits at d941fb3",
+          "check": "cargo audit; npm audit",
+          "totals": {
+            "vulnerabilities": 0
+          }
+        },
+        {
+          "what": "VWAP on NIFTY 25,850 CE at 12:27 on 2026-11-26, worked from the replay's series and the market volume",
+          "check": "a walk on 1024 in the browser",
+          "totals": {
+            "chart": 213.21,
+            "session_vwap": 212.78
+          }
+        },
+        {
+          "what": "the indicators over a full day of one-second bars, all five on, under load",
+          "check": "vitest bench in .temp/localci",
+          "totals": {
+            "ms_per_tick": 39.15,
+            "bollinger_ms": 10.41
+          }
+        }
+      ],
+      "decided": [
+        "The IV route keeps one read at a time for every user and no cache (D24); open_day already refuses a day over the budget with 413, so the review's budget point needed no change.",
+        "Minute-bar indicators keep skipping a bar with no price, as day_bars does for the builder; only one-second charts feed unknown seconds."
+      ],
+      "corrected": [
+        "1024's VWAP left a minute chart's 09:15 bar out of the session (212.78 read as 213.21 at 12:27).",
+        "1024's RSI axis labelled 120 above its 0 to 100 range."
+      ],
+      "open": [
+        "An IV line on a day with no risk-free rate is null throughout and the chart names no cause; no replayable day lacks a rate today.",
+        "The indicators recompute over the whole day each tick: 39 ms per tick for all five on a full day of one-second bars, Bollinger about 10 ms of it."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D26",
+      "title": "A replay's indicators step forward each tick",
+      "date": "2026-11-27",
+      "markdown": "",
+      "commits": [
+        "6fb066e0",
+        "f40a0e9b",
+        "9e528fad"
+      ],
+      "built": "EMA, RSI, Bollinger and VWAP are steppers held by each pane's indicator book at their last settled sample (all but the last, which may still form), so a tick steps only what follows; VWAP's bar volumes come from a volume tally that reads only the readings after the last tick. A line starts again, and is drawn whole, when what it reads from changes (the series, or the candles rebuilt on a seek back or a timeframe change). VWAP's greyed note names a CE, a PE, a future or a stock as the charts it works on, after the operator could not tick it on NIFTY spot.",
+      "verified": [
+        {
+          "what": "one tick of all five indicators on a 23,070-second day of one-second bars, before (d941fb3e's code) and after",
+          "check": "vitest bench in .temp/indicatorspeed (bench.test.ts), 120 consecutive ticks",
+          "totals": {
+            "before_mean_ms": 27.154,
+            "before_max_ms": 89.165,
+            "after_mean_ms": 0.019,
+            "after_max_ms": 0.223,
+            "restart_ms_low": 31.1,
+            "restart_ms_high": 44.3
+          }
+        },
+        {
+          "what": "the book fed tick by tick equals the whole-day folds at every tick, 1 s, 5 s and 1 m bars, with unknown seconds; controls fail it",
+          "check": "npx vitest run tests/replay/",
+          "totals": {
+            "passed": 459,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite on main at 9e528fa",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the dashboard's tests with coverage at 9e528fa",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2150,
+            "lines_pct": 98.28
+          }
+        },
+        {
+          "what": "the audits at 9e528fa",
+          "check": "cargo audit; npm audit",
+          "totals": {
+            "vulnerabilities": 0,
+            "allowed_warnings": 3
+          }
+        }
+      ],
+      "decided": [
+        "The book grows its own point arrays in place (splice and push), so a tick costs only its new samples; the drawing layer reads them and keeps only what it last sent.",
+        "A bar line's basis is the identity of its first candle, which ChartPane keeps across forward ticks and replaces on any rebuild; VWAP's adds the volume series and the width."
+      ],
+      "open": [
+        "While a day's first bar is still forming, every line starts again each tick (review-12, low): a few points, until the second bar opens.",
+        "A whole-day restart (seek back, timeframe or source change) costs 31 to 44 ms once, about one old tick."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D27",
+      "title": "A straddle chart draws VWAP the community's way (UI-9)",
+      "date": "2026-11-27",
+      "markdown": "",
+      "commits": [
+        "d48163e",
+        "fc94fe1",
+        "5d2fe7a"
+      ],
+      "built": "GET /replays/{id}/series serves of=straddle_volume (with strike_paise) and of=atm_straddle_volume: per frame the CE's plus the PE's cumulative volume, the ATM one with its strike, from a day opened with the volume column alone. Both straddle charts draw VWAP by UI-9: the straddle's own bars at typical price weighted by the CE's and PE's traded volume together; the volume tally starts a bar's volume afresh where the ATM strike moves and marks it rolled, and VWAP starts again on a rolled bar. The menu says how.",
+      "verified": [
+        {
+          "what": "journeys on main at fc94fe1",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0
+          }
+        },
+        {
+          "what": "dashboard unit tests and coverage",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2156,
+            "failed": 0,
+            "lines_pct": 98.29
+          }
+        },
+        {
+          "what": "Rust tests and coverage",
+          "check": "cargo llvm-cov --workspace --summary-only",
+          "totals": {
+            "passed": 3048,
+            "failed": 0,
+            "lines_pct": 93.4
+          }
+        },
+        {
+          "what": "audits",
+          "check": "cargo audit; npm audit",
+          "totals": {
+            "vulnerabilities": 0,
+            "allowed_warnings": 3
+          }
+        },
+        {
+          "what": "deployed to beonedge",
+          "check": "release_manager/status.sh --do deploy",
+          "totals": {
+            "version": "0.1.1-dev.1036.gfc94fe187.dirty"
+          }
+        },
+        {
+          "what": "live: ATM straddle VWAP can be ticked, carries the UI-9 note and draws at 60x on NIFTY 2026-11-26",
+          "check": "agent browser walk",
+          "totals": {
+            "ok": true
+          }
+        }
+      ],
+      "decided": [
+        "UI-9 (operator, 2026-11-27): a straddle's VWAP is the community's, the straddle's bars weighted by CE plus PE traded volume from 09:15, the ATM one restarting where its strike changes"
+      ],
+      "open": [
+        "review-13's four low notes stand as written (none a defect)",
+        "the replay charts flicker found on the live walk is D28's"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D28",
+      "title": "The replay's charts keep still",
+      "date": "2026-11-27",
+      "markdown": "",
+      "commits": [
+        "6a302bf",
+        "d6698dd"
+      ],
+      "built": "The charts' height is the window below where they start (useWorkTop), so anything that changed the height above them resized every chart, which lightweight-charts painted for a frame at the wrong pixel ratio: the operator's intermittent flicker. The strip's play chip is now as wide as its widest words, the spot and VIX keep monospace slots (\"VIX unknown\" said, \"Spot unknown\"), the replay's alerts float over the foot of the charts, \"The stream dropped\" waits 5 s (LOST_GRACE_MS) since EventSource reconnects by itself, and the transport's marks key is laid out before the first fill.",
+      "verified": [
+        {
+          "what": "found live on 0.1.1-dev.1036: strip height changed at 8 of 131 viewer widths for the play chip, 28 for an unknown spot, 15 for a dropped VIX; a forced change repainted a chart at 1x for one frame (159 of 212 canvas rows)",
+          "check": "agent browser instrumentation (.temp/flicker/findings.md)",
+          "totals": {
+            "widths": 131
+          }
+        },
+        {
+          "what": "dashboard unit tests and coverage on main at 6a302bf",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2160,
+            "failed": 0,
+            "lines_pct": 98.29
+          }
+        },
+        {
+          "what": "whole journey suite on main",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 146,
+            "failed": 1,
+            "did_not_run": 2
+          }
+        },
+        {
+          "what": "removal journeys rerun (the one failure is a race older than D28)",
+          "check": "npx playwright test tests/e2e/removal.spec.ts",
+          "totals": {
+            "passed": 4,
+            "failed": 0
+          }
+        },
+        {
+          "what": "npm audit",
+          "check": "npm audit",
+          "totals": {
+            "vulnerabilities": 0
+          }
+        },
+        {
+          "what": "deployed to beonedge",
+          "check": "release_manager/status.sh --do deploy",
+          "totals": {
+            "version": "0.1.1-dev.1039.gd6698dd81.dirty"
+          }
+        },
+        {
+          "what": "live after deploy: no strip height change at any of 131 widths for any of the five texts; 25 s at 60x through play, first fill and pause with no resize, 103 fps, worst frame 25 ms",
+          "check": "agent browser instrumentation",
+          "totals": {
+            "widths_changing": 0,
+            "fps": 103
+          }
+        }
+      ],
+      "decided": [
+        "builder: an unknown VIX is said, 'VIX unknown', instead of being left out (rule 5), and an unknown spot reads 'Spot unknown', short enough for its slot",
+        "builder: the replay's alerts float over the foot of the chart area, where they hide no control (at the top they covered a chart's source picker)",
+        "builder: the day's end still joins the strip once, a one-time change rather than a flicker"
+      ],
+      "open": [
+        "removal.spec.ts:92 races: the run list's cached row can still say running when Remove is pressed, and RemoveRun keeps that snapshot",
+        "review-14: the alert layer cannot be dismissed; a refused press while paused stays over the time axis until the next press"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D29",
+      "title": "A removal asks about the row as it is now",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "5ecdde0",
+        "914da6f",
+        "60dd68a"
+      ],
+      "built": "The run list's removal question kept the row it was opened with, so a run the list's cached copy still showed running was refused (\"cancel it first\") after it had ended, and stayed refused: the intermittent failure of removal.spec.ts:92. useAskedRow keeps the asked row's id; Runs, Sweeps and Analyses read the row as the list holds it now and read the list again when Remove is pressed. Review 15 found that live counts broke the strategy question's once-set choice, so Strategies keeps the row it was asked about, as before.",
+      "verified": [
+        {
+          "what": "a run and a sweep the list showed running, and an analysis it showed queued, are asked about as the fresh read says; failing first against the kept copy",
+          "check": "vitest RemoveRun, RemoveSweep, RemoveAnalysis (red1-unit.log, green2-unit.log)",
+          "totals": {
+            "red_failed": 4,
+            "green_passed": 104
+          }
+        },
+        {
+          "what": "a run question held open while the fresh read drops the run ends on the 404's 'already gone'",
+          "check": "vitest RemoveRun.test.tsx",
+          "totals": {
+            "passed": 23
+          }
+        },
+        {
+          "what": "the run-list removal journey, five separate runs",
+          "check": "npx playwright test removal.spec.ts -g 'a run is removed from the run list'",
+          "totals": {
+            "passed": 5,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite on main at 5ecdde0",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 148,
+            "failed": 0,
+            "skipped": 1
+          }
+        },
+        {
+          "what": "unit tests and coverage on main at 914da6f",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2164,
+            "lines_pct": 98.3
+          }
+        }
+      ],
+      "corrected": [
+        "Review 15 (fix): the strategy list handed RemoveStrategy live counts while its choice is set once; 914da6f restores the click-time copy there. Review 16: land."
+      ],
+      "open": [
+        "Low, kept: a run or sweep question can say 'cannot be removed' for one round trip before the re-read lands",
+        "Low, kept: CostTable's edit dialog keeps a copied row (same class, an edit, not a removal)",
+        "Not deployed yet: goes out with D30 and D31"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D30",
+      "title": "The replay's end says what was traded",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "b6de54a",
+        "e1451ab",
+        "027f163",
+        "f9a3019"
+      ],
+      "built": "The operator's replay of SENSEX 2026-11-27 with \"SENSEX Short v2\" (DTE 0-1, VIX above 12 at entry) traded four legs for +3,304 gross, yet the end said Net, Gross and Charges 0 and Trades 0, and the P&L card dropped to 0: the end summary is the base view, whose day filters (applied after the run, by the operator's decision) leave out a Friday after Thursday's expiry. The end now keeps that summary, still the one-day run's, and adds traded (net, gross, charges, trades and labels with the day filters cleared), traded_unknown (its causes, D7) and left_out_by (each filter that alone leaves the day out, with the day's value and its setting); the state's pnl after the end is the traded view's. DayEnd shows the day as traded and one line naming the filters and that a run counts nothing for the day. Built by a subagent on the dayend track.",
+      "verified": [
+        {
+          "what": "replays/day_end.rs: a left-out day's summary equals the run's, traded equals the closed trades and the unfiltered run's row, left_out_by names DTE and entry VIX, the state's pnl after the end equals traded; a plan with no brokerage row names its cause",
+          "check": "cargo test -p ssp-app --test integration replays::day_end (red exit 101, then green)",
+          "totals": {
+            "passed": 3
+          }
+        },
+        {
+          "what": "replays/left_out_by.rs: excluded date, weekday, VIX at the open, unknown VIX at entry, BTST, no-entry day, each against the run's removed_by",
+          "check": "cargo test replays::left_out_by (hand breaks red, then green)",
+          "totals": {
+            "passed": 6
+          }
+        },
+        {
+          "what": "the whole workspace on main at c2a05d0",
+          "check": "cargo llvm-cov --workspace --locked --fail-under-lines 80",
+          "totals": {
+            "passed": 3057,
+            "failed": 0,
+            "lines_pct": 96.73
+          }
+        },
+        {
+          "what": "fmt, clippy -D warnings, cargo audit on main",
+          "check": "cargo fmt --check; cargo clippy --all-targets --locked; cargo audit",
+          "totals": {
+            "exit": 0
+          }
+        },
+        {
+          "what": "unit tests and coverage on main at f9a3019",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2184,
+            "lines_pct": 98.3
+          }
+        },
+        {
+          "what": "the whole journey suite on main at c2a05d0",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 150,
+            "failed": 0,
+            "skipped": 1
+          }
+        }
+      ],
+      "decided": [
+        "The replay's end keeps the base view's summary (the run's) and adds the day as traded and the filters that leave it out; the P&L card after the end follows the traded view, slippage included, so Net so far equals the traded net (coordinator's choice, 2026-11-28, put to the operator).",
+        "A day with no entry is named only by filters known at the day's start (excluded dates, DTE, weekday, VIX at the open), as the run's Days tab names it."
+      ],
+      "corrected": [
+        "Review 17 (fix): the traded figures' unknown causes came from the base view; traded_unknown and traded.labels added, and six filter cases tested (027f163). Review 19: land."
+      ],
+      "open": [
+        "A held strategy's day that an in-run filter stands aside is not named (left_out_by empty, traded equals the base view)",
+        "No regimes case: the fixture days carry no regime labels",
+        "DayEnd draws only the 'excl. brokerage' label; unverified rates and optimistic fills are in the payload"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D31",
+      "title": "Nothing above the replay's charts resizes them",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "e951d65",
+        "c0e6010",
+        "c2a05d0"
+      ],
+      "built": "After D28 the operator still saw the charts flicker. Measured live on their own tab with passive observers: the day-end summary joined the strip at the end and wrapped it (36 to 73.5 px), shrinking every chart by about 19 px each time the day ended or a seek left the end, and a notice ('The earlier replay ... was closed first') took 28.5 px above the strip. Now the notices, a refused full screen and the day-end card float over the foot of the charts (Afloat.tsx, replayAfloat.module.css) with Hide, notices going after 8 s; Change the day / Keep this day and Hide / Show panel hold both words in one cell (Either); the shell's status strip is not shown while a day is watched; the picker's first frame is measured folded; a removed card hands its focus to Play. Built by a subagent on the stillend track.",
+      "verified": [
+        {
+          "what": "replayStill.spec.ts at 1280x800 and 2400x1500: the panel hidden and shown, the picker opened, a notice, the day's end and back, Hide pressed: no chart box changes size in rem",
+          "check": "npx playwright test tests/e2e/replayStill.spec.ts (red: 2 failed, 14 assertions; then green)",
+          "totals": {
+            "passed": 3
+          }
+        },
+        {
+          "what": "Afloat, focus after Hide or a fade, the 8 s restart, the work height",
+          "check": "vitest ReplayAfloat.test.tsx, WorkHeight.test.tsx (red, then green)",
+          "totals": {
+            "passed": 8
+          }
+        },
+        {
+          "what": "the whole journey suite on main at c2a05d0",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 150,
+            "failed": 0,
+            "skipped": 1
+          }
+        },
+        {
+          "what": "unit tests and coverage on main at f9a3019",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2184,
+            "lines_pct": 98.3
+          }
+        }
+      ],
+      "decided": [
+        "The shell's status strip (market banner, the admin's reminders) is not shown while a day is watched; the top bar's market chip still says whether the market is open (builder's choice, put to the operator)."
+      ],
+      "corrected": [
+        "Review 18 (land, 3 medium): Hide or a fade left focus on body; the 8 s did not restart on a repeated refusal; useFading's dependencies; fixed in c2a05d0. Review 20: land."
+      ],
+      "open": [
+        "For the operator: the status strip hidden while watching (review 18 M1); the day-end card can reach 18 rem over the charts' foot until Hide, most of the lower charts at 1280 with four (M2)",
+        "A notice can show a second time if the page is left within 8 s and reopened (L2)"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D32",
+      "title": "The replay charts' price axis keeps its width",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "df04f6a",
+        "267cfa4",
+        "baceaa8"
+      ],
+      "built": "Live on 1049, 60x play over 45 market-minutes of SENSEX 2026-11-27 moved no chart box, but the two option charts' price axis narrowed once (99 to 80 device px) when prices fell below 1,000, snapping each plot about 14 CSS px sideways in a frame. lightweight-charts 5.2.1 relays out a narrower axis only at the next full update, with the previous frame's labels. steadyAxis.ts keeps rightPriceScale.minimumWidth grow-only for a pane's chart: after each draw and on the time scale's size change it reads the axis width in an animation frame (after the chart's own layout frame) and raises the minimum, never lowering it; a fresh draw (a new source, timeframe or style, or a seek back) cancels any pending read and starts again, so no width from later prices survives a seek back (rule 6). Built by a subagent on the steadyaxis track.",
+      "verified": [
+        {
+          "what": "grow-only, the seek-back read, settling after one applyOptions, nothing after remove(), on a fake chart that lays out in its own frame",
+          "check": "vitest tests/replay/charts/paneAxis.test.ts (red: 5 of 6, then the seek-back test 1 failed '107 to be 76'; hand breaks; then green)",
+          "totals": {
+            "passed": 7
+          }
+        },
+        {
+          "what": "against the real lightweight-charts 5.2.1 in Chromium at 1.33: without the hold 1,002 to 998 narrowed the axis 68 to 58 CSS px; with it the axis held 68, grew to 76 at 10,002 and held at 97",
+          "check": ".temp/closed/steadyaxis/check/axis.cjs (throwaway)",
+          "totals": {
+            "held": true
+          }
+        },
+        {
+          "what": "the whole journey suite on main at 267cfa4",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 150,
+            "failed": 0,
+            "skipped": 1
+          }
+        },
+        {
+          "what": "the replay journeys at baceaa8",
+          "check": "npx playwright test replayStill replayCharts replay look-replayplan look-chartfix",
+          "totals": {
+            "passed": 13,
+            "failed": 0
+          }
+        },
+        {
+          "what": "unit tests and coverage at baceaa8",
+          "check": "npm run coverage",
+          "totals": {
+            "passed": 2191,
+            "lines_pct": 98.31
+          }
+        }
+      ],
+      "corrected": [
+        "Review 21 (fix): afresh() kept a pending read, so a seek back right after a layout no draw asked for could re-apply a width from later prices; baceaa8 cancels it and the fake now lays out in its own frame. Review 22: land."
+      ],
+      "open": [
+        "A theme or font change keeps a wider axis until the next fresh draw",
+        "The e2e fixture never loses a digit, so the journey holds widths but is not the failing control",
+        "Whether the RSI pane reports the shared width is taken from the library, not tested"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D33",
+      "title": "D33: a straddle's VWAP is its legs' VWAPs added, and VWAP's value shown",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "fb59cad8",
+        "d98e743b",
+        "04b42a26",
+        "09036d4a",
+        "c850c580",
+        "d9ff20b6",
+        "5c575210",
+        "0fcc0784"
+      ],
+      "built": "The replay serves of=straddle_vwap (a strike) and of=atm_straddle_vwap per frame, the CE's VWAP plus the PE's, each as its own chart computes it at the chart's width; the ATM one is that sum at the strike ATM at each frame, every strike counted from the session's start, so it never starts again. Both straddle charts draw it; the summed-volume path and its routes are gone. Every VWAP line labels its value on the price axis, and the legend gives it, names a failed read, and keeps a slot for each part so it holds one height. Every /market/series read of the replay day reaches through its last second.",
+      "verified": [
+        {
+          "what": "local CI on main at 0fcc0784",
+          "check": "cargo fmt, clippy -D warnings, cargo test",
+          "totals": {
+            "passed": 3069,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Rust coverage",
+          "check": "cargo llvm-cov --workspace --ignore-filename-regex /tests/ --fail-under-lines 80",
+          "totals": {
+            "lines": "96.74%"
+          }
+        },
+        {
+          "what": "dashboard",
+          "check": "npm run typecheck, coverage, build, npm audit --omit=dev --audit-level=high",
+          "totals": {
+            "passed": 2204,
+            "failed": 0,
+            "lines": "98.3%",
+            "vulnerabilities": 0
+          }
+        },
+        {
+          "what": "whole journey suite",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 154,
+            "skipped": 1,
+            "failed": 0
+          }
+        },
+        {
+          "what": "advisories",
+          "check": "cargo audit",
+          "totals": {
+            "allowed_warnings": 3,
+            "errors": 0
+          }
+        },
+        {
+          "what": "live on beonedge, NIFTY 2026-11-27 strike 25850",
+          "check": "served straddle_vwap against CE plus PE VWAP worked from /market/series by an independent script, every frame at widths 1, 60 and 300",
+          "totals": {
+            "frames": 23098,
+            "null_mismatches": 0,
+            "max_gap_rupees": "3.4e-13"
+          }
+        },
+        {
+          "what": "live ATM straddle",
+          "check": "atm_straddle_vwap against straddle_vwap at each frame's ATM strike, width 60",
+          "totals": {
+            "frames": 23098,
+            "strikes": 8,
+            "atm_changes": 379,
+            "max_gap": 0
+          }
+        },
+        {
+          "what": "live legend",
+          "check": "ATM straddle legend height and VWAP value at ten seeks 10:45 to 15:15",
+          "totals": {
+            "heights_seen": 1,
+            "height_rem_px": 36.75
+          }
+        }
+      ],
+      "decided": [
+        "UI-9 as replaced 2026-11-28 by the operator: a straddle's VWAP is CE VWAP plus PE VWAP at the strike, chart only; the builder's strategy language is unchanged",
+        "The leg charts' last-second gap fixed under rule 10 (a bug, not a decision): to_ts = last_ts + 999 from one helper"
+      ],
+      "corrected": [
+        "The ATM straddle's VWAP restarted on each strike change (99 of 375 one-minute candles on 2026-11-27); it no longer does",
+        "A straddle's VWAP weighted by summed CE and PE volume sat up to Rs 21.82 from the legs' VWAPs added; it now equals them",
+        "CE, PE, future and stock charts dropped the day's last frame"
+      ],
+      "open": [
+        "A legend change past +99,999.99 or +9,999.99%, or a price past 1,01,999.99, would overflow its slot; no traded day gives one",
+        "Deployed as 0.1.1-dev.1060.g0fcc07840.dirty (records wait for the phase close)"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D34",
+      "title": "D34: the ATM straddle's VWAP by the strike ATM now",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "56568f75",
+        "f7250aee",
+        "30ad78c5",
+        "6862001c",
+        "abb9818e"
+      ],
+      "built": "The ATM straddle chart's VWAP is the served straddle_vwap of the strike ATM at the replay's second, drawn whole over the day as that strike's own straddle chart draws it, drawn again when that strike changes, emptied while a new strike's series loads; the legend reads \"VWAP 339.78 at 25,850 now\" with a title saying whose strike it is. The per-candle atm_straddle_vwap series is removed. The fixture app used by two journeys cleans up after a failed start.",
+      "verified": [
+        {
+          "what": "Rust on 30ad78c (unchanged since)",
+          "check": "cargo fmt, clippy -D warnings, cargo test, llvm-cov --fail-under-lines 80, cargo audit",
+          "totals": {
+            "passed": 3067,
+            "failed": 0,
+            "lines": "96.74%"
+          }
+        },
+        {
+          "what": "dashboard on abb9818",
+          "check": "npm run typecheck, coverage, build, npm audit",
+          "totals": {
+            "passed": 2211,
+            "failed": 0,
+            "lines": "98.28%",
+            "vulnerabilities": 0
+          }
+        },
+        {
+          "what": "whole journey suite on abb9818",
+          "check": "npm run e2e (after rebuilding target/debug/ssp-app, which the cargo-clean loop had emptied)",
+          "totals": {
+            "passed": 155,
+            "skipped": 1,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on beonedge 0.1.1-dev.1065, NIFTY 2026-11-27 at 1m",
+          "check": "the ATM legend's VWAP at ten clocks from 10:15 to 14:35 against straddle_vwap at the strike it names, at that second",
+          "totals": {
+            "clocks": 10,
+            "equal": 10,
+            "strikes": 5,
+            "legend_heights": 1
+          }
+        },
+        {
+          "what": "live removal",
+          "check": "of=atm_straddle_vwap",
+          "totals": {
+            "status": 400
+          }
+        }
+      ],
+      "decided": [
+        "UI-9 amended 2026-11-28 by the operator (option A): the ATM straddle's VWAP is the straddle VWAP at the strike ATM at the replay's second, drawn whole"
+      ],
+      "corrected": [
+        "The ATM straddle's VWAP moved a rupee or more in 67 one-minute candles on 2026-11-27, every one at a strike change; it is now one strike's smooth line"
+      ],
+      "open": [
+        "Past candles on the ATM chart are each second's own ATM strike, so early in the day they can sit well away from the current strike's VWAP line",
+        "main is ahead of origin by the D34 commits (abb9818), not pushed"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D35",
+      "title": "D35: every VWAP by CalSpread Spike's chart formula",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "ff898af1",
+        "53f1cd5c",
+        "1f03f6f6",
+        "50e2b675"
+      ],
+      "built": "One minute VWAP in ssp-core (view::vwap, MinuteVwap) by Spike's formula: each minute's last price weighted by its volume rise (a straddle's smaller leg's), first minute and missing or fallen readings weighing nothing, stamped at each completed minute. The engine's vwap(b), the replay's straddle_vwap and atm_straddle_vwap (served again as one running total following the ATM strike) and the page's CE, PE, future and stock lines all use it; width_seconds is ignored.",
+      "verified": [
+        {
+          "what": "Rust at 50e2b675",
+          "check": "cargo fmt, clippy -D warnings, cargo test, llvm-cov, cargo audit (.temp/localci/all-d35.log)",
+          "totals": {
+            "tests": 3072,
+            "failed": 0,
+            "lines_pct": 96.73
+          }
+        },
+        {
+          "what": "dashboard at 50e2b675",
+          "check": "typecheck, Vitest coverage, build, npm audit",
+          "totals": {
+            "tests": 2196,
+            "failed": 0,
+            "lines_pct": 98.28
+          }
+        },
+        {
+          "what": "journeys at 50e2b675",
+          "check": "npm run e2e, whole suite",
+          "totals": {
+            "passed": 155,
+            "skipped": 1,
+            "failed": 0
+          }
+        },
+        {
+          "what": "live on beonedge, NIFTY 2026-11-27",
+          "check": "independent recomputation against straddle_vwap at 4 strikes and atm_straddle_vwap (.temp/vwap/live-d35.js)",
+          "totals": {
+            "minute_ends_each": 383,
+            "largest_gap_rupees": 0,
+            "atm_largest_minute_move": 0.48
+          }
+        }
+      ],
+      "decided": [
+        "UI-9 replaced and SPEC-8 added on the operator's word: every VWAP by Spike's formula; a minute with missing or fallen volume weighs nothing (rule 5 gives way here)",
+        "Builder: a second s is in minute [m, m+60); the snapshot is the latest reading before m+60; a minute with no price is no minute; readings before 09:15 count for nothing"
+      ],
+      "open": [
+        "The straddle lines read the served value at a candle's last captured second; a day missing a minute-end frame would show the previous stamp until the next frame (none missing on 2026-11-27)",
+        "The page's single-instrument lines and the engine's vwap() were checked by tests and the shared fixture, not on the live site"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D36",
+      "title": "A crosshair on the pointed chart only",
+      "date": "2026-11-28",
+      "markdown": "",
+      "commits": [
+        "2256dba2"
+      ],
+      "built": "On the replay page, only the chart under the pointer draws a crosshair (UI-10). D17's shared crosshair is removed: crossed.ts, the crossed prop, PaneChart.pointAt with its lastClose, and the sourceEvent filter, so a redraw under a still pointer now reaches the legend. Built by the owncross track's agent. Live as 0.1.1-dev.1070 on 2026-11-28.",
+      "verified": [
+        {
+          "what": "Vitest at 2256dba2",
+          "check": "npm run coverage",
+          "totals": {
+            "files": 224,
+            "passed": 2196,
+            "lines_pct": 98.28
+          }
+        },
+        {
+          "what": "Whole journey suite at 2256dba2",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 156,
+            "skipped": 1,
+            "failed": 0
+          }
+        },
+        {
+          "what": "Rust and Python inputs unchanged since 50e2b675's green run; advisories rechecked",
+          "check": "git diff 50e2b675 HEAD outside ui and docs: empty; cargo audit",
+          "totals": {
+            "exit": 0
+          }
+        },
+        {
+          "what": "UI audit and typecheck",
+          "check": "npm audit --omit=dev --audit-level=high; npm run typecheck",
+          "totals": {
+            "vulnerabilities": 0
+          }
+        },
+        {
+          "what": "Live on beonedge, NIFTY 2026-11-27 paused at 10:15",
+          "check": ".temp/owncross-live/live-d36.js: canvas pixels per chart, pointing at each chart in the two- and four-chart layouts",
+          "totals": {
+            "layouts": 2,
+            "pointed": 6,
+            "others_changed": 0,
+            "left_with_a_line": 0
+          }
+        }
+      ],
+      "decided": [
+        "UI-10 (the operator, 2026-11-28): only the pointed chart draws a crosshair; it replaces D17's shared crosshair, a builder's choice under UI-8",
+        "Local CI may use falcon's full capacity (the operator, 2026-11-28); D36's ran with no job cap"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D37",
+      "title": "Fit frames the whole day, both axes",
+      "date": "2026-11-29",
+      "markdown": "",
+      "commits": [
+        "e2bea54a",
+        "1db02581"
+      ],
+      "built": "A replay chart's Fit frames the day's whole span at every width, from the 09:15 slot to the day's last second, with the time axis labelled ahead and candles drawn into it as the replay moves, and fits the price axis to what is drawn, also after a price-axis drag (UI-11). The span is a hidden whitespace series with a logical range (dayFrame.ts); while Fit is on, every size change frames again, so a layout switch, full screen or a resize keeps it (review-41's finding, task 2). Latest and a drag or zoom on either axis turn Fit off.",
+      "verified": [
+        {
+          "what": "Local CI at 1db02581",
+          "check": ".temp/localci/all-d37.sh: cargo audit, typecheck, vitest coverage, build, npm audit, the whole journey suite",
+          "totals": {
+            "vitest": 2205,
+            "lines_pct": 98.28,
+            "journeys_passed": 158,
+            "journeys_skipped": 1
+          }
+        },
+        {
+          "what": "Four 1 s panes, Fit on, headless Chromium",
+          "check": "the builder's bench (.temp/worktrees/dayfit/.temp/dayfit/bench.txt)",
+          "totals": {
+            "frame_p50_ms": 50,
+            "old_fit_frame_p50_ms": 66
+          }
+        },
+        {
+          "what": "Live on 0.1.1-dev.1072",
+          "check": "manual-2: one, two and four charts framed to 15:00 or later while paused, price axis restored after a drag, Latest turns Fit off",
+          "totals": {
+            "passed": "all steps"
+          }
+        }
+      ],
+      "decided": [
+        "UI-11 (the operator, 2026-11-28, with the vertical fit added the same evening)"
+      ],
+      "open": [
+        "review-41's low items: no unit proof of following after Latest; no journey of Fit at 1 s or 15 min, after a seek back, a style or theme switch, over gaps or with repeated toggling",
+        "lightweight-charts' conflation would bring four fitted 1 s panes from 50 ms to 16.7 ms a frame; it changes how every line is drawn, so it is the operator's call"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D38",
+      "title": "Spike detection in the expression language",
+      "date": "2026-11-29",
+      "markdown": "",
+      "commits": [
+        "17c5a627",
+        "bf41221b",
+        "1eac4dce"
+      ],
+      "built": "SPEC-9: lowest, highest and ago on any series; straddle(ref) with atm, atm+N, strike:K and min (Spike's minimum-premium straddle) and atm_iv as expression series; the per-minute market table (spot, ATM straddle, min straddle, ATM IV per session minute), written at registration and filled once for earlier days; spike(series, w, days, settle) with .up and .down: the rise from the window's low (fall from its high) over today's level times the window's time-of-day profile, the profile a least-squares fit of ln mean minute moves on a constant and three Fourier harmonics over the `days` most recent complete earlier sessions of today's length (review-44's fix).",
+      "verified": [
+        {
+          "what": "Local CI at 1eac4dce",
+          "check": ".temp/localci/all-d38.sh: fmt, clippy, cargo test, llvm-cov, cargo audit, typecheck, vitest coverage, build, npm audit, the whole journey suite",
+          "totals": {
+            "rust_tests": 3117,
+            "rust_lines_pct": 96.74,
+            "vitest": 2205,
+            "journeys_passed": 158,
+            "journeys_skipped": 1
+          }
+        },
+        {
+          "what": "spike() against an independent numpy fixture",
+          "check": "tests/fixtures/spike/generate.py: profile at 375 minutes, L and scores at 1,058 checkpoints, six earlier sessions of which three count",
+          "totals": {
+            "relative_tolerance": "1e-9"
+          }
+        },
+        {
+          "what": "Real days complete to the close",
+          "check": ".temp/spike-test/complete.js on 7 NIFTY days, 29 Oct to 27 Nov: every minute 09:15 to 15:39 holds spot, ATM straddle and ATM IV",
+          "totals": {
+            "days": 7,
+            "minutes_missing": 0
+          }
+        },
+        {
+          "what": "Trades on the live site",
+          "check": "six TEST sweeps, 22 trials, 2026-07-23 to 2026-11-27 (manual-1)",
+          "totals": {
+            "k3_entries_nifty_put": 24,
+            "k3_entries_nifty_call": 18,
+            "raw5_entries_nifty_call": 45,
+            "raw5_first_half_hour": 28
+          }
+        }
+      ],
+      "decided": [
+        "SPEC-9 (the operator, 2026-11-29)",
+        "Earlier sessions are the complete ones of today's length, reaching back past untrusted, short or gappy days (review-44; Q-76 choices 1 and 4)"
+      ],
+      "open": [
+        "Q-76 awaits the operator: choices 2, 3 and 5 stand as built",
+        "The spike score needs 20 complete earlier sessions, so it trades from 2026-10-12 on the current archive",
+        "No replay chart line for the spike score yet",
+        "review-44's smaller points: merge_minutes has no lock or fsync; minutes with a zero mean are left out of the fit"
+      ]
     }
   ]
 }

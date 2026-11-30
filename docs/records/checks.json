@@ -2,54 +2,54 @@
   "schema": 1,
   "title": "Code checks",
   "intro": "**The code as last verified, and the one place its checks are recorded.** Each verification of changed code replaces this page whole; nothing is appended. While the fingerprint matches, this page is the verification: re-run nothing ([RULES.md](../RULES.md), \"The code-check record\").",
-  "fingerprint": "7561da7",
-  "fingerprintFull": "7561da75c91e8ddf5cc4cab3e1cce22717f859d2",
-  "verifiedBy": "One whole local sweep at `f1cace2`, Stage B's, then CI run 42014206841 at `52a2927`, whose code is `7561da7`: all eight jobs green on a clean machine (fmt, clippy, `cargo test`, Rust coverage, `cargo audit`, ruff, pytest and its coverage, typecheck, Vitest, build, the 40 journeys, the release scripts and the three images). The commits between are `a034b29`, `1f6ef2e`, `3ec1406` and `7561da7`.",
-  "recorded": "2026-11-05, after CI went green: the fingerprint, the suites and the results CI re-measured are replaced. The per-file rows are the sweep's at `f1cace2`; only `python/ssp_worker/child.py`, `comparison.py` and two test files have moved since.",
-  "staleWhen": "the command below prints anything other than `7561da7`; compare changed code paths before rechecking them.",
+  "fingerprint": "70a10ab4",
+  "fingerprintFull": "70a10ab4d7a543227e4478f5ec158c0ac568f1d7",
+  "verifiedBy": "One local sweep on `falcon` at `9bf8e8b` (2026-11-23), whose code is `70a10ab`: fmt, clippy, `cargo audit`, the Rust tests under `cargo llvm-cov` with their coverage, ruff, pytest and its coverage, typecheck, `npm audit`, Vitest and its coverage, build, the release scripts and the env keys. The 92 journeys are the D6 close's run at `70a10ab` and D6 task 5's at the same tree, not rerun. CI and the images were not run: CI runs before the next deploy.",
+  "recorded": "2026-11-23, at phase D's end, before the operator's phase close: every result and every per-file row is re-measured at `70a10ab`. Each module's prose (what it does, its evidence, entry points and open items) is kept from that module's last close; each module's weakest files are recomputed.",
+  "staleWhen": "the command below prints anything other than `70a10ab4`; compare changed code paths before rechecking them.",
   "fingerprintRows": [
     {
       "key": "Code fingerprint",
-      "value": "`7561da7` (`7561da75c91e8ddf5cc4cab3e1cce22717f859d2`), the last code commit on `main`."
+      "value": "`70a10ab4` (`70a10ab4d7a543227e4478f5ec158c0ac568f1d7`), the last code commit on `main`."
     },
     {
       "key": "Verified by",
-      "value": "One whole local sweep at `f1cace2`, Stage B's, then CI run 42014206841 at `52a2927`, whose code is `7561da7`: all eight jobs green on a clean machine (fmt, clippy, `cargo test`, Rust coverage, `cargo audit`, ruff, pytest and its coverage, typecheck, Vitest, build, the 40 journeys, the release scripts and the three images). The commits between are `a034b29`, `1f6ef2e`, `3ec1406` and `7561da7`."
+      "value": "One local sweep on `falcon` at `9bf8e8b` (2026-11-23), whose code is `70a10ab`: fmt, clippy, `cargo audit`, the Rust tests under `cargo llvm-cov` with their coverage, ruff, pytest and its coverage, typecheck, `npm audit`, Vitest and its coverage, build, the release scripts and the env keys. The 92 journeys are the D6 close's run at `70a10ab` and D6 task 5's at the same tree, not rerun. CI and the images were not run: CI runs before the next deploy."
     },
     {
       "key": "Recorded",
-      "value": "2026-11-05, after CI went green: the fingerprint, the suites and the results CI re-measured are replaced. The per-file rows are the sweep's at `f1cace2`; only `python/ssp_worker/child.py`, `comparison.py` and two test files have moved since."
+      "value": "2026-11-23, at phase D's end, before the operator's phase close: every result and every per-file row is re-measured at `70a10ab`. Each module's prose (what it does, its evidence, entry points and open items) is kept from that module's last close; each module's weakest files are recomputed."
     }
   ],
   "command": "git log -1 --format=%h -- crates python ui tests migrations docker config release_manager .github Cargo.toml Cargo.lock rust-toolchain.toml .dockerignore ':(exclude)*.md'",
   "checks": [
     {
       "name": "Formatting",
-      "result": "pass: `cargo fmt --check`, 1 s"
+      "result": "pass: `cargo fmt --check`, 2 s"
     },
     {
       "name": "Strict clippy (`-D warnings`)",
-      "result": "pass: `cargo clippy --all-targets --locked -- -D warnings`, 58 s, from a cold `target/`"
+      "result": "pass: `cargo clippy --all-targets --locked -- -D warnings`, 57 s, from a cold `target/debug`"
     },
     {
       "name": "`cargo audit --json`",
-      "result": "pass; 0 vulnerabilities, 1 informational, over 360 crates"
+      "result": "pass; 0 vulnerabilities, 2 informational (unmaintained: `chrono` 0.4.45, RUSTSEC-2026-0543; `paste` 1.0.15, RUSTSEC-2024-0436), over 362 crates"
     },
     {
       "name": "`cargo test --locked`",
-      "result": "**2612 passed**, 0 failed, on CI at `52a2927` and in the sweep at `f1cace2`"
+      "result": "**2676 passed**, 0 failed, 0 ignored, under `cargo llvm-cov` at `9bf8e8b`: `ssp-core` 1829, `ssp-app` 204 unit and 543 integration, `ssp-feed` 89 unit and 11 integration. D6 task 7's landing ran the same 2,676 uninstrumented at `90e0f6f`, the last Rust change"
     },
     {
       "name": "Rust coverage (`cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/'`)",
-      "result": "**lines 96.59% (45651/47264; 1613 missed)**; regions 93.23%; functions 94.60%, on CI at `52a2927`"
+      "result": "**lines 96.62% (46179/47796; 1617 missed)**; regions 93.28%; functions 94.69%; 211 s with the tests"
     },
     {
       "name": "Python: `uv run --locked --no-sync ruff check`",
-      "result": "all checks passed; `ruff format --check . ../tests` clean"
+      "result": "all checks passed; `ruff format --check . ../tests` clean, 144 files"
     },
     {
       "name": "Python: `pytest ../tests/python --cov=ssp_worker --cov-fail-under=80`",
-      "result": "**857 passed**; **97.91%** on CI at `52a2927`; 855 at `1f6ef2e` and 857 at `7561da7`'s landings here"
+      "result": "**862 passed**; **97.94%** (3761/3840 statements; 79 missed), 340 s"
     },
     {
       "name": "Dashboard: `npm run typecheck`",
@@ -57,60 +57,60 @@
     },
     {
       "name": "Dashboard: `npm audit --omit=dev --audit-level=high --json`",
-      "result": "pass, 0 vulnerabilities"
+      "result": "pass, 0 vulnerabilities over 183 packages (26 production)"
     },
     {
-      "name": "Dashboard: `npm run coverage -- --maxWorkers=6`",
-      "result": "**998 passed in 95 files**, `--maxWorkers=6`; statements 98.76%, branches 94.65%, functions 98.41%, **lines 98.67% (4032/4086)**; one combined test and coverage run"
+      "name": "Dashboard: `npm run coverage -- --maxWorkers=4`",
+      "result": "**1209 passed in 132 files**, `--maxWorkers=4`; statements 98.22%, branches 94.00%, functions 97.81%, **lines 98.11% (5092/5190)**; one combined test and coverage, after `npm ci` (the checkout's packages predated D3 task 15's Plotly bundles, and the first run failed to resolve them)"
     },
     {
       "name": "Dashboard: `npm run build`",
-      "result": "pass"
+      "result": "pass, 2.1 s; Vite warns of chunks over 500 kB: `plotly.min` 4,650.50 kB (1,421.78 kB gzip) and `index` 920.95 kB"
     },
     {
       "name": "End to end (Playwright, against `ssp-app`)",
-      "result": "**40 passed**, 0 failed, on CI at `52a2927` and in the sweep at `f1cace2`"
+      "result": "**92 passed** in 21 spec files, 0 failed, at `70a10ab`: the D6 close's run (9.9 min) and D6 task 5's at the same tree; not rerun for this record"
     },
     {
-      "name": "Release scripts: `bash -n`, ShellCheck `-x -S error`, path contract, `status.sh --do validate`",
-      "result": "pass on 17 scripts: `bash -n`, portable ShellCheck 0.11.0 `-x -S error`, the path contract, `status.sh --do validate`"
+      "name": "Release scripts: `bash -n`, ShellCheck `-x -S warning`, path contract, `status.sh --do validate`",
+      "result": "pass on 17 scripts: `bash -n`, ShellCheck 0.11.0 `-x -S warning` (CI's severity), the path contract, `status.sh --do validate`"
     },
     {
       "name": "Both env examples' keys",
-      "result": "equal: 34 each"
+      "result": "equal: 33 each"
     },
     {
       "name": "Postgres and E2E lifecycle",
-      "result": "database ready, retained; the sweep left no database, data folder, process or listener behind. 14 `ssp_test_*` databases of 2026-11-04 remain on the shared test Postgres, older than this sweep"
+      "result": "the shared `ssp-test-postgres` on 54329 served the Rust and Python suites and stays running (it is shared); 2 `ssp_test_*` databases remain on it"
     },
     {
       "name": "Diff whitespace and measured code hashes",
-      "result": "pass: `git diff --check 9881969 HEAD` over the code paths, exit 0; no code changed while the sweep ran, the hash of every code path equal before and after"
+      "result": "pass: `git diff --check 7561da7 70a10ab` over the code paths, exit 0; no code changed while the sweep ran (`main` stayed at `9bf8e8b`)"
     },
     {
       "name": "Images and `beonedge`",
-      "result": "the three images built and passed their checks on CI at `52a2927`; `beonedge` not run for this record; no deploy or gate closure"
+      "result": "not run for this record; CI builds and checks the three images before the next deploy, which is the operator's go; no deploy"
     }
   ],
-  "checksNote": "Commands and logs are in the `validation` track's `.temp/validation/sweep/`, kept as the project's record. Nothing in `.temp/` is cited as evidence for a decision.",
+  "checksNote": "Commands, logs and coverage files are in the main checkout's `.temp/checks-d6/` (`rust.sh`, `pyui.sh`, `gen.py`, `finish.py`), kept as the project's record. Nothing in `.temp/` is cited as evidence for a decision.",
   "suites": [
     {
       "name": "`ssp-core` unit",
       "where": "`tests/unit/core/`",
-      "tests": "1787",
-      "count": 1787
+      "tests": "1829",
+      "count": 1829
     },
     {
       "name": "`ssp-app` unit",
       "where": "`tests/unit/app/`",
-      "tests": "203",
-      "count": 203
+      "tests": "204",
+      "count": 204
     },
     {
       "name": "`ssp-app` integration (Postgres)",
       "where": "`tests/integration/app/`",
-      "tests": "522",
-      "count": 522
+      "tests": "543",
+      "count": 543
     },
     {
       "name": "`ssp-feed` unit",
@@ -127,24 +127,24 @@
     {
       "name": "Python worker (Postgres)",
       "where": "`tests/python/ssp_worker/`",
-      "tests": "857",
-      "count": 857
+      "tests": "862",
+      "count": 862
     },
     {
       "name": "Dashboard (Vitest)",
       "where": "`ui/tests/`",
-      "tests": "998 in 95 files",
-      "count": 998
+      "tests": "1209 in 132 files",
+      "count": 1209
     },
     {
       "name": "End to end (Playwright)",
       "where": "`ui/tests/e2e/`",
-      "tests": "40 in 7 spec files",
-      "count": 40
+      "tests": "92 in 21 spec files",
+      "count": 92
     }
   ],
   "suitesNote": "",
-  "modulesIntro": "Lengths are the measured source-file lines; coverage is the current executable-line count, never inferred from file length. Rust test cells count direct functions in each mirror and its nested mirrors, not the whole suite. Python cells use cases collected in the saved pytest run; shared limit tests appear beside both readers and are not added twice to the suite total. The [complete inventory](market_data/reports/2026-11-03/b4-data/file-inventory.json) includes every checked code path (tests, helpers, declarations, configuration, scripts and fixtures); [measured tables](market_data/reports/2026-11-03/b4-data/measured-tables.json) retain all per-file counts. Declaration-only files, entry points excluded by the configured coverage, CSS and fixtures are not falsely marked covered.\n\nENGINE/PRODUCT behavior and gap prose below is intentionally retained from their prior closes, not a claim that their ongoing Stage B work is complete. Only DATA's changed modules are restated here.\n\nWorkspace declaration: `crates/ssp-core/src/lib.rs`, 24 lines, no executable coverage; crate build scripts are in the complete inventory.",
+  "modulesIntro": "Lengths are the measured source-file lines; coverage is the current executable-line count, never inferred from file length. Rust test cells count the test functions in each mirror under `tests/unit/` and its nested mirrors, not the whole suite; a `mod.rs` row counts the mirrors no sibling file owns. Python cells count the cases pytest collected from each mirror. Declaration-only files and entry points excluded from coverage are not marked covered.\n\nEvery per-file row is re-measured at `70a10ab`. Each module's prose is kept from that module's last close and is not restated here; where it gives a count or a size, the count is that close's. Each module's weakest files (10 or more executable lines) are recomputed. Files added since Stage B's record sit in the module whose directory they share; the last table keeps the files from B2 to B10 whose prose is their track's.\n\nWorkspace declaration: `crates/ssp-core/src/lib.rs`, no executable coverage; crate build scripts are not listed.",
   "modules": [
     {
       "name": "`ssp-core::archive`: reading tickvault's files (A1; `chain::axes` in A2; `DayColumns` in A3; the matrices in B1; their headers' rows in full in B3; matrix day projections and reread fingerprints in B4 DATA)",
@@ -331,6 +331,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `archive/chain/plan.rs` 96.22% (7 missed), `archive/error.rs` 96.77% (1 missed), `archive/matrix/plan.rs` 97.22% (6 missed).",
         "Remaining coverage: current missed-line/function counts are in the tables and [coverage evidence](market_data/reports/2026-11-03/b4-data/coverage-rust.json), not inferred from source-file length.",
         "Open: the persisted store is still B2; its reader will fill the same chain/matrix day forms. Matrix projection now reads `MatrixFrame` and `scan_matrix_stream`; DATA's built view does not close ENGINE's matrix runs. SRC-7 keeps any day with a schema-1 segment `axis_untrusted` whole, as A1 built; no axis reconstruction or policy change occurred."
       ],
@@ -467,7 +468,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest files: `writer.rs`: 8 of its 18 functions and 49 of its 192 regions are never run. `error.rs`: 10 of its 26 lines are never run. `market.rs`: the row of an unclassified index's day (line 138), and 4 of its 19 functions. `rebuild.rs` (95.27%): a matrix day that the archive refuses, or that waits unclassified, when derived again (lines 109 to 113), and A2's two lines for a log that cannot be read. `register.rs` (96.73%): a folder that cannot be listed (lines 119 to 121).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `registry/error.rs` 61.54% (10 missed), `registry/writer.rs` 88.52% (14 missed), `registry/rebuild.rs` 95.27% (7 missed).",
         "Open: A6's `registry_check` job calls `write_market_days` since the `product` track's `f3baf4d`, and reads `Registration.indices_found` and `Opened.created`, which only tests read before. It calls `register_archive` since B3, whose matrix refusals its summary lists (lines 99 to 121 of `jobs/registry.rs`, which no job test runs: the job's fixture archive holds no matrix). The attributes' history per id is read by nothing yet: `GET /market/instruments/{id}` is B9's and B10's."
       ],
       "notes": [
@@ -597,8 +598,8 @@
         },
         {
           "path": "view.rs",
-          "lines": 275,
-          "covered": "100.00% (185/185; 0 missed)",
+          "lines": 281,
+          "covered": "100.00% (191/191; 0 missed)",
           "tests": "`core/view.rs` 9, `core/view/bars/volume.rs` 8, `core/view/bars.rs` 10, `core/view/matrix.rs` 7, `core/view/series.rs` 4, `core/view/warmup/identity.rs` 7, `core/view/warmup.rs` 7"
         },
         {
@@ -609,8 +610,8 @@
         },
         {
           "path": "view/matrix.rs",
-          "lines": 97,
-          "covered": "100.00% (58/58; 0 missed)",
+          "lines": 104,
+          "covered": "100.00% (65/65; 0 missed)",
           "tests": "`core/view/matrix.rs` 7"
         },
         {
@@ -642,6 +643,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `view/warmup.rs` 87.78% (11 missed), `clock/sources.rs` 98.44% (1 missed), `view/series.rs` 99.34% (1 missed).",
         "Open: indicator/expression/interpreter wiring and a run's Greek-rate row/cache remain ENGINE's B5 work; PRODUCT still owns replay sessions, publication, event delivery, market-hours refusal and seek re-execution. B2's store and C1's broker-candle close remain separate. DATA's clock/view contract is built; overall B4 is unfinished."
       ],
       "notes": [
@@ -710,6 +712,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `catalogue/matrix.rs` 97.18% (5 missed), `catalogue/build.rs` 99.50% (1 missed).",
         "Open: B10's `GET /api/feed/v1/underlyings` does not read it yet. Not run: the options' charges check with no date to make it on (`build.rs` line 203); in `matrix.rs`, futures of an index this release has no row for (lines 145 and 151, which a later release's registry could hold) and the no-date arms (156, 188)."
       ],
       "notes": [
@@ -754,7 +757,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest file: `token.rs`: the names `AccessError::kind` gives seven of its refusals (lines 42 to 49) and one branch of a malformed header (line 134) are never run."
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `access/token.rs` 90.72% (9 missed)."
       ],
       "notes": [
         {
@@ -858,7 +861,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest files: `trades.rs` (5 of its 20 functions never run), `daily.rs` (4 of 22) and `json.rs` (7 of its 43 regions).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `results/json.rs` 94.74% (1 missed), `results/trades.rs` 96.70% (6 missed), `results/daily.rs` 96.72% (6 missed).",
         "Open: `PartialFolder` is read only by tests until A6's builder runner makes a run's folder; `backtest::run` writes into the one it is given. The pyarrow round trip of these files is B6's (the `product` track's)."
       ],
       "notes": [
@@ -891,15 +894,33 @@
         },
         {
           "path": "metrics/mod.rs",
-          "lines": 16,
+          "lines": 19,
           "covered": "no executable lines",
-          "tests": "through module/integration tests"
+          "tests": "`core/metrics/full.rs` 8, `core/metrics/slippage_delays.rs` 4, `core/metrics/slippage_unknown.rs` 2, `core/metrics/slippage_worst.rs` 3"
         },
         {
           "path": "metrics/report.rs",
           "lines": 264,
           "covered": "100.00% (127/127; 0 missed)",
           "tests": "`core/metrics/report.rs` 10"
+        },
+        {
+          "path": "metrics/slippage.rs",
+          "lines": 348,
+          "covered": "99.56% (227/228; 1 missed)",
+          "tests": "`core/metrics/slippage.rs` 9"
+        },
+        {
+          "path": "metrics/slippage_rows.rs",
+          "lines": 61,
+          "covered": "100.00% (38/38; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "metrics/slippage_split.rs",
+          "lines": 150,
+          "covered": "100.00% (103/103; 0 missed)",
+          "tests": "`core/metrics/slippage_split.rs` 6"
         },
         {
           "path": "metrics/trades.rs",
@@ -924,6 +945,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `metrics/slippage.rs` 99.56% (1 missed).",
         "Open: the rest of the metric table is B7's."
       ],
       "notes": [
@@ -994,7 +1016,7 @@
           "path": "spec/mod.rs",
           "lines": 43,
           "covered": "no executable lines",
-          "tests": "through module/integration tests"
+          "tests": "`core/spec/candle_close.rs` 3, `core/spec/enum_params.rs` 6, `core/spec/instruments.rs` 10, `core/spec/read_entries.rs` 13, `core/spec/read_reentries.rs` 13, `core/spec/ruin_level.rs` 5, `core/spec/strike_rules.rs` 13"
         },
         {
           "path": "spec/params.rs",
@@ -1052,7 +1074,7 @@
         },
         {
           "path": "spec/series.rs",
-          "lines": 236,
+          "lines": 238,
           "covered": "95.00% (133/140; 7 missed)",
           "tests": "`core/spec/series.rs` 4"
         },
@@ -1111,7 +1133,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest files: `risk.rs` (88.51%: a refused exit order and the overall stop's unset cases), `strike.rs` (90.91%: the names of four unresolved reasons) and `read_params.rs` (91.76% of lines, 85.35% of regions).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `spec/document.rs` 73.08% (7 missed), `spec/read_params.rs` 91.76% (7 missed), `spec/json.rs` 93.90% (13 missed).",
         "Open: the strategy save and validate routes do not yet call `check_underlying` (A6's). Everything else of the builder is B4's and B5's."
       ],
       "notes": [
@@ -1158,7 +1180,7 @@
           "path": "costs/mod.rs",
           "lines": 8,
           "covered": "no executable lines",
-          "tests": "through module/integration tests"
+          "tests": "`core/costs/settlement_answers.rs` 2"
         },
         {
           "path": "costs/units.rs",
@@ -1177,6 +1199,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `costs/brokerage.rs` 96.97% (1 missed).",
         "Open: settlement and the exercise STT are B4's."
       ],
       "notes": [
@@ -1201,8 +1224,8 @@
       "files": [
         {
           "path": "sim/book.rs",
-          "lines": 364,
-          "covered": "99.67% (304/305; 1 missed)",
+          "lines": 379,
+          "covered": "99.68% (316/317; 1 missed)",
           "tests": "`core/sim/book.rs` 12"
         },
         {
@@ -1213,8 +1236,8 @@
         },
         {
           "path": "sim/close.rs",
-          "lines": 135,
-          "covered": "99.08% (108/109; 1 missed)",
+          "lines": 149,
+          "covered": "99.18% (121/122; 1 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1225,32 +1248,32 @@
         },
         {
           "path": "sim/fill.rs",
-          "lines": 31,
-          "covered": "100.00% (14/14; 0 missed)",
+          "lines": 41,
+          "covered": "100.00% (17/17; 0 missed)",
           "tests": "`core/sim/fill.rs` 5"
         },
         {
           "path": "sim/intent.rs",
-          "lines": 87,
-          "covered": "100.00% (52/52; 0 missed)",
+          "lines": 91,
+          "covered": "100.00% (55/55; 0 missed)",
           "tests": "`core/sim/intent.rs` 6"
         },
         {
           "path": "sim/mod.rs",
-          "lines": 14,
+          "lines": 15,
           "covered": "no executable lines",
-          "tests": "through module/integration tests"
+          "tests": "`core/sim/delay.rs` 6, `core/sim/quote_matrix.rs` 5, `core/sim/settle_answers.rs` 8"
         },
         {
           "path": "sim/order.rs",
-          "lines": 109,
-          "covered": "89.19% (33/37; 4 missed)",
+          "lines": 123,
+          "covered": "92.00% (46/50; 4 missed)",
           "tests": "`core/sim/order.rs` 2"
         },
         {
           "path": "sim/quote.rs",
-          "lines": 206,
-          "covered": "99.12% (112/113; 1 missed)",
+          "lines": 224,
+          "covered": "99.21% (126/127; 1 missed)",
           "tests": "`core/sim/quote.rs` 3, `core/sim/quote_matrix.rs` 5"
         },
         {
@@ -1258,6 +1281,12 @@
           "lines": 201,
           "covered": "100.00% (159/159; 0 missed)",
           "tests": "`core/sim/record.rs` 3"
+        },
+        {
+          "path": "sim/seen.rs",
+          "lines": 96,
+          "covered": "98.63% (72/73; 1 missed)",
+          "tests": "`core/sim/seen.rs` 8"
         },
         {
           "path": "sim/settle.rs",
@@ -1279,7 +1308,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest file: `order.rs` (90.62% of lines, 88.00% of regions).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `sim/order.rs` 92.00% (4 missed), `sim/settle.rs` 96.27% (9 missed), `sim/seen.rs` 98.63% (1 missed).",
         "Open: limit and stop orders and the other fill models are B4's."
       ],
       "notes": [
@@ -1308,7 +1337,7 @@
           "path": "adjust/mod.rs",
           "lines": 6,
           "covered": "no executable lines",
-          "tests": "through module/integration tests"
+          "tests": "`core/adjust/view_path.rs` 2"
         },
         {
           "path": "adjust/slippage.rs",
@@ -1331,6 +1360,7 @@
       ],
       "entryPoints": [],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `adjust/view.rs` 99.65% (1 missed).",
         "Open: the adjustment routes are A6's."
       ],
       "notes": [
@@ -1367,8 +1397,8 @@
         },
         {
           "path": "backtest/days.rs",
-          "lines": 388,
-          "covered": "93.27% (277/297; 20 missed)",
+          "lines": 391,
+          "covered": "93.33% (280/300; 20 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1379,26 +1409,26 @@
         },
         {
           "path": "backtest/input.rs",
-          "lines": 197,
-          "covered": "82.61% (38/46; 8 missed)",
+          "lines": 221,
+          "covered": "84.13% (53/63; 10 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "backtest/mod.rs",
           "lines": 90,
           "covered": "no executable lines",
-          "tests": "`core/backtest/entry.rs` 4, `core/backtest/example_a.rs` 4, `core/backtest/filters.rs` 7, `core/backtest/holds.rs` 10, `core/backtest/holds/gaps.rs` 6, `core/backtest/holds/risk.rs` 7, `core/backtest/holds/settlement.rs` 3, `core/backtest/legs.rs` 3, `core/backtest/models.rs` 2, `core/backtest/resolution.rs` 3"
+          "tests": "`core/backtest/entry.rs` 4, `core/backtest/example_a.rs` 4, `core/backtest/filters.rs` 7, `core/backtest/holds.rs` 10, `core/backtest/holds/gaps.rs` 6, `core/backtest/holds/risk.rs` 7, `core/backtest/holds/settlement.rs` 3, `core/backtest/legs.rs` 3, `core/backtest/models.rs` 5, `core/backtest/resolution.rs` 3, `core/backtest/benchmark.rs` 4, `core/backtest/breakeven.rs` 5, `core/backtest/breakout.rs` 13, `core/backtest/candle_close.rs` 6, `core/backtest/condition_series.rs` 8, `core/backtest/conditions.rs` 16, `core/backtest/determinism.rs` 2, `core/backtest/example_b.rs` 3, `core/backtest/expiry.rs` 3, `core/backtest/hybrid_stop.rs` 7, `core/backtest/lazy.rs` 7, `core/backtest/leg_risk.rs` 9, `core/backtest/matrix_dte.rs` 4, `core/backtest/matrix_equity.rs` 9, `core/backtest/matrix_hold.rs` 6, `core/backtest/named_reads.rs` 5, `core/backtest/overall.rs` 13, `core/backtest/overall_momentum.rs` 4, `core/backtest/overall_reentry.rs` 8, `core/backtest/path.rs` 2, `core/backtest/reentries.rs` 9, `core/backtest/strikes.rs` 4"
         },
         {
           "path": "backtest/record.rs",
-          "lines": 36,
+          "lines": 38,
           "covered": "no executable lines",
           "tests": "through module/integration tests"
         },
         {
           "path": "backtest/run.rs",
-          "lines": 270,
-          "covered": "97.25% (212/218; 6 missed)",
+          "lines": 271,
+          "covered": "97.26% (213/219; 6 missed)",
           "tests": "`core/backtest/run.rs` 8"
         },
         {
@@ -1447,7 +1477,7 @@
         "`ssp_core::backtest::run(input, progress, stop)` ([simulator](engine/next/simulator.md) §1 and its \"As built\"): the document checked against the run and the catalogue built for its range, the range's trading dates walked with `clock`, `view`, the interpreter, `sim` and `costs`, and the run's files, `run.json` and the base view written with `results`, `adjust` and `metrics`. It reads `Clock`, `View`, `IndexDay::error`, `lots::lot_size`, `Sim` and `DayTotals`, which earlier records listed as read only by tests."
       ],
       "gaps": [
-        "Weakest files: `input.rs` (its errors' messages and `FillModel::from_name`, which the `product` track's run rows will read) and `session.rs` (a stock or unclassified underlying, and a day with no session in force, which the catalogue refuses first).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `backtest/carry.rs` 78.18% (12 missed), `backtest/session.rs` 81.48% (20 missed), `backtest/input.rs` 84.13% (10 missed).",
         "Open: the `product` track's builder runner (A6) and `ssp-app check run` (A7) do not yet call it; the events cap `SSP_MAX_EVENTS_PER_RUN` has no reader."
       ],
       "notes": [
@@ -1480,8 +1510,8 @@
         },
         {
           "path": "check_run.rs",
-          "lines": 362,
-          "covered": "90.03% (262/291; 29 missed)",
+          "lines": 363,
+          "covered": "90.07% (263/292; 29 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1492,44 +1522,44 @@
         },
         {
           "path": "cli.rs",
-          "lines": 331,
-          "covered": "99.43% (173/174; 1 missed)",
+          "lines": 320,
+          "covered": "99.40% (167/168; 1 missed)",
           "tests": "`app/cli.rs` 13, `app/cli_run.rs` 5"
         },
         {
           "path": "config.rs",
-          "lines": 282,
-          "covered": "100.00% (175/175; 0 missed)",
-          "tests": "`app/config.rs` 23, `app/config/audit.rs` 4"
+          "lines": 281,
+          "covered": "100.00% (174/174; 0 missed)",
+          "tests": "`app/config.rs` 24, `app/config/audit.rs` 4"
         },
         {
           "path": "config/resources.rs",
-          "lines": 26,
-          "covered": "100.00% (13/13; 0 missed)",
+          "lines": 28,
+          "covered": "100.00% (14/14; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "db.rs",
-          "lines": 55,
-          "covered": "100.00% (19/19; 0 missed)",
+          "lines": 59,
+          "covered": "100.00% (24/24; 0 missed)",
           "tests": "`app/db/feed_role.rs` 3, `app/db/page.rs` 4"
         },
         {
           "path": "http.rs",
-          "lines": 319,
-          "covered": "99.52% (206/207; 1 missed)",
+          "lines": 321,
+          "covered": "99.52% (207/208; 1 missed)",
           "tests": "`app/http.rs` 10, `app/http/arrow.rs` 4, `app/http/compare.rs` 2, `app/http/error.rs` 5, `app/http/filters.rs` 4, `app/http/market_series.rs` 2, `app/http/replays.rs` 2, `app/http/walk_forward.rs` 2"
         },
         {
           "path": "lib.rs",
           "lines": 304,
-          "covered": "95.81% (206/215; 9 missed)",
+          "covered": "96.28% (207/215; 8 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "main.rs",
-          "lines": 83,
-          "covered": "98.41% (62/63; 1 missed)",
+          "lines": 82,
+          "covered": "98.39% (61/62; 1 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1561,8 +1591,7 @@
         "serving on 47450 with `GET /health`; `ssp-app check decode` (index chains, and from B1 the stock and index F&O matrices) and `ssp-app check register` (from B3 every source of the archive, each source-day reported with its `source`, and the catalogue in its report), with the flags `--archive`, `--registry`, `--underlying` (any index folder's name, capital letters and digits, 1 to 31 bytes), `--from`, `--to`, and from B3 `--admin` (the admin rows file, a JSON object of tables by name, each row its columns by name) and `--data` (which needs `--admin`: the market row of every registered index day whose file has none, through the `registry_check` job's own `days_without_a_row` and `write`)."
       ],
       "gaps": [
-        "Weakest files (the `check` runners): `check.rs`: a decode error other than a missing folder, a report that cannot be written, an unmeasured rate, and one argument of the summary line; `register.rs`: a failed registration, log read, market or catalogue step, or report write, and two arguments of the summary line; `register_report.rs`: an archive that cannot be listed, in two closures; `admin_rows.rs`: a charge row that names no instrument kind or component (lines 210 and 215). The summary lines' arguments are marked unrun although tests check those lines.",
-        "Weakest files (`check run`): `check_run_report.rs` (30.30%): every refusal but `not_backtestable` (`invalid`, `unsupported`, `catalogue_range`, `over_budget`, `archive`, `results`, `stopped`) is mapped by no test; `check_run.rs` (91.53%): an archive with no `INDICES/`, a run folder that cannot be made or finished, a day that cannot be opened again, a report that cannot be written, and parts of the summary line."
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `check_run_report.rs` 30.30% (23 missed), `check.rs` 82.50% (7 missed), `check_run.rs` 90.07% (29 missed)."
       ],
       "notes": [
         {
@@ -1588,12 +1617,12 @@
           "path": "admin.rs",
           "lines": 17,
           "covered": "no executable lines",
-          "tests": "`app/admin/events.rs` 3, `app/admin/mktlots.rs` 9, `app/admin/percent.rs` 4, `app/admin/settings.rs` 6"
+          "tests": "`app/admin/events.rs` 3, `app/admin/mktlots.rs` 9, `app/admin/percent.rs` 4, `app/admin/settings.rs` 7"
         },
         {
           "path": "admin/audit.rs",
-          "lines": 77,
-          "covered": "100.00% (53/53; 0 missed)",
+          "lines": 78,
+          "covered": "100.00% (54/54; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1604,8 +1633,8 @@
         },
         {
           "path": "admin/console.rs",
-          "lines": 199,
-          "covered": "93.38% (141/151; 10 missed)",
+          "lines": 148,
+          "covered": "90.74% (98/108; 10 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1659,7 +1688,7 @@
         {
           "path": "admin/plans.rs",
           "lines": 210,
-          "covered": "95.43% (167/175; 8 missed)",
+          "covered": "97.71% (171/175; 4 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1678,7 +1707,7 @@
           "path": "admin/settings.rs",
           "lines": 152,
           "covered": "100.00% (133/133; 0 missed)",
-          "tests": "`app/admin/settings.rs` 6"
+          "tests": "`app/admin/settings.rs` 7"
         },
         {
           "path": "admin/storage.rs",
@@ -1688,8 +1717,8 @@
         },
         {
           "path": "admin/users.rs",
-          "lines": 293,
-          "covered": "99.57% (233/234; 1 missed)",
+          "lines": 254,
+          "covered": "99.49% (197/198; 1 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1702,7 +1731,7 @@
           "path": "auth.rs",
           "lines": 8,
           "covered": "no executable lines",
-          "tests": "`app/auth/cookie.rs` 3, `app/auth/login.rs` 3, `app/auth/password.rs` 8, `app/auth/rules.rs` 2"
+          "tests": "`app/auth/cookie.rs` 3, `app/auth/login.rs` 3, `app/auth/password.rs` 8, `app/auth/rules.rs` 1"
         },
         {
           "path": "auth/cookie.rs",
@@ -1718,32 +1747,32 @@
         },
         {
           "path": "auth/login.rs",
-          "lines": 284,
-          "covered": "100.00% (227/227; 0 missed)",
+          "lines": 275,
+          "covered": "100.00% (221/221; 0 missed)",
           "tests": "`app/auth/login.rs` 3"
         },
         {
           "path": "auth/password.rs",
-          "lines": 86,
-          "covered": "98.11% (52/53; 1 missed)",
+          "lines": 84,
+          "covered": "98.04% (50/51; 1 missed)",
           "tests": "`app/auth/password.rs` 8"
         },
         {
           "path": "auth/rules.rs",
-          "lines": 28,
-          "covered": "100.00% (22/22; 0 missed)",
-          "tests": "`app/auth/rules.rs` 2"
+          "lines": 14,
+          "covered": "100.00% (10/10; 0 missed)",
+          "tests": "`app/auth/rules.rs` 1"
         },
         {
           "path": "auth/seed.rs",
-          "lines": 80,
-          "covered": "98.44% (63/64; 1 missed)",
+          "lines": 72,
+          "covered": "98.25% (56/57; 1 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "auth/session.rs",
-          "lines": 166,
-          "covered": "98.11% (104/106; 2 missed)",
+          "lines": 162,
+          "covered": "98.04% (100/102; 2 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1796,8 +1825,8 @@
         },
         {
           "path": "db/audit.rs",
-          "lines": 97,
-          "covered": "100.00% (62/62; 0 missed)",
+          "lines": 108,
+          "covered": "100.00% (72/72; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1820,8 +1849,8 @@
         },
         {
           "path": "db/jobs.rs",
-          "lines": 122,
-          "covered": "100.00% (83/83; 0 missed)",
+          "lines": 127,
+          "covered": "100.00% (84/84; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1862,8 +1891,8 @@
         },
         {
           "path": "db/runs.rs",
-          "lines": 366,
-          "covered": "98.95% (282/285; 3 missed)",
+          "lines": 361,
+          "covered": "98.92% (274/277; 3 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1880,8 +1909,8 @@
         },
         {
           "path": "db/settings/admission.rs",
-          "lines": 154,
-          "covered": "94.17% (113/120; 7 missed)",
+          "lines": 152,
+          "covered": "94.12% (112/119; 7 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1892,7 +1921,7 @@
         },
         {
           "path": "db/strategies.rs",
-          "lines": 263,
+          "lines": 264,
           "covered": "97.38% (186/191; 5 missed)",
           "tests": "through module/integration tests"
         },
@@ -1922,14 +1951,14 @@
         },
         {
           "path": "db/users.rs",
-          "lines": 210,
-          "covered": "100.00% (161/161; 0 missed)",
+          "lines": 192,
+          "covered": "100.00% (145/145; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "http/adjustments.rs",
           "lines": 251,
-          "covered": "91.24% (198/217; 19 missed)",
+          "covered": "89.86% (195/217; 22 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -1946,8 +1975,8 @@
         },
         {
           "path": "http/error.rs",
-          "lines": 226,
-          "covered": "100.00% (131/131; 0 missed)",
+          "lines": 218,
+          "covered": "100.00% (128/128; 0 missed)",
           "tests": "`app/http/error.rs` 5"
         },
         {
@@ -1976,8 +2005,8 @@
         },
         {
           "path": "http/limits/admission.rs",
-          "lines": 44,
-          "covered": "89.19% (33/37; 4 missed)",
+          "lines": 41,
+          "covered": "91.18% (31/34; 3 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -2012,8 +2041,8 @@
         },
         {
           "path": "http/runs.rs",
-          "lines": 184,
-          "covered": "100.00% (150/150; 0 missed)",
+          "lines": 193,
+          "covered": "100.00% (159/159; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -2023,14 +2052,20 @@
           "tests": "through module/integration tests"
         },
         {
+          "path": "http/slippage.rs",
+          "lines": 49,
+          "covered": "100.00% (30/30; 0 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
           "path": "http/strategies.rs",
-          "lines": 308,
-          "covered": "98.79% (244/247; 3 missed)",
+          "lines": 309,
+          "covered": "98.79% (245/248; 3 missed)",
           "tests": "through module/integration tests"
         },
         {
           "path": "jobs.rs",
-          "lines": 21,
+          "lines": 23,
           "covered": "no executable lines",
           "tests": "`app/jobs/charged.rs` 1, `app/jobs/hold.rs` 6, `app/jobs/lot_master.rs` 12, `app/jobs/lot_plan.rs` 6, `app/jobs/market.rs` 3, `app/jobs/queue.rs` 2, `app/jobs/storage.rs` 4, `app/jobs/sweep_files.rs` 5, `app/jobs/sweep_validation.rs` 2, `app/jobs/walk_forward.rs` 1"
         },
@@ -2042,8 +2077,8 @@
         },
         {
           "path": "jobs/builder.rs",
-          "lines": 400,
-          "covered": "97.70% (298/305; 7 missed)",
+          "lines": 381,
+          "covered": "97.92% (283/289; 6 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -2051,6 +2086,12 @@
           "lines": 211,
           "covered": "94.33% (133/141; 8 missed)",
           "tests": "`app/jobs/charged.rs` 1"
+        },
+        {
+          "path": "jobs/fields.rs",
+          "lines": 29,
+          "covered": "92.00% (23/25; 2 missed)",
+          "tests": "through module/integration tests"
         },
         {
           "path": "jobs/hold.rs",
@@ -2090,8 +2131,8 @@
         },
         {
           "path": "jobs/queue.rs",
-          "lines": 369,
-          "covered": "98.99% (294/297; 3 missed)",
+          "lines": 387,
+          "covered": "99.05% (313/316; 3 missed)",
           "tests": "`app/jobs/queue.rs` 2"
         },
         {
@@ -2102,8 +2143,8 @@
         },
         {
           "path": "jobs/runner.rs",
-          "lines": 376,
-          "covered": "86.82% (224/258; 34 missed)",
+          "lines": 382,
+          "covered": "85.87% (231/269; 38 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -2116,6 +2157,12 @@
           "path": "jobs/transcode.rs",
           "lines": 183,
           "covered": "92.74% (115/124; 9 missed)",
+          "tests": "through module/integration tests"
+        },
+        {
+          "path": "jobs/watch.rs",
+          "lines": 26,
+          "covered": "100.00% (14/14; 0 missed)",
           "tests": "through module/integration tests"
         },
         {
@@ -2161,6 +2208,7 @@
         "the routes A6 built of [http-api](plans/next/http-api.md) §2 to §4 and §8 to §10: `auth/identity`, `login`, `logout`, `me` and `change-password`; `admin/users`, `admin/risk-free-rates`, `admin/holidays` and `admin/brokerage-plans`; `strategies` with `validate`, `schema` and versions; `runs`, a run, its `cancel`, `metrics`, `daily`, `trades`, `fills`, `equity`, `events`, `adjustments` and `shares`, and `shared`; `market/status`, `market/underlyings`, `jobs` and `jobs/stream`. The subcommands `ssp-app admin reset-password` (it prompts twice with echo off and never takes the password as an argument) and `ssp-app admin set-email <email>`."
       ],
       "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `jobs/registry.rs` 79.02% (30 missed), `db/lot_refresh.rs` 85.00% (12 missed), `jobs/runner.rs` 85.87% (38 missed).",
         "Open: `breakdown`, `compare`, `format=arrow`, `/market/*` but `underlyings` and `status`, sweeps, walk-forwards, the hold-out's routes and the analyses' routes (B7, planned as `app 1` to `app 11`); a replay's chain and attached strategy (B4, `replay 2` and `replay 3`); the risk-free rates a run's Greeks read (`Extras.risk_free_rates`, next).",
         "The lot master's real file has not been read: the first real refresh is the check of its shape. `sweeps.results_bytes` has its reader and waits for B7's sweep job. `rebuild_check` has no stop flag. `jobs/transcode.rs` `ENCODING` is a candidate until B2's task 11."
       ],
@@ -2217,7 +2265,9 @@
       "entryPoints": [
         "serving on 47451 with `GET /health`. Nothing else is built (B10)."
       ],
-      "gaps": [],
+      "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `lib.rs` 79.63% (11 missed), `main.rs` 86.11% (5 missed), `http.rs` 97.38% (5 missed)."
+      ],
       "notes": []
     },
     {
@@ -2237,8 +2287,8 @@
         },
         {
           "path": "__main__.py",
-          "lines": 111,
-          "covered": "87.88% (58/66; 8 missed)",
+          "lines": 107,
+          "covered": "91.94% (57/62; 5 missed)",
           "tests": "`test_main.py` 11"
         },
         {
@@ -2417,9 +2467,9 @@
         },
         {
           "path": "child.py",
-          "lines": 180,
-          "covered": "76.72% (89/116; 27 missed)",
-          "tests": "`test_child.py` 19, `test_child_audit.py` 2, `test_limits.py` 8"
+          "lines": 207,
+          "covered": "73.68% (98/133; 35 missed)",
+          "tests": "`test_child.py` 21, `test_child_audit.py` 2, `test_limits.py` 9"
         },
         {
           "path": "compare_inputs.py",
@@ -2429,9 +2479,9 @@
         },
         {
           "path": "comparison.py",
-          "lines": 117,
-          "covered": "100.00% (87/87; 0 missed)",
-          "tests": "`test_comparison.py` 14"
+          "lines": 119,
+          "covered": "100.00% (89/89; 0 missed)",
+          "tests": "`test_comparison.py` 16"
         },
         {
           "path": "conditional.py",
@@ -2513,8 +2563,8 @@
         },
         {
           "path": "jobs.py",
-          "lines": 228,
-          "covered": "99.04% (103/104; 1 missed)",
+          "lines": 247,
+          "covered": "98.29% (115/117; 2 missed)",
           "tests": "`test_jobs.py` 9"
         },
         {
@@ -2555,9 +2605,9 @@
         },
         {
           "path": "supervisor.py",
-          "lines": 371,
-          "covered": "90.98% (222/244; 22 missed)",
-          "tests": "`test_supervisor.py` 18, `test_hold.py` 3, `test_limits.py` 8"
+          "lines": 382,
+          "covered": "90.80% (227/250; 23 missed)",
+          "tests": "`test_supervisor.py` 18, `test_hold.py` 4, `test_limits.py` 9"
         },
         {
           "path": "trials.py",
@@ -2588,7 +2638,7 @@
       ],
       "entryPoints": [],
       "gaps": [
-        "Weakest file: `child.py` (73%): its `main`, the limits and the exits run only in the child's own process, which the tests start but coverage does not follow.",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `child.py` 73.68% (35 missed), `supervisor.py` 90.80% (23 missed), `__main__.py` 91.94% (5 missed).",
         "Open: the market table and the ledger as inputs, sweeps' and walk-forwards' analyses, a user's request and the rest of §7's analyses and figures (B7); the dashboard drawing the figures (B8)."
       ],
       "notes": [
@@ -2612,8 +2662,13 @@
       "files": [
         {
           "path": "api/client.ts",
-          "lines": 72,
-          "covered": "100.00% (26/26; 0 missed)"
+          "lines": 109,
+          "covered": "100.00% (48/48; 0 missed)"
+        },
+        {
+          "path": "api/paced.ts",
+          "lines": 10,
+          "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "api/queries/admin.ts",
@@ -2622,13 +2677,23 @@
         },
         {
           "path": "api/queries/analyses.ts",
-          "lines": 70,
+          "lines": 72,
           "covered": "100.00% (26/26; 0 missed)"
+        },
+        {
+          "path": "api/queries/firstRead.ts",
+          "lines": 8,
+          "covered": "100.00% (1/1; 0 missed)"
         },
         {
           "path": "api/queries/health.ts",
           "lines": 10,
           "covered": "100.00% (2/2; 0 missed)"
+        },
+        {
+          "path": "api/queries/kept.ts",
+          "lines": 8,
+          "covered": "100.00% (3/3; 0 missed)"
         },
         {
           "path": "api/queries/market.ts",
@@ -2637,17 +2702,17 @@
         },
         {
           "path": "api/queries/replay.ts",
-          "lines": 118,
-          "covered": "100.00% (30/30; 0 missed)"
+          "lines": 128,
+          "covered": "100.00% (32/32; 0 missed)"
         },
         {
           "path": "api/queries/results.ts",
-          "lines": 241,
+          "lines": 259,
           "covered": "98.41% (62/63; 1 missed)"
         },
         {
           "path": "api/queries/runs.ts",
-          "lines": 135,
+          "lines": 137,
           "covered": "100.00% (46/46; 0 missed)"
         },
         {
@@ -2657,18 +2722,23 @@
         },
         {
           "path": "api/queries/strategies.ts",
-          "lines": 140,
-          "covered": "95.56% (43/45; 2 missed)"
+          "lines": 143,
+          "covered": "95.74% (45/47; 2 missed)"
         },
         {
           "path": "api/queries/sweeps.ts",
-          "lines": 64,
-          "covered": "100.00% (21/21; 0 missed)"
+          "lines": 75,
+          "covered": "100.00% (24/24; 0 missed)"
         },
         {
           "path": "api/queries/watchedJob.ts",
           "lines": 33,
           "covered": "100.00% (14/14; 0 missed)"
+        },
+        {
+          "path": "api/queryClient.ts",
+          "lines": 8,
+          "covered": "100.00% (2/2; 0 missed)"
         },
         {
           "path": "api/sse.ts",
@@ -2677,7 +2747,7 @@
         },
         {
           "path": "api/types.ts",
-          "lines": 395,
+          "lines": 396,
           "covered": "no executable lines"
         },
         {
@@ -2697,22 +2767,27 @@
         },
         {
           "path": "api/types/replay.ts",
-          "lines": 135,
+          "lines": 137,
           "covered": "no executable lines"
         },
         {
           "path": "api/types/runs.ts",
-          "lines": 94,
+          "lines": 95,
+          "covered": "no executable lines"
+        },
+        {
+          "path": "api/types/slippage.ts",
+          "lines": 90,
           "covered": "no executable lines"
         },
         {
           "path": "api/types/strategies.ts",
-          "lines": 51,
+          "lines": 53,
           "covered": "no executable lines"
         },
         {
           "path": "api/types/sweeps.ts",
-          "lines": 70,
+          "lines": 71,
           "covered": "no executable lines"
         },
         {
@@ -2722,23 +2797,43 @@
         },
         {
           "path": "builder/BreakoutFields.tsx",
-          "lines": 97,
-          "covered": "70.37% (19/27; 8 missed)"
+          "lines": 107,
+          "covered": "72.41% (21/29; 8 missed)"
+        },
+        {
+          "path": "builder/Builder.tsx",
+          "lines": 59,
+          "covered": "100.00% (8/8; 0 missed)"
         },
         {
           "path": "builder/BuilderForm.tsx",
-          "lines": 90,
-          "covered": "100.00% (15/15; 0 missed)"
+          "lines": 49,
+          "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "builder/Disclosure.tsx",
+          "lines": 51,
+          "covered": "100.00% (9/9; 0 missed)"
         },
         {
           "path": "builder/DocumentParts.tsx",
-          "lines": 69,
-          "covered": "100.00% (15/15; 0 missed)"
+          "lines": 87,
+          "covered": "100.00% (20/20; 0 missed)"
         },
         {
           "path": "builder/EntrySection.tsx",
-          "lines": 110,
-          "covered": "95.45% (21/22; 1 missed)"
+          "lines": 81,
+          "covered": "93.33% (14/15; 1 missed)"
+        },
+        {
+          "path": "builder/ExecutionSection.tsx",
+          "lines": 56,
+          "covered": "100.00% (8/8; 0 missed)"
+        },
+        {
+          "path": "builder/ExitConditions.tsx",
+          "lines": 33,
+          "covered": "100.00% (8/8; 0 missed)"
         },
         {
           "path": "builder/ExpressionField.tsx",
@@ -2747,8 +2842,8 @@
         },
         {
           "path": "builder/FiltersSection.tsx",
-          "lines": 107,
-          "covered": "100.00% (17/17; 0 missed)"
+          "lines": 126,
+          "covered": "100.00% (23/23; 0 missed)"
         },
         {
           "path": "builder/HybridStop.tsx",
@@ -2761,9 +2856,14 @@
           "covered": "96.00% (24/25; 1 missed)"
         },
         {
+          "path": "builder/LegRow.tsx",
+          "lines": 139,
+          "covered": "100.00% (31/31; 0 missed)"
+        },
+        {
           "path": "builder/LegRows.tsx",
-          "lines": 197,
-          "covered": "100.00% (44/44; 0 missed)"
+          "lines": 92,
+          "covered": "100.00% (22/22; 0 missed)"
         },
         {
           "path": "builder/LegStrike.tsx",
@@ -2772,18 +2872,18 @@
         },
         {
           "path": "builder/OverallSection.tsx",
-          "lines": 109,
-          "covered": "90.32% (28/31; 3 missed)"
+          "lines": 136,
+          "covered": "91.18% (31/34; 3 missed)"
         },
         {
           "path": "builder/ParametersSection.tsx",
-          "lines": 79,
-          "covered": "100.00% (19/19; 0 missed)"
+          "lines": 77,
+          "covered": "100.00% (17/17; 0 missed)"
         },
         {
           "path": "builder/TimingSection.tsx",
-          "lines": 130,
-          "covered": "88.89% (16/18; 2 missed)"
+          "lines": 146,
+          "covered": "90.00% (18/20; 2 missed)"
         },
         {
           "path": "builder/UnderlyingPicker.tsx",
@@ -2802,8 +2902,8 @@
         },
         {
           "path": "builder/fields.tsx",
-          "lines": 225,
-          "covered": "100.00% (32/32; 0 missed)"
+          "lines": 253,
+          "covered": "100.00% (36/36; 0 missed)"
         },
         {
           "path": "builder/fromDocument.ts",
@@ -2821,9 +2921,19 @@
           "covered": "100.00% (49/49; 0 missed)"
         },
         {
+          "path": "builder/plainWords.ts",
+          "lines": 196,
+          "covered": "96.74% (89/92; 3 missed)"
+        },
+        {
           "path": "builder/reading.ts",
           "lines": 45,
           "covered": "100.00% (15/15; 0 missed)"
+        },
+        {
+          "path": "builder/sections.ts",
+          "lines": 81,
+          "covered": "100.00% (26/26; 0 missed)"
         },
         {
           "path": "builder/toDocument.ts",
@@ -2841,8 +2951,13 @@
           "covered": "100.00% (34/34; 0 missed)"
         },
         {
+          "path": "chain/InstrumentName.tsx",
+          "lines": 15,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
           "path": "chain/OptionChainPanel.tsx",
-          "lines": 162,
+          "lines": 165,
           "covered": "96.97% (32/33; 1 missed)"
         },
         {
@@ -2867,18 +2982,18 @@
         },
         {
           "path": "charts/EquityChart.tsx",
-          "lines": 39,
+          "lines": 40,
           "covered": "100.00% (10/10; 0 missed)"
         },
         {
           "path": "charts/PlotlyFigure.tsx",
-          "lines": 41,
-          "covered": "94.12% (16/17; 1 missed)"
+          "lines": 56,
+          "covered": "95.83% (23/24; 1 missed)"
         },
         {
           "path": "charts/PriceChart.tsx",
-          "lines": 138,
-          "covered": "97.50% (39/40; 1 missed)"
+          "lines": 141,
+          "covered": "97.56% (40/41; 1 missed)"
         },
         {
           "path": "charts/ReturnHistogram.tsx",
@@ -2886,14 +3001,44 @@
           "covered": "100.00% (8/8; 0 missed)"
         },
         {
+          "path": "charts/Sparkline.tsx",
+          "lines": 35,
+          "covered": "100.00% (13/13; 0 missed)"
+        },
+        {
           "path": "charts/figures.ts",
-          "lines": 5,
-          "covered": "100.00% (2/2; 0 missed)"
+          "lines": 21,
+          "covered": "100.00% (5/5; 0 missed)"
         },
         {
           "path": "charts/plotly.d.ts",
-          "lines": 7,
+          "lines": 19,
           "covered": "no executable lines"
+        },
+        {
+          "path": "charts/plotlyBundles.ts",
+          "lines": 94,
+          "covered": "100.00% (33/33; 0 missed)"
+        },
+        {
+          "path": "charts/usePlotlyPreload.ts",
+          "lines": 14,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "components/Card.tsx",
+          "lines": 72,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "components/Dialog.tsx",
+          "lines": 54,
+          "covered": "100.00% (7/7; 0 missed)"
+        },
+        {
+          "path": "components/Drawer.tsx",
+          "lines": 49,
+          "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "components/FailedRead.tsx",
@@ -2901,18 +3046,83 @@
           "covered": "100.00% (3/3; 0 missed)"
         },
         {
+          "path": "components/ListView.tsx",
+          "lines": 84,
+          "covered": "100.00% (12/12; 0 missed)"
+        },
+        {
+          "path": "components/Menu.tsx",
+          "lines": 155,
+          "covered": "93.75% (45/48; 3 missed)"
+        },
+        {
+          "path": "components/PendingHeader.tsx",
+          "lines": 14,
+          "covered": "100.00% (2/2; 0 missed)"
+        },
+        {
+          "path": "components/ReadAgain.tsx",
+          "lines": 23,
+          "covered": "100.00% (4/4; 0 missed)"
+        },
+        {
+          "path": "components/ReadFailure.tsx",
+          "lines": 25,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "components/Reserved.tsx",
+          "lines": 10,
+          "covered": "100.00% (1/1; 0 missed)"
+        },
+        {
+          "path": "components/SectionIndex.tsx",
+          "lines": 123,
+          "covered": "98.08% (51/52; 1 missed)"
+        },
+        {
           "path": "components/Tabs.tsx",
-          "lines": 32,
-          "covered": "100.00% (3/3; 0 missed)"
+          "lines": 57,
+          "covered": "100.00% (14/14; 0 missed)"
+        },
+        {
+          "path": "components/Tooltip.tsx",
+          "lines": 56,
+          "covered": "100.00% (14/14; 0 missed)"
         },
         {
           "path": "components/VirtualTable.tsx",
-          "lines": 74,
-          "covered": "100.00% (17/17; 0 missed)"
+          "lines": 94,
+          "covered": "100.00% (22/22; 0 missed)"
+        },
+        {
+          "path": "components/icons.tsx",
+          "lines": 240,
+          "covered": "92.73% (51/55; 4 missed)"
+        },
+        {
+          "path": "components/useFocusTrap.ts",
+          "lines": 58,
+          "covered": "91.89% (34/37; 3 missed)"
         },
         {
           "path": "format/counts.ts",
           "lines": 20,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "format/detail.ts",
+          "lines": 35,
+          "covered": "100.00% (17/17; 0 missed)"
+        },
+        {
+          "path": "format/duration.ts",
+          "lines": 17,
+          "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "format/instrument.ts",
+          "lines": 15,
           "covered": "100.00% (6/6; 0 missed)"
         },
         {
@@ -2937,23 +3147,28 @@
         },
         {
           "path": "main.tsx",
-          "lines": 32,
+          "lines": 28,
           "covered": "no executable lines"
         },
         {
           "path": "pages/admin/AdminAuditPage.tsx",
-          "lines": 77,
-          "covered": "100.00% (25/25; 0 missed)"
+          "lines": 102,
+          "covered": "96.97% (32/33; 1 missed)"
         },
         {
           "path": "pages/admin/AdminCostsPage.tsx",
-          "lines": 39,
-          "covered": "100.00% (3/3; 0 missed)"
+          "lines": 50,
+          "covered": "100.00% (5/5; 0 missed)"
         },
         {
           "path": "pages/admin/AdminEventsPage.tsx",
           "lines": 95,
           "covered": "100.00% (27/27; 0 missed)"
+        },
+        {
+          "path": "pages/admin/AdminGroupPage.tsx",
+          "lines": 20,
+          "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "pages/admin/AdminHolidaysPage.tsx",
@@ -2967,7 +3182,7 @@
         },
         {
           "path": "pages/admin/AdminMarketPage.tsx",
-          "lines": 94,
+          "lines": 95,
           "covered": "100.00% (10/10; 0 missed)"
         },
         {
@@ -2982,22 +3197,22 @@
         },
         {
           "path": "pages/admin/AdminStoragePage.tsx",
-          "lines": 65,
+          "lines": 66,
           "covered": "100.00% (7/7; 0 missed)"
         },
         {
           "path": "pages/admin/AdminUsagePage.tsx",
-          "lines": 59,
+          "lines": 60,
           "covered": "100.00% (7/7; 0 missed)"
         },
         {
           "path": "pages/admin/AdminUserWorkPage.tsx",
-          "lines": 101,
+          "lines": 104,
           "covered": "100.00% (24/24; 0 missed)"
         },
         {
           "path": "pages/admin/AdminUsersPage.tsx",
-          "lines": 116,
+          "lines": 109,
           "covered": "100.00% (20/20; 0 missed)"
         },
         {
@@ -3007,8 +3222,8 @@
         },
         {
           "path": "pages/admin/Confirm.tsx",
-          "lines": 42,
-          "covered": "100.00% (9/9; 0 missed)"
+          "lines": 43,
+          "covered": "100.00% (7/7; 0 missed)"
         },
         {
           "path": "pages/admin/CostTable.tsx",
@@ -3027,7 +3242,7 @@
         },
         {
           "path": "pages/admin/LotRefreshReminder.tsx",
-          "lines": 17,
+          "lines": 16,
           "covered": "100.00% (5/5; 0 missed)"
         },
         {
@@ -3037,12 +3252,12 @@
         },
         {
           "path": "pages/admin/Problems.tsx",
-          "lines": 38,
-          "covered": "100.00% (8/8; 0 missed)"
+          "lines": 41,
+          "covered": "100.00% (9/9; 0 missed)"
         },
         {
           "path": "pages/admin/RateReminder.tsx",
-          "lines": 23,
+          "lines": 24,
           "covered": "100.00% (10/10; 0 missed)"
         },
         {
@@ -3072,13 +3287,18 @@
         },
         {
           "path": "pages/admin/UserActions.tsx",
-          "lines": 89,
-          "covered": "100.00% (27/27; 0 missed)"
+          "lines": 76,
+          "covered": "100.00% (22/22; 0 missed)"
         },
         {
           "path": "pages/admin/WideTable.tsx",
           "lines": 12,
           "covered": "100.00% (1/1; 0 missed)"
+        },
+        {
+          "path": "pages/admin/adminPages.ts",
+          "lines": 69,
+          "covered": "85.71% (6/7; 1 missed)"
         },
         {
           "path": "pages/admin/costSpecs.ts",
@@ -3092,13 +3312,13 @@
         },
         {
           "path": "pages/analyses/AnalysisPage.tsx",
-          "lines": 68,
-          "covered": "100.00% (16/16; 0 missed)"
+          "lines": 119,
+          "covered": "100.00% (30/30; 0 missed)"
         },
         {
           "path": "pages/compare/ComparePage.tsx",
-          "lines": 174,
-          "covered": "100.00% (31/31; 0 missed)"
+          "lines": 236,
+          "covered": "100.00% (51/51; 0 missed)"
         },
         {
           "path": "pages/compare/CompareSharpe.tsx",
@@ -3107,13 +3327,18 @@
         },
         {
           "path": "pages/home/HomePage.tsx",
-          "lines": 163,
-          "covered": "100.00% (34/34; 0 missed)"
+          "lines": 185,
+          "covered": "100.00% (27/27; 0 missed)"
         },
         {
           "path": "pages/jobs/JobsPage.tsx",
-          "lines": 151,
-          "covered": "100.00% (52/52; 0 missed)"
+          "lines": 155,
+          "covered": "89.80% (44/49; 5 missed)"
+        },
+        {
+          "path": "pages/login/AuthCard.tsx",
+          "lines": 19,
+          "covered": "100.00% (1/1; 0 missed)"
         },
         {
           "path": "pages/login/ChangePasswordPage.tsx",
@@ -3122,48 +3347,53 @@
         },
         {
           "path": "pages/login/LoginPage.tsx",
-          "lines": 53,
-          "covered": "100.00% (14/14; 0 missed)"
+          "lines": 50,
+          "covered": "100.00% (12/12; 0 missed)"
         },
         {
           "path": "pages/replay/ReplayPage.tsx",
-          "lines": 40,
+          "lines": 41,
           "covered": "100.00% (8/8; 0 missed)"
         },
         {
           "path": "pages/runs/DayCalendar.tsx",
-          "lines": 100,
+          "lines": 121,
           "covered": "100.00% (38/38; 0 missed)"
         },
         {
           "path": "pages/runs/DeleteRun.tsx",
-          "lines": 51,
+          "lines": 68,
           "covered": "100.00% (13/13; 0 missed)"
         },
         {
+          "path": "pages/runs/FillDelayField.tsx",
+          "lines": 38,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
           "path": "pages/runs/RunFields.tsx",
-          "lines": 125,
+          "lines": 128,
           "covered": "95.24% (20/21; 1 missed)"
         },
         {
           "path": "pages/runs/RunListPage.tsx",
-          "lines": 94,
-          "covered": "100.00% (24/24; 0 missed)"
+          "lines": 104,
+          "covered": "84.62% (22/26; 4 missed)"
         },
         {
           "path": "pages/runs/RunResultPage.tsx",
-          "lines": 220,
-          "covered": "100.00% (43/43; 0 missed)"
+          "lines": 130,
+          "covered": "100.00% (25/25; 0 missed)"
         },
         {
           "path": "pages/runs/RunSetupPage.tsx",
-          "lines": 94,
-          "covered": "95.65% (22/23; 1 missed)"
+          "lines": 118,
+          "covered": "96.15% (25/26; 1 missed)"
         },
         {
           "path": "pages/runs/SetupParts.tsx",
-          "lines": 216,
-          "covered": "97.73% (43/44; 1 missed)"
+          "lines": 238,
+          "covered": "97.87% (46/47; 1 missed)"
         },
         {
           "path": "pages/runs/baseView.ts",
@@ -3177,88 +3407,143 @@
         },
         {
           "path": "pages/runs/setup.ts",
-          "lines": 135,
-          "covered": "100.00% (45/45; 0 missed)"
+          "lines": 169,
+          "covered": "100.00% (54/54; 0 missed)"
+        },
+        {
+          "path": "pages/runs/setupSections.ts",
+          "lines": 55,
+          "covered": "100.00% (10/10; 0 missed)"
         },
         {
           "path": "pages/runs/useSetup.ts",
-          "lines": 75,
+          "lines": 89,
           "covered": "100.00% (29/29; 0 missed)"
         },
         {
           "path": "pages/shared/SharedWithMePage.tsx",
-          "lines": 49,
-          "covered": "100.00% (9/9; 0 missed)"
+          "lines": 78,
+          "covered": "86.36% (19/22; 3 missed)"
         },
         {
           "path": "pages/shell/AppShell.tsx",
-          "lines": 64,
-          "covered": "100.00% (8/8; 0 missed)"
+          "lines": 128,
+          "covered": "93.33% (28/30; 2 missed)"
         },
         {
           "path": "pages/shell/JobIndicator.tsx",
-          "lines": 50,
+          "lines": 57,
           "covered": "95.83% (23/24; 1 missed)"
         },
         {
           "path": "pages/shell/MarketBanner.tsx",
-          "lines": 26,
+          "lines": 21,
           "covered": "100.00% (10/10; 0 missed)"
         },
         {
+          "path": "pages/shell/PageHeader.tsx",
+          "lines": 19,
+          "covered": "100.00% (4/4; 0 missed)"
+        },
+        {
           "path": "pages/shell/RequireAdmin.tsx",
-          "lines": 39,
-          "covered": "87.50% (7/8; 1 missed)"
+          "lines": 13,
+          "covered": "83.33% (5/6; 1 missed)"
         },
         {
           "path": "pages/shell/RequireSession.tsx",
           "lines": 21,
-          "covered": "90.00% (9/10; 1 missed)"
+          "covered": "80.00% (8/10; 2 missed)"
+        },
+        {
+          "path": "pages/shell/ServiceHealth.tsx",
+          "lines": 22,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "pages/shell/SideMenu.tsx",
+          "lines": 118,
+          "covered": "100.00% (9/9; 0 missed)"
+        },
+        {
+          "path": "pages/shell/StatusStrip.tsx",
+          "lines": 14,
+          "covered": "100.00% (1/1; 0 missed)"
         },
         {
           "path": "pages/shell/ThemeSwitch.tsx",
-          "lines": 58,
-          "covered": "86.36% (19/22; 3 missed)"
+          "lines": 63,
+          "covered": "86.96% (20/23; 3 missed)"
+        },
+        {
+          "path": "pages/shell/UserMenu.tsx",
+          "lines": 29,
+          "covered": "100.00% (5/5; 0 missed)"
+        },
+        {
+          "path": "pages/shell/readOnly.ts",
+          "lines": 3,
+          "covered": "100.00% (1/1; 0 missed)"
         },
         {
           "path": "pages/strategies/Confirm.tsx",
           "lines": 42,
-          "covered": "100.00% (8/8; 0 missed)"
+          "covered": "87.50% (7/8; 1 missed)"
+        },
+        {
+          "path": "pages/strategies/Definition.tsx",
+          "lines": 112,
+          "covered": "93.75% (30/32; 2 missed)"
         },
         {
           "path": "pages/strategies/HoldoutPanel.tsx",
-          "lines": 101,
-          "covered": "93.75% (15/16; 1 missed)"
+          "lines": 121,
+          "covered": "94.12% (16/17; 1 missed)"
         },
         {
           "path": "pages/strategies/SpendHoldout.tsx",
-          "lines": 79,
-          "covered": "95.00% (19/20; 1 missed)"
+          "lines": 91,
+          "covered": "95.45% (21/22; 1 missed)"
         },
         {
           "path": "pages/strategies/StrategyActions.tsx",
-          "lines": 56,
-          "covered": "100.00% (12/12; 0 missed)"
+          "lines": 32,
+          "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "pages/strategies/StrategyEditorPage.tsx",
-          "lines": 47,
-          "covered": "100.00% (14/14; 0 missed)"
+          "lines": 55,
+          "covered": "100.00% (16/16; 0 missed)"
+        },
+        {
+          "path": "pages/strategies/StrategyHeader.tsx",
+          "lines": 141,
+          "covered": "100.00% (20/20; 0 missed)"
         },
         {
           "path": "pages/strategies/StrategyListPage.tsx",
-          "lines": 55,
+          "lines": 59,
           "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "pages/strategies/StrategyPage.tsx",
-          "lines": 86,
+          "lines": 87,
           "covered": "100.00% (11/11; 0 missed)"
         },
         {
-          "path": "pages/strategies/VersionPanel.tsx",
-          "lines": 75,
+          "path": "pages/strategies/StrategyWork.tsx",
+          "lines": 87,
           "covered": "100.00% (20/20; 0 missed)"
+        },
+        {
+          "path": "pages/strategies/useStrategyWork.ts",
+          "lines": 18,
+          "covered": "100.00% (4/4; 0 missed)"
+        },
+        {
+          "path": "pages/sweeps/BestTrial.tsx",
+          "lines": 52,
+          "covered": "100.00% (14/14; 0 missed)"
         },
         {
           "path": "pages/sweeps/IsItReal.tsx",
@@ -3267,37 +3552,42 @@
         },
         {
           "path": "pages/sweeps/SurfaceSection.tsx",
-          "lines": 82,
-          "covered": "100.00% (26/26; 0 missed)"
+          "lines": 84,
+          "covered": "100.00% (24/24; 0 missed)"
         },
         {
           "path": "pages/sweeps/SweepAnalysis.tsx",
-          "lines": 92,
-          "covered": "96.55% (28/29; 1 missed)"
+          "lines": 154,
+          "covered": "97.14% (34/35; 1 missed)"
         },
         {
           "path": "pages/sweeps/SweepFields.tsx",
-          "lines": 128,
+          "lines": 131,
           "covered": "100.00% (22/22; 0 missed)"
         },
         {
+          "path": "pages/sweeps/SweepListPage.tsx",
+          "lines": 92,
+          "covered": "84.00% (21/25; 4 missed)"
+        },
+        {
           "path": "pages/sweeps/SweepResultPage.tsx",
-          "lines": 111,
+          "lines": 141,
           "covered": "100.00% (24/24; 0 missed)"
         },
         {
           "path": "pages/sweeps/SweepSetupPage.tsx",
-          "lines": 112,
-          "covered": "93.33% (28/30; 2 missed)"
+          "lines": 137,
+          "covered": "93.55% (29/31; 2 missed)"
         },
         {
           "path": "pages/sweeps/TrialTable.tsx",
-          "lines": 114,
-          "covered": "97.44% (38/39; 1 missed)"
+          "lines": 129,
+          "covered": "100.00% (43/43; 0 missed)"
         },
         {
           "path": "pages/sweeps/WindowsSection.tsx",
-          "lines": 80,
+          "lines": 78,
           "covered": "100.00% (21/21; 0 missed)"
         },
         {
@@ -3321,9 +3611,19 @@
           "covered": "100.00% (22/22; 0 missed)"
         },
         {
+          "path": "pages/sweeps/sweepFigures.ts",
+          "lines": 122,
+          "covered": "100.00% (36/36; 0 missed)"
+        },
+        {
           "path": "pages/sweeps/sweepForm.ts",
-          "lines": 174,
-          "covered": "100.00% (61/61; 0 missed)"
+          "lines": 177,
+          "covered": "100.00% (63/63; 0 missed)"
+        },
+        {
+          "path": "pages/sweeps/sweepSections.ts",
+          "lines": 44,
+          "covered": "100.00% (9/9; 0 missed)"
         },
         {
           "path": "pages/sweeps/trialText.ts",
@@ -3332,12 +3632,12 @@
         },
         {
           "path": "replay/ChainPanel.tsx",
-          "lines": 26,
-          "covered": "100.00% (4/4; 0 missed)"
+          "lines": 33,
+          "covered": "100.00% (6/6; 0 missed)"
         },
         {
           "path": "replay/ChartPanel.tsx",
-          "lines": 103,
+          "lines": 105,
           "covered": "100.00% (21/21; 0 missed)"
         },
         {
@@ -3357,28 +3657,28 @@
         },
         {
           "path": "replay/EventLog.tsx",
-          "lines": 49,
-          "covered": "100.00% (12/12; 0 missed)"
+          "lines": 61,
+          "covered": "100.00% (16/16; 0 missed)"
         },
         {
           "path": "replay/OpenForm.tsx",
-          "lines": 97,
+          "lines": 98,
           "covered": "92.00% (23/25; 2 missed)"
         },
         {
           "path": "replay/Positions.tsx",
-          "lines": 74,
+          "lines": 78,
           "covered": "100.00% (9/9; 0 missed)"
         },
         {
           "path": "replay/ReplayViewer.tsx",
-          "lines": 86,
+          "lines": 89,
           "covered": "100.00% (12/12; 0 missed)"
         },
         {
           "path": "replay/StrategyPicker.tsx",
-          "lines": 113,
-          "covered": "100.00% (25/25; 0 missed)"
+          "lines": 121,
+          "covered": "100.00% (26/26; 0 missed)"
         },
         {
           "path": "replay/chartData.ts",
@@ -3422,53 +3722,53 @@
         },
         {
           "path": "replay/useStrategyChoice.ts",
-          "lines": 88,
-          "covered": "100.00% (24/24; 0 missed)"
+          "lines": 98,
+          "covered": "100.00% (25/25; 0 missed)"
         },
         {
           "path": "results/AdjustmentsPanel.tsx",
-          "lines": 206,
-          "covered": "100.00% (47/47; 0 missed)"
-        },
-        {
-          "path": "results/AnalysisTab.tsx",
-          "lines": 66,
-          "covered": "100.00% (14/14; 0 missed)"
+          "lines": 180,
+          "covered": "97.67% (42/43; 1 missed)"
         },
         {
           "path": "results/AnalysisView.tsx",
-          "lines": 212,
-          "covered": "100.00% (59/59; 0 missed)"
+          "lines": 293,
+          "covered": "100.00% (72/72; 0 missed)"
         },
         {
           "path": "results/BreakdownsTab.tsx",
-          "lines": 86,
-          "covered": "100.00% (13/13; 0 missed)"
+          "lines": 104,
+          "covered": "100.00% (16/16; 0 missed)"
+        },
+        {
+          "path": "results/CategoryTabs.tsx",
+          "lines": 135,
+          "covered": "86.67% (13/15; 2 missed)"
         },
         {
           "path": "results/Charts.tsx",
-          "lines": 98,
+          "lines": 106,
           "covered": "100.00% (39/39; 0 missed)"
         },
         {
           "path": "results/DaysTab.tsx",
-          "lines": 74,
-          "covered": "100.00% (30/30; 0 missed)"
+          "lines": 76,
+          "covered": "100.00% (31/31; 0 missed)"
         },
         {
           "path": "results/EventsTab.tsx",
-          "lines": 97,
-          "covered": "100.00% (20/20; 0 missed)"
+          "lines": 95,
+          "covered": "100.00% (19/19; 0 missed)"
         },
         {
-          "path": "results/MetricTable.tsx",
-          "lines": 84,
-          "covered": "100.00% (15/15; 0 missed)"
+          "path": "results/OverviewTab.tsx",
+          "lines": 92,
+          "covered": "100.00% (11/11; 0 missed)"
         },
         {
           "path": "results/PanelFields.tsx",
-          "lines": 131,
-          "covered": "100.00% (35/35; 0 missed)"
+          "lines": 140,
+          "covered": "97.14% (34/35; 1 missed)"
         },
         {
           "path": "results/RequestAnalysis.tsx",
@@ -3476,19 +3776,24 @@
           "covered": "96.55% (28/29; 1 missed)"
         },
         {
-          "path": "results/SharePanel.tsx",
-          "lines": 65,
-          "covered": "100.00% (16/16; 0 missed)"
+          "path": "results/RunView.tsx",
+          "lines": 237,
+          "covered": "100.00% (45/45; 0 missed)"
         },
         {
-          "path": "results/SummaryTab.tsx",
-          "lines": 65,
-          "covered": "100.00% (5/5; 0 missed)"
+          "path": "results/SharePanel.tsx",
+          "lines": 69,
+          "covered": "100.00% (18/18; 0 missed)"
+        },
+        {
+          "path": "results/StatisticsTab.tsx",
+          "lines": 94,
+          "covered": "92.31% (12/13; 1 missed)"
         },
         {
           "path": "results/Tiles.tsx",
-          "lines": 283,
-          "covered": "100.00% (105/105; 0 missed)"
+          "lines": 140,
+          "covered": "100.00% (48/48; 0 missed)"
         },
         {
           "path": "results/TradeFilterBar.tsx",
@@ -3496,14 +3801,14 @@
           "covered": "100.00% (14/14; 0 missed)"
         },
         {
-          "path": "results/TradePreview.tsx",
-          "lines": 58,
-          "covered": "100.00% (7/7; 0 missed)"
+          "path": "results/TradesTab.tsx",
+          "lines": 206,
+          "covered": "100.00% (37/37; 0 missed)"
         },
         {
-          "path": "results/TradesTab.tsx",
-          "lines": 119,
-          "covered": "100.00% (19/19; 0 missed)"
+          "path": "results/Unverified.tsx",
+          "lines": 44,
+          "covered": "100.00% (17/17; 0 missed)"
         },
         {
           "path": "results/ViewName.tsx",
@@ -3511,9 +3816,29 @@
           "covered": "100.00% (2/2; 0 missed)"
         },
         {
+          "path": "results/ViewPicker.tsx",
+          "lines": 52,
+          "covered": "100.00% (11/11; 0 missed)"
+        },
+        {
+          "path": "results/WorkerChart.tsx",
+          "lines": 120,
+          "covered": "96.67% (29/30; 1 missed)"
+        },
+        {
+          "path": "results/analysisLabels.ts",
+          "lines": 245,
+          "covered": "96.67% (29/30; 1 missed)"
+        },
+        {
           "path": "results/analysisStatus.ts",
           "lines": 32,
           "covered": "100.00% (10/10; 0 missed)"
+        },
+        {
+          "path": "results/categories.ts",
+          "lines": 153,
+          "covered": "100.00% (4/4; 0 missed)"
         },
         {
           "path": "results/correlation.ts",
@@ -3527,8 +3852,8 @@
         },
         {
           "path": "results/metricList.ts",
-          "lines": 120,
-          "covered": "100.00% (3/3; 0 missed)"
+          "lines": 12,
+          "covered": "100.00% (2/2; 0 missed)"
         },
         {
           "path": "results/panelState.ts",
@@ -3536,9 +3861,39 @@
           "covered": "98.80% (82/83; 1 missed)"
         },
         {
+          "path": "results/slippage/SlippageCharts.tsx",
+          "lines": 114,
+          "covered": "100.00% (25/25; 0 missed)"
+        },
+        {
+          "path": "results/slippage/SlippageSection.tsx",
+          "lines": 44,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
+          "path": "results/slippage/SlippageTables.tsx",
+          "lines": 121,
+          "covered": "100.00% (12/12; 0 missed)"
+        },
+        {
+          "path": "results/slippage/slippageTiles.ts",
+          "lines": 92,
+          "covered": "100.00% (20/20; 0 missed)"
+        },
+        {
+          "path": "results/tileViews.ts",
+          "lines": 182,
+          "covered": "100.00% (68/68; 0 missed)"
+        },
+        {
+          "path": "results/tips.ts",
+          "lines": 88,
+          "covered": "100.00% (5/5; 0 missed)"
+        },
+        {
           "path": "results/tradeColumns.tsx",
-          "lines": 52,
-          "covered": "100.00% (27/27; 0 missed)"
+          "lines": 62,
+          "covered": "100.00% (29/29; 0 missed)"
         },
         {
           "path": "results/tradeFilters.ts",
@@ -3546,22 +3901,27 @@
           "covered": "96.97% (32/33; 1 missed)"
         },
         {
+          "path": "results/viewAnalyses.ts",
+          "lines": 14,
+          "covered": "100.00% (6/6; 0 missed)"
+        },
+        {
           "path": "router.tsx",
-          "lines": 146,
-          "covered": "100.00% (34/34; 0 missed)"
+          "lines": 127,
+          "covered": "100.00% (35/35; 0 missed)"
         }
       ],
-      "body": "- **Sizes:** `ui/src/` holds 3,154 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`.\n- **Does** (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8): sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE filter by the chips 0 to 6 with further DTEs to 40 or every DTE, the weekday and VIX filters, the excluded dates, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, a banner naming each unverified lot-size and charge row the run used, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment.\n- **End to end:** `tests/e2e/smoke.spec.ts` (sign in, the health) and `tests/e2e/journey.spec.ts` (build-order A7's journey), against `ssp-app` over `tests/fixtures/examples`; `tests/e2e/serve.sh` makes the run's own database (`ssp_test_<32 hex>`) and data folder and drops them when Playwright stops it.\n- **Weakest files:** `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).\n- **Open** (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds.",
+      "body": "- **Sizes:** `ui/src/` holds 21,785 lines of TypeScript and 2,937 of CSS at `70a10ab`.\n- **Does** (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8): sign-in, with the Google email shown and a mismatched one named, and the first-password change; every other page behind the session; the market-hours banner from `GET /market/status`, every minute. The builder edits A5's document (the underlying, the entry at a time or within a range, the exit and no-re-entry times, the DTE filter by the chips 0 to 6 with further DTEs to 40 or every DTE, the weekday and VIX filters, the excluded dates, legs by ATM, ITM n, OTM n or an exact strike with stop-loss, target, `check_on`, re-entries at cost and momentum, the overall MTM stop, the slippage percentage), validates and saves it; its underlying picker lists the catalogue's underlyings in its order and disables each the builder cannot run, with the catalogue's reasons. Run setup reads the catalogue for the range typed and turns Start off with its reasons. The jobs list shows progress, a held job's start and a job requeued at the open, and links each run to its result. The results page names its view and shows the headline tiles with their sample sizes, a banner naming each unverified lot-size and charge row the run used, equity, underwater and daily P&L as SVG, and the trade list filtered by DTE and weekday; the adjustments panel posts data-model §2's settings and switches the page to the adjustment.\n- **End to end:** `tests/e2e/smoke.spec.ts` (sign in, the health) and `tests/e2e/journey.spec.ts` (build-order A7's journey), against `ssp-app` over `tests/fixtures/examples`; `tests/e2e/serve.sh` makes the run's own database (`ssp_test_<32 hex>`) and data folder and drops them when Playwright stops it.\n- **Weakest files:** `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).\n- **Open** (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds.",
       "tests": [],
       "entryPoints": [],
       "gaps": [
-        "Weakest files: `BuilderForm.tsx` (90.62%): the range entry's From and To fields and the underlying picker's change (lines 41, 42 and 180); `RequireSession.tsx` (90%): an answer of `auth/me` other than 401; `RunResultPage.tsx` (95.23%): a run that cannot be read. Branches are 89.43% in all; `TradeTable.tsx`'s 72.72% are its empty cells (a trade with no exit, no charges or no net).",
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `builder/BreakoutFields.tsx` 72.41% (8 missed), `builder/HybridStop.tsx` 75.00% (3 missed), `pages/shell/RequireSession.tsx` 80.00% (2 missed).",
         "Open (not A7's, [the platform's build log](plans/build-log.md) A7): the Parameters section and the option chain panel, the run calendar, sharing, compare, sweeps, replays, analyses and their figures, and the admin pages B9 adds."
       ],
       "notes": [
         {
           "label": "Sizes",
-          "text": "`ui/src/` holds 3,154 lines of TypeScript and 383 of CSS (`styles/`: `tokens.css` and a module per feature: `shell`, `home`, `login`, `admin`, `builder`, `results`). Test helpers: `tests/setup.ts`, `tests/pages/admin/serve.tsx`, `tests/support/routed.tsx` (the app's router over a stubbed `fetch`), `tests/builder/catalogue.ts`, `tests/results/fixtures.ts`."
+          "text": "`ui/src/` holds 21,785 lines of TypeScript and 2,937 of CSS at `70a10ab`."
         },
         {
           "label": "Does (A7, [dashboard](plans/next/dashboard.md) §2, §4 to §8)",
@@ -3638,8 +3998,8 @@
         },
         {
           "path": "ssp-app/src/db/sweeps.rs",
-          "lines": 332,
-          "covered": "96.77% (240/248; 8 missed)",
+          "lines": 325,
+          "covered": "97.92% (235/240; 5 missed)",
           "tests": "through module tests"
         },
         {
@@ -3674,8 +4034,8 @@
         },
         {
           "path": "ssp-app/src/http/holdouts.rs",
-          "lines": 162,
-          "covered": "99.17% (119/120; 1 missed)",
+          "lines": 165,
+          "covered": "99.17% (120/121; 1 missed)",
           "tests": "through module tests"
         },
         {
@@ -3692,8 +4052,8 @@
         },
         {
           "path": "ssp-app/src/http/run_setup.rs",
-          "lines": 270,
-          "covered": "99.51% (204/205; 1 missed)",
+          "lines": 313,
+          "covered": "99.58% (238/239; 1 missed)",
           "tests": "through module tests"
         },
         {
@@ -3710,8 +4070,8 @@
         },
         {
           "path": "ssp-app/src/http/sweeps.rs",
-          "lines": 378,
-          "covered": "99.01% (300/303; 3 missed)",
+          "lines": 379,
+          "covered": "99.01% (301/304; 3 missed)",
           "tests": "through module tests"
         },
         {
@@ -3729,7 +4089,7 @@
         {
           "path": "ssp-app/src/jobs/sweep.rs",
           "lines": 347,
-          "covered": "96.45% (272/282; 10 missed)",
+          "covered": "96.81% (273/282; 9 missed)",
           "tests": "through module tests"
         },
         {
@@ -3764,8 +4124,8 @@
         },
         {
           "path": "ssp-app/src/replay/attach.rs",
-          "lines": 293,
-          "covered": "93.33% (210/225; 15 missed)",
+          "lines": 299,
+          "covered": "93.07% (215/231; 16 missed)",
           "tests": "`app/replay/attach.rs` 3"
         },
         {
@@ -3862,7 +4222,7 @@
           "path": "ssp-core/src/exposure/mod.rs",
           "lines": 38,
           "covered": "no executable lines",
-          "tests": "through module tests"
+          "tests": "`core/exposure/carried.rs` 3, `core/exposure/quoted.rs` 2, `core/exposure/unchanged.rs` 1, `core/exposure/unknowns.rs` 8, `core/exposure/unopened.rs` 3, `core/exposure/views.rs` 4, `core/exposure/vollib.rs` 3"
         },
         {
           "path": "ssp-core/src/exposure/read.rs",
@@ -3964,7 +4324,7 @@
           "path": "ssp-core/src/expr/indicators/mod.rs",
           "lines": 78,
           "covered": "100.00% (18/18; 0 missed)",
-          "tests": "through module tests"
+          "tests": "`core/expr/indicators/gaps.rs` 16, `core/expr/indicators/oracle.rs` 11, `core/expr/indicators/worked.rs` 17"
         },
         {
           "path": "ssp-core/src/expr/indicators/oscillators.rs",
@@ -4000,7 +4360,7 @@
           "path": "ssp-core/src/expr/mod.rs",
           "lines": 26,
           "covered": "no executable lines",
-          "tests": "through module tests"
+          "tests": "`core/expr/evaluator_clocks.rs` 30, `core/expr/realised_vol.rs` 4"
         },
         {
           "path": "ssp-core/src/expr/op.rs",
@@ -4486,7 +4846,7 @@
           "path": "ssp-core/src/store/mod.rs",
           "lines": 26,
           "covered": "no executable lines",
-          "tests": "through module tests"
+          "tests": "`core/store/grid_sources.rs` 6, `core/store/publication_failures.rs` 6, `core/store/publication_sources.rs` 2"
         },
         {
           "path": "ssp-core/src/store/provenance.rs",
@@ -4660,7 +5020,7 @@
           "path": "ssp-core/src/validation/mod.rs",
           "lines": 13,
           "covered": "no executable lines",
-          "tests": "through module tests"
+          "tests": "`core/validation/figures_flat.rs` 11, `core/validation/figures_unknown.rs` 13"
         },
         {
           "path": "ssp-core/src/validation/plateau.rs",
@@ -4678,12 +5038,12 @@
           "path": "ssp-feed/src/../../ssp-app/src/admin_rows.rs",
           "lines": 227,
           "covered": "97.62% (123/126; 3 missed)",
-          "tests": "through module tests"
+          "tests": "`app/admin_rows.rs` 3"
         },
         {
           "path": "ssp-feed/src/../../ssp-app/src/db/tables.rs",
           "lines": 270,
-          "covered": "64.40% (123/191; 68 missed)",
+          "covered": "94.76% (181/191; 10 missed)",
           "tests": "through module tests"
         },
         {
@@ -4780,7 +5140,9 @@
       "body": "Listed so that every measured file has its row. The prose of these modules is their track's, at its close.",
       "tests": [],
       "entryPoints": [],
-      "gaps": [],
+      "gaps": [
+        "Weakest files at `70a10ab` (of those with 10 or more executable lines): `ssp-core/src/spec/run_market.rs` 62.31% (75 missed), `ssp-app/src/jobs/sweep_end.rs` 73.68% (10 missed), `ssp-core/src/store/manifest_io.rs` 75.00% (13 missed)."
+      ],
       "notes": []
     }
   ]

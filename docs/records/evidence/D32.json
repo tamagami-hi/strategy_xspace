@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "milestone": "D32",
+  "records": [
+    {
+      "id": "eb188ce8-7939-4f18-81a6-fd74ae48e5e1",
+      "task": "1",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:13:16Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T201316Z-2894255-red.log",
+        "sha256": "e31de68a9aee330b657d9d131f6e79ecaec565ba7bdb8f92ab5cb25398924b1c",
+        "bytes": 4145
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 5,
+        "ignored": 0
+      },
+      "head": "f9a30191bb09d4107bcf10b7bed8e6b3b7e55835",
+      "dirty": true
+    },
+    {
+      "id": "aa59f02e-71f5-41bb-95ae-31e7496b88e3",
+      "task": "1",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:13:45Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T201345Z-2899371-green.log",
+        "sha256": "04d0630eecd23367bd44d7608e5bce0c9807b045164a7a0ae17d0513b3f01f79",
+        "bytes": 345
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "f9a30191bb09d4107bcf10b7bed8e6b3b7e55835",
+      "dirty": true
+    },
+    {
+      "id": "99b0db01-50e1-4d65-897e-8307070a3a26",
+      "task": "1",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts -t \"once it is gone\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:13:54Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T201354Z-2901057-red.log",
+        "sha256": "46888b172d78d8d001c6a8007abebca7b80027c4faa9dbf2b15c15365f5aca53",
+        "bytes": 1146
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 5
+      },
+      "head": "f9a30191bb09d4107bcf10b7bed8e6b3b7e55835",
+      "dirty": true
+    },
+    {
+      "id": "83c726e3-0d3b-4312-b181-059726aed7c9",
+      "task": "1",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:14:06Z",
+      "seconds": 52,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T201406Z-2903361-green.log",
+        "sha256": "94e3db269deef463e3d6cf9d9a0f3a7eeec7ea436f1478b77255268029f52deb",
+        "bytes": 520
+      },
+      "summary": {
+        "passed": 2190,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "f9a30191bb09d4107bcf10b7bed8e6b3b7e55835",
+      "dirty": true
+    },
+    {
+      "id": "e9e56cf3-7f2a-4a12-b8ec-ebaa6171c809",
+      "task": "1",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31480",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/look-replayplan.spec.ts",
+        "tests/e2e/look-chartfix.spec.ts",
+        "--output=../.temp/steadyaxis/pw-after"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis/ui",
+      "started": "2026-11-27T20:18:57Z",
+      "seconds": 38,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T201857Z-2930722-green.log",
+        "sha256": "107f3e20220b66c9d55e3d7135ec9c78c66aba42b68bd405e7ff9db0ae79d318",
+        "bytes": 5228
+      },
+      "head": "f9a30191bb09d4107bcf10b7bed8e6b3b7e55835",
+      "dirty": true
+    },
+    {
+      "id": "5326442b-9a44-4e8b-a4d6-136222cb9fe2",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:32:43Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203243Z-3007830-red.log",
+        "sha256": "4b63f0a3fbe2bc8aad4af75408c216ac20b607bc880666e6b79b14badda4d187",
+        "bytes": 1282
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "4c846f4f-a9b3-4621-9289-8d722ce35aff",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:33:03Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203303Z-3010088-green.log",
+        "sha256": "55e2dd5e5944d4d08f601c312a91ed10a91782c1d71258310f5f818962b23673",
+        "bytes": 345
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "2ea19727-ae0f-4b6d-97a6-4d0dcb3b7aa4",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:33:18Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203318Z-3012778-red.log",
+        "sha256": "f6d8332b01e7a96fcbb1a2242c55e48b1031e43c4188cf260d696bb0ea448dd9",
+        "bytes": 4747
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 6,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "743dcb20-1610-4132-9191-32091f12c71e",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:33:19Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203319Z-3013004-red.log",
+        "sha256": "d31dffa6586b1a5310bf86fecc7d4c5e1583db0d3094257b2f51b38a0a505dad",
+        "bytes": 3565
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 4,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "750dcd85-7404-4787-9707-410f80bb35a4",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay/charts/paneAxis.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:33:20Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203320Z-3013351-red.log",
+        "sha256": "ce441afd44f93d3b98193ad5f4ecec410443504ed0e1d65aeea832556564a99a",
+        "bytes": 1269
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "3cb4d1f2-aee1-42de-8c7e-2cb36b439855",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31480",
+        "SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts",
+        "--output=../.temp/steadyaxis/pw-task2"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis/ui",
+      "started": "2026-11-27T20:34:17Z",
+      "seconds": 23,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203417Z-3021014-green.log",
+        "sha256": "7f6eb46e16fb046510106d7337b5f072b49ce94f7a443512208086d151ede86f",
+        "bytes": 3946
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    },
+    {
+      "id": "642dc51c-40d4-4413-8d2b-02c0d61db20e",
+      "task": "2",
+      "track": "steadyaxis",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd ui && npx vitest run tests/replay"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/steadyaxis",
+      "started": "2026-11-27T20:34:47Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/steadyaxis/20261127T203447Z-3023929-green.log",
+        "sha256": "a14ab3e7ddf412a9984a35d5d0561eda36fd0ca9dd00e5fda5dc9e456c7c075f",
+        "bytes": 628
+      },
+      "summary": {
+        "passed": 496,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "267cfa4bddb66e44df2951fefd5f60ee7a0b7f01",
+      "dirty": true
+    }
+  ]
+}

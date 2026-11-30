@@ -1,7 +1,26 @@
 {
   "schema": 1,
-  "nextRow": 59,
-  "open": [],
+  "nextRow": 77,
+  "open": [
+    {
+      "row": 76,
+      "group": "engine",
+      "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
+      "meanwhile": "Built (D38 tasks 2 and 3). Choices 1 and 4 follow task 3 (review-44): spike()'s earlier sessions are the `days` most recent earlier days that are complete for the series, meaning the same session length as today's session in force and a known move at every minute after the first, reaching back through the table, unknown with fewer; an axis_untrusted day holds all four series null, so it never counts. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (5) T runs from 09:15 to the close in force, so minutes after 15:30 count: from 2026-08-03 an earlier session is complete only if its minutes to 15:40 hold values. If the archive stops at 15:30, every such day is incomplete and spike() stays unknown, which this answer decides.",
+      "asked": "2026-11-28T20:48:13.775Z",
+      "by": "claude-builder",
+      "track": "spike",
+      "edits": [
+        {
+          "at": "2026-11-28T21:18:21.873Z",
+          "by": "claude-builder",
+          "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
+          "meanwhile": "Built (D38 task 2): (1) a minute's mean is known only when all `days` sessions have its move; otherwise, as with a zero mean, the minute is left out of the fit. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (4) An axis_untrusted day keeps its spot and leaves the three option columns null. (5) T is the session in force's close less 09:15, rounded up to a minute, the earlier sessions' minutes past their own close are unknown, and minutes after 15:30 count. The alternatives in (2) and (4) are one line each to change.",
+          "why": "D38 task 3 (review-44) settles choices 1 and 4; choice 5 now matters more, because an incomplete day no longer counts"
+        }
+      ]
+    }
+  ],
   "answered": [
     {
       "row": 1,
@@ -534,6 +553,304 @@
       "asked": "2026-11-05T13:41:21.257Z",
       "answeredAt": "2026-11-05T14:21:39.085Z",
       "decision": "SIM-11"
+    },
+    {
+      "row": 61,
+      "group": "plans",
+      "question": "D9's charts: UI-2's dark gain green (#3FB950) and loss red (#FF7B72) are almost equally light (OKLCH 0.695 and 0.734). For a viewer with red-green colour blindness (deuteranopia) they differ by only deltaE 5.0, below the chart validator's floor of 6. Should chart lines and bars keep UI-2's greens exactly, or use the greens the validator passed: dark #008D29, light #43957B, with the red unchanged? Text and tiles keep UI-2's tokens either way, and always show the sign.",
+      "meanwhile": "Charts are built with the validated greens (dark #008D29, light #43957B) in the charts' own palette; the tokens stay exactly as UI-2; switching back is a palette change in ui/src/charts only.",
+      "asked": "2026-11-23T05:14:54.621Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-23T05:15:51.128Z",
+      "decision": "UI-3",
+      "said": "Validated greens",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 59,
+      "group": "platform",
+      "question": "A run, sweep or strategy you can only read (shared with you, or another user's seen as an admin) hides every control that would change it and names its owner. Should it also say so in words, such as a 'Read only: shared by <owner>' line in its header?",
+      "meanwhile": "The controls stay hidden and the owner is named, as built; no read-only line.",
+      "asked": "2026-11-22T18:39:13.254Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-23T06:06:37.268Z",
+      "decision": "UI-5",
+      "said": "59 yes",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 60,
+      "group": "platform",
+      "question": "D7 asks the replay picker to warn when its brokerage plan does not cover the day, but a replay takes no plan at all: POST /replays has no brokerage_plan_id, and the replay's charges read \"excl. brokerage\" (dashboard §9). Should a replay take a brokerage plan, as a run does (and then warn like run setup when the plan has no row for the day or for a kind the strategy trades)?",
+      "meanwhile": "As built: a replay takes no plan, its charges say excl. brokerage, and the replay picker shows no plan warning because it has no plan to name. Run setup, sweep setup and the hold-out form get the warning.",
+      "asked": "2026-11-23T04:48:30.934Z",
+      "by": "claude-opus-5-5",
+      "track": "unknowns",
+      "answeredAt": "2026-11-23T06:06:37.654Z",
+      "decision": "SIM-14",
+      "said": "60 yes",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 62,
+      "group": "platform",
+      "question": "UI-5's line (\"Read only: shared by ben\", \"Read only: ann's\") now sits in the run, sweep and strategy headers. The older sentences still sit beside it: \"Shared with you by ben: read-only\" in the run header, and \"Opened as the admin, read-only: this is ann's run/strategy\" on the run and strategy pages. Should those older sentences go now that the line says it, or stay as UI-5's \"in addition to ... naming the owner\"?",
+      "meanwhile": "Both stay: the line is added and the older sentences and their tests are untouched, as UI-5's \"in addition to\" reads.",
+      "asked": "2026-11-23T06:22:50.272Z",
+      "by": "claude-opus",
+      "track": "results",
+      "answeredAt": "2026-11-23T06:30:41.045Z",
+      "decision": "UI-5",
+      "said": "Remove the old ones",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 64,
+      "group": "engine",
+      "question": "Against the nine live days of 2026-10-26 to 2026-11-23 (without re-entry, per lot, 2026-11-06 left out), the backtest fits best when entries fill 4 seconds after the decision and stops fill at once: 3.1 points a day on average, against 4.7 with 4 seconds for every order and 7.3 with the default 1 second. SIM-12 gives a run one delay for every order. Should a run have its own delay for entries and another for exits and stops?",
+      "meanwhile": "One delay for every order, as SIM-12 has it; a run that copies the live machine is started with fill_delay_seconds 4.",
+      "asked": "2026-11-23T18:04:03.226Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-23T18:26:52.115Z",
+      "decision": "SIM-12",
+      "said": "Q64 no they will follow the same slippage logic that exists for entry.",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 63,
+      "group": "market_data",
+      "question": "tickvault takes each frame at the instant of its second, so the frame stamped 09:16:00 holds the last values before 09:16:00, which is a broker's 9:15 candle's close. A derived bar (BAR-3) is built from the frames stamped 09:15:00 to 09:15:59, so it opens on the values before 09:15:00 and misses its last second. On 2026-11-17 NIFTY the two closes are 25325.20 and 25320.90, on either side of two ATM strikes (the live machine traded the later one's). Should a derived bar be built from the frames one second later (09:15:01 to 09:16:00), so that it matches a broker's candle?",
+      "meanwhile": "Derived bars stay as BAR-3 builds them. Strikes are chosen from the decision second's own frame, which at 09:16:00 is the 9:15 candle's close, so the operator's ATM rule (strikes from the 9:15:00 to 9:15:59 candle) holds already.",
+      "asked": "2026-11-23T18:04:02.817Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-23T23:04:34.493Z",
+      "decision": "BAR-3",
+      "said": "Q63 yes and Q64 no they will follow the same slippage logic that exists for entry.",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 66,
+      "group": "engine",
+      "question": "Margin (C2): the two times stamped on a SPAN file hold minutes only, such as 11:05. Should the file count from the second after that minute (11:06:00), the first at which it surely existed, or from the minute's start (11:05:00), as the plan's \"nothing is added\" reads? Only a fill inside that one minute can tell the two apart.",
+      "meanwhile": "A file counts from the second after its minute, so no moment reads a file that may not have existed yet.",
+      "asked": "2026-11-23T20:51:47.065Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:17:58.728Z",
+      "decision": "ANA-22",
+      "said": "\"66. Ok\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 67,
+      "group": "engine",
+      "question": "Margin (C2): when a position is held across a day whose market file could not be opened, is that day a held day with its margin worked out from the SPAN files, though its P&L is unknown?",
+      "meanwhile": "Yes: it is a held day with its margin; the mean daily return on margin is unknown for a view that holds one.",
+      "asked": "2026-11-23T20:51:47.350Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:17:59.042Z",
+      "decision": "ANA-23",
+      "said": "\"67. Data gap, what you mean, span data gap or market data gap, if your are talking about market data gap then no pnl must be shown for the days where market data is lost as well.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 68,
+      "group": "engine",
+      "question": "Margin (C2): if a day's begin-of-day SPAN file was finished only after the open (none of the 57 stored days was; the latest is 02:02), should the moments before it read the previous session's end-of-day file, marked prior_eod, as ANA-16 does for a day with no begin-of-day file at all?",
+      "meanwhile": "Those moments are unknown (no_file): ANA-16's stand-in is read for a day that has none.",
+      "asked": "2026-11-23T20:51:47.671Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:17:59.374Z",
+      "decision": "ANA-24",
+      "said": "\"68. Use the previous files data but mustshow results\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 72,
+      "group": "engine",
+      "question": "Should DTE count trading sessions instead of calendar days? 2026-11-06, a Friday the live machine traded, is 3 calendar days before the 9 November expiry (so the DTE 0 and 1 filter removed it) and 1 trading session before it.",
+      "meanwhile": "DTE stays calendar days (ENG-9); 6 November stays filtered out of the view.",
+      "asked": "2026-11-24T01:28:41.936Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:33:06.979Z",
+      "decision": "ENG-9",
+      "said": "\"Keep calendar days\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 73,
+      "group": "engine",
+      "question": "ANA-23 hides a day whose market data is wholly lost. Should a day with only part missing (2026-11-05 lacks 53 minutes; most days lack a few seconds) keep showing its P&L, or be hidden past some number of minutes?",
+      "meanwhile": "It keeps showing its P&L, with its missing seconds counted on the day.",
+      "asked": "2026-11-24T01:28:42.232Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:33:55.456Z",
+      "decision": "ANA-25",
+      "said": "\"Keep showing it\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 65,
+      "group": "engine",
+      "question": "Margin (C2): NSE's SPAN file also holds SENSEX and BANKEX. Should a SENSEX or BANKEX book take NSE Clearing's figure from it, or wait for the BSE clearing corporation's own files (ICCL), which are not downloaded?",
+      "meanwhile": "Each underlying reads its own exchange's clearing corporation, so a SENSEX or BANKEX day's margin is unknown (no_file).",
+      "asked": "2026-11-23T20:51:46.742Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T01:44:47.015Z",
+      "decision": "ANA-26",
+      "said": "\"Yes, use NSE's\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 71,
+      "group": "engine",
+      "question": "Margin (C2): the premium counts on the day it is paid (ANA-17), so a long option carried overnight blocks almost no margin on its later days: its SPAN is offset by its own value and it bears no exposure margin. Its return on margin then reads high, or has nothing to divide by, on those days. Should a carried long option's premium stay in the day's margin until it is sold, or stay as the exchange requires it (on the day paid), with a note?",
+      "meanwhile": "As the exchange requires it: the premium counts on the day it is paid; a later day's margin is what SPAN and exposure leave, and the report says so for a view that carries a long option.",
+      "asked": "2026-11-23T22:08:49.466Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T02:31:54.784Z",
+      "decision": "ANA-27",
+      "said": "\"A: day paid only\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 69,
+      "group": "engine",
+      "question": "Margin (C2): how many sessions before its expiry does a stock derivative enter its delivery window, whose extra margin is not modelled? Two brokers' pages say four; NSE Clearing's own text was not read.",
+      "meanwhile": "Four sessions before expiry to expiry: the day's margin is known and marked a floor (excludes delivery_margin).",
+      "asked": "2026-11-23T20:51:48.015Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T02:32:34.572Z",
+      "decision": "ANA-28",
+      "said": "\"69 OK\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 70,
+      "group": "engine",
+      "question": "Margin (C2): NSE's exposure (ELM) files carry their trade date but no publication time. Is a day's file in force for the whole of its trade date?",
+      "meanwhile": "Yes: it is in force for the whole of the trade date its own heading names.",
+      "asked": "2026-11-23T20:51:48.278Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-11-24T02:32:59.173Z",
+      "decision": "ANA-29",
+      "said": "\"70 OK\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 74,
+      "group": "market_data",
+      "question": "tickvault recorded on 2026-11-24, a market holiday: 450 NIFTY frames from 09:20:08 to 10:38:46, 6.5 KB against 26.8 MB on 2026-11-23, and small files for the other underlyings, INDICES_FnO and STOCKS. registry_check registered the 8 source-days and transcode built the day into the store. The holiday table is empty, and the engine reads it for the market-hours hold, the margin and sessions, not for choosing a run's days. Should a run leave out a recorded day that the holiday table lists as a holiday of the underlying's exchange (named among the days left out)?",
+      "meanwhile": "Nothing changes: a run takes every registered day in its range, 2026-11-24 included. What a run does with that day is not checked. A range ending on 2026-11-23, or 2026-11-24 in Excluded dates, avoids it.",
+      "asked": "2026-11-24T10:49:31.081Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-11-24T11:31:10.049Z",
+      "decision": "SRC-8",
+      "said": "74. For any holiday there are no data available for that day, which is why the backtester should not do anything there, but for that days the data is present backtester should include them while testing.",
+      "via": {
+        "session": "d7f67f53-bd2b-4fec-9959-7a90d0a7a036",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 75,
+      "group": "plans",
+      "question": "A replay chart's VWAP on a straddle (asked 2026-11-27): a straddle has no volume of its own. Research found the community's documented definition (AlgoTest's VWAP Straddle, TradingView straddle scripts, open-source repos) is the straddle's price weighted by the CE's plus the PE's traded volume, reset each day; no professional platform publishes one, and the sum of the two legs' VWAPs (the two exchange ATPs a broker shows) appears in one repo only. The builder recommends the community definition on the straddle's own bars at typical price from 09:15, served as a straddle volume series (each leg's cumulative volume summed per second), and for the ATM straddle a VWAP that restarts at each strike change, built second. Build it so?",
+      "meanwhile": "Both straddle charts keep VWAP off as built, with the note naming the charts that carry volume.",
+      "asked": "2026-11-27T03:33:38.945Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "edits": [
+        {
+          "at": "2026-11-27T03:49:31.272Z",
+          "by": "claude-opus-5-5",
+          "question": "A replay chart's VWAP on a straddle (asked 2026-11-27): a straddle has no volume of its own. Is a straddle at a fixed strike's VWAP the CE's VWAP plus the PE's VWAP, each from its own trades and volume since 09:15 (the builder's recommendation), and does the ATM straddle, whose strike moves through the day, keep VWAP off with a note pointing to 'Straddle at a strike'?",
+          "meanwhile": "Both straddle charts keep VWAP off as built, with the note naming the charts that carry volume.",
+          "why": "The operator asked for the community's and professionals' practice (2026-11-27); the research changed the recommendation."
+        }
+      ],
+      "answeredAt": "2026-11-27T03:57:37.245Z",
+      "decision": "UI-9",
+      "said": "\"yes build it the community way\"",
+      "via": {
+        "session": "d7f73667-df2e-44b7-afd7-8669df86001a",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
     }
   ]
 }

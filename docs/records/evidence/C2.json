@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "milestone": "C2",
+  "records": [
+    {
+      "id": "7a2cc56f-a132-480e-bb72-f4546bbf950f",
+      "task": "10 evidence and close",
+      "track": "margin",
+      "agent": "claude-opus-5-5 (operator session)",
+      "kind": "evidence",
+      "command": [
+        "ssh",
+        "beonedge",
+        "docker exec ssp-app ssp-app check span --span /data/span --from <day> --to <day> --kind i1 --leg ..."
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-11-24T02:20:05.000Z",
+      "seconds": 12,
+      "exit": 0,
+      "summary": {
+        "books": 4,
+        "matched": 4
+      },
+      "note": "2026-11-05 i1 four-leg NIFTY 153,171.46; 2026-11-17 i1 four-leg NIFTY 164,729.37; 2026-11-05 i1 SENSEX 2026-11-12 77,300 straddle 204,577.52; BANKEX 2026-11-26 62,900 straddle 252,864.32. A margin of run 01a209eb-9b6e on the result page: 15 held days, 0 unknown, peak 2,90,948.71 on 2026-11-17 at 11:06:00, mean 2,27,858.61, return on the peak 10.5%.",
+      "scope": "four books on 0.1.1-dev.986.ge7314bff1 in ssp-app on beonedge"
+    }
+  ]
+}

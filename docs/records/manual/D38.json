@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "milestone": "D38",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "3",
+      "who": "claude-opus-5-5 through the live API in the operator's Chrome",
+      "device": "beonedge, the live site, the operator's account",
+      "build": "0.1.1-dev.1075.g1eac4dce4.dirty",
+      "steps": [
+        "After the deploy, registry_check filled the per-minute table: 22:00:32 to 22:09:27 UTC, 504 market rows written (container log)",
+        "Saved six TEST strategies (.temp/spike-test/create.js): spike(\"atm_iv\", 15m, 20, 5m).up >= k with spot up (call credit) or down (put credit) over 15m, on NIFTY and SENSEX; and Spike's raw rule (min straddle pct% above its 30m low) on NIFTY; sell ATM, buy OTM4, exit 15:15; all validated with W_SLIPPAGE_UNSET only",
+        "Ran six grid sweeps, 22 trials, 2026-07-23 to 2026-11-27, next_touch at 1 s, excl. brokerage: all finished",
+        "The spike score was known and traded from 2026-10-12, the first day with 20 complete earlier sessions; Spike's raw rule traded from 2026-09-01",
+        "At k = 3 the score entered on 18 to 26 days per strategy, 2 to 6 of them before 09:45; the raw 5% rule entered on 45 to 48 days, 28 of each before 09:45 (.temp/spike-test/results.js)"
+      ],
+      "result": "pass",
+      "attachments": [],
+      "by": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T22:44:59.834Z"
+    }
+  ]
+}

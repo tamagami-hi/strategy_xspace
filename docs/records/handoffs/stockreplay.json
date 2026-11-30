@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "stockreplay",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "stockreplay",
+    "at": "2026-11-26T10:42:41.619Z",
+    "lines": [
+      "D22 is 5 tasks: b936eeb (a stock by its name alone), 3cc6314 (stock strategy in a replay), 7c3305e (chart_points removed), be5db7c (review's replay fixes), ef8cd5f (the day's close reaches the replay). Live as 0.1.1-dev.1016 since 2026-11-26 ~16:10 IST.",
+      "ef8cd5f was found live: a stock's 15:15 time exit is decided at 15:14:59 (NSE cash session of F&O stocks closes 15:15 from 2026-08-03) and filled by the close at its decision touch; publish() sent the last state before finish. Now finish runs first and its fills/events are sent before the last state and end.",
+      "Test fixture: tests/fixtures/examples/matrix-runs/regular holds M&M frames 09:15:00 to 09:15:08 only; exits at 09:15:04, 09:15:08 and 15:15:00 cover stepping, close-at-decision-touch and close-unfilled.",
+      "Live test data in the operator's account, awaiting their yes to remove: strategies 'TEST SENSEX straddle by Claude, safe to remove' and 'TEST M&M shares by Claude, safe to remove' (01a2174a-e43b-7663-8b38-f1b5e16e9b1b) and run 'TEST M&M shares run by Claude, safe to remove' (01a2174b-220d-7374-95b3-31521beb8c50).",
+      "A strategy created outside the dashboard (API) does not show in an open replay picker until reload: React Query's cached list. Not a bug in normal use.",
+      "The measure tool works by drag (press, move, release), not two clicks; Escape clears it.",
+      "Not verified live: full screen on the replay page.",
+      "The worktree's .temp/stockreplay/tmp was removed before idling; no FIFOs were present."
+    ]
+  }
+}

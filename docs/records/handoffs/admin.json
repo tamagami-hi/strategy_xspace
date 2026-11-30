@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "track": "admin",
+  "current": {
+    "task": "D3 close",
+    "from": "claude-pro",
+    "track": "admin",
+    "at": "2026-11-22T22:23:23.434Z",
+    "lines": [
+      "D3 close LANDED at c14b146 on main's 727c2b6 (task 16). track/admin == main; the worktree is clean. The admin track has no task left.",
+      "In it: dashboard.md as built at 727c2b6, now also task 15 (Plotly dists by trace and the idle preload, the job indicator's slot, ReadAgain), task 16 (files outside the request limit) and D5's Slippage card (§8, the chart table, slippage.spec.ts in §12); the overhaul plan's status reads 7adc42e to 727c2b6.",
+      "Checks on 727c2b6 + the close, falcon, binary = builder's 03:36 build of 727c2b6 (same sha256): npm run build; whole suite 89 passed of 89 in 20 files (9.3 min, .temp/admin/e2e-727c2b6.log); typecheck clean; coverage 124 files 1,167 tests, lines 98.07%, branches 93.92%; noPx 2 passed. Earlier at 02ea2a0: 88 of 88.",
+      "arriving.spec.ts:115 passed in both whole-suite runs, so no D5 regression was recorded.",
+      "node_modules here needed npm ci after 02ea2a0 (three new Plotly dists).",
+      "Build log: platform D3 section appended (records waiting, batch mode).",
+      "Open, for the operator session (note-40): ledger_check's 6 D3 gaps are builder's records: task 12's 3 parts are done by task 15 (place them to D3:15); task 15's 3 need placing or parking. CLAUDE.md's D3 line and its link to the overhaul plan (now docs/completed/dashboard-overhaul/) are the operator session's.",
+      "note-39 told product (D5 close) that dashboard.md already describes the Slippage card."
+    ]
+  },
+  "history": [
+    {
+      "task": "4 the admin's four pages and login",
+      "from": "claude-opus-5-5",
+      "track": "admin",
+      "at": "2026-11-22T18:30:47.407Z",
+      "lines": [
+        "D3 task 4 landed at 2dda0b7; the admin track has no task left (task 6 moved to dashboard, landed there as 1f06079).",
+        "Admin groups are one const, ui/src/pages/admin/adminPages.ts: [path, tab name, component] per tab; router.tsx maps it to four layout routes (ids people, market-data, costs-and-rates, system) under RequireAdmin, each rendering AdminGroupPage (shared Tabs + Outlet).",
+        "AdminUserWorkPage stays directly under adminRoute (its useParams id '/signed/admin/admin/users/$id' depends on that), with a People PageHeader and an All users link.",
+        "Not done, for D3 close: shell.module.css .adminNav is dead CSS (dashboard's file, they were told); dashboard.md §3 and §11 still describe eleven admin links."
+      ]
+    },
+    {
+      "task": "9 sweep setup",
+      "from": "claude-opus-5.5",
+      "track": "admin",
+      "at": "2026-11-22T18:56:51.823Z",
+      "lines": [
+        "D3 task 9 landed at 8fe60a9 (on main after d09e9cf, the product track's sweep result); the admin track has no task left.",
+        "Sweep setup reuses run setup's parts from 52a6fe7: setup.module.css (page, columns, index, form, start), RangeSection's own calendar fold, and setupSections.ts (setupEntries, setupMarks, runWrong).",
+        "pages/sweeps/sweepSections.ts holds the sweep's own index keys (parameters, search, walk-forward), ids sweep-<key>, and sweepEntries: run setup's entries without the benchmark, then the sweep's three.",
+        "A sweep section is marked wrong exactly when it holds a reason the sweep cannot start: sweepForm.ts now exports parameterProblems, searchProblems, windowProblems, and sweepProblems joins them in the old order. Walk-forward is unset until ticked.",
+        "The DTE section moved to just after the base view (as run setup), so the index stays in page order; the lifetime trial warning moved into The search, beside the trial count (SearchSection takes children).",
+        "Checks: typecheck clean; Vitest 110 files, 1,097 tests, lines 97.96% before landing, the landing's run 112 files, 1,110 tests; build clean; no px; journeys 49 of 49 before the rebase, then sweepSetup + arriving 15 of 15 on the landed tree.",
+        "For D3 close: dashboard.md should describe sweep setup's index and its order (range, run, base view, DTE, parameters, search, walk-forward)."
+      ]
+    },
+    {
+      "task": "D3 close",
+      "from": "claude-opus-5-5",
+      "track": "admin",
+      "at": "2026-11-22T21:31:07.294Z",
+      "lines": [
+        "Stopped at 03:00 IST, per the brief: task 15 'the first chart without a freeze' (builder, 3cb4e71 on track/builder) had not landed on main. D3 close is NOT landed.",
+        "track/admin holds ONE commit, 3c5b9b0 'docs(ui): D3 close, the dashboard as rebuilt', on main's a97010c. Keep it one commit: amend, never add (the operator's word, rule 16).",
+        "In it: dashboard.md rewritten from the code (shell and menu, every page and tab, both setups' index, §2 rules 9 names-not-ids and 10 steadiness, §3 who-sees-what table, §8 every chart's place incl. task 11, 13's owner lines, 14's readable names, 12's steadiness, D5's fill delay in run setup, replay and hold-out); overhaul plan git mv'd to docs/completed/dashboard-overhaul/ with a status line; docs/README.md indexes it.",
+        "Leftovers fixed in it: ListView search padding (`.search input[type='search']`, tests/styles/searchPadding.test.ts seen failing: '0' vs '32px'); shell.module.css .adminNav removed; Me.user.email dropped from types and 3 fixtures (UserView sends none). No identity_mismatch branch was left.",
+        "Placeholders still to fill before landing: dashboard.md {D3_LAST} x2 (the close's own commit or the last D3 task), {BUNDLE_LINE} (npm run build: at 6083394 main chunk 902.29 kB, gzip 278.98; Plotly 4,650.47 kB: re-measure, 15 changes Plotly bundling), {VITEST_COUNT}, {E2E_COUNT}, {E2E_FILES}, {STEADY_N}; overhaul plan {D3_LAST}; commit body {CHECKS}.",
+        "Next: rebase on 15 when it lands; read 15 (plotlyBundles.ts, usePlotlyPreload, ReadAgain, JobIndicator, traces.spec.ts, package.json deps) and describe it: §1's Plotly row, §2 rule 10, §12 (traces.spec.ts and steady.spec counts).",
+        "Then: npm run build; whole suite from ui/: SSP_E2E_PORT=31470 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres npx playwright test --reporter=list; npm run typecheck; npm run coverage -- --maxWorkers=4; noPx is in Vitest. Per-file journey counts from the list output fill §12.",
+        "Binary: target/debug/ssp-app here was built by the operator session at 02:20 from main's Rust at 982c4d3 (a97010c is UI only). If 15 or anything later brings Rust, ask main (note) for a rebuild; never run cargo. The cargo-clean loop removes other worktrees' targets over 7 GiB.",
+        "First suite run (6083394 + this commit, 9a575cc binary): 73 passed, 2 failed, both steady.spec (:179 desktop Breakdowns shift 0.10006 vs < 0.1; :261 'Response has been disposed'); told builder in note-29. Log: .temp/admin/e2e-tip.log. Typecheck clean; Vitest 114 files 1,116 passed on 2592518+mine.",
+        "Build log draft for buildlog_append (group platform, milestone D3): .temp/admin/buildlog-d3.md, with {TASK12} {TASK14} {CLOSE} {TIP} and check lines to fill (12: 6083394, 14: 9a575cc, 13: cdd4400, 11: 2592518, 15: to add). Land with land_start (milestone D3, task 'D3 close', no files: the track's one commit), then land_wait.",
+        "Open for the operator: CLAUDE.md's link to docs/plans/next/dashboard-overhaul.md needs the plan's new path docs/completed/dashboard-overhaul/; CLAUDE.md's D3 line is theirs."
+      ]
+    }
+  ]
+}

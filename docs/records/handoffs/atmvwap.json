@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "track": "atmvwap",
+  "current": {
+    "task": "close2",
+    "from": "claude-opus-5-5",
+    "track": "atmvwap",
+    "at": "2026-11-28T05:42:10.236Z",
+    "lines": [
+      "D34 review round landed: 3 6862001, close2 abb9818. The first round's 1 56568f7, 2 f7250ae, close 30ad78c. Track not closed.",
+      "Legend: the ATM VWAP reads 'VWAP 339.78 at 25,850 now' or 'VWAP unknown: no ATM strike now'. Its title is 'The VWAP of the straddle at K, the strike ATM at the replay's second'. legendVwapAt is 32ch.",
+      "Book: Sources.waiting (VWAP chosen and available) with no stream gives an empty VWAP line, restarted once, with its runs reset. The line is kept and set empty, not removed, while K is pending or absent.",
+      "fixtureApp.ts: startFixtureApp({ binary?, env? }) polls to its own 60 s deadline. It fails fast on a spawn error ('error' listener) or an early exit, then stops the app and drops the database before rethrowing.",
+      "fixtureApp.ts: the app's output goes to .temp/fixture-app/<db>.log, kept on failure and named in the error, removed on a clean stop. portFree() binds the port. FIXTURE_HOOK_MS = 90 s is set in each fixture spec's beforeAll, so the helper's cleanup runs before a hook timeout.",
+      "The hand-run control (a missing binary, a script exiting 3, SSP_ARCHIVE_DIR=/nonexistent) passed and is recorded through the runner; the temporary spec was deleted.",
+      "Learned: SSP_APP_DATA_DIR='' does not make the app exit (it runs 'configuration incomplete'), and an unreachable SSP_DATABASE_URL makes it retry. Neither is an early-exit control."
+    ]
+  },
+  "history": [
+    {
+      "task": "close",
+      "from": "claude-opus-5-5",
+      "track": "atmvwap",
+      "at": "2026-11-28T05:20:42.219Z",
+      "lines": [
+        "D34 landed: 1 56568f7 (the ATM chart draws straddle_vwap at its ATM strike, whole), 2 f7250ae (the per-candle atm_straddle_vwap removed), close 30ad78c (dashboard.md). Track not closed.",
+        "K = the atm_straddle series' strike at the last frame at or before the clock (vwapStrikeOf in usePaneIndicators.ts). useStraddleVwap(session, strike, width) reads of=straddle_vwap at K, keyed ['replay', id, 'vwap', 'straddle', K, width], the same key as the straddle chart at K.",
+        "A change of K gives a new series object, so servedOf's basis changes, the run restarts and the generation redraws whole.",
+        "A pending K draws no line: the book drops it. With no K at the clock the legend says 'VWAP unknown: no ATM strike'.",
+        "Legend: LegendVwap.at names K ('VWAP 339.78 at 25,850') in the legendVwapAt slot (28ch). atmVwapNote() takes no argument now.",
+        "Generation proof: AtmVwap.test 'never mixes two strikes when the day plays across a change onto a strike read before'. It goes red without the generation, because the layer's carry-on check alone keeps the old strike's early points.",
+        "e2e: the second-app setup is in ui/tests/e2e/fixtureApp.ts (startFixtureApp/stopFixtureApp/loaded/signedIn/read), used by straddleVwap.spec and atmVwap.spec. atmVwap.spec sweeps the chart and compares the legend's VWAP texts with straddle_vwap at K.",
+        "The one remaining name of atm_straddle_vwap outside the records is the route pin test in tests/integration/app/replays/straddle_vwap.rs (it must ask for it). AtmVwap.test.tsx was reworded to avoid naming it; that file is outside task 2's listed paths.",
+        "Journeys used SSP_E2E_PORT=31490 (+5 for the fixture app). Rebuild target/debug/ssp-app before them: the clean loop empties target/."
+      ]
+    }
+  ]
+}

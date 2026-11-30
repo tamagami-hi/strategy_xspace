@@ -52,10 +52,32 @@
       "id": "PRJ-6",
       "group": "platform",
       "section": "1. The platform",
-      "text": "**No backtesting while the market is open.** On a trading day (every weekday that is not an exchange holiday in the calendar), during the F&O session in force (`market_sessions`), no job runs: runs, sweeps, walk-forwards, analyses, replays with a strategy attached, and the replay store's builds. Work submitted then waits in the queue and starts after the close; a job still running at the open is stopped and queued again, keeping a sweep's finished trials and a walk-forward's finished folds. Signing in, building strategies, reading finished results and adjusting them (the engine's ANA-6; their Python analyses wait for the close), replaying a past day without a strategy, and the market data API stay available.",
-      "since": "the operator, 2026-10-29 (what counts as backtesting and how the queue holds it: build, the conservative reading)",
-      "status": "in force for `ssp-app`'s jobs: `ssp-core::calendar` answers whether either exchange's session is open (A2, `321ec32`, PRJ-8), and `ssp-app`'s job runner claims nothing during it, stops a running job at the open and queues it again (A6, `f11a2f7`, `a965216`); the worker's analyses (B6), the store's builds (B2) and the replays with a strategy (B8) are held as they are built: [architecture](next/architecture.md) §3",
-      "state": "in force"
+      "text": "**Backtesting runs while the market is open.** Runs, sweeps, walk-forwards, analyses, replays with a strategy attached and the replay store's builds run during the F&O session as at any other time, inside the containers' CPU and memory caps (DEP-6); nothing is stopped at the open or queued for the close. The market-hours hold stays as an admin setting, off: an admin who turns it on holds that work through either exchange's session as PRJ-8 describes (submitted work waits for the close, a job running at the open is stopped and queued again), and turning it off releases it.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D8, 6054443 to f96d5a3): the hold is the admin's setting market_hours_hold, off; on beonedge with the next 0.1.x patch",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T05:39:37.722Z",
+      "said": "The operator, 2026-11-23: \"also i saw one thing that after the files are decompressed, backtesting doesn't puts much load on the cpu only an average load of 15-20% so allow backtesting during market hours as well and even if decompressing the average utilization percentage just goes up by 15-20% as well so not much load on the cpu.\" Asked \"Lift the market-hours hold for every job kind, with an admin switch to restore it?\" (all six kinds: runs, sweeps, walk-forwards, analyses, replays with a strategy, the store's builds), the operator: \"Yes, all kinds\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T04:25:48.239Z"
+      },
+      "accept": [
+        "With the switch off (the default), a run, a sweep, a walk-forward, an analysis, a replay with a strategy and a store build each start and finish during a session; none is stopped at the open.",
+        "With the switch on, each is held through either exchange's session as before (PRJ-8), and turning it off releases the queued work.",
+        "The dashboard says which is in force; no page says backtesting waits for the close while the switch is off."
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T05:39:37.722Z"
+      }
     },
     {
       "id": "PRJ-7",
@@ -171,10 +193,10 @@
       "section": "3a. Accounts and access",
       "text": "**Two sign-ins, one after the other:** Cloudflare Access with the company's one Google account, then the app's own login with a user id and password the admin creates. Accounts are not bound to a Google email each, and the app does not check the Access email against the account; every user signs in through the same company account. An app session lasts 7 days.",
       "since": "2026-11-22",
-      "status": "decided, not built: today `ssp-core::access` and the app's login bind each account to one email and refuse a session whose Access email differs (A6, `12310c2`); the next cycle removes that binding",
-      "state": "decided, not built",
+      "status": "built: D1 (`d14a2a5`, documents `cb8e08b`, close `22ef517`): login and the session checks no longer compare the Access email with the account's, users are created without an email, and migration 0007 keeps the previous release running",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-22T16:42:11.700Z",
+      "on": "2026-11-22T18:27:36.476Z",
       "said": "my initial thought was to use only one gmail to access the domain strategyspace and the login to the user id's created from the admin panel, but the system needs per user separate user emails binded with their own gmail. which i don't want because this is a company software and i don't want to add separate email checks only different user id's and their password.",
       "via": {
         "session": "33574b59-e525-4b59-980a-46ec384fb238",
@@ -188,7 +210,13 @@
         "Any account the admin creates signs in behind the company's one Access account with only its user id and password.",
         "No account needs or stores a Google email of its own, and no request is refused for its Access email differing from the account's.",
         "Access still admits only the team's Google account, and every route but /health still needs a verified Access sign-in."
-      ]
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-22T18:27:36.476Z"
+      }
     },
     {
       "id": "ACC-2",
@@ -512,10 +540,38 @@
       "id": "BAR-3",
       "group": "market_data",
       "section": "Decided",
-      "text": "**In per-second mode a strategy may also use bars built from the seconds' LTPs** for its indicators, labelled *derived* and kept apart from the broker's candles: aligned to 09:15:00 IST, volume from the change in cumulative volume, a partial or gapped bar flagged and never hidden (row 12's conservative reading, accepted).",
-      "since": "the operator, 2026-10-29",
-      "status": "built in B4's DATA part (`2bf69ba`, `6154835`, fix `5de7088`, 2026-11-03): `view::bars`, per-source series, closed-prefix tracking and warm-up ([build log](build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)); ENGINE's indicator/interpreter wiring remains B5, and broker candles remain BAR-2/BAR-4",
-      "state": "built"
+      "text": "**In per-second mode a strategy may also use bars built from the seconds' LTPs** for its indicators, labelled *derived* and kept apart from the broker's candles: aligned to 09:15:00 IST, volume from the change in cumulative volume, a partial or gapped bar flagged and never hidden. **A bar is built from the frames one second later than its clock window, so that it matches a broker's candle:** tickvault takes a frame at the instant of its second, so the frame stamped 09:16:00 holds the last values before 09:16:00. The 09:15 one-minute bar is the frames stamped 09:15:01 to 09:16:00 (was 09:15:00 to 09:15:59).",
+      "since": "2026-11-23",
+      "status": "built 2026-11-24 (D14, 696935aa): view::bars holds the frames after a bar's start up to its end; the bars are seen at the second they end; example B's days rewritten so only the boundary frame closes a bar; 2,752 Rust tests and 141 journeys passed. Before it, built in B4's DATA part (2bf69ba, 6154835, fix 5de7088)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T19:22:58.209Z",
+      "said": "Asked Q-63 (\"Should a derived bar be built from the frames one second later (09:15:01 to 09:16:00), so that it matches a broker's candle?\"), the operator: \"Q63 yes\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T18:28:02.610Z"
+      },
+      "accept": [
+        "The 09:15 one-minute derived bar holds the frames stamped 09:15:01 to 09:16:00, and no other; every other timeframe and the session bar likewise (after the start, up to and including the end).",
+        "A bar is seen only once its last frame's second is reached, so no bar holds a frame after the decision second.",
+        "The last bar of the session holds the frame stamped at the close.",
+        "Volume is measured from the frame stamped at the bar's start."
+      ],
+      "paths": [
+        "crates/ssp-core/src/view/bars.rs",
+        "crates/ssp-core/src/view/series.rs",
+        "crates/ssp-core/src/feed/candles.rs"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T19:22:58.209Z"
+      }
     },
     {
       "id": "BAR-4",
@@ -583,8 +639,16 @@
       "section": "1. The engine",
       "text": "**One way to write a strategy: the visual builder,** which runs natively in Rust. No user writes, uploads or runs code; Python is for analytics and charts only (PY-1; was row 22).",
       "since": "the operator, 2026-10-29",
-      "status": "partly built in A5 (`65d05dd`): a builder document runs natively in Rust through `ssp-core::backtest::run`, for example A's features; the rest is B4's and B5's: [strategy-spec](next/strategy-spec.md)",
-      "state": "partly built"
+      "status": "built in A5, B4 and B5: every builder document runs natively in Rust through `ssp-core::backtest::run`; D38 added the spike score to its expressions",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T04:47:03.417Z",
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T04:47:03.417Z"
+      }
     },
     {
       "id": "ENG-3",
@@ -1135,10 +1199,16 @@
       "section": "5. Analytics",
       "text": "**A past day with no begin-of-day file uses the previous session's end-of-day file, marked `prior_eod` on the day:** it is known before the open, and may be all the public archive keeps. With no such file the day stays unknown (was row 55).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in C2 (tasks 1 and 5, `eae3204`, `1fabd6e`), live since 0.1.1-dev.986 on 2026-11-24; C2's evidence and gate wait on the operator",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-05T13:27:59.312Z"
+      "on": "2026-11-30T04:47:05.770Z",
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T04:47:05.770Z"
+      }
     },
     {
       "id": "ANA-17",
@@ -1146,10 +1216,16 @@
       "section": "5. Analytics",
       "text": "**`M_t` includes the net option premium payable, as its own column:** the requirement has added it since February 2025, so a book that only buys options has a margin, and SPAN plus exposure alone stays visible beside it. This widens ANA-7's \"SPAN and exposure\" for the later margin feature (was row 56).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in C2 (tasks 4 and 5, `9bedf42`, `1fabd6e`), live since 0.1.1-dev.986 on 2026-11-24; C2's evidence and gate wait on the operator",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-05T13:28:56.311Z"
+      "on": "2026-11-30T04:47:07.416Z",
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T04:47:07.416Z"
+      }
     },
     {
       "id": "ANA-18",
@@ -1157,10 +1233,16 @@
       "section": "5. Analytics",
       "text": "**Legs that fill in the same second are margined once, after all of that second's fills,** as the simulator treats them as one instant, and the report says so (was row 57).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in C2 (task 5, `1fabd6e`), live since 0.1.1-dev.986 on 2026-11-24; C2's evidence and gate wait on the operator",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-05T13:37:07.508Z"
+      "on": "2026-11-30T04:47:08.602Z",
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T04:47:08.602Z"
+      }
     },
     {
       "id": "SIM-10",
@@ -1168,10 +1250,16 @@
       "section": "3. The simulator",
       "text": "**An entry on an option leg with no OI waits for it, then still enters:** it fills at the first second after the decision that has OI and a touch. With OI there, that is the next second as before: the seen price is the decision second's, the traded price the next second's. The difference between the seen price and the fill is the trade's slippage, summed for the session (SIM-2). The operator met this on SENSEX on 2026-11-05. Row 58 keeps open the seen price of a leg that has not traded yet.",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D5 (`963c62d`): an entry on an option leg is not priced at a second where its OI is 0 and fills at the first later second with OI and a touch; exits never wait",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-05T14:18:40.196Z"
+      "on": "2026-11-22T20:48:40.756Z",
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-22T20:48:40.756Z"
+      }
     },
     {
       "id": "SIM-11",
@@ -1179,10 +1267,16 @@
       "section": "3. The simulator",
       "text": "**A leg that has not traded yet today takes its first traded LTP of the day as its seen price,** because its LTP until then is the exchange's previous close, not a trade. So slippage stays a real cost: SENSEX 78700 PE on 2026-11-05 showed 1,387.45 at 09:15:00 and first traded at 388.85 at 09:15:06 (was row 58).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D5 (`963c62d`): a leg whose day volume is 0 at the decision takes its first traded LTP as its seen price; one that never trades before the close leaves its slippage unknown, with a `seen_price_unknown` event",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-05T14:21:38.895Z"
+      "on": "2026-11-22T20:48:41.097Z",
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-22T20:48:41.097Z"
+      }
     },
     {
       "id": "UI-1",
@@ -1190,10 +1284,10 @@
       "section": "Dashboard",
       "text": "**No fixed pixels in the dashboard:** every size, gap, font, row height and layout is in relative units (`rem`, `%`, `vw`/`vh`, and `em`, `ch` or `fr` where they fit), never `px`. A number a library needs in pixels is measured from the page or derived from the root font size, never written as a constant.",
       "since": "2026-11-22",
-      "status": "decided, not built: on 2026-11-22 the dashboard held 35 pixel values in 10 files under ui/src; D2 follows it for what it touches and D3's overhaul removes the rest",
-      "state": "decided, not built",
+      "status": "built: D2 (1abde34) measures each virtual row from the page, D3 (7adc42e) removed every px value and added the test that searches ui/src for one, and D6 task 2 (3f9a000) derives Plotly's margins from the root font size",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-22T16:48:40.362Z",
+      "on": "2026-11-23T00:41:57.965Z",
       "said": "don't use fix pixels, use rem, %, vm for the sizes and layouts and any other elements.",
       "via": {
         "session": "93c68669-e12e-4191-8d09-7ebe07aa3d69",
@@ -1209,6 +1303,951 @@
       ],
       "paths": [
         "ui/src/**"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T00:41:57.965Z"
+      }
+    },
+    {
+      "id": "SIM-12",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**A run may delay its fills by a whole number of seconds after the decision, 0 or more:** an order decided at second *t* fills at the touch of second *t + N*, a buy at the ask, a sell at the bid. 0 fills at the decision second, and 1 is SIM-1's next touch, which stays the default a new run starts with. The delay is a run setting beside the fill model, set in run setup; it applies to every order (entries, exits, stops and targets), and every decision inside the run acts on the delayed fills, so a changed delay is a new run. **The slippage percentage stays as SIM-3 has it,** an optional deduction after the run. **Each run shows a slippage analysis of the slippage its fills actually met (SIM-2):** the total and per trade, entries against exits, by leg and by time of day, the distribution and the worst fills, as a share of premium, beside what the percentage would take. A delay-sensitivity view (the same run at several delays) comes later.",
+      "since": "2026-11-22",
+      "status": "built in D5: the fill delay (`982c4d3`, `runs.fill_delay_seconds` beside `fill_model`; run setup, the replay picker and the hold-out form `a97010c`) and the slippage analysis in Performance, Costs (`cf28ac4`); the delay-sensitivity view is later, as decided",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-22T21:57:28.073Z",
+      "said": "while creating slippage, i saw an option to enter slippage by % but that symmetically deducting slippage by % from every premium is not the right call, since i have second wise data, what i am thinking is to have the option for slippage is to be with time, like suppose if the entry is at 9:16:00 then with slippage time 0, then entering at the same second should give zero slippage, if 1 then the entry should be at 9:16:01 and so on, and at last a slipage analysis of the actual slippage that affected the trade not just baseline deducting some percentage of premium. also keep the % slippage deduction as well don't remove it, just make this as an option as well. this well mirrors the actual trades not just some symmetric deduction of premium by %. (On the proposed defaults: run setup, default 1 second, every order, SIM-10 and SIM-11 in the same milestone, the delay-sensitivity view later:) Yes, with defaults",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-22T19:34:51.315Z"
+      },
+      "accept": [
+        "A run set to a delay of N seconds fills each order at the touch of the decision second plus N (the next captured second across a gap, with its delay recorded); 0 fills at the decision second; a run with no delay given behaves as today.",
+        "The previous release still reads every run stored after it (rule 9).",
+        "The run result shows the slippage analysis in Performance, Costs, beside the percentage's deduction."
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-22T21:57:28.073Z"
+      }
+    },
+    {
+      "id": "SIM-13",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**A fill's measured slippage (SIM-2) is shown in two parts that add up to it.** The **spread** is what crossing the book cost at the decision second: the decision second's ask less the seen price for a buy, the seen price less its bid for a sale. The **delay** is how far the price moved while the order waited: the fill price less the decision second's ask for a buy, the decision second's bid less the fill price for a sale, over the fill delay (SIM-12) and any wait for OI (SIM-10). At a delay of 0 the delay part is exactly zero and the spread is still paid, as on a real order. Each is a cost against the trader in paise; a part whose touch is not known stays unknown (rule 5). The slippage analysis shows the total, the spread and the delay side by side wherever it shows the total.",
+      "since": "2026-11-22",
+      "status": "built in D6 task 7, 90e0f6f: each fill's measured slippage shown as spread + delay, in ssp-core::metrics from the stored fills, and side by side in the Slippage section of Performance, Costs",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T00:24:20.997Z",
+      "said": "The question: \"at a 0-second delay a buy still fills at the ask, so the analysis shows the spread (ask minus last price) as slippage, not the zero you described. Split spread and delay (recommended): show slippage in two parts: the spread, what crossing bid and ask costs at the decision second, and the delay, how far the price moved during the N seconds; at 0 seconds the delay part is exactly zero, and you still see the spread you would really pay. Or fill at LTP: a 0-second delay fills at the last traded price, so the slippage is zero.\" The operator: \"Split spread and delay\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-22T23:46:36.019Z"
+      },
+      "accept": [
+        "For every fill, spread + delay = the measured slippage of SIM-2, both in paise against the trader.",
+        "At a fill delay of 0 every fill's delay part is 0; its spread part is the decision second's touch against the seen price.",
+        "The slippage analysis shows total, spread and delay side by side, under any view."
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T00:24:20.997Z"
+      }
+    },
+    {
+      "id": "UI-2",
+      "group": "platform",
+      "section": "Dashboard",
+      "text": "**The dashboard's look is one design with two themes, and every page has a place in the menu.** Dark is the Terminal theme (graphite, one amber accent); light is the Studio theme (white and cool grey, one emerald accent); the viewer switches between them. Both share one layout and one type: Inter for text, Space Grotesk for titles and large numbers, IBM Plex Mono for tables, figures and labels. The side menu lists every page, each admin page its own entry, with quick New strategy, run and sweep at its top; the top bar carries search over pages and named results, the market and job status and the theme switch; pages below a list carry breadcrumbs. The approved mockups (canvas \"StrategySpace new look\", second row: Home, Run result, New run, Brokerage plans) are the guide. UI-1 still holds: no px in the code.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D9, e2c8433 to ce5aa8e): both themes, the menu, breadcrumbs, search, the home and every page restyled and checked in dark and light at 1280; whole suite 138 passed at 56d5d92 with the close",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T08:33:48.889Z",
+      "said": "The operator, 2026-11-23, on the navigation overhaul: \"there are various pages which doesn't exists on any navigation panel and to reach there i would have to find them everytime, do a ui overhaul completely, redesign with proper dashboard like environment and check everylinks and all\". Asked to keep D3's look or design a new one: \"New look, mockups\". Shown three looks: \"i like A and B for light and Dark Versions.\" Shown the merged design (A dark, B light) on four pages: \"Approve it\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T04:53:27.502Z"
+      },
+      "accept": [
+        "Every route is either a menu entry or a page below one named in its breadcrumbs, proven by a test.",
+        "Dark and light themes as approved, switched by the viewer and remembered, with both passing 4.5:1 contrast for text.",
+        "A crawl journey opens every link as an admin and as a plain user, at 1280 and 375 wide, and lands on a known page each time."
+      ],
+      "paths": [
+        "ui/src/**"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T08:33:48.889Z"
+      }
+    },
+    {
+      "id": "UI-3",
+      "group": "plans",
+      "text": "Only the gain and loss colours change from UI-2. Fonts, layout, accents and every other token stay as UI-2.\n\nDark (Terminal): gain #1DE38F and loss #F83C5C, the reference terminal's mint and crimson. They replace UI-2's #3FB950 and #FF7B72 in tokens.css, so text, tiles and charts share one pair. Measured scores:\n- deuteranopia deltaE 14.5 between gain and loss, and 8.5 between gain and the unknown amber;\n- as text: gain 10.8:1 and loss 5.0:1 on the panel; loss 5.3:1 on the page.\n\nLight (Studio): charts draw gain as #43957B and loss as UI-2's #B42318 (deuteranopia deltaE 13.2). tokens.css keeps UI-2's light gain #0B6B53 and loss #B42318 for text and tiles, because #43957B is about 3.6:1 on white, under text's 4.5:1.\n\nEvery number keeps its sign.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D9 e2c8433 tokens, 32cbb3f charts; D11 89ba7f5 sparklines and fill marks): dark #1DE38F / #F83C5C, light text #0B6B53 / #B42318, light charts #43957B; deuteranopia deltaE 14.5 dark, 13.2 light",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T09:01:03.240Z",
+      "said": "\"in dark mode i like the ui2's green and in light mode i like the validated green. also there is a reference page with green and red and, if possible use greens that actually looks good on trading terminals (dashboards) also you can take reference from trading view as well.\" Then: \"Only the reds and greens no other changes\". Asked which dark pair: \"You decide\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T05:46:06.628Z"
+      },
+      "accept": [
+        "Dark tokens: --color-gain #1DE38F, --color-loss #F83C5C",
+        "Light tokens keep UI-2's gain #0B6B53 and loss #B42318",
+        "Chart palette: dark gain #1DE38F and loss #F83C5C; light gain #43957B and loss #B42318",
+        "The token contrast test passes in both themes with these values",
+        "No token other than gain and loss changes for this decision"
+      ],
+      "paths": [
+        "ui/src/styles/tokens.css",
+        "ui/src/charts/**"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T09:01:03.240Z"
+      }
+    },
+    {
+      "id": "UI-4",
+      "group": "plans",
+      "text": "D9 designs the desktop only. No phone layout is designed or engineered now: no new drawer design, no shortened breadcrumbs, no 375-wide look, and no new journeys or screenshots at phone width. What already works at phone width is left as it is, restyled only by the tokens. An existing 375-wide journey keeps passing where a small change keeps it passing. One that would need phone design work is parked with test.fixme naming UI-4, and listed in the commit, until the phone design is asked for.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D9, e2c8433 to ce5aa8e): every page designed and checked at 1280 only; no phone layout built; what worked at 375 wide keeps working with the tokens",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T08:33:49.205Z",
+      "said": "\"don't make the designs for phones yet, and no need to engineer it now, just focus on designing a proper desktop style only.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T06:05:55.020Z"
+      },
+      "accept": [
+        "D9's new work is designed and checked at desktop width (1280) only",
+        "No D9 commit adds a phone-specific layout, journey or screenshot",
+        "Any 375-wide journey parked by D9 is a test.fixme naming UI-4, listed in its commit"
+      ],
+      "paths": [
+        "ui/src/**",
+        "ui/tests/e2e/**"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T08:33:49.205Z"
+      }
+    },
+    {
+      "id": "UI-5",
+      "group": "platform",
+      "text": "A run, sweep or strategy that the viewer can only read says so in a single line in its header:\n- \"Read only: shared by <owner>\" when it is shared with them;\n- \"Read only: <owner>'s\" when an admin views another user's.\n\nThe line names the owner. It replaces the older sentences \"Shared with you by <owner>: read-only\" and \"Opened as the admin, read-only: this is <owner>'s run/strategy\", which go. Every control that would change the page stays hidden.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D9 task 5a, ad9eb5a): one \"Read only: …\" line in the run, sweep and strategy headers; the older sentences removed (Q-62)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T07:08:22.307Z",
+      "said": "Asked Q-59 (\"Should it also say so in words, such as a 'Read only: shared by <owner>' line in its header?\"), the operator: \"59 yes\". Asked Q-62 (whether the older sentences go now that the line says it), the operator: \"Remove the old ones\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T06:31:12.658Z"
+      },
+      "accept": [
+        "A run, a sweep and a strategy shared with the viewer each show 'Read only: shared by <owner>' in the header, and no other read-only sentence",
+        "An admin viewing another user's run, sweep or strategy sees 'Read only: <owner>'s', and no other read-only sentence",
+        "The owner's own pages show no such line",
+        "Controls that would change the page stay hidden"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T07:08:22.307Z"
+      }
+    },
+    {
+      "id": "SIM-14",
+      "group": "platform",
+      "text": "A replay takes a brokerage plan, as a run does. POST /replays accepts an optional brokerage_plan_id; a replay without one stays \"excl. brokerage\", as today, so stored replays and the previous release still read (rule 9). With a plan, its charges include brokerage and GST from the plan's rows, under the same unknown rules as a run (rule 5). The replay picker offers the plan and warns, as run setup does (D7), when the plan has no row for the day or for a kind the strategy trades.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D10, f9a692b to 56d5d92): POST /replays takes an optional brokerage_plan_id; with a plan a replay charges brokerage and GST from its rows by a run's costs code, a missing row unknown with D7's cause; the picker offers the plan and warns on cover; whole suite 138 passed on 8db2946",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T08:06:24.083Z",
+      "said": "Asked Q-60 (\"Should a replay take a brokerage plan, as a run does (and then warn like run setup when the plan has no row for the day or for a kind the strategy trades)?\"), the operator: \"60 yes\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T06:06:48.254Z"
+      },
+      "accept": [
+        "POST /replays takes an optional brokerage_plan_id; without it the replay reads excl. brokerage as before",
+        "With a plan, a replay's charges include brokerage and GST from the plan's rows; a missing row makes them unknown with D7's cause",
+        "The replay picker offers the plan and names a plan that does not cover the day or a kind the strategy trades",
+        "A replay with a plan equals its one-day run with the same plan in charges"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T08:06:24.083Z"
+      }
+    },
+    {
+      "id": "UI-6",
+      "group": "platform",
+      "section": "The dashboard's look",
+      "text": "Fill markers on every chart drawn through PriceChart (the equity chart and the replay chart):\n- One marker per side per point: fills that share a chart time (a day on a day-resolution curve, a second on a second-resolution one) make one buy marker and one sell marker, not one each.\n- Buys are an up arrow below the line and sells a down arrow above it, coloured as now: buy in gain, sell in loss (the trading-terminal convention).\n- No words on the chart: the markers carry no text.\n- Pointing at a time with fills shows a small tooltip listing them (time or date, side, leg, quantity, reason), at most six lines, then \"and N more\".\n- The chart's caption says how to read it (\"▲ buy, ▼ sell; point at a mark for its fills\").\n- The fills table stays the full list for keyboard and screen-reader users.\nThe operator delegated this choice; the operator session chose it.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (D11, 89ba7f5): one wordless arrow per side per point on the equity and replay charts, the fills in a tooltip inside the chart (six, then \"and N more\"), the caption; checked at 1280 in both themes; whole suite 141 passed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T09:01:03.552Z",
+      "said": "Told that the equity chart's fill labels (\"sell leg 2\", \"buy leg 1\") pile on top of each other, and that an agent would send a screenshot for them to choose how they should look, the operator: \"you should decide the best for this one and then fix this as well.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T07:49:43.349Z"
+      },
+      "accept": [
+        "Fills sharing a chart time draw one marker per side, by a test seen failing first",
+        "No marker on the equity or replay chart carries text",
+        "Pointing at a marked time shows its fills in a tooltip, at most six lines then 'and N more', by a test",
+        "The equity chart of the fixture run at 1280 shows no overlapping marks or words, in both themes, by screenshot"
+      ],
+      "paths": [
+        "ui/src/charts/PriceChart.tsx",
+        "ui/src/charts/EquityChart.tsx",
+        "ui/src/replay/ChartPanel.tsx"
+      ],
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T09:01:03.552Z"
+      }
+    },
+    {
+      "id": "DEP-7",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "A deploy does not wait for the market to close. It goes out as soon as possible after the push and its green CI, during the F&O session if that is when it is ready. Each deploy still needs the operator's go. The manual's \"deploy outside the market session\" gives way to this. A deploy restarts only the ssp-* containers, never the tunnel, and stops any job running at that moment.",
+      "since": "2026-11-23",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-23T08:12:27.286Z",
+      "said": "\"We won't be waiting for the market to close for deployment, we will be doing it ASAP after push.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T09:00:53.069Z"
+      },
+      "accept": [
+        "containers-and-deployment.md no longer tells the reader to deploy outside the market session"
+      ],
+      "paths": [
+        "docs/manual/containers-and-deployment.md",
+        "release_manager/**"
+      ]
+    },
+    {
+      "id": "DEP-8",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "When CI breaks, the coordinating session keeps fixing it until the operator says to stop: find the cause, fix it, push the fix to main and run CI again, without asking each time. Once CI is green it may deploy without asking again. Only when the operator decides to deploy may CI be ignored. The standing limits stay: never weaken a failing test, never rewrite main or push track branches, never sudo on the VPS, docker only under ssp-* and strategy_space, the pre-deploy dump first. The operator did not say \"push\"; a fix cannot reach CI without one, so pushes that carry a CI fix are read as covered, and every other push still needs the operator's word.",
+      "since": "2026-11-23",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-23T11:25:57.772Z",
+      "said": "\"From now on continue fixing if ci breaks untill I say so, and once ci comes green you can deploy, remember this as you are the coordinator as a decision. Only when I decided to deploy we can ignore ci\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T11:27:56.038Z"
+      }
+    },
+    {
+      "id": "ANA-19",
+      "group": "engine",
+      "text": "Past SPAN days are backfilled by a script that visits NSE's reports page, picks each missing date in its Archives section and downloads that day's multi-file zip, one date after another, while the operator watches the visible browser. The downloaded zips are then processed together, in parallel. It widens ANA-14's one plain download a day for a past range, on the operator's word: it stays a visible browser with no stealth, spoofing, proxies or virtual screen, it waits between dates, and it stops and says so at the first block, challenge or timeout, without retrying. NSE's terms bar automated collection without written consent; the operator chose the daily download knowing that (ANA-14), and this is the same choice for past days.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23 (tools/span-fetch/backfill.mjs and archives.mjs, 031f392 to 0077a497): 42 of the 44 days asked for stored complete, 4 and 7 September partial (NSE's archive has no F_AEL_OPT_CONTRACTS); the last two commits are not yet pushed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T13:54:52.001Z",
+      "said": "\"can you make the scripts like to select the date and download them one by one for all the missing days, i have downloaded from 1-4 th of september 2026 and process them one by one as well. i am on my vps and i will be observing.\" Then: \"and instead of processing them one by one we should process them parallely, together cause there are going to be 37 files, also the files from 2-4 November are not present as well.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T17:46:16.354Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T13:54:52.001Z"
+      }
+    },
+    {
+      "id": "ANA-20",
+      "group": "engine",
+      "text": "The stored SPAN files are kept under /srv/data/STRATEGY_SPACE/ on beonedge, not in the app's /srv/dev_stack/STRATEGY_SPACE/data. The folder /srv/dev_stack/STRATEGY_SPACE/RAW and the archives in it are removed once their days are stored.",
+      "since": "2026-11-23",
+      "status": "built 2026-11-23: SPAN files live in /srv/data/STRATEGY_SPACE/span/nse (54 complete and 3 partial day folders); the 16 old copies in the app's data folder are deleted; the operator removed RAW (gone by 22:17 IST); the last two zips in span/incoming, for 2026-09-04 and 2026-09-07, were deleted on the operator's word after their 13 kept reports each matched the store byte for byte",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-23T16:47:27.055Z",
+      "said": "\"also i would like to change the location of where they are kept currently they are in the /srv/dev_stack/STRATEGY_SPACE/data folder but i would like to keep them in the /srv/data/STRATEGY_SPACE/ folder\" and \"and remove the archives in the RAW folder and remove raw folder as well.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-23T17:46:18.374Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-23T16:47:27.055Z"
+      }
+    },
+    {
+      "id": "ANA-21",
+      "group": "engine",
+      "text": "**The margin feature (C2) is built next,** after D14 (the results reviewed on the live site) and D15 (removing strategies, results and analyses): the margin a book's positions blocked, from the stored SPAN files, and the return on it, as ANA-7, ANA-15, ANA-17 and ANA-18 decide.",
+      "since": "2026-11-23",
+      "status": "built (C2, eae32042 to e7314bff) and live on beonedge since 2026-11-24 (0.1.1-dev.986, the operator's \"Deploy margin\"); the broker-calculator reading and C2's gate are the operator's; Q-69 to Q-71 are open under their meanwhiles",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T02:23:46.269Z",
+      "said": "Asked \"Should I build the margin feature (C2) after this: yes, build it next, or not now?\", the operator: \"Yes, build it next\". Before it: \"do count in the charges from the csv, don't we have our own charges and margin used mechanism for which the span files are downloaded.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:48:06.053Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-24T02:23:46.269Z"
+      }
+    },
+    {
+      "id": "ANA-22",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A SPAN file counts from the second after its stamped minute** (11:05 counts from 11:06:00), so no moment reads a file that may not have existed yet (was row 66).",
+      "since": "2026-11-24",
+      "status": "built in C2 (4f4d4f96 on main), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T01:17:30.276Z",
+      "said": "\"66. Ok\" (to: a SPAN file counts from the second after its stamped minute)",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:48:04.687Z"
+      }
+    },
+    {
+      "id": "ANA-23",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A day whose market data is lost shows no P&L and no margin:** a position held across it leaves that day out of the margin report too, and the report says how many held days were left out for it (was row 67; read by the builder from the operator's \"as well\", told to them in the reply).",
+      "since": "2026-11-24",
+      "status": "built on main (C2 task 12, fd8f46ba), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T01:35:44.492Z",
+      "said": "\"67. Data gap, what you mean, span data gap or market data gap, if your are talking about market data gap then no pnl must be shown for the days where market data is lost as well.\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:48:02.999Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-24T01:35:44.492Z"
+      }
+    },
+    {
+      "id": "ANA-24",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**Moments before a late begin-of-day SPAN file read the previous session's end-of-day file, marked `prior_eod`,** so the day's margin is shown (was row 68; it widens ANA-16 from a day with no begin-of-day file).",
+      "since": "2026-11-24",
+      "status": "built on main (C2 task 12, fd8f46ba), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T01:35:44.838Z",
+      "said": "\"68. Use the previous files data but mustshow results\"",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:48:01.599Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-24T01:35:44.838Z"
+      }
+    },
+    {
+      "id": "ANA-25",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A day with only part of its market data missing keeps showing its P&L,** with its missing seconds counted on the day; only a day whose market data is wholly lost is hidden (ANA-23) (was row 73).",
+      "since": "2026-11-24",
+      "status": "in force as built",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-24T01:33:54.572Z",
+      "said": "\"Keep showing it\" (to: on a day with only part of its market data missing, like 5 November (53 minutes), keep showing the P&L, or hide those days?)",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:48:00.089Z"
+      }
+    },
+    {
+      "id": "ANA-26",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A SENSEX or BANKEX book's margin is NSE Clearing's figure, labelled as NSE's:** its SPAN and exposure files hold both indices' contracts whole. BSE's own clearing files (ICCL) are not downloaded and not read (was row 65).",
+      "since": "2026-11-24",
+      "status": "built (C2 task 13, e7314bff), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T02:05:08.581Z",
+      "said": "\"Yes, use NSE's\" (to: use NSE Clearing's figures for SENSEX and BANKEX margins, labelled as NSE's, or keep them unknown?)",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T01:47:58.421Z"
+      },
+      "statusVia": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-11-24T02:05:08.581Z"
+      }
+    },
+    {
+      "id": "ANA-27",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A bought option's premium counts in the margin only on the day it is paid,** as the exchange requires it, and a later day that carries one says so (was row 71).",
+      "since": "2026-11-24",
+      "status": "built in C2 (live in 0.1.1-dev.986)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T02:31:54.462Z",
+      "said": "\"A: day paid only\" (to: for a bought option held overnight, how should its premium count in margin; A counts it only on the day you paid, as the exchange does, B every day until you sell)",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T02:48:10.732Z"
+      }
+    },
+    {
+      "id": "ANA-28",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A stock derivative's margin from four sessions before its expiry to its expiry is marked a floor** (\"at least this much\"): the delivery margin the exchange adds there is not modelled. Index derivatives are not affected (was row 69).",
+      "since": "2026-11-24",
+      "status": "built in C2 (live in 0.1.1-dev.986)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T02:32:34.276Z",
+      "said": "\"69 OK\" (to: is it OK to mark a stock option's last four sessions before expiry as \"at least this much\")",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T02:48:11.901Z"
+      }
+    },
+    {
+      "id": "ANA-29",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A day's exposure (ELM) file is in force for the whole of the trade date its heading names,** since it carries no publication time (was row 70).",
+      "since": "2026-11-24",
+      "status": "built in C2 (live in 0.1.1-dev.986)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T02:32:58.903Z",
+      "said": "\"70 OK\" (to: is using NSE's exposure file for its whole day OK)",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T02:48:13.115Z"
+      }
+    },
+    {
+      "id": "ANA-30",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A day whose market data was lost before its exits could be priced is left out of every figure, as a day with no data is, and the result names it.** A day that a filter removes stays removed by that filter. It applies ANA-23 to a day lost in part, where ANA-25 keeps a day whose P&L is known (read by the builder from the operator's two messages, told to them in the reply).",
+      "since": "2026-11-24",
+      "status": "built (D14 task 10, 1c312707 as landed) and live on beonedge since 2026-11-24 17:04 IST as 0.1.1-dev.989.g34df68673 (CI 45327564791 green on 34df6867); a stored view keeps what it wrote until its run is run again",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-24T11:35:00.251Z",
+      "said": "\"when i adjust the vix after the trades have happened, the results become unknown and doesn't shows anything.\" (with a screenshot: every figure unknown because of 2026-08-03). Before it, ANA-23: \"no pnl must be shown for the days where market data is lost as well\", and on Q-68 \"mustshow results\".",
+      "via": {
+        "session": "32144b7e-b14d-4b4c-8fd6-6a4c286a61de",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-11-24T02:48:14.516Z"
+      },
+      "statusVia": {
+        "session": "d7f67f53-bd2b-4fec-9959-7a90d0a7a036",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-24T11:35:00.251Z"
+      }
+    },
+    {
+      "id": "SRC-8",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A run takes a day by whether its data is present, not by the holiday table:** on a holiday with no data the backtester does nothing, and a day whose data is present is included, a holiday too. The holiday table leaves no day out of a run. The days SRC-7 leaves out stay out (was Q-74).",
+      "since": "2026-11-24",
+      "status": "in force: the engine already works so; a run takes every registered day in its range, and the holiday table is read only for the market-hours hold, the margin and sessions",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-24T11:31:09.715Z",
+      "said": "74. For any holiday there are no data available for that day, which is why the backtester should not do anything there, but for that days the data is present backtester should include them while testing.",
+      "via": {
+        "session": "d7f67f53-bd2b-4fec-9959-7a90d0a7a036",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-25T18:12:36.437Z"
+      }
+    },
+    {
+      "id": "UI-7",
+      "group": "platform",
+      "section": "The dashboard's look",
+      "text": "A new strategy starts with no underlying and no name: both are given before it can be checked or saved. The rest of the form may start filled in.",
+      "since": "2026-11-25",
+      "status": "built (D16 task 2, 024ad3ec), live since 2026-11-26 (0.1.1-dev.994)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-25T20:22:36.631Z",
+      "said": "Told that \"SENSEX Short\" was saved as a NIFTY strategy because the new-strategy form opens filled in as a NIFTY straddle, and offered three fixes, the second \"Builder: start with no underlying or name, so NIFTY can't be saved by accident\", the operator: \"Fix all three\".",
+      "via": {
+        "session": "bfa193d1-7f6d-4b08-84ae-89b688c66fb8",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-25T18:12:32.718Z"
+      },
+      "accept": [
+        "The new strategy form opens with an empty name and no underlying chosen",
+        "Validate and Save wait until both are given, and the page says which is missing"
+      ],
+      "paths": [
+        "ui/src/builder/**",
+        "ui/src/pages/strategies/StrategyEditorPage.tsx"
+      ],
+      "statusVia": {
+        "session": "bfa193d1-7f6d-4b08-84ae-89b688c66fb8",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-25T20:22:36.631Z"
+      }
+    },
+    {
+      "id": "DEP-9",
+      "group": "platform",
+      "text": "CI's steps are run on the operator's machine instead of GitHub's, since GitHub's Rust runs use up its allowance; a deploy goes out when they pass here. After a deploy the live site is tested, and what does not work is fixed and goes round again. It stands in for DEP-8's \"green CI\" where GitHub's CI does not run.",
+      "since": "2026-11-25",
+      "status": "in force from 2026-11-26",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-25T19:01:33.490Z",
+      "said": "Told that GitHub refused to start CI for billing on 6e4163ef, with CI's steps being run here: \"yes do the ci steps locally, because running ci with rust on git will drain its usages faster, deploy and test as well and repeat the cycle whether everythings works or not.\"",
+      "via": {
+        "session": "bfa193d1-7f6d-4b08-84ae-89b688c66fb8",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-26T04:07:48.805Z"
+      }
+    },
+    {
+      "id": "UI-8",
+      "group": "platform",
+      "section": "The dashboard's look",
+      "text": "The replay page is redesigned, and no other page: charts like TradingView's, of the underlying, one strike's CE or PE, or a straddle, chosen from a dropdown, several at once for the day; the Open a day area small or collapsible; the right panel narrower, its positions shown also after they are closed, and its events readable by a user rather than a log. Every other choice in it is the operator session's, presented afterwards with its reason.",
+      "since": "2026-11-25",
+      "status": "built (D17, a4e080ad and c0998a18, with D18's fixes to ffa3e0cd), live since 2026-11-26 (0.1.1-dev.1000, then 1002 and 1003)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-25T22:13:58.857Z",
+      "said": "\"for the replay page i would like to revamp the replay page i want to add more features to. currently i am only seeing the underlying chart, but i would like to see charts for a dedicate CE or PE for a strike, even straddle, by selecting from the dropdown. a feature to view multiple charts for that day. the open a day area is too big make it contractable or squeeze the box, i want the chart section to be like proper charts like in trading view. and as well as the current right panel is good, but i would like you to redesign the events panel to a more user friendly, because now it feels like reading a log but for the position and pnl panel i would like to see the positions even after the trade has executed, you can squeeze more the right panel. think plan and then redesign. only specifically the replay page. [...] you should take everydecision and test and deploy and test again and deploy, once you are satisfied you can present me with the changelogs and decisions you have taken and why.\"",
+      "via": {
+        "session": "bfa193d1-7f6d-4b08-84ae-89b688c66fb8",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-26T04:07:47.309Z"
+      },
+      "paths": [
+        "ui/src/replay/**",
+        "ui/src/pages/replay/**",
+        "ui/src/charts/**"
+      ],
+      "statusVia": {
+        "session": "bfa193d1-7f6d-4b08-84ae-89b688c66fb8",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-25T22:13:58.857Z"
+      }
+    },
+    {
+      "id": "SRC-9",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**2026-11-24's files are removed as false** (a market holiday the downloader was not told of): the operator moved its archive files, tickvault's per-day instruments and state files and the replay store's day out to `/srv/backup/holiday-2026-11-24/` on beonedge (with `MOVED.txt` and `restore.sh`), and the store's index entry for the day was dropped. The registry's keys first seen that day stay, as an append-only log keeps them; earlier runs keep their figures until rerun. Under SRC-8 a day with no data does nothing, so no run or replay lists it. This is the one exception to rule 4, by the operator's hand.",
+      "since": "2026-11-26",
+      "status": "done 2026-11-26: the operator ran the move script; the app and feed list 87 days, none of them 2026-11-24, and the store holds 87",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-26T13:09:16.139Z",
+      "said": "i would like to remove the data for the day 24th Nov 2026 because that was a holiday and i hadn't configured that day before hand due to which the market data downloader started that day and false files were created. /srv/dev_stack/DATA_DOWNLOADER if the tickvault program lives, i would like you to remove the records for that day and as well as remove the archive files from there.",
+      "via": {
+        "session": "82fc021f-5bd6-44ec-8442-7ef4253ee6bd",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-27T03:39:05.646Z"
+      }
+    },
+    {
+      "id": "UI-9",
+      "group": "plans",
+      "section": "The replay's charts",
+      "text": "Every VWAP a replay chart draws (a CE, a PE, a future, a stock, a straddle, the ATM straddle) is CalSpread Spike's chart formula (Cal_Spread_Backend 37667d6, internal/spike/chart.go): the session's one-minute bars [m, m + 60 s), whatever the chart's width; each minute's price is its last price (a straddle's: CE plus PE at the minute's last second where both are priced); its weight is that minute's traded volume (a straddle's: the smaller of its CE's and its PE's), the rise in cumulative volume from the previous minute's end to this minute's end, zero where either reading is missing or the reading fell (the lower reading becomes the next baseline), so the session's first minute weighs nothing; VWAP = Σ price × weight / Σ weight over the completed minutes, unknown until the weight is positive, and a minute of zero weight leaves it as it was. A minute's VWAP is stamped when the minute completes, and every candle shows the stamp of the last minute completed by its end, or by the replay's second while it forms. On the ATM straddle one running total follows the strike that is ATM at each minute's last priced second, carried across strike changes and never drawn again. Nothing after the replay's second is read (rule 6). The menu says how it is computed.",
+      "since": "2026-11-28",
+      "status": "built (D35, ff898af1 to 50e2b675), live since 2026-11-28 (0.1.1-dev.1069)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-28T20:37:35.787Z",
+      "said": "\"ok don't make spike algo yet, what i want now is just to use the vwap formula from the spike algo and use it here in our strategy space to calculate the vwap.\" Then, asked which VWAPs and whether a minute with missing or falling volume weighs nothing as in Spike: \"everywhere, we use vwap it should be done using the spike's vwap formula.\"",
+      "via": {
+        "session": "a66df15a-d677-4d3e-9e67-e932d5975218",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-11-28T11:31:17.196Z"
+      },
+      "accept": [
+        "Spike's worked example holds: minutes at 104 (CE and PE volume 10 and 30) and 106 (30 and 20) give 105.3333..., and a later minute with no rise on one leg leaves it there",
+        "A straddle's VWAP weights each minute's CE + PE by the smaller of the two legs' volume in that minute; a single leg's by its own",
+        "The session's first minute weighs nothing; a minute with a missing or fallen volume reading weighs nothing and the line carries on",
+        "At every chart width a candle's VWAP is the stamp of the last minute completed by its end (by the replay's second while it forms)",
+        "The ATM straddle's VWAP is one running total carried across ATM strike changes; it is never drawn again",
+        "Nothing after the replay's second is read (rule 6)",
+        "The menu's note says how VWAP is computed"
+      ],
+      "paths": [
+        "ui/src/replay/charts/**",
+        "crates/ssp-app/src/replay/**",
+        "crates/ssp-app/src/http/replays.rs",
+        "crates/ssp-app/src/http/replays/**"
+      ],
+      "statusVia": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-28T20:37:35.787Z"
+      }
+    },
+    {
+      "id": "SPEC-8",
+      "group": "engine",
+      "section": "Indicators",
+      "text": "The strategy document's vwap(b) is CalSpread Spike's chart formula on b's contract: its one-minute bars of the session whatever b's width, each minute's last price weighted by that minute's rise in cumulative volume (zero where either reading is missing or the reading fell, the lower reading becoming the next baseline, so the session's first minute weighs nothing), Σ price × weight / Σ weight from the session's start. At each bar of b it reads the stamp of the last minute completed by that bar's close; it is unknown until the weight is positive, and a minute of zero weight leaves it as it was. It equals the replay's VWAP for the same contract at the same second (UI-9).",
+      "since": "2026-11-28",
+      "status": "built in D35 (the strategy document's vwap(b) and the replay's VWAP line), live since 0.1.1-dev.1069 on 2026-11-28",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T04:47:19.301Z",
+      "said": "\"ok don't make spike algo yet, what i want now is just to use the vwap formula from the spike algo and use it here in our strategy space to calculate the vwap.\" Then: \"everywhere, we use vwap it should be done using the spike's vwap formula.\"",
+      "via": {
+        "session": "a66df15a-d677-4d3e-9e67-e932d5975218",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-11-28T11:31:15.876Z"
+      },
+      "accept": [
+        "vwap(b) gives Spike's worked example: minutes at 104 and 106 weighted 10 and 20 give 105.3333...",
+        "vwap(bar(s, \"1m\")) and vwap(bar(s, \"5m\")) read the same one-minute stamp at a common bar close",
+        "A minute with unknown or fallen volume weighs nothing and vwap carries on; the session's first minute weighs nothing",
+        "vwap(b) for a contract equals the replay's VWAP line for that contract at the same second",
+        "strategy-spec's indicator table describes the formula as built"
+      ],
+      "paths": [
+        "crates/ssp-core/src/expr/**",
+        "docs/engine/next/strategy-spec.md"
+      ],
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T04:47:19.301Z"
+      }
+    },
+    {
+      "id": "UI-10",
+      "group": "plans",
+      "section": "The replay's charts",
+      "text": "On the replay page only the chart under the pointer draws a crosshair, both its vertical and its horizontal line. No other chart draws any crosshair line while the pointer is elsewhere, in every layout of two, three or four charts. D17's shared crosshair, a builder's choice under UI-8, is removed.",
+      "since": "2026-11-28",
+      "status": "built (D36, 2256dba2), live since 2026-11-28 (0.1.1-dev.1070)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-28T17:27:37.184Z",
+      "said": "\"notice on the first chart where i have cursor the vertical and horizontal lines are good but for the other chart i am seeing one vertical at the same position where my cursor is in the first chart, but since i have moved to the other chart any other chart should not have the vertical and horizontal line but the vertical line is present, i have checked this with multi-view charts and i am seeing them there. so fix this.\"",
+      "via": {
+        "session": "56745879-a82b-4c81-b333-dcd13c14dbe2",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-28T19:01:54.868Z"
+      },
+      "accept": [
+        "Pointing at one replay chart draws its vertical and horizontal crosshair lines on that chart only",
+        "Every other chart in a two, three or four chart layout draws no crosshair line at the same time",
+        "Moving the pointer from one chart to another leaves no crosshair line on the chart it left",
+        "Each chart's legend still reads the bar under its own pointer, or the last bar"
+      ],
+      "paths": [
+        "ui/src/replay/charts/**"
+      ],
+      "statusVia": {
+        "session": "56745879-a82b-4c81-b333-dcd13c14dbe2",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-28T17:27:37.184Z"
+      }
+    },
+    {
+      "id": "UI-11",
+      "group": "plans",
+      "section": "The replay's charts",
+      "text": "A replay chart's Fit frames the whole day at once, both horizontally and vertically. Horizontally it runs from the session's first candle (09:15) to the day's last second as the transport bar shows it (about 15:40). Vertically the price axis follows what is drawn, so every drawn candle and the VWAP line stay in view, even after the price axis was dragged. The candles are drawn into that frame as the replay's time moves. Before this, Fit framed only the candles drawn so far, and horizontally only. Nothing after the replay's second is drawn (rule 6).",
+      "since": "2026-11-28",
+      "status": "built (D37, e2bea54a and 1db02581), live since 2026-11-29 (0.1.1-dev.1072)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-28T20:37:24.372Z",
+      "said": "\"for the existing charts one thing that i would like to change is that the fit feature only fits the candles drawn onto the chart in proper frame but what i would like is to fit the entire time frame like 9:15 to 15:40 all in the chart at onse and the candle gets drawn as the time progresses.\" Then: \"Since the other agent is already working on the charts, make the fit adjust it both horizontally and vertically.\"",
+      "via": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-28T19:46:26.250Z"
+      },
+      "accept": [
+        "With Fit on, every chart width shows the day's whole span from the first candle slot at the session's open to the day's last second, before any candle reaches the right edge",
+        "With Fit on, the price axis keeps every drawn candle and the VWAP line in view, also after the price axis was dragged or zoomed",
+        "Candles are drawn into that frame as the replay plays, seeks and steps; nothing after the replay's second is drawn",
+        "The time axis is labelled across the whole span",
+        "Latest and a drag or zoom on either axis turn Fit off; Latest scrolls to the replay's second",
+        "The legend, the crosshair (UI-10), the VWAP line and the fill marks behave as before"
+      ],
+      "paths": [
+        "ui/src/replay/charts/**"
+      ],
+      "statusVia": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-28T20:37:24.372Z"
+      }
+    },
+    {
+      "id": "SPEC-9",
+      "group": "engine",
+      "section": "8. The expression language",
+      "text": "The strategy builder's expression language detects spikes. All of it reads only the replay's or run's second and earlier (rule 6).\n\n**Window functions** on any series, on the series' own clock:\n- `lowest(s, w)` and `highest(s, w)`: the extreme of s over the samples strictly before t and no older than t − w (Spike's reference low).\n- `ago(s, w)`: s's latest sample at or before t − w.\nPoints or percent are then plain arithmetic, for example `(x / lowest(x, 30m) - 1) * 100 >= 5`.\n\n**Two named series:**\n- `straddle(ref)` is a CE plus a PE at one strike. ref is `\"atm\"`, `\"atm+N\"`, `\"atm-N\"`, `\"strike:25000\"`, or `\"min\"`: Spike's minimum-premium straddle, the strike with the cheapest CE + PE among strikes with both legs priced, a tie taking the lower strike.\n- `atm_iv` is the mean of the ATM CE's and PE's IV, as the replay's `atm_iv` line.\n\n**A spike score**, `spike(series, w, days, settle)`, for series `\"spot\"`, `\"atm_straddle\"`, `\"min_straddle\"` or `\"atm_iv\"`, with fields `.up` and `.down`.\n- **Minutes.** A series' minute value is its last known value in each session minute [m, m + 60 s) from 09:15. A minute's move is |ln(xₘ / xₘ₋₁)|.\n- **The profile.** s(m) is the time-of-day profile of the moves, from the `days` previous sessions held in a per-minute market table. It is fitted by least squares on ln of each minute's mean move across those days, with a constant and three cosine and sine harmonics of the time of day (Andersen and Bollerslev's flexible Fourier form). It is unknown with fewer than `days` sessions.\n- **Today's level.** L is today's moves over the profile's, summed over today's completed minutes. It is unknown until `settle` has passed since the open.\n- **The score.** `.up` is ln(xₜ / lowest(x, w)) / (L · √Σ s(m)² over the window's minutes). `.down` mirrors it with `highest`.\n\nThe per-minute market table (spot, ATM straddle, minimum-premium straddle, ATM IV) is written beside the daily market table at each registration. Days registered before it are filled in once.",
+      "since": "2026-11-28",
+      "status": "built (D38, 17c5a627 to 1eac4dce), live since 2026-11-29 (0.1.1-dev.1075); earlier sessions are the complete ones of today's length (review-44, Q-76 choices 1 and 4)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-28T22:33:54.282Z",
+      "said": "After the operator was shown that Spike's fixed +5% rule fired on the opening seconds and was defeated by theta on 8 NIFTY days, and was proposed a spike score scaled to the normal move for the time of day (a Fourier profile from earlier days): \"so you have decided how can we detech the spike, now lets build it and then lets test them whether we are able to stake any trades or not. So, proceed with the build.\"",
+      "via": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-29T04:55:51.792Z"
+      },
+      "accept": [
+        "lowest, highest and ago read only samples at or before t (lowest and highest strictly before t), on the series' own clock, and are unknown without a sample in the window",
+        "straddle(\"min\") picks the cheapest CE + PE among strikes with both priced on the frame's own axis, a tie taking the lower strike, as Spike's engine does",
+        "atm_iv in an expression equals the replay's atm_iv line at every second",
+        "spike() is unknown with fewer than `days` earlier sessions in the minute table or before `settle` has passed, and never reads a minute after t",
+        "spike()'s profile, level and score match a hand-worked or independently computed fixture",
+        "The per-minute market table is written at each registration and filled once for days registered before it; the daily market table's format is unchanged (rule 9)",
+        "A run and a replay of the same day give the same spike values"
+      ],
+      "paths": [
+        "crates/ssp-core/src/expr/**",
+        "crates/ssp-core/src/registry/**",
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-app/src/**",
+        "docs/engine/next/strategy-spec.md"
+      ],
+      "statusVia": {
+        "session": "9006632a-039b-40e4-9aa5-f1b10aefecdf",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-28T22:33:54.282Z"
+      }
+    },
+    {
+      "id": "SPEC-10",
+      "group": "engine",
+      "section": "8. The expression language",
+      "text": "**Literals worked together meet a price as one literal does.** An expression made only of number literals and number parameters (`24900 + 50`, `param(\"level\") - 25`, `2 * 12450`, `-(2500 + 2500)`) is worked out exactly from their decimal text, never through f64. Beside a price it is read as rupees, so `spot > 24900 + 50` compares against ₹24,950, and it must come to at most 2 decimal places. A quotient that does not end within 18 places, or a division by 0, is refused there (`E_EXPR_TYPE`). Beside a number it stays that number. A length or a factor still takes one literal or `param()` on its own.",
+      "since": "2026-11-30",
+      "status": "built on main, not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T04:17:39.984Z",
+      "said": "Asked \"Fix the engine so a sum like 24900 + 50 next to a price is read in rupees: not now, or yes, fix it?\" (until then `spot > 24900 + 50` compared the spot with 24,950 paise and was always true), the operator: \"Yes, fix it\"",
+      "via": {
+        "session": "8532df20-d8e5-4984-9fa7-4009d1924111",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T04:43:59.240Z"
+      },
+      "accept": [
+        "spot > 24900 + 50 is false at a spot of ₹24,950 and true at ₹24,950.01",
+        "spot - (0.1 + 0.2) is exactly 30 paise below the spot",
+        "spot > 0.005 + 0.001, spot > 100 / 3 and spot > 1 / 0 are E_EXPR_TYPE at the sum's offset",
+        "spot * 2 > 150 + 50 compares with 200, a number",
+        "sma(spot, 1 + 2) is still E_INDICATOR_INPUT"
+      ],
+      "paths": [
+        "crates/ssp-core/src/expr/check/**",
+        "docs/engine/next/strategy-spec.md",
+        "docs/manual/expressions.md"
       ]
     }
   ],
@@ -1331,6 +2370,62 @@
       "was": "**Two sign-ins, one after the other:** Cloudflare Access with Google, which admits only the team's emails, then the app's own login with a username and password. Each account is bound to one Google email, and the app refuses a session whose Access email is not that account's. An app session lasts 7 days.",
       "replaced": "2026-11-22, by ACC-1",
       "why": "The operator, after the first run on 2026-11-22: StrategySpace is company software, reached through one company Google account, and its users are told apart by the app's own user ids and passwords, not by a Google email each."
+    },
+    {
+      "id": "PRJ-6",
+      "group": "platform",
+      "was": "**No backtesting while the market is open.** On a trading day (every weekday that is not an exchange holiday in the calendar), during the F&O session in force (`market_sessions`), no job runs: runs, sweeps, walk-forwards, analyses, replays with a strategy attached, and the replay store's builds. Work submitted then waits in the queue and starts after the close; a job still running at the open is stopped and queued again, keeping a sweep's finished trials and a walk-forward's finished folds. Signing in, building strategies, reading finished results and adjusting them (the engine's ANA-6; their Python analyses wait for the close), replaying a past day without a strategy, and the market data API stay available.",
+      "replaced": "2026-11-23, by PRJ-6",
+      "why": "The operator measured backtests and the store's decompression at 15 to 20% CPU on beonedge and lifted the hold for every job kind, keeping it as an admin switch, off."
+    },
+    {
+      "id": "UI-3",
+      "group": "plans",
+      "was": "Charts draw gain in their own validated greens, dark #008D29 and light #43957B, so that gain and loss stay apart for a red-green colour-blind viewer (deuteranopia deltaE 9.3 or more in dark, 12.5 or more in light). Loss stays UI-2's red. UI-2's tokens are unchanged: text and tiles keep #3FB950 and #0B6B53 and always show the sign.",
+      "replaced": "2026-11-23, by UI-3",
+      "why": "On 2026-11-23 the operator asked for terminal-style reds and greens, changing only those colours, and left the dark pair to the operator session (\"You decide\")."
+    },
+    {
+      "id": "UI-5",
+      "group": "platform",
+      "was": "A run, sweep or strategy the viewer can only read says so in words, in a line in its header: \"Read only: shared by <owner>\" when it is shared with them, and \"Read only: <owner>'s\" when an admin views another user's. This is in addition to hiding every control that would change it and naming the owner.",
+      "replaced": "2026-11-23, by UI-5",
+      "why": "Q-62, 2026-11-23: the operator chose to remove the older read-only sentences now that the line says it"
+    },
+    {
+      "id": "BAR-3",
+      "group": "market_data",
+      "was": "**In per-second mode a strategy may also use bars built from the seconds' LTPs** for its indicators, labelled *derived* and kept apart from the broker's candles: aligned to 09:15:00 IST, volume from the change in cumulative volume, a partial or gapped bar flagged and never hidden (row 12's conservative reading, accepted).",
+      "replaced": "2026-11-23, by BAR-3",
+      "why": "The operator's answer to Q-63. A frame is taken at the instant of its second, so a bar of the frames 09:15:00 to 09:15:59 opened on values from before 09:15:00 and missed its last second; on 2026-11-17 NIFTY it closed at 25325.20 where the candle to 09:16:00 closed at 25320.90."
+    },
+    {
+      "id": "UI-9",
+      "group": "plans",
+      "was": "A replay chart's VWAP on a straddle is the community's: the straddle's own bars at typical price, weighted by the CE's and the PE's traded volume together (each leg's change in cumulative volume, summed), from the session's first bar, as AlgoTest's VWAP Straddle and the TradingView straddle scripts compute it. The server serves each straddle's summed cumulative volume from the chain day. On the ATM straddle, whose strike moves, VWAP starts again in a bar where the ATM strike changes, the only documented choice. The menu says how it is computed.",
+      "replaced": "2026-11-28, by UI-9",
+      "why": "The operator found the straddle's VWAP wrong while the CE's and the PE's are right: weighting the straddle's price by both legs' volume counts each leg's trades at the other leg's price too, and on NIFTY 2026-11-27 at 25850 it closed at 341.12 against 319.30 for the two legs' VWAPs added. The ATM straddle's restart left a VWAP of the last few minutes (99 restarts in 375 one-minute candles)."
+    },
+    {
+      "id": "UI-9",
+      "group": "plans",
+      "was": "A replay chart's VWAP on a straddle is its CE's VWAP plus its PE's VWAP at the same strike, each computed exactly as that leg's own chart computes it: its own candles at the chart's width, typical price weighted by its own traded volume, from the session's first candle. On the same width the straddle's VWAP equals the CE chart's VWAP plus the PE chart's VWAP at every candle. On the ATM straddle it is, at each candle, that sum for the strike that is ATM then, each leg counted from the session's first candle, so it never starts again and steps where the ATM strike changes, as the price does. Unknown stays unknown: either leg's VWAP unknown makes the straddle's unknown. The menu says how it is computed.",
+      "replaced": "2026-11-28, by UI-9",
+      "why": "The operator found the ATM straddle's VWAP jaggy where a strike's is smooth: each strike's VWAP carries its own day, so neighbours sit apart (25850 at 345.33 and 25900 at 347.44 at 09:52 on NIFTY 2026-11-27), and with the ATM strike changing 379 times that day the per-candle sum moved by a rupee or more in 67 one-minute candles, up to 10.07, every one at a strike change, against 4 moves, all at the open, for the straddle at 25850."
+    },
+    {
+      "id": "UI-9",
+      "group": "plans",
+      "was": "A replay chart's VWAP on a straddle is its CE's VWAP plus its PE's VWAP at the same strike, each computed exactly as that leg's own chart computes it: its own candles at the chart's width, typical price weighted by its own traded volume, from the session's first candle. On the same width the straddle's VWAP equals the CE chart's VWAP plus the PE chart's VWAP at every candle. On the ATM straddle it is the VWAP of the straddle at the strike that is ATM at the replay's second, drawn over the whole day as that strike's own straddle chart draws it, so it is as smooth as a strike's; when the ATM strike at the replay's second changes, the line is drawn again for the new strike, and the legend names the strike whose VWAP it is. Nothing after the replay's second is read (rule 6). Unknown stays unknown: either leg's VWAP unknown makes the straddle's unknown. The menu says how it is computed.",
+      "replaced": "2026-11-28, by UI-9",
+      "why": "The operator wants every VWAP computed by CalSpread Spike's chart formula. On NIFTY 2026-11-27 Spike's chart VWAP and ours differed by up to 17.24 at the close (318.32 against 301.08), mostly from weighting the straddle by its smaller leg's volume and from carrying one total across ATM strike changes."
+    },
+    {
+      "id": "UI-11",
+      "group": "plans",
+      "was": "A replay chart's Fit frames the whole day at once, from the session's first candle (09:15) to the day's last second as the transport bar shows it (about 15:40), and the candles are drawn into that frame as the replay's time moves. Before this, Fit framed only the candles drawn so far. Nothing after the replay's second is drawn (rule 6).",
+      "replaced": "2026-11-28, by UI-11",
+      "why": "The operator added the vertical fit the same evening: \"make the fit adjust it both horizontally and vertically.\""
     }
   ]
 }

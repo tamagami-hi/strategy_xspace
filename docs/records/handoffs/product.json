@@ -2,22 +2,19 @@
   "schema": 1,
   "track": "product",
   "current": {
-    "task": "C3 close, the operator's deploy",
-    "from": "claude/product",
+    "task": "D6 close",
+    "from": "claude-pro (Opus 5.5)",
     "track": "product",
-    "at": "2026-11-05T12:22:40.513Z",
+    "at": "2026-11-23T00:53:15.904Z",
     "lines": [
-      "C3 is built and exported; nothing is shipped or deployed. Commits 617374f, 67f4fea, 966642f on main, none pushed.",
-      "Bundle: .temp/worktrees/product/release_manager/build/strategy_space/0.1.1-dev.823.g966642fbb-20261105T122100Z (384 MB). It lives in the worktree, so pass --bundle from the main checkout, or re-export there (cached layers).",
-      "Do not remove the product worktree before the bundle is shipped.",
-      "Exports here ran with CARGO_BUILD_JOBS=4: a re-export without it misses the layer cache and rebuilds the Rust.",
-      "Rehearsed on local docker (Compose 2.40, Docker 28) with the real deploy and rollback scripts and dummy values: first deploy over a placeholder, a second deploy with its dump, a rollback onto an unknown migration with 0 restarts, the guide's pg_restore. Logs: .temp/product/c3/rehearsal-1.log and rehearsal-2.log.",
-      "beonedge runs Compose 5.7.0 and Docker 29.1.3: only compose config ran there, so networks and port publishing are unrehearsed on those versions.",
-      "Not measured: how long ssp-app takes to answer /health on the real archive; catalogues.rebuild reads every chain file's headers on the HDD before it serves. settle_seconds is 120.",
-      "Not run: the worker's analysis under read_only in a container, and the auto-rollback path of ssp_deploy_fail.",
-      "SSP_MAX_EVENTS_PER_RUN is documented and passed to ssp-app, but no code reads it.",
-      "ShellCheck is not installed here: uvx --from shellcheck-py==0.11.0.1 shellcheck gives 0.11.0.",
-      "The close, after the deploy: build log section, checks record, one CLAUDE.md line, and the coverage and sweep rule 21 asks for."
+      "2026-11-23 06:23 IST, claude-pro (Opus 5.5), product. Landed: 0f880fb (D6 task 6), c2bfc63 (D6 close). D6 is done on the board; ledger_check: nothing missing, no gaps.",
+      "Task 6: jobs.requeue is now jobs.give_back(connection, claimed, worker, reason, now, stored=None) -> 'queued' | 'cancelled' | None; it locks the claimed row, reads cancel_requested and ends a stop-asked job cancelled (finish, folder bytes measured). Supervisor.give_back wraps it for shutdown (worker_stopped) and stop_at_the_open (requeued_at_open); stop_at_the_open() keeps its no-argument signature (test_market_hand_off calls it) and reads the clock itself.",
+      "Task 6 tests: test_cancel.py's shutdown test and the open race (cancel_asked monkeypatched to ask after the look); both ended 'queued' first (.temp/product/d6-6/red.log). The runner kinds are red/green/clippy/fmt/sweep/coverage/land/evidence/other or check/test/lint/typecheck/build/integration/e2e: 'pytest' and 'ruff' were refused, so those runs were recorded with evidence_record (notes 43 to 46 marked done).",
+      "D6 close: build log section 'D6, the review's fixes' (platform); docs simulator.md §4, §5, §11, http-api.md (slippage route), data-model.md (claim paragraph, fills table, queue tests), dashboard.md (§1, §2 rules 8 and 10, §3, §8, §12 counts, §13). Task 7's commit had already written SIM-13's own lines in all four.",
+      "Suite at main's tip 70a10ab: 92 passed in 21 files, 9.9 min (.temp/product/d6-close/suite.log), after cargo build -p ssp-app --locked at 90e0f6f (no Rust after it). Vitest count in dashboard.md (1,209 in 132) is task 5's measurement at that tree, not re-run.",
+      "Not done, not in the brief: CLAUDE.md's D6 line (operator session), the code-check record (checks_set), decision status lines for SIM-13 (operator session).",
+      "Open (in the build log): sweep_ends::a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count's 500 under the full cargo test (likely race in http/sweeps.rs); delayText says 'at the touch' for an ltp run.",
+      "No push, no deploy, no cargo clean; nothing written outside this worktree's .temp and the commits."
     ]
   },
   "history": [
@@ -150,6 +147,116 @@
         "No DELETE /analyses/{id} was built. data-model section 3 now says analyses go with what they cite.",
         "Records: gap 9 has one 'other' record, a first test that passed because max_jobs_per_user blocked the second claim; the real red follows it. The raw logs of b5 breaks 00-05 were overwritten; b5-results.txt keeps each line, and guard-00.log is a rerun of break 00. Started times on evidence_record entries are approximate.",
         "Break harness and plans are in .temp/product/gaps/ (breaks.py, *.json, *-results.txt)."
+      ]
+    },
+    {
+      "task": "C3 close, the operator's deploy",
+      "from": "claude/product",
+      "track": "product",
+      "at": "2026-11-05T12:22:40.513Z",
+      "lines": [
+        "C3 is built and exported; nothing is shipped or deployed. Commits 617374f, 67f4fea, 966642f on main, none pushed.",
+        "Bundle: .temp/worktrees/product/release_manager/build/strategy_space/0.1.1-dev.823.g966642fbb-20261105T122100Z (384 MB). It lives in the worktree, so pass --bundle from the main checkout, or re-export there (cached layers).",
+        "Do not remove the product worktree before the bundle is shipped.",
+        "Exports here ran with CARGO_BUILD_JOBS=4: a re-export without it misses the layer cache and rebuilds the Rust.",
+        "Rehearsed on local docker (Compose 2.40, Docker 28) with the real deploy and rollback scripts and dummy values: first deploy over a placeholder, a second deploy with its dump, a rollback onto an unknown migration with 0 restarts, the guide's pg_restore. Logs: .temp/product/c3/rehearsal-1.log and rehearsal-2.log.",
+        "beonedge runs Compose 5.7.0 and Docker 29.1.3: only compose config ran there, so networks and port publishing are unrehearsed on those versions.",
+        "Not measured: how long ssp-app takes to answer /health on the real archive; catalogues.rebuild reads every chain file's headers on the HDD before it serves. settle_seconds is 120.",
+        "Not run: the worker's analysis under read_only in a container, and the auto-rollback path of ssp_deploy_fail.",
+        "SSP_MAX_EVENTS_PER_RUN is documented and passed to ssp-app, but no code reads it.",
+        "ShellCheck is not installed here: uvx --from shellcheck-py==0.11.0.1 shellcheck gives 0.11.0.",
+        "The close, after the deploy: build log section, checks record, one CLAUDE.md line, and the coverage and sweep rule 21 asks for."
+      ]
+    },
+    {
+      "from": "claude-opus-5-5",
+      "track": "product",
+      "at": "2026-11-22T18:24:51.594Z",
+      "lines": [
+        "2026-11-22 23:55 IST, claude-opus-5-5 covering for claude-pro (session 177245f6). D1 and D4 are both finished on main; the product track has no open task.",
+        "Landed: 041b43a fix(worker) NEWEST_MIGRATION 7 (D1 task 1's follow-up, recorded with --also); 98d774a D4 task 1; 56f1dbb a racy hold::late test (task_other); 22ef517 D1 close; d02f2de D4 close.",
+        "Released claude-pro's D4:1 claim (session 8c72c7d0 is still open; I left it alone).",
+        "Build log sections appended through tally: platform D1, engine D4. They and the evidence wait in docs/records/ for the records: commit (8 files waiting).",
+        "CLAUDE.md's tally:standing block is stale (shows D1 0 of 3); views_claude write is operator-only, so the operator refreshes it.",
+        "ACC-1's status line is still the operator's to set (decision_status is operator-only).",
+        "Found: landings run cargo test alone, so d14a2a5 broke two Python tests on main unseen (fixed in 041b43a). Worth asking the operator whether the product track's landing should also run pytest.",
+        "Found: with ARROW_DEFAULT_MEMORY_POOL=system, a child past RLIMIT_AS failed launching pyarrow's read thread (exit 1, limit unnamed); hence parse_table reads use_threads=False in 98d774a.",
+        "beonedge measurement: .temp/product/d4/measure-ro.sh (worktree scratch; copy in docs/engine/reports/2026-11-22/measure.sh), raw lines .temp/product/d4/runs-ro.txt. claude-pro's earlier 22 runs: beonedge-runs.txt, same figures.",
+        "falcon has a copy of the operator's base view and NIFTY table under .temp/product/d4/template and base/ (copied by claude-pro); .temp/product/d4/measure.sh reruns the child on it.",
+        "Nothing on beonedge was written, restarted or deployed; the deployed ssp-worker still runs the old code, so the base view's analysis stays failed until the operator ships the next 0.1.x patch and reruns it.",
+        "Not done: docs/records/checks.json was not rewritten for D1/D4 (no whole sweep at HEAD: ui typecheck/test/build, release_manager validate, coverage of both suites at one commit). Checks run at d02f2de: cargo fmt --check and clippy -D warnings clean; landing cargo test 2,616 passed; pytest 859 passed 97.98% on 98d774a's tree.",
+        "Not run: Playwright journeys and CI (the operator's, before the patch)."
+      ]
+    },
+    {
+      "task": "8 the sweep result",
+      "from": "claude-opus-5-5",
+      "track": "product",
+      "at": "2026-11-22T18:54:27.525Z",
+      "lines": [
+        "2026-11-23 00:25 IST, claude-opus-5-5. D3 task 8 the sweep result landed at d09e9cf (feat(ui): the sweep result in five tabs). The product track has no open task.",
+        "Tabs: Summary (best trial tiles, trials ListView), Walk-forward (walk-forward sweeps only, recorded in the commit body), Is it real, Heatmap, Analysis (figures grouped by the new ui/src/pages/sweeps/sweepFigures.ts; Analyse again in a dialog).",
+        "New files: BestTrial.tsx, sweepFigures.ts, styles/sweepResult.module.css, tests/pages/sweeps/tabs.ts (openTab helper), sweepFigures.test.ts. No shared source file changed; arriving.spec.ts changed in its sweep journeys only, plus one 375 px journey.",
+        "Checks at the pre-land tree (rebased on 52a6fe7): typecheck clean; coverage 110 files, 1100 tests, lines 97.97%; build ok; arriving.spec.ts 15 passed (incl. a scratch screenshot spec, since deleted). Before that rebase the whole e2e suite: 50 journeys passed. Landing at d09e9cf: 1103 Vitest tests passed, typecheck and build ok.",
+        "Not run after the last rebase onto 915ed47 (paced figure fetches): the journeys. The next e2e run on main covers it.",
+        "Finding posted to dashboard (note-17): ListView's search icon overlaps the placeholder; base.css input padding ties .search input on specificity.",
+        "Screenshots of every tab at 1366 and 375 wide: .temp/product/d3/shots/ in this worktree; logs in .temp/product/d3/."
+      ]
+    },
+    {
+      "task": "13 the owner named on a direct address",
+      "from": "claude-opus-5-5",
+      "track": "product",
+      "at": "2026-11-22T19:13:13.323Z",
+      "lines": [
+        "2026-11-23 00:45 IST, claude-opus-5-5. D3 task 13 the owner named on a direct address landed at cdd4400 (feat(app): the owner named on a run's and a strategy's own read). The product track has no open task.",
+        "Shapes: GET /api/v1/runs/{id} gains owner: {username} (as GET /shared names a run's owner); GET /api/v1/strategies/{id} and PATCH gain owner_username (as copied_from names a strategy's owner). Additive; shared_by unchanged.",
+        "StrategyRow gains owner_username via join users o on o.id = s.owner_id in strategy_select!; the list summary does not expose it.",
+        "UI: RunDetail.owner and StrategyFull.owner_username; adminNote(owner: string, what) has no 'another user's' fallback; HistoryState.owner and the Link state in AdminUserWorkPage removed (STRATEGY_COLUMNS/RUN_COLUMNS constants again).",
+        "Fixtures: ui/tests/results/fixtures.ts DETAIL owner ann; StrategyPage.test.tsx DETAIL owner_username ann.",
+        "Tests: tests/integration/app/owner_named.rs (2 tests, red first on left: Null); roles.spec.ts gains a 7th journey (admin by address). Vitest admin-note cases red against the old pages, checked by hand; the new journey was not run red separately.",
+        "Checks before landing (tree rebased on 2592518): fmt ok; clippy -D warnings ok; cargo test --workspace --locked 2,618 passed in 65 suites; typecheck ok; Vitest 1,115 in 113 files; build ok; roles.spec.ts 7 passed on port 31480. Landing re-ran ui, rust (2,618) and docs: green.",
+        "Not done here: GET /sweeps/{id} carries no owner; the sweep page shows no admin read-only line, so nothing names it. Task 14 (dashboard) reuses these fields.",
+        "Logs: .temp/product/d3-13/ in this worktree."
+      ]
+    },
+    {
+      "task": "2 the fill delay in seconds",
+      "from": "claude-opus-5-5",
+      "track": "product",
+      "at": "2026-11-22T20:47:38.151Z",
+      "lines": [
+        "2026-11-23 02:20 IST, claude-opus-5-5. D5 tasks 1 and 2 landed: 963c62d (seen price, wait for OI) and 982c4d3 (fill delay). The product track's next is D5 close.",
+        "Task 1: Quote carries oi (an option's) and day volume; an opening order is not priced at a second whose OI is 0 (exits never wait). A decision whose quote shows volume 0 waits for its seen price (decision_ltp): the first later frame with volume above 0 sets it on the pending order, the fill, an open entry, the trade and the day total; none by the close leaves slippage unknown plus event seen_price_unknown (fill_id in detail).",
+        "Decided (task 1, for the build log): 'traded' is the frame's day volume above 0.",
+        "Task 1 fixtures: examples/generate.py and holds/generate.py write OI 4,000 and volume 900 on every strike; example and hold days rewritten with tickvault 09685e1 (unchanged input reproduced all 33 old hold days byte for byte); matrix-runs/mixed copies the regenerated 2026-10-26 day; new hold scenario first_trade. Every hand-worked fill stands.",
+        "FILL_COLUMNS is now 7 (oi, volume): a run with a leg holds 14 chain columns; D5 close should re-measure a real day against the 160 MiB budget (simulator §2 estimated 125 MiB).",
+        "Task 2: sim::fill::Model::Touch { delay_seconds } with NEXT_TOUCH/SAME_TOUCH consts; RunFields.fill_delay_seconds Option<u32> (None = model's own); run.json names it only when given.",
+        "Decided (task 2, for the build log): runs.fill_delay_seconds (migration 0008, integer null, >= 0) beside fill_model; 0 stored as same_touch, any other as next_touch; null reads as the model's own (1 or 0). GET /runs/{id} always shows it.",
+        "Each fill's fill_delay_seconds counts only seconds beyond the run's delay (gaps, the OI wait); told dashboard (note-32) for task 3.",
+        "Deferred (recorded on task 2): the replay picker and SpendHoldout send no fill_delay_seconds, so they take the model's own delay.",
+        "fields_of moved to crates/ssp-app/src/jobs/fields.rs (builder.rs was at 400 lines), re-exported from jobs::builder.",
+        "Landing notes: the landing script builds the worktree's files, so keep the tree equal to the commit while a ticket runs. One flaky failure seen: market_read::an_admin_cancel_of_a_queued_read_ends_its_analysis (queued vs cancelled) on a busy machine; passed on retry.",
+        "D5 close: build log section (group engine) with the two Decided lines, simulator.md/manual, CLAUDE.md line; decision status lines are the operator session's.",
+        "Logs and red proofs: .temp/product/d5-1/ and .temp/product/d5-2/ in this worktree. I ran no cargo clean and touched no other worktree's target."
+      ]
+    },
+    {
+      "task": "3 the engine's review fixes",
+      "from": "claude-opus-5-5",
+      "track": "product",
+      "at": "2026-11-22T23:10:18.482Z",
+      "lines": [
+        "2026-11-23 04:40 IST, claude-opus-5-5 (product). Landed this session: a97010c (D5 task 4), 6fd75fb (D5 task 5), ae5068a (D5 task 1's follow-up, task_other), 537100a (D5 close), 552ace8 (D6 task 3). The product track's next is D6 close.",
+        "D6 close (group platform) should say: sim's close fills an exit decided within its delay of the close at the last touch it saw after the decision (Pending::last_touch, event filled_before_its_delay {delay_seconds, waited_seconds}, fill_delay_seconds 0), else the decision touch; simulator.md §4's close paragraph still says decision touch only.",
+        "D6 close also: slippage analysis groups by_leg by the order's side (simulator §5, dashboard.md §8's Slippage card), unknown_trades + its label and the Per trade tile's line; the worker claims under the hold in its claim's transaction (data-model §2's claim paragraph names ssp-app's runner only).",
+        "D6 task 3 also fixed two pytest failures already on main: NEWEST_MIGRATION 7 -> 8 (982c4d3 added 0008) and the Rust agreement manifest missing cf28ac4's metrics files (regenerate.py; only manifest.json changed). tests/unit/core/metrics/slippage.rs split to 342 lines (slippage_worst.rs, slippage_unknown.rs), as the dashboard asked.",
+        "arriving.spec.ts:115's 0 fills: not D5 task 1. The Play control got 429 from the per-session limit (46 API requests in 0.5 s after sign-in); ae5068a resends a write refused with 429 after Retry-After (<= 2 s, twice). Probe logs: .temp/product/d5-4/probe-all.log. The whole suite then passed 90 of 90.",
+        "Open, not tracked: the run and replay pages fire duplicate reads (/auth/me x5, market/status x6, the run's shares/adjustments/equity twice) near the burst; the dashboard's to reduce. The worker's shutdown requeue can hand back a job asked to stop (the next worker cancels it at its first watch).",
+        "D5 task 5 proof: sh .temp/product/d5-5/fifty.sh (cargo test -p ssp-app --test app --locked -- market_read, 50 times): 50 of 50 at 6fd75fb. The first try failed on run 2 in a_run_s_delete_takes_a_queued_read_and_the_folder_with_it, the same stale-tick race.",
+        "Day budget: NIFTY 2026-11-06 (largest on beonedge, 30,252,759 bytes) copied via docker exec ssp-app cat to .temp/product/d5-close/archive; check run at 727c2b6: largest day 123,631,968 bytes (117.9 MiB) of 167,772,160; VmHWM 180,484 KiB. Commands in .temp/product/d5-close and simulator.md §2.",
+        "The operator's cargo-clean loop emptied this worktree's target twice this session; rebuild with cargo build -p ssp-app before journeys. ui/node_modules needed npm ci after 02ea2a0 (new plotly partial dists).",
+        "Notes and logs: .temp/product/d5-4, d5-5, d5-replay, d5-close, d6-3 in this worktree. No push, no deploy, no cargo clean, nothing written on beonedge."
       ]
     }
   ]

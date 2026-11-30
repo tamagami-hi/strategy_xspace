@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "charts",
+  "history": [],
+  "current": {
+    "task": "4 charts in both themes",
+    "from": "claude-opus-5-5",
+    "track": "charts",
+    "at": "2026-11-23T07:42:08.307Z",
+    "lines": [
+      "D9:4 landed at 32cbb3f, one commit: feat(charts): every chart in both UI-2 themes, one checked palette (UI-3 poles, UI-4 desktop-only journey).",
+      "The chart palette lives in ui/src/charts/palette.css (--chart-series-1..8, --chart-gain/-loss, --chart-sequential-1..7, --chart-diverging-1..7) under tokens.css's two dark selectors; tests/charts/palette.test.ts runs the dataviz checks on it against UI-2's panel and page and guards the selectors.",
+      "Poles are UI-3's: dark #1DE38F/#F83C5C, light #43957B/#B42318. Fill labels on the equity chart use the text tokens --color-gain/--color-loss (4.5:1); marks use the chart poles. No chart reads --color-warning/unknown/problem/held (a test).",
+      "useChartTheme (ui/src/charts/chartTheme.ts) reads tokens by name, re-reads on <html> attribute changes and the system dark query, keeps one object while nothing moves. Figure builders take a ChartTheme last argument.",
+      "PlotlyFigure lays plotlyTheme's template and recolours the worker's literal colours; plotly.py serialises RdBu as an 11-stop rgb array, never the string, so the recolour matches that array.",
+      "No automargin in the template: with it the analysis page's first chart hit a 221 ms task in the whole suite (steady.spec:239 failed); without, 104 ms and steady passed 17 of 17.",
+      "Every lightweight-charts mock needs chart.applyOptions and series.applyOptions (inline mocks in the replay tests were completed, ReplayPlan.test.tsx included).",
+      "Whole suite before landing (e2e lock, port 31540): 125 passed, 1 failed (steady.spec:239, 221 ms) at 2122a125; fixed by dropping automargin, steady.spec re-run 17 passed; my result journeys 14 passed after.",
+      "Scratch in .temp/charts/: validator copy, palette search scripts, lockwait.sh (polls both suite locks over tally's HTTP MCP), a screenshot journey (playwright.shots.config.ts) and shots/ of both themes.",
+      "Left: the result pages' layouts (other D9 work), Sparkline tone colours (home's styles), the worker's year axis printed as 2,026.5 on Monthly P&L (python), the equity chart's empty left span (fitContent, existing)."
+    ]
+  }
+}

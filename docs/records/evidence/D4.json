@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "milestone": "D4",
+  "records": [
+    {
+      "id": "699cda1e-8c30-4830-b713-585636d36454",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/ssp_worker/test_limits.py::test_a_full_analysis_reserves_under_half_its_address_space",
+        "../tests/python/ssp_worker/test_child.py::test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:39:56Z",
+      "seconds": 9,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T173956Z-946260-red.log",
+        "sha256": "117b9213c51647986a56d9590ce956bba09bea15670d0313b45363baa8a748ec",
+        "bytes": 2321
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the two new tests before the pins and the MemoryError handling",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true
+    },
+    {
+      "id": "ddcd4f34-25da-4ae8-9ff4-627a37743f0a",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/ssp_worker/test_limits.py::test_a_full_analysis_reserves_under_half_its_address_space",
+        "../tests/python/ssp_worker/test_child.py::test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:40:10Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T174010Z-952333-green.log",
+        "sha256": "4e0446adbed367a0a2f33409059a375752e95704317f07bba9ff6deada783cf4",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the two new tests with the pins and the MemoryError handling",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true
+    },
+    {
+      "id": "f291cd8d-60c5-45bc-a96d-c2411c326702",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "ruff",
+        "check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:45:17Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T174517Z-996165-lint.log",
+        "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+        "bytes": 19
+      },
+      "note": "ruff over the worker with the D4 change",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true,
+      "label": "lint"
+    },
+    {
+      "id": "3970cf22-03aa-4e99-bb28-d32bd08e81e4",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "for spec in 'baseline 10' 'arena 3 MALLOC_ARENA_MAX=1' 'pool 3 ARROW_DEFAULT_MEMORY_POOL=system' 'pinned 12 MALLOC_ARENA_MAX=1 ARROW_DEFAULT_MEMORY_POOL=system'; do ssh beonedge \"bash -s $spec\" < measure-ro.sh; done"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/d4",
+      "started": "2026-11-22T17:46:25Z",
+      "seconds": 100,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/.temp/product/d4/runs-ro.txt",
+        "sha256": "27efafb8b6f5063830028ab6b1eafe23c56694c5fca68ea85551a27d08d0d32e",
+        "bytes": 3540
+      },
+      "summary": {
+        "baseline_runs": 10,
+        "baseline_died": 1,
+        "baseline_vmpeak_mib_max": 2035,
+        "arena_only_vmpeak_mib": 1773,
+        "pool_only_vmpeak_mib_max": 1068.9,
+        "pinned_runs": 12,
+        "pinned_completed": 12,
+        "pinned_vmpeak_mib_min": 747.7,
+        "pinned_vmpeak_mib_max": 755.1,
+        "limit_mib": 2048
+      },
+      "note": "beonedge, the operator's 84-day NIFTY base view (run 01a2035a), fresh ssp-d4-measure container each run from ssp-worker:0.1.1-dev.852.g3bb63259c, view mounted read-only, --memory 1g, free -m checked before each run (>= 10,986 MiB available), 23:16 IST"
+    },
+    {
+      "id": "c3c22569-2aaf-4f1c-a61b-7fb8ba49603c",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "../tests/python",
+        "--cov=ssp_worker",
+        "--cov-report=term-missing",
+        "--cov-fail-under=80",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:45:23Z",
+      "seconds": 233,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T174523Z-997078-coverage.log",
+        "sha256": "595b56b55cdf2ea6b2c026469aa474b4b7f9b127a11c935a83034c2faf1a6410",
+        "bytes": 23046
+      },
+      "summary": {
+        "passed": 856,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "pytest with coverage as CI runs it, with the D4 change",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true
+    },
+    {
+      "id": "17038ad9-04ca-4be4-bcb1-77cd78b97e74",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/ssp_worker/test_jobs.py::test_the_newest_migration_known_is_the_newest_file",
+        "../tests/python/ssp_worker/test_supervisor.py::test_a_rolled_back_worker_works_on_a_newer_migration_and_says_so",
+        "../tests/python/ssp_worker/test_limits.py::test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:52:25Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T175225Z-1034668-green.log",
+        "sha256": "13b4f41045bdf65c6b873e7e1201701b40cde1346f8c8cf168af451dda54923b",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the three tests that failed in the coverage run, with NEWEST_MIGRATION 7 and single-threaded reads",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true
+    },
+    {
+      "id": "475b34e1-16c3-40c5-ae31-47a2fae2b2cc",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/ssp_worker/test_limits.py::test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:52:37Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T175237Z-1035802-red.log",
+        "sha256": "7bdcdf0a40ce461a30fefb6e1a737cc4f2df810bac9ed1a3379025a02d77e9a7",
+        "bytes": 2059
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: parse_table reads with threads again; with the pins a 64 MiB child fails launching pyarrow's thread, exit 1, not naming its limit",
+      "head": "cb8e08b7184deacec003bb5421e8169a61df5686",
+      "dirty": true
+    },
+    {
+      "id": "5bd94283-8974-442f-8a26-92e05edde193",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "coverage",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "../tests/python",
+        "--cov=ssp_worker",
+        "--cov-report=term-missing",
+        "--cov-fail-under=80",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:52:54Z",
+      "seconds": 271,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T175254Z-1039846-coverage.log",
+        "sha256": "c3ad21b1fe603606c8d74ca359f0d6fb2bb49481e132f5e88d8bc16467c75f13",
+        "bytes": 17821
+      },
+      "summary": {
+        "passed": 859,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "pytest with coverage as CI runs it: D4's change with single-threaded reads, on a64cfb7",
+      "head": "a64cfb750fdb3393fcb1a7f6147bd4ebd10e8e3e",
+      "dirty": true
+    },
+    {
+      "id": "fde450a5-aeef-44b4-a927-47ac83aa9440",
+      "task": "1 a full analysis within its address space",
+      "track": "product",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        "-c",
+        "uv run --locked ruff check && uv run --locked ruff format --check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/product/python",
+      "started": "2026-11-22T17:57:30Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/product/20261122T175730Z-1103856-lint.log",
+        "sha256": "02d4d15fd23d0744c5eded5293b98d517bf35b9c836b302328b860b43fd9ba33",
+        "bytes": 46
+      },
+      "note": "ruff check and format over the worker, single-threaded reads and NEWEST_MIGRATION 7 included",
+      "head": "a64cfb750fdb3393fcb1a7f6147bd4ebd10e8e3e",
+      "dirty": true,
+      "label": "lint"
+    }
+  ]
+}

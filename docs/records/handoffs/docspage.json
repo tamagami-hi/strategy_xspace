@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "track": "docspage",
+  "history": [],
+  "current": {
+    "task": "1",
+    "from": "claude-opus-5-5",
+    "track": "docspage",
+    "at": "2026-11-30T04:49:39.481Z",
+    "lines": [
+      "D39:1 the docs page: /docs beside /login, lazy chunk ui/src/pages/docs/ (manuals.ts, renderManual.ts, clipboard.ts, CopyAll.tsx, DocsContents.tsx, DocsPage.tsx, jump.ts), styles/docs.module.css.",
+      "Manuals come from docs/manual via Vite alias @manual (?raw); the image's dashboard stage copies docs/manual to /docs/manual; .dockerignore re-includes docs/manual.",
+      "Heading ids: manual id for h1, <manual>-<github slug> below; rendered one level down (h1->h2) so the page's h1 stays Docs.",
+      "Jump offset under the sticky top bar: --docs-top 9.5rem in the shell (top bar measured 8.19rem at 1280), 12.5rem below 48rem, space-4 for a visitor.",
+      "Copy all status keeps 34ch so the refusal fits two lines and the top bar keeps its height (measured 8.1875rem before and after).",
+      "Signing out on /docs leaves the reader on /docs as a visitor: the shell's sign-out navigate is lost when the top bar unmounts; no RequireSession here. Builder's choice, tested in docs.spec.ts.",
+      "UI-12 not recorded: decision_record refuses a track session; the operator session must record it (text in the D39 report).",
+      "Scratch: .temp/docspage/ (logs, shots/, commit.txt, serve-look.sh)."
+    ]
+  }
+}

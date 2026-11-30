@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "milestone": "D36",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "1",
+      "who": "claude-opus-5-5 (operator session), by script in the operator's Chrome on 9333",
+      "device": "falcon, Chrome tab 0, https://strategyspace.beonedge.in",
+      "build": "0.1.1-dev.1070.g2256dba2a.dirty on beonedge",
+      "note": "UI-10 live: only the pointed chart draws a crosshair, in the two- and four-chart layouts",
+      "steps": [
+        "Opened the replay of NIFTY 2026-11-27, watched the day, and moved paused to 10:15:00",
+        "Two charts side by side: read each chart's canvas pixels with the pointer away, then pointed at each chart in turn",
+        "Pointing at chart 1 changed chart 1 only, and chart 2 was pixel-identical; pointing at chart 2 changed chart 2 only",
+        "Moving the pointer away left both charts pixel-identical to their un-pointed state",
+        "Four charts: pointing at each of charts 1 to 4 changed that chart only, the other three stayed identical, and all four came back once the pointer left",
+        "Restored the saved chart layout (strategyspace.replay.charts) and reloaded; the value equals what it was before",
+        "Brought the Tally tab back to the front"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/owncross-live/live-d36.js",
+          "sha256": "1a05b49be6075cbb3c44bcc6ac3df386c888b1bf0c8803340a40abe500bfc519",
+          "bytes": 3330
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/owncross-live/live-d36.png",
+          "sha256": "253254aefed15378eeca4ee34932f9108628dfc037af21e0c4c89957b87ad00c",
+          "bytes": 360038
+        }
+      ],
+      "by": {
+        "session": "56745879-a82b-4c81-b333-dcd13c14dbe2",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-28T17:27:36.568Z"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "track": "indicatorspeed",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "indicatorspeed",
+    "at": "2026-11-27T04:08:52.920Z",
+    "lines": [
+      "D26 is landed (6fb066e0, f40a0e9b, 9e528fad) and its docs commit follows; not yet deployed: it ships with D27 (straddle VWAP) after D27's local checks.",
+      "Bench: .temp/closed/indicatorspeed/bench.test.ts with the before code in before/; run with `cd ui && npx vitest run --root .. <path>` (it leaves a root node_modules/.vitest-cache, which is safe to remove).",
+      "The live 60x walk with all five indicators on a 1 s chart is still to do after the deploy (D25 measured ~88 to 95 fps and long tasks up to 114 ms before).",
+      "review-12's two low notes: the first forming bar restarts every line each tick; carriesOn relies on the book restarting when an earlier point changes."
+    ]
+  }
+}

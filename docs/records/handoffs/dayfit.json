@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "track": "dayfit",
+  "current": {
+    "task": "2",
+    "from": "claude-builder",
+    "track": "dayfit",
+    "at": "2026-11-28T20:11:59.572Z",
+    "lines": [
+      "D37 task 2 landed at 1db0258: review-41's blocking finding fixed. With Fit on, every change of a pane's size (layout switch, full screen, window resize, held price-axis width) frames the whole day and its prices again; Fit off is unchanged.",
+      "How: dayFrame.ts keeps whether Fit is on and subscribes to timeScale().subscribeSizeChange, as steadyAxis.ts does; remove() unsubscribes. A pane fitted before it had a width frames once its first size change arrives.",
+      "Tests seen red on e2bea54a: paneChart 'frames the whole day again at every change of its size while fitted...' (no call); replayFit.spec.ts 'Fit keeps the whole day framed at five minutes, through a change of layout...' (chart 1 reached 11:00 once it shared the width with chart 2). The 5-minute hold passed before and after.",
+      "The Fit journeys and their canvas-label helpers now live in ui/tests/e2e/replayFit.spec.ts and replayFrame.ts; replayCharts.spec.ts keeps its two journeys, unchanged but for imports (202 lines).",
+      "Passed: Vitest 2,205 (dayFrame.ts fully covered); journeys replayFit (2), replayCharts (2) and the 32 of replay, replayStill, look-replayplan, atmVwap, look-chartfix, legendRoom, straddleVwap, readsOnce and arriving.",
+      "Still open from task 1: conflation for four fitted 1 s panes is the operator's call (16.7 ms against 50 ms a frame); average price lines sit outside autoscale.",
+      "Review-41's LOW items not taken up: no unit test that the chart follows new bars after Latest; no journey of Fit at 1 s or 15 m, after a seek back, a style or a theme switch, over gaps, or with repeated toggling."
+    ]
+  },
+  "history": [
+    {
+      "task": "1",
+      "from": "claude-builder",
+      "track": "dayfit",
+      "at": "2026-11-28T19:58:02.422Z",
+      "lines": [
+        "D37 task 1 landed at e2bea54: Fit frames the whole day on both axes (UI-11, with the operator's vertical addition).",
+        "How: dayFrame.ts holds the day's slots (originOf(first_ts) to the bar holding last_ts) as whitespace in a series of their own; whole() sets the logical range over them and puts autoScale back on every pane's right price scale.",
+        "allowShiftVisibleRangeOnWhitespaceReplacement is true while Fit is off (the chart follows new bars as before) and false while it is on (the frame stays put).",
+        "Latest: scrollToRealTime already goes to the last real bar (lightweight-charts' base index skips whitespace). Builder's choice: when that would leave an empty past before 09:15, Latest frames the bars so far from the first.",
+        "Tests seen red first: 8 Vitest (Fit, paneChart, ReplayChart); journey 'Fit frames the whole day...' in replayCharts.spec.ts red at 09:20 (latest label 09:19), and its price-axis step red on its own (scratch run).",
+        "Journeys passed: replayCharts (3), replay, replayStill, look-replayplan, atmVwap, look-chartfix, legendRoom, straddleVwap, readsOnce, arriving (32). The worktree needed python/.venv (uv sync --locked) for the worker journeys.",
+        "Measured, headless Chromium, four 1 s panes of 21,000 dense points (scratch .temp/dayfit/measure/lwcBench.spec.ts): tick 1.1 ms, frame 50 ms p50 with Fit on; old Fit 0.9 ms and 66 ms; Fit off 16.7 ms.",
+        "Open, for the operator: timeScale.enableConflation brought the fitted four panes to 16.7 ms p50 (33.4 p95) but changes how every line draws, so it was not added.",
+        "Open: an average price's dashed line is not inside the autoscaled range (lightweight-charts price lines never are); the docs say so.",
+        "The fixture days are sparse (a few frames a day), so the in-app measure (fourSeconds.spec.ts) shows 60 fps both ways and says little about dense days."
+      ]
+    }
+  ]
+}

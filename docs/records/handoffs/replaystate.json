@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "track": "replaystate",
+  "history": [],
+  "current": {
+    "task": "1 a replay's readers wait for its first state",
+    "from": "claude-opus-5-5 (operator session)",
+    "track": "replaystate",
+    "at": "2026-11-23T11:31:00.253Z",
+    "lines": [
+      "Landed ca85072 on main; pushed 2026-11-23, CI run 45165859955.",
+      "The failing test was flaky on CI only; reproduce with a 500 ms sleep at the top of replay::session::run.",
+      "Decision DEP-8: the coordinator keeps fixing CI and deploys on green."
+    ]
+  }
+}

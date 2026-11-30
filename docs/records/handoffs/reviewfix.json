@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "track": "reviewfix",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "reviewfix",
+    "at": "2026-11-26T10:27:31.779Z",
+    "lines": [
+      "D23 landed at 3dc8f51 (first landing fd5c6bff timed out; relanded unchanged). Nothing of D23 is open but the plain-words copy below.",
+      "Checked at 3dc8f51: 148 journeys, 2077 Vitest (98.28% lines), 3034 Rust (96.70% lines), audits clean but the 3 allowed warnings; deployed as 0.1.1-dev.1015 on 2026-11-26.",
+      "Live on 1015: the builder's units sit inside their labels in dark and light; checked with emulated colour scheme so the operator's saved theme was not touched.",
+      "Open: plainLeg.ts:89 says 'a stop trailing an unset value for every an unset value move' while a leg's trail fields are empty; worth a short phrase for the unset case.",
+      "Kept state (kept.ts) lives in each tab's memory only, keyed by user; editing a form in one tab never reaches another tab.",
+      "The track's .temp/reviewfix/tmp was cleared before idling (FIFOs break tally's close: see memory fifo-breaks-track-close)."
+    ]
+  }
+}
