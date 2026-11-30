@@ -32,7 +32,6 @@ PASSWORD_FILE="$ROOT/env/admin_password"
 HEALTH_URL=http://127.0.0.1:47460/health
 PORTS='( sport = :47460 or sport = :47462 )'
 INIT_CONTAINER=ssp-test-app-init
-DRIVE_DIR=/tmp/ssp-test-drive
 ADMIN_TABLES=(brokerage_plans charge_rates market_sessions lot_sizes
               exchange_holidays risk_free_rates market_events settings)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -52,7 +51,7 @@ on_server() {
 
 sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
-        -C "$HERE" ssp_test.sh "$COMPOSE_NAME" gate.jq admin_tables_before.sql admin_tables_after.sql \
+        -C "$HERE" ssp_test.sh "$COMPOSE_NAME" gate.jq pg_hba.conf admin_tables_before.sql admin_tables_after.sql \
         -C "$HERE/../strategy_space" paths.json \
         | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT"
 }
@@ -65,6 +64,7 @@ local_load() {
     manifest="$bundle/manifest.json"
     [[ -f "$manifest" ]] || die "no manifest.json in $bundle"
     version="$(jq -er .version "$manifest")"
+    [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || die "the bundle's version is not a plain tag: $version"
     (cd "$bundle" && sha256sum --quiet -c checksums.sha256) || die "$bundle fails its checksums"
     sync_files
     for key in app worker; do
@@ -163,13 +163,13 @@ ensure_env() {
 
 # The gate between this file and the box: compose's own reading of the file,
 # checked for every name, port, mount and cap that keeps it off the live
-# stack. Only the problems are printed, never the configuration (it holds the
-# secrets).
+# stack. Only the problems are printed, never the configuration or jq's
+# errors (both can hold the secrets).
 gate() {
     local problems
     problems="$(compose config --format json | jq -r --arg archive "$SSP_ARCHIVE_ROOT" \
-        --arg span "$SSP_SPAN_ROOT" -f "$ROOT/gate.jq" 2>&1)" \
-        || die "the gate could not read $COMPOSE_NAME: $problems"
+        --arg span "$SSP_SPAN_ROOT" --arg hba "$ROOT/pg_hba.conf" -f "$ROOT/gate.jq" 2>/dev/null)" \
+        || die "the gate could not read $COMPOSE_NAME"
     [[ -z "$problems" ]] || die "refusing $COMPOSE_NAME: $problems"
 }
 
@@ -218,8 +218,10 @@ initialise() {
 copy_admin_tables() {
     local dump table rows="$ROOT/env/admin_tables.sql"
     local only=()
-    dump="$(find "$DUMP_DIR" -maxdepth 1 -type f -name '*.dump' -printf '%f\n' | sort | tail -n 1)"
-    [[ -n "$dump" ]] || die "no pre-deploy dump in $DUMP_DIR"
+    trap "rm -f -- '$rows'" EXIT
+    trap 'exit 130' INT TERM HUP
+    dump="$(find "$DUMP_DIR" -maxdepth 1 -type f -name '*-before-*.dump' -printf '%f\n' | sort | tail -n 1)"
+    [[ -n "$dump" ]] || die "no pre-deploy dump (*-before-*.dump) in $DUMP_DIR"
     say "admin tables from $dump"
     for table in "${ADMIN_TABLES[@]}"; do only+=(-t "$table"); done
     (
@@ -243,6 +245,7 @@ server_up() {
     ensure_env
     SSP_VERSION="$version"
     gate
+    docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     check_ports
     printf '%s\n' "$version" > "$ROOT/version"
     compose up -d --wait --wait-timeout 180 postgres
@@ -259,6 +262,7 @@ server_down() {
         --volumes) volumes=(--volumes) ;;
         *) die "usage: down [--volumes]" ;;
     esac
+    gate
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     compose down "${volumes[@]}"
 }
@@ -268,6 +272,7 @@ server_status() {
         --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
     say "version: $SSP_VERSION"
     say "health: $(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null || printf 'no answer')"
+    docker system df -v | awk '$1 ~ /^ssp_test_/ { print "   volume " $1 ": " $NF }'
     [[ "$(docker inspect -f '{{.State.Running}}' ssp-test-postgres 2>/dev/null)" == true ]] || return 0
     initialised || { say "not initialised"; return 0; }
     say "hold: $(psql_test <<<"select value from public.settings where key = 'market_hours_hold'")"
@@ -283,28 +288,31 @@ server_admin_password() {
     [[ "$(docker inspect -f '{{.State.Running}}' ssp-test-app 2>/dev/null)" == true ]] \
         || die "ssp-test-app is not running"
     ( umask 077; openssl rand -hex 24 > "$PASSWORD_FILE.new" )
+    local errors="$ROOT/env/reset.err"
     if cat "$PASSWORD_FILE.new" "$PASSWORD_FILE.new" \
-        | docker exec -i ssp-test-app ssp-app admin reset-password 2>/dev/null; then
+        | docker exec -i ssp-test-app ssp-app admin reset-password 2>"$errors"; then
         mv -- "$PASSWORD_FILE.new" "$PASSWORD_FILE"
+        rm -f -- "$errors"
         say "kept in $PASSWORD_FILE (mode 600)"
     else
         rm -f -- "$PASSWORD_FILE.new"
-        die "the test admin's password was not reset"
+        die "the test admin's password was not reset: $(tail -n 1 "$errors" 2>/dev/null)"
     fi
 }
 
-# The driver and its files arrive as a tar on stdin and are unpacked into the
-# worker's tmpfs; the password goes in on stdin, so the worker never needs a
-# path to the env folder and the password is never an argument.
+# The driver and its files arrive as a tar on stdin and are unpacked into a
+# folder of this drive's own in the worker's tmpfs, so two drives never meet;
+# the password goes in on stdin, so the worker never needs a path to the env
+# folder and the password is never an argument.
 server_drive() {
-    local user status=0
+    local user dir status=0
     [[ -f "$PASSWORD_FILE" ]] || die "no test admin password yet: run admin-password first"
     user="$(sed -n 's/^SSP_ADMIN_USERNAME=//p' "$ENV_FILE")"
-    docker exec -i ssp-test-worker sh -c \
-        "rm -rf $DRIVE_DIR && mkdir -m 700 $DRIVE_DIR && tar -x -C $DRIVE_DIR"
-    docker exec -i -w "$DRIVE_DIR" ssp-test-worker python3 -I driver.py \
+    dir="$(docker exec ssp-test-worker mktemp -d /tmp/ssp-test-drive.XXXXXX)"
+    docker exec -i ssp-test-worker tar -x -C "$dir"
+    docker exec -i -w "$dir" ssp-test-worker python3 -I driver.py \
         --username "$user" --password-file /dev/stdin "$@" < "$PASSWORD_FILE" || status=$?
-    docker exec ssp-test-worker rm -rf "$DRIVE_DIR"
+    docker exec ssp-test-worker rm -rf "$dir"
     return "$status"
 }
 
@@ -314,9 +322,23 @@ server_image_state() {
     if [[ "$id" == "$2" ]]; then printf 'same\n'; else printf 'other\n'; fi
 }
 
+# Every tag docker load would apply: the save's manifest, its OCI index and its
+# legacy repositories file.
+image_tags() {
+    local file="$1"
+    {
+        tar -xzOf "$file" manifest.json | jq -r '.[].RepoTags[]?'
+        tar -xzOf "$file" index.json \
+            | jq -r '.manifests[].annotations["io.containerd.image.name"] // empty | sub("^docker.io/library/"; "")'
+        tar -xzOf "$file" repositories 2>/dev/null \
+            | jq -r 'to_entries[] | .key as $repo | .value | keys[] | "\($repo):\(.)"' || true
+    } | sort -u
+}
+
 server_load_image() {
     local tag="$1" file="$ROOT/images/$2" sha="$3" digest="$4"
     [[ "$(sha256sum "$file" | cut -d' ' -f1)" == "$sha" ]] || die "$file arrived damaged"
+    [[ "$(image_tags "$file")" == "$tag" ]] || die "$file carries a tag other than $tag: refusing"
     [[ "$(server_image_state "$tag" "$digest")" == absent ]] || die "$tag appeared meanwhile: refusing"
     docker load -i "$file"
     [[ "$(server_image_state "$tag" "$digest")" == same ]] || die "$tag did not load as $digest"

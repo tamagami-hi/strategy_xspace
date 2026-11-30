@@ -1,17 +1,34 @@
 # ssp_test.sh's gate over `docker compose config --format json`: one line of
 # problems, empty when the file keeps to the test stack's own names, the
 # loopback, the read-only market data and the caps. $archive and $span are
-# the live paths.json's archive and SPAN folders.
+# the live paths.json's archive and SPAN folders, $hba the test's own
+# pg_hba.conf.
 def bytes: if type == "number" then . else (tonumber? // 0) end;
 def gib: 1073741824;
+def postgres_image: "postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
+def hba_target: "/etc/ssp-test/pg_hba.conf";
 
 [
   (if .name == "ssp_test" then empty else "the project is not ssp_test" end),
+  (if (.services | keys) == ["app", "postgres", "worker"] then empty
+   else "the services are not postgres, app and worker" end),
   (.services | to_entries[] | .key as $name | .value |
     (if (.container_name // "" | startswith("ssp-test-")) then empty
      else "\($name): its container is not named ssp-test-*" end),
     (if .network_mode == "host" then empty else "\($name): not on the host network" end),
     (if has("ports") then "\($name): publishes ports" else empty end),
+    (if (.restart // "no") == "no" then empty else "\($name): restarts by itself" end),
+    (if (.privileged // false) == true then "\($name): is privileged" else empty end),
+    (if has("pid") or has("ipc") or has("devices") or has("cap_add") or has("extra_hosts") or has("userns_mode")
+     then "\($name): shares the host's pid, ipc, devices or user namespace, or adds capabilities or hosts"
+     else empty end),
+    (if ($name == "postgres" and .image == postgres_image)
+        or ($name == "app" and (.image // "" | test("^ssp-app:[0-9A-Za-z][0-9A-Za-z._-]*$")))
+        or ($name == "worker" and (.image // "" | test("^ssp-worker:[0-9A-Za-z][0-9A-Za-z._-]*$")))
+     then empty else "\($name): its image is not the test's" end),
+    (if ((.memswap_limit // 0) | bytes) == ((.mem_limit // 0) | bytes) then empty
+     else "\($name): may swap beyond its memory cap" end),
+    (if ((.pids_limit // 0) | bytes) > 0 then empty else "\($name): no pids cap" end),
     (if .read_only == true then empty else "\($name): its root is writable" end),
     (if ((.cap_drop // []) | index("ALL")) then empty else "\($name): keeps capabilities" end),
     (if ((.security_opt // []) | index("no-new-privileges:true")) then empty
@@ -21,8 +38,9 @@ def gib: 1073741824;
     (.volumes // [] | .[] |
       if .type == "volume" or .type == "tmpfs" then empty
       elif .type == "bind" and .read_only == true and (.bind.create_host_path // false) == false
-        and (.source == $archive or .source == $span) then empty
-      else "\($name): \(.source) is mounted, and only the archive and SPAN folders may be, read-only and never made" end)),
+        and ((.source == $archive or .source == $span)
+             or ($name == "postgres" and .source == $hba and .target == hba_target)) then empty
+      else "\($name): \(.source) is mounted, and only the archive, the SPAN folder and the test's pg_hba.conf may be, read-only and never made" end)),
   (.volumes // {} | to_entries[] |
     if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false then empty
     else "volume \(.key) is not ssp_test_*'s own" end),
@@ -32,5 +50,7 @@ def gib: 1073741824;
   (if (.services.app.environment.SSP_HTTP_ADDR // "" | startswith("127.0.0.1:")) then empty
    else "app: SSP_HTTP_ADDR is not on 127.0.0.1" end),
   (if ((.services.postgres.command // []) | index("listen_addresses=127.0.0.1")) then empty
-   else "postgres: not bound to 127.0.0.1" end)
+   else "postgres: not bound to 127.0.0.1" end),
+  (if ((.services.postgres.command // []) | index("hba_file=" + hba_target)) then empty
+   else "postgres: does not read the test's pg_hba.conf" end)
 ] | join("; ")

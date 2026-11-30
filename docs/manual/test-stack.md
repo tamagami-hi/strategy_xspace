@@ -10,7 +10,9 @@
 | Containers | `ssp-test-postgres`, `ssp-test-app`, `ssp-test-worker` (no feed) | `ssp-postgres`, `ssp-app`, `ssp-worker`, `ssp-feed` |
 | Network | the host's, every listener on `127.0.0.1` | bridge networks, `127.0.0.1:47450` and `:47451` published |
 | Ports | the app `127.0.0.1:47460`, Postgres `127.0.0.1:47462` | `47450`, `47451` |
-| Caps | Postgres 0.5 CPU and 512 MiB, the app 2 and 3 GiB, the worker 1.5 and 3 GiB: 4 cores and 6.5 GiB | 7.5 cores and 9.25 GiB (DEP-6) |
+| Caps | Postgres 0.5 CPU and 512 MiB, the app 2 and 3 GiB, the worker 1.5 and 3 GiB: 4 cores and 6.5 GiB; no swap beyond each memory cap; 256, 512 and 512 processes | 7.5 cores and 9.25 GiB (DEP-6) |
+| Starts | only by `up`: restart `no`, so a reboot of the box leaves it stopped | by itself, `unless-stopped` |
+| Postgres sign-in | its own `pg_hba.conf`: a password (SCRAM) on the loopback, none only on its own socket inside the container (the image's default trusts `127.0.0.1`, and the box is shared) | the image's default, on a bridge network with no published port |
 | Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its registry, market table and results) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
 | Market data | the archive and the SPAN folder, read-only, never created if missing, the paths and the uid (10001) read from the live `paths.json` | the same mounts |
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
@@ -25,7 +27,7 @@ It never touches the live stack: no docker command of `ssp_test.sh` names the pr
 
 | What | Where |
 | --- | --- |
-| The compose file, the script, the gate and the admin-table SQL | `release_manager/stacks/strategy_space_test/` in the repository; copied to the server's folder by every command |
+| The compose file, the script, the gate, `pg_hba.conf` and the admin-table SQL | `release_manager/stacks/strategy_space_test/` in the repository; copied to the server's folder by every command |
 | The driver | `tools/teststack/driver.py`, with `straddle.json`, a one-day proof strategy |
 | The env file, made on the server | `/srv/backup/STRATEGY_SPACE/test/env/ssp_test.env` (mode 600, the folder 700): the database owner's password, the seeded admin's and the development email, from `openssl rand -hex 24`; never printed and never in the repository |
 | The test admin's password | `/srv/backup/STRATEGY_SPACE/test/env/admin_password` (mode 600), written by `admin-password` |
@@ -45,16 +47,16 @@ release_manager/stacks/strategy_space_test/ssp_test.sh status
 
 1. copies the stack's files and a copy of the live `paths.json` to the folder;
 2. makes the env file once, if it is missing;
-3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, a read-only root with every capability dropped and `no-new-privileges`, only the archive and SPAN folders bind-mounted and only read-only, every volume `ssp_test_*`'s own, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts;
-4. refuses when `127.0.0.1:47460` or `:47462` is held by anything that is not `ssp_test`;
+3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, its three services only, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, Postgres reading the test's own `pg_hba.conf`, a read-only root with every capability dropped and `no-new-privileges`, nothing privileged and no host pid, ipc, devices, user namespace, added capability or host entry, restart `no`, the images `ssp-app`, `ssp-worker` and the pinned Postgres, only the archive, the SPAN folder and the test's `pg_hba.conf` bind-mounted and only read-only, every volume `ssp_test_*`'s own, no swap beyond a memory cap, a process cap on each, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts;
+4. removes a first start's container left by an interrupted `up`, then refuses when `127.0.0.1:47460` or `:47462` is held by anything that is not `ssp_test`;
 5. starts Postgres, and on the first start (no `market_hours_hold` in the settings yet):
    - runs the app once with no archive, so it migrates the database and seeds the test admin but starts no job runner. The runner claims a job within a second of starting, so the hold must be in the settings before it first runs, or the registration would start during the session;
-   - copies the admin tables from the newest dump in `/srv/backup/STRATEGY_SPACE/backup/db/` (`pg_restore --data-only` of `brokerage_plans`, `charge_rates`, `market_sessions`, `lot_sizes`, `exchange_holidays`, `risk_free_rates`, `market_events` and `settings` into a schema of their own, then into the tables in one transaction). Every live user a row names becomes the test admin, so a row keeps whether it was verified. The migrations' seeds are replaced; the test's own job limits stay; the store's budget is not copied; `market_hours_hold` is set on. Users, sessions, strategies, runs, jobs and the audit log are never copied;
+   - copies the admin tables from the newest pre-deploy dump (`*-before-*.dump`) in `/srv/backup/STRATEGY_SPACE/backup/db/` (the rows file is removed even on Ctrl-C; `pg_restore --data-only` of `brokerage_plans`, `charge_rates`, `market_sessions`, `lot_sizes`, `exchange_holidays`, `risk_free_rates`, `market_events` and `settings` into a schema of their own, then into the tables in one transaction). Every live user a row names becomes the test admin, so a row keeps whether it was verified. The migrations' seeds are replaced; the test's own job limits stay; the store's budget is not copied; `market_hours_hold` is set on. Users, sessions, strategies, runs, jobs and the audit log are never copied;
 6. starts the app and the worker, waits for `/health` to answer `ok`, and prints the status.
 
 The app queues `registry_check` at its start, as live does, and it registers the whole archive into `ssp_test_data`, held to the close by the hold. Until it finishes no builder job starts.
 
-`status` prints the containers, the version, `/health`, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
+`status` prints the containers, the version, `/health`, the two volumes' sizes, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
 
 ## Loading a new build
 
@@ -64,7 +66,7 @@ release_manager/stacks/strategy_space_test/ssp_test.sh load release_manager/buil
 release_manager/stacks/strategy_space_test/ssp_test.sh up <version>
 ```
 
-`load BUNDLE_DIR` checks the bundle's `checksums.sha256`, reads each image's digest from its archive's `index.json`, and asks the box about the tag. A tag already there as the same image is left alone; a tag there as another image is refused, since loading would move a tag the live stack may run on. Otherwise it ships `app.tar.gz` and `worker.tar.gz` to `images/<version>/`, checks their SHA-256 on arrival, runs `docker load` and checks the tag now names the digest. The feed's image is not shipped. A live deploy's prune removes `ssp-*` tags it does not keep; when `up` then says an image is missing, load the bundle again.
+`load BUNDLE_DIR` checks the bundle's `checksums.sha256`, reads each image's digest from its archive's `index.json`, and asks the box about the tag. A tag already there as the same image is left alone; a tag there as another image is refused, since loading would move a tag the live stack may run on. Otherwise it ships `app.tar.gz` and `worker.tar.gz` to `images/<version>/`, checks their SHA-256 on arrival, refuses an archive that carries any tag but its own (its `manifest.json`, OCI index and `repositories`), runs `docker load` and checks the tag now names the digest. A bundle's version must be a plain tag. The feed's image is not shipped. A live deploy's prune removes `ssp-*` tags it does not keep; when `up` then says an image is missing, load the bundle again.
 
 ## Driving it
 
@@ -91,7 +93,7 @@ $T drive trials <sweep_id>
 $T drive --file my_study.py -- study my_study.py <its arguments>
 ```
 
-`drive` sends the driver and each `--file` as a tar on stdin, unpacked into the worker's tmpfs (`/tmp/ssp-test-drive`, removed after), and runs `python3 -I driver.py --username ssp-test-admin --password-file /dev/stdin ...` with `env/admin_password` on stdin. The driver signs in through the development sign-in and `POST /api/v1/auth/login`, keeps the `ssp_session` cookie and sends the CSRF token as `X-SSP-CSRF` on every change, retries a `429` up to 40 times, and prints one JSON answer on stdout, its progress on stderr:
+`drive` sends the driver and each `--file` as a tar on stdin, unpacked into a folder of its own in the worker's tmpfs (`mktemp -d /tmp/ssp-test-drive.XXXXXX`, removed after, so two drives never meet), and runs `python3 -I driver.py --username ssp-test-admin --password-file /dev/stdin ...` with `env/admin_password` on stdin. The driver signs in through the development sign-in and `POST /api/v1/auth/login`, keeps the `ssp_session` cookie and sends the CSRF token as `X-SSP-CSRF` on every change, retries a `429` up to 40 times, and prints one JSON answer on stdout, its progress on stderr:
 
 | Command | What it does |
 | --- | --- |
@@ -114,6 +116,7 @@ On `beonedge`, with the live release's images (`0.1.1-dev.1075.g1eac4dce4.dirty`
 - **The driver** (`drive ... run straddle.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000`, 7 s): the run finished `done` with two trades, NIFTY 25850 CE and PE of the 1 December expiry sold at 09:20:01 for ₹165.35 and ₹169.50 and bought back at 15:15:01 for ₹58.40 and ₹316.70. Gross ₹-2,616.25, charges ₹52.79, net ₹-2,669.04, without brokerage (no plan was given) and from charge rows live has not verified. A two-trial sweep of the entry time over the same day finished too, its 09:20 trial at the run's net to the paisa and its 09:30 trial at ₹-313.33. Run again, the taken name gave the strategy its version 2 and the same net.
 - **`load`** of the 1075 bundle found both tags on the box as the same images (`8fea5003daac`, `68b885e4489e`) and shipped nothing, and the box answers `other` for a tag under another digest. Shipping and `docker load` wait for a new build's bundle to be proven.
 - **The live containers** `ssp-app`, `ssp-worker`, `ssp-postgres` and `ssp-feed` kept their ids and start times throughout.
+- **After the safety review** (review-59; `down` then `up` at 16:25 IST): `pg_hba_file_rules` in `ssp-test-postgres` holds only `local trust` and `scram-sha-256` for `127.0.0.1` and `::1`; `psql -w -h 127.0.0.1 -p 47462` with no password is refused (`fe_sendauth: no password supplied`); `/health` answered `ok` with `db` `ok`; every container's restart policy is `no`, its swap its memory cap and its pids 256 or 512; the gate refused six bad copies of the compose file (restart `unless-stopped`, a privileged service, another `hba_file`, another bind, no swap cap, the wrong image); `drive -- whoami` answered; and the live containers kept their ids and start times.
 
 ## Removing it
 
@@ -122,4 +125,4 @@ release_manager/stacks/strategy_space_test/ssp_test.sh down            # stops i
 release_manager/stacks/strategy_space_test/ssp_test.sh down --volumes  # also deletes ssp_test_pg and ssp_test_data
 ```
 
-After `down --volumes` the next `up` is a first start again, with the admin tables copied from the newest dump. The folder `/srv/backup/STRATEGY_SPACE/test` (the env file, the shipped images) is removed by hand, `ssh beonedge rm -rf /srv/backup/STRATEGY_SPACE/test`, when the stack is down.
+`down` runs the gate first, so a compose file naming another volume is refused before `--volumes` could delete it. After `down --volumes` the next `up` is a first start again, with the admin tables copied from the newest dump. The folder `/srv/backup/STRATEGY_SPACE/test` (the env file, the shipped images) is removed by hand, `ssh beonedge rm -rf /srv/backup/STRATEGY_SPACE/test`, when the stack is down.

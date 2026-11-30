@@ -14,6 +14,13 @@
 # a loopback address (accounts-and-access §2), and the driver inside
 # ssp-test-worker reaches the app at 127.0.0.1:47460. Nothing listens beyond
 # the loopback: Postgres on 127.0.0.1:47462, the app on 127.0.0.1:47460.
+# Postgres reads its own pg_hba.conf, which asks for the password on the
+# loopback (the image's default trusts 127.0.0.1, and the box is shared);
+# only its own socket, inside the container, needs none.
+#
+# It never starts by itself: restart "no", so a reboot of the box leaves it
+# stopped until ssp_test.sh up. Each container's swap is its memory cap and
+# its processes are capped.
 #
 # No feed, no replay store and no lot refresh: runs read the archive (the
 # store's fallback), and the admin tables are copied once from the newest live
@@ -27,7 +34,7 @@
 name: ssp_test
 
 x-service: &service
-  restart: unless-stopped
+  restart: "no"
   network_mode: host
   security_opt:
     - no-new-privileges:true
@@ -46,7 +53,7 @@ services:
     image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
     container_name: ssp-test-postgres
     user: postgres
-    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "hba_file=/etc/ssp-test/pg_hba.conf"]
     tmpfs:
       - /tmp:size=64m
       - /run/postgresql:size=1m
@@ -57,6 +64,12 @@ services:
       POSTGRES_DB:
     volumes:
       - pg-data:/var/lib/postgresql/data
+      - type: bind
+        source: ./pg_hba.conf
+        target: /etc/ssp-test/pg_hba.conf
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -66,6 +79,8 @@ services:
     stop_grace_period: 60s
     cpus: "0.5"
     mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
 
   app:
     <<: *service
@@ -118,6 +133,8 @@ services:
     stop_grace_period: 30s
     cpus: "2"
     mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 512
 
   worker:
     <<: *service
@@ -143,6 +160,8 @@ services:
     stop_grace_period: 30s
     cpus: "1.5"
     mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 512
 
 volumes:
   pg-data:
