@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "linesmenu",
+  "history": [],
+  "current": {
+    "task": "close",
+    "from": "claude-opus-5-5",
+    "track": "linesmenu",
+    "at": "2026-11-30T21:51:04.352Z",
+    "lines": [
+      "D51 built on track/linesmenu, not landed: a24d9310 (task 1), 82fcab20 (task 2), 736f8c0d (close). The main session reviews, lands and runs the journeys.",
+      "Task 1: strategy lines are checkboxes under 'Strategy lines' in each chart's Indicators menu (LineChoices.tsx, strategyLines.ts, useLineChoices.ts); the Strategy menu keeps Boxes and Levels.",
+      "Storage: PaneLook.strategyLines = ids JSON.stringify([session.attached (strategy name), def.key, def.label]); rungs id uses `${owner.key}:rungs` and the owner's label. Old looks' layers.lines is dropped in remembered() (keptLook).",
+      "Off draws nothing: conditionLinesOf takes a shown key set; ConditionLine.slot keeps each line's colour by its index among all the chart's lines; conditionMarksOf puts a circle only on a drawn line of its condition.",
+      "A condition's own chart (source kind condition) draws all its lines and lists no checkbox.",
+      "Labels fold the longest bracket first to 40 chars; rungs read 'Fibonacci rungs (8 to 89 min)' only when 3+ lengths of one unit are all Fibonacci, else 'Rungs (...)'.",
+      "Task 2: paneChart's main series is created with priceLineVisible false in both styles; lastValueVisible untouched. src/charts/PriceChart.tsx (results) still has the default price line, left as it is (outside the ask).",
+      "Journeys: only levels.spec.ts's trailing-line test changed (ticks 'trailing line 1.02 * ema(…)' first, checks 'Indicators 1'). Not run here.",
+      "Checks: npm run typecheck clean; npx vitest run 247 files / 2,397 tests; tests/replay 61 files / 579 tests. Red runs kept in .temp/linesmenu/task1-red.txt and task2-red.txt.",
+      "strategyLines.test.ts first failed only on its import, so it was proven by breaking strategyLines.ts by hand (8 assertions failed, restored); the condition-chart test passed before the change and was proven the same way via useLineChoices."
+    ]
+  }
+}

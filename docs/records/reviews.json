@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 77,
+  "nextId": 81,
   "reviews": [
     {
       "id": "review-1",
@@ -1657,6 +1657,70 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-11-30T21:08:38.697Z"
+    },
+    {
+      "id": "review-77",
+      "milestone": "D51",
+      "task": "1",
+      "track": "linesmenu",
+      "commit": "a24d931",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read strategyLines.ts, useLineChoices.ts, conditionLines.ts, conditionLayer.ts, useStrategyDrawing.ts, layouts.ts and ChartPane's wiring: every strategy line and a ladder's rungs (one choice) start off; conditionLinesOf draws only keys turned on, so a line off has no series, axis label or legend row, and a fired mark needs its line drawn; each line keeps its colour by its slot among all lines; a condition's own chart draws all its lines with no choices; the choice is kept in the pane's look keyed by strategy, line key and text, and an old layout's lines flag is dropped on read. Indicators counts ticked lines; Strategy keeps Boxes and Levels.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:52:06.171Z"
+    },
+    {
+      "id": "review-78",
+      "milestone": "D51",
+      "task": "2",
+      "track": "linesmenu",
+      "commit": "82fcab2",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "paneChart.ts creates each pane's main series, candles and line, with priceLineVisible false and its last-value label kept; the other series already had none; a test asserts both styles.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:52:06.640Z"
+    },
+    {
+      "id": "review-79",
+      "milestone": "D51",
+      "task": "close",
+      "track": "linesmenu",
+      "commit": "736f8c0",
+      "reviewer": "claude-opus-5-5, the main session (the track was built by a subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "levels.spec.ts ticks the trailing line under Strategy lines before checking what it checked; dashboard.md, getting-started.md, strategies.md and expressions.md say the lines are in each chart's Indicators menu, off until ticked. 2,397 unit tests pass; the journeys run after landing.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T21:52:07.009Z"
+    },
+    {
+      "id": "review-80",
+      "milestone": "D53",
+      "task": "1",
+      "track": "legsides",
+      "commit": "93af5bd",
+      "reviewer": "claude-opus-5-5, the main session (built on the legsides track in the same session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "A small, self-contained change: LegChoice carries sold from the leg's own quantity (open or closed), the picker words each leg and IV entry with the fill marks' arrow and side and colours it with the chart loss or gain; tests name sold and bought legs from open positions and closed trades; no journey picks a leg by name.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T22:01:18.197Z"
     }
   ]
 }

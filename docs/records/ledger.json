@@ -5788,7 +5788,8 @@
         {
           "id": "1",
           "track": "linesmenu",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f2cb26d",
           "also": [],
           "brief": "The operator's ask of 2026-12-01 on the live replay: the strategy's lines show all the time (on the spot chart 'entry line ago(spot, 15m)', on ATM IV 'entry line 0.98 * highest(atm_iv, 10m)', on the ATM straddle 'trailing line 1.02 * first_known(...)' and every Fibonacci rung); they must sit under each chart's Indicators menu, each turned on or off on its own, off until turned on, kept with the chart. A line turned off draws nothing: no line, no axis label, no legend row, no fired mark. The ladder's rungs are one checkbox. A condition's own chart keeps drawing its lines, since they are its content. The Strategy menu keeps Boxes and Levels; its Lines checkbox goes.",
           "paths": [
@@ -5803,12 +5804,14 @@
             "a choice kept with the chart across reloads",
             "a condition's own chart unchanged",
             "failing tests first"
-          ]
+          ],
+          "landedAt": "2026-11-30T22:01:16.072Z"
         },
         {
           "id": "2",
           "track": "linesmenu",
-          "status": "planned",
+          "status": "landed",
+          "commit": "2b7f188",
           "also": [],
           "brief": "The operator's ask of 2026-12-01: the dotted horizontal line drawn across every replay chart at the main series' last price (lightweight-charts' default price line, coloured by the last bar: green 187.60 on a PE, red 25,895.45 on the spot, red 2,671.50 on Strategy MTM) reads as a stop line and must go. The main series of every pane keeps its last-value label on the price axis and draws no price line; no other line changes (a box's dashed entry line, a stop or target edge, an indicator).",
           "paths": [
@@ -5822,14 +5825,137 @@
             "no price line on any pane's main series, candles or line, in either style",
             "the last value still labelled on the axis",
             "a failing test first"
-          ]
+          ],
+          "landedAt": "2026-11-30T22:01:16.391Z"
         },
         {
           "id": "close",
           "track": "linesmenu",
+          "status": "landed",
+          "commit": "bee9b86",
+          "also": [],
+          "brief": "The journeys that read a strategy line turn it on first, each journey's purpose kept; dashboard.md and getting-started.md say where the lines are; typecheck and the replay unit tests pass.",
+          "landedAt": "2026-11-30T22:01:16.701Z"
+        }
+      ]
+    },
+    {
+      "id": "D52",
+      "stage": "D",
+      "group": "plans",
+      "name": "the option chain reads at a glance, max pain marked, an unknown delta says why",
+      "track": "chainview",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "chain-look",
+          "what": "the option chain sets calls and puts apart at a glance, shades the in-the-money side, marks ATM and max pain",
+          "paths": [
+            "ui/src/chain/"
+          ]
+        },
+        {
+          "id": "delta-why",
+          "what": "the causes of unknown deltas measured on real days, and each unknown Greek says its cause",
+          "paths": [
+            "ui/src/chain/",
+            "crates/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "chainview",
           "status": "planned",
           "also": [],
-          "brief": "The journeys that read a strategy line turn it on first, each journey's purpose kept; dashboard.md and getting-started.md say where the lines are; typecheck and the replay unit tests pass."
+          "brief": "Measure why deltas read unknown: on real archived days (through the test stack's API, read only), count the chain's unknown Greeks by cause (greeks.rs: NoQuote, a bid or ask of 0 or an ask under the bid; OutsideBounds, a mid at or under the discounted intrinsic or at or over its upper bound; Solver; and the frame-wide NoRiskFreeRate, NoSession, Expired, NoForward). Report whether any comes from a datatype or arithmetic fault; fix any real fault, tests first. Then let each unknown Greek in the chain say its cause in words (the API carries the cause beside a null delta; the table's cell or its title shows it), as D7 does for unknown money.",
+          "paths": [
+            "crates/ssp-core/src/greeks.rs",
+            "crates/ssp-app/src/http/",
+            "ui/src/chain/",
+            "ui/src/api/"
+          ],
+          "covers": [
+            "delta-why"
+          ],
+          "accept": [
+            "a count of unknown deltas by cause on at least three days, in the commit body and a report under docs/engine/reports/",
+            "no unknown invented away: a delta stays null where the model has none",
+            "each unknown delta shows its cause",
+            "failing tests first"
+          ]
+        },
+        {
+          "id": "2",
+          "track": "chainview",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator's ask of 2026-12-01 on the option chain opened by Show the option chain: make calls and puts tell apart at a glance (each side headed and tinted from the theme's tokens, both themes), shade the in-the-money cells, keep the ATM mark, and mark max pain: the strike where option holders' total payout is least, from each strike's CE and PE open interest at the chain's second. Say which strikes it read; an OI that is unknown is never read as 0.",
+          "paths": [
+            "ui/src/chain/",
+            "ui/src/styles/",
+            "ui/tests/chain/"
+          ],
+          "covers": [
+            "chain-look"
+          ],
+          "accept": [
+            "calls and puts distinct in both themes, no px (UI-1)",
+            "max pain worked out exactly and tested on a hand-made chain",
+            "ATM and max pain marked in words as well as colour",
+            "failing tests first"
+          ]
+        },
+        {
+          "id": "close",
+          "track": "chainview",
+          "status": "planned",
+          "also": [],
+          "brief": "Journeys that read the chain still pass with each purpose kept; dashboard.md and http-api.md describe the look, max pain and the causes."
+        }
+      ]
+    },
+    {
+      "id": "D53",
+      "stage": "D",
+      "group": "plans",
+      "name": "a leg in the chart picker says whether it was sold or bought",
+      "track": "legsides",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "leg-side",
+          "what": "each leg in a replay chart's source picker is marked sell or buy, by word, arrow and colour",
+          "paths": [
+            "ui/src/replay/charts/SourcePicker.tsx",
+            "ui/src/replay/charts/ChartGrid.tsx"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "legsides",
+          "status": "landed",
+          "commit": "60987a2",
+          "also": [],
+          "brief": "The operator's ask of 2026-12-01: in a replay chart's source picker, 'The strategy's legs' lists 'Leg 1: NIFTY 25,850 PE' with no side; mark each leg sold or bought by word and the fill marks' arrows and colours (UI-6: a buy ▲ in the gain colour, a sell ▼ in the loss colour), read from the leg's own position (qty below 0 is sold), the IV entry of a leg too; dashboard.md says so.",
+          "paths": [
+            "ui/src/replay/charts/SourcePicker.tsx",
+            "ui/src/replay/charts/ChartGrid.tsx",
+            "ui/src/styles/replayCharts.module.css",
+            "ui/tests/replay/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "leg-side"
+          ],
+          "accept": [
+            "'▼ Sell · Leg 1: NIFTY 25,850 PE' and '▲ Buy · Leg 2: NIFTY 25,650 PE'",
+            "a failing test first"
+          ],
+          "landedAt": "2026-11-30T22:06:58.036Z"
         }
       ]
     }

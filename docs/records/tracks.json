@@ -1455,13 +1455,87 @@
         "ui/tests/replay/",
         "ui/tests/e2e/",
         "docs/plans/next/dashboard.md",
+        "docs/manual/getting-started.md",
+        "docs/manual/strategies.md",
+        "docs/manual/expressions.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T21:34:10.642Z",
+      "closedAt": "2026-11-30T22:01:17.067Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/linesmenu"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "docs/manual/strategies.md",
+            "docs/manual/expressions.md"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-11-30T21:52:05.882Z"
+        }
+      ]
+    },
+    {
+      "name": "chainview",
+      "branch": "track/chainview",
+      "worktree": ".temp/worktrees/chainview",
+      "purpose": "D52: the option chain panel's look, max pain, and why a delta is unknown",
+      "paths": [
+        "ui/src/chain/",
+        "ui/src/styles/",
+        "ui/src/api/",
+        "ui/src/format/",
+        "ui/tests/chain/",
+        "ui/tests/e2e/",
+        "crates/ssp-core/src/greeks.rs",
+        "crates/ssp-app/src/http/",
+        "crates/ssp-app/tests/",
+        "crates/ssp-core/tests/",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/http-api.md",
         "docs/manual/getting-started.md"
       ],
       "openedBy": {
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-11-30T21:34:10.642Z"
+      "openedAt": "2026-11-30T21:46:29.674Z"
+    },
+    {
+      "name": "legsides",
+      "branch": "track/legsides",
+      "worktree": ".temp/worktrees/legsides",
+      "purpose": "D53: a leg in the replay chart picker says sell or buy",
+      "paths": [
+        "ui/src/replay/charts/",
+        "ui/src/styles/replayCharts.module.css",
+        "ui/tests/replay/",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T21:55:59.674Z",
+      "closedAt": "2026-11-30T22:07:25.040Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/legsides"
+      ]
     }
   ]
 }
