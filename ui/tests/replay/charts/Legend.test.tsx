@@ -145,3 +145,23 @@ describe('Legend', () => {
     expect(text(legend(null))).toBe('NIFTY spotno price yet')
   })
 })
+
+describe("the legend's strategy lines", () => {
+  const LINES = [
+    { key: 'exit:0:0:right', title: 'trailing line 1.02 * ema(straddle("atm"), 3)', colour: COLOUR, value: 216.2, live: true },
+    { key: 'exit:0:1:right', title: 'level 5000', colour: COLOUR, value: null, live: false },
+  ]
+
+  function rowsWith(reading: Reading | null) {
+    const { container, unmount } = render(<Legend name="NIFTY ATM straddle" reading={reading} width={1} position={at(130)} candles={false} lines={LINES} />)
+    const rows = [...container.querySelectorAll('li')].map((row) => row.textContent)
+    unmount()
+    return rows
+  }
+
+  it('reads each line by its role and text, says whether it is in force, and keeps one row per line all day', () => {
+    const shown = rowsWith(READING)
+    expect(shown).toEqual(['trailing line 1.02 * ema(straddle("atm"), 3) 216.20, in force', 'level 5000 unknown, not in force'])
+    expect(rowsWith(null)).toHaveLength(shown.length)
+  })
+})

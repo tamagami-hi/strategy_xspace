@@ -21,6 +21,8 @@ import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
 import type { PositionBox } from './boxes'
 import { type Bar, type LineAt, candleStart } from './candles'
+import { conditionMarkers, createConditionLayer } from './conditionLayer'
+import type { ConditionLine, ConditionMark } from './conditionLines'
 import { createDayFrame } from './dayFrame'
 import { type FreeLevel, createFreeLevels } from './freeLevels'
 import { createIndicatorLayer } from './indicatorLayer'
@@ -63,10 +65,13 @@ export interface StrategyDrawing {
   origin: number
   width: number
   showBoxes: boolean
+  lines: readonly ConditionLine[]
+  marks: readonly ConditionMark[]
 }
 
 export interface PaneChart {
   setStrategy: (drawing: StrategyDrawing) => void
+  boxAt: (x: number, y: number) => PositionBox | null
   drawBars: (bars: readonly Bar[], fresh: boolean) => void
   drawLine: (points: readonly LineAt[], fresh: boolean) => void
   setMarks: (marks: readonly Mark[]) => void
@@ -165,6 +170,8 @@ export function createPaneChart(
   const boxes = createPositionBoxes({ xOf }, theme)
   series.attachPrimitive(boxes.primitive)
   const free = createFreeLevels(chart, theme)
+  const conditions = createConditionLayer(chart, theme)
+  let fired: readonly ConditionMark[] = []
   let times: number[] = []
   let marks: readonly Mark[] = []
   let shown: PlacedMark[] = []
@@ -180,7 +187,8 @@ export function createPaneChart(
 
   function placeMarks() {
     shown = placed(marks, times, isBars)
-    markers.setMarkers(markersOf(shown, colours))
+    const all = [...markersOf(shown, colours), ...conditionMarkers(fired, colours)]
+    markers.setMarkers(all.toSorted((left, right) => Number(left.time) - Number(right.time)))
   }
 
   function took(time: number) {
@@ -192,11 +200,15 @@ export function createPaneChart(
   }
 
   return {
+    boxAt: (x, y) => boxes.at(x, y),
     setStrategy(drawing) {
       clock = { origin: drawing.origin, width: drawing.width }
       boxes.setShown(drawing.showBoxes)
       boxes.draw(drawing.boxes, drawing.position)
       free.draw(drawing.free)
+      conditions.draw(drawing.lines)
+      fired = drawing.marks
+      placeMarks()
       axis.drawn()
     },
     drawBars(bars, fresh) {
@@ -264,10 +276,11 @@ export function createPaneChart(
       colours = next
       chart.applyOptions(optionsFor(next))
       series.applyOptions(seriesFor(style, next))
-      markers.setMarkers(markersOf(shown, next))
       indicators.setTheme(next)
       boxes.setTheme(next)
       free.setTheme(next)
+      conditions.setTheme(next)
+      placeMarks()
     },
     drawIndicators(lines, fresh) {
       indicators.draw(lines, fresh)
@@ -282,7 +295,8 @@ export function createPaneChart(
     fillsNear(x) {
       const scale = chart.timeScale()
       const reach = 0.75 * rootFontPixels()
-      const near = [...fillsAt(shown)]
+      const told = fired.map((mark) => [chartTime(mark.ts), [mark.text]] as const)
+      const near = [...fillsAt(shown), ...told]
         .map(([time, lines]) => ({ lines, away: Math.abs((scale.timeToCoordinate(time as UTCTimestamp) ?? Infinity) - x) }))
         .filter((each) => each.away <= reach)
       return near.toSorted((left, right) => left.away - right.away).at(0)?.lines

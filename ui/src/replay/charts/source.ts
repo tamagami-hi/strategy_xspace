@@ -13,6 +13,7 @@ export type ChartSource =
   | { kind: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' | 'strategy_mtm' }
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
+  | { kind: 'condition'; key: string; label: string }
 
 const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle', ce_iv: 'CE IV', pe_iv: 'PE IV' }
 const IV_KINDS: readonly string[] = ['atm_iv', 'ce_iv', 'pe_iv']
@@ -38,6 +39,8 @@ export function sourceName(source: ChartSource, underlying: string) {
       return `${underlying} ATM IV`
     case 'strategy_mtm':
       return 'Strategy MTM, gross'
+    case 'condition':
+      return source.label
     case 'security':
     case 'future':
       return instrumentName(source.security)
@@ -49,6 +52,9 @@ export function sourceName(source: ChartSource, underlying: string) {
 export function sourceKey(source: ChartSource) {
   if (source.kind === 'security' || source.kind === 'future') {
     return `${source.kind} ${source.security.security_id}`
+  }
+  if (source.kind === 'condition') {
+    return `condition ${source.key}`
   }
   return 'strike' in source ? `${source.kind} ${source.strike}` : source.kind
 }
@@ -80,7 +86,7 @@ export function holds(source: ChartSource, instrument: Instrument) {
   if (source.kind === 'security' || source.kind === 'future') {
     return source.security.security_id === instrument.security_id
   }
-  if (isIv(source) || source.kind === 'strategy_mtm') {
+  if (isIv(source) || source.kind === 'strategy_mtm' || source.kind === 'condition') {
     return false
   }
   if (!('strike' in source)) {

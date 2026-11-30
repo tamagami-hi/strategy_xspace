@@ -180,6 +180,27 @@
 .legendNote {
   color: var(--color-muted);
 }
+.legendLines {
+  position: absolute;
+  top: 1.75rem;
+  left: var(--space-2);
+  right: 6rem;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.legendLines li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.legendLines li[data-live='false'] {
+  opacity: 0.6;
+}
 .legendStrike,
 .legendPrice,
 .legendChange,

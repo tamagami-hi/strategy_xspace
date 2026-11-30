@@ -3,19 +3,41 @@ import type { LevelBook } from '../levelBook'
 import type { DaySeries } from './daySeries'
 import type { InstrumentsOf } from '../useInstrumentsOf'
 import { type PositionBox, bookBoxes, legBoxes } from './boxes'
+import { conditionName, isLine } from './conditionLines'
 import { isFree } from './freeLevels'
-import { type ChartSource, holds } from './source'
+import { type ChartSource, holds, isOneSecurity } from './source'
 
 const SLOTS = ['current', 'mid', 'far'] as const
 
 export interface PaneLevels {
   boxes: PositionBox[]
   free: LevelDef[]
+  lines: LevelDef[]
 }
 
-export const NO_LEVELS: PaneLevels = { boxes: [], free: [] }
+export interface ConditionChart {
+  key: string
+  label: string
+}
+
+export const NO_LEVELS: PaneLevels = { boxes: [], free: [], lines: [] }
+
+export function conditionCharts(book: LevelBook): ConditionChart[] {
+  const charted = book.defs.flatMap((def) => (def.chart.type === 'condition' && isLine(def) ? [def.chart.key] : []))
+  return [...new Set(charted)].map((key) => {
+    const truth = book.defs.find((def) => def.key === `${key}:holds`)
+    return { key, label: `${conditionName(truth?.condition ?? null)}: ${truth?.label ?? key}` }
+  })
+}
+
+export function blankSeries(book: LevelBook): DaySeries {
+  return { ts: book.seconds, value: book.seconds.map(() => null), strike: null }
+}
 
 function legsOn(source: ChartSource, fills: readonly ReplayFill[], instruments: InstrumentsOf): Set<number> {
+  if (!isOneSecurity(source)) {
+    return new Set()
+  }
   const on = fills.filter((fill) => {
     const instrument = instruments.get(fill.security_id)
     return instrument !== undefined && instrument !== null && holds(source, instrument)
@@ -53,7 +75,7 @@ export function isOnChart(
       return source.kind === 'future' && chosen !== undefined && source.security.security_id === chosen.security_id
     }
     case 'condition':
-      return false
+      return source.kind === 'condition' && source.key === chart.key
   }
 }
 
@@ -84,6 +106,6 @@ export function paneLevelsOf(
           book,
           position,
         )
-  const free = book.defs.filter((def) => isFree(def) && isOnChart(def.chart, source, legs, futures))
-  return { boxes, free }
+  const on = (def: LevelDef) => isOnChart(def.chart, source, legs, futures)
+  return { boxes, free: book.defs.filter((def) => isFree(def) && on(def)), lines: book.defs.filter((def) => isLine(def) && on(def)) }
 }

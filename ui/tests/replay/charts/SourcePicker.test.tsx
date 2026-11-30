@@ -21,9 +21,10 @@ interface Given {
   strikes?: number[]
   chained?: boolean
   futures?: Instrument[]
+  strategy?: boolean
 }
 
-function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes, chained = true, futures = [] }: Given) {
+function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes, chained = true, futures = [], strategy = false }: Given) {
   const [source, setSource] = useState<ChartSource>(first)
   const choose = (next: ChartSource) => {
     onSource(next)
@@ -39,6 +40,8 @@ function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes
       legs={legs}
       chained={chained}
       futures={futures}
+      strategy={strategy}
+      conditions={strategy ? [{ key: 'exit:0:0', label: 'Exit 1: rsi(spot, 14) < 30' }] : []}
       onSource={choose}
     />
   )
@@ -230,5 +233,22 @@ describe('SourcePicker', () => {
     await choose('spot')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'spot' })
     expect(screen.queryByLabelText('Find a security')).not.toBeInTheDocument()
+  })
+})
+
+describe("the strategy's charts", () => {
+  it('offers Strategy MTM and each condition chart while a strategy is attached', async () => {
+    picker({ strategy: true })
+    const group = within(chartOf()).getByRole('group', { name: 'The strategy' })
+    expect(within(group).getAllByRole('option').map((option) => option.textContent)).toEqual(['Strategy MTM, gross', 'Exit 1: rsi(spot, 14) < 30'])
+    await userEvent.selectOptions(chartOf(), 'condition:exit:0:0')
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'condition', key: 'exit:0:0', label: 'Exit 1: rsi(spot, 14) < 30' })
+    await userEvent.selectOptions(chartOf(), 'Strategy MTM, gross')
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'strategy_mtm' })
+  })
+
+  it('offers neither without a strategy', () => {
+    picker()
+    expect(within(chartOf()).queryByRole('group', { name: 'The strategy' })).toBeNull()
   })
 })

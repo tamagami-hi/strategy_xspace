@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReplayFill, ReplayLevels } from '../../../src/api/types/replay'
 import { EMPTY_BOOK, addLevels } from '../../../src/replay/levelBook'
-import { bookBoxes, distances, legBoxes, readingText, riskReward } from '../../../src/replay/charts/boxes'
+import { bookBoxes, boxLines, distances, legBoxes, readingText, riskReward } from '../../../src/replay/charts/boxes'
 
 const DAY = Date.UTC(2026, 9, 26) - 19_800_000
 const at = (clock: string) => {
@@ -55,6 +55,18 @@ describe('the position box at a trail', () => {
     const away = distances(box, at('09:24:14'), 91.4)
     expect(away.toTarget).toBeCloseTo(10, 6)
     expect(away.toStop).toBeCloseTo(35, 6)
+  })
+
+  it('lists its levels when pointed at, in rupees a unit and for the quantity, and how the stop came to be there', () => {
+    const [box] = legBoxes(FILLS.slice(0, 1), TRAILED, at('09:24:14'))
+    expect(boxLines(box, at('09:24:14'), 91.4)).toEqual([
+      'Leg 1, sold 65',
+      'entry ₹101.40',
+      'stop ₹126.40 a unit, ₹8,216.00 for 65, trailed 1 step from ₹131.40',
+      'target ₹81.40 a unit, ₹5,291.00 for 65',
+      'R:R 0.67 at entry, R:R 0.80 now',
+      '₹10.00 to the target, ₹35.00 to the stop',
+    ])
   })
 
   it('closes at 11:42:17 with trail and its decision at 11:42:16', () => {

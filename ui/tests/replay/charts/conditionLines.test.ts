@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import type { LevelDef } from '../../../src/api/types/replay'
+import { EMPTY_BOOK, addLevels } from '../../../src/replay/levelBook'
+import { candleStart, originOf } from '../../../src/replay/charts/candles'
+import { conditionLinesOf, conditionMarksOf, placedMarks } from '../../../src/replay/charts/conditionLines'
+
+const DAY = Date.UTC(2026, 9, 26) - 19_800_000
+const at = (clock: string) => {
+  const [hours, minutes, seconds] = clock.split(':').map(Number)
+  return DAY + ((hours * 60 + minutes) * 60 + seconds) * 1000
+}
+
+const TRAILING: LevelDef = {
+  key: 'exit:0:0:right',
+  role: 'trailing_line',
+  unit: 'paise',
+  chart: { type: 'atm_straddle' },
+  label: '1.02 * ema(straddle("atm"), 3)',
+  condition: 'exit:0',
+  part: 0,
+  clock: 'second',
+}
+const LEVEL: LevelDef = { ...TRAILING, key: 'exit:0:1:right', role: 'level', label: '5000', part: 1, clock: 'constant' }
+
+const CLOCKS = ['09:15:00', '09:20:00', '09:20:01', '13:05:45', '13:59:59', '14:00:00']
+const SECONDS = CLOCKS.map(at)
+const BOOK = addLevels(EMPTY_BOOK, {
+  from_start: true,
+  defs: [TRAILING, LEVEL],
+  from_ts: SECONDS[0],
+  after: SECONDS.slice(1).map((second, index) => (second - SECONDS[index]) / 1000),
+  lines: {
+    'exit:0:0:right': [null, null, 20_321.8, 19_977.755_2, 21_619.937_6, 22_339.538_8],
+    'exit:0:1:right': [500_000, null, null, null, null, null],
+  },
+  steps: [
+    { ts: at('09:15:00'), key: 'exit:0:0:live', value: 0 },
+    { ts: at('09:20:01'), key: 'exit:0:0:live', value: 1 },
+    { ts: at('14:00:00'), key: 'exit:0:0:live', value: 0 },
+  ],
+  marks: [{ ts: at('13:59:59'), kind: 'exit', index: 0 }],
+})
+
+describe('the condition lines', () => {
+  it('draw the trailing line in rupees, a gap until its EMA is known, live only while a leg is open', () => {
+    const [line] = conditionLinesOf(BOOK, [TRAILING], at('14:00:00'), (ts) => ts)
+    expect(line.label).toBe('trailing line 1.02 * ema(straddle("atm"), 3)')
+    expect(line.points.map((point) => [point.value === null ? null : Math.round(point.value * 10_000) / 10_000, point.live])).toEqual([
+      [null, false],
+      [null, false],
+      [203.218, true],
+      [199.7776, true],
+      [216.1994, true],
+      [223.3954, false],
+    ])
+  })
+
+  it('show nothing past the second shown, and a constant as a level to that second', () => {
+    const lines = conditionLinesOf(BOOK, [TRAILING, LEVEL], at('13:05:45'), (ts) => ts)
+    expect(lines[0].points.at(-1)?.ts).toBe(at('13:05:45'))
+    expect(lines[1].points.map((point) => [point.ts, point.value])).toEqual([
+      [at('09:15:00'), 5_000],
+      [at('13:05:45'), 5_000],
+    ])
+  })
+
+  it('mark the exit at 13:59:59 on the live line, with what fired in words', () => {
+    const lines = conditionLinesOf(BOOK, [TRAILING], at('14:00:00'), (ts) => ts)
+    const [mark] = conditionMarksOf(BOOK, [TRAILING], lines, at('14:00:00'))
+    expect(mark.ts).toBe(at('13:59:59'))
+    expect(mark.value).toBeCloseTo(216.199376, 6)
+    expect(mark.spent).toBe(false)
+    expect(mark.text).toBe('Exit 1 fired at 13:59:59 on its trailing line 1.02 * ema(straddle("atm"), 3) at 216.20')
+    expect(conditionMarksOf(BOOK, [TRAILING], lines, at('13:59:58'))).toEqual([])
+  })
+
+  it('place the mark on the 13:59 one-minute candle, which holds 13:59:01 to 14:00:00', () => {
+    const origin = originOf(at('09:15:00'))
+    const startOf = (ts: number) => candleStart(ts, origin, 60)
+    const lines = conditionLinesOf(BOOK, [TRAILING], at('14:00:00'), startOf)
+    const [mark] = placedMarks(conditionMarksOf(BOOK, [TRAILING], lines, at('14:00:00')), startOf)
+    expect(mark.ts).toBe(at('13:59:00'))
+    expect(lines[0].points.find((point) => point.ts === at('13:59:00'))?.value).toBeCloseTo(223.395388, 6)
+  })
+})

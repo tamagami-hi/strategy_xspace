@@ -1,0 +1,110 @@
+import type { LevelDef, LevelMarkRow, LevelUnit } from '../../api/types/replay'
+import { istSeconds } from '../../format/time'
+import { type LevelBook, stepsOf } from '../levelBook'
+
+const LINE_ROLES: readonly string[] = ['trailing_line', 'entry_line', 'line', 'level']
+const ROLE_WORDS: Record<string, string> = { trailing_line: 'trailing line', entry_line: 'entry line', line: 'line', level: 'level' }
+const SCALES: Record<LevelUnit, number> = { paise: 0.01, number: 1, fraction: 100, bool: 1 }
+const PRICE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export interface LinePoint {
+  ts: number
+  value: number | null
+  live: boolean
+}
+
+export interface ConditionLine {
+  key: string
+  role: string
+  label: string
+  points: LinePoint[]
+}
+
+export interface ConditionMark {
+  ts: number
+  value: number
+  spent: boolean
+  text: string
+}
+
+export function isLine(def: LevelDef) {
+  return LINE_ROLES.includes(def.role)
+}
+
+export function lineTitle(def: LevelDef) {
+  return `${ROLE_WORDS[def.role] ?? def.role} ${def.label}`
+}
+
+export function conditionName(condition: string | null) {
+  const [kind, index] = (condition ?? '').split(':')
+  const number = Number(index) + 1
+  return kind === 'exit' ? `Exit ${number}` : `Entry, side ${number}`
+}
+
+function liveAt(book: LevelBook, def: LevelDef) {
+  const steps = stepsOf(book, `${def.condition}:${def.part}:live`)
+  return (ts: number) => steps.findLast((step) => step.ts <= ts)?.value === 1
+}
+
+function pointsOf(book: LevelBook, def: LevelDef, position: number, startOf: (ts: number) => number): LinePoint[] {
+  const values = book.lines[def.key] ?? []
+  const scale = SCALES[def.unit]
+  const live = liveAt(book, def)
+  if (def.clock === 'constant') {
+    const first = values.findIndex((value) => value !== null)
+    const value = values[first]
+    if (first < 0 || value === null || value === undefined) {
+      return []
+    }
+    const ends = [...new Set([startOf(book.seconds[first]), startOf(position)])]
+    return ends.map((ts) => ({ ts, value: value * scale, live: live(ts) }))
+  }
+  const byStart = new Map<number, LinePoint>()
+  book.seconds.forEach((ts, at) => {
+    const value = values[at]
+    if (ts > position || (def.clock === 'bars' && (value === null || value === undefined))) {
+      return
+    }
+    byStart.set(startOf(ts), { ts: startOf(ts), value: value === null || value === undefined ? null : value * scale, live: live(ts) })
+  })
+  return [...byStart.values()]
+}
+
+export function conditionLinesOf(book: LevelBook, defs: readonly LevelDef[], position: number, startOf: (ts: number) => number): ConditionLine[] {
+  return defs.filter(isLine).map((def) => ({ key: def.key, role: def.role, label: lineTitle(def), points: pointsOf(book, def, position, startOf) }))
+}
+
+function markCondition(mark: LevelMarkRow) {
+  if (mark.kind === 'exit') {
+    return `exit:${mark.index}`
+  }
+  return mark.kind === 'entry' || mark.kind === 'spent' ? `entry:${mark.side}` : null
+}
+
+function markText(mark: LevelMarkRow, def: LevelDef, value: number) {
+  const name = conditionName(def.condition)
+  if (mark.kind === 'spent') {
+    return `${name}: an edge at ${istSeconds(mark.ts)} not taken, ${(mark.spent ?? '').replaceAll('_', ' ')}`
+  }
+  return `${name} fired at ${istSeconds(mark.ts)} on its ${lineTitle(def)} at ${PRICE.format(value)}`
+}
+
+export function conditionMarksOf(book: LevelBook, defs: readonly LevelDef[], lines: readonly ConditionLine[], position: number): ConditionMark[] {
+  return book.marks.flatMap((mark) => {
+    const condition = markCondition(mark)
+    if (condition === null || mark.ts > position) {
+      return []
+    }
+    const def = defs.find((each) => each.condition === condition && isLine(each) && each.role !== 'level') ?? defs.find((each) => each.condition === condition && isLine(each))
+    const line = lines.find((each) => each.key === def?.key)
+    const point = line?.points.findLast((each) => each.ts <= mark.ts && each.value !== null)
+    if (def === undefined || point === undefined || point.value === null) {
+      return []
+    }
+    return [{ ts: mark.ts, value: point.value, spent: mark.kind === 'spent', text: markText(mark, def, point.value) }]
+  })
+}
+
+export function placedMarks(marks: readonly ConditionMark[], startOf: (ts: number) => number): ConditionMark[] {
+  return marks.map((mark) => ({ ...mark, ts: startOf(mark.ts) }))
+}

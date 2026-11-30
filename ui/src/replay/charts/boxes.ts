@@ -190,3 +190,36 @@ export function readingText(read: Reading): string {
       return 'no stop'
   }
 }
+
+function unitAndQty(price: number, qty: number) {
+  return `₹${MONEY.format(price)} a unit, ₹${MONEY.format(price * qty)} for ${qty}`
+}
+
+export function boxLines(box: PositionBox, ts: number, price: number | null): string[] {
+  const now = Math.min(ts, box.to)
+  const stop = priceAt(box.stops, now)
+  const target = priceAt(box.targets, now)
+  const read = riskReward(box, ts)
+  const book = box.leg === null
+  const money = (value: number) => (book ? `₹${MONEY.format(value)} of MTM` : unitAndQty(value, box.qty))
+  const trailed = box.steps > 0 && box.initialStop !== null ? `, trailed ${box.steps} step${box.steps === 1 ? '' : 's'} from ₹${MONEY.format(box.initialStop)}` : ''
+  const away = price === null || book ? null : distances(box, ts, price)
+  const lines = [
+    book ? 'The book, on Strategy MTM' : `Leg ${(box.leg ?? 0) + 1}, ${box.short ? 'sold' : 'bought'} ${box.qty}`,
+    book ? `base ₹${MONEY.format(box.entry)}` : `entry ₹${MONEY.format(box.entry)}`,
+    stop === null ? 'no stop' : `stop ${money(stop)}${trailed}`,
+    target === null ? 'no target' : `target ${money(target)}`,
+    `${readingText(read.atEntry)} at entry, ${readingText(read.now)} now`,
+  ]
+  if (away !== null && (away.toTarget !== null || away.toStop !== null)) {
+    const parts = [
+      away.toTarget === null ? null : `₹${MONEY.format(away.toTarget)} to the target`,
+      away.toStop === null ? null : `₹${MONEY.format(away.toStop)} to the stop`,
+    ]
+    lines.push(parts.filter((part) => part !== null).join(', '))
+  }
+  if (box.exit !== null) {
+    lines.push(`closed with ${box.exit.reason.replaceAll('_', ' ')}`)
+  }
+  return lines
+}

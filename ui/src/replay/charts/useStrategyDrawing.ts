@@ -1,0 +1,55 @@
+import { type RefObject, useEffect, useMemo } from 'react'
+import type { ChartTheme } from '../../charts/chartTheme'
+import type { LevelBook } from '../levelBook'
+import { candleStart } from './candles'
+import { lineColour } from './conditionLayer'
+import { conditionLinesOf, conditionMarksOf, placedMarks } from './conditionLines'
+import { freeLevelsOf } from './freeLevels'
+import type { Layers, Style } from './layouts'
+import type { PaneChart } from './paneChart'
+import type { PaneLevels } from './paneLevels'
+
+export interface LegendLine {
+  key: string
+  title: string
+  colour: string
+  value: number | null
+  live: boolean
+}
+
+interface Drawing {
+  chart: RefObject<PaneChart | null>
+  book: LevelBook
+  levels: PaneLevels
+  position: number
+  origin: number
+  width: number
+  layers: Layers
+  style: Style
+  theme: ChartTheme
+  shownAt: number | null
+}
+
+export function useStrategyDrawing({ chart, book, levels, position, origin, width, layers, style, theme, shownAt }: Drawing): LegendLine[] {
+  const lines = useMemo(
+    () => (layers.lines ? conditionLinesOf(book, levels.lines, position, (ts) => candleStart(ts, origin, width)) : []),
+    [book, levels.lines, position, origin, width, layers.lines],
+  )
+
+  useEffect(() => {
+    const startOf = (ts: number) => candleStart(ts, origin, width)
+    const free = layers.levels ? freeLevelsOf(book, levels.free, position, startOf) : []
+    const boxes = layers.boxes ? levels.boxes : []
+    const marks = placedMarks(conditionMarksOf(book, levels.lines, lines, position), startOf)
+    chart.current?.setStrategy({ boxes, free, position, origin, width, showBoxes: layers.boxes, lines, marks })
+  }, [lines, levels, book, position, origin, width, layers.boxes, layers.levels, style])
+
+  return useMemo(
+    () =>
+      lines.map((line, at) => {
+        const point = line.points.findLast((each) => shownAt === null || each.ts <= shownAt)
+        return { key: line.key, title: line.label, colour: lineColour(theme, at), value: point?.value ?? null, live: point?.live ?? false }
+      }),
+    [lines, theme, shownAt],
+  )
+}

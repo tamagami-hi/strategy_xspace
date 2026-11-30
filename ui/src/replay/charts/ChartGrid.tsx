@@ -14,7 +14,7 @@ import { ChartPane } from './ChartPane'
 import { PaneGuard } from './PaneGuard'
 import { ALL_LAYERS, type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
-import { paneLevelsOf } from './paneLevels'
+import { conditionCharts, paneLevelsOf } from './paneLevels'
 import type { LegChoice } from './SourcePicker'
 import { type ChartSource, holds, isOneSecurity, legSource, nearestStrike } from './source'
 
@@ -192,6 +192,7 @@ function Pane({
     () => paneLevelsOf(source, fills, levels, position, instruments, futures),
     [source, fills, levels, position, instruments, futures],
   )
+  const conditions = useMemo(() => conditionCharts(levels), [levels.defs])
   const boxed = (look.layers ?? ALL_LAYERS).boxes && drawn.boxes.length > 0
   const lines = boxed ? NO_AVERAGES : averagesOf(source, state, instruments)
   const averages = useMemo(() => lines, [JSON.stringify(lines)])
@@ -212,6 +213,7 @@ function Pane({
         averages={averages}
         book={levels}
         levels={drawn}
+        conditions={conditions}
         strategy={session.attached !== null}
         onSource={onSource}
         onLook={onLook}

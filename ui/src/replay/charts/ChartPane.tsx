@@ -7,15 +7,16 @@ import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
 import type { LevelBook } from '../levelBook'
-import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, candleStart, originOf, seconds, spaced } from './candles'
+import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
 import { daySlots } from './dayFrame'
 import { type DaySeries, reachedBy } from './daySeries'
 import { SLOTS } from './indicatorLines'
 import { Legend, type LegendVwap, type Reading } from './Legend'
-import { freeLevelsOf } from './freeLevels'
 import { ALL_LAYERS, type PaneLook, type Style, WIDTHS, type Width } from './layouts'
-import { type PaneLevels, mtmSeries } from './paneLevels'
+import { type ConditionChart, type PaneLevels, blankSeries, mtmSeries } from './paneLevels'
+import { boxLines } from './boxes'
 import { StrategyLayers } from './StrategyLayers'
+import { useStrategyDrawing } from './useStrategyDrawing'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
 import type { Instrument } from '../../api/types/replay'
 import { Measure } from './Measure'
@@ -52,6 +53,7 @@ export interface PaneProps {
   averages: readonly AverageLine[]
   book: LevelBook
   levels: PaneLevels
+  conditions: readonly ConditionChart[]
   strategy: boolean
   onSource: (source: ChartSource) => void
   onLook: (look: PaneLook) => void
@@ -71,10 +73,13 @@ function Glyph({ path }: { path: string }) {
   )
 }
 
-function Timeframe({ compact, width, onWidth }: { compact: boolean; width: Width; onWidth: (width: Width) => void }) {
+const ONE_SECOND_ONLY = "a condition's chart draws its lines at the second the engine read them"
+
+function Timeframe({ compact, width, off, onWidth }: { compact: boolean; width: Width; off: boolean; onWidth: (width: Width) => void }) {
+  const title = off ? ONE_SECOND_ONLY : undefined
   if (compact) {
     return (
-      <select aria-label="Timeframe" className={styles.timeframe} value={width} onChange={(event) => onWidth(Number(event.target.value) as Width)}>
+      <select aria-label="Timeframe" title={title} disabled={off} className={styles.timeframe} value={width} onChange={(event) => onWidth(Number(event.target.value) as Width)}>
         {WIDTHS.map(([each, text]) => (
           <option key={each} value={each}>
             {text}
@@ -84,9 +89,9 @@ function Timeframe({ compact, width, onWidth }: { compact: boolean; width: Width
     )
   }
   return (
-    <div role="group" aria-label="Timeframe" className={styles.group}>
+    <div role="group" aria-label="Timeframe" title={title} className={styles.group}>
       {WIDTHS.map(([each, text]) => (
-        <button key={each} type="button" aria-pressed={each === width} onClick={() => onWidth(each)}>
+        <button key={each} type="button" aria-pressed={each === width} disabled={off} onClick={() => onWidth(each)}>
           {text}
         </button>
       ))}
@@ -167,6 +172,7 @@ export function ChartPane({
   averages,
   book,
   levels,
+  conditions,
   strategy,
   onSource,
   onLook,
@@ -180,7 +186,10 @@ export function ChartPane({
   const [candles, setCandles] = useState<Candle[]>([])
   const theme = useChartTheme()
   const series = useDaySeries(session, source)
-  const mtm = useMemo(() => (source.kind === 'strategy_mtm' ? mtmSeries(book) : undefined), [source.kind, book])
+  const mtm = useMemo(
+    () => (source.kind === 'strategy_mtm' ? mtmSeries(book) : source.kind === 'condition' ? blankSeries(book) : undefined),
+    [source.kind, book],
+  )
   const seriesData = mtm ?? series.data
   const layers = look.layers ?? ALL_LAYERS
   const style = styleOf(look)
@@ -188,7 +197,7 @@ export function ChartPane({
   const lastTs = session.grid.last_ts
   const label = sourceName(source, session.underlying)
   const key = `${sourceKey(source)} ${look.width} ${style}`
-  const width = look.width
+  const width = source.kind === 'condition' ? 1 : look.width
   const fit = look.fit === true
   const setFit = (next: boolean) => onLook({ ...look, fit: next })
   useHandMoves(frame, fit, measuring, () => setFit(false))
@@ -264,12 +273,6 @@ export function ChartPane({
     chart.current?.setAverages(averages)
   }, [averages, style, theme])
 
-  useEffect(() => {
-    const startOf = (ts: number) => candleStart(ts, origin, width)
-    const free = layers.levels ? freeLevelsOf(book, levels.free, position, startOf) : []
-    const boxes = layers.boxes ? levels.boxes : []
-    chart.current?.setStrategy({ boxes, free, position, origin, width, showBoxes: layers.boxes })
-  }, [levels, book, position, origin, width, layers.boxes, layers.levels, style])
 
   const { unavailable, notes, vwap } = usePaneIndicators({
     chart,
@@ -288,7 +291,11 @@ export function ChartPane({
     [candles, seriesData, width, position, pointed],
   )
   const vwapRead = legendVwapOf(vwap, reading, theme.series[SLOTS.vwap % theme.series.length])
-  const near = pointed && chart.current?.fillsNear(pointed.x)
+  const shownAt = pointed === null || reading === null ? null : reading.candle.start
+  const legendLines = useStrategyDrawing({ chart, book, levels, position, origin, width, layers, style, theme, shownAt })
+  const pointedBox = pointed && chart.current?.boxAt(pointed.x, pointed.y)
+  const boxTold = pointedBox && boxLines(pointedBox, position, candles.at(-1)?.close ?? null)
+  const near = (pointed && chart.current?.fillsNear(pointed.x)) || boxTold
   const seen = box.current
   return (
     <section className={styles.pane} aria-label={`Chart ${name}`}>
@@ -303,9 +310,10 @@ export function ChartPane({
           chained={session.chain !== null}
           futures={futures}
           strategy={strategy}
+          conditions={conditions}
           onSource={onSource}
         />
-        <Timeframe compact={compact} width={width} onWidth={(next) => onLook({ ...look, width: next })} />
+        <Timeframe compact={compact} width={width} off={source.kind === 'condition'} onWidth={(next) => onLook({ ...look, width: next })} />
         <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} notes={notes} onChosen={(indicators) => onLook({ ...look, indicators })} />
         {strategy && <StrategyLayers layers={layers} onLayers={(next) => onLook({ ...look, layers: next })} />}
         <div role="group" aria-label="Drawn as" className={styles.group}>
@@ -348,7 +356,16 @@ export function ChartPane({
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
         <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
-        <Legend name={label} reading={reading} width={width} position={position} candles={style === 'candles'} vwap={vwapRead} strikeSlot={seriesData?.strike != null} />
+        <Legend
+          name={label}
+          reading={reading}
+          width={width}
+          position={position}
+          candles={style === 'candles'}
+          vwap={vwapRead}
+          strikeSlot={seriesData?.strike != null}
+          lines={legendLines}
+        />
         <ReadFailure what="The chart" query={series} />
         {series.isPending && mtm === undefined && <p className={styles.reading}>Reading the day…</p>}
         {near && pointed && seen && (

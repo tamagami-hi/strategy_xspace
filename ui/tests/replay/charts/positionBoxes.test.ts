@@ -55,13 +55,17 @@ function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = tr
     fillText(text: string) {
       drawn.texts.push(text)
     },
+    measureText: (text: string) => ({ width: text.length }),
     setLineDash: () => undefined,
     beginPath: () => undefined,
     moveTo: () => undefined,
     lineTo: () => undefined,
     stroke: () => undefined,
   }
-  const target = { useMediaCoordinateSpace: (paint: (scope: { context: typeof context }) => void) => paint({ context }) }
+  const target = {
+    useMediaCoordinateSpace: (paint: (scope: { context: typeof context; mediaSize: { width: number } }) => void) =>
+      paint({ context, mediaSize: { width: 1_000 } }),
+  }
   const renderer = layer.primitive.paneViews?.()[0].renderer()
   renderer?.draw(target as never)
   return { layer, drawn, requests }
@@ -106,5 +110,13 @@ describe('the position boxes', () => {
     expect(hidden.drawn.fills).toEqual([])
     expect(hidden.layer.primitive.autoscaleInfo?.(0 as never, 0 as never)).toBeNull()
     expect(hidden.layer.primitive.priceAxisViews?.().every((view) => view.visible?.() === false)).toBe(true)
+  })
+
+  it('finds the box under the pointer, and none outside it or while turned off', () => {
+    const { layer } = drawnWith(theme(DARK), [BOX])
+    expect(layer.at(10, 500 - 100)?.key).toBe('leg:0:1')
+    expect(layer.at(10, 500 - 150)).toBeNull()
+    expect(layer.at(90, 500 - 100)).toBeNull()
+    expect(drawnWith(theme(DARK), [BOX], false).layer.at(10, 500 - 100)).toBeNull()
   })
 })

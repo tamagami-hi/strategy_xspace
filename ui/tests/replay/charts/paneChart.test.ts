@@ -297,6 +297,23 @@ describe('a pane chart', () => {
     expect(margins.top + margins.bottom).toBeLessThanOrEqual(0.1)
   })
 
+  it("joins the strategy's marks to the fills' and tells what fired when pointed at", () => {
+    const { pane, chart } = paneOf('line')
+    pane.drawLine(Array.from({ length: 60 }, (_, second) => ({ ts: at(second), value: 100 })), true)
+    pane.setMarks([mark(30, 'buy', 'bought')])
+    const line = { key: 'exit:0:0:right', role: 'trailing_line', label: 'trailing line x', points: [{ ts: at(5), value: 99, live: true }] }
+    const fired = { ts: at(10), value: 99.5, spent: false, text: 'Exit 1 fired at 10' }
+    pane.setStrategy({ boxes: [], free: [], position: at(40), origin: at(0), width: 1, showBoxes: true, lines: [line], marks: [fired] })
+    expect(chart.marks().map(({ time, shape }) => [time, shape])).toEqual([
+      [chartTime(at(10)), 'circle'],
+      [chartTime(at(30)), 'arrowUp'],
+    ])
+    expect(chart.line('trailing line x')?.data()).toEqual([{ time: chartTime(at(5)), value: 99, color: THEME.series[6 % THEME.series.length] }])
+    chart.scale.timeToCoordinate.mockImplementation((time) => (time - chartTime(at(0))) * 2)
+    document.documentElement.style.fontSize = '10rem'
+    expect(pane.fillsNear(21)).toEqual(['Exit 1 fired at 10'])
+  })
+
   it('groups its prices the Indian way, with paise', () => {
     expect(priceText(2_500_000.5)).toBe('25,00,000.50')
     expect(priceText(101.7)).toBe('101.70')

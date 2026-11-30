@@ -5,10 +5,12 @@ import { ReadFailure } from '../../components/ReadFailure'
 import { instrumentName } from '../../format/instrument'
 import { strikeText } from '../../format/strike'
 import styles from '../../styles/replayCharts.module.css'
+import type { ConditionChart } from './paneLevels'
 import { type ChartSource, isStrikeKind, ivSource, legSource, nearestStrike, sourceKey, sourceName } from './source'
 
 const SECURITY = 'security'
 const FUTURE = 'future '
+const CONDITION = 'condition:'
 const STRADDLES: [string, string][] = [
   ['atm_straddle', 'ATM straddle'],
   ['straddle', 'Straddle at a strike'],
@@ -79,6 +81,9 @@ function chosenOf(source: ChartSource, searching: boolean) {
   if (searching) {
     return SECURITY
   }
+  if (source.kind === 'condition') {
+    return `${CONDITION}${source.key}`
+  }
   return source.kind === 'future' ? `${FUTURE}${source.security.security_id}` : source.kind
 }
 
@@ -121,6 +126,7 @@ export function SourcePicker({
   chained,
   futures,
   strategy = false,
+  conditions = [],
   onSource,
 }: {
   source: ChartSource
@@ -132,6 +138,7 @@ export function SourcePicker({
   chained: boolean
   futures: readonly Instrument[]
   strategy?: boolean
+  conditions?: readonly ConditionChart[]
   onSource: (source: ChartSource) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -145,9 +152,12 @@ export function SourcePicker({
   const pick = (value: string) => {
     const picked = offered.find((each) => each.key === value)
     const future = futures.find((each) => `${FUTURE}${each.security_id}` === value)
+    const condition = conditions.find((each) => `${CONDITION}${each.key}` === value)
     setAsking(value === SECURITY)
     if (picked) {
       onSource(picked.source)
+    } else if (condition) {
+      onSource({ kind: 'condition', key: condition.key, label: condition.label })
     } else if (future) {
       onSource({ kind: 'future', security: future })
     } else if (isStrikeKind(value)) {
@@ -173,6 +183,11 @@ export function SourcePicker({
         {strategy && (
           <optgroup label="The strategy">
             <option value="strategy_mtm">{sourceName({ kind: 'strategy_mtm' }, underlying)}</option>
+            {conditions.map((each) => (
+              <option key={each.key} value={`${CONDITION}${each.key}`}>
+                {each.label}
+              </option>
+            ))}
           </optgroup>
         )}
         {offered.length > 0 && (

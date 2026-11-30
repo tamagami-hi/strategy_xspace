@@ -29,6 +29,7 @@ export interface BoxClock {
 
 export interface PositionBoxes {
   primitive: ISeriesPrimitive<Time>
+  at: (x: number, y: number) => PositionBox | null
   draw: (boxes: readonly PositionBox[], position: number) => void
   setTheme: (theme: ChartTheme) => void
   setShown: (shown: boolean) => void
@@ -117,7 +118,10 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
     scope.context.fillStyle = colours.text
     scope.context.textBaseline = 'bottom'
     const gap = GAP_REM * rootFontPixels()
-    scope.context.fillText(readingText(riskReward(box, position).now), x + gap, y - gap)
+    const text = readingText(riskReward(box, position).now)
+    const wide = scope.context.measureText(text).width
+    const room = scope.mediaSize.width - x - gap
+    scope.context.fillText(text, room < wide ? x - gap - wide : x + gap, y - gap)
   }
 
   function drawBox(scope: Scope, box: PositionBox) {
@@ -178,8 +182,18 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
     },
   }
 
+  function holding(box: PositionBox, x: number, y: number) {
+    const [left, right] = [clock.xOf(box.from), clock.xOf(box.to)]
+    const ys = levelsOf([box]).flatMap((price) => {
+      const y = yOf(price)
+      return y === null ? [] : [Number(y)]
+    })
+    return left !== null && right !== null && ys.length > 0 && x >= left && x <= right && y >= Math.min(...ys) && y <= Math.max(...ys)
+  }
+
   return {
     primitive,
+    at: (x, y) => (shown ? (boxes.findLast((box) => holding(box, x, y)) ?? null) : null),
     draw(next, at) {
       boxes = next
       position = at

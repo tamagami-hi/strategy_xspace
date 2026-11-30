@@ -2,6 +2,7 @@ import styles from '../../styles/replayCharts.module.css'
 import { type Candle, isGapped } from './candles'
 import { priceText } from './paneChart'
 import { strikeText } from '../../format/strike'
+import type { LegendLine } from './useStrategyDrawing'
 
 export interface Reading {
   candle: Candle
@@ -39,6 +40,21 @@ function gapText(seconds: number, width: number) {
   return `${seconds} of ${width} seconds captured`
 }
 
+function LineRows({ lines }: { lines: readonly LegendLine[] }) {
+  if (lines.length === 0) {
+    return null
+  }
+  return (
+    <ul className={styles.legendLines} aria-label="The strategy's lines">
+      {lines.map((line) => (
+        <li key={line.key} style={{ color: line.colour }} data-live={line.live}>
+          {`${line.title} ${line.value === null ? 'unknown' : priceText(line.value)}, ${line.live ? 'in force' : 'not in force'}`}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function VwapSlot({ vwap }: { vwap: LegendVwap }) {
   if (vwap.failed) {
     return (
@@ -62,6 +78,7 @@ export function Legend({
   candles,
   vwap,
   strikeSlot = false,
+  lines = [],
 }: {
   name: string
   reading: Reading | null
@@ -70,23 +87,28 @@ export function Legend({
   candles: boolean
   vwap?: LegendVwap
   strikeSlot?: boolean
+  lines?: readonly LegendLine[]
 }) {
   if (reading === null) {
     return (
-      <p className={styles.legend}>
-        <strong>{name}</strong>
-        <span className={styles.legendNote}>no price yet</span>
-        {vwap?.failed && <VwapSlot vwap={vwap} />}
-      </p>
+      <>
+        <p className={styles.legend}>
+          <strong>{name}</strong>
+          <span className={styles.legendNote}>no price yet</span>
+          {vwap?.failed && <VwapSlot vwap={vwap} />}
+        </p>
+        <LineRows lines={lines} />
+      </>
     )
   }
   const { candle, before, strike } = reading
   const change = before === null || before === 0 ? null : candle.close - before
   const gapped = candles && width > 1
   return (
-    <p className={styles.legend}>
-      <strong>{name}</strong>
-      {(strikeSlot || strike !== null) && (
+    <>
+      <p className={styles.legend}>
+        <strong>{name}</strong>
+        {(strikeSlot || strike !== null) && (
         <span className={`${styles.legendNote} ${styles.legendStrike}`}>{strike === null ? EMPTY : `strike ${strikeText(strike)}`}</span>
       )}
       {candles &&
@@ -111,6 +133,8 @@ export function Legend({
           {isGapped(candle, width, position) ? gapText(candle.seconds, width) : EMPTY}
         </span>
       )}
-    </p>
+      </p>
+      <LineRows lines={lines} />
+    </>
   )
 }
