@@ -3,6 +3,7 @@
 **Status: written 2026-11-29 from the code at `1eac4dc` (`ssp-core::expr`, its parser, type checker and indicators), checked against [strategy-spec](../engine/next/strategy-spec.md) §8; corrected to the code as it changes (RULES.md rule 21).** Expressions are what the New strategy page's free-text boxes hold. They appear in three places of the document ([strategies.md](strategies.md)):
 
 - a **condition entry**, `"entry": {"type":"condition","expr":"…","max_entries":3}`, which must be true or false and enters on its rising edge;
+- each side of a **condition entry with sides**, `"entry": {"type":"condition_sides","max_entries":1,"sides":[{"expr":"…","open":[…]}, …]}`, true or false, which enters on its own rising edge and opens that side's legs;
 - an **exit condition**, `"exit_conditions": [{"expr":"…","exit":"all"}]`, true or false, which exits every open leg while true;
 - a leg's **`expr_at_entry` stop or target**, `{"type":"expr_at_entry","expr":"…","as":"points"}`, which must be a number: a distance in paise, rounded to the nearest paisa and fixed once at the leg's entry decision. Unknown or not above 0 then, the leg is unresolved (`level_unknown`).
 
@@ -25,7 +26,7 @@ Each expression is parsed and type-checked when the strategy is saved, and compi
 | Type | Holds | Comes from |
 | --- | --- | --- |
 | price | whole paise, exact | `spot`, an option's `.ltp` `.bid` `.ask` `.mid`, a future's `.ltp` `.bid` `.ask`, `straddle()`, `leg().premium` and `.pnl`, `combined_premium`, `mtm`, a bar's `.open` `.high` `.low` `.close`, and `lowest`, `highest`, `ago` of a price |
-| number | a decimal | `vix`, `.iv`, `.delta`, `atm_iv`, `.oi`, `.volume`, `dte`, every indicator, and any `*` or `/` |
+| number | a decimal | `vix`, `.iv`, `.delta`, `atm_iv`, `straddle_vwap()`, `.oi`, `.volume`, `dte`, every indicator, and any `*` or `/` |
 | bool | true, false or unknown | comparisons, `and`, `or`, `not` |
 | time, duration, string | | literals, `time`, `weekday`, `param()` |
 
@@ -55,6 +56,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `future("current"\|"mid"\|"far")` | contract | the future in that slot; `.ltp` `.bid` `.ask` `.oi` `.volume` |
 | `option(ref, side)` | contract | `side` `"CE"` or `"PE"`; `ref` `"atm"`, `"atm+N"`, `"atm-N"` or `"strike:25000"` (rupees). A relative strike is re-resolved every second on the frame's own axis, and `+N` is *N* listed strikes **above** ATM whatever the side (OTM for a CE, ITM for a PE). Fields `.ltp` `.bid` `.ask` `.mid` `.oi` `.volume` `.iv` `.delta` |
 | `straddle(ref)` | price series | a CE's plus a PE's LTP at one strike: `ref` as `option()`'s, or `"min"`, the strike whose CE + PE is cheapest among those with both priced (a tie takes the lower). `straddle("atm")` is the replay's `atm_straddle` line |
+| `straddle_vwap(ref)` | number series (paise) | the straddle's VWAP by SPEC-8's formula: each session minute from 09:15 weighs its last straddle price (CE + PE) by the smaller of the two legs' traded volume in it, from the session's start. `ref` is `"atm"`, the ATM strike at each second with one total carried across its changes (the replay's `atm_straddle_vwap` line), or `"strike:25000"`, one strike (the replay's `straddle_vwap` line); any other `ref` is refused. At each second it reads the minutes that have ended, never the one still forming, and is unknown until a minute carries volume, so the session's first minute never does. `straddle("atm") > straddle_vwap("atm")` compares the straddle now with it |
 | `atm_iv` | number series | the mean of the ATM CE's and PE's IV, a fraction: the replay's `atm_iv` line |
 | `vix`, `vix("BANKNIFTY")` | number series | India VIX from NIFTY's chain file, or from the named index's chain file. The name is not checked at save: a misspelled index reads unknown for the whole run |
 | `leg("id").premium`, `leg("id").pnl` | price series | an open leg's LTP, and its gross P&L, (LTP − fill) × quantity in your favour; unknown while the leg is not open |
@@ -171,6 +173,8 @@ Each message gives the character offset, counted from 0, and what was expected.
 
 The score is unknown until 09:20 (`settle` 5m) and on any day with fewer than 20 complete earlier sessions in the per-minute table; `k` is a number compared with a number, so no rupees are involved; `spot > ago(spot, 15m)` compares two prices. The entry fires when the whole condition turns true, only while both legs are flat, at most three times a day. [sweeps.md](sweeps.md#worked-example-the-spike-test) has what the sweep and its random-entry null found.
 
+Example E puts the put credit and the call credit in one strategy, with the IV score's later settings.
+
 **B. A 5-minute EMA crossover on the current future, with an ATR stop** (the strategy spec's example B). One `future` leg, `"strike": null`, entered between 09:45 and 14:45:
 
 ```json
@@ -201,6 +205,46 @@ The `range_breakout` entry does the first half from menus; the expression form l
 ```
 
 `1.3 * lowest(…)` is a number in paise and `combined_premium` a price, so they compare directly.
+
+**E. One book: the spike's put credit or call credit, chosen by the spot** (D42). One strategy sells the ATM PE and buys the fourth strike further out when ATM IV spikes with the spot falling, and sells the ATM CE and buys its fourth strike out when it spikes with the spot rising. The entry is a condition entry with sides ([strategies.md](strategies.md)): each side's expression enters on its own rising edge and opens only its own legs, so the two credits share one `max_entries`, one exit and one result. The IV score uses a 5-minute window and k = 2: [the IV coverage report](../engine/reports/2026-11-30/iv-coverage.md) found that the 15-minute, k = 3 score of example A caught fewer than half the operator's straddle-rule spikes on NIFTY, and a 5-minute window at k = 2 caught 24 of 26 (SENSEX needed k = 1.5 for 22 of 24). The exit is the 55-minute line of [the exits test](../engine/reports/2026-11-30/one-book-and-exits.md):
+
+```json
+"parameters": {
+  "w": { "value": "5m" },
+  "k": { "value": 2, "sweep": { "values": [1.5, 2, 2.5] } },
+  "n": { "value": 3300, "sweep": { "values": [480, 780, 1260, 2040, 3300, 5340] } }
+},
+"timing": { "entry": { "between": ["09:20:00", "15:00:00"] }, "exit_time": "15:15:00", "no_reentry_after": "15:00:00" },
+"legs": [
+  { "id": "pe_short", "instrument": { "type": "option", "side": "PE" }, "action": "sell", "lots": 1,
+    "strike": { "type": "strike_type", "selection": "ATM" },
+    "risk": { "stop_loss": null, "target": null, "check_on": { "type": "ltp" } }, "reentry": null, "momentum": null },
+  { "id": "pe_hedge", "instrument": { "type": "option", "side": "PE" }, "action": "buy", "lots": 1,
+    "strike": { "type": "strike_type", "selection": "OTM4" },
+    "risk": { "stop_loss": null, "target": null, "check_on": { "type": "ltp" } }, "reentry": null, "momentum": null },
+  { "id": "ce_short", "instrument": { "type": "option", "side": "CE" }, "action": "sell", "lots": 1,
+    "strike": { "type": "strike_type", "selection": "ATM" },
+    "risk": { "stop_loss": null, "target": null, "check_on": { "type": "ltp" } }, "reentry": null, "momentum": null },
+  { "id": "ce_hedge", "instrument": { "type": "option", "side": "CE" }, "action": "buy", "lots": 1,
+    "strike": { "type": "strike_type", "selection": "OTM4" },
+    "risk": { "stop_loss": null, "target": null, "check_on": { "type": "ltp" } }, "reentry": null, "momentum": null }
+],
+"entry": { "type": "condition_sides", "max_entries": 1, "sides": [
+  { "expr": "spike(\"atm_iv\", param(\"w\"), 20, 5m).up >= param(\"k\") and spot < ago(spot, 15m)",
+    "open": ["pe_short", "pe_hedge"] },
+  { "expr": "spike(\"atm_iv\", param(\"w\"), 20, 5m).up >= param(\"k\") and spot > ago(spot, 15m)",
+    "open": ["ce_short", "ce_hedge"] }
+] },
+"exit_conditions": [ { "exit": "all",
+  "expr": "straddle(\"atm\") crosses_above 1.02 * ema(straddle(\"atm\"), param(\"n\"))" } ]
+```
+
+- **Which side.** At a spike the spot has either fallen over the last 15 minutes or risen, so at most one side's expression turns true; if both ever did in one second, the first listed (the put credit) would enter. Each opens only its own two legs, and only while all four are flat, so the book never holds both credits.
+- **One a day.** `max_entries` counts both sides, so 1 takes the day's first spike, whichever side it picks (the report's advice: about 7 IV signals a day at these settings).
+- **The exit.** `ema(straddle("atm"), param("n"))` is a 3,300-second average of the ATM straddle, the 55-minute line (the Fibonacci lengths 8, 13, 21, 34, 55 and 89 minutes are the sweep's values). It is `crosses_above`, not `>`: right after a spike the straddle is already above its average, since the spike is what lifted it, so `straddle("atm") > 1.02 * ema(…)` would be true at the first second the spread is open and would exit at once. `crosses_above` waits for the straddle to fall back to the line and then rise through it again, the premium turning against the seller. The EMA is a number of paise and the straddle a price, so they compare directly, and `1.02` is a plain factor.
+- **The straddle's VWAP, if wanted.** The operator's straddle rule also asks that the straddle closes above its VWAP. Adding `and straddle("atm") > straddle_vwap("atm")` to each side asks for that: `straddle_vwap("atm")` is the VWAP of the minutes ended by that second, the replay's `atm_straddle_vwap` line. It is not part of this example: the IV signal stands without the straddle premium.
+
+The score is unknown until 09:20 and on any day without 20 complete earlier sessions in the per-minute table. Whether these settings pay as spreads is not yet known (the report's point 4).
 
 ## What the language cannot express today
 

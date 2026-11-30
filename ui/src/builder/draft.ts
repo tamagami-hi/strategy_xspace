@@ -28,7 +28,7 @@ export type TrailKind = 'none' | 'pct' | 'points'
 export type ReentryKind = 're_asap' | 're_asap_reverse' | 're_cost' | 're_cost_reverse' | 're_momentum' | 're_momentum_reverse'
 export type ReentryOn = 'stop_loss' | 'target' | 'both'
 export type Holding = 'intraday' | 'btst' | 'positional'
-export type EntryKind = 'at_time' | 'momentum' | 'overall_momentum' | 'range_breakout' | 'condition'
+export type EntryKind = 'at_time' | 'momentum' | 'overall_momentum' | 'range_breakout' | 'condition' | 'condition_sides'
 export type OverallKind = 'mtm' | 'premium_pct'
 
 export interface LegDraft {
@@ -94,6 +94,11 @@ export interface BreakoutDraft {
   checkTimeframe: string
 }
 
+export interface SideDraft {
+  expr: string
+  open: string[]
+}
+
 export interface ExitDraft {
   expr: string
   exit: string
@@ -142,6 +147,7 @@ export interface Draft {
   breakout: BreakoutDraft
   expr: string
   maxEntries: string
+  sides: SideDraft[]
   exits: ExitDraft[]
   legs: LegDraft[]
   lazyLegs: LegDraft[]
@@ -283,6 +289,7 @@ export function straddle(): Draft {
     breakout: noBreakout(),
     expr: '',
     maxEntries: '',
+    sides: [],
     exits: [],
     legs: [leg('ce_short', 'CE'), leg('pe_short', 'PE')],
     lazyLegs: [],
@@ -351,5 +358,6 @@ export function withoutLeg(draft: Draft, id: string): Partial<Draft> {
       onLow: breakout.onLow.filter((link) => link !== id),
       sourceLeg: breakout.sourceLeg === id ? '' : breakout.sourceLeg,
     },
+    sides: draft.sides.map((side) => ({ ...side, open: side.open.filter((link) => link !== id) })),
   }
 }

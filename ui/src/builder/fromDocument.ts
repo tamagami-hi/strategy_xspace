@@ -133,6 +133,12 @@ function entryFrom(value: unknown, base: Draft, legs: Draft['legs']): Partial<Dr
       return { entryKind: 'range_breakout', breakout: breakoutFrom(entry, base.breakout) }
     case 'condition':
       return { entryKind: 'condition', expr: text(entry.expr), maxEntries: text(entry.max_entries) }
+    case 'condition_sides':
+      return {
+        entryKind: 'condition_sides',
+        maxEntries: text(entry.max_entries),
+        sides: list(entry.sides).map((side) => ({ expr: text(record(side).expr), open: strings(record(side).open) })),
+      }
     default:
       return { entryKind: legs.some((each) => each.momentum !== 'none') ? 'momentum' : 'at_time' }
   }

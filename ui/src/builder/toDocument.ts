@@ -90,6 +90,12 @@ function entryOf(draft: Draft) {
       return breakoutOf(draft.breakout)
     case 'condition':
       return { type: 'condition', expr: draft.expr, max_entries: numberOr(draft.maxEntries) }
+    case 'condition_sides':
+      return {
+        type: 'condition_sides',
+        max_entries: numberOr(draft.maxEntries),
+        sides: draft.sides.map(({ expr, open }) => ({ expr, open })),
+      }
     default:
       return { type: 'at_time' }
   }

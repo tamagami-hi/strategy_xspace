@@ -25,7 +25,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 3. **Leg risk**, legs in document order: the stop-loss, the target, then the trailing, lock and breakeven updates. A breach queues that leg's exit.
 4. **Overall risk**, in this order: the hybrid stop; the MTM stop with its trailing and lock; the target; the daily limits. A breach queues the exit of every open leg. A daily limit reached in the same second as the stop exits as the stop, which `overall_reentry` can re-enter. **Then `exit_conditions`:** one that is true while a leg is open exits every open leg.
 5. **Re-entries and lazy legs** triggered at step 3 or 4 of an earlier second whose wait is over.
-6. **Entries:** an `at_time` entry at its second, or a waiting entry inside its range when its rule holds. An entry fires only while every leg it opens is flat, so a strategy never adds to a position.
+6. **Entries:** an `at_time` entry at its second, or a waiting entry inside its range when its rule holds. An entry fires only while every leg it opens is flat (a condition entry with sides: every leg of the strategy), so a strategy never adds to a position.
 7. **Time exits:** `exit_time`, the session's end, a holding strategy's exit day.
 
 - Every order queued at steps 3 to 7 is decided at *t* and priced at the touch `fill_delay_seconds` later. Even with a delay of 0 it is applied at the next captured second's step 1, so no later step of second *t* sees it filled. Nothing at *t* reads data after *t*.
@@ -52,7 +52,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `legs`, `lazy_legs` | lists of legs | ten at most, lazy legs counted |
 | `leg_settings` | below | |
 | `overall_risk`, `overall_reentry` | an object, or `null` | below |
-| `entry` | one of four kinds | below |
+| `entry` | one of five kinds | below |
 | `exit_conditions` | a list of `{"expr":"…","exit":"all"}` | below |
 | `slippage` | `{"pct_of_premium": null}` or a percentage ≥ 0 | SIM-3: a sale books that much less, a purchase that much more. It is applied after the run to the stored fills and can be changed on the result without a rerun; `null` saves with `W_SLIPPAGE_UNSET` and is never read as 0 |
 | `ruin_level` | absent, `null`, or a fraction of the capital above 0 and at most 1 | ANA-8: the level the risk of ruin is measured against (`0.5` is half the capital). It changes no decision; with none, ruin means equity reaching zero |
@@ -181,10 +181,27 @@ After an overall exit no leg re-entry and no lazy leg fires that day. **`overall
 | --- | --- | --- |
 | `at_time` | none | every leg at `timing.entry`, or as its own `momentum` allows |
 | `condition` | `expr` (an expression, [expressions.md](expressions.md)), `max_entries` (a whole number from 1) | every leg on the expression's **rising edge** inside `between`, at most `max_entries` times a day |
+| `condition_sides` | `max_entries`, `sides`: a list of `{"expr":"…","open":["id", …]}` | one side's legs on that side's rising edge: below |
 | `overall_momentum` | `on`: `"combined_premium"`, `move`: `"points_up"` or `"points_down"`, `value_paise` | every leg when the legs' combined premium has moved that much from its value at the range's start |
 | `range_breakout` | below | the legs named for the side that breaks |
 
 **A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires.
+
+**`condition_sides`: one strategy, two books.** A put credit after the spot falls and a call credit after it rises are one strategy:
+
+```json
+"entry": { "type": "condition_sides", "max_entries": 2, "sides": [
+  { "expr": "spot < ago(spot, 15m)", "open": ["pe_short", "pe_hedge"] },
+  { "expr": "spot > ago(spot, 15m)", "open": ["ce_short", "ce_hedge"] } ] }
+```
+
+- Each side's expression enters on its own rising edge, as a condition's does, and opens only its own legs, resolved at that second.
+- A side enters only while every leg of the strategy, lazy legs included, is flat, and not while a leg outside it waits to re-enter or to open (Q-77 asks the operator; until then it waits, and its edge is spent).
+- When two sides rise in the same second the first listed enters.
+- `max_entries` counts the entries of every side together: with 2, a put credit stopped out may be followed by a call credit the same day.
+- Every leg of `legs` belongs to exactly one side: a leg no side opens is `E_LEG_NO_SIDE`, a leg named twice `E_LEG_TWO_SIDES`, and a lazy leg in `open` is `E_LEG_ID` (it still opens on another leg's stop or target). A leg's momentum beside it is `E_ENTRY_KIND`, and it needs `between`.
+- Stops, targets, re-entries, overall risk and exit conditions act on whichever legs are open. An `overall_reentry` re-enters the side that entered last.
+- The worked example in [expressions.md](expressions.md#worked-examples), E, is the spike test's one book.
 
 **`range_breakout`:**
 
@@ -231,8 +248,9 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_SESSION` | the session's start is not before its end |
 | `E_TIME_ORDER` | times out of order or outside the session; `exit_time` missing on an intraday strategy or set on a holding one |
 | `E_ENTRY_WINDOW` | a waiting entry with `at` instead of `between` |
-| `E_ENTRY_KIND` | a leg's momentum beside a condition, overall-momentum or breakout entry |
-| `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id |
+| `E_ENTRY_KIND` | a leg's momentum beside a condition (with sides or without), overall-momentum or breakout entry |
+| `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id, or a lazy leg in a side's `open` |
+| `E_LEG_NO_SIDE`, `E_LEG_TWO_SIDES` | `condition_sides`: a leg no side opens, at `/legs/<n>`; a leg named a second time, at that name |
 | `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock |
 | `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |

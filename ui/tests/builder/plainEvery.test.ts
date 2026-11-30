@@ -65,6 +65,10 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ entryKind: 'overall_momentum', entry: 'between', overallMove: 'points_up', overallMoveRupees: '20' }, 'once the combined premium moves up by ₹20'],
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000' }, 'when spot > 25000 turns true'],
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000', maxEntries: '3' }, 'at most 3 times a day'],
+  [
+    { entryKind: 'condition_sides', entry: 'between', sides: [{ expr: 'spot < 25000', open: ['pe_short'] }] },
+    'opening pe_short when spot < 25000 turns true',
+  ],
   [{ ...RANGE, breakout: BREAKOUT }, 'on a breakout of either end of the 09:15 to 09:30 range'],
   [{ ...RANGE, breakout: { ...BREAKOUT, side: 'high' } }, 'a breakout of the high of the 09:15 to 09:30 range'],
   [{ ...RANGE, breakout: { ...BREAKOUT, kind: 'btst' } }, 'drawn on the previous day'],

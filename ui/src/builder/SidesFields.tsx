@@ -1,0 +1,66 @@
+import styles from '../styles/builder.module.css'
+import { HelpLine } from './Disclosure'
+import type { Draft, SideDraft } from './draft'
+import { ExpressionField } from './ExpressionField'
+import { Chips, Numeric } from './fields'
+
+const READS = {
+  short: 'An expression reads the market at each second, and nothing after it.',
+  rest:
+    'It reads spot, option(ref, side), future(slot), straddle(ref), straddle_vwap(ref) (the straddle’s VWAP of the minutes ended so far, ref "atm" or "strike:25000"), ' +
+    'atm_iv, vix, leg("id"), combined_premium, mtm, bar(s, "5m"), time, dte, weekday and param("name"), and the functions sma, ema, wma, rsi, macd, bollinger, atr, ' +
+    'supertrend, adx, stoch, donchian, vwap, pivot, opening_range, lowest, highest, ago, realised_vol, iv, delta, iv_rank, oi_change, pcr and spike. ' +
+    'Help, Docs, The expression language has each one.',
+}
+
+export function ExpressionHelp() {
+  return <HelpLine about="what an expression reads" short={READS.short} rest={READS.rest} />
+}
+
+export function blankSide(): SideDraft {
+  return { expr: '', open: [] }
+}
+
+interface SidesProps {
+  draft: Draft
+  update: (patch: Partial<Draft>) => void
+  spec: unknown
+}
+
+export function SidesFields({ draft, update, spec }: SidesProps) {
+  const ids = draft.legs.map((each) => each.id)
+  const change = (index: number, patch: Partial<SideDraft>) =>
+    update({ sides: draft.sides.map((each, at) => (at === index ? { ...each, ...patch } : each)) })
+  return (
+    <>
+      <ExpressionHelp />
+      {draft.sides.map((each, index) => {
+        const name = `Side ${index + 1}`
+        return (
+          <div key={index} role="group" aria-label={name} className={styles.row}>
+            <ExpressionField
+              label={`${name} expression`}
+              value={each.expr}
+              onChange={(expr) => change(index, { expr })}
+              spec={spec}
+              path={`/entry/sides/${index}/expr`}
+            />
+            <Chips label={`${name} opens`} all={ids} chosen={each.open} onChange={(open) => change(index, { open })} />
+            <button type="button" onClick={() => update({ sides: draft.sides.filter((_, at) => at !== index) })}>
+              Remove side {index + 1}
+            </button>
+          </div>
+        )
+      })}
+      <div className={styles.row}>
+        <button type="button" onClick={() => update({ sides: [...draft.sides, blankSide()] })}>
+          Add a side
+        </button>
+      </div>
+      <Numeric label="Entries a day, at most" value={draft.maxEntries} onChange={(maxEntries) => update({ maxEntries })} path="/entry/max_entries" />
+      <p className={styles.note}>
+        Each side fires when its expression turns true and opens only its own legs, never while a leg is open; two that turn true together enter the first listed.
+      </p>
+    </>
+  )
+}

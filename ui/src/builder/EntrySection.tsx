@@ -3,6 +3,7 @@ import { BreakoutFields } from './BreakoutFields'
 import { type Draft, type EntryKind, type LegDraft, toDocument } from './draft'
 import { ExpressionField } from './ExpressionField'
 import { Choose, Numeric, SectionFor } from './fields'
+import { ExpressionHelp, SidesFields, blankSide } from './SidesFields'
 import type { FormProps } from './TimingSection'
 
 const KINDS: readonly (readonly [EntryKind, string])[] = [
@@ -11,6 +12,7 @@ const KINDS: readonly (readonly [EntryKind, string])[] = [
   ['overall_momentum', 'Overall momentum'],
   ['range_breakout', 'Range breakout'],
   ['condition', 'An expression'],
+  ['condition_sides', 'Sides, each its own expression'],
 ]
 
 const MOVES = [
@@ -26,12 +28,16 @@ function entryPatch(draft: Draft, entryKind: EntryKind): Partial<Draft> {
   if (entryKind === 'at_time') {
     return { entryKind, legs: draft.legs.map(immediate), lazyLegs: draft.lazyLegs.map(immediate) }
   }
+  if (entryKind === 'condition_sides' && draft.sides.length === 0) {
+    return { entryKind, entry: 'between', sides: [blankSide(), blankSide()] }
+  }
   return { entryKind, entry: 'between' }
 }
 
 function Condition({ draft, update, spec }: Pick<FormProps, 'draft' | 'update'> & { spec: unknown }) {
   return (
     <>
+      <ExpressionHelp />
       <ExpressionField label="Expression" value={draft.expr} onChange={(expr) => update({ expr })} spec={spec} path="/entry/expr" />
       <Numeric label="Entries a day, at most" value={draft.maxEntries} onChange={(maxEntries) => update({ maxEntries })} path="/entry/max_entries" />
       <p className={styles.note}>Fires when it turns true, never while its legs are open.</p>
@@ -76,6 +82,7 @@ export function EntrySection({ draft, update, issues }: FormProps) {
       )}
       {draft.entryKind === 'range_breakout' && <BreakoutFields draft={draft} update={update} />}
       {draft.entryKind === 'condition' && <Condition draft={draft} update={update} spec={spec} />}
+      {draft.entryKind === 'condition_sides' && <SidesFields draft={draft} update={update} spec={spec} />}
     </SectionFor>
   )
 }

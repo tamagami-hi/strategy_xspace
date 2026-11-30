@@ -42,6 +42,15 @@ function conditionWords({ expr, maxEntries }: Draft) {
   return maxEntries.trim() === '' ? when : `${when}, at most ${plain(maxEntries)} times a day`
 }
 
+function sidesWords({ sides, maxEntries }: Draft) {
+  const each = sides.map(({ expr, open }) => {
+    const legs = open.length === 0 ? 'no leg' : listed(open)
+    return `${legs} when ${expr.trim() === '' ? 'its expression' : expr.trim()} turns true`
+  })
+  const when = `opening ${each.join(', or ')}`
+  return maxEntries.trim() === '' ? when : `${when}, at most ${plain(maxEntries)} times a day`
+}
+
 function entryWait(draft: Draft): string | null {
   switch (draft.entryKind) {
     case 'momentum':
@@ -52,6 +61,8 @@ function entryWait(draft: Draft): string | null {
       return breakoutWords(draft.breakout)
     case 'condition':
       return conditionWords(draft)
+    case 'condition_sides':
+      return sidesWords(draft)
     default:
       return null
   }
