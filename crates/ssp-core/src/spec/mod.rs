@@ -9,6 +9,7 @@ pub mod expr_texts;
 pub mod expressions;
 mod guard;
 mod holding;
+pub mod in_force;
 pub mod issue;
 pub mod json;
 pub mod levels;

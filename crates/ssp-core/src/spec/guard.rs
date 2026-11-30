@@ -9,6 +9,7 @@ pub(super) struct Guard {
     initial: Option<i128>,
     stop: Option<i128>,
     best: i64,
+    judged: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +33,7 @@ impl Guard {
             initial,
             stop: initial,
             best: 0,
+            judged: None,
         };
     }
 
@@ -43,6 +45,7 @@ impl Guard {
         price: i64,
         trailing: bool,
     ) -> Option<Breach> {
+        self.judged = Some(price);
         if self
             .stop
             .is_some_and(|stop| reached(stop, Bound::Stop, action, price))
@@ -84,6 +87,14 @@ impl Guard {
 
     fn tighten(&mut self, action: Action, level: i128) {
         self.stop = Some(self.stop.map_or(level, |stop| tighter(action, stop, level)));
+    }
+
+    pub(super) fn stop_of(&self, fill: u32) -> Option<i128> {
+        self.stop.filter(|_| self.fill == Some(fill))
+    }
+
+    pub(super) fn judged_of(&self, fill: u32) -> Option<i64> {
+        self.judged.filter(|_| self.fill == Some(fill))
     }
 
     pub(super) fn has_stop(&self) -> bool {

@@ -35,6 +35,7 @@ pub(super) struct OverallGuard {
     best: i64,
     hard: bool,
     lowest: Option<i128>,
+    judged: Option<(u64, Marked)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,7 +46,7 @@ struct OverallExit {
     detail: Value,
 }
 
-fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i128> {
+pub(super) fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i128> {
     match level {
         OverallLevel::Mtm { value_paise } => {
             value_paise.literal().map(|paise| i128::from(paise) * ONE)
@@ -78,7 +79,70 @@ fn cut_loss(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<&'stati
     (now.checked_mul(entered)?.checked_mul(ONE)? >= stop).then_some("base")
 }
 
+fn scaled_cut(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<i128> {
+    let Percent(ppb) = hybrid.activation_decay_percent.literal()?;
+    let risen = (now - entered).checked_mul(ONE)? >= entered.checked_mul(i128::from(ppb))?;
+    if entered == 0 || !risen {
+        return None;
+    }
+    let scaled = 100 * i128::from(hybrid.scaling_factor.as_ref()?.literal()?);
+    let base = i128::from(hybrid.base_sl.literal()?);
+    let reach = base.checked_mul(ONE)? + scaled.checked_mul(ONE + i128::from(ppb))?;
+    entered.checked_mul(reach)?.checked_div(entered + scaled)
+}
+
 impl OverallGuard {
+    pub(super) fn base(&self) -> i64 {
+        self.base
+    }
+
+    pub(super) fn judged_at(&self, second: u64) -> Option<Marked> {
+        self.judged
+            .filter(|(at, _)| *at == second)
+            .map(|(_, marked)| marked)
+    }
+
+    pub(super) fn stop_level(&self, risk: &OverallRisk, premium: Option<i128>) -> Option<i128> {
+        self.stop(risk, premium).map(|(stop, _)| stop)
+    }
+
+    pub(super) fn hybrid_levels(
+        &self,
+        hybrid: &HybridStopLoss,
+        marked: Marked,
+    ) -> Vec<(&'static str, i128)> {
+        let OpenPremium { entered, now } = marked.premium;
+        let sign = if entered < 0 { -1 } else { 1 };
+        let on_mtm = |level: i128| (i128::from(marked.mtm) + now) * ONE - sign * level;
+        let flat = |level: Option<i64>| level.map(|level| i128::from(level) * ONE);
+        let (entered, now) = (entered.abs(), now.abs());
+        let mut found = match hybrid.mode {
+            HybridMode::ProtectProfit if self.hard => {
+                vec![("hard", flat(hybrid.hard_sl.literal()))]
+            }
+            HybridMode::ProtectProfit => vec![("base", flat(hybrid.base_sl.literal()))],
+            HybridMode::CutLoss => vec![
+                ("hard", flat(hybrid.hard_sl.literal())),
+                ("base", scaled_cut(hybrid, entered, now)),
+            ],
+        };
+        let distance = hybrid
+            .trail_distance_paise
+            .as_ref()
+            .and_then(|d| d.literal());
+        let lowest = self.lowest.filter(|_| hybrid.trail_down_with_profit);
+        let trail = lowest
+            .zip(distance)
+            .map(|(low, by)| (low + i128::from(by)) * ONE);
+        if hybrid.trail_down_with_profit && distance.is_some() {
+            found.push(("trail", trail));
+        }
+        found
+            .into_iter()
+            .filter_map(|(name, level)| Some((name, on_mtm(level?))))
+            .collect()
+    }
+
     pub(super) fn restart(&mut self, base: i64) {
         *self = Self {
             base,
@@ -243,6 +307,7 @@ impl Strategy<'_> {
             return;
         };
         let premium = self.first_premium();
+        self.overall.judged = Some((now.second, marked));
         let Some(exit) = self.overall.judge(risk, marked, premium) else {
             return;
         };
@@ -254,7 +319,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn first_premium(&self) -> Option<i128> {
+    pub(super) fn first_premium(&self) -> Option<i128> {
         self.legs
             .iter()
             .filter_map(|leg| leg.first_premium)

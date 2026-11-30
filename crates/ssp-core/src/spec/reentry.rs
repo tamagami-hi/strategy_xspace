@@ -32,6 +32,10 @@ impl Armed {
         }
     }
 
+    pub(super) fn kind(self) -> ReentryKind {
+        self.kind
+    }
+
     fn action(self, leg: &Leg) -> Action {
         if self.kind.reverses() {
             leg.action.opposite()

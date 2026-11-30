@@ -107,6 +107,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     next: usize,
     taken: (usize, usize, usize),
     expiry_closed: bool,
+    pub(super) levels: Option<super::level_book::LevelBook>,
 }
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
@@ -191,6 +192,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             next: 0,
             taken: (0, 0, 0),
             expiry_closed: false,
+            levels: None,
             day,
             vix,
             window,
@@ -235,6 +237,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     .and_then(|(_, vix)| vix),
             };
             self.strategy.step(&mut self.view, &mut self.sim, now);
+            self.keep_levels(t, &mark);
         }
         if self.sim.holds_expiring() && second >= self.window.close && !self.expiry_closed {
             if stop.load(Ordering::Relaxed) {
