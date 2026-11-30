@@ -1,7 +1,7 @@
 use crate::app::{Auth, TestApp};
-use crate::limits::support::ready;
 use reqwest::Method;
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use ssp_app::clock::Clock;
 use ssp_app::jobs::queue::{self, Kind};
 use time::macros::datetime;
@@ -23,37 +23,53 @@ const MADE: usize = 12;
 struct Made {
     app: TestApp,
     ann: Auth,
+    ben: Auth,
     oldest_first: Vec<(String, &'static str)>,
+}
+
+async fn user_id(pool: &PgPool, username: &str) -> Uuid {
+    sqlx::query_scalar("select id from users where username = $1")
+        .bind(username)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn job_of(app: &TestApp, owner: Uuid, status: &str) -> String {
+    let mut connection = app.pool.acquire().await.unwrap();
+    let target = json!({"run_id": Uuid::now_v7()});
+    let now = app.clock.now();
+    let job = queue::enqueue(&mut connection, Some(owner), Kind::BuilderRun, &target, now)
+        .await
+        .unwrap();
+    sqlx::query("update jobs set status = $2 where id = $1")
+        .bind(job.id)
+        .bind(status)
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    app.clock.advance(Duration::seconds(1));
+    job.id.to_string()
 }
 
 async fn made() -> Made {
     let app = TestApp::start_held(FRIDAY_10, &[]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
-    let owner: Uuid = sqlx::query_scalar("select id from users where username = 'ann'")
-        .fetch_one(&app.pool)
-        .await
-        .unwrap();
+    let ben = app.user(&admin, "ben").await;
+    let (owner, other) = (
+        user_id(&app.pool, "ann").await,
+        user_id(&app.pool, "ben").await,
+    );
     let mut oldest_first = Vec::new();
     for status in STATUSES.iter().cycle().take(MADE) {
-        let mut connection = app.pool.acquire().await.unwrap();
-        let target = json!({"run_id": Uuid::now_v7()});
-        let now = app.clock.now();
-        let job = queue::enqueue(&mut connection, Some(owner), Kind::BuilderRun, &target, now)
-            .await
-            .unwrap();
-        sqlx::query("update jobs set status = $2 where id = $1")
-            .bind(job.id)
-            .bind(status)
-            .execute(&mut *connection)
-            .await
-            .unwrap();
-        oldest_first.push((job.id.to_string(), *status));
-        app.clock.advance(Duration::seconds(1));
+        oldest_first.push((job_of(&app, owner, status).await, *status));
+        job_of(&app, other, status).await;
     }
     Made {
         app,
         ann,
+        ben,
         oldest_first,
     }
 }
@@ -140,27 +156,98 @@ async fn an_order_the_route_does_not_know_is_refused() {
     made.app.stop().await;
 }
 
+fn finished_ids(made: &Made) -> Vec<String> {
+    let finished = made.oldest_first.iter();
+    let finished = finished.filter(|(_, status)| !ACTIVE.contains(status));
+    finished.map(|(id, _)| id.clone()).collect()
+}
+
+async fn refused(made: &Made, path: &str) -> Value {
+    let reply = made.app.call(Method::GET, path, &made.ann, None).await;
+    assert_eq!(reply.status, 400, "{path}: {}", reply.text);
+    reply.body
+}
+
 #[tokio::test]
-async fn a_listed_analysis_job_names_what_it_analyses_and_another_job_names_nothing() {
-    let ready = ready().await;
-    let work = &ready.work;
-    let name: String = sqlx::query_scalar("select name from runs where id = $1")
-        .bind(ready.run)
-        .fetch_one(&work.app.pool)
+async fn another_user_s_jobs_are_never_listed_in_any_order() {
+    let made = made().await;
+    for order in ["oldest", "newest", "finished"] {
+        let path = format!(
+            "/api/v1/jobs?status=queued,done,running,failed,claimed,cancelled&order={order}&limit=50"
+        );
+        let mine = read(&made, &path).await;
+        let theirs = made.app.call(Method::GET, &path, &made.ben, None).await;
+        let shared: Vec<String> = ids(&mine)
+            .into_iter()
+            .filter(|id| ids(&theirs.body).contains(id))
+            .collect();
+        assert_eq!(shared, Vec::<String>::new(), "{order}");
+        assert!(
+            ids(&mine)
+                .iter()
+                .all(|id| made.oldest_first.iter().any(|(own, _)| own == id))
+        );
+    }
+    made.app.stop().await;
+}
+
+#[tokio::test]
+async fn an_unknown_status_answers_an_empty_page_as_before() {
+    let made = made().await;
+    let none = read(&made, "/api/v1/jobs?status=bogus").await;
+    assert_eq!(
+        (none["items"].clone(), none["total"].clone()),
+        (json!([]), json!(0))
+    );
+    let queued = read(&made, "/api/v1/jobs?status=queued,bogus").await;
+    assert_eq!(queued["total"], 2);
+    made.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_finished_order_reads_the_job_that_finished_last_first_whenever_it_was_made() {
+    let made = made().await;
+    let finished = finished_ids(&made);
+    for (at, id) in finished.iter().enumerate() {
+        let minutes = 60 - at as i32;
+        sqlx::query(
+            "update jobs set finished_at = created_at + make_interval(mins => $2) \
+             where id = $1::uuid",
+        )
+        .bind(id)
+        .bind(minutes)
+        .execute(&made.app.pool)
         .await
         .unwrap();
-    let path = "/api/v1/jobs?order=newest&limit=50";
-    let listed = work.app.call(Method::GET, path, &work.owner, None).await;
-    let items = listed.body["items"].as_array().unwrap();
-    let of_kind = |kind: &str| {
-        items
-            .iter()
-            .find(|item| item["kind"] == kind)
-            .unwrap_or_else(|| panic!("no {kind} job: {}", listed.text))
-    };
-    let subjects = json!([{"id": ready.run, "name": name}]);
-    let named = json!({"subject_kind": "run", "subjects": subjects});
-    assert_eq!(of_kind("analysis")["analysis"], named);
-    assert_eq!(of_kind("builder_run")["analysis"], Value::Null);
-    ready.work.app.stop().await;
+    }
+    let path = "/api/v1/jobs?status=done,failed,cancelled&order=finished&limit=4";
+    let pages = walked(&made, path).await;
+    assert_eq!(pages.concat(), finished);
+    assert_eq!(pages.len(), 2);
+    let any_status = read(&made, "/api/v1/jobs?order=finished&limit=50").await;
+    assert_eq!(ids(&any_status), finished);
+    assert_eq!(any_status["total"], 6);
+    made.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_cursor_is_refused_by_an_order_that_did_not_give_it() {
+    let made = made().await;
+    let all: Vec<String> = made.oldest_first.iter().map(|(id, _)| id.clone()).collect();
+    let oldest = read(&made, "/api/v1/jobs?limit=2").await;
+    let oldest = oldest["next_cursor"].as_str().unwrap().to_string();
+    let newest = read(&made, "/api/v1/jobs?order=newest&limit=2").await;
+    let newest = newest["next_cursor"].as_str().unwrap().to_string();
+    for path in [
+        format!("/api/v1/jobs?order=newest&limit=2&cursor={oldest}"),
+        format!("/api/v1/jobs?order=finished&limit=2&cursor={oldest}"),
+        format!("/api/v1/jobs?limit=2&cursor={newest}"),
+        format!("/api/v1/jobs?order=finished&limit=2&cursor={newest}"),
+    ] {
+        let body = refused(&made, &path).await;
+        assert_eq!(body["error"]["code"], "validation_failed", "{path}");
+    }
+    let untagged = read(&made, &format!("/api/v1/jobs?limit=2&cursor={oldest}")).await;
+    assert_eq!(ids(&untagged), all[2..4]);
+    made.app.stop().await;
 }

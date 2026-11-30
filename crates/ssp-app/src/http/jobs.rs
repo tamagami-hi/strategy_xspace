@@ -1,5 +1,5 @@
 use crate::admin::users::page_request;
-use crate::auth::login::unix_ms;
+use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::caller::Caller;
 use crate::db::job_list::{self, ListOrder, ListedJob};
@@ -90,16 +90,22 @@ pub async fn list(
     Params(query): Params<JobsQuery>,
 ) -> Result<Json<Page<Value>>, ApiError> {
     let pool = state.pool()?;
+    let order = query.order.unwrap_or_default();
+    let cursor = job_list::untagged(order, query.cursor.as_deref()).map_err(|error| {
+        ApiError::validation(
+            error.to_string(),
+            vec![detail("limit or cursor", "invalid")],
+        )
+    })?;
     let page = PageQuery {
         limit: query.limit,
-        cursor: query.cursor,
+        cursor,
     };
     let statuses: Option<Vec<String>> = query.status.as_deref().map(|text| {
         text.split(',')
             .map(|part| part.trim().to_string())
             .collect()
     });
-    let order = query.order.unwrap_or_default();
     let request = page_request(&page)?;
     let rows = job_list::owned(pool, signed.user.id, statuses.as_deref(), order, &request).await?;
     let hold = hold::current(pool, state.clock.now())

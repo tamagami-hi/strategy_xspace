@@ -3,7 +3,7 @@ import { metrics } from '../../results/fixtures'
 
 export const JOBS_PATH = 'GET /api/v1/jobs?limit=100'
 export const ACTIVE_JOBS_PATH = 'GET /api/v1/jobs?status=queued,claimed,running&order=newest&limit=100'
-export const FINISHED_JOBS_PATH = 'GET /api/v1/jobs?status=done,failed,cancelled&order=newest&limit=20'
+export const FINISHED_JOBS_PATH = 'GET /api/v1/jobs?status=done,failed,cancelled&order=finished&limit=4'
 export const RUNS_PATH = 'GET /api/v1/runs?limit=500'
 export const SHARED_PATH = 'GET /api/v1/shared?limit=500'
 export const STRATEGIES_PATH = 'GET /api/v1/strategies?limit=500'

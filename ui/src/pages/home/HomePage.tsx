@@ -8,7 +8,7 @@ import { useStrategies, useUnderlyings } from '../../api/queries/strategies'
 import { useSweepList } from '../../api/queries/sweeps'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
-import { analysesOf, jobNames } from '../jobs/jobNames'
+import { namesFromJobs } from '../jobs/jobNames'
 import { PageHeader } from '../shell/PageHeader'
 import { Activity } from './Activity'
 import { AdminCard } from './AdminCard'
@@ -44,8 +44,8 @@ function HomeCards({ admin }: { admin: boolean }) {
     return <p className={styles.note}>Reading the home…</p>
   }
   const [activeJobs, finishedJobs] = [active.data?.items, finished.data?.items]
-  const analyses = activeJobs && finishedJobs ? analysesOf([...activeJobs, ...finishedJobs]) : undefined
-  const names = jobNames({ runs: runs.data, sweeps: sweeps.data, analyses })
+  const jobs = activeJobs && finishedJobs ? [...activeJobs, ...finishedJobs] : undefined
+  const names = namesFromJobs({ runs: runs.data, sweeps: sweeps.data }, jobs)
   return (
     <>
       <div className={styles.top}>

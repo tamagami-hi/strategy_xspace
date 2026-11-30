@@ -190,6 +190,15 @@ describe('the home', () => {
     expect(sent.filter((each) => each.path.startsWith('/api/v1/analyses'))).toEqual([])
   })
 
+  it('names an analysis job an older server sends without its analysis as the analysis, never as removed', async () => {
+    const older = job('5', { status: 'done', kind: 'analysis', target: { analysis_id: 'a5' }, finished_ts: CLOSE_1540 })
+    renderHome({ [FINISHED_JOBS_PATH]: json(page([older])) })
+    const finished = within(await screen.findByRole('list', { name: 'Finished lately' }))
+    const [only] = finished.getAllByRole('listitem')
+    expect(only).not.toHaveTextContent('since removed')
+    expect(within(only).getByRole('link', { name: 'The analysis' })).toHaveAttribute('href', '/analyses/a5')
+  })
+
   it('says a finished job is of a run or a sweep since removed, and links it nowhere, once its list is read', async () => {
     renderHome({
       [RUNS_PATH]: json(page([run('run-9')])),

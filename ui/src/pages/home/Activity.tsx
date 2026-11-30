@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { FINISHED_SHOWN } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
 import { Card } from '../../components/Card'
 import { istDate, istDateTime, istTime } from '../../format/time'
@@ -6,7 +7,6 @@ import styles from '../../styles/home.module.css'
 import { kindName, noteOf, progressText } from '../jobs/JobsPage'
 import { type JobNames, JobSubject } from '../jobs/jobNames'
 
-const FINISHED_SHOWN = 4
 
 function What({ job, names }: { job: JobRow; names: JobNames }) {
   return (

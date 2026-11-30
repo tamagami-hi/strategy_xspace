@@ -14,7 +14,7 @@ export const ACCEPTED_NO_DTE = { accepted_warnings: ['W_DTE_NO_EXPIRY'] }
 const JOB_POLL_MS = 2_000
 const LIST_POLL_MS = 10_000
 const ACTIVE_PAGE = 100
-const FINISHED_PAGE = 20
+export const FINISHED_SHOWN = 4
 
 export async function everyItem<T>(path: string, cursor: string | null = null): Promise<T[]> {
   const page = await getJson<Page<T>>(cursor === null ? path : `${path}&cursor=${encodeURIComponent(cursor)}`)
@@ -86,20 +86,20 @@ export function useJobs() {
   })
 }
 
-function newestPage(statuses: string[], limit: number) {
-  return () => getJson<Page<JobRow>>(`/api/v1/jobs?status=${statuses.join(',')}&order=newest&limit=${limit}`)
+function onePage(statuses: string[], order: 'newest' | 'finished', limit: number) {
+  return () => getJson<Page<JobRow>>(`/api/v1/jobs?status=${statuses.join(',')}&order=${order}&limit=${limit}`)
 }
 
 export function useActiveJobs() {
   return useQuery({
     queryKey: [...jobsKey, 'active'],
-    queryFn: newestPage(ACTIVE, ACTIVE_PAGE),
+    queryFn: onePage(ACTIVE, 'newest', ACTIVE_PAGE),
     refetchInterval: (query) => ((query.state.data?.items.length ?? 0) > 0 ? JOB_POLL_MS : false),
   })
 }
 
 export function useFinishedJobs() {
-  return useQuery({ queryKey: [...jobsKey, 'finished'], queryFn: newestPage(FINISHED, FINISHED_PAGE) })
+  return useQuery({ queryKey: [...jobsKey, 'finished'], queryFn: onePage(FINISHED, 'finished', FINISHED_SHOWN) })
 }
 
 export function useRunList() {

@@ -65,6 +65,7 @@ mod isolation_routes;
 mod job_times;
 mod jobs;
 mod jobs_list;
+mod jobs_named;
 mod lapsed;
 mod later_kind;
 mod limits;

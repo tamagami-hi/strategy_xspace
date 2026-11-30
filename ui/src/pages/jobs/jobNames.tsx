@@ -24,8 +24,12 @@ interface Lists {
   analyses: NamedAnalysis[] | undefined
 }
 
-export function analysesOf(jobs: readonly JobRow[]): NamedAnalysis[] {
+function analysesOf(jobs: readonly JobRow[]): NamedAnalysis[] {
   return jobs.flatMap(({ target, analysis }) => (target.analysis_id && analysis ? [{ id: target.analysis_id, ...analysis }] : []))
+}
+
+function removedAnalyses(jobs: readonly JobRow[]): ReadonlySet<string> {
+  return new Set(jobs.flatMap(({ target, analysis }) => (target.analysis_id && analysis === null ? [target.analysis_id] : [])))
 }
 
 function namesOf({ runs, sweeps, analyses }: Lists): ReadonlyMap<string, string> {
@@ -39,6 +43,15 @@ function namesOf({ runs, sweeps, analyses }: Lists): ReadonlyMap<string, string>
 export function jobNames(lists: Lists): JobNames {
   const read = { run: lists.runs, sweep: lists.sweeps, analysis: lists.analyses }
   return { of: namesOf(lists), isGone: (_, subject) => read[subject] !== undefined }
+}
+
+export function namesFromJobs(lists: Omit<Lists, 'analyses'>, jobs: readonly JobRow[] | undefined): JobNames {
+  const listed = jobNames({ ...lists, analyses: jobs && analysesOf(jobs) })
+  const removed = removedAnalyses(jobs ?? [])
+  return {
+    of: listed.of,
+    isGone: (id, subject) => (subject === 'analysis' ? removed.has(id) : listed.isGone(id, subject)),
+  }
 }
 
 export function subjectOf({ target }: JobRow): readonly [id: string, subject: Subject] | null {

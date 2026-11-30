@@ -7,7 +7,7 @@ import { ACTIVE_JOBS_PATH, FINISHED_JOBS_PATH, job, jobsRead, page } from '../ru
 import { renderHome } from './homeFixtures'
 
 const ACTIVE = [job('r', { status: 'running' }), job('q1', {}), job('q2', {})]
-const FINISHED_PAGE = 20
+const FINISHED_PAGE = 4
 const SETTLED_MS = 1_500
 const EVENT_WITHIN_MS = 3_000
 const BOTH = [ACTIVE_JOBS_PATH, FINISHED_JOBS_PATH].map(pathOf).toSorted()
@@ -22,7 +22,7 @@ function renderWithMany(active: typeof ACTIVE) {
 }
 
 describe("the home's jobs, with 150 of them", () => {
-  it('reads one page of the running and queued and one of the newest finished, and no more', async () => {
+  it('reads one page of the running and queued and one of the four that finished last, and no more', async () => {
     const { sent } = renderWithMany(ACTIVE)
     expect(await screen.findByRole('list', { name: 'Running and queued' })).toBeInTheDocument()
     expect(await screen.findByRole('list', { name: 'Finished lately' })).toBeInTheDocument()
