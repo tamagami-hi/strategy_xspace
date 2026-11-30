@@ -1,0 +1,152 @@
+.body {
+  --day-height: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+.shown {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: calc(var(--day-height) * 10);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.picker {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.month {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.month caption {
+  padding: 0 0.25rem var(--space-1);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: left;
+}
+.month th {
+  font-size: var(--text-xs);
+}
+.month td {
+  position: relative;
+  height: var(--day-height);
+  padding: 0;
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-chip);
+  text-align: center;
+  vertical-align: middle;
+}
+.month td a {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  border-radius: inherit;
+}
+.month td a:hover {
+  box-shadow: inset 0 0 0 0.125rem currentColor;
+  text-decoration: none;
+}
+.data {
+  background: var(--color-gain-tint);
+  color: var(--color-gain);
+  font-weight: 600;
+}
+.untrusted {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.none,
+.weekend {
+  color: var(--color-muted);
+}
+.outside {
+  color: var(--color-muted);
+  opacity: 0.5;
+}
+.month td.untrusted,
+.swatch.untrusted {
+  border-color: var(--color-warning-border);
+}
+.month td.none,
+.swatch.none {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+}
+.stored {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.expiry {
+  position: absolute;
+  right: 25%;
+  bottom: 0.25rem;
+  left: 25%;
+  height: 0.1875rem;
+  border-radius: var(--radius-chip);
+  background: currentColor;
+}
+.legend {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-snug);
+}
+.legend strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.swatch {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.75rem;
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-chip);
+}
+.plain {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}

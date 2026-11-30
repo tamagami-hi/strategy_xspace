@@ -14,6 +14,7 @@ import { PageHeader } from '../shell/PageHeader'
 import { Activity } from './Activity'
 import { AdminCard } from './AdminCard'
 import { DataAndMarket } from './DataAndMarket'
+import { DataCalendar } from './DataCalendar'
 import { LatestResult } from './LatestResult'
 import { RecentResults, recentRows } from './RecentResults'
 import { RecentStrategies } from './RecentStrategies'
@@ -50,6 +51,7 @@ function HomeCards({ admin }: { admin: boolean }) {
         <LatestResult runs={runs.data ?? []} />
         <DataAndMarket admin={admin} />
       </div>
+      <DataCalendar />
       <div className={styles.cards}>
         <RecentResults rows={recentRows(runs.data ?? [], sweeps.data ?? [], shared.data ?? [])}>
           <ReadFailure what="The runs" query={runs} />
