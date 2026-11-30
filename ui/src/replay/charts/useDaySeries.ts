@@ -3,7 +3,7 @@ import { readIndiaVix, readReplaySeries, readSeries } from '../../api/queries/re
 import type { Instrument } from '../../api/types/replay'
 import { fieldOf } from './fields'
 import { type DaySeries, dayReach, daySeries, securitySeries } from './daySeries'
-import { type ChartSource, sourceKey } from './source'
+import { type ChartSource, readsServerSeries, sourceKey } from './source'
 import type { ReplaySession } from '../useReplaySession'
 
 const NO_VIX = 'India VIX is not in the archive for this day'
@@ -32,7 +32,7 @@ export function useDaySeries(session: ReplaySession, source: ChartSource) {
   return useQuery({
     queryKey: ['replay', session.id, 'series', sourceKey(source)],
     queryFn: () => read(session, source),
-    enabled: source.kind !== 'strategy_mtm',
+    enabled: readsServerSeries(source),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }

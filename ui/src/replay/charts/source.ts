@@ -96,6 +96,14 @@ export function holds(source: ChartSource, instrument: Instrument) {
   return leg?.strike === source.strike && (source.kind === 'straddle' || leg.kind === source.kind)
 }
 
+export function readsServerSeries(source: ChartSource) {
+  return source.kind !== 'strategy_mtm' && source.kind !== 'condition'
+}
+
+export function hasOwnPrice(source: ChartSource) {
+  return source.kind !== 'condition'
+}
+
 export function isOneSecurity(source: ChartSource) {
   return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security' || source.kind === 'future'
 }

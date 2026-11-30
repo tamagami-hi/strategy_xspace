@@ -22,7 +22,7 @@ import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from 
 import type { Instrument } from '../../api/types/replay'
 import { Measure } from './Measure'
 import { type LegChoice, SourcePicker } from './SourcePicker'
-import { type ChartSource, sourceKey, sourceName } from './source'
+import { type ChartSource, hasOwnPrice, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
 import { useHandMoves } from './useHandMoves'
 import { IndicatorPicker } from './IndicatorPicker'
@@ -364,6 +364,7 @@ export function ChartPane({
         <Legend
           name={label}
           reading={reading}
+          priced={hasOwnPrice(source)}
           width={width}
           position={position}
           candles={style === 'candles'}

@@ -73,6 +73,7 @@ function VwapSlot({ vwap }: { vwap: LegendVwap }) {
 export function Legend({
   name,
   reading,
+  priced = true,
   width,
   position,
   candles,
@@ -82,6 +83,7 @@ export function Legend({
 }: {
   name: string
   reading: Reading | null
+  priced?: boolean
   width: number
   position: number
   candles: boolean
@@ -94,7 +96,7 @@ export function Legend({
       <>
         <p className={styles.legend}>
           <strong>{name}</strong>
-          <span className={styles.legendNote}>no price yet</span>
+          {priced && <span className={styles.legendNote}>no price yet</span>}
           {vwap?.failed && <VwapSlot vwap={vwap} />}
         </p>
         <LineRows lines={lines} />
