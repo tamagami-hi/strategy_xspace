@@ -1,6 +1,7 @@
 import type { LevelDef, LevelMarkRow, LevelUnit } from '../../api/types/replay'
 import { istSeconds } from '../../format/time'
 import { type LevelBook, stepsOf } from '../levelBook'
+import { lastAtOrBefore, walker } from './sorted'
 
 const LINE_ROLES: readonly string[] = ['trailing_line', 'entry_line', 'line', 'level', 'rung']
 const ROLE_WORDS: Record<string, string> = { trailing_line: 'trailing line', entry_line: 'entry line', line: 'line', level: 'level', rung: 'rung' }
@@ -37,11 +38,8 @@ export function lineTitle(def: LevelDef) {
 }
 
 function chosenAt(book: LevelBook, def: LevelDef) {
-  const steps = stepsOf(book, `${def.key}:chosen`)
-  return (ts: number) => {
-    const chosen = steps.findLast((step) => step.ts <= ts)?.value
-    return chosen === null || chosen === undefined ? undefined : chosen
-  }
+  const step = walker(stepsOf(book, `${def.key}:chosen`), (row) => row.ts)
+  return (ts: number) => step(ts)?.value ?? undefined
 }
 
 export function conditionName(condition: string | null) {
@@ -51,8 +49,8 @@ export function conditionName(condition: string | null) {
 }
 
 function liveAt(book: LevelBook, def: LevelDef) {
-  const steps = stepsOf(book, `${def.condition}:${def.part}:live`)
-  return (ts: number) => steps.findLast((step) => step.ts <= ts)?.value === 1
+  const step = walker(stepsOf(book, `${def.condition}:${def.part}:live`), (row) => row.ts)
+  return (ts: number) => step(ts)?.value === 1
 }
 
 function pointsOf(book: LevelBook, def: LevelDef, position: number, startOf: (ts: number) => number): LinePoint[] {
@@ -60,7 +58,7 @@ function pointsOf(book: LevelBook, def: LevelDef, position: number, startOf: (ts
   const scale = SCALES[def.unit]
   const live = liveAt(book, def)
   if (def.clock === 'constant') {
-    const first = values.findIndex((value) => value !== null)
+    const first = values.findIndex((value, at) => value !== null && book.seconds[at] <= position)
     const value = values[first]
     if (first < 0 || value === null || value === undefined) {
       return []
@@ -111,7 +109,7 @@ export function conditionMarksOf(book: LevelBook, defs: readonly LevelDef[], lin
     const drawn = (each: LevelDef) => each.condition === condition && isLine(each) && each.role !== 'rung'
     const def = defs.find((each) => drawn(each) && each.role !== 'level') ?? defs.find(drawn)
     const line = lines.find((each) => each.key === def?.key)
-    const point = line?.points.findLast((each) => each.ts <= mark.ts && each.value !== null)
+    const point = lastAtOrBefore(line?.points.filter((each) => each.value !== null) ?? [], mark.ts, (each) => each.ts)
     if (def === undefined || point === undefined || point.value === null) {
       return []
     }

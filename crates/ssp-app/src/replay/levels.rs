@@ -157,7 +157,7 @@ fn data_of(defs: &[LevelDef], part: &Part<'_>, from_start: bool) -> Map<String, 
     let after: Vec<u64> = part
         .seconds
         .windows(2)
-        .map(|pair| pair[1] - pair[0])
+        .map(|pair| pair[1].saturating_sub(pair[0]))
         .collect();
     let sparse = |key: &usize| defs[*key].clock == LevelClock::Changes;
     let lines: Map<String, Value> = part
@@ -270,7 +270,8 @@ pub fn held(levels: &SharedLevels) -> std::sync::MutexGuard<'_, Option<LevelReco
 }
 
 pub fn whole_of(levels: &SharedLevels) -> Option<Value> {
-    held(levels).as_ref().map(|record| record.whole(None))
+    let copied = held(levels).clone();
+    copied.map(|record| record.whole(None))
 }
 
 pub fn kept(levels: &SharedLevels, since: LevelsSince, rewound_to: Option<u64>) -> Option<Value> {

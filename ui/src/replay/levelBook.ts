@@ -38,7 +38,8 @@ function addedOnce<Row extends LevelStepRow | LevelMarkRow>(held: readonly Row[]
 
 export function cutBook(book: LevelBook, ts: number): LevelBook {
   const last = book.seconds.findLastIndex((second) => second <= ts)
-  if (last === book.seconds.length - 1 && !book.steps.some((step) => step.ts > ts) && !book.marks.some((mark) => mark.ts > ts)) {
+  const ahead = (book.steps.at(-1)?.ts ?? -Infinity) > ts || (book.marks.at(-1)?.ts ?? -Infinity) > ts
+  if (last === book.seconds.length - 1 && !ahead) {
     return book
   }
   const keep = last + 1
@@ -55,7 +56,7 @@ export function cutBook(book: LevelBook, ts: number): LevelBook {
 function linesOf(event: ReplayLevels, count: number): Record<string, (number | null)[]> {
   const spread = Object.entries(event.changes ?? {}).map(([key, pairs]) => {
     const values: (number | null)[] = Array.from({ length: count }, () => null)
-    for (const [at, value] of pairs) {
+    for (const [at, value] of pairs.filter(([at]) => at >= 0 && at < count)) {
       values[at] = value
     }
     return [key, values] as const

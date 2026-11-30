@@ -64,6 +64,20 @@ describe('the condition lines', () => {
     ])
   })
 
+  it('draw a constant only once it is known at the second shown', () => {
+    const late = addLevels(EMPTY_BOOK, {
+      from_start: true,
+      defs: [LEVEL],
+      from_ts: SECONDS[0],
+      after: [300],
+      lines: { 'exit:0:1:right': [null, 500_000] },
+      steps: [],
+      marks: [],
+    })
+    expect(conditionLinesOf(late, [LEVEL], at('09:15:00'), (ts) => ts)[0].points).toEqual([])
+    expect(conditionLinesOf(late, [LEVEL], at('09:20:00'), (ts) => ts)[0].points.map((point) => point.value)).toEqual([5_000])
+  })
+
   it('mark the exit at 13:59:59 on the live line, with what fired in words', () => {
     const lines = conditionLinesOf(BOOK, [TRAILING], at('14:00:00'), (ts) => ts)
     const [mark] = conditionMarksOf(BOOK, [TRAILING], lines, at('14:00:00'))

@@ -220,6 +220,10 @@ A day has one breakout. A BTST or positional range is drawn on the run's own ear
 
 **`exit_conditions`:** each `{"expr":"…","exit":"all"}`. One true at any second while a leg is open exits every open leg (fill reason `signal`, event `exit_condition`). It is a level, with no edge, and `"all"` is the only scope: an exit condition cannot close one leg.
 
+## What the replay draws
+
+A replay of a day with the strategy attached draws what the engine holds at each second, never ahead of it ([dashboard](../plans/next/dashboard.md) §9). Each position the strategy opens is a box on its instrument's chart, long or short as the leg buys or sells: its entry, its stop zone and its target zone, each edge stepping at the second the engine moved it (a trail, a lock, breakeven), closing at the exit with its reason, and its R:R from the entry, or "no risk left", "no target" or "no stop" in words. The overall risk is the book's box on the chart **Strategy MTM**, the gross MTM the overall rules judge, in rupees: the cycle's base, the overall stop and target and their trail, the hybrid stops on the MTM, and the daily limits as lines. Re-entry levels, momentum's noted price and trigger, a breakout's range and triggers and a range stop are stepped lines. The **Strategy** menu on each chart turns the boxes, these levels and the condition lines ([expressions](expressions.md)) on and off. A run stores none of this (UI-13): a day opened from a run's Days tab is drawn by the replay's own one-day run, which starts the day flat, so a BTST or positional day may differ from the run's.
+
 ## Run settings
 
 These belong to each run, not to the document ([http-api](../plans/next/http-api.md) §4, [simulator](../engine/next/simulator.md) §4):

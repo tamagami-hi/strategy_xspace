@@ -5,6 +5,7 @@ import { candleStart } from './candles'
 import { lineColour } from './conditionLayer'
 import { conditionLinesOf, conditionMarksOf, placedMarks } from './conditionLines'
 import { freeLevelsOf } from './freeLevels'
+import { lastAtOrBefore } from './sorted'
 import type { Layers, Style } from './layouts'
 import type { PaneChart } from './paneChart'
 import type { PaneLevels } from './paneLevels'
@@ -50,7 +51,7 @@ export function useStrategyDrawing({ chart, book, levels, position, origin, widt
         if (line.role === 'rung') {
           return []
         }
-        const point = line.points.findLast((each) => shownAt === null || each.ts <= shownAt)
+        const point = shownAt === null ? line.points.at(-1) : lastAtOrBefore(line.points, shownAt, (each) => each.ts)
         return [{ key: line.key, title: line.label, colour: lineColour(theme, at), value: point?.value ?? null, live: point?.live ?? false }]
       }),
     [lines, theme, shownAt],

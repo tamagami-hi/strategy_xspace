@@ -202,8 +202,12 @@ impl Strategy<'_> {
         let Some(combined) = self.combined_now(view, now.second) else {
             return;
         };
-        let trigger = if up { noted + points } else { noted - points };
-        self.condition_day.momentum = Some((now.second, combined, trigger));
+        let trigger = if up {
+            noted.checked_add(points)
+        } else {
+            noted.checked_sub(points)
+        };
+        self.condition_day.momentum = trigger.map(|trigger| (now.second, combined, trigger));
         if !moved_by(up, noted, combined, points) {
             return;
         }

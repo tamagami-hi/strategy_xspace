@@ -80,4 +80,25 @@ describe('the Strategy menu', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Lines' }))
     expect(onLayers).toHaveBeenLastCalledWith({ boxes: true, levels: true, lines: false })
   })
+
+  it('names the menu it opens, closes on Escape with focus back on its button, and closes when focus leaves it', async () => {
+    render(
+      <>
+        <StrategyLayers onLayers={vi.fn()} />
+        <button type="button">elsewhere</button>
+      </>,
+    )
+    const button = screen.getByRole('button', { name: 'Strategy' })
+    expect(button).not.toHaveAttribute('aria-pressed')
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-controls', screen.getByRole('group', { name: 'The strategy drawn' }).id)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Boxes' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'The strategy drawn' })).toBeNull()
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    screen.getByRole('button', { name: 'elsewhere' }).focus()
+    await screen.findByRole('button', { name: 'Strategy' })
+    expect(screen.queryByRole('group', { name: 'The strategy drawn' })).toBeNull()
+  })
 })

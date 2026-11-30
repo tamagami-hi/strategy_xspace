@@ -55,6 +55,26 @@ describe("a chart's condition lines", () => {
     expect(chart.line(TRAILING.label)).toBeUndefined()
   })
 
+  it('appends the seconds played to a line, and draws it again whole only after a seek back', () => {
+    const dark = theme('#777777', '#3366ff')
+    const { chart, drawn } = layer(dark)
+    drawn.draw([{ ...TRAILING, points: TRAILING.points.slice(0, 2) }])
+    const series = chart.line(TRAILING.label)
+    const [setData, update] = [series!.setData, series!.update]
+    expect(setData).toHaveBeenCalledTimes(1)
+    drawn.draw([TRAILING])
+    expect(setData).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(series?.data()).toEqual([
+      { time: chartTime(T) },
+      { time: chartTime(T + 1_000), value: 203.218, color: lineColour(dark, 0) },
+      { time: chartTime(T + 2_000), value: 223.3954, color: '#777777' },
+    ])
+    drawn.draw([{ ...TRAILING, points: TRAILING.points.slice(0, 1) }])
+    expect(setData).toHaveBeenCalledTimes(2)
+    expect(series?.data()).toEqual([{ time: chartTime(T) }])
+  })
+
   it('marks what fired with a circle in the accent, a spent edge muted', () => {
     const markers = conditionMarkers(
       [

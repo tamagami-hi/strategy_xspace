@@ -1,6 +1,6 @@
 # The algo's levels on the replay chart: a plan
 
-**Status: planned 2026-11-30 (D43 task 1, `67ae3d5`); built on the `chartlevels` track from task 2.** It is written for D42's `condition_sides` entry (`aae4d58`) and `straddle_vwap(ref)` (`510b61c`), both on `main` before task 2 started, since both this plan and D42 change `ssp-core::expr` and the entries of `ssp-core::spec`. It was read against `main` at `016374c`. Where it and the code differ, the code wins and this plan is corrected (rule 20). The operator asked on 2026-11-30:
+**Status: planned 2026-11-30 (D43 task 1, `67ae3d5`); built 2026-11-30 on the `chartlevels` track, tasks 2 to 11, `f18255e` to `91e1425` and task 9's close (§11). Corrected to the code as built (rule 20): the keys and the stream as §6 and §7 now give them, a `first_known` ladder's rungs (§4, task 11), the first draw's least price span (§9, task 10), spent edges muted, determinism held on a day's outcome (§10), and Q-80 answered as UI-13 (§8, §12).** It is written for D42's `condition_sides` entry (`aae4d58`) and `straddle_vwap(ref)` (`510b61c`), both on `main` before task 2 started, since both this plan and D42 change `ssp-core::expr` and the entries of `ssp-core::spec`. It was read against `main` at `016374c`. Where it and the code differ, the code wins and this plan is corrected (rule 20). The operator asked on 2026-11-30:
 
 > about the tailing, i would like to see them in the chart like after when the trade enters, with proper lines and which one is to be taken as trailing. basically i would like to see in the chart everything that is happening in the backend, with long/short position drawing tool (but i would like it to be automatically drawn and adjusted on the chart according to how our algo takes decisions and targets the profits) Risk/Reward (R:R) tool as well.
 
@@ -11,7 +11,7 @@ The exits they mean are the trailing lines of [the 2026-11-30 tests](../../engin
 - Each comparison or crossing in an entry or exit expression is read as two series, its operands, from the evaluator's own slots, and drawn on the chart whose units they share.
 - The replay sends what changed since its last send as one new stream event, `levels`, before each `state`, and the whole record so far as the first event of every stream connection. Nothing in it is later than the replay's second.
 - The chart draws a long or short box from each entry fill, its stop and target zones stepping when the engine moves them and closing at the exit with its reason, and reads its R:R. The lines an exit compares are labelled, the one in force named, and the second it fired marked.
-- Nothing is stored. A run writes no new file (rule 9); whether it should is Q-80 (§12).
+- Nothing is stored. A run writes no new file (rule 9); the operator kept it so on 2026-11-30 (UI-13, Q-80's answer, §12).
 
 ## 1. What exists, and what is missing
 
@@ -75,8 +75,8 @@ Every level is in the unit of the chart it is drawn on, and every price is drawn
 | Entry | What is drawn |
 | --- | --- |
 | `at_time` | not drawn: nothing is compared; the entry is its fill marks |
-| `condition` | each comparison and crossing in its expression as two lines (§4), the rising edge that entered marked, and an edge spent while a leg was open marked hollow |
-| `condition_sides` (D42) | each side as a condition of its own ("Entry, side 2"); the side that entered marked with the legs it opened; an edge spent marked hollow with why (a leg open, `max_entries` reached, outside the range, or a leg outside the side armed, Q-77's meanwhile) |
+| `condition` | each comparison and crossing in its expression as two lines (§4), the rising edge that entered marked, and an edge spent while a leg was open marked in the theme's muted colour |
+| `condition_sides` (D42) | each side as a condition of its own ("Entry, side 2"); the side that entered marked with the legs it opened; an edge spent marked muted with why (a leg open, `max_entries` reached, outside the range, or a leg outside the side armed, Q-77's meanwhile) |
 | `overall_momentum` | on its condition's chart ("Entry: overall momentum"), in rupees a unit, the legs' combined premium sold less bought as the engine judged it from the range's start, and its trigger, the noted premium ± `value_paise` |
 | `range_breakout` | on the source's chart (the spot, the future, or the leg's contract): the range forming (its high and low over the captured seconds from `range_start` to the replay's second) until `range_end`, then its high, its low and the buffered triggers from the first second at or after `range_end`; the breakout's second marked. A `btst` or `positional` range is known at the day's start and drawn from it |
 | `stop_loss_at_range: opposite_end` | on the source's chart, each opened leg's stop at the range's other end, from its entry to its exit; its box on the leg's chart says its stop is on the source |
@@ -114,7 +114,7 @@ Every level is in the unit of the chart it is drawn on, and every price is drawn
 - **A sold leg:** risk = stop − entry, reward = entry − target. **A bought leg:** the reverse. **The book:** risk = base − stop, reward = target − base, in rupees of MTM.
 - **At entry:** with the levels as they were set at the entry fill (for the book, at the cycle's first fills). **Now:** with the levels in force at the replay's second. So a trail that tightens the stop raises it.
 - **Readings without a ratio:** once the stop has passed the entry (a lock, breakeven) the readout says "no risk left: the stop keeps ₹X a unit"; with no target "no target"; with no stop "no stop". No reward or risk is invented to fill one in (rule 7).
-- **Where it reads:** an open box carries "R:R 0.80" at its right edge, and its stop and target are labelled on the price axis. Pointing at a box shows the rest: the leg, side, quantity and instrument, entry, stop and target in rupees a unit and in rupees for the quantity, how the stop came to be where it is ("trailed 1 step from ₹131.40"), the R:R at entry and now, and from the current price how far it is to the target and to the stop. The panel's open positions say the stop, the target and the R:R now in words, so a keyboard or a screen reader has them, as the fills table has the fills (UI-6).
+- **Where it reads:** an open box carries "R:R 0.80" at its right edge, and its stop and target are labelled on the price axis. Pointing at a box shows the rest: the leg, side, quantity and instrument, entry, stop and target in rupees a unit and in rupees for the quantity, how the stop came to be where it is ("trailed 1 step from ₹131.40"), the R:R at entry and now, and how far the latest close at the replay's second is from the target and from the stop. The panel's open positions say the stop, the target and the R:R now in words, so a keyboard or a screen reader has them, as the fills table has the fills (UI-6).
 
 **Several legs.** Take the put credit the operator tests: sell the ATM PE and buy the OTM4 PE, one lot each, an overall stop at 50% of the premium taken in, and the 55-minute trailing exit.
 - Its two legs have no leg stop. Each leg's chart draws a box with no zones, labelled as exiting with the book.
@@ -175,6 +175,8 @@ Take the tier exit of the 2026-11-30 tests, the 55-minute line or the 13-minute 
 - So the ATM straddle chart gets one line, the trailing line, in rupees, muted while no leg is open, and the circle where it fired.
 - The line is a gap until the EMA is known: the 89-minute line of the same tests is unknown until 10:44 (the report's §2, point 4), and the chart shows it so.
 
+**A `first_known` ladder** (task 11, the operator's ask of 2026-11-30). When a drawn operand is `first_known(…)` over arguments, scaled by a constant or not, each argument is a **rung**: `Program::comparisons()` lists it with its slot, its text and a label of its length (`ema(S, 3300)` on seconds is "55 min", one with no length its text), and keeps the operand's factor (`1.02`, or ½ for `/ 2`); an offset or any other combination lists none. The record keeps each rung as a line of its own, `exit:<n>:<part>:right:rung:<i>` (role `rung`, clock `changes`), the factor applied so the trailing line sits on its rung, only at the seconds where it moved by its unit's step (a paisa, 0.01, or 0.0001 of a fraction), and steps which rung is chosen, the first known (`…:right:chosen`, its index). The page draws each rung muted, labelled with its length on the axis, from the second it is known, and colours the trailing line by the rung it reads, so its step to a longer rung, and back when one starts again after a gap, shows. A ladder over `combined_premium` has no anchor and goes on the condition's own chart. Over the fixture, `1.02 * first_known(ema(straddle("atm"), 5), ema(straddle("atm"), 3))` reads the 3-second rung from 09:20:01 and steps onto the 5-second one at 09:24:13, when it becomes known.
+
 ## 5. No look-ahead (rule 6)
 
 **The chart at second *t* shows only what the engine knew at *t*:**
@@ -185,12 +187,13 @@ Take the tier exit of the 2026-11-30 tests, the 55-minute line or the 13-minute 
 
 **Scrubbing back.** A seek back already re-runs the day from its start to the target at full speed (simulator §7). The record is rebuilt by that re-run, so it ends at the target, and the next `levels` event says so (§7), so the page cuts its copy there too. Since the re-run is deterministic, the record after a seek back to *s* equals the record of a fresh replay stepped to *s*, and a test holds it (§10). A seek forward steps through every second between, recording each.
 
-**One engine, so a replay equals its run.** The record reads the `DayRun` a run uses, and reads only: it calls nothing that advances a guard, a bar watch or a cursor. Where a value is judged but not kept today (a leg's judged price under `touch` or `candle_close`, the overall MTM and the open legs' premium judged), the step keeps the value it judged in its guard, and the record reads that. So the levels are the run's, and a test holds that a run's result files are byte for byte the same with the record on and off.
+**One engine, so a replay equals its run.** The record reads the `DayRun` a run uses, and reads only: it calls nothing that advances a guard, a bar watch or a cursor. Where a value is judged but not kept today (a leg's judged price under `touch` or `candle_close`, the overall MTM and the open legs' premium judged), the step keeps the value it judged in its guard, and the record reads that. So the levels are the run's, and a test holds a day's outcome (its fills, events and figures, `DayOutcome`) equal with the record on and off, for a trailed leg, momentum, an overall trailed stop and a condition's day.
 
 ## 6. What the engine records
 
 **`ssp-core::spec::in_force`** (new) reads, after a step, everything §2 draws, from `Strategy`:
 - **Each open leg:** its contract, side, entry fill, stop (`Guard.stop`, and `Guard.initial` for "at entry"), target (`levels::scaled_level` over the resolved leg), range stop, armed re-entry level, noted momentum and trigger, and its judged price when `check_on` is not `ltp`.
+- As built, `spec::in_force` holds the legs' and the book's levels and `spec::in_force_lines` the comparisons, the breakout and the marks; `backtest::level_defs` names the keys from the document at the open, `level_parts` adds a condition's, and `level_reads` reads each after a step.
 - **The book:** its base, the MTM judged, and its stop, target, daily limits and hybrid stops in rupees of MTM.
 - **The breakout:** the range forming or drawn, and its triggers.
 - **Each comparison:** its operands' values, its truth, whether it is live, and whether its condition counts.
@@ -202,14 +205,14 @@ Take the tier exit of the 2026-11-30 tests, the 55-minute line or the 13-minute 
 - **definitions**, from the document and its programs at the open: each key's role, unit, chart, label and, for a comparison, its condition, part and text.
 
 **The keys:**
-- for leg *n* (its index over `legs` then `lazy_legs`, as fills name it): `leg:<n>:stop`, `leg:<n>:target`, `leg:<n>:judged`, `leg:<n>:range_stop`, `leg:<n>:reentry` and `leg:<n>:momentum`;
-- for the book: `book:mtm` (the line), `book:base`, `book:stop`, `book:target`, `book:max_loss`, `book:max_profit` and `book:hybrid:<stop>`;
+- for leg *n* (its index over `legs` then `lazy_legs`, as fills name it): `leg:<n>:stop`, `leg:<n>:target`, `leg:<n>:judged`, `leg:<n>:range_stop`, `leg:<n>:reentry`, `leg:<n>:noted` (momentum's noted price) and `leg:<n>:momentum` (its trigger);
+- for the book: `book:mtm` (the line), `book:base`, `book:stop`, `book:target`, `book:max_loss`, `book:max_profit` and `book:hybrid:<stop>`, the stop `base` (`protect_profit`'s base, or `cut_loss`'s scaled stop while past its activation), `hard` and `trail`;
 - for a breakout: `range:high`, `range:low`, `range:high_trigger` and `range:low_trigger`;
-- for a comparison: `entry:<side>:<part>:left`, `…:right`, `…:holds` and `…:live`, likewise `exit:<n>:<part>:…`, and `entry:momentum:combined` and `…:trigger`.
+- for a comparison: `entry:<side>:<part>:left`, `…:right`, `…:holds` and `…:live`, likewise `exit:<n>:<part>:…`, a ladder's `…:right:rung:<i>` and `…:right:chosen` (§4), and `entry:momentum:combined` and `…:trigger`.
 
 **The hybrid stop on the MTM.** With P the open legs' premium sold less bought times quantity at the judged prices, P₀ the same at their entry fills and R the realised gross P&L the MTM reads, the MTM is R + P₀ − P for any quantities. A hybrid stop compares |P| with a level L, so on the MTM it is the level R + P₀ − s·L, with s the sign of P₀, exact in paise. `cut_loss`'s scaled stop is linear in the premium, so it too is one level while the rise is past the activation, solved exactly from its formula; task 3 works it by hand.
 
-**Memory:** the record of a full day of 23,100 seconds with k second-clock lines is about 23,100 × (4 + 8k) bytes, some 0.65 MB for k = 3, so six sessions are about 4 MB beside the 160 MiB day budget each holds. That is an estimate; task 5 measures it (rule 19).
+**Memory:** the record of a full day of 23,100 seconds with k second-clock lines is about 23,100 × (4 + 8k) bytes, some 0.65 MB for k = 3, so six sessions are about 4 MB beside the 160 MiB day budget each holds. Measured (task 5, [the report](../../engine/reports/2026-11-30/d43-levels.md)): one replay of NIFTY 2026-11-05 with two lines, after a seek to the day's end, held 183.4 MB of resident memory with the record and 177.0 MB without it, a debug build.
 
 ## 7. The stream
 
@@ -217,30 +220,32 @@ Take the tier exit of the 2026-11-30 tests, the 55-minute line or the 13-minute 
 
 | Event | When | `data` |
 | --- | --- | --- |
-| `levels` | before a `state` when the record has grown since the last send; after a seek back; and first on every stream connection, after the opening `state` | `{"from_start": bool, "rewound_to_ts"?: ms, "defs"?: [{"key","role","unit","chart","label","condition"?,"part"?,"text"?,"clock"}], "from_ts", "after": [seconds…], "lines": {"<key>": [value…]}, "steps": [{"ts","key","value"}], "marks": [{"ts","kind","index"?,"side"?,"legs"?,"spent"?}]}` |
+| `levels` | before a `state` when the record has grown since the last send; after a seek back; and first on every stream connection, after the opening `state` | `{"from_start": bool, "rewound_to_ts"?: ms, "defs"?: [{"key","role","unit","chart","label","condition","part","clock"}], "from_ts", "after": [seconds…], "lines": {"<key>": [value…]}, "changes": {"<key>": [[index, value]…]}, "steps": [{"ts","key","value"}], "marks": [{"ts","kind","index"?,"side"?,"legs"?,"spent"?}]}` |
 
-- **The lines' shape** is the series route's: `from_ts` is the first second's, `after` holds each later second as the seconds since the previous one, shared by every line, each line an array of one value per second, `null` where it has none.
+- **The lines' shape** is the series route's: `from_ts` is the first second's, `after` holds each later second as the seconds since the previous one, shared by every line, each line an array of one value per second, `null` where it has none. A ladder's rungs (clock `changes`) come under `changes` instead, only where they moved, each `[index into the event's seconds, value]`, whole paise as integers.
+- **The fills** carry `decision_ts`, the second the engine decided them, so a box's exit tick is drawn at its decision second.
 - **The first event of a connection** has `from_start: true`, the definitions and the whole record to the replay's second. A page that opens a replay, comes back to one (D21) or reconnects after the stream dropped (the browser does it by itself) has everything at once, with no new request: from sign-in to Play the session still sends at most 32 requests (`readsOnce.spec.ts`). The relay (`http/replays.rs`) subscribes before it reads the record, so an event the record already holds is dropped by the page, which appends only what follows its last second and adds a step or mark once.
 - **After a seek back** the event has `rewound_to_ts`, the target, and the page cuts its copy there before appending.
-- **Only on change:** steps and marks come when they happen, a line at its clock's samples. At 60x one send covers about 20 seconds, so with three second-clock lines about 20 × (2 + 3 × 9) bytes, some 600 bytes, three times a second; a full day's first event is about 23,100 × 29 bytes, some 0.7 MB. Both are estimates, measured in task 5.
+- **Only on change:** steps and marks come when they happen, a line at its clock's samples. At 60x one send covers about 20 seconds, so with three second-clock lines about 20 × (2 + 3 × 9) bytes, some 600 bytes, three times a second; a full day's first event is about 23,100 × 29 bytes, some 0.7 MB. Measured on NIFTY 2026-11-05 ([the report](../../engine/reports/2026-11-30/d43-levels.md)): with a trailed leg and the 55-minute exit (two lines), the first event at the day's end 406,571 bytes and an event at 60x 545 bytes on average, 577 at most; with the operator's six-rung ladder exit (eight lines), 1,021,664 bytes and 885 on average, 1,215 at most, above the estimate.
 - **An older page** registers no listener for `levels` and reads the stream as before.
 
 The session's thread shares its record with the stream's handlers through the replay's handle (`replay.rs`), one writer under a lock, appended at each publish and replaced at a restart. A replay without a strategy has no record and sends no `levels`.
 
 ## 8. A stored run (rule 9)
 
-**No run stores levels, and the results page draws no box.** Its Overview equity is over days, with no premium axis, and its Days tab already opens a day in the replay with the run's strategy, delay and plan attached, where every level of this plan is drawn.
+**No run stores levels, and the results page draws no box** (UI-13). Its Overview equity is over days, with no premium axis, and its Days tab already opens a day in the replay with the run's strategy, delay and plan attached, where every level of this plan is drawn.
 
 For an intraday strategy that is the run's own day, since its days are independent and a replay is its one-day run. For a BTST or positional strategy it is not: the replay starts the day flat, while the run may have carried a position into it. So the levels' readout says, for a held strategy, that the replay starts the day flat.
 
-Drawing a held run's day as the run traded it would need each day's record kept with the run: a new, optional file beside the run's others, written by the same `level_book`, read only when present, which a previous release does not read. Adding it changes what is stored for good, so it is the operator's (rule 10), Q-80. Until then nothing is written.
+Drawing a held run's day as the run traded it would need each day's record kept with the run: a new, optional file beside the run's others, written by the same `level_book`, read only when present, which a previous release does not read. Adding it changes what is stored for good, so it was the operator's (rule 10), Q-80. They answered on 2026-11-30 (UI-13): a run stores no chart levels for now, since their strategies are intraday; revisit when a BTST or positional strategy is in use.
 
 ## 9. The drawing
 
 **On lightweight-charts 5.2** (`paneChart.ts`), three layers, each in a module of its own:
 - **The boxes:** one series primitive on the main series (`charts/positionBoxes.ts`) draws the zones, the entry line, the stepping stop and target edges, the exit tick and the open box's R:R label, beneath the candles. Its `autoscaleInfo` holds the drawn levels, so Fit (UI-11) keeps them in view, and its price-axis views label the stop and the target. Its model (`charts/boxes.ts`, pure) is built from the fills, the steps and the replay's second, and holds no chart.
 - **The free levels:** re-entry, momentum, range, range stop, daily limits and judged prices are line series stepped at their changes (`LineType.WithSteps`), each ending at the replay's second. A price line spans the chart's width, the day still to come included, so none is used for them.
-- **The condition lines:** line series (`charts/conditionLayer.ts`, from `charts/conditionLines.ts`), coloured point by point, muted where not live, titled by their text. The trailing line's last value is labelled on the axis. The marks of what fired join the fill marks in the markers plugin, the circle on the line's value, and pointing at them uses FillTip's tooltip.
+- **The condition lines:** line series (`charts/conditionLayer.ts`, from `charts/conditionLines.ts`, wired by `charts/useStrategyDrawing.ts`), coloured point by point, muted where not live, titled by their text. The trailing line's last value is labelled on the axis. A line appends the seconds played (`series.update`) and is set whole only after a seek back or a change of source or timeframe. The marks of what fired join the fill marks in the markers plugin, the circle on the line's value, and pointing at them uses FillTip's tooltip.
+- **The first draw** (task 10, the operator's report of 2026-11-30 that a chart stretched vertically when first drawn): measured at 1280 by 800 and by 1200, no pane changed height and no range moved between first paint and two seconds later; the stretch was the autoscale fitting a few flat bars (after a seek to 09:24:14 the spot's axis spanned 36 points). The main series keeps a least price span (`charts/priceFloor.ts`): half a percent of the price on the spot, a future or a stock, five points on VIX, ten on a straddle, an option or an IV, none on Strategy MTM or a condition's chart, widened about the middle, so the first draw is the settled shape and nothing past the replay's second is read for it.
 
 **The legend's Strategy menu** sits beside Indicators, a dropdown of checkboxes: **Boxes**, **Levels** and **Lines**, each on while a strategy is attached and kept per chart with its bars (`strategyspace.replay.charts`). A layer turned off leaves the price scale too.
 
@@ -290,7 +295,7 @@ Written first and seen failing on their assertion (rule 12), over the examples f
 - **The levels:** a lock with no stop sets the stop at its trigger; breakeven steps the other leg's stop to its entry; a `re_cost` level lasts from the exit to the re-entry; momentum's noted price and trigger.
 - **The book:** an overall stop, its trailing and the daily limits on the MTM, each worked by hand; a hybrid stop's level on the MTM equal to its premium level by §6's identity.
 - **The rest:** a breakout's forming range, its triggers from `range_end` and its range stop; a `condition_sides` day's marks, the side and its legs, and a spent edge with why.
-- **Determinism:** a run's files byte for byte the same with the record on and off, and a bar-clock operand only at its bars' ends.
+- **Determinism:** a day's `DayOutcome` (its fills, events and figures) equal with the record on and off, and a bar-clock operand only at its bars' ends.
 
 **The replay** (`tests/integration/app/replays/levels.rs`):
 - **Equal to the run:** the levels a replay sends equal the record of its one-day run.
@@ -325,15 +330,17 @@ One commit each, in order, on the `chartlevels` track. Tasks 2 to 4 wait for D42
 | 6 | The page holds them | `ui/src/api/types/replay.ts`, `ui/src/replay/levelBook.ts` (new), `stream.ts`, `replayStore.ts`; `ui/tests/replay/levelBook.test.ts`, `stream.test.ts` | the record appended, deduplicated, cut and replaced, nothing past the shown second |
 | 7 | The position boxes and Strategy MTM | `ui/src/replay/charts/`: `boxes.ts`, `positionBoxes.ts` (new), `paneChart.ts`, `ChartPane.tsx`, `ChartGrid.tsx`, `source.ts`, `SourcePicker.tsx`, `StrategyLayers.tsx` (new); `ui/src/replay/PositionList.tsx`; `ui/src/styles/replayCharts.module.css`; `ui/tests/replay/charts/boxes.test.ts`, `positionBoxes.test.ts`, `ui/tests/replay/PositionList.test.tsx`, and the chart mock `ui/tests/replay/lightweightCharts.ts` | §10's box at a trail, its R:R and words; the short and the long box; the book's box; the free levels; the toggles; both themes |
 | 8 | The condition lines and the marks | `ui/src/replay/charts/`: `conditionLines.ts`, `conditionLayer.ts` (new), `paneChart.ts`, `ChartPane.tsx`, `Legend.tsx`, `source.ts`, `SourcePicker.tsx`; `ui/tests/replay/charts/conditionLines.test.ts`, `conditionLayer.test.ts`, `Legend.test.tsx` | the lines on their anchor's chart and on a condition's own; live and muted; the trailing line's label; the mark at 13:59:59 on a line and on a candle; the legend at one height |
+| 10 | The first draw settled (added 2026-11-30) | `ui/src/replay/charts/priceFloor.ts` (new), `paneChart.ts`, `ChartPane.tsx`; `ui/tests/e2e/firstDraw.spec.ts`, `levelsMade.ts`, `ui/tests/replay/charts/priceFloor.test.ts` | §9's first draw: each pane's height and axis unchanged from first paint to two seconds later, in both themes at 1280 by 800 and by 1200, and three flat bars spanning the floor |
+| 11 | A `first_known` ladder's rungs (added 2026-11-30) | `crates/ssp-core/src/expr/check/rungs.rs` (new), `first_known.rs`, `check/mod.rs`; `crates/ssp-core/src/backtest/level_reads.rs`, `level_book.rs`; `crates/ssp-app/src/replay/levels.rs`; `ui/src/replay/charts/conditionLines.ts`, `conditionLayer.ts`; `tests/unit/core/expr/rungs.rs`, `tests/unit/core/backtest/level_rungs.rs` | §4's ladder: the step from the 3- to the 5-second rung at 09:24:13, a rung kept only when it moved, the spread's ladder on its own chart |
 | 9 | Journeys, review and close | `ui/tests/e2e/levels.spec.ts`; the docs below | §10's journeys; one independent review and its fixes; the sweep once; then [dashboard](dashboard.md) §9 and §12, [http-api](http-api.md) §7, [the simulator](../../engine/next/simulator.md) §7, [architecture](architecture.md)'s module table, [strategies.md](../../manual/strategies.md) and [expressions.md](../../manual/expressions.md) (a paragraph each on what the replay draws), [docs/README.md](../../README.md), this plan moved to `docs/completed/chart-levels/`, the build log's record and CLAUDE.md's line |
 
-A file that passes 400 lines in a task splits in that task (rule 14).
+A file that passes 400 lines in a task splits in that task (rule 14). As built, the splits and new files were: task 2's `expr/compared.rs` and `check/relations.rs` (the comparisons and crossings, out of `check/mod.rs`); task 3's `spec/in_force.rs`; task 4's `spec/in_force_lines.rs` and `backtest/level_defs.rs`, `level_parts.rs` and `level_reads.rs`; task 5's `replay/drive.rs` (out of `session.rs`); task 7's `charts/freeLevels.ts`, `paneLevels.ts`, `StrategyLayers.tsx` and `useOpenMenu.ts`; task 8's `charts/useStrategyDrawing.ts`; and task 9's `charts/sorted.ts`, the rows-in-time-order search the review asked for.
 
 ## 12. Questions for the operator
 
 | Row | Question | Built meanwhile |
 | --- | --- | --- |
-| Q-80 | Should a run keep each day's levels (the stops, targets and condition lines the replay draws) in a new file beside its others, so a BTST or positional run's day can be drawn as the run traded it, with the position it carried in? A replay of a day is a one-day run that starts flat, so it shows an intraday run's day exactly but can differ from a held run's day. The file would be optional and read only where present, so a previous release still reads every run (rule 9), and it adds a little to every run and none to a sweep's trial. | No run stores levels and the results page draws no box. A day opened from a run's Days tab shows the replay's one-day run with its levels, and for a held strategy the levels' readout says the replay starts the day flat. |
+| Q-80, answered as UI-13 on 2026-11-30: no, not for now | Should a run keep each day's levels (the stops, targets and condition lines the replay draws) in a new file beside its others, so a BTST or positional run's day can be drawn as the run traded it, with the position it carried in? A replay of a day is a one-day run that starts flat, so it shows an intraday run's day exactly but can differ from a held run's day. The file would be optional and read only where present, so a previous release still reads every run (rule 9), and it adds a little to every run and none to a sweep's trial. | No run stores levels and the results page draws no box. A day opened from a run's Days tab shows the replay's one-day run with its levels, and for a held strategy the levels' readout says the replay starts the day flat. |
 
 ## 13. Decided here (the builder's choices, rule 10)
 

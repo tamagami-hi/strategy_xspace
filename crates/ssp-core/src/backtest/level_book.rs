@@ -109,6 +109,7 @@ impl LevelBook {
         let first = self.seconds.is_empty();
         for line in &mut self.lines {
             let mut sample = line.read.of(found);
+            sample.value = sample.value.filter(|value| value.is_finite());
             if line.clock == LevelClock::Changes {
                 sample.value = sample
                     .value

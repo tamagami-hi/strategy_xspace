@@ -99,14 +99,15 @@ export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position
 
 export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
   const bases = stepsOf(book, 'book:base')
+  const [stopSteps, targetSteps] = [stepsOf(book, 'book:stop'), stepsOf(book, 'book:target')]
   return bases.flatMap((base, at) => {
     if (base.value === null) {
       return []
     }
-    const ending = bases.slice(at + 1).find((step) => step.value === null)
+    const ending = bases.find((step, after) => after > at && step.value === null)
     const to = ending?.ts ?? position
     const exit = ending === undefined ? undefined : fills.findLast((fill) => fill.ts <= to + 1_000 && fill.ts >= base.ts)
-    const stops = edgesOf(stepsOf(book, 'book:stop'), base.ts, to)
+    const stops = edgesOf(stopSteps, base.ts, to)
     return [
       {
         key: `book:${base.ts}`,
@@ -118,7 +119,7 @@ export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, positio
         to,
         open: ending === undefined,
         stops,
-        targets: edgesOf(stepsOf(book, 'book:target'), base.ts, to),
+        targets: edgesOf(targetSteps, base.ts, to),
         exit: exitOf(exit),
         steps: Math.max(0, stops.length - 1),
         initialStop: stops[0]?.price ?? null,

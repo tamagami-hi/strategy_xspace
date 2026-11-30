@@ -139,6 +139,10 @@ It is unknown before 09:15 + `settle`, with fewer than `days` complete earlier s
 
 Every swept value is checked against every expression that reads it when the strategy is saved: a value an expression refuses is `E_PARAM_TYPE` at `/parameters/<name>/sweep`. An undeclared name inside an expression is `E_EXPR_TYPE` ("no parameter is named …").
 
+## On the replay's charts
+
+Every comparison and crossing in an entry or exit condition is drawn on the replay's charts as its two sides ([dashboard](../plans/next/dashboard.md) §9). A side goes on the chart whose units it has: a read of `spot`, `vix`, `straddle("atm")`, `straddle("strike:X")`, `straddle_vwap(…)` of those, `option("strike:X", side)` and its `.iv`, `atm_iv`, `future(slot)`, `leg("id").premium` or `mtm`, and anything built from one by a constant factor or offset, a sum or difference within one chart, or an indicator in its input's units (`sma`, `ema`, `wma`, `vwap`, `lowest`, `highest`, `ago`, `x[n]`, the bands of `bollinger`, `donchian`, `supertrend`'s line, `opening_range`, `pivot`, a bar's open, high, low and close). A constant is a level. A comparison with no such chart (`rsi(spot, 14) < 30`) gets a chart of its own, and one of times, text or booleans is not drawn. So `straddle("atm") crosses_above 1.02 * ema(straddle("atm"), 3300)` is one line, "trailing line 1.02 * ema(straddle(\"atm\"), 3300)", on the ATM straddle chart. A line is in its colour where it is in force (it alone could make the condition true then, and the condition counts: an exit while a leg is open) and muted elsewhere, so in `A or (mtm >= param("lock") and B)` the line of `B` is in force only once the MTM reaches the lock. The second a condition fired is a circle on its line. A `first_known(…)` ladder draws each of its arguments as a muted rung, labelled by its length ("55 min") from the second it is known, and the trailing line in the colour of the rung it reads.
+
 ## Errors
 
 Each message gives the character offset, counted from 0, and what was expected.

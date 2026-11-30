@@ -42,13 +42,22 @@ export function createConditionLayer(chart: IChartApi, theme: ChartTheme): Condi
   let drawn: readonly ConditionLine[] = []
   let colours = theme
 
-  function paint(lines: readonly ConditionLine[]) {
+  function data(line: ConditionLine, at: number, points: ConditionLine['points']) {
+    const colour = line.role === 'rung' ? colours.muted : lineColour(colours, at)
+    return points.map((point) => datum(line.role === 'rung' ? { ...point, live: true } : point, colour, colours))
+  }
+
+  function paint(lines: readonly ConditionLine[], before: ReadonlyMap<string, ConditionLine>) {
     lines.forEach((line, at) => {
       const series = held.get(line.key)
-      const colour = line.role === 'rung' ? colours.muted : lineColour(colours, at)
-      series?.applyOptions({ color: colour })
-      const rung = line.role === 'rung'
-      series?.setData(line.points.map((point) => datum(rung ? { ...point, live: true } : point, colour, colours)))
+      const last = before.get(line.key)?.points ?? []
+      const from = last.length - 1
+      if (series !== undefined && from >= 0 && line.points.length > from && line.points[from].ts === last[from].ts) {
+        data(line, at, line.points.slice(from)).forEach((point) => series.update(point))
+        return
+      }
+      series?.applyOptions({ color: line.role === 'rung' ? colours.muted : lineColour(colours, at) })
+      series?.setData(data(line, at, line.points))
     })
   }
 
@@ -74,12 +83,13 @@ export function createConditionLayer(chart: IChartApi, theme: ChartTheme): Condi
           return [line.key, series]
         }),
       )
+      const before = new Map(drawn.map((line) => [line.key, line]))
       drawn = lines
-      paint(lines)
+      paint(lines, before)
     },
     setTheme(next) {
       colours = next
-      paint(drawn)
+      paint(drawn, new Map())
     },
   }
 }

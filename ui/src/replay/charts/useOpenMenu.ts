@@ -8,7 +8,7 @@ export function useOpenMenu(): { open: boolean; setOpen: (open: boolean) => void
     if (!open) {
       return undefined
     }
-    const away = (event: PointerEvent) => {
+    const away = (event: Event) => {
       if (!held.current?.contains(event.target as Node)) {
         setOpen(false)
       }
@@ -16,12 +16,15 @@ export function useOpenMenu(): { open: boolean; setOpen: (open: boolean) => void
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false)
+        held.current?.querySelector('button')?.focus()
       }
     }
     document.addEventListener('pointerdown', away)
+    document.addEventListener('focusin', away)
     window.addEventListener('keydown', key)
     return () => {
       document.removeEventListener('pointerdown', away)
+      document.removeEventListener('focusin', away)
       window.removeEventListener('keydown', key)
     }
   }, [open])
