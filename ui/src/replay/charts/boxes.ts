@@ -1,5 +1,5 @@
 import type { LevelStepRow, ReplayFill } from '../../api/types/replay'
-import { type LevelBook, lineOf, stepsOf } from '../levelBook'
+import { type LevelBook, stepsOf } from '../levelBook'
 
 const PAISE_PER_RUPEE = 100
 const RATIO_PLACES = 100
@@ -62,11 +62,12 @@ export function edgesOf(steps: readonly LevelStepRow[], from: number, to: number
   })
 }
 
-export function bestEdges(samples: readonly { ts: number; value: number }[], from: number, to: number, base: number): BoxEdge[] {
+export function bestEdges(seconds: readonly number[], values: readonly (number | null)[], from: number, to: number, base: number): BoxEdge[] {
   const highs: { ts: number; value: number }[] = []
-  for (const sample of samples) {
-    if (sample.ts >= from && sample.ts <= to && sample.value > (highs.at(-1)?.value ?? base)) {
-      highs.push(sample)
+  for (let at = 0; at < seconds.length && seconds[at] <= to; at += 1) {
+    const value = values[at]
+    if (seconds[at] >= from && value !== null && value !== undefined && value > (highs.at(-1)?.value ?? base)) {
+      highs.push({ ts: seconds[at], value })
     }
   }
   return highs.map((high, at) => ({ from: high.ts, to: highs[at + 1]?.ts ?? to, price: rupees(high.value) }))
@@ -112,7 +113,7 @@ export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position
 export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
   const bases = stepsOf(book, 'book:base')
   const [stopSteps, targetSteps] = [stepsOf(book, 'book:stop'), stepsOf(book, 'book:target')]
-  const mtm = lineOf(book, 'book:mtm')
+  const mtm = book.lines['book:mtm'] ?? []
   return bases.flatMap((base, at) => {
     if (base.value === null) {
       return []
@@ -133,7 +134,7 @@ export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, positio
         open: ending === undefined,
         stops,
         targets: edgesOf(targetSteps, base.ts, to),
-        best: bestEdges(mtm, base.ts, Math.min(to, position), base.value),
+        best: bestEdges(book.seconds, mtm, base.ts, Math.min(to, position), base.value),
         exit: exitOf(exit),
         steps: Math.max(0, stops.length - 1),
         initialStop: stops[0]?.price ?? null,
