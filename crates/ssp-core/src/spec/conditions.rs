@@ -19,7 +19,7 @@ use time::{Date, Time};
 #[derive(Debug, Clone, Default)]
 pub(super) struct ConditionDay {
     held: Vec<bool>,
-    pub(super) rose: Option<usize>,
+    before: Vec<bool>,
     pub(super) entries: u32,
     side: Option<usize>,
     pub(super) exit: Option<usize>,
@@ -33,6 +33,15 @@ impl ConditionDay {
             side: self.side,
             ..Self::default()
         }
+    }
+
+    pub(super) fn rising(&self) -> impl Iterator<Item = usize> + '_ {
+        let before = |side: usize| self.before.get(side).copied().unwrap_or(false);
+        (0..self.held.len()).filter(move |side| self.held[*side] && !before(*side))
+    }
+
+    pub(super) fn entered(&self, second: u64) -> Option<usize> {
+        self.side.filter(|_| self.entered_at == Some(second))
     }
 }
 
@@ -92,10 +101,15 @@ impl Strategy<'_> {
         }
     }
 
-    fn read<D: Holds>(&self, view: &View<'_, D>, sim: &Sim<'_>, now: Moment) -> ConditionDay {
-        let mut day = self.condition_day.clone();
+    fn read<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        sim: &Sim<'_>,
+        now: Moment,
+        day: &mut ConditionDay,
+    ) {
         let Some(mut expressions) = self.expressions() else {
-            return day;
+            return;
         };
         let Expressions {
             entries,
@@ -113,13 +127,13 @@ impl Strategy<'_> {
             previous,
             named_vix,
         };
-        let holds: Vec<bool> = entries
-            .iter_mut()
-            .map(|entry| reading.step(entry).is_true())
-            .collect();
-        let before = |side: usize| day.held.get(side).copied().unwrap_or(false);
-        day.rose = (0..holds.len()).find(|side| holds[*side] && !before(*side));
-        day.held = holds;
+        std::mem::swap(&mut day.held, &mut day.before);
+        day.held.clear();
+        day.held.extend(
+            entries
+                .iter_mut()
+                .map(|entry| reading.step(entry).is_true()),
+        );
         day.exit = None;
         for (index, exit) in exits.iter_mut().enumerate() {
             if reading.step(exit).is_true() && day.exit.is_none() {
@@ -130,11 +144,12 @@ impl Strategy<'_> {
             let value = reading.step(&mut level.condition).number();
             level.paise = value.map(|paise| paise.round() as i64);
         }
-        day
     }
 
     pub(super) fn evaluate<D: Holds>(&mut self, view: &View<'_, D>, sim: &Sim<'_>, now: Moment) {
-        self.condition_day = self.read(view, sim, now);
+        let mut day = std::mem::take(&mut self.condition_day);
+        self.read(view, sim, now, &mut day);
+        self.condition_day = day;
     }
 
     pub(super) fn exit_conditions<D: Holds>(
@@ -219,13 +234,17 @@ impl Strategy<'_> {
             }
         }
         let allowed = most.is_some_and(|most| self.condition_day.entries < most);
-        let Some(side) = self.condition_day.rose.filter(|_| t <= end && allowed) else {
-            return;
-        };
-        let opening = self.opened_by(side);
-        if !self.flat(sim, &opening) {
+        if t > end || !allowed {
             return;
         }
+        let rising: Vec<usize> = self.condition_day.rising().collect();
+        let first = rising
+            .into_iter()
+            .map(|side| (side, self.opened_by(side)))
+            .find(|(_, opening)| self.flat(sim, opening));
+        let Some((side, opening)) = first else {
+            return;
+        };
         let found = self.resolve_legs(view, t, &opening);
         if found.is_empty() && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
             self.close_all();
@@ -236,6 +255,7 @@ impl Strategy<'_> {
         self.condition_day.entered_at = Some(t);
         for (index, found) in found {
             let leg = &document.legs[index];
+            self.legs[index].armed = None;
             self.adopt(index, found, t);
             self.open(view, sim, now, index, FillReason::Entry, leg.action);
         }
@@ -326,7 +346,9 @@ impl Strategy<'_> {
             second: close,
             ..now
         };
-        self.condition_day = self.read(view, sim, last);
+        let mut day = std::mem::take(&mut self.condition_day);
+        self.read(view, sim, last, &mut day);
+        self.condition_day = day;
         if let Some(mut expressions) = self.expressions() {
             expressions.end_day(view);
         }

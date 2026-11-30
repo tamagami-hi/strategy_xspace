@@ -51,7 +51,7 @@ fn side_rules(
         for (index, id) in side.open.iter().enumerate() {
             match document.legs.iter().position(|leg| leg.id == *id) {
                 None => {
-                    let message = "a side opens legs of legs by their ids; a lazy leg opens on a stop or a target";
+                    let message = "a side opens a leg listed under legs, by its id; a lazy leg opens only on another leg's stop or target";
                     error(Code::LegId, path.index(index), message);
                 }
                 Some(leg) if opened[leg] => {

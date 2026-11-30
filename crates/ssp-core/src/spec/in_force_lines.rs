@@ -209,8 +209,9 @@ impl Strategy<'_> {
             .take_while(|event| event.ts == stamp);
         let kinds: Vec<&str> = now.map(|event| event.kind.as_str()).collect();
         let mut marks = Vec::new();
-        if let Some(side) = self.condition_day.rose {
-            marks.push(if self.condition_day.entered_at == Some(second) {
+        let entered = self.condition_day.entered(second);
+        for side in self.condition_day.rising() {
+            marks.push(if entered == Some(side) {
                 LevelMark::Entry {
                     side,
                     legs: self.opened_by(side),

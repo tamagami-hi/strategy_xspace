@@ -326,3 +326,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/run_market.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/straddle_flip.rs"]
+mod flip_tests;

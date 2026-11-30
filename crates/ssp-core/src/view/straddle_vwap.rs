@@ -78,21 +78,28 @@ pub fn straddle_vwap_line(day: &DayColumns, of: StraddleOf) -> Vec<Option<f64>> 
 
 impl<D: Holds> View<'_, D> {
     pub fn track_straddle_vwap(&mut self, of: StraddleOf) {
-        if self.straddle_vwaps.iter().any(|(held, _)| *held == of) {
+        let date = self.days.date();
+        self.straddle_vwaps.retain(|(held, _, _)| *held == date);
+        if self.straddle_vwaps.iter().any(|(_, held, _)| *held == of) {
             return;
         }
         let stamps = self
             .days
             .chain()
             .map_or_else(Vec::new, |day| straddle_stamps(day, of));
-        self.straddle_vwaps.push((of, stamps));
+        self.straddle_vwaps.push((date, of, stamps));
     }
 
     pub fn straddle_vwap_by(&self, of: StraddleOf, second: u64) -> Option<f64> {
         if second > self.now? {
             return None;
         }
-        let (_, stamps) = self.straddle_vwaps.iter().find(|(held, _)| *held == of)?;
+        let date = self.days.date();
+        let found = self
+            .straddle_vwaps
+            .iter()
+            .find(|(day, held, _)| *day == date && *held == of);
+        let (_, _, stamps) = found?;
         stamp_by(stamps, second)
     }
 }

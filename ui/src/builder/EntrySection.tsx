@@ -29,7 +29,7 @@ function entryPatch(draft: Draft, entryKind: EntryKind): Partial<Draft> {
     return { entryKind, legs: draft.legs.map(immediate), lazyLegs: draft.lazyLegs.map(immediate) }
   }
   if (entryKind === 'condition_sides' && draft.sides.length === 0) {
-    return { entryKind, entry: 'between', sides: [blankSide(), blankSide()] }
+    return { entryKind, entry: 'between', sides: [blankSide('side-1'), blankSide('side-2')] }
   }
   return { entryKind, entry: 'between' }
 }

@@ -185,7 +185,7 @@ After an overall exit no leg re-entry and no lazy leg fires that day. **`overall
 | `overall_momentum` | `on`: `"combined_premium"`, `move`: `"points_up"` or `"points_down"`, `value_paise` | every leg when the legs' combined premium has moved that much from its value at the range's start |
 | `range_breakout` | below | the legs named for the side that breaks |
 
-**A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires.
+**A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires, and it clears a re-entry still waiting on a leg it opens, so that re-entry never opens the leg a second time.
 
 **`condition_sides`: one strategy, two books.** A put credit after the spot falls and a call credit after it rises are one strategy:
 
@@ -197,7 +197,7 @@ After an overall exit no leg re-entry and no lazy leg fires that day. **`overall
 
 - Each side's expression enters on its own rising edge, as a condition's does, and opens only its own legs, resolved at that second.
 - A side enters only while every leg of the strategy, lazy legs included, is flat, and not while a leg outside it waits to re-enter or to open (Q-77 asks the operator; until then it waits, and its edge is spent).
-- When two sides rise in the same second the first listed enters.
+- When two sides rise in the same second the first listed that may enter does; a side held by a waiting leg of another side gives way to the next.
 - `max_entries` counts the entries of every side together: with 2, a put credit stopped out may be followed by a call credit the same day.
 - Every leg of `legs` belongs to exactly one side: a leg no side opens is `E_LEG_NO_SIDE`, a leg named twice `E_LEG_TWO_SIDES`, and a lazy leg in `open` is `E_LEG_ID` (it still opens on another leg's stop or target). A leg's momentum beside it is `E_ENTRY_KIND`, and it needs `between`.
 - Stops, targets, re-entries, overall risk and exit conditions act on whichever legs are open. An `overall_reentry` re-enters the side that entered last.

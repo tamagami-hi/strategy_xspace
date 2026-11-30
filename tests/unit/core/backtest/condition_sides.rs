@@ -9,17 +9,17 @@ use serde_json::{Value, json};
 use time::macros::{date, time};
 use time::{Date, Time};
 
-const PUT_DAY: Date = date!(2026 - 11 - 04);
-const CALL_DAY: Date = date!(2026 - 11 - 05);
-const SPIKE: &str = "straddle(\"atm\") > param(\"k\") * lowest(straddle(\"atm\"), 30m)";
-const FALLING: &str = "spot < ago(spot, 15m)";
-const RISING: &str = "spot > ago(spot, 15m)";
+pub(super) const PUT_DAY: Date = date!(2026 - 11 - 04);
+pub(super) const CALL_DAY: Date = date!(2026 - 11 - 05);
+pub(super) const SPIKE: &str = "straddle(\"atm\") > param(\"k\") * lowest(straddle(\"atm\"), 30m)";
+pub(super) const FALLING: &str = "spot < ago(spot, 15m)";
+pub(super) const RISING: &str = "spot > ago(spot, 15m)";
 
 fn ms(day: Date, at: Time) -> i64 {
     unix_second(day, at) as i64 * 1000
 }
 
-fn row(
+pub(super) fn row(
     day: Date,
     (at, decided): (Time, Time),
     leg: u16,
@@ -30,11 +30,11 @@ fn row(
     (ms(day, at), ms(day, decided), leg, side, price, reason)
 }
 
-fn entered(at: (Time, Time), leg: u16, side: Side, price: i64) -> Row {
+pub(super) fn entered(at: (Time, Time), leg: u16, side: Side, price: i64) -> Row {
     row(PUT_DAY, at, leg, side, price, Entry)
 }
 
-fn leg(id: &str, side: &str, action: &str, selection: &str) -> Value {
+pub(super) fn leg(id: &str, side: &str, action: &str, selection: &str) -> Value {
     json!({
         "id": id,
         "instrument": { "type": "option", "side": side },
@@ -47,11 +47,11 @@ fn leg(id: &str, side: &str, action: &str, selection: &str) -> Value {
     })
 }
 
-fn side(expr: &str, open: &[&str]) -> Value {
+pub(super) fn side(expr: &str, open: &[&str]) -> Value {
     json!({ "expr": expr, "open": open })
 }
 
-fn book(legs: Vec<Value>, sides: Vec<Value>, edit: impl FnOnce(&mut Value)) -> Document {
+pub(super) fn book(legs: Vec<Value>, sides: Vec<Value>, edit: impl FnOnce(&mut Value)) -> Document {
     let mut doc = example_a();
     doc["parameters"] = json!({ "k": { "value": 1.1, "sweep": { "values": [1.05, 1.1, 1.2] } } });
     doc["timing"] = json!({
@@ -84,7 +84,7 @@ fn spreads(put_side: &str, call_side: &str, call_first: bool) -> Document {
     book(legs, sides, |_| {})
 }
 
-fn shorts(edit: impl FnOnce(&mut Value)) -> Document {
+pub(super) fn shorts(edit: impl FnOnce(&mut Value)) -> Document {
     let legs = vec![
         leg("pe_short", "PE", "sell", "ATM"),
         leg("ce_short", "CE", "sell", "ATM"),
@@ -98,7 +98,7 @@ fn shorts(edit: impl FnOnce(&mut Value)) -> Document {
     })
 }
 
-fn run(document: &Document, from: Date, to: Date) -> Vec<Row> {
+pub(super) fn run(document: &Document, from: Date, to: Date) -> Vec<Row> {
     let bench = Bench::sides();
     let (folder, result) = bench.run(document, fields(from, to));
     result.unwrap();

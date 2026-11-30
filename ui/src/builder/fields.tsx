@@ -222,15 +222,17 @@ export function Chips<T extends string | number>({
   chosen,
   onChange,
   disabled = false,
+  path,
 }: {
   label: string
   all: readonly T[]
   chosen: readonly T[]
   onChange: (chosen: T[]) => void
   disabled?: boolean
+  path?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={styles.chips}>
+    <div role="group" aria-label={label} aria-invalid={useMarked(path)} className={styles.chips}>
       <span>{label}</span>
       {all.map((each) => (
         <label key={each}>

@@ -73,7 +73,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
     latest: Option<usize>,
     matrix_latest: Vec<Option<usize>>,
     tracked: Vec<TrackedBars>,
-    straddle_vwaps: Vec<(StraddleOf, Vec<Stamp>)>,
+    straddle_vwaps: Vec<(Date, StraddleOf, Vec<Stamp>)>,
 }
 
 #[derive(Debug, Clone, Copy)]

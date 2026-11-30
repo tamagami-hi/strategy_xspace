@@ -25,6 +25,8 @@ const WORDS: Record<string, string | null> = {
   trail_to_breakeven: "stops to entry when a leg's stop is hit",
   exit_conditions: 'exit condition',
   expr: 'expression',
+  sides: 'side',
+  open: 'leg',
   parameters: 'parameter',
 }
 

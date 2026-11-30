@@ -95,6 +95,7 @@ export interface BreakoutDraft {
 }
 
 export interface SideDraft {
+  id: string
   expr: string
   open: string[]
 }
@@ -340,6 +341,12 @@ export function nextLegId(draft: Draft, prefix: string) {
   const first = draft.legs.length + draft.lazyLegs.length + 1
   const free = Array.from({ length: taken.size + 1 }, (_, index) => `${prefix}_${first + index}`)
   return free.find((id) => !taken.has(id)) ?? `${prefix}_${first}`
+}
+
+export function nextSideId(sides: readonly SideDraft[]) {
+  const taken = new Set(sides.map((each) => each.id))
+  const free = Array.from({ length: taken.size + 1 }, (_, index) => `side-${index + 1}`)
+  return free.find((id) => !taken.has(id)) ?? `side-${taken.size + 1}`
 }
 
 export function withoutLeg(draft: Draft, id: string): Partial<Draft> {

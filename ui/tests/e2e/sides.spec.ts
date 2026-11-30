@@ -49,4 +49,20 @@ test('a strategy with a side for the put credit and one for the call credit save
   await expect(page.getByRole('heading', { name: 'Run the e2e one book, version 1' })).toBeVisible()
   await startTheRun(page)
   await expect(page.getByRole('group', { name: 'Trades' })).toBeVisible()
+
+  await fromTheMenu(page, 'Strategies')
+  await page.getByRole('link', { name: 'the e2e one book' }).first().click()
+  await page.getByRole('tab', { name: 'Definition' }).click()
+  await page.getByRole('button', { name: 'Edit as version 2' }).click()
+  const reopened = page.getByRole('group', { name: 'Entry', exact: true })
+  await expect(reopened.getByRole('radio', { name: 'Sides, each its own expression' })).toBeChecked()
+  for (const [number, expr, leg] of [
+    [1, `${SPIKE} and spot < ago(spot, 15m)`, 'pe_short'],
+    [2, `${SPIKE} and spot > ago(spot, 15m)`, 'ce_short'],
+  ] as const) {
+    const each = page.getByRole('group', { name: `Side ${number}`, exact: true })
+    await expect(each.getByLabel(`Side ${number} expression`)).toHaveValue(expr)
+    await expect(each.getByRole('group', { name: `Side ${number} opens` }).getByLabel(leg)).toBeChecked()
+  }
+  await expect(reopened.getByLabel('Entries a day, at most', { exact: true })).toHaveValue('1')
 })

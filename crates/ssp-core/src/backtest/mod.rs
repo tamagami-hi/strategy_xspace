@@ -42,6 +42,10 @@ mod conditions;
 mod condition_sides;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/condition_sides_edges.rs"]
+mod condition_sides_edges;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/determinism.rs"]
 mod determinism;
 
