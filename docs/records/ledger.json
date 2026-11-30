@@ -5715,6 +5715,10 @@
     {
       "commit": "b45e4cf",
       "note": "docs only: the 2026-11-30 report on how many of the straddle premium rule's spikes the IV spike score catches, with its scripts and data"
+    },
+    {
+      "commit": "b082b74",
+      "note": "CLAUDE.md's ledger block rewritten by tally views claude after D41 to D48 landed"
     }
   ]
 }
