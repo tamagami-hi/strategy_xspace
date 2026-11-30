@@ -61,6 +61,19 @@ const UNREAD = report({
   'margin.days_unknown': item({ value: 1, unit: 'days', params: { reading: NO_FILE } }),
 })
 
+const LEFT_OUT = 'over 1 of 2 held days, leaving out 2026-10-28'
+
+function knownItem(patch: object) {
+  return item({ n: 1, params: { label: LABEL, reading: LEFT_OUT, held_days: 2, left_out: ['2026-10-28'] }, ...patch })
+}
+
+const PART_KNOWN = report({
+  ...UNREAD.items,
+  'margin.peak_margin_known_days': knownItem({ value: 70_000, unit: '₹' }),
+  'margin.peak_margin_share_of_capital_known_days': knownItem({ value: 1.4 }),
+  'margin.return_on_peak_margin_known_days': knownItem({ value: -0.0495 }),
+})
+
 function opened(routes: Record<string, unknown>, capital: number | null = CAPITAL, status = 'done') {
   const listed = { ...LISTED, status }
   const shown = renderAt(
@@ -153,6 +166,26 @@ describe("the overview's margin group", () => {
     }
     expect(await tileOf(found, 'Gain on capital')).toContain('-6.94%')
     expect(within(found).getByText(`Margin unknown on 1 day of 2 held days: ${NO_FILE}. A figure that needs those days stays unknown.`)).toBeInTheDocument()
+  })
+
+  it('gives the peak, its share and the gain over the held days with a margin, each with its count, beside the unknown figures', async () => {
+    const { group } = opened({ [`GET ${MARGIN}`]: json(DONE), [`GET ${MARGIN}/report`]: json(PART_KNOWN) })
+    const found = await group()
+    const peak = await tileOf(found, 'Peak margin, known days')
+    expect(peak).toContain('₹70,000.00')
+    expect(peak).toContain(LEFT_OUT)
+    expect(await tileOf(found, 'Share of the capital, known days')).toContain('140%')
+    expect(await tileOf(found, 'Share of the capital, known days')).toContain(LEFT_OUT)
+    expect(await tileOf(found, 'Gain on peak margin, known days')).toContain('-4.95%')
+    expect(await tileOf(found, 'Peak margin used')).toContain(`needs ${NEEDS_DAYS}`)
+    expect(within(found).getByText(/Margin unknown on 1 day of 2 held days/)).toBeInTheDocument()
+  })
+
+  it('shows only the figures over every held day when every held day has its margin', async () => {
+    const { group } = opened({ [`GET ${MARGIN}`]: json(DONE), [`GET ${MARGIN}/report`]: json(KNOWN) })
+    const found = await group()
+    expect(await tileOf(found, 'Peak margin used')).toContain('₹72,800.00')
+    expect(within(found).queryByRole('group', { name: 'Peak margin, known days' })).not.toBeInTheDocument()
   })
 
   it('reads "needs capital" for the share and the gain on capital of a run with no capital', async () => {

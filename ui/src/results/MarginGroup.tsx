@@ -20,6 +20,9 @@ const SHARE = 'margin.peak_margin_share_of_capital'
 const ABOVE = 'margin.days_margin_above_capital'
 const ON_PEAK = 'margin.return_on_peak_margin'
 const UNKNOWN_DAYS = 'margin.days_unknown'
+const KNOWN_PEAK = 'margin.peak_margin_known_days'
+const KNOWN_SHARE = 'margin.peak_margin_share_of_capital_known_days'
+const KNOWN_ON_PEAK = 'margin.return_on_peak_margin_known_days'
 const NOT_IN_REPORT = 'not in this report'
 const AGAIN = 'Work out the margin again for it'
 
@@ -90,6 +93,24 @@ function unknownLine(report: AnalysisReport) {
   return `Margin unknown on ${counted(item.value, 'days')}${of}${why && `: ${why}`}. A figure that needs those days stays unknown.`
 }
 
+function KnownDays({ report }: { report: AnalysisReport }) {
+  if (report.items[KNOWN_PEAK] === undefined) {
+    return null
+  }
+  const over = (name: string) => said(report.items[name], 'reading')
+  const views = [
+    itemTile('Peak margin, known days', KNOWN_PEAK, report, over(KNOWN_PEAK)),
+    itemTile('Share of the capital, known days', KNOWN_SHARE, report, over(KNOWN_SHARE)),
+    itemTile('Gain on peak margin, known days', KNOWN_ON_PEAK, report, over(KNOWN_ON_PEAK), true),
+  ]
+  return (
+    <>
+      <p className={styles.note}>Over only the held days whose margin is known:</p>
+      <TileGrid label="Margin over the known days" views={views} />
+    </>
+  )
+}
+
 function MarginTiles({ id, metrics, capitalPaise }: { id: string; metrics: Metrics | undefined; capitalPaise: number | null }) {
   const report = useReport(id)
   const found = report.data
@@ -113,6 +134,7 @@ function MarginTiles({ id, metrics, capitalPaise }: { id: string; metrics: Metri
       {label && label !== LABEL && <p className={styles.note}>Its figure: {label}.</p>}
       <TileGrid label="Margin beside the capital" views={views} />
       {unknown && <p className={styles.unverified}>{unknown}</p>}
+      <KnownDays report={found} />
     </>
   )
 }

@@ -14,16 +14,20 @@ import { ANALYSIS, DONE, FIGURE, LISTED, REPORT, RUN_WITH, openAnalysis } from '
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
-const WORKER = readFileSync(join(process.cwd(), '..', 'python', 'ssp_worker', 'analyses', 'margin.py'), 'utf8')
+const ANALYSES = join(process.cwd(), '..', 'python', 'ssp_worker', 'analyses')
+const WORKER = readFileSync(join(ANALYSES, 'margin.py'), 'utf8')
+const KNOWN_DAYS = readFileSync(join(ANALYSES, 'margin_known.py'), 'utf8')
 const LABEL = 'exchange margin, latest published parameters, no broker add-ons'
 const CODE = /_/
 
-function named(pattern: RegExp) {
-  return [...WORKER.matchAll(pattern)].map(([, name]) => `margin${name}`)
+function named(pattern: RegExp, source = WORKER) {
+  return [...source.matchAll(pattern)].map(([, name]) => `margin${name}`)
 }
 
-const ITEMS = named(/f"\{NAME\}(\.[a-z_]+)"/g)
+const ITEM = /f"\{NAME\}(\.[a-z_]+)"/g
+const ITEMS = [...named(ITEM), ...named(ITEM, KNOWN_DAYS)]
 const DRAWN = named(/f"\{NAME\}(_[a-z]+)"/g)
+const LEFT_OUT = 'over 1 of 2 held days, leaving out 2026-10-28'
 
 function item(patch: object) {
   return { value: null, n: 2, ci: null, method: 'a method', params: { label: LABEL }, seed: null, unit: 'ratio', ...patch }
@@ -41,6 +45,7 @@ const MARGIN = {
       params: { label: LABEL, reading: 'reached on 2026-10-28 at 09:20:03' },
     }),
     'margin.return_on_peak_margin': item({ value: 0.0123 }),
+    'margin.peak_margin_known_days': item({ value: 70_000, n: 1, unit: '₹', params: { label: LABEL, reading: LEFT_OUT } }),
   },
 }
 
@@ -81,9 +86,17 @@ describe("the margin's report", () => {
       'Peak margin',
       'Return on the peak margin',
       'Mean daily return on margin',
+      'Peak margin, known days only',
       'Days of unknown margin',
       'margin.not_named_here',
     ])
+  })
+
+  it('reads the peak over the known days with the count of days it covers', async () => {
+    const { cells } = await opened()
+    const [, value, basis, , method] = cells('Peak margin, known days only')
+    expect([value, basis]).toEqual(['₹70,000.00', '1'])
+    expect(method).toBe(`a method; ${LEFT_OUT}; ${LABEL}`)
   })
 
   it('says what a figure needs, and why a day is unknown once', async () => {
@@ -135,7 +148,7 @@ describe("the margin's report", () => {
   })
 
   it('has words for every number, figure and table the worker gives', () => {
-    expect(ITEMS).toHaveLength(10)
+    expect(ITEMS).toHaveLength(13)
     expect(DRAWN.toSorted()).toEqual(['margin_days', 'margin_files', 'margin_stack'])
     expect(ITEMS.filter((name) => itemLabel(name) === name || groupOfItem(name) !== 'Margin')).toEqual([])
     expect(figureTitle('margin_stack')).not.toMatch(CODE)

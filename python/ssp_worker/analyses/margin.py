@@ -7,6 +7,7 @@ import pyarrow as pa
 
 from ssp_worker.analyses.attribution import held_reading
 from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.analyses.margin_known import known_items
 from ssp_worker.figures.lines import drawn
 from ssp_worker.figures.margin import stacked
 from ssp_worker.headline import drawdowns
@@ -377,7 +378,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     checked(rows)
     held = Held(rows, net_by_day(view), view, margin.record)
     params = params_of(margin.record)
-    items = figures_of(held, params)
+    items = figures_of(held, params) | known_items(held, params)
     items |= {HELD: held_item(held), UNKNOWN: unknown_item(held)}
     return Output(
         items=items,

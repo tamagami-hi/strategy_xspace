@@ -18,7 +18,7 @@ function marginUsed(page: Page) {
 }
 
 async function tileText(page: Page, name: string) {
-  const tile = marginUsed(page).getByRole('group', { name })
+  const tile = marginUsed(page).getByRole('group', { name, exact: true })
   await expect(tile).toBeVisible({ timeout: WORKED_WITHIN_MS })
   return (await tile.textContent()) ?? ''
 }
@@ -58,7 +58,7 @@ test("a run's margin is worked out by itself and reads its peak, its label and i
   await expect(files.getByRole('cell', { name: 'F_AEL_OPT_CONTRACTS_28102026.csv.gz', exact: true })).toBeVisible()
 })
 
-test('a held day with no file leaves the worked out figures unknown, says why once and keeps the known day', async ({ page }) => {
+test('a held day with no file leaves the figures over every day unknown, says why once, and gives those over the known day', async ({ page }) => {
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the half margined range', { from: BEFORE, to: DAY })
@@ -66,9 +66,13 @@ test('a held day with no file leaves the worked out figures unknown, says why on
   expect(await tileText(page, 'Share of the capital entered')).toContain('needs')
   expect(await tileText(page, 'Gain on capital')).toContain('needs capital')
   await expect(marginUsed(page).getByText(`Margin unknown on 1 day of 2 held days: 1 with no SPAN file in force; ${STORED}. A figure that needs those days stays unknown.`)).toBeVisible()
-  await expect(marginUsed(page)).not.toContainText('₹')
+  await expect(marginUsed(page).getByLabel('Margin beside the capital')).not.toContainText('₹')
+  const known = await tileText(page, 'Peak margin, known days')
+  expect(known).toContain(PEAK)
+  expect(known).toContain(`over 1 of 2 held days, leaving out ${BEFORE}`)
   const { analysis, numbers, id } = await shownAnalysis(page, 'margin', 'Margin')
   expect((await cellsOf(numbers, 'Peak margin'))[1]).toBe("needs every held day's margin")
+  expect((await cellsOf(numbers, 'Peak margin, known days only'))[1]).toBe(PEAK)
   expect((await cellsOf(numbers, 'Days of unknown margin'))[1]).toBe('1 day')
   await expect(analysis.getByText(/with no SPAN file in force/)).toHaveCount(1)
 
