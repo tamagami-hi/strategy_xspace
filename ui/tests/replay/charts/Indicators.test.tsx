@@ -5,7 +5,6 @@ import { type Route, json } from '../../pages/admin/serve'
 import { chartTime } from '../../../src/charts/chartTime'
 import { remembered } from '../../../src/replay/charts/layouts'
 import { priceText } from '../../../src/replay/charts/paneChart'
-import { MINUTE_VWAP, STRADDLE_VWAP } from '../../../src/replay/charts/usePaneIndicators'
 import { SPOT, drawn, pane, watched } from '../chartPage'
 import { ATM, GRID, T0, at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
@@ -156,12 +155,12 @@ describe("a chart's indicators", () => {
     expect(menu.getByText(/VWAP needs traded volume.*chart a CE, a PE, a straddle, a future or a stock/)).toBeInTheDocument()
   })
 
-  it("draw VWAP on an option by Spike's minutes, its own price and volume from 09:15 to the replay time, and say how", async () => {
+  it("draw VWAP on an option by Spike's minutes, its own price and volume from 09:15 to the replay time, with no formula in the menu", async () => {
     const { sent } = await shownAt(290)
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
     const chart = await drawn(CE_NAME)
     const menu = await open('1')
-    expect(menu.getByText(MINUTE_VWAP)).toBeInTheDocument()
+    expect(menu.queryByText(/one-minute bars/)).not.toBeInTheDocument()
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().some((datum) => typeof datum.value === 'number')).toBe(true))
     expect(sent.map((each) => each.path)).toContain(VOLUME_PATH)
@@ -192,13 +191,13 @@ describe("a chart's indicators", () => {
     expect(chart.line('VWAP')?.data().at(-1)?.value).toBeCloseTo(minuteVwap(minutes), 9)
   })
 
-  it("draw a straddle's VWAP as served, at each candle's last second so far, and say how (UI-9)", async () => {
+  it("draw a straddle's VWAP as served, at each candle's last second so far, with no formula in the menu (UI-9)", async () => {
     const path = seriesPath('straddle_vwap', ATM)
     const { sent, send } = await shownAt(290, { [`GET ${path}`]: json(dayOf(SERVED)) })
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'straddle')
     const chart = await drawn('NIFTY 25,000 straddle')
     const menu = await open('1')
-    expect(menu.getByText(STRADDLE_VWAP)).toBeInTheDocument()
+    expect(menu.queryByText(/one-minute bars/)).not.toBeInTheDocument()
     await userEvent.click(menu.getByRole('checkbox', { name: 'VWAP' }))
     await waitFor(() => expect(chart.line('VWAP')?.data().length).toBe(5))
     expect(sent.map((each) => each.path)).toContain(path)

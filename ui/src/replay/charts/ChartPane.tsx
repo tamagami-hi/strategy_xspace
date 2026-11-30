@@ -280,7 +280,7 @@ export function ChartPane({
   }, [averages, style, theme])
 
 
-  const { unavailable, notes, vwap } = usePaneIndicators({
+  const { unavailable, vwap } = usePaneIndicators({
     chart,
     session,
     source,
@@ -324,7 +324,6 @@ export function ChartPane({
         <IndicatorPicker
           chosen={look.indicators ?? []}
           unavailable={unavailable}
-          notes={notes}
           onChosen={(indicators) => onLook({ ...look, indicators })}
           lines={lines.choices}
           linesOn={lines.on}

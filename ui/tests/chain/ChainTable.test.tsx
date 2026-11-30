@@ -35,13 +35,13 @@ function row(strike: string) {
 }
 
 describe('ChainTable', () => {
-  it('puts the strikes down the middle, calls left and puts right, and shows the forward', () => {
+  it('puts the strikes down the middle, calls left and puts right, with no note above them', () => {
     render(<ChainTable chain={CHAIN} />)
     const names = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
     expect(names.slice(0, 3)).toEqual(['Calls (CE)', 'Strike', 'Puts (PE)'])
     expect(names.slice(3, 9)).toEqual(['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP'])
     expect(names.slice(9)).toEqual(['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI'])
-    expect(screen.getByText('Forward ₹25,010.00, spot ₹25,004.00, expiry 2026-11-03')).toBeInTheDocument()
+    expect(screen.queryByText(/Forward|Calls left|Max pain ₹|IV and delta unknown on/)).not.toBeInTheDocument()
     expect(row('₹25,000.00').getByText('₹102.50')).toBeInTheDocument()
   })
 
@@ -87,7 +87,7 @@ describe('ChainTable', () => {
     expect(row('₹25,000.00').getAllByText('no rate entered').length).toBeGreaterThan(0)
   })
 
-  it('says once for both why an IV and a delta are unknown, in plain words, and counts the causes', () => {
+  it('says once for both why an IV and a delta are unknown, in plain words, with no count above the table', () => {
     const noBid = { ...side(3, 10250), bid_paise: null, iv: null, delta: null, greeks_unknown: 'no_bid' as const }
     const deep = { ...side(4, 9875), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
     const deeper = { ...side(6, 14000), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
@@ -102,7 +102,7 @@ describe('ChainTable', () => {
     expect(merged).toHaveAttribute('colspan', '2')
     expect(merged).toHaveAttribute('title', 'IV and delta unknown: the mid of the bid and ask is at or under the intrinsic value')
     expect(screen.getByText('unknown: no bid')).toHaveAttribute('title', 'IV and delta unknown: no bid')
-    expect(screen.getByText('IV and delta unknown on 3 sides: 2 under intrinsic value, 1 no bid.')).toBeInTheDocument()
+    expect(screen.queryByText(/IV and delta unknown on/)).not.toBeInTheDocument()
   })
 
   it('says nothing about unknown greeks when every side has its IV and delta', () => {
@@ -124,17 +124,13 @@ describe('ChainTable', () => {
     expect(shaded('₹24,900.00')).toEqual([...Array(6).fill('true'), ...Array(6).fill('false')])
     expect(shaded('₹25,000.00')).toEqual([...Array(6).fill('true'), ...Array(6).fill('false')])
     expect(shaded('₹25,100.00')).toEqual([...Array(6).fill('false'), ...Array(6).fill('true')])
-    expect(
-      screen.getByText('Calls left, puts right. In the money at the spot ₹25,004.00: calls below it shaded green, puts above it shaded red.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/Calls left, puts right/)).not.toBeInTheDocument()
   })
 
   it('shades nothing in the money when the spot is unknown, and says so', () => {
     const { container } = render(<ChainTable chain={{ ...CHAIN, spot_paise: null }} />)
     expect(container.querySelectorAll('[data-itm="true"]')).toHaveLength(0)
-    expect(
-      screen.getByText('Calls left, puts right. The spot is unknown at this second, so nothing is shaded in the money.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('The spot is unknown at this second, so nothing is shaded in the money.')).toBeInTheDocument()
   })
 
   it('marks ATM and max pain on their strikes in words', () => {
@@ -147,19 +143,13 @@ describe('ChainTable', () => {
     render(<ChainTable chain={chain} />)
     expect(screen.getByRole('rowheader', { name: '₹25,000.00 ATM' }).closest('tr')).toHaveAttribute('data-max-pain', 'false')
     expect(screen.getByRole('rowheader', { name: '₹25,100.00 Max pain' }).closest('tr')).toHaveAttribute('data-max-pain', 'true')
-    expect(
-      screen.getByText('Max pain ₹25,100.00: where option holders would be paid least at expiry, from the open interest of 3 strikes.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/where option holders would be paid least/)).not.toBeInTheDocument()
   })
 
-  it('says which strikes max pain left out, and when it is unknown', () => {
+  it('says nothing of max pain while it is known, and says so when it is unknown', () => {
     const { unmount } = render(<ChainTable chain={CHAIN} />)
     expect(screen.getByRole('rowheader', { name: '₹25,000.00 ATM Max pain' })).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Max pain ₹25,000.00: where option holders would be paid least at expiry, from the open interest of 1 strike; 2 strikes left out, their open interest unknown.',
-      ),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/strikes left out/)).not.toBeInTheDocument()
     unmount()
     const closed = { ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), oi: 0 }, pe: { ...side(4, 9875), oi: 0 } }] }
     render(<ChainTable chain={closed} />)

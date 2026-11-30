@@ -124,7 +124,7 @@ export function ChainTable({
   const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain}>
-      <ChainNotes chain={chain} pain={pain} />
+      <ChainNotes spot={chain.spot_paise} pain={pain} />
       <div ref={scroller} className={styles.scroller} data-tall={tall}>
         <table aria-label="Option chain" className={styles.table}>
           <ChainHead />

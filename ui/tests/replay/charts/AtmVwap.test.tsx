@@ -1,7 +1,7 @@
 import { waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ATM_VWAP_TITLE, atmVwapNote } from '../../../src/replay/charts/usePaneIndicators'
+import { ATM_VWAP_TITLE } from '../../../src/replay/charts/usePaneIndicators'
 import { priceText } from '../../../src/replay/charts/paneChart'
 import { type Route, json } from '../../pages/admin/serve'
 import { SPOT, drawn, pane, watched } from '../chartPage'
@@ -56,7 +56,7 @@ describe("the ATM straddle's VWAP", () => {
 
   it('is the served ATM straddle VWAP, one line for the day read once, its legend naming no strike', async () => {
     const { sent, menu } = await atmWithVwap(120, { [`GET ${ATM_VWAP}`]: json(dayOf(SERVED)) })
-    expect(menu.getByText(atmVwapNote())).toBeInTheDocument()
+    expect(menu.queryByText(/one-minute bars|one total carries on/)).not.toBeInTheDocument()
     await waitFor(() => expect(drawnValues()).toHaveLength(2))
     expectServed([60, 120])
     expect(legend()).toHaveTextContent(`VWAP ${priceText((SERVED[120] ?? 0) / 100)}`)

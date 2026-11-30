@@ -10,17 +10,9 @@ import { ATM, type StraddleAsked, useStraddleVwap } from './useStraddleVwap'
 import { useVolume } from './useVolume'
 
 export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
-const EACH_CANDLE =
-  'The first minute, and a minute whose volume is missing or fell, weighs nothing. Each candle shows the VWAP of the last minute finished by its end, the same at every timeframe.'
-export const MINUTE_VWAP = `VWAP adds up the day's one-minute bars from 09:15: each minute's last price, weighted by the volume traded in that minute. ${EACH_CANDLE}`
-export const STRADDLE_VWAP = `A straddle's VWAP adds up the day's one-minute bars from 09:15: each minute's CE plus PE at its last second with both priced, weighted by the smaller of the two legs' volume traded in that minute. ${EACH_CANDLE}`
 export const ATM_VWAP_TITLE = "The ATM straddle's VWAP follows the ATM strike minute by minute, one total for the day"
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
 const NONE: readonly IndicatorKey[] = []
-
-export function atmVwapNote() {
-  return `${STRADDLE_VWAP} On the ATM straddle each minute is the strike ATM at its last priced second, and one total carries on through every change of strike.`
-}
 
 interface Drawn {
   chart: PaneChart | null
@@ -74,13 +66,6 @@ export function vwapUnavailable(source: ChartSource, series: DaySeries | undefin
   return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
 }
 
-export function vwapNote(source: ChartSource): string {
-  if (source.kind === 'straddle') {
-    return STRADDLE_VWAP
-  }
-  return source.kind === 'atm_straddle' ? atmVwapNote() : MINUTE_VWAP
-}
-
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, position }: PaneIndicators) {
   const wantsVwap = chosen.includes('vwap')
   const straddle = straddleOf(source)
@@ -116,5 +101,5 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   const failed = straddle === null ? volume.error : served.error
   const titled = straddle === ATM ? { title: ATM_VWAP_TITLE } : {}
   const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed, ...titled } : null
-  return { unavailable: reason === null ? {} : { vwap: reason }, notes: reason === null ? { vwap: vwapNote(source) } : {}, vwap: shown }
+  return { unavailable: reason === null ? {} : { vwap: reason }, vwap: shown }
 }

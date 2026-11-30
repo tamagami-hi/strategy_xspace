@@ -1,5 +1,4 @@
-import type { Chain, ChainSide, GreeksUnknown } from '../api/types/market'
-import { counted } from '../format/counts'
+import type { ChainSide, GreeksUnknown } from '../api/types/market'
 
 interface Words {
   short: string
@@ -21,29 +20,7 @@ const CAUSES: Record<GreeksUnknown, Words> = {
   solver: { short: 'no volatility fits', full: 'no volatility gives the mid of the bid and ask' },
 }
 
-const ORDER = Object.keys(CAUSES) as GreeksUnknown[]
-
 export function causeOf(cell: ChainSide | null) {
   const cause = cell?.greeks_unknown
   return cause ? CAUSES[cause] : null
-}
-
-export function unknownCauses(chain: Chain) {
-  const counts = new Map<GreeksUnknown, number>()
-  for (const row of chain.strikes) {
-    for (const cell of [row.ce, row.pe]) {
-      const cause = cell?.greeks_unknown
-      if (cause) {
-        counts.set(cause, (counts.get(cause) ?? 0) + 1)
-      }
-    }
-  }
-  const sides = [...counts.values()].reduce((sum, count) => sum + count, 0)
-  if (sides === 0) {
-    return null
-  }
-  const parts = [...counts.entries()]
-    .toSorted(([one, many], [other, more]) => more - many || ORDER.indexOf(one) - ORDER.indexOf(other))
-    .map(([cause, count]) => `${count} ${CAUSES[cause].short}`)
-  return `IV and delta unknown on ${counted(sides, 'sides')}: ${parts.join(', ')}.`
 }
