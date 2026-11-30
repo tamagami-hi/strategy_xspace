@@ -12,8 +12,10 @@ use super::op::{Clock, Cross, Lag, Op, Slot};
 use super::program::{BarFeed, ExtraColumn, Program, SeriesUse};
 use super::value::{Value, ValueType};
 use composite::Composite;
-use literals::paise_of;
+use literals::{Literal, paise_of};
 use std::collections::{BTreeSet, VecDeque};
+
+const NOT_RUPEES: &str = "these numbers do not come to rupees of at most 2 decimal places";
 
 #[derive(Debug, Clone)]
 pub(super) struct Scalar {
@@ -21,7 +23,7 @@ pub(super) struct Scalar {
     ty: ValueType,
     clock: Clock,
     needs: usize,
-    literal: Option<String>,
+    literal: Option<Literal>,
 }
 
 impl Scalar {
@@ -159,12 +161,14 @@ impl Checker<'_> {
     }
 
     fn rupees(&mut self, scalar: Scalar, offset: usize) -> Option<Scalar> {
-        let Some(text) = scalar
+        let text = match scalar
             .literal
-            .as_deref()
+            .as_ref()
             .filter(|_| scalar.ty == ValueType::Number)
-        else {
-            return Some(scalar);
+        {
+            None => return Some(scalar),
+            Some(Literal::Inexact) => return self.refuse_type(offset, NOT_RUPEES),
+            Some(Literal::Written(text) | Literal::Worked(text)) => text.as_str(),
         };
         let Some(paise) = paise_of(text) else {
             let message = format!("{text} is not rupees of at most 2 decimal places");
@@ -208,17 +212,20 @@ impl Checker<'_> {
         if !first.is_numeric() || !second.is_numeric() {
             return self.refuse_type(offset, "arithmetic needs prices or numbers");
         }
+        let literal = literals::joined(op, &first, &second);
+        if let Some(Literal::Worked(text)) = &literal {
+            return self.worked_literal(text, offset);
+        }
         let exact = additive && first.ty == ValueType::Price && second.ty == ValueType::Price;
         let ty = if exact {
             ValueType::Price
         } else {
             ValueType::Number
         };
-        Some(self.derived(
-            Op::Arith(op, first.slot, second.slot),
-            ty,
-            &[&first, &second],
-        ))
+        let operation = Op::Arith(op, first.slot, second.slot);
+        let mut scalar = self.derived(operation, ty, &[&first, &second]);
+        scalar.literal = literal;
+        Some(scalar)
     }
 
     fn comparison(
@@ -276,7 +283,7 @@ impl Checker<'_> {
         if !input.is_numeric() {
             return self.refuse_type(offset, "only a price or a number can be negated");
         }
-        let literal = input.literal.as_deref().map(literals::negated);
+        let literal = input.negated_literal();
         let mut scalar = self.derived(Op::Negate(input.slot), input.ty, &[&input]);
         scalar.literal = literal;
         Some(scalar)

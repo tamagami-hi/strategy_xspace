@@ -42,7 +42,7 @@ impl Checker<'_> {
 
     pub(super) fn length(&mut self, expr: &Expr) -> Option<usize> {
         let scalar = self.value(expr)?;
-        let length = scalar.literal.as_deref().and_then(|text| text.parse().ok());
+        let length = scalar.written_text().and_then(|text| text.parse().ok());
         match length.filter(|length| (1..=MAX_SAMPLES).contains(length)) {
             Some(length) => Some(length),
             None => {
@@ -54,7 +54,7 @@ impl Checker<'_> {
 
     pub(super) fn factor(&mut self, expr: &Expr) -> Option<f64> {
         let scalar = self.value(expr)?;
-        let factor = scalar.literal.as_deref().and_then(|text| text.parse().ok());
+        let factor = scalar.written_text().and_then(|text| text.parse().ok());
         match factor.filter(|factor: &f64| *factor > 0.0) {
             Some(factor) => Some(factor),
             None => self.refuse_input(expr.offset, "expected a positive number"),
@@ -214,8 +214,7 @@ impl Checker<'_> {
             "all" => {
                 let scalar = self.value(strikes)?;
                 if scalar
-                    .literal
-                    .as_deref()
+                    .written_text()
                     .and_then(|text| text.parse::<usize>().ok())
                     .is_none()
                 {

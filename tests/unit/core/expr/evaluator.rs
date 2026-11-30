@@ -40,6 +40,59 @@ fn prices_add_exactly_and_literals_join_as_rupees() {
 }
 
 #[test]
+fn literals_worked_together_beside_a_price_are_rupees_exactly() {
+    let below = Value::Bool(false);
+    assert_eq!(once("spot > 24900 + 50", &spot_at(1, 2_495_000)), below);
+    assert_eq!(
+        once("spot > 24900 + 50", &spot_at(1, 2_495_001)),
+        BOTH_KNOWN
+    );
+    let level = r#"spot > param("level") + 0.65"#;
+    assert_eq!(once(level, &spot_at(1, 2_498_800)), below);
+    assert_eq!(once(level, &spot_at(1, 2_498_801)), BOTH_KNOWN);
+    assert_eq!(once("spot < 2 * 12450", &spot_at(1, 2_489_999)), BOTH_KNOWN);
+    assert_eq!(
+        once("spot == 49800 / 2.5", &spot_at(1, 1_992_000)),
+        BOTH_KNOWN
+    );
+    assert_eq!(
+        once("spot - (0.1 + 0.2)", &spot_at(1, 100)),
+        Value::Price(70)
+    );
+    assert_eq!(
+        once("spot + (20 + 30)", &spot_at(1, 100)),
+        Value::Price(5_100)
+    );
+    assert_eq!(
+        once("spot + (50 - 50)", &spot_at(1, 100)),
+        Value::Price(100)
+    );
+    assert_eq!(
+        once("spot + -100 / 8", &spot_at(1, 100)),
+        Value::Price(-1_150)
+    );
+    let whole = "spot > 24900.125 + 0.875";
+    assert_eq!(once(whole, &spot_at(1, 2_490_100)), below);
+    assert_eq!(once(whole, &spot_at(1, 2_490_101)), BOTH_KNOWN);
+    let mut tape = Tape::at(1);
+    tape.mtm = Some(-500_001);
+    assert_eq!(once("mtm < -(2500 + 2500)", &tape), BOTH_KNOWN);
+    assert_eq!(once("mtm < -2500 - 2500.01", &tape), below);
+}
+
+#[test]
+fn literals_worked_together_beside_a_number_are_that_number() {
+    assert_eq!(once("spot * 2 > 150 + 49", &spot_at(1, 100)), BOTH_KNOWN);
+    assert_eq!(
+        once("spot * 2 > 150 + 50", &spot_at(1, 100)),
+        Value::Bool(false)
+    );
+    assert_eq!(once("100 / 8 + 1", &spot_at(1, 100)), Value::Number(13.5));
+    assert_eq!(once("0.1 + 0.2 == 0.3", &spot_at(1, 100)), BOTH_KNOWN);
+    assert_eq!(once("1 / 0 + 1 > 1", &spot_at(1, 100)), Value::Unknown);
+}
+
+#[test]
 fn a_price_multiplied_or_divided_is_a_number_of_paise() {
     assert_eq!(once("spot * 2", &spot_at(1, 100)), Value::Number(200.0));
     assert_eq!(once("spot / 8", &spot_at(1, 100)), Value::Number(12.5));

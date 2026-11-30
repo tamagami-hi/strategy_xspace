@@ -51,6 +51,27 @@ fn a_number_parameter_meets_a_price_as_a_literal_does() {
 }
 
 #[test]
+fn literals_worked_together_meet_a_price_as_one_literal_does() {
+    assert!(refused("spot > 24900 + 50").is_empty());
+    assert!(refused(r#"spot > param("level") - 25"#).is_empty());
+    assert!(refused("spot < 2 * 12450 and spot > 49800 / 2.5").is_empty());
+    assert!(refused("spot - (0.1 + 0.2) > 0").is_empty());
+    type_error_at("spot > 0.005 + 0.001", 7);
+    type_error_at("spot > 100 / 3", 7);
+    type_error_at("spot > 1 / 0", 7);
+    type_error_at(r#"spot > param("fine") * 3"#, 7);
+    assert!(refused("spot crosses_above 24900 + 50").is_empty());
+    let digits = "9".repeat(40);
+    type_error_at(&format!("spot > {digits} + 1"), 7);
+}
+
+#[test]
+fn literals_worked_together_away_from_a_price_stay_numbers() {
+    assert!(refused("spot * 2 > 100 / 3").is_empty());
+    assert!(refused(r#"spot > param("pct") + 1"#).is_empty());
+}
+
+#[test]
 fn names_nothing_declared_are_refused() {
     type_error_at("nothing > 1", 0);
     type_error_at("spot > nothing(1)", 7);
