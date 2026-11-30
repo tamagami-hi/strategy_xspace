@@ -46,18 +46,54 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passed, 141 tests. Open: the attribution Greeks chart's x axis prints unix milliseconds, and a histogram's count axis can show half-steps. **DEP-7** (2026-11-23): a deploy no longer waits for the market to close; it goes out after the push and green CI, with the operator's go. **Phase D waits for the operator to close it.**
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **9%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 0%, stage D after the first run 32%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **34%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 45%, stage D after the first run 99%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
 | C | C1 candles | - | waits for tickvault's candle files |
-| C | C2 SPAN margin | - | waits for the operator |
-| D | D1 sign-in by user id | product | 0 of 3 tasks landed; product next: 1 accounts unbound from a Google email |
+| C | C2 SPAN margin | margin | 12 of 13 tasks landed; margin next: 10 evidence and close |
+| D | D1 sign-in by user id | product | 3 of 3 tasks landed |
 | D | D2 instrument list without flicker | dashboard | 2 of 2 tasks landed |
-| D | D3 dashboard overhaul | dashboard | 1 of 3 tasks landed; dashboard next: 2 the dashboard rebuilt to the plan |
-| D | D4 the base view's analysis | product | 0 of 2 tasks landed; product next: 1 a full analysis within its address space |
+| D | D3 dashboard overhaul | dashboard+builder+admin+product | 17 of 17 tasks landed; 15 the first chart without a freeze: 2 parked |
+| D | D4 the base view's analysis | product | 2 of 2 tasks landed |
+| D | D5 slippage by time | product+builder+dashboard | 6 of 6 tasks landed |
+| D | D6 the review's fixes | dashboard+product+slippage | 8 of 8 tasks landed |
+| D | D7 an unknown number says why | unknowns | 3 of 3 tasks landed |
+| D | D8 backtesting while the market is open | markethold | 3 of 3 tasks landed |
+| D | D9 every page in the menu, in a new look | shell+home+links+charts+steady+results+setups+builder+adminlook+d9close | 10 of 10 tasks landed |
+| D | D10 a replay takes a brokerage plan | replayplan | 3 of 3 tasks landed |
+| D | D11 the charts' findings fixed | chartfix | 1 of 1 tasks landed |
+| D | D12 a replay's state is never empty | replaystate | 1 of 1 tasks landed |
+| D | D13 the timing faults CI found | sweepcancel | 3 of 3 tasks landed |
+| D | D14 the results reviewed on the live site | resultfix+margin | 11 of 11 tasks landed |
+| D | D15 strategies, results and analyses can be removed | removal | 2 of 2 tasks landed |
+| D | D16 a strategy on its own underlying, a day kept whole | replayfit | 6 of 6 tasks landed |
+| D | D17 the replay page redesigned | chartroom | 4 of 4 tasks landed |
+| D | D18 what a walk of every page found | chartroom | 7 of 7 tasks landed |
+| D | D19 every underlying in the replay, and its futures | replaywide | 2 of 2 tasks landed |
+| D | D20 a trail set up in plain words | trailclear | 1 of 1 tasks landed |
+| D | D21 a page keeps what was left on it | keepstate | 3 of 3 tasks landed |
+| D | D22 a stock strategy in its replay | stockreplay | 5 of 5 tasks landed |
+| D | D23 what the review of D19 to D21 found | reviewfix | 1 of 1 tasks landed |
+| D | D24 a replay's charts read the day better | daytools | 9 of 9 tasks landed |
+| D | D25 what the review of D24 found | indicatorfix | 6 of 6 tasks landed |
+| D | D26 a replay's indicators step forward each tick | indicatorspeed | 4 of 4 tasks landed |
+| D | D27 a straddle chart draws VWAP (UI-9) | straddlevwap | 3 of 3 tasks landed |
+| D | D28 the replay's charts keep still | stillcharts | 2 of 2 tasks landed |
+| D | D29 a removal asks about the row as it is now | freshrow | 3 of 3 tasks landed |
+| D | D30 the replay's end says what was traded | dayend | 3 of 3 tasks landed |
+| D | D31 nothing above the replay's charts resizes them | stillend | 3 of 3 tasks landed |
+| D | D32 the replay charts' price axis keeps its width | steadyaxis | 3 of 3 tasks landed |
+| D | D33 straddle VWAP from its legs | legvwap | 8 of 8 tasks landed |
+| D | D34 the ATM straddle's VWAP by the strike ATM now | atmvwap | 5 of 5 tasks landed |
+| D | D35 Spike's VWAP formula everywhere | spikevwap | 4 of 4 tasks landed |
+| D | D36 a crosshair on the pointed chart only | owncross | 1 of 1 tasks landed |
+| D | D37 Fit frames the whole day | dayfit | 2 of 2 tasks landed |
+| D | D38 spike detection in the expression language | spike | 3 of 3 tasks landed |
+| D | D39 the manuals as a docs page with Copy all | docspage | 0 of 1 tasks landed; docspage next: 1 |
+| D | D40 literals worked together read as rupees | main | 1 of 1 tasks landed |
 
-Tracks: product (`.temp/worktrees/product`, `track/product`); dashboard (`.temp/worktrees/dashboard`, `track/dashboard`). Open questions: none; the next row is 59.
+Tracks: margin (`.temp/worktrees/margin`, `track/margin`); docspage (`.temp/worktrees/docspage`, `track/docspage`). Open questions: 76 (engine); the next row is 77.
 <!-- /tally:standing -->
 
 ## Task map
