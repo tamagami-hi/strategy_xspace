@@ -1,6 +1,7 @@
 import { measureElement, useVirtualizer } from '@tanstack/react-virtual'
 import { type Key, type ReactNode, useRef } from 'react'
 import styles from '../styles/components.module.css'
+import { useRoomBelow } from './useRoomBelow'
 
 const ROW_REM = 1.875
 const OVERSCAN_ROWS = 8
@@ -39,6 +40,7 @@ export function VirtualTable<Row>({
   rowKey,
   onRow,
   empty = 'Nothing to show',
+  fills = false,
 }: {
   label: string
   columns: Column<Row>[]
@@ -46,8 +48,10 @@ export function VirtualTable<Row>({
   rowKey: (row: Row) => Key
   onRow?: (row: Row) => void
   empty?: string
+  fills?: boolean
 }) {
   const scroller = useRef<HTMLDivElement>(null)
+  useRoomBelow(scroller, fills && rows.length > 0)
   const estimate = rowEstimate()
   const virtual = useVirtualizer({
     count: rows.length,

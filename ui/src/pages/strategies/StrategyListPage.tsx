@@ -1,11 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useStrategies } from '../../api/queries/strategies'
 import type { StrategyRow } from '../../api/types/strategies'
 import { Menu } from '../../components/Menu'
 import { ReadFailure } from '../../components/ReadFailure'
 import { RemoveButton } from '../../components/RemoveButton'
 import { MoreIcon } from '../../components/icons'
+import { useRoomBelow } from '../../components/useRoomBelow'
 import builder from '../../styles/builder.module.css'
 import styles from '../../styles/strategies.module.css'
 import { useKept } from '../shell/kept'
@@ -70,6 +71,8 @@ export function StrategyListPage() {
   const [removing, setRemoving] = useState<StrategyRow | null>(null)
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
+  const scroller = useRef<HTMLDivElement>(null)
+  useRoomBelow(scroller, true)
   return (
     <section className={builder.page} aria-label="Strategies">
       <PageHeader
@@ -89,7 +92,7 @@ export function StrategyListPage() {
             Show archived
           </label>
         </div>
-        <div className={styles.scroll}>
+        <div ref={scroller} className={styles.scroll}>
           <table className={styles.table} aria-label="Strategies">
             <thead>
               <tr>

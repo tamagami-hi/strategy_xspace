@@ -20,6 +20,7 @@ export function ListView<Row>({
   filters = [],
   empty,
   tools,
+  fills = true,
 }: {
   keep: string
   label: string
@@ -30,6 +31,7 @@ export function ListView<Row>({
   filters?: readonly ListFilter<Row>[]
   empty: string
   tools?: ReactNode
+  fills?: boolean
 }) {
   const [query, setQuery] = useKept(`${keep}:query`, '')
   const [on, setOn] = useKept<readonly string[]>(`${keep}:chips`, [])
@@ -81,6 +83,7 @@ export function ListView<Row>({
         rows={kept}
         rowKey={rowKey}
         empty={narrowed && rows.length > 0 ? 'Nothing matches the search and filters' : empty}
+        fills={fills}
       />
     </div>
   )
