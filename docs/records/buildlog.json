@@ -3030,6 +3030,72 @@
           }
         }
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D52",
+      "title": "The option chain reads at a glance, max pain marked, an unknown delta says why",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "2d892bf",
+        "1338fbd",
+        "f2ae1e9"
+      ],
+      "built": "The replay's option chain heads and tints calls and puts apart (new call and put theme tokens, both themes), keeps the strike in a middle column, shades the in-the-money cells, marks ATM (solid lines and badge) and max pain (dashed lines and badge; exact BigInt payout, ties to the lower strike, strikes with an unknown OI left out and counted, unknown when no strike has OI). Each unknown IV and delta names its cause, carried as greeks_unknown on each chain side in the app's and the feed's chain routes (additive; the previous release ignores it); black76 refuses non-finite results, so a tiny volatility gives Solver instead of NaN Greeks.",
+      "verified": [
+        {
+          "what": "unknown deltas by cause, NIFTY and SENSEX, six days (three expiry days), six seconds each, test stack read only",
+          "check": "docs/engine/reports/2026-12-01/chain-deltas.md",
+          "totals": {
+            "sides": 7170,
+            "unknown": 1288,
+            "under_intrinsic": 1037,
+            "no_bid": 208,
+            "no_ask": 43,
+            "datatype_or_solver": 0
+          }
+        },
+        {
+          "what": "Rust on main at 381a1a55",
+          "check": "cargo fmt, clippy -D warnings, cargo test, llvm-cov, cargo audit (.temp/localci/rust-c1201d.sh)",
+          "totals": {
+            "tests": 3244,
+            "failed": 0,
+            "lines_pct": 96.69
+          }
+        },
+        {
+          "what": "Python worker at 381a1a55",
+          "check": "ruff, pytest with coverage",
+          "totals": {
+            "tests": 1065,
+            "failed": 0,
+            "lines_pct": 98
+          }
+        },
+        {
+          "what": "UI at 381a1a55",
+          "check": "typecheck, vitest with coverage, build, npm audit",
+          "totals": {
+            "tests": 2410,
+            "failed": 0,
+            "lines_pct": 98.06
+          }
+        },
+        {
+          "what": "journeys at 381a1a55 against the real app and worker",
+          "check": "npm run e2e",
+          "totals": {
+            "passed": 185,
+            "failed": 0
+          }
+        }
+      ],
+      "open": [
+        "an in-the-money cell is a tint only, with the rule stated in the note under the table (review-82, low)",
+        "an estimated delta for deep in-the-money options or an IV read from the ask would be a method change, the operator's"
+      ]
     }
   ]
 }
