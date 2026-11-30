@@ -70,6 +70,8 @@ test('a held day with no file leaves the figures over every day unknown, says wh
   const known = await tileText(page, 'Peak margin, known days')
   expect(known).toContain(PEAK)
   expect(known).toContain(`over 1 of 2 held days, leaving out ${BEFORE}`)
+  const gain = await tileText(page, "Gain on the known days' peak margin")
+  expect(gain).toContain(`the view's whole net P&L over the peak margin of 1 of 2 held days, leaving out ${BEFORE}`)
   const { analysis, numbers, id } = await shownAnalysis(page, 'margin', 'Margin')
   expect((await cellsOf(numbers, 'Peak margin'))[1]).toBe("needs every held day's margin")
   expect((await cellsOf(numbers, 'Peak margin, known days only'))[1]).toBe(PEAK)

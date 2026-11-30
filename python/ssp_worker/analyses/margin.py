@@ -7,7 +7,7 @@ import pyarrow as pa
 
 from ssp_worker.analyses.attribution import held_reading
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.analyses.margin_known import known_items
+from ssp_worker.analyses.margin_known import has_capital, known_items
 from ssp_worker.figures.lines import drawn
 from ssp_worker.figures.margin import stacked
 from ssp_worker.headline import drawdowns
@@ -205,7 +205,7 @@ def peak_items(held: Held, params: dict) -> dict:
     mean = sum(margins) / len(margins) / PAISE_PER_RUPEE
     peak = held.peak / PAISE_PER_RUPEE
     capital = held.view.record["capital_paise"]
-    if capital is None:
+    if not has_capital(capital):
         share = absent(SHARE, held, params, NEEDS_CAPITAL)
         above = absent(ABOVE_CAPITAL, held, params, NEEDS_CAPITAL)
     else:

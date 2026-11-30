@@ -147,7 +147,7 @@ export const ITEM_LABELS: Record<string, string> = {
   'margin.days_margin_above_capital': 'Days of margin above the capital',
   'margin.peak_margin_known_days': 'Peak margin, known days only',
   'margin.peak_margin_share_of_capital_known_days': 'Peak margin, known days only, share of the capital',
-  'margin.return_on_peak_margin_known_days': 'Return on the peak margin, known days only',
+  'margin.return_on_peak_margin_known_days': "Whole net P&L over the known days' peak margin",
   'margin.days_held': 'Days held',
   'margin.days_unknown': 'Days of unknown margin',
   'sizing.kelly_discrete': 'Kelly fraction, from the win rate and payoff',

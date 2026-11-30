@@ -103,7 +103,7 @@ function KnownDays({ report }: { report: AnalysisReport }) {
   const views = [
     itemTile('Peak margin, known days', KNOWN_PEAK, report, over(KNOWN_PEAK)),
     itemTile('Share of the capital, known days', KNOWN_SHARE, report, over(KNOWN_SHARE)),
-    itemTile('Gain on peak margin, known days', KNOWN_ON_PEAK, report, over(KNOWN_ON_PEAK), true),
+    itemTile("Gain on the known days' peak margin", KNOWN_ON_PEAK, report, over(KNOWN_ON_PEAK), true),
   ]
   return (
     <>

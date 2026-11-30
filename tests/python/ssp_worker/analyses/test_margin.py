@@ -119,6 +119,14 @@ def test_with_no_capital_only_the_days_above_it_and_the_share_of_it_are_unknown(
     assert unknown == [SHARE, ABOVE_CAPITAL]
 
 
+def test_a_capital_of_nothing_leaves_the_share_and_the_days_above_it_unknown():
+    items = computed(capital=0).items
+    for name in (SHARE, ABOVE_CAPITAL):
+        assert items[name]["value"] is None, name
+        assert items[name]["needs"] == "capital", name
+    assert items[PEAK]["value"] == 165_000.0
+
+
 def test_days_with_no_file_say_from_which_date_the_span_files_are_stored():
     out = computed([FIRST, UNREAD], stored=STORED)
     said = "1 with no SPAN file in force; SPAN files are stored from 2026-09-01 to 2026-11-27"

@@ -64,6 +64,9 @@ const UNREAD = report({
 })
 
 const LEFT_OUT = 'over 1 of 2 held days, leaving out 2026-10-28'
+const WHOLE_NET =
+  "the view's whole net P&L over the peak margin of 1 of 2 held days, leaving out 2026-10-28; " +
+  'the days left out could only raise the peak, so the true gain is nearer zero'
 
 function knownItem(patch: object) {
   return item({ n: 1, params: { label: LABEL, reading: LEFT_OUT, held_days: 2, left_out: ['2026-10-28'] }, ...patch })
@@ -73,7 +76,7 @@ const PART_KNOWN = report({
   ...UNREAD.items,
   'margin.peak_margin_known_days': knownItem({ value: 70_000, unit: '₹' }),
   'margin.peak_margin_share_of_capital_known_days': knownItem({ value: 1.4 }),
-  'margin.return_on_peak_margin_known_days': knownItem({ value: -0.0495 }),
+  'margin.return_on_peak_margin_known_days': knownItem({ value: -0.0495, params: { label: LABEL, reading: WHOLE_NET } }),
 })
 
 function opened(routes: Record<string, unknown>, capital: number | null = CAPITAL, status = 'done') {
@@ -181,7 +184,9 @@ describe("the overview's margin group", () => {
     expect(peak).toContain(LEFT_OUT)
     expect(await tileOf(found, 'Share of the capital, known days')).toContain('140%')
     expect(await tileOf(found, 'Share of the capital, known days')).toContain(LEFT_OUT)
-    expect(await tileOf(found, 'Gain on peak margin, known days')).toContain('-4.95%')
+    const gain = await tileOf(found, "Gain on the known days' peak margin")
+    expect(gain).toContain('-4.95%')
+    expect(gain).toContain(WHOLE_NET)
     expect(await tileOf(found, 'Peak margin used')).toContain(`needs ${NEEDS_DAYS}`)
     expect(within(found).getByText(/Margin unknown on 1 day of 2 held days/)).toBeInTheDocument()
   })

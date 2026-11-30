@@ -15,7 +15,8 @@ UNITS = {KNOWN_PEAK: "₹", KNOWN_SHARE: "ratio", KNOWN_RETURN: "ratio"}
 METHOD = {
     KNOWN_PEAK: "the highest margin of the held days whose margin is known (ANA-32)",
     KNOWN_SHARE: "that peak over the run's capital (ANA-32)",
-    KNOWN_RETURN: "the view's net P&L over that peak, added up, never compounded (ANA-32)",
+    KNOWN_RETURN: "the view's whole net P&L, every day's, over that peak, added up, "
+    "never compounded (ANA-32)",
 }
 
 
@@ -23,11 +24,22 @@ def left_out_of(held) -> list[str]:
     return [row["date"].isoformat() for row in held.rows if row["m_t"] is None]
 
 
-def reading_of(known: int, held: int, left_out: list[str]) -> str:
+def days_of(known: int, held: int, left_out: list[str]) -> str:
     named = ", ".join(left_out[:NAMED_AT_MOST])
     more = len(left_out) - NAMED_AT_MOST
     rest = f" and {more} more" if more > 0 else ""
-    return f"over {known} of {held} held days, leaving out {named}{rest}"
+    return f"{known} of {held} held days, leaving out {named}{rest}"
+
+
+def gain_reading(days: str) -> str:
+    return (
+        f"the view's whole net P&L over the peak margin of {days}; the days left out "
+        "could only raise the peak, so the true gain is nearer zero"
+    )
+
+
+def has_capital(capital) -> bool:
+    return capital is not None and capital > 0
 
 
 def known_item(key: str, value, known: int, params: dict, needs=None) -> dict:
@@ -43,7 +55,7 @@ def gain_item(held, peak: int, known: int, said: dict) -> dict:
 
 
 def share_item(capital, peak: int, known: int, said: dict) -> dict:
-    if capital is None:
+    if not has_capital(capital):
         return known_item(KNOWN_SHARE, None, known, said, NEEDS_CAPITAL)
     return known_item(KNOWN_SHARE, peak / capital, known, said)
 
@@ -57,11 +69,13 @@ def known_items(held, params: dict) -> dict:
     if not known:
         none = params | days | {"reason": NO_KNOWN_DAY}
         return {key: known_item(key, None, 0, none) for key in KNOWN}
-    said = params | days | {"reading": reading_of(known, size, left_out)}
+    over = days_of(known, size, left_out)
+    said = params | days | {"reading": f"over {over}"}
+    gained = params | days | {"reading": gain_reading(over)}
     peak = max(row["m_t"] for row in held.known)
     capital = held.view.record["capital_paise"]
     return {
         KNOWN_PEAK: known_item(KNOWN_PEAK, peak / PAISE_PER_RUPEE, known, said),
         KNOWN_SHARE: share_item(capital, peak, known, said),
-        KNOWN_RETURN: gain_item(held, peak, known, said),
+        KNOWN_RETURN: gain_item(held, peak, known, gained),
     }

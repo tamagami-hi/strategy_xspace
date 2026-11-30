@@ -28,6 +28,7 @@ const ITEM = /f"\{NAME\}(\.[a-z_]+)"/g
 const ITEMS = [...named(ITEM), ...named(ITEM, KNOWN_DAYS)]
 const DRAWN = named(/f"\{NAME\}(_[a-z]+)"/g)
 const LEFT_OUT = 'over 1 of 2 held days, leaving out 2026-10-28'
+const WHOLE_NET = "the view's whole net P&L over the peak margin of 1 of 2 held days, leaving out 2026-10-28"
 
 function item(patch: object) {
   return { value: null, n: 2, ci: null, method: 'a method', params: { label: LABEL }, seed: null, unit: 'ratio', ...patch }
@@ -46,6 +47,7 @@ const MARGIN = {
     }),
     'margin.return_on_peak_margin': item({ value: 0.0123 }),
     'margin.peak_margin_known_days': item({ value: 70_000, n: 1, unit: '₹', params: { label: LABEL, reading: LEFT_OUT } }),
+    'margin.return_on_peak_margin_known_days': item({ value: 0.0175, n: 1, params: { label: LABEL, reading: WHOLE_NET } }),
   },
 }
 
@@ -87,6 +89,7 @@ describe("the margin's report", () => {
       'Return on the peak margin',
       'Mean daily return on margin',
       'Peak margin, known days only',
+      "Whole net P&L over the known days' peak margin",
       'Days of unknown margin',
       'margin.not_named_here',
     ])
@@ -97,6 +100,8 @@ describe("the margin's report", () => {
     const [, value, basis, , method] = cells('Peak margin, known days only')
     expect([value, basis]).toEqual(['₹70,000.00', '1'])
     expect(method).toBe(`a method; ${LEFT_OUT}; ${LABEL}`)
+    const [, gain, , , whole] = cells("Whole net P&L over the known days' peak margin")
+    expect([gain, whole]).toEqual(['1.75%', `a method; ${WHOLE_NET}; ${LABEL}`])
   })
 
   it('says what a figure needs, and why a day is unknown once', async () => {
