@@ -6,19 +6,21 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::backtest::day::{DayOutcome, DayRun, DaySetup, Start};
 use crate::backtest::input::AdminRows;
-use crate::backtest::leg_risk::{bare, pct};
+pub(super) use crate::backtest::leg_risk::bare;
+use crate::backtest::leg_risk::pct;
 use crate::backtest::support::Bench;
 use crate::backtest::vix::VixDay;
 use crate::clock::unix_second;
 use crate::results::fills::FillReason;
 use crate::sim::fill::Model;
+use crate::spec::expressions::{ExpressionDay, Expressions};
 use crate::spec::levels::ONE;
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
 use crate::spec::series::{column_of, columns};
 use serde_json::{Value, json};
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 use time::macros::{date, time};
 use time::{Date, Time};
 
@@ -26,20 +28,25 @@ const DAY: Date = date!(2026 - 10 - 26);
 
 type Steps = Vec<(u64, Option<i128>)>;
 
-fn at(clock: Time) -> u64 {
+pub(super) fn at(clock: Time) -> u64 {
     unix_second(DAY, clock)
 }
 
-fn paise(value: i64) -> Option<i128> {
+pub(super) fn paise(value: i64) -> Option<i128> {
     Some(i128::from(value) * ONE)
 }
 
-struct Recorded {
-    levels: LevelsSince,
-    outcome: DayOutcome,
+pub(super) struct Recorded {
+    pub(super) levels: LevelsSince,
+    pub(super) outcome: DayOutcome,
 }
 
 impl Recorded {
+    pub(super) fn def(&self, key: &str) -> Option<&LevelDef> {
+        let defs = self.levels.defs.as_ref()?;
+        defs.iter().find(|def| def.key == key)
+    }
+
     fn key(&self, key: &str) -> usize {
         let defs = self.levels.defs.as_ref().unwrap();
         defs.iter()
@@ -47,61 +54,104 @@ impl Recorded {
             .unwrap_or_else(|| panic!("no {key}"))
     }
 
-    fn steps(&self, key: &str) -> Steps {
+    pub(super) fn steps(&self, key: &str) -> Steps {
         let index = self.key(key);
         let steps = self.levels.steps.iter().filter(|step| step.key == index);
         steps.map(|step| (step.second, step.value)).collect()
     }
 
-    fn mtm_at(&self, clock: Time) -> Option<f64> {
-        let index = self.key("book:mtm");
-        let position = self.levels.seconds.iter().position(|s| *s == at(clock))?;
-        let (_, values) = self.levels.lines.iter().find(|(key, _)| *key == index)?;
-        values[position]
+    fn values(&self, key: &str) -> &[Option<f64>] {
+        let index = self.key(key);
+        let mut lines = self.levels.lines.iter();
+        let found = lines.find(|(line, _)| *line == index).unwrap();
+        &found.1
     }
 
-    fn exits(&self) -> Vec<(u64, u16, i64, FillReason)> {
+    pub(super) fn line_at(&self, key: &str, clock: Time) -> Option<f64> {
+        let position = self.levels.seconds.iter().position(|s| *s == at(clock))?;
+        self.values(key)[position]
+    }
+
+    pub(super) fn line(&self, key: &str) -> Vec<(u64, f64)> {
+        let seconds = self.levels.seconds.iter().copied();
+        let values = self.values(key).iter();
+        let known = seconds.zip(values).filter_map(|(s, v)| Some((s, (*v)?)));
+        known.collect()
+    }
+
+    pub(super) fn marks(&self) -> Vec<(u64, LevelMark)> {
+        self.levels.marks.clone()
+    }
+
+    fn mtm_at(&self, clock: Time) -> Option<f64> {
+        self.line_at("book:mtm", clock)
+    }
+
+    pub(super) fn exits(&self) -> Vec<(u64, u16, i64, FillReason)> {
         let fills = self.outcome.fills.iter();
         let exits = fills.filter(|fill| fill.reason != FillReason::Entry);
-        exits
-            .map(|fill| {
-                (
-                    (fill.ts / 1000) as u64,
-                    fill.leg,
-                    fill.fill_price,
-                    fill.reason,
-                )
-            })
-            .collect()
+        let row = |fill: &crate::results::fills::Fill| {
+            let second = (fill.ts / 1000) as u64;
+            (second, fill.leg, fill.fill_price, fill.reason)
+        };
+        exits.map(row).collect()
     }
 }
 
-fn day_run(document: &Document, recording: bool) -> (Option<LevelsSince>, DayOutcome) {
-    let bench = Bench::examples();
-    let document = resolve(document, &defaults(&document.parameters)).unwrap();
-    let wanted: Vec<_> = columns(&document).into_iter().map(column_of).collect();
-    let nifty = Underlying::from_name("NIFTY").unwrap();
-    let day = Arc::new(DayColumns::open(&bench.archive, nifty, DAY, &wanted).unwrap());
-    let setup = DaySetup {
-        document: &document,
-        registry: &bench.registry,
-        tables: AdminRows {
-            sessions: &bench.sessions,
-            lot_sizes: &bench.lot_sizes,
-            charges: &bench.charges,
-        },
-        brokerage: None,
-        model: Model::NEXT_TOUCH,
-        in_run: None,
-        risk_free_rates: &[],
-        prior_range: None,
-        expressions: None,
-        market_rows: &[],
-        minute_rows: &[],
-        entries_end: None,
-    };
-    let vix = VixDay::of(Some(Arc::clone(&day)));
-    let mut run = DayRun::open(&setup, Arc::clone(&day), vix, Start::DAY).unwrap();
+struct Opened {
+    bench: Bench,
+    document: Document,
+    day: Arc<DayColumns>,
+    state: Option<Mutex<Expressions>>,
+}
+
+impl Opened {
+    fn of(given: &Document) -> Self {
+        let bench = Bench::examples();
+        let document = resolve(given, &defaults(&given.parameters)).unwrap();
+        let wanted: Vec<_> = columns(&document).into_iter().map(column_of).collect();
+        let nifty = Underlying::from_name("NIFTY").unwrap();
+        let day = Arc::new(DayColumns::open(&bench.archive, nifty, DAY, &wanted).unwrap());
+        let state = Expressions::of(&document).unwrap().map(Mutex::new);
+        Self {
+            bench,
+            document,
+            day,
+            state,
+        }
+    }
+
+    fn run(&self) -> DayRun<'_> {
+        let bench = &self.bench;
+        let setup = DaySetup {
+            document: &self.document,
+            registry: &bench.registry,
+            tables: AdminRows {
+                sessions: &bench.sessions,
+                lot_sizes: &bench.lot_sizes,
+                charges: &bench.charges,
+            },
+            brokerage: None,
+            model: Model::NEXT_TOUCH,
+            in_run: None,
+            risk_free_rates: &[],
+            prior_range: None,
+            expressions: self.state.as_ref().map(|state| ExpressionDay {
+                state,
+                sessions_per_year: None,
+            }),
+            market_rows: &[],
+            minute_rows: &[],
+            entries_end: None,
+        };
+        let vix = VixDay::of(Some(Arc::clone(&self.day)));
+        DayRun::open(&setup, Arc::clone(&self.day), vix, Start::DAY).unwrap()
+    }
+}
+
+pub(super) fn day_run(document: &Document, recording: bool) -> (Option<LevelsSince>, DayOutcome) {
+    let opened = Opened::of(document);
+    let mut run = opened.run();
     if recording {
         run.record_levels();
     }
@@ -111,7 +161,7 @@ fn day_run(document: &Document, recording: bool) -> (Option<LevelsSince>, DayOut
     (levels, run.finish(&go).unwrap())
 }
 
-fn recorded(document: &Document) -> Recorded {
+pub(super) fn recorded(document: &Document) -> Recorded {
     let (levels, outcome) = day_run(document, true);
     Recorded {
         levels: levels.unwrap(),
@@ -304,31 +354,8 @@ fn a_runs_day_is_the_same_with_the_record_on_and_off() {
 
 #[test]
 fn a_take_hands_on_only_what_came_since_the_last() {
-    let bench = Bench::examples();
-    let document = trailed_call();
-    let wanted: Vec<_> = columns(&document).into_iter().map(column_of).collect();
-    let nifty = Underlying::from_name("NIFTY").unwrap();
-    let day = Arc::new(DayColumns::open(&bench.archive, nifty, DAY, &wanted).unwrap());
-    let setup = DaySetup {
-        document: &document,
-        registry: &bench.registry,
-        tables: AdminRows {
-            sessions: &bench.sessions,
-            lot_sizes: &bench.lot_sizes,
-            charges: &bench.charges,
-        },
-        brokerage: None,
-        model: Model::NEXT_TOUCH,
-        in_run: None,
-        risk_free_rates: &[],
-        prior_range: None,
-        expressions: None,
-        market_rows: &[],
-        minute_rows: &[],
-        entries_end: None,
-    };
-    let vix = VixDay::of(Some(Arc::clone(&day)));
-    let mut run = DayRun::open(&setup, Arc::clone(&day), vix, Start::DAY).unwrap();
+    let opened = Opened::of(&trailed_call());
+    let mut run = opened.run();
     run.record_levels();
     let go = AtomicBool::new(false);
     run.step_to(at(time!(09:20:01)), &go).unwrap();

@@ -34,6 +34,10 @@ pub(super) struct RangeLevel {
 }
 
 impl RangeLevel {
+    pub(super) fn level(self) -> i64 {
+        self.level
+    }
+
     pub(super) fn crossed(self, price: i64) -> bool {
         if self.above {
             price >= self.level
@@ -52,6 +56,7 @@ pub(super) struct BreakoutWatch {
     seen: u64,
     pub(super) prices: Vec<i64>,
     fired: bool,
+    fired_high: bool,
     reported: bool,
 }
 
@@ -61,6 +66,10 @@ impl BreakoutWatch {
             fired: self.fired,
             ..Self::default()
         };
+    }
+
+    pub(super) fn has_fired(&self) -> Option<bool> {
+        self.fired.then_some(self.fired_high)
     }
 
     pub(super) fn own_range(&self) -> DayRange {
@@ -96,8 +105,8 @@ pub fn prior_range(document: &Document, past: &[DayRange]) -> DayRange {
         })?
 }
 
-fn crossed(rule: &RangeBreakout, high: i64, low: i64, price: i64) -> Option<BreakoutSide> {
-    let (up, down) = match &rule.buffer {
+pub(super) fn triggers(rule: &RangeBreakout, high: i64, low: i64) -> Option<(i128, i128)> {
+    Some(match &rule.buffer {
         Buffer::Points { value_paise } => {
             let room = i128::from(value_paise.literal()?);
             (
@@ -113,7 +122,11 @@ fn crossed(rule: &RangeBreakout, high: i64, low: i64, price: i64) -> Option<Brea
                 i128::from(low) * (ONE - ppb),
             )
         }
-    };
+    })
+}
+
+fn crossed(rule: &RangeBreakout, high: i64, low: i64, price: i64) -> Option<BreakoutSide> {
+    let (up, down) = triggers(rule, high, low)?;
     let scaled = i128::from(price) * ONE;
     if rule.breakout != BreakoutSide::Low && scaled > up {
         Some(BreakoutSide::High)
@@ -125,7 +138,7 @@ fn crossed(rule: &RangeBreakout, high: i64, low: i64, price: i64) -> Option<Brea
 }
 
 impl Strategy<'_> {
-    fn second_of(&self, clock: &ParamOr<Clock>) -> Option<u64> {
+    pub(super) fn second_of(&self, clock: &ParamOr<Clock>) -> Option<u64> {
         clock
             .literal()
             .map(|clock| unix_second(self.rules.date, clock.0))
@@ -243,7 +256,7 @@ impl Strategy<'_> {
         };
     }
 
-    fn range(&self, rule: &RangeBreakout) -> DayRange {
+    pub(super) fn range(&self, rule: &RangeBreakout) -> DayRange {
         if rule.kind == BreakoutKind::Intraday {
             self.breakout.own_range()
         } else {
@@ -285,6 +298,7 @@ impl Strategy<'_> {
             return;
         };
         self.breakout.fired = true;
+        self.breakout.fired_high = side == BreakoutSide::High;
         let (named, stop) = if side == BreakoutSide::High {
             let stop = RangeLevel {
                 above: false,

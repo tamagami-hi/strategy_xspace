@@ -19,10 +19,12 @@ use time::{Date, Time};
 #[derive(Debug, Clone, Default)]
 pub(super) struct ConditionDay {
     held: Vec<bool>,
-    rose: Option<usize>,
-    entries: u32,
+    pub(super) rose: Option<usize>,
+    pub(super) entries: u32,
     side: Option<usize>,
-    exit: Option<usize>,
+    pub(super) exit: Option<usize>,
+    pub(super) entered_at: Option<u64>,
+    pub(super) momentum: Option<(u64, i64, i64)>,
 }
 
 impl ConditionDay {
@@ -59,7 +61,7 @@ impl<D: Holds> Reading<'_, '_, '_, '_, D> {
 }
 
 impl Strategy<'_> {
-    fn expressions(&self) -> Option<MutexGuard<'_, Expressions>> {
+    pub(super) fn expressions(&self) -> Option<MutexGuard<'_, Expressions>> {
         let day = self.rules.expressions?;
         Some(
             day.state
@@ -156,7 +158,7 @@ impl Strategy<'_> {
         );
     }
 
-    fn opened_by(&self, side: usize) -> Vec<usize> {
+    pub(super) fn opened_by(&self, side: usize) -> Vec<usize> {
         let document = self.rules.document;
         match &document.entry {
             Entry::ConditionSides { sides, .. } => sides.get(side).map_or_else(Vec::new, |side| {
@@ -176,7 +178,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn flat(&self, sim: &Sim<'_>, opening: &[usize]) -> bool {
+    pub(super) fn flat(&self, sim: &Sim<'_>, opening: &[usize]) -> bool {
         let document = self.rules.document;
         let sides = matches!(document.entry, Entry::ConditionSides { .. });
         let legs = if sides {
@@ -231,6 +233,7 @@ impl Strategy<'_> {
         }
         self.condition_day.entries += 1;
         self.condition_day.side = Some(side);
+        self.condition_day.entered_at = Some(t);
         for (index, found) in found {
             let leg = &document.legs[index];
             self.adopt(index, found, t);

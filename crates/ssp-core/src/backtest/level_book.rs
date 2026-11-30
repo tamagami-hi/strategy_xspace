@@ -1,55 +1,13 @@
 use super::day::DayRun;
+use super::level_defs::{Defs, LevelClock, defs_of};
+pub use super::level_defs::{LevelChart, LevelDef, LevelRole, LevelUnit};
+use super::level_reads::{LineRead, StepRead};
 use crate::sim::day::Mark;
-use crate::spec::document::{CheckOn, Document, ReentryKind};
-use crate::spec::in_force::{BookInForce, InForce, LegInForce};
+use crate::spec::document::Document;
+use crate::spec::in_force::InForce;
+use crate::spec::in_force_lines::Comparisons;
+pub use crate::spec::in_force_lines::LevelMark;
 use crate::view::Holds;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelRole {
-    Stop,
-    Target,
-    Judged,
-    Reentry,
-    Noted,
-    Momentum,
-    Mtm,
-    Base,
-    MaxLoss,
-    MaxProfit,
-    Hybrid,
-}
-
-impl LevelRole {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Stop => "stop",
-            Self::Target => "target",
-            Self::Judged => "judged",
-            Self::Reentry => "reentry",
-            Self::Noted => "noted",
-            Self::Momentum => "momentum",
-            Self::Mtm => "mtm",
-            Self::Base => "base",
-            Self::MaxLoss => "max_loss",
-            Self::MaxProfit => "max_profit",
-            Self::Hybrid => "hybrid",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LevelChart {
-    Leg(u16),
-    StrategyMtm,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LevelDef {
-    pub key: String,
-    pub role: LevelRole,
-    pub chart: LevelChart,
-    pub label: String,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LevelStep {
@@ -64,174 +22,50 @@ pub struct LevelsSince {
     pub seconds: Vec<u64>,
     pub lines: Vec<(usize, Vec<Option<f64>>)>,
     pub steps: Vec<LevelStep>,
+    pub marks: Vec<(u64, LevelMark)>,
 }
 
-type LegRead = fn(&LegInForce) -> Option<i128>;
-type BookRead = fn(&BookInForce) -> Option<i128>;
-
-#[derive(Debug, Clone, Copy)]
-enum Read {
-    Leg(usize, LegRead),
-    Book(BookRead),
-    Hybrid(&'static str),
-}
-
-impl Read {
-    fn of(self, found: &InForce) -> Option<i128> {
-        match self {
-            Self::Leg(index, field) => found.legs.get(index).and_then(field),
-            Self::Book(field) => field(&found.book),
-            Self::Hybrid(name) => found
-                .book
-                .hybrid
-                .iter()
-                .find(|(stop, _)| *stop == name)
-                .map(|(_, level)| *level),
-        }
-    }
+#[derive(Debug, Clone)]
+struct Line {
+    key: usize,
+    read: LineRead,
+    clock: LevelClock,
+    values: Vec<Option<f64>>,
 }
 
 #[derive(Debug, Clone)]
 pub struct LevelBook {
     defs: Vec<LevelDef>,
-    reads: Vec<(usize, Read)>,
+    reads: Vec<(usize, StepRead)>,
     last: Vec<Option<i128>>,
     steps: Vec<LevelStep>,
-    mtm: usize,
     seconds: Vec<u64>,
-    lines: Vec<Option<f64>>,
-    taken: (usize, usize),
+    lines: Vec<Line>,
+    marks: Vec<(u64, LevelMark)>,
+    taken: (usize, usize, usize),
     defs_sent: bool,
 }
 
-struct Defs {
-    defs: Vec<LevelDef>,
-    reads: Vec<(usize, Read)>,
-}
-
-impl Defs {
-    fn add(&mut self, key: String, role: LevelRole, chart: LevelChart, label: String) -> usize {
-        self.defs.push(LevelDef {
-            key,
-            role,
-            chart,
-            label,
-        });
-        self.defs.len() - 1
-    }
-
-    fn step(&mut self, key: String, role: LevelRole, chart: LevelChart, label: &str, read: Read) {
-        let index = self.add(key, role, chart, label.to_string());
-        self.reads.push((index, read));
-    }
-}
-
-fn at_cost(kind: ReentryKind) -> bool {
-    matches!(kind, ReentryKind::ReCost | ReentryKind::ReCostReverse)
-}
-
-fn leg_defs(defs: &mut Defs, document: &Document) {
-    let overall_at_cost = document
-        .overall_reentry
-        .as_ref()
-        .is_some_and(|reentry| at_cost(reentry.kind));
-    for (index, leg) in document.every_leg().enumerate() {
-        let chart = || LevelChart::Leg(index as u16);
-        let key = |name: &str| format!("leg:{index}:{name}");
-        let label = |what: &str| format!("{} {what}", leg.id);
-        let mut reads: Vec<(&str, LevelRole, LegRead)> = vec![
-            ("stop", LevelRole::Stop, |leg| leg.stop),
-            ("target", LevelRole::Target, |leg| leg.target),
-        ];
-        if !matches!(leg.risk.check_on, CheckOn::Ltp) {
-            reads.push(("judged", LevelRole::Judged, |leg| leg.judged));
-        }
-        let leg_at_cost = leg
-            .reentry
-            .as_ref()
-            .is_some_and(|reentry| at_cost(reentry.kind));
-        if leg_at_cost || overall_at_cost {
-            reads.push(("reentry", LevelRole::Reentry, |leg| leg.reentry));
-        }
-        if leg.momentum.is_some() {
-            reads.push(("noted", LevelRole::Noted, |leg| leg.noted));
-            reads.push(("momentum", LevelRole::Momentum, |leg| leg.momentum));
-        }
-        for (name, role, field) in reads {
-            let read = Read::Leg(index, field);
-            defs.step(key(name), role, chart(), &label(name), read);
-        }
-    }
-}
-
-fn book_defs(defs: &mut Defs, document: &Document) {
-    let Some(risk) = &document.overall_risk else {
-        return;
-    };
-    let chart = || LevelChart::StrategyMtm;
-    let mut reads: Vec<(&str, LevelRole, BookRead)> =
-        vec![("base", LevelRole::Base, |book| book.base)];
-    if risk.stop_loss.is_some() || risk.lock_and_trail.is_some() {
-        reads.push(("stop", LevelRole::Stop, |book| book.stop));
-    }
-    if risk.target.is_some() {
-        reads.push(("target", LevelRole::Target, |book| book.target));
-    }
-    if let Some(limits) = &risk.daily_limits {
-        if limits.max_loss_paise.is_some() {
-            reads.push(("max_loss", LevelRole::MaxLoss, |book| book.max_loss));
-        }
-        if limits.max_profit_paise.is_some() {
-            reads.push(("max_profit", LevelRole::MaxProfit, |book| book.max_profit));
-        }
-    }
-    for (name, role, field) in reads {
-        let label = format!("overall {}", name.replace('_', " "));
-        defs.step(
-            format!("book:{name}"),
-            role,
-            chart(),
-            &label,
-            Read::Book(field),
-        );
-    }
-    let Some(hybrid) = &risk.hybrid_stop_loss else {
-        return;
-    };
-    let mut stops = vec!["base", "hard"];
-    if hybrid.trail_down_with_profit && hybrid.trail_distance_paise.is_some() {
-        stops.push("trail");
-    }
-    for stop in stops {
-        let label = format!("hybrid stop {stop}");
-        let key = format!("book:hybrid:{stop}");
-        defs.step(key, LevelRole::Hybrid, chart(), &label, Read::Hybrid(stop));
-    }
-}
-
 impl LevelBook {
-    pub fn open(document: &Document) -> Self {
-        let mut defs = Defs {
-            defs: Vec::new(),
-            reads: Vec::new(),
-        };
-        let mtm = defs.add(
-            "book:mtm".into(),
-            LevelRole::Mtm,
-            LevelChart::StrategyMtm,
-            "strategy MTM, gross".into(),
-        );
-        leg_defs(&mut defs, document);
-        book_defs(&mut defs, document);
+    pub fn open(document: &Document, comparisons: &Comparisons) -> Self {
+        let Defs { defs, steps, lines } = defs_of(document, comparisons);
         Self {
-            last: vec![None; defs.defs.len()],
-            defs: defs.defs,
-            reads: defs.reads,
+            last: vec![None; defs.len()],
+            defs,
+            reads: steps,
             steps: Vec::new(),
-            mtm,
             seconds: Vec::new(),
-            lines: Vec::new(),
-            taken: (0, 0),
+            lines: lines
+                .into_iter()
+                .map(|(key, read, clock)| Line {
+                    key,
+                    read,
+                    clock,
+                    values: Vec::new(),
+                })
+                .collect(),
+            marks: Vec::new(),
+            taken: (0, 0, 0),
             defs_sent: false,
         }
     }
@@ -252,27 +86,44 @@ impl LevelBook {
                 });
             }
         }
+        let first = self.seconds.is_empty();
+        for line in &mut self.lines {
+            let sample = line.read.of(found);
+            let kept = match line.clock {
+                LevelClock::Constant => first,
+                LevelClock::Bars => sample.sampled,
+                LevelClock::Second | LevelClock::Step => true,
+            };
+            line.values.push(sample.value.filter(|_| kept));
+        }
         self.seconds.push(second);
-        self.lines.push(found.book.mtm.map(|paise| paise as f64));
+        let marks = found.marks.iter().cloned();
+        self.marks.extend(marks.map(|mark| (second, mark)));
     }
 
     pub fn take(&mut self) -> LevelsSince {
-        let (seconds, steps) = self.taken;
-        self.taken = (self.seconds.len(), self.steps.len());
+        let (seconds, steps, marks) = self.taken;
+        self.taken = (self.seconds.len(), self.steps.len(), self.marks.len());
         let defs = (!self.defs_sent).then(|| self.defs.clone());
         self.defs_sent = true;
+        let lines = self.lines.iter();
         LevelsSince {
             defs,
             seconds: self.seconds[seconds..].to_vec(),
-            lines: vec![(self.mtm, self.lines[seconds..].to_vec())],
+            lines: lines
+                .map(|line| (line.key, line.values[seconds..].to_vec()))
+                .collect(),
             steps: self.steps[steps..].to_vec(),
+            marks: self.marks[marks..].to_vec(),
         }
     }
 }
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
     pub fn record_levels(&mut self) {
-        self.levels = Some(LevelBook::open(self.strategy.rules_document()));
+        let comparisons = self.strategy.comparisons();
+        let document = self.strategy.rules_document();
+        self.levels = Some(LevelBook::open(document, &comparisons));
     }
 
     pub fn take_levels(&mut self) -> Option<LevelsSince> {
@@ -296,3 +147,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/level_book.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/level_lines.rs"]
+mod line_tests;

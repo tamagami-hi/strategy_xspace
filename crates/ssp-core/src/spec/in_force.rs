@@ -1,4 +1,5 @@
 use super::document::{CheckOn, Leg, Momentum, ReentryKind};
+use super::in_force_lines::{ConditionsInForce, LevelMark, RangeInForce};
 use super::levels::{Bound, ONE, action_of, scaled_level};
 use super::overall::level_of;
 use super::strategy::{EntrySeconds, Strategy};
@@ -13,6 +14,7 @@ pub struct LegInForce {
     pub reentry: Option<i128>,
     pub noted: Option<i128>,
     pub momentum: Option<i128>,
+    pub range_stop: Option<i128>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -26,10 +28,13 @@ pub struct BookInForce {
     pub hybrid: Vec<(&'static str, i128)>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct InForce {
     pub legs: Vec<LegInForce>,
     pub book: BookInForce,
+    pub conditions: ConditionsInForce,
+    pub range: RangeInForce,
+    pub marks: Vec<LevelMark>,
 }
 
 fn paise(price: i64) -> i128 {
@@ -71,6 +76,9 @@ impl Strategy<'_> {
         Some(InForce {
             legs,
             book: self.book_in_force(sim, second, ltp_mtm),
+            conditions: self.conditions_in_force(sim, second),
+            range: self.range_in_force(second),
+            marks: self.marks_at(sim, second),
         })
     }
 
@@ -105,6 +113,7 @@ impl Strategy<'_> {
                 .and_then(|level| scaled_level(level, Bound::Target, action, entry));
             let judging = !matches!(leg.risk.check_on, CheckOn::Ltp);
             found.judged = day.guard.judged_of(fill).filter(|_| judging).map(paise);
+            found.range_stop = day.range_stop.map(|stop| paise(stop.level()));
         }
         let first = !day.entered && self.entering(second);
         let waiting = held.is_none() && !sim.has_pending(id) && (first || day.armed.is_some());

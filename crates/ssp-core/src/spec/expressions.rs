@@ -7,8 +7,8 @@ use crate::archive::matrix::columns::Leg;
 use crate::backtest::vix::VixDay;
 use crate::clock::Opens;
 use crate::expr::{
-    Bar, BarFeed, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side, Source,
-    Strike, Timeframe, compile,
+    Bar, BarFeed, Compared, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side,
+    Source, Strike, Timeframe, compile,
 };
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
@@ -30,6 +30,7 @@ pub struct ExpressionDay<'a> {
 pub(super) struct Condition {
     pub(super) evaluator: Evaluator,
     pub(super) tracks: Vec<Option<usize>>,
+    pub(super) compared: Vec<Compared>,
     feeds: Vec<BarFeed>,
 }
 
@@ -174,6 +175,7 @@ impl Condition {
         Self {
             evaluator: program.evaluator(),
             tracks: Vec::new(),
+            compared: program.comparisons().to_vec(),
             feeds: program.bar_feeds().to_vec(),
         }
     }
