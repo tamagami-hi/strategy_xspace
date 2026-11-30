@@ -103,6 +103,7 @@ pub trait Market {
     fn quantity(&self, source: &Source, field: QuantityField) -> Option<u64>;
     fn greek(&self, option: &OptionRef, greek: Greek) -> Option<f64>;
     fn straddle(&self, reference: StraddleRef) -> Option<i64>;
+    fn straddle_vwap(&self, strike: Strike) -> Option<f64>;
     fn vix(&self, origin: Option<&str>) -> Option<f64>;
     fn leg(&self, id: &str, field: LegField) -> Option<i64>;
     fn combined_premium(&self) -> Option<i64>;

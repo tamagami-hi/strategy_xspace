@@ -1,7 +1,7 @@
 use crate::expr::{
     Bar, DataMode, DayRange, Env, Evaluator, ExprError, Greek, IvRange, LegField, Market,
     MinuteSeries, OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since,
-    Source, StraddleRef, Underlying, Value, compile,
+    Source, StraddleRef, Strike, Underlying, Value, compile,
 };
 use crate::registry::minutes::{MinuteRow, earlier_days};
 use crate::view::vwap::{Stamp, stamp_by};
@@ -22,6 +22,7 @@ pub struct Tape {
     pub quantities: Vec<(Source, QuantityField, u64)>,
     pub greeks: Vec<(OptionRef, Greek, f64)>,
     pub straddles: Vec<(StraddleRef, i64)>,
+    pub straddle_vwaps: Vec<(Strike, f64)>,
     pub vix: Vec<(Option<String>, f64)>,
     pub legs: Vec<(String, LegField, i64)>,
     pub combined_premium: Option<i64>,
@@ -91,6 +92,13 @@ impl Market for Tape {
         self.straddles
             .iter()
             .find(|(of, _)| *of == reference)
+            .map(|row| row.1)
+    }
+
+    fn straddle_vwap(&self, strike: Strike) -> Option<f64> {
+        self.straddle_vwaps
+            .iter()
+            .find(|(of, _)| *of == strike)
             .map(|row| row.1)
     }
 

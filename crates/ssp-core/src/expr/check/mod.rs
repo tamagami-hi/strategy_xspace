@@ -7,7 +7,7 @@ mod series;
 use super::ast::{Arith, Comparison, Direction, Expr, Kind, Logic};
 use super::env::Env;
 use super::error::ExprError;
-use super::market::Source;
+use super::market::{Source, Strike};
 use super::op::{Clock, Cross, Lag, Op, Slot};
 use super::program::{BarFeed, ExtraColumn, Program, SeriesUse};
 use super::value::{Value, ValueType};
@@ -50,6 +50,7 @@ struct Checker<'e> {
     sources: BTreeSet<Source>,
     named_sources: BTreeSet<Source>,
     vix_origins: BTreeSet<Option<String>>,
+    straddle_vwaps: BTreeSet<Strike>,
     errors: Vec<ExprError>,
 }
 
@@ -64,6 +65,7 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         sources: BTreeSet::new(),
         named_sources: BTreeSet::new(),
         vix_origins: BTreeSet::new(),
+        straddle_vwaps: BTreeSet::new(),
         errors: Vec::new(),
     };
     let root = checker.value(expr);
@@ -81,6 +83,7 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         sources: checker.sources.into_iter().collect(),
         named_sources: checker.named_sources.into_iter().collect(),
         vix_origins: checker.vix_origins.into_iter().collect(),
+        straddle_vwaps: checker.straddle_vwaps.into_iter().collect(),
     })
 }
 

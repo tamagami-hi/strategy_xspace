@@ -2,6 +2,7 @@ pub mod bars;
 pub mod matrix;
 pub mod series;
 pub mod straddle;
+pub mod straddle_vwap;
 pub mod vwap;
 pub mod warmup;
 
@@ -15,7 +16,9 @@ use crate::registry::table::Registry;
 use matrix::MatrixSnapshot;
 use series::TrackedBars;
 use std::sync::Arc;
+use straddle_vwap::StraddleOf;
 use time::Date;
+use vwap::Stamp;
 
 pub trait Holds {
     fn date(&self) -> Date;
@@ -70,6 +73,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
     latest: Option<usize>,
     matrix_latest: Vec<Option<usize>>,
     tracked: Vec<TrackedBars>,
+    straddle_vwaps: Vec<(StraddleOf, Vec<Stamp>)>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -95,6 +99,7 @@ impl<'r, D: Holds> View<'r, D> {
             latest: None,
             matrix_latest,
             tracked: Vec::new(),
+            straddle_vwaps: Vec::new(),
         }
     }
 

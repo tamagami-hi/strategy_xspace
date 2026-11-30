@@ -5,6 +5,7 @@ use super::indicators::{
 };
 use super::market::{
     Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source, StraddleRef,
+    Strike,
 };
 use super::value::{self, Value};
 use std::collections::VecDeque;
@@ -131,6 +132,7 @@ pub(super) enum Op {
     Quantity(Source, QuantityField),
     Greek(OptionRef, Greek),
     Straddle(StraddleRef),
+    StraddleVwap(Strike),
     AtmIv,
     Vix(Option<String>),
     Leg(String, LegField),
@@ -192,6 +194,7 @@ fn read(op: &Op, market: &dyn Market) -> Value {
         ),
         Op::Greek(option, greek) => Value::from_number(market.greek(option, *greek)),
         Op::Straddle(reference) => Value::from_price(market.straddle(*reference)),
+        Op::StraddleVwap(strike) => Value::from_number(market.straddle_vwap(*strike)),
         Op::AtmIv => Value::from_number(atm_iv(market)),
         Op::Vix(origin) => Value::from_number(market.vix(origin.as_deref())),
         Op::Leg(id, field) => Value::from_price(market.leg(id, *field)),

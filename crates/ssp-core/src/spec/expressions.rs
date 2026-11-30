@@ -12,6 +12,7 @@ use crate::expr::{
 };
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
+use crate::view::straddle_vwap::StraddleOf;
 use crate::view::warmup::warm_up;
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
@@ -49,6 +50,7 @@ pub struct Expressions {
     pub(super) named_vix: Vec<(String, VixDay)>,
     previous_sources: Vec<Source>,
     session_tracks: Vec<(Source, usize)>,
+    straddle_vwaps: Vec<StraddleOf>,
 }
 
 fn leg_of(slot: FutureSlot) -> Leg {
@@ -63,6 +65,14 @@ pub(super) fn matrix_of(document: &Document) -> (MatrixKind, &str) {
     match &document.underlying {
         Traded::Index { name } => (MatrixKind::IndexFno, name),
         Traded::Stock { symbol } => (MatrixKind::Stocks, symbol),
+    }
+}
+
+pub(super) fn straddle_of(strike: Strike) -> Option<StraddleOf> {
+    match strike {
+        Strike::Atm(0) => Some(StraddleOf::Atm),
+        Strike::Exact(paise) => Some(StraddleOf::Strike(paise)),
+        Strike::Atm(_) => None,
     }
 }
 
@@ -189,8 +199,16 @@ impl Expressions {
             .collect();
         previous_sources.sort_unstable();
         previous_sources.dedup();
+        let mut straddle_vwaps: Vec<StraddleOf> = compiled
+            .iter()
+            .flat_map(|(_, program)| program.straddle_vwaps().iter().copied())
+            .filter_map(straddle_of)
+            .collect();
+        straddle_vwaps.sort_unstable();
+        straddle_vwaps.dedup();
         let mut held = Self {
             previous_sources,
+            straddle_vwaps,
             ..Self::default()
         };
         for (role, program) in &compiled {
@@ -247,6 +265,9 @@ impl Expressions {
         close: Time,
     ) {
         let track = Track { document, close };
+        for of in &self.straddle_vwaps {
+            view.track_straddle_vwap(*of);
+        }
         for condition in self.every_mut() {
             condition.evaluator.start_day();
             condition.tracks = condition

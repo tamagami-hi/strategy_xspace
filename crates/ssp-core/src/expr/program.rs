@@ -2,7 +2,7 @@ use super::check::check;
 use super::env::Env;
 use super::error::ExprError;
 use super::evaluator::Evaluator;
-use super::market::Source;
+use super::market::{Source, Strike};
 use super::op::Slot;
 use super::parser::parse;
 use super::value::ValueType;
@@ -52,6 +52,7 @@ pub struct Program {
     pub(super) sources: Vec<Source>,
     pub(super) named_sources: Vec<Source>,
     pub(super) vix_origins: Vec<Option<String>>,
+    pub(super) straddle_vwaps: Vec<Strike>,
 }
 
 impl Program {
@@ -87,6 +88,10 @@ impl Program {
         &self.vix_origins
     }
 
+    pub fn straddle_vwaps(&self) -> &[Strike] {
+        &self.straddle_vwaps
+    }
+
     pub fn evaluator(&self) -> Evaluator {
         Evaluator::new(&self.slots, self.feeds.len(), self.root)
     }
@@ -104,3 +109,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/named.rs"]
 mod named_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/straddle_vwap.rs"]
+mod straddle_vwap_tests;

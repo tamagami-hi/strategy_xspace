@@ -266,3 +266,22 @@ fn an_overall_re_entry_re_enters_the_side_the_overall_stop_closed() {
         ]
     );
 }
+
+#[test]
+fn a_side_reads_the_straddle_s_vwap_of_the_minutes_ended_by_each_second() {
+    let gated = format!("straddle(\"atm\") > 1.12 * straddle_vwap(\"atm\") and {FALLING}");
+    let rows = run(&spreads(&gated, "false", false), PUT_DAY, PUT_DAY);
+    let (opened, exit) = (
+        (time!(10:05:01), time!(10:05)),
+        (time!(15:15:01), time!(15:15)),
+    );
+    assert_eq!(
+        rows,
+        [
+            entered(opened, 0, Sell, 12_280),
+            entered(opened, 1, Buy, 6_300),
+            row(PUT_DAY, exit, 0, Buy, 7_305, TimeExit),
+            row(PUT_DAY, exit, 1, Sell, 1_285, TimeExit),
+        ]
+    );
+}

@@ -1,7 +1,7 @@
 use super::RunMarket;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{ltp_day, ltp_frame, named};
+use crate::archive::support::{fixtures, ltp_day, ltp_frame, named};
 use crate::backtest::support::example;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -17,12 +17,14 @@ use crate::sim::order::Context;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow};
 use crate::view::straddle::{cheapest_straddle, straddle_at};
+use crate::view::straddle_vwap::{StraddleOf, straddle_vwap_line};
 use crate::view::{View, nearest_strike};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use time::macros::{date, time};
 
 const SECOND_MS: u64 = 1_000;
+const TRACKED: [StraddleOf; 2] = [StraddleOf::Atm, StraddleOf::Strike(2_500_000)];
 
 fn sessions() -> Vec<SessionRow> {
     vec![SessionRow {
@@ -87,6 +89,9 @@ fn walk<T>(
     };
     let sim = Sim::new(context, "NIFTY", 1, 1);
     let mut view = View::new(Arc::clone(day), &registry);
+    for of in TRACKED {
+        view.track_straddle_vwap(of);
+    }
     let previous = BTreeMap::new();
     seconds
         .iter()
@@ -292,4 +297,33 @@ fn a_run_reads_complete_earlier_sessions_of_its_own_length_strictly_before_its_d
         .map(|minute| Some(100.0 + f64::from(minute)))
         .collect();
     assert_eq!(read, [(Some(vec![want]), None)]);
+}
+
+#[test]
+fn straddle_vwap_in_an_expression_is_the_replay_s_line_at_every_second() {
+    let root = fixtures().join("examples/sides");
+    let day = DayColumns::open(&root, named("NIFTY"), date!(2026 - 11 - 04), &WIRE_ORDER);
+    let day = Arc::new(day.unwrap());
+    let seconds = every_second(&day);
+    let texts = [
+        r#"straddle_vwap("atm")"#,
+        r#"straddle_vwap("strike:25000")"#,
+    ];
+    for (text, of) in texts.into_iter().zip(TRACKED) {
+        let line = straddle_vwap_line(&day, of);
+        let wanted: Vec<Value> = line
+            .into_iter()
+            .map(|vwap| vwap.map_or(Value::Unknown, Value::Number))
+            .collect();
+        assert_eq!(read_at(&day, text, &seconds), wanted, "{text}");
+    }
+    let read = read_at(&day, r#"straddle_vwap("atm")"#, &seconds);
+    assert_eq!(read[..2], [Value::Unknown, Value::Unknown]);
+    assert_eq!(read[9], Value::Number(20_411.0));
+    let between = [seconds[8] + 58, seconds[8] + 59];
+    let minute = read_at(&day, r#"straddle_vwap("atm")"#, &between);
+    assert_eq!(
+        minute,
+        [Value::Number(119_650.0 / 6.0), Value::Number(20_411.0)]
+    );
 }

@@ -243,6 +243,7 @@ impl Checker<'_> {
             }
             "bar" | "candles" => self.bars(name, arguments, offset),
             "straddle" => self.straddle(arguments, offset).map(Typed::Value),
+            "straddle_vwap" => self.straddle_vwap(arguments, offset).map(Typed::Value),
             "leg" => self.leg(arguments, offset),
             "param" => self.param(arguments, offset).map(Typed::Value),
             "vix" => {

@@ -2,7 +2,7 @@ use crate::replay::grid::MILLIS;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{PriceField, Side};
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::view::nearest_strike;
+use ssp_core::view::straddle_vwap::atm_strike;
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,11 +73,6 @@ fn straddle_at(day: &DayColumns, frame: usize, strike: i64) -> Option<i64> {
     ssp_core::view::straddle::straddle_at(day, frame, position)
 }
 
-pub(crate) fn atm_at(day: &DayColumns, frame: usize) -> Option<i64> {
-    let strikes = day.strikes(frame);
-    nearest_strike(strikes, day.spot(frame)?).map(|position| strikes[position])
-}
-
 pub fn series_view(day: &DayColumns, of: &Of) -> Value {
     let frames = 0..day.len();
     let first = day.second(0);
@@ -92,12 +87,12 @@ pub fn series_view(day: &DayColumns, of: &Of) -> Value {
             Of::Vix => day.vix(frame),
             Of::Option { side, strike } => option_at(day, frame, *side, *strike),
             Of::Straddle { strike } => straddle_at(day, frame, *strike),
-            Of::AtmStraddle => straddle_at(day, frame, atm_at(day, frame)?),
+            Of::AtmStraddle => straddle_at(day, frame, atm_strike(day, frame)?),
         })
         .collect();
     let mut answer = json!({ "from_ts": first * MILLIS, "after": after, "value": value });
     if *of == Of::AtmStraddle {
-        let strikes: Vec<Option<i64>> = frames.map(|frame| atm_at(day, frame)).collect();
+        let strikes: Vec<Option<i64>> = frames.map(|frame| atm_strike(day, frame)).collect();
         answer["strike"] = json!(strikes);
     }
     answer

@@ -1,6 +1,7 @@
 use super::*;
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::layout::Underlying;
+use ssp_core::view::nearest_strike;
 use std::path::Path;
 use time::macros::date;
 

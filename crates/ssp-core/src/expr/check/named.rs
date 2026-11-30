@@ -6,7 +6,7 @@ use crate::expr::env::{DataMode, Underlying};
 use crate::expr::indicators::{Ago, Extreme, Lookback, Reach, SpikeRule};
 use crate::expr::market::{MinuteSeries, OptionRef, Side, Source, StraddleRef, Strike};
 use crate::expr::op::{Clock, Op};
-use crate::expr::program::Timeframe;
+use crate::expr::program::{ExtraColumn, Timeframe};
 use crate::expr::value::ValueType;
 
 const SECONDS_PER_MINUTE: u32 = 60;
@@ -63,11 +63,31 @@ impl Checker<'_> {
         self.straddle_of(chosen, offset)
     }
 
-    fn straddle_of(&mut self, chosen: StraddleRef, offset: usize) -> Option<Scalar> {
+    pub(super) fn straddle_vwap(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
+        let [reference] = self.arity("straddle_vwap", arguments, offset)?;
+        let text = self.text_argument(reference)?;
+        let chosen =
+            strike_of(&text).filter(|strike| matches!(strike, Strike::Atm(0) | Strike::Exact(_)));
+        let Some(strike) = chosen else {
+            return self.refuse_type(reference.offset, "expected \"atm\" or \"strike:<rupees>\"");
+        };
+        self.paired(offset)?;
+        self.named_sources.extend(both_sides(strike));
+        self.columns.insert(ExtraColumn::Volume);
+        self.straddle_vwaps.insert(strike);
+        Some(self.read(Op::StraddleVwap(strike), ValueType::Number))
+    }
+
+    fn paired(&mut self, offset: usize) -> Option<()> {
         if self.env.data_mode == Some(DataMode::Ohlc) {
             let message = "an ohlc run's candles hold no frame to pair a straddle on";
             return self.refuse_type(offset, message);
         }
+        Some(())
+    }
+
+    fn straddle_of(&mut self, chosen: StraddleRef, offset: usize) -> Option<Scalar> {
+        self.paired(offset)?;
         let strike = match chosen {
             StraddleRef::At(strike) => strike,
             StraddleRef::Cheapest => Strike::Atm(0),

@@ -1,4 +1,4 @@
-use super::expressions::{chain_side, matrix_leg, matrix_of};
+use super::expressions::{chain_side, matrix_leg, matrix_of, straddle_of};
 use super::strategy::{Moment, Strategy};
 use crate::archive::chain::columns::{PriceField as ChainPrice, QuantityField as ChainQuantity};
 use crate::backtest::vix::{CANONICAL_SOURCE, VixDay};
@@ -158,6 +158,11 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
             }
             StraddleRef::Cheapest => snapshot.cheapest_straddle().map(|(_, premium)| premium),
         }
+    }
+
+    fn straddle_vwap(&self, strike: Strike) -> Option<f64> {
+        let of = straddle_of(strike)?;
+        self.view.straddle_vwap_by(of, self.now.second)
     }
 
     fn vix(&self, origin: Option<&str>) -> Option<f64> {
