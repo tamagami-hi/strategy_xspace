@@ -1,4 +1,4 @@
-use crate::expr::support::{DAY_ONE, Tape, bar, compiled, evaluator, refused};
+use crate::expr::support::{DAY_ONE, Tape, bar, compiled, evaluator, once, refused};
 use crate::expr::{
     Anchor, Compared, E_EXPR_TYPE, Evaluator, OperandClock, Relation, StraddleRef, Strike, Value,
 };
@@ -143,7 +143,7 @@ fn it_takes_two_to_eight_prices_or_two_to_eight_numbers() {
     refused_as_type(&format!("first_known({})", ["spot"; 9].join(", ")), 0);
     refused_as_type("first_known(spot, ema(spot, 3))", 18);
     refused_as_type("first_known(ema(spot, 3), spot)", 26);
-    refused_as_type("first_known(spot, 24987.35)", 18);
+    refused_as_type("first_known(spot, 24987.355)", 18);
     refused_as_type("first_known(time, 10:00:00)", 12);
     refused_as_type("first_known(spot > 1, spot > 2)", 12);
     let eight = format!("first_known({}) > 1", ["spot"; 8].join(", "));
@@ -160,6 +160,9 @@ fn its_clock_is_the_join_of_its_arguments_clocks() {
     assert_eq!(clock(&bars), OperandClock::Bars(0));
     assert_eq!(clock("first_known(dte, 7)"), OperandClock::Scalar);
     assert_eq!(clock("first_known(5, 7)"), OperandClock::Constant);
+    assert_eq!(clock("first_known(dte, vix)"), OperandClock::Second);
+    let scalar_and_bars = r#"first_known(dte, bar(spot, "5m").volume)"#;
+    assert_eq!(clock(scalar_and_bars), OperandClock::Bars(0));
     let with_seconds = format!("first_known({close}, spot)");
     assert_eq!(clock(&with_seconds), OperandClock::Second);
     let two_feeds = format!(r#"first_known({close}, bar(spot, "15m").close)"#);
@@ -168,6 +171,74 @@ fn its_clock_is_the_join_of_its_arguments_clocks() {
         clock("first_known(ema(spot, 3), 100)"),
         OperandClock::Second
     );
+}
+
+#[test]
+fn a_number_literal_beside_a_price_is_rupees_as_in_a_sum() {
+    assert!(refused("first_known(spot, 24987.35)").is_empty());
+    let unknown = Tape::at(1);
+    let known = Tape::at(1).with_spot(2_500_000);
+    let fallback = "first_known(spot, 24987.35)";
+    assert_eq!(once(fallback, &unknown), Value::Price(2_498_735));
+    assert_eq!(once(fallback, &known), Value::Price(2_500_000));
+    assert_eq!(
+        once("first_known(24987.35, spot)", &known),
+        Value::Price(2_498_735)
+    );
+    let level = r#"first_known(spot, param("level"))"#;
+    assert_eq!(once(level, &unknown), Value::Price(2_498_735));
+    assert_eq!(
+        once("first_known(spot, 24900 + 50)", &unknown),
+        Value::Price(2_495_000)
+    );
+    assert_eq!(
+        once("first_known(ema(spot, 3), 100)", &unknown),
+        Value::Number(100.0)
+    );
+    refused_as_type(r#"first_known(spot, param("pct"))"#, 18);
+}
+
+#[test]
+fn on_bars_the_warm_up_is_the_longest_arguments_and_that_line_is_known_after_it() {
+    let close = r#"bar(spot, "5m").close"#;
+    let ladder = format!("first_known(ema({close}, 20), ema({close}, 3))");
+    assert_eq!(compiled(&ladder).bar_feeds()[0].samples, 20);
+    assert_eq!(compiled(&format!("{ladder}[2]")).bar_feeds()[0].samples, 22);
+    let warmed = |count: u64| {
+        let mut run = evaluator(&ladder);
+        let bars: Vec<_> = (1..=count).map(|n| bar(n * 300, n as i64)).collect();
+        run.warm_up(0, &bars);
+        run.start_day();
+        run.step(&Tape::at(DAY_ONE), DAY_ONE)
+    };
+    assert_eq!(warmed(20), Value::Number(10.5));
+    assert_eq!(warmed(19), Value::Number(18.0));
+}
+
+#[test]
+fn a_crossing_on_a_bar_clock_ladder_pairs_each_bar_with_the_previous_bars_choice() {
+    let close = r#"bar(spot, "5m").close"#;
+    let bars = vec![bar(300, 500), bar(600, 900), bar(900, 1_000)];
+    let seen = |text: &str| -> Vec<Value> {
+        let mut run = evaluator(text);
+        let at = |second| Tape::at(second).with_feed(bars.clone());
+        [300, 301, 600, 601, 900]
+            .iter()
+            .map(|second| run.step(&at(*second), *second))
+            .collect()
+    };
+    let (no, yes) = (Value::Bool(false), Value::Bool(true));
+    let ladder = seen(&format!("first_known({close}[1], {close}) crosses_above 7"));
+    let expected = [
+        Value::Unknown,
+        no.clone(),
+        no.clone(),
+        no.clone(),
+        yes.clone(),
+    ];
+    assert_eq!(ladder, expected);
+    let plain = seen(&format!("{close} crosses_above 7"));
+    assert_eq!(plain, [Value::Unknown, no.clone(), yes, no.clone(), no]);
 }
 
 #[test]

@@ -1,6 +1,7 @@
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
 use crate::expr::op::Op;
+use crate::expr::value::ValueType;
 
 const FEWEST: usize = 2;
 const MOST: usize = 8;
@@ -16,6 +17,7 @@ impl Checker<'_> {
             .map(|argument| self.value(argument))
             .collect();
         let inputs: Vec<Scalar> = checked.into_iter().collect::<Option<_>>()?;
+        let inputs = self.in_rupees(arguments, inputs)?;
         let ty = inputs[0].ty;
         let stray = arguments
             .iter()
@@ -28,6 +30,18 @@ impl Checker<'_> {
         let slots = inputs.iter().map(|input| input.slot).collect();
         let joined: Vec<&Scalar> = inputs.iter().collect();
         Some(self.derived(Op::FirstKnown(slots), ty, &joined))
+    }
+
+    fn in_rupees(&mut self, arguments: &[Expr], inputs: Vec<Scalar>) -> Option<Vec<Scalar>> {
+        if inputs.iter().all(|input| input.ty != ValueType::Price) {
+            return Some(inputs);
+        }
+        let read: Vec<Option<Scalar>> = arguments
+            .iter()
+            .zip(inputs)
+            .map(|(argument, input)| self.rupees(input, argument.offset))
+            .collect();
+        read.into_iter().collect()
     }
 }
 

@@ -98,7 +98,7 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 | `oi_change(contract, since)` | OI now less OI at `since`: `"day_open"` or a duration ago; an option or a future | both known |
 | `pcr(field, scope, n)` | puts ÷ calls of `"oi"` or `"volume"` over `"all"` strikes or `"atm_n"` (ATM and *n* each side); with `"all"` write any whole *n* | at once |
 | `spike(series, w, days, settle)` | `.up`, `.down`: the spike score, below | 09:15 + `settle`, with `days` earlier sessions |
-| `first_known(a, b, …)` | the first of its 2 to 8 arguments known at the second, all prices or all numbers (a literal is a number); unknown when none is. It runs on its arguments' clocks together, so a bar argument gives its last closed bar, and it keeps no state of its own | when any argument is |
+| `first_known(a, b, …)` | the first of its 2 to 8 arguments known at the second, all prices or all numbers; unknown when none is. A number literal beside a price argument is rupees, as in a sum, so `first_known(spot, 24987.35)` falls back to ₹24,987.35. A constant argument makes it always known, and beside numbers a constant is raw paise: `first_known(ema(straddle("atm"), 480), 100)` falls back to ₹1.00. A price cannot sit beside its own average, which is a number, so `first_known(spot, ema(spot, 300))` is refused. It runs on its arguments' clocks together, so a bar argument gives its last closed bar; it keeps no state of its own, and on bars the warm-up is its longest argument's | when any argument is |
 
 Every length is a whole number from 1 to 1,000,000; every duration argument is above 0.
 
