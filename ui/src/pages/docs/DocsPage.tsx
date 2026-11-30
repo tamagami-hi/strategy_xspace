@@ -12,8 +12,7 @@ import { renderManual } from './renderManual'
 
 const RENDERED = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
 const ALL_TEXT = allText(MANUALS.map((manual, index) => ({ ...manual, title: RENDERED[index].title })))
-const COVERS =
-  'Four manuals: getting started, writing a strategy, the expression language, and parameters, sweeps and validation'
+const COVERS = 'Four manuals: getting started, writing a strategy, the expression language, sweeps and validation'
 
 function inPageTarget(event: MouseEvent<HTMLElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
