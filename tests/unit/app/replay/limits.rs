@@ -17,6 +17,7 @@ fn handle_of(owner: Uuid) -> Arc<Handle> {
         commands,
         state,
         events,
+        levels: SharedLevels::default(),
     })
 }
 

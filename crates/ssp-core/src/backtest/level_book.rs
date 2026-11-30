@@ -1,6 +1,6 @@
 use super::day::DayRun;
-use super::level_defs::{Defs, LevelClock, defs_of};
-pub use super::level_defs::{LevelChart, LevelDef, LevelRole, LevelUnit};
+use super::level_defs::{Defs, defs_of};
+pub use super::level_defs::{LevelChart, LevelClock, LevelDef, LevelRole, LevelUnit};
 use super::level_reads::{LineRead, StepRead};
 use crate::sim::day::Mark;
 use crate::spec::document::Document;

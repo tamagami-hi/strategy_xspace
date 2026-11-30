@@ -20,6 +20,7 @@ mod hold_switch;
 mod iv;
 mod left_out_by;
 mod leg_rows;
+mod levels;
 mod limits;
 mod market_hours;
 mod plan;
@@ -87,6 +88,10 @@ impl Heard {
             .await
             .expect("the stream is still open")
             .unwrap();
+    }
+
+    pub fn all(&self) -> Vec<(String, Value)> {
+        self.events.lock().unwrap().clone()
     }
 
     pub fn named(&self, name: &str) -> Vec<Value> {

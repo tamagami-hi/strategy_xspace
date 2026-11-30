@@ -237,6 +237,15 @@ async fn relay(
     {
         return;
     }
+    let whole = handle.levels().map(|data| Published {
+        event: "levels",
+        data,
+    });
+    if let Some(event) = whole.as_ref().and_then(sse)
+        && sender.send(Ok(event)).await.is_err()
+    {
+        return;
+    }
     let mut tick = tokio::time::interval(STREAM_TICK);
     loop {
         tokio::select! {

@@ -5,6 +5,7 @@ use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
+use ssp_core::backtest::level_book::LevelsSince;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::market::MarketRow;
@@ -62,6 +63,7 @@ pub struct Stepper<'a, D = Arc<DayColumns>> {
     events: Vec<Value>,
     sent: Sent,
     stop: AtomicBool,
+    last_levels: Option<LevelsSince>,
 }
 
 #[derive(Default)]
@@ -229,6 +231,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         if let Some(warm) = &attached.warm {
             D::warm(&mut run, &setup, warm);
         }
+        run.record_levels();
         Ok(run)
     }
 
@@ -245,6 +248,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
             events: Vec::new(),
             sent: Sent::default(),
             stop: AtomicBool::new(false),
+            last_levels: None,
         })
     }
 
@@ -273,6 +277,13 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.fills.extend(news.fills.iter().map(fill));
         self.events.extend(events);
         Ok(())
+    }
+
+    pub fn take_levels(&mut self) -> Option<LevelsSince> {
+        match self.run.as_mut() {
+            Some(run) => run.take_levels(),
+            None => self.last_levels.take(),
+        }
     }
 
     pub fn take_fills(&mut self) -> Vec<Value> {
@@ -317,7 +328,8 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         if let Some(ended) = &self.ended {
             return Ok(ended.end.clone());
         }
-        let run = self.run.take().ok_or("the day has already ended")?;
+        let mut run = self.run.take().ok_or("the day has already ended")?;
+        self.last_levels = run.take_levels();
         let outcome = run.finish(&self.stop).map_err(|error| text(&error))?;
         let (fills, events) = self.sent.unsent(&outcome);
         self.fills.extend(fills);

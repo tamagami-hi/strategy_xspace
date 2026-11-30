@@ -2,9 +2,11 @@ pub mod attach;
 pub mod attach_stock;
 pub mod attached;
 pub mod day;
+pub mod drive;
 pub mod ended;
 pub mod grid;
 pub mod iv;
+pub mod levels;
 pub mod series;
 pub mod session;
 pub mod step_day;
@@ -16,8 +18,10 @@ use crate::clock::Clock;
 use crate::config::resources::MOST_REPLAYS;
 use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
+use crate::replay::drive::run;
 use crate::replay::grid::grid_view;
-use crate::replay::session::{Published, Thread, run};
+use crate::replay::levels::{SharedLevels, whole_of};
+use crate::replay::session::{Published, Thread};
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::chain::day::DayColumns;
@@ -70,9 +74,14 @@ pub struct Handle {
     commands: Sender<Command>,
     state: watch::Receiver<Value>,
     events: broadcast::Sender<Published>,
+    levels: SharedLevels,
 }
 
 impl Handle {
+    pub fn levels(&self) -> Option<Value> {
+        whole_of(&self.levels)
+    }
+
     pub async fn state(&self) -> Result<Value, ControlError> {
         let mut watching = self.state.clone();
         let first = watching.wait_for(|state| !state.is_null()).await;
@@ -225,6 +234,7 @@ impl Replays {
         let (commands, receiver) = mpsc::channel();
         let (state, watching) = watch::channel(Value::Null);
         let (events, _) = broadcast::channel(EVENTS_HELD);
+        let levels = SharedLevels::default();
         let handle = Arc::new(Handle {
             id,
             owner,
@@ -234,6 +244,7 @@ impl Replays {
             commands,
             state: watching,
             events: events.clone(),
+            levels: Arc::clone(&levels),
         });
         let thread = Thread {
             id,
@@ -245,6 +256,7 @@ impl Replays {
             commands: receiver,
             state,
             events,
+            levels,
             replays: Arc::downgrade(self) as Weak<Replays>,
         };
         let closing = self.admitted(&handle, most)?;

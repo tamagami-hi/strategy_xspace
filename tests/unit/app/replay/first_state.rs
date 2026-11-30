@@ -17,6 +17,7 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
         commands,
         state,
         events,
+        levels: SharedLevels::default(),
     }
 }
 
