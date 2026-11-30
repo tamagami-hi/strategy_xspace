@@ -6,7 +6,7 @@ import type { Style } from '../../../src/replay/charts/layouts'
 import { createPaneChart, priceText } from '../../../src/replay/charts/paneChart'
 import { OTHER_THEME, THEME } from '../../charts/themes'
 import { at } from '../fixtures'
-import { PRICE_PANE_HEIGHT, chartOf, resetCharts } from '../lightweightCharts'
+import { type FakeSeries, PRICE_PANE_HEIGHT, chartOf, resetCharts } from '../lightweightCharts'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
@@ -37,6 +37,10 @@ function paneOf(style: Style) {
   return { pane: createPaneChart(box, style, THEME, onPoint), chart: chartOf('the chart'), onPoint }
 }
 
+function optionsOf(series: FakeSeries) {
+  return Object.assign({}, series.options, ...series.applyOptions.mock.calls.map(([options]) => options as object)) as Record<string, unknown>
+}
+
 describe('a pane chart', () => {
   beforeEach(() => {
     resetCharts()
@@ -45,6 +49,15 @@ describe('a pane chart', () => {
 
   afterEach(() => {
     document.documentElement.style.fontSize = ''
+  })
+
+  it.each(['candles', 'line'] as const)('draws no price line across a %s chart, in either theme, and keeps its last value on the axis', (style) => {
+    const { pane, chart } = paneOf(style)
+    expect(optionsOf(chart.series()).priceLineVisible).toBe(false)
+    pane.setTheme(OTHER_THEME)
+    const shown = optionsOf(chart.series())
+    expect(shown.priceLineVisible).toBe(false)
+    expect(shown.lastValueVisible).not.toBe(false)
   })
 
   it('draws candles on IST times, and goes to the latest only when it draws afresh', () => {

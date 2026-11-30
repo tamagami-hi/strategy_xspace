@@ -158,7 +158,7 @@ export function createPaneChart(
       allowShiftVisibleRangeOnWhitespaceReplacement: true,
     },
   })
-  const format = { priceFormat: { type: 'custom' as const, formatter: priceText, minMove: 0.01 } }
+  const format = { priceFormat: { type: 'custom' as const, formatter: priceText, minMove: 0.01 }, priceLineVisible: false }
   const series: ISeriesApi<SeriesType> =
     style === 'candles' ? chart.addSeries(CandlestickSeries, format) : chart.addSeries(LineSeries, format)
   const markers: ISeriesMarkersPluginApi<Time> = createSeriesMarkers(series, [])
