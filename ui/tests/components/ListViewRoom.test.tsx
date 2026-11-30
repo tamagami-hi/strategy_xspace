@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ListView } from '../../src/components/ListView'
+import { SETTLE_MS } from '../../src/components/useRoomBelow'
 import { VirtualTable } from '../../src/components/VirtualTable'
 
 interface Row {
@@ -17,6 +19,9 @@ const PANEL_END = 8
 const TABLE_HEIGHT = 600
 const GAP = 12
 const CONTROL = 40
+const MARGIN = 10
+const FRAME_MS = 16
+const FRAMES = 20
 const LEAST_ROOM_REM = 15
 
 const layout = { windowHeight: 1000, tableTop: 200, scrolled: 0 }
@@ -40,16 +45,19 @@ class WatchedSizes {
   }
 }
 
-function watchingThePage() {
-  const page = document.querySelector('main') as Element
-  return watchers.filter((watcher) => watcher.watched.has(page))
+function watching(target: Element) {
+  return watchers.filter((watcher) => watcher.watched.has(target))
 }
 
-function sizesChanged() {
-  const page = watchingThePage()
-  expect(page.length).toBeGreaterThan(0)
+function watchingThePage() {
+  return watching(document.querySelector('main') as Element)
+}
+
+function sizesChanged(target: Element = document.querySelector('main') as Element) {
+  const found = watching(target)
+  expect(found.length).toBeGreaterThan(0)
   act(() => {
-    for (const watcher of page) {
+    for (const watcher of found) {
       watcher.callback([], watcher as unknown as ResizeObserver)
     }
   })
@@ -87,11 +95,11 @@ function aList(rows: Row[] = ROWS) {
   )
 }
 
-function aTable(fills: boolean, after: ReactNode = null) {
+function aTable(fills: boolean, after: ReactNode = null, holder: CSSProperties = {}) {
   const tableEnd = layout.tableTop + TABLE_HEIGHT
   return onAPage(
     <>
-      <div data-top={layout.tableTop} data-bottom={tableEnd}>
+      <div data-top={layout.tableTop} data-bottom={tableEnd} style={holder}>
         <VirtualTable label="Runs" rows={ROWS} columns={COLUMNS} rowKey={(row) => row.id} fills={fills} />
       </div>
       {after}
@@ -180,5 +188,78 @@ describe('a table that fills the window leaves room for what follows it', () => 
     render(aTable(false))
     expect(scroller().style.maxHeight).toBe('')
     expect(watchingThePage()).toHaveLength(0)
+  })
+})
+
+const BELOW = { 'data-top': 200 + TABLE_HEIGHT + GAP, 'data-bottom': 200 + TABLE_HEIGHT + GAP + 5 * CONTROL }
+const FULL_ROOM = rem(1000 - 200 - PANEL_END - PAGE_END)
+
+describe('what floats over the page, or is hidden, is not below the table', () => {
+  it('takes no room for an open menu laid over the page from outside it', () => {
+    render(aTable(true, createPortal(<div role="menu" style={{ position: 'fixed' }} {...BELOW} />, document.body)))
+    expect(scroller().style.maxHeight).toBe(FULL_ROOM)
+  })
+
+  it.each([
+    ['placed absolutely', <div key="placed" style={{ position: 'absolute' }} {...BELOW} />],
+    ['hidden', <div key="hidden" hidden {...BELOW} />],
+    ['hidden from the reader', <div key="unread" aria-hidden="true" {...BELOW} />],
+  ])('takes no room for something %s after it', (_, after) => {
+    render(aTable(true, after))
+    expect(scroller().style.maxHeight).toBe(FULL_ROOM)
+  })
+
+  it('leaves room for the bottom margin of what holds it', () => {
+    render(aTable(true, null, { marginBottom: `${MARGIN}px` }))
+    expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - MARGIN - PANEL_END - PAGE_END))
+  })
+})
+
+describe('the room is measured sparingly', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('measures at most twice while its holders resize every frame, as the side menu folds', () => {
+    vi.useFakeTimers()
+    render(aTable(true))
+    const read = vi.spyOn(window, 'innerHeight', 'get')
+    read.mockClear()
+    for (let frame = 0; frame < FRAMES; frame += 1) {
+      sizesChanged()
+      act(() => {
+        vi.advanceTimersByTime(FRAME_MS)
+      })
+    }
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_MS)
+    })
+    expect(read.mock.calls.length).toBeLessThanOrEqual(2)
+    expect(scroller().style.maxHeight).toBe(FULL_ROOM)
+  })
+
+  it('takes the room again in rem when the root font size changes', () => {
+    render(aTable(true))
+    document.documentElement.style.fontSize = '20px'
+    sizesChanged(document.documentElement)
+    expect(scroller().style.maxHeight).toBe(`${(1000 - 200 - PANEL_END - PAGE_END) / 20}rem`)
+  })
+
+  it('fits a resized window in the next frame', () => {
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    render(aTable(true))
+    layout.windowHeight = 800
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    expect(scroller().style.maxHeight).toBe(FULL_ROOM)
+    act(() => {
+      for (const frame of frames.splice(0)) {
+        frame(0)
+      }
+    })
+    expect(scroller().style.maxHeight).toBe(rem(800 - 200 - PANEL_END - PAGE_END))
   })
 })

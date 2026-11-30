@@ -27,6 +27,7 @@
 .scroll {
   overflow: auto;
   min-width: 0;
+  scroll-padding-top: 2.5rem;
 }
 .table {
   width: 100%;

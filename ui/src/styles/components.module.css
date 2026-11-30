@@ -59,6 +59,7 @@
 .scroller {
   overflow: auto;
   max-height: 32rem;
+  scroll-padding-top: 2.5rem;
   background: var(--color-surface);
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-panel);
