@@ -69,11 +69,11 @@ function averagesOf(source: ChartSource, state: ReplayState | null, instruments:
 
 function legsOf(state: ReplayState | null, instruments: InstrumentsOf): LegChoice[] {
   const rows = [...(state?.positions ?? []), ...(state?.closed ?? [])]
-  const seen = new Map(rows.map(({ leg, security_id: id }) => [`${leg} ${id}`, { leg, id }] as const))
+  const seen = new Map(rows.toReversed().map(({ leg, security_id: id, qty }) => [`${leg} ${id}`, { leg, id, sold: qty < 0 }] as const))
   return [...seen.values()]
-    .flatMap(({ leg, id }) => {
+    .flatMap(({ leg, id, sold }) => {
       const instrument = instruments.get(id)
-      return instrument ? [{ leg, instrument }] : []
+      return instrument ? [{ leg, instrument, sold }] : []
     })
     .toSorted((left, right) => left.leg - right.leg)
 }

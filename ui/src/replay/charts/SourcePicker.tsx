@@ -26,15 +26,18 @@ const VOLATILITIES: [string, string][] = [
 ]
 const NO_CHAIN = 'no option chain on a stock'
 
+const SIDES = { sell: '\u25bc Sell', buy: '\u25b2 Buy' } as const
+
 export interface LegChoice {
   leg: number
   instrument: Instrument
+  sold: boolean
 }
 
 function legOptions(legs: readonly LegChoice[]) {
-  return legs.flatMap(({ leg, instrument }) =>
+  return legs.flatMap(({ leg, instrument, sold }) =>
     [legSource(instrument), ivSource(instrument)].flatMap((source) =>
-      source === null ? [] : [{ key: `${leg} ${sourceKey(source)}`, leg, source }],
+      source === null ? [] : [{ key: `${leg} ${sourceKey(source)}`, leg, source, side: sold ? ('sell' as const) : ('buy' as const) }],
     ),
   )
 }
@@ -193,8 +196,8 @@ export function SourcePicker({
         {offered.length > 0 && (
           <optgroup label="The strategy's legs">
             {offered.map((each) => (
-              <option key={each.key} value={each.key}>
-                {`Leg ${each.leg + 1}: ${sourceName(each.source, underlying)}`}
+              <option key={each.key} value={each.key} data-side={each.side} className={each.side === 'sell' ? styles.legSold : styles.legBought}>
+                {`${SIDES[each.side]} \u00b7 Leg ${each.leg + 1}: ${sourceName(each.source, underlying)}`}
               </option>
             ))}
           </optgroup>

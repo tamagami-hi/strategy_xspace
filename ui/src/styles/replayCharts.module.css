@@ -282,3 +282,10 @@
   font-size: var(--text-sm);
   text-align: center;
 }
+
+.legSold {
+  color: var(--color-loss);
+}
+.legBought {
+  color: var(--color-gain);
+}

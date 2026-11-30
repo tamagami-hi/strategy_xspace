@@ -143,25 +143,26 @@ describe('SourcePicker', () => {
     expect(chartOf()).toHaveValue('spot')
   })
 
-  it("draws a strategy's leg, named by its number from 1, its strike still the user's to change", async () => {
-    picker({ legs: [{ leg: 0, instrument: HIGHER_CE }, { leg: 1, instrument: PE }, { leg: 2, instrument: FUTURE }] })
+  it("draws a strategy's leg, named by its number from 1 and its side, its strike still the user's to change", async () => {
+    picker({ legs: [{ leg: 0, instrument: HIGHER_CE, sold: true }, { leg: 1, instrument: PE, sold: false }, { leg: 2, instrument: FUTURE, sold: false }] })
     const legs = within(screen.getByRole('group', { name: "The strategy's legs" }))
     expect(legs.getAllByRole('option').map((each) => each.textContent)).toEqual([
-      'Leg 1: NIFTY 25,050 CE',
-      'Leg 1: NIFTY 25,050 CE IV',
-      'Leg 2: NIFTY 25,000 PE',
-      'Leg 2: NIFTY 25,000 PE IV',
+      '\u25bc Sell \u00b7 Leg 1: NIFTY 25,050 CE',
+      '\u25bc Sell \u00b7 Leg 1: NIFTY 25,050 CE IV',
+      '\u25b2 Buy \u00b7 Leg 2: NIFTY 25,000 PE',
+      '\u25b2 Buy \u00b7 Leg 2: NIFTY 25,000 PE IV',
     ])
-    await userEvent.selectOptions(chartOf(), 'Leg 2: NIFTY 25,000 PE IV')
+    expect(legs.getAllByRole('option').map((each) => each.dataset.side)).toEqual(['sell', 'sell', 'buy', 'buy'])
+    await userEvent.selectOptions(chartOf(), '\u25b2 Buy \u00b7 Leg 2: NIFTY 25,000 PE IV')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'pe_iv', strike: ATM })
-    await userEvent.selectOptions(chartOf(), 'Leg 1: NIFTY 25,050 CE')
+    await userEvent.selectOptions(chartOf(), '\u25bc Sell \u00b7 Leg 1: NIFTY 25,050 CE')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'ce', strike: HIGHER })
     expect(chartOf().selectedOptions[0]).toHaveTextContent('CE at a strike')
     expect(screen.getByLabelText('Strike')).toHaveValue(String(HIGHER))
   })
 
   it("keeps the strike's list when the strike is a leg's", async () => {
-    picker({ source: { kind: 'ce', strike: ATM }, legs: [{ leg: 0, instrument: CE }] })
+    picker({ source: { kind: 'ce', strike: ATM }, legs: [{ leg: 0, instrument: CE, sold: true }] })
     expect(chartOf().selectedOptions[0]).toHaveTextContent('CE at a strike')
     await userEvent.selectOptions(screen.getByLabelText('Strike'), String(HIGHER))
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'ce', strike: HIGHER })

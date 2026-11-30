@@ -46,14 +46,14 @@ describe('the edges of a replay', () => {
   it('offers other strikes of the CE though a leg sits at the ATM', async () => {
     const { send } = await watchedWithTheStraddle()
     send(['state', state(130, { positions: [position()] })])
-    await screen.findByRole('option', { name: 'Leg 1: NIFTY 25,000 CE' })
+    await screen.findByRole('option', { name: '\u25bc Sell \u00b7 Leg 1: NIFTY 25,000 CE' })
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'ce')
     expect(screen.getByLabelText('Strike')).toBeInTheDocument()
   })
   it('leaves the search for a pressed position', async () => {
     const { send } = await watchedWithTheStraddle()
     send(['state', state(130, { positions: [position()] })])
-    await screen.findByRole('option', { name: 'Leg 1: NIFTY 25,000 CE' })
+    await screen.findByRole('option', { name: '\u25bc Sell \u00b7 Leg 1: NIFTY 25,000 CE' })
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'security')
     await userEvent.click(screen.getByRole('button', { name: /65 NIFTY 25,000 CE/ }))
     await drawn('NIFTY 25,000 CE')
