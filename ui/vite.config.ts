@@ -1,12 +1,18 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
+import { searchForWorkspaceRoot } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 const app = 'http://127.0.0.1:47450'
 const PLOTLY_CHUNK = /^plotly/
 const EVERY_FUNCTION_RUNS_ON_LOAD = '//# allFunctionsCalledOnLoad'
+const MANUALS = fileURLToPath(new URL('../docs/manual', import.meta.url))
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: { '@manual': MANUALS },
+  },
   build: {
     rolldownOptions: {
       output: {
@@ -15,6 +21,9 @@ export default defineConfig({
     },
   },
   server: {
+    fs: {
+      allow: [searchForWorkspaceRoot(process.cwd()), MANUALS],
+    },
     proxy: {
       '/api': app,
       '/health': app,

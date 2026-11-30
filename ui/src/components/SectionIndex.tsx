@@ -75,7 +75,7 @@ function useReaderScrolls(pinned: RefObject<boolean>) {
   }, [pinned])
 }
 
-function scrollBehaviour(): ScrollBehavior {
+export function scrollBehaviour(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 }
 

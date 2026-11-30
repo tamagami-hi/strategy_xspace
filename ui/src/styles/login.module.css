@@ -74,3 +74,10 @@
   color: var(--color-problem);
   font-weight: 600;
 }
+.docs {
+  margin: 0;
+  padding-top: var(--space-snug);
+  border-top: var(--hairline) solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}

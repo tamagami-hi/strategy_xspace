@@ -3,6 +3,7 @@ WORKDIR /ui
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY ui/ ./
+COPY docs/manual /docs/manual
 RUN npm run build
 
 FROM rust:1.98-trixie AS build

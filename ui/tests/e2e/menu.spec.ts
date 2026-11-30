@@ -45,6 +45,7 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
     ['Settings', /\/admin\/settings$/, 'Settings'],
     ['Service health', /\/admin\/health$/, 'Service health'],
   ],
+  Help: [['Docs', /\/docs$/, 'Docs']],
   Account: [['Change password', /\/change-password$/, '']],
 }
 

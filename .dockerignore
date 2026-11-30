@@ -3,6 +3,7 @@
 .temp
 target
 docs
+!docs/manual
 release_manager
 tests
 data

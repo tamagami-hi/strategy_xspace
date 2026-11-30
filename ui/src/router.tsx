@@ -1,4 +1,4 @@
-import { type RouterHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { type RouterHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router'
 import { AdminGroupPage } from './pages/admin/AdminGroupPage'
 import { AdminUserWorkPage } from './pages/admin/AdminUserWorkPage'
 import { ADMIN_GROUPS } from './pages/admin/adminPages'
@@ -29,6 +29,11 @@ const changePasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/change-password',
   component: ChangePasswordPage,
+})
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/docs',
+  component: lazyRouteComponent(() => import('./pages/docs/DocsPage'), 'DocsPage'),
 })
 const signedRoute = createRoute({ getParentRoute: () => rootRoute, id: 'signed', component: RequireSession })
 const homeRoute = createRoute({
@@ -104,6 +109,7 @@ const adminGroupRoutes = ADMIN_GROUPS.map(({ id, pages }) => {
 const routeTree = rootRoute.addChildren([
   loginRoute,
   changePasswordRoute,
+  docsRoute,
   signedRoute.addChildren([
     homeRoute,
     runSetupRoute,

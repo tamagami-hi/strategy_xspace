@@ -4,6 +4,7 @@ import {
   AuditIcon,
   CompareIcon,
   CostsIcon,
+  DocsIcon,
   EventsIcon,
   HealthIcon,
   HolidaysIcon,
@@ -42,6 +43,7 @@ export type MenuPath =
   | '/replay'
   | '/jobs'
   | '/shared'
+  | '/docs'
   | '/change-password'
   | AdminPath
 
@@ -110,6 +112,7 @@ export const MENU: readonly MenuGroup[] = [
     ],
   },
   ...ADMIN_MENU,
+  { group: 'Help', items: [{ to: '/docs', name: 'Docs', icon: <DocsIcon /> }] },
   { group: 'Account', items: [{ to: '/change-password', name: 'Change password', icon: <KeyIcon /> }] },
 ]
 

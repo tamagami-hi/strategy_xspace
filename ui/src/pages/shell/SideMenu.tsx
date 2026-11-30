@@ -9,6 +9,8 @@ import { useSignOut } from './signOut'
 
 export { MENU } from './menu'
 
+const AFTER_ADMIN: readonly string[] = ['Help', 'Account']
+
 interface Shown {
   active: MenuPath | null
   collapsed: boolean
@@ -146,11 +148,12 @@ export function SideMenu({
     </Group>
   )
   const adminGroups = groups.filter((each) => each.admin)
+  const last = groups.filter((each) => AFTER_ADMIN.includes(each.group))
   return (
     <>
       <QuickNew shown={shown} />
       <nav className={styles.menu} aria-label="Pages" data-collapsed={collapsed || undefined}>
-        {groups.filter((each) => !each.admin && each.group !== 'Account').map((each) => group(each))}
+        {groups.filter((each) => !each.admin && !AFTER_ADMIN.includes(each.group)).map((each) => group(each))}
         {adminGroups.length > 0 && (
           <div role="group" aria-label="Admin" className={styles.menuSection}>
             <p className={styles.menuHeading} aria-hidden="true">
@@ -159,9 +162,7 @@ export function SideMenu({
             {adminGroups.map((each) => group(each))}
           </div>
         )}
-        {groups
-          .filter((each) => each.group === 'Account')
-          .map((each) => group(each, <SignOut shown={shown} />))}
+        {last.map((each) => group(each, each.group === 'Account' ? <SignOut shown={shown} /> : undefined))}
       </nav>
     </>
   )

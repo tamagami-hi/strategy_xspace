@@ -16,6 +16,7 @@
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-virtual": "^3.14.26",
     "lightweight-charts": "^5.2.1",
+    "marked": "18.2.0",
     "plotly.js-cartesian-dist-min": "^4.2.0",
     "plotly.js-dist-min": "^4.2.0",
     "plotly.js-finance-dist-min": "^4.2.0",

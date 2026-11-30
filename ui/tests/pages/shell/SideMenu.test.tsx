@@ -15,7 +15,10 @@ const ADMIN = {
   'Costs and rates': ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Repo rate'],
   System: ['All jobs', 'Settings', 'Service health'],
 }
+const HELP = { Help: ['Docs'] }
 const ACCOUNT = { Account: ['Change password'] }
+const ADMIN_ORDER = ['Dashboard', 'Build', 'Test', 'Activity', 'Admin', 'People', 'Market data', 'Costs and rates', 'System', 'Help', 'Account']
+const PLAIN_ORDER = ['Dashboard', 'Build', 'Test', 'Activity', 'Help', 'Account']
 const ADMIN_PATHS = {
   Users: '/admin/users',
   Usage: '/admin/usage',
@@ -40,6 +43,12 @@ function names(nav: HTMLElement, group: string) {
     .map((link) => link.textContent)
 }
 
+function groupOrder(nav: HTMLElement) {
+  return within(nav)
+    .getAllByRole('group')
+    .map((group) => group.getAttribute('aria-label') ?? document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent)
+}
+
 async function menu() {
   return screen.findByRole('navigation', { name: 'Pages' })
 }
@@ -48,7 +57,7 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
   it('lists every page in its group for the admin, each admin page its own entry', async () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await menu()
-    for (const [group, items] of Object.entries({ ...PLAIN, ...ADMIN, ...ACCOUNT })) {
+    for (const [group, items] of Object.entries({ ...PLAIN, ...ADMIN, ...HELP, ...ACCOUNT })) {
       expect(names(nav, group), group).toEqual(items)
     }
     expect(within(nav).getByRole('group', { name: 'Admin' })).toBeInTheDocument()
@@ -60,13 +69,23 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
   it('gives a plain user every page but the admin ones', async () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
     const nav = await menu()
-    for (const [group, items] of Object.entries({ ...PLAIN, ...ACCOUNT })) {
+    for (const [group, items] of Object.entries({ ...PLAIN, ...HELP, ...ACCOUNT })) {
       expect(names(nav, group), group).toEqual(items)
     }
     expect(within(nav).queryByRole('group', { name: 'Admin' })).not.toBeInTheDocument()
     for (const name of Object.keys(ADMIN_PATHS)) {
       expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument()
     }
+  })
+
+  it.each([
+    ['admin', ADMIN_ORDER],
+    ['user', PLAIN_ORDER],
+  ] as const)('puts Help with the docs just before Account for the %s', async (role, order) => {
+    renderAt('/', { 'GET /api/v1/auth/me': signedIn(role) })
+    const nav = await menu()
+    expect(groupOrder(nav)).toEqual(order)
+    expect(within(nav).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs')
   })
 
   it('opens New strategy, New run and New sweep from the top of the menu', async () => {
@@ -90,6 +109,7 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
     ['/admin/costs', 'Lot sizes'],
     ['/admin/users/u2', 'Users'],
     ['/change-password', 'Change password'],
+    ['/docs', 'Docs'],
   ])('marks at %s the one entry %s', async (path, name) => {
     renderAt(path, { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await menu()

@@ -58,6 +58,8 @@ Only documents that describe this project as it is, or that it was verified agai
 
 ## manual/: operating
 
+The dashboard also serves `strategies.md`, `expressions.md` and `sweeps.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
+
 | document | what it covers |
 | --- | --- |
 | [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the two Cloudflare Access applications and the service tokens, and the first deploy. |

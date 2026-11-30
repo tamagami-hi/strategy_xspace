@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 import { ApiError } from '../../api/client'
 import { useIdentity, useLogin } from '../../api/queries/session'
@@ -45,6 +45,9 @@ export function LoginPage() {
           {loginProblem(login.error)}
         </p>
       )}
+      <p className={styles.docs}>
+        <Link to="/docs">Read the docs</Link> without signing in
+      </p>
     </AuthCard>
   )
 }

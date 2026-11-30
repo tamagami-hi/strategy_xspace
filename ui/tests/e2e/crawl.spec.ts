@@ -30,6 +30,7 @@ const SHELL_ROUTES: readonly (readonly [string, RegExp])[] = [
   ['/shared', /^\/shared$/],
   ['/analyses', /^\/analyses$/],
   ['/change-password', /^\/change-password$/],
+  ['/docs', /^\/docs$/],
 ]
 const ADMIN_ROUTES: readonly (readonly [string, RegExp])[] = [
   ['/admin/users/$id', /^\/admin\/users\/[^/]+$/],
