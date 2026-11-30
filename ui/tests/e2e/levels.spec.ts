@@ -81,6 +81,13 @@ async function chartOf(page: Page, at: number, label: string) {
   await chart(page, at).getByRole('combobox', { name: 'Chart of' }).selectOption({ label })
 }
 
+async function lineOn(page: Page, at: number, name: string) {
+  await chart(page, at).getByRole('button', { name: /^Indicators/ }).click()
+  await chart(page, at).getByRole('group', { name: 'Strategy lines' }).getByRole('checkbox', { name, exact: true }).check()
+  await expect(chart(page, at).getByRole('button', { name: 'Indicators 1', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+}
+
 async function pointAlong(page: Page, pane: Locator, wanted: RegExp) {
   const area = await pane.boundingBox()
   if (area === null) {
@@ -127,7 +134,7 @@ test('a trailed leg: its box steps at 09:24:12, reads its R:R, closes as trail, 
   })
 })
 
-test('the trailing line: drawn on the ATM straddle, in force while a leg is open, its crossing marked at 13:59:59', async ({ page }) => {
+test('the trailing line: turned on in the Indicators menu, drawn on the ATM straddle, in force while a leg is open, its crossing marked at 13:59:59', async ({ page }) => {
   test.setTimeout(150_000)
   await made(page, CROSSING)
   await watched(page, 'the trailing line')
@@ -135,6 +142,8 @@ test('the trailing line: drawn on the ATM straddle, in force while a leg is open
   await chart(page, 1).getByRole('group', { name: 'Timeframe' }).getByRole('button', { name: '1s' }).click()
   await seekTo(page, since('13:05:45'))
   const rows = chart(page, 1).getByRole('list', { name: "The strategy's lines" })
+  await expect(rows).toHaveCount(0)
+  await lineOn(page, 1, 'trailing line 1.02 * ema(…)')
   await expect(rows).toContainText('trailing line 1.02 * ema(straddle("atm"), 3) 199.78, in force', { timeout: SEEN_WITHIN_MS })
   await seekTo(page, since('14:00:01'))
   await expect(rows).toContainText('not in force', { timeout: SEEN_WITHIN_MS })
