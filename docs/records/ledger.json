@@ -5644,7 +5644,9 @@
           "track": "main",
           "status": "landed",
           "commit": "8182cb5",
-          "also": [],
+          "also": [
+            "c164e1b"
+          ],
           "brief": "The operator's ask of 2026-12-01: the book's box on Strategy MTM draws its stop zone in red; draw a green zone too, from the base up to the best MTM reached so far, stepping up as each new high is made, read only up to the replay's second (rule 6), faint once the book closes like the red zone; a target zone, where there is one, is drawn as now.",
           "paths": [
             "ui/src/replay/charts/boxes.ts",
@@ -5665,9 +5667,11 @@
         {
           "id": "close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "95dab2f",
           "also": [],
-          "brief": "dashboard.md and the build log record D49; local CI; deploy; check live"
+          "brief": "dashboard.md and the build log record D49; local CI; deploy; check live",
+          "landedAt": "2026-11-30T20:41:12.394Z"
         }
       ]
     }

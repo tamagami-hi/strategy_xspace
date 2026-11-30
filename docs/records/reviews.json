@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 71,
+  "nextId": 73,
   "reviews": [
     {
       "id": "review-1",
@@ -1555,6 +1555,44 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-11-30T12:38:42.413Z"
+    },
+    {
+      "id": "review-71",
+      "milestone": "D49",
+      "task": "1",
+      "track": "main",
+      "commit": "77f15d2",
+      "reviewer": "claude-opus-5-5 subagent (ecc:typescript-reviewer)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "blocking": 0
+      },
+      "summary": "Correct: a condition pane's query is disabled, its blank series keeps 'Reading the day' away, and ReadFailure sees no error. Every other ChartSource kind reaches a served route (of= spot, atm_straddle, atm_iv, ce, pe, straddle, ce_iv, pe_iv, vix; security and future through readSeries; VWAP through its own route), so the class is closed. The three tests fail without the change.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T20:38:23.947Z"
+    },
+    {
+      "id": "review-72",
+      "milestone": "D49",
+      "task": "2",
+      "track": "main",
+      "commit": "8182cb5",
+      "reviewer": "claude-opus-5-5 subagent (ecc:typescript-reviewer)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "No look-ahead (capped at min(to, position)), a closed cycle ends at its base's end, paise to rupees as the entry, leg boxes empty, autoscale covers best, the hover line as tested; the four new tests fail without the change. Low: lineOf allocated an object per MTM second on every tick (fixed in c164e1b3, bestEdges reads the line in place); an open cycle's newest high at the replay second is a zero-width edge, harmless.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T20:38:24.477Z"
     }
   ]
 }
