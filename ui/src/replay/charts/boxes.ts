@@ -1,5 +1,5 @@
 import type { LevelStepRow, ReplayFill } from '../../api/types/replay'
-import { type LevelBook, stepsOf } from '../levelBook'
+import { type LevelBook, lineOf, stepsOf } from '../levelBook'
 
 const PAISE_PER_RUPEE = 100
 const RATIO_PLACES = 100
@@ -27,6 +27,7 @@ export interface PositionBox {
   open: boolean
   stops: BoxEdge[]
   targets: BoxEdge[]
+  best: BoxEdge[]
   exit: BoxExit | null
   steps: number
   initialStop: number | null
@@ -61,6 +62,16 @@ export function edgesOf(steps: readonly LevelStepRow[], from: number, to: number
   })
 }
 
+export function bestEdges(samples: readonly { ts: number; value: number }[], from: number, to: number, base: number): BoxEdge[] {
+  const highs: { ts: number; value: number }[] = []
+  for (const sample of samples) {
+    if (sample.ts >= from && sample.ts <= to && sample.value > (highs.at(-1)?.value ?? base)) {
+      highs.push(sample)
+    }
+  }
+  return highs.map((high, at) => ({ from: high.ts, to: highs[at + 1]?.ts ?? to, price: rupees(high.value) }))
+}
+
 function exitOf(fill: ReplayFill | undefined): BoxExit | null {
   return fill === undefined ? null : { ts: fill.ts, decision: fill.decision_ts ?? null, reason: fill.reason }
 }
@@ -88,6 +99,7 @@ export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position
         open: exit === undefined,
         stops: stopEdges,
         targets: edgesOf(targets, entry.ts, to),
+        best: [],
         exit: exitOf(exit),
         steps: Math.max(0, stopEdges.length - 1),
         initialStop: stopEdges[0]?.price ?? null,
@@ -100,6 +112,7 @@ export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position
 export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
   const bases = stepsOf(book, 'book:base')
   const [stopSteps, targetSteps] = [stepsOf(book, 'book:stop'), stepsOf(book, 'book:target')]
+  const mtm = lineOf(book, 'book:mtm')
   return bases.flatMap((base, at) => {
     if (base.value === null) {
       return []
@@ -120,6 +133,7 @@ export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, positio
         open: ending === undefined,
         stops,
         targets: edgesOf(targetSteps, base.ts, to),
+        best: bestEdges(mtm, base.ts, Math.min(to, position), base.value),
         exit: exitOf(exit),
         steps: Math.max(0, stops.length - 1),
         initialStop: stops[0]?.price ?? null,
@@ -212,6 +226,10 @@ export function boxLines(box: PositionBox, ts: number, price: number | null): st
     target === null ? 'no target' : `target ${money(target)}`,
     `${readingText(read.atEntry)} at entry, ${readingText(read.now)} now`,
   ]
+  const best = priceAt(box.best, now)
+  if (best !== null) {
+    lines.splice(4, 0, `best ${money(best)} so far`)
+  }
   if (away !== null && (away.toTarget !== null || away.toStop !== null)) {
     const parts = [
       away.toTarget === null ? null : `₹${MONEY.format(away.toTarget)} to the target`,

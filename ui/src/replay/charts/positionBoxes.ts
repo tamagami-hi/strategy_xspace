@@ -50,7 +50,7 @@ export function tinted(colour: string, alpha: number): string {
 }
 
 export function levelsOf(boxes: readonly PositionBox[]): number[] {
-  return boxes.flatMap((box) => [box.entry, ...box.stops.map((edge) => edge.price), ...box.targets.map((edge) => edge.price)])
+  return boxes.flatMap((box) => [box.entry, ...[...box.stops, ...box.targets, ...box.best].map((edge) => edge.price)])
 }
 
 export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): PositionBoxes {
@@ -129,6 +129,7 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
     scope.context.globalAlpha = alpha
     zone(scope, box.stops, box.entry, tinted(colours.loss, ZONE_ALPHA))
     zone(scope, box.targets, box.entry, tinted(colours.gain, ZONE_ALPHA))
+    zone(scope, box.best, box.entry, tinted(colours.gain, ZONE_ALPHA))
     const dash = DASH_REM.map((part) => part * rootFontPixels())
     line(scope, [{ from: box.from, to: box.to, price: box.entry }], colours.text, dash)
     line(scope, box.stops, colours.loss, NO_DASH)

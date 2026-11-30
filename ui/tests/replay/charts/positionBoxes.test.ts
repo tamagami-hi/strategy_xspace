@@ -25,6 +25,7 @@ const BOX: PositionBox = {
     { from: T + 2_000, to: T + 4_000, price: 126.4 },
   ],
   targets: [{ from: T, to: T + 4_000, price: 81.4 }],
+  best: [],
   exit: null,
   steps: 1,
   initialStop: 131.4,
@@ -71,7 +72,34 @@ function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = tr
   return { layer, drawn, requests }
 }
 
+const BOOK: PositionBox = {
+  ...BOX,
+  key: 'book:1',
+  leg: null,
+  short: false,
+  qty: 1,
+  entry: 0,
+  stops: [{ from: T, to: T + 4_000, price: -100 }],
+  targets: [],
+  best: [
+    { from: T + 1_000, to: T + 3_000, price: 40 },
+    { from: T + 3_000, to: T + 4_000, price: 90 },
+  ],
+  steps: 0,
+  initialStop: -100,
+}
+
 describe('the position boxes', () => {
+  it("fills the book's best so far in the chart gain, from the base up to each high, and keeps it in the autoscale", () => {
+    const { drawn, layer } = drawnWith(theme(DARK), [BOOK])
+    const gains = drawn.fills.filter((fill) => fill.style === tinted(DARK.gain, 0.16))
+    expect(gains.map((fill) => fill.rect)).toEqual([
+      [10, 500 - 40, 20, 40],
+      [30, 500 - 90, 10, 90],
+    ])
+    expect(layer.primitive.autoscaleInfo?.(0 as never, 0 as never)?.priceRange).toEqual({ minValue: -100, maxValue: 90 })
+  })
+
   it('tints the stop zone with the chart loss and the target zone with the chart gain in both themes', () => {
     for (const pair of [DARK, LIGHT]) {
       const { drawn } = drawnWith(theme(pair), [BOX])

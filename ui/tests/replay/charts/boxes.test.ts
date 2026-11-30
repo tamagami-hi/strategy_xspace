@@ -122,3 +122,43 @@ describe("the book's box on Strategy MTM", () => {
     expect(readingText(riskReward(box, at('13:00:00')).now)).toBe('no target')
   })
 })
+
+describe("the book's best so far on Strategy MTM", () => {
+  const SECONDS = 6
+  function climbing() {
+    const steps = [step('09:20:01', 'book:base', 0), step('09:20:01', 'book:stop', -150_000)]
+    const event = {
+      from_start: true,
+      defs: [],
+      from_ts: at('09:20:01'),
+      after: Array.from({ length: SECONDS - 1 }, () => 1),
+      lines: { 'book:mtm': [-5_000, 12_000, 8_000, 20_000, 15_000, 25_000] },
+      steps,
+      marks: [],
+    }
+    return addLevels(EMPTY_BOOK, event)
+  }
+
+  it('steps up from the base at each new high of MTM and reads nothing after the replay second', () => {
+    const [box] = bookBoxes([], climbing(), at('09:20:05'))
+    expect(box.best).toEqual([
+      { from: at('09:20:02'), to: at('09:20:04'), price: 120 },
+      { from: at('09:20:04'), to: at('09:20:05'), price: 200 },
+    ])
+    expect(boxLines(box, at('09:20:05'), null)).toContain('best ₹200.00 of MTM so far')
+  })
+
+  it('reaches the newest high once the replay has read it, and is empty while MTM has never been above the base', () => {
+    const [box] = bookBoxes([], climbing(), at('09:20:06'))
+    expect(box.best.map((edge) => edge.price)).toEqual([120, 200, 250])
+    expect(box.best.at(-1)).toEqual({ from: at('09:20:06'), to: at('09:20:06'), price: 250 })
+    const [early] = bookBoxes([], climbing(), at('09:20:01'))
+    expect(early.best).toEqual([])
+    expect(boxLines(early, at('09:20:01'), null).join(' ')).not.toContain('best')
+  })
+
+  it('is no part of a leg box', () => {
+    const [box] = legBoxes(FILLS, TRAILED, at('15:00:00'))
+    expect(box.best).toEqual([])
+  })
+})
