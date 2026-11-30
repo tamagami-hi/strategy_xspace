@@ -164,6 +164,20 @@ fn publish_margin(
         write_json(&folder.join(RECORD_FILE), record)?;
         write_json(&folder.join(STORED_DAYS), stored)
     })
+    .inspect_err(|_| remove_partial(output))
+}
+
+fn remove_partial(output: &Path) {
+    let partial = output.join(format!(".{VIEW_DIR}.partial"));
+    if !partial.exists() {
+        return;
+    }
+    if let Err(error) = std::fs::remove_dir_all(&partial) {
+        tracing::warn!(
+            "market_read: {} was not removed: {error}",
+            partial.display()
+        );
+    }
 }
 
 fn read_smile(

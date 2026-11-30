@@ -1,5 +1,6 @@
 use super::{STORED_DAYS, publish_margin, stored_days};
 use serde_json::{Value, json};
+use ssp_core::exposure::step::StepError;
 use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, RECORD_FILE};
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::json::read_json;
@@ -44,12 +45,32 @@ fn the_margin_is_published_with_its_stored_days_in_one_step() {
     assert!(published.join(MARGIN_FILE).is_file());
 }
 
+fn stored() -> Value {
+    json!({"stored_from": null, "stored_to": null})
+}
+
+fn partial(out: &tempfile::TempDir) -> std::path::PathBuf {
+    out.path().join(format!(".{VIEW_DIR}.partial"))
+}
+
 #[test]
-fn a_stored_days_write_that_fails_publishes_no_margin() {
+fn a_write_that_fails_publishes_no_margin_and_leaves_no_partial_folder() {
     let (view, out) = (view(), tempfile::tempdir().unwrap());
-    let failed = publish_margin(view.path(), out.path(), &record(), &[], &Value::Null);
-    assert!(failed.is_err());
+    fs::remove_file(view.path().join(TRADES_FILE)).unwrap();
+    let failed = publish_margin(view.path(), out.path(), &record(), &[], &stored());
+    assert!(matches!(failed, Err(StepError::Io(_))), "{failed:?}");
     assert!(!out.path().join(VIEW_DIR).exists());
+    assert!(!partial(&out).exists());
+}
+
+#[test]
+fn a_stale_partial_folder_is_gone_before_the_margin_is_written() {
+    let (view, out) = (view(), tempfile::tempdir().unwrap());
+    fs::create_dir(partial(&out)).unwrap();
+    fs::write(partial(&out).join("stale.json"), "{}").unwrap();
+    publish_margin(view.path(), out.path(), &record(), &[], &stored()).unwrap();
+    assert!(!out.path().join(VIEW_DIR).join("stale.json").exists());
+    assert!(!partial(&out).exists());
 }
 
 #[test]

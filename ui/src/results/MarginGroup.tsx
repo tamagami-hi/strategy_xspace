@@ -20,6 +20,7 @@ const SHARE = 'margin.peak_margin_share_of_capital'
 const ABOVE = 'margin.days_margin_above_capital'
 const ON_PEAK = 'margin.return_on_peak_margin'
 const UNKNOWN_DAYS = 'margin.days_unknown'
+const HELD = 'margin.days_held'
 const KNOWN_PEAK = 'margin.peak_margin_known_days'
 const KNOWN_SHARE = 'margin.peak_margin_share_of_capital_known_days'
 const KNOWN_ON_PEAK = 'margin.return_on_peak_margin_known_days'
@@ -65,8 +66,9 @@ function viewDays(metrics: Metrics | undefined) {
   return typeof days === 'number' ? ` of the view's ${counted(days, 'days')}` : ''
 }
 
-function heldDays(item: AnalysisItem | undefined) {
-  return typeof item?.n === 'number' ? counted(item.n, 'held days') : null
+function heldDays(report: AnalysisReport) {
+  const held = report.items[HELD]?.value
+  return typeof held === 'number' ? counted(held, 'held days') : null
 }
 
 function gainOnCapital(metrics: Metrics | undefined, capitalPaise: number | null): TileView {
@@ -118,7 +120,7 @@ function MarginTiles({ id, metrics, capitalPaise }: { id: string; metrics: Metri
     return report.error ? <ReadFailure what="The margin" query={report} /> : <p className={styles.note}>Reading the margin…</p>
   }
   const peak = found.items[PEAK]
-  const held = heldDays(peak)
+  const held = heldDays(found)
   const over = held === null ? '' : `over ${held}`
   const views = [
     itemTile('Peak margin used', PEAK, found, [said(peak, 'reading'), over].filter(Boolean).join('; ')),

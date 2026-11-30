@@ -50,6 +50,7 @@ const KNOWN = report({
   'margin.peak_margin_share_of_capital': item({ value: 1.456 }),
   'margin.days_margin_above_capital': item({ value: 1, unit: 'days' }),
   'margin.return_on_peak_margin': item({ value: -0.0476 }),
+  'margin.days_held': item({ value: 2, unit: 'days' }),
   'margin.days_unknown': item({ value: 0, unit: 'days', params: { days_by_reason: {} } }),
 })
 
@@ -58,6 +59,7 @@ const UNREAD = report({
   'margin.peak_margin_share_of_capital': item({ n: 1, needs: NEEDS_DAYS }),
   'margin.days_margin_above_capital': item({ unit: 'days', n: 1, needs: NEEDS_DAYS }),
   'margin.return_on_peak_margin': item({ n: 1, needs: NEEDS_DAYS }),
+  'margin.days_held': item({ value: 2, unit: 'days' }),
   'margin.days_unknown': item({ value: 1, unit: 'days', params: { reading: NO_FILE } }),
 })
 
@@ -164,6 +166,9 @@ describe("the overview's margin group", () => {
     for (const name of ['Share of the capital entered', 'Days above the capital entered', 'Gain on peak margin']) {
       expect(await tileOf(found, name)).toContain(`needs ${NEEDS_DAYS}`)
     }
+    expect(peak).toContain('over 2 held days')
+    expect(await tileOf(found, 'Share of the capital entered')).toContain('the peak margin over the capital, over 2 held days')
+    expect(await tileOf(found, 'Days above the capital entered')).toContain('of 2 held days')
     expect(await tileOf(found, 'Gain on capital')).toContain('-6.94%')
     expect(within(found).getByText(`Margin unknown on 1 day of 2 held days: ${NO_FILE}. A figure that needs those days stays unknown.`)).toBeInTheDocument()
   })
