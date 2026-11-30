@@ -1,6 +1,6 @@
 # The replay's levels, measured, 2026-11-30 (D43)
 
-What [chart-levels](../../../plans/next/chart-levels.md) §6, §7 and §9 left to measure (rule 19): the size of the replay's `levels` event, a seek back with the record and without it, the memory the record holds, and the first draw's vertical stretch the operator reported.
+What [chart-levels](../../../completed/chart-levels/chart-levels.md) §6, §7 and §9 left to measure (rule 19): the size of the replay's `levels` event, a seek back with the record and without it, the memory the record holds, and the first draw's vertical stretch the operator reported.
 
 **Where:** on `falcon` (22 cores), a debug build of `ssp-app` and the Python worker started as the journeys start them (`ui/tests/e2e/serve.sh`) on a throwaway database, over a local copy of the archive holding NIFTY 2026-11-05, 19,916 seconds on the replay's grid. Each figure was measured once, at the commit named.
 
