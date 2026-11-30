@@ -1161,7 +1161,247 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-11-30T04:18:46.869Z"
+      "openedAt": "2026-11-30T04:18:46.869Z",
+      "closedAt": "2026-11-30T05:28:09.215Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/docspage"
+      ]
+    },
+    {
+      "name": "onebook",
+      "branch": "track/onebook",
+      "worktree": ".temp/worktrees/onebook",
+      "purpose": "D42: one strategy that sells a put or a call credit by the spot's direction, and the ATM straddle's VWAP in expressions",
+      "paths": [
+        "crates/ssp-core",
+        "crates/ssp-app",
+        "ui",
+        "tests",
+        "docs/engine",
+        "docs/manual",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:02:13.033Z",
+      "closedAt": "2026-11-30T09:45:16.762Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/onebook"
+      ]
+    },
+    {
+      "name": "marginview",
+      "branch": "track/marginview",
+      "worktree": ".temp/worktrees/marginview",
+      "purpose": "D41: every run works out its margin by itself, and its result shows the peak margin beside the capital entered",
+      "paths": [
+        "crates/ssp-app",
+        "python",
+        "ui",
+        "tests",
+        "docs/engine",
+        "docs/plans/next"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:21:23.323Z",
+      "closedAt": "2026-11-30T09:08:13.614Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/marginview"
+      ]
+    },
+    {
+      "name": "listfill",
+      "branch": "track/listfill",
+      "worktree": ".temp/worktrees/listfill",
+      "purpose": "D44: a list page's table fills the window instead of stopping at 32rem",
+      "paths": [
+        "ui",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:31:22.186Z",
+      "closedAt": "2026-11-30T07:15:31.467Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/listfill"
+      ]
+    },
+    {
+      "name": "chartlevels",
+      "branch": "track/chartlevels",
+      "worktree": ".temp/worktrees/chartlevels",
+      "purpose": "D43: the engine's stops, targets, trails and condition lines drawn on the replay chart as position boxes with R:R",
+      "paths": [
+        "docs/plans/next",
+        "crates/ssp-core",
+        "crates/ssp-app",
+        "ui",
+        "tests",
+        "docs/engine",
+        "docs/manual"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:32:32.701Z",
+      "closedAt": "2026-11-30T13:10:54.849Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/chartlevels"
+      ]
+    },
+    {
+      "name": "homecal",
+      "branch": "track/homecal",
+      "worktree": ".temp/worktrees/homecal",
+      "purpose": "D45: a calendar box on the home page showing which days have data and which have an untrusted strike axis",
+      "paths": [
+        "ui",
+        "docs/plans/next/dashboard.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:49:58.083Z",
+      "closedAt": "2026-11-30T06:46:42.094Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/homecal"
+      ]
+    },
+    {
+      "name": "teststack",
+      "branch": "track/teststack",
+      "worktree": ".temp/worktrees/teststack",
+      "purpose": "D46: a test stack ssp_test on beonedge, apart from the live strategy_space project, to test builds on the server's own data",
+      "paths": [
+        "release_manager",
+        "tools/teststack",
+        "docs/manual",
+        "docs/plans/next/architecture.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T05:49:59.322Z",
+      "closedAt": "2026-11-30T10:45:17.928Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/teststack"
+      ]
+    },
+    {
+      "name": "jobsread",
+      "branch": "track/jobsread",
+      "worktree": ".temp/worktrees/jobsread",
+      "purpose": "D47 and D41 task 5: the job indicator and home read one page of jobs; review-55's margin fixes",
+      "paths": [
+        "crates/ssp-app",
+        "ui",
+        "tests",
+        "docs/plans/next",
+        "docs/engine"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T09:45:19.193Z",
+      "closedAt": "2026-11-30T12:39:16.377Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/jobsread"
+      ]
+    },
+    {
+      "name": "fibladder",
+      "branch": "track/fibladder",
+      "worktree": ".temp/worktrees/fibladder",
+      "purpose": "D48: first_known() in expressions, so the trailing exit steps up to each longer Fibonacci line as it becomes known",
+      "paths": [
+        "crates/ssp-core/src/expr",
+        "tests/unit/core/expr",
+        "docs/manual",
+        "docs/engine/next/strategy-spec.md",
+        "docs/plans/next/chart-levels.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T10:03:54.511Z",
+      "closedAt": "2026-11-30T10:26:20.366Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fibladder"
+      ]
+    },
+    {
+      "name": "fibladder2",
+      "branch": "track/fibladder2",
+      "worktree": ".temp/worktrees/fibladder2",
+      "purpose": "D48 task 2: review-57's fixes to first_known",
+      "paths": [
+        "crates/ssp-core/src/expr",
+        "tests/unit/core/expr",
+        "docs/manual/expressions.md",
+        "docs/engine/next/strategy-spec.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T10:28:32.947Z",
+      "closedAt": "2026-11-30T10:39:06.988Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fibladder2"
+      ]
     }
   ]
 }

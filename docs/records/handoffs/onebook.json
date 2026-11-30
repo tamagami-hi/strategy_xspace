@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "onebook",
+  "history": [],
+  "current": {
+    "task": "3",
+    "from": "claude-opus-5-5",
+    "track": "onebook",
+    "at": "2026-11-30T06:14:26.079Z",
+    "lines": [
+      "D42 track onebook: task 1 aae4d58 (condition_sides), task 2 510b61c (straddle_vwap); task 3 (builder, docs, journey) lands last.",
+      "Fixture days for both: tests/fixtures/examples/sides (2026-11-04 put day, 2026-11-05 call day), generator beside them; Bench::sides() in tests/unit/core/backtest/support.rs.",
+      "The e2e archive (tests/fixtures/examples) does not include the sides days: the journey runs on example A's days, where spike() stays unknown, so it trades nothing; it proves build, validate, save, run.",
+      "Open questions: Q-77 (a side while another side's leg waits to re-enter; built as hold), Q-78 (breakout overall re-entry arms every leg; unchanged).",
+      "No decision recorded with decision_record: RULES.md says a track records none; builder choices are in the D42 build-log section (Decided).",
+      "The operator's cargo-clean loop empties a worktree target over 7 GiB when idle: build ssp-app and start the journeys in one command.",
+      "Vitest under the journey suite's load times out four unrelated page tests; idle it passes whole."
+    ]
+  }
+}

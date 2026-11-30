@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "milestone": "D47",
+  "records": [
+    {
+      "id": "0b3fc22a-b7c0-44cf-bd74-c7b30515ba44",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "jobs_list"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T10:03:14Z",
+      "seconds": 80,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T100314Z-2447358-red.log",
+        "sha256": "eeb0614a8df98521cc76bb3750a22f5e30ef80e3c1519713224bc76da2a4f17e",
+        "bytes": 5754
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "1567aef2-adcf-45ab-bc36-4ad4e0c7cb8c",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/shell/JobIndicator.test.tsx",
+        "tests/pages/home/HomeJobs.test.tsx",
+        "tests/pages/home/HomePage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:09:08Z",
+      "seconds": 25,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T100908Z-2545172-red.log",
+        "sha256": "79f6cccd846189a54564dae7938e146249f8bd193f82a1f1367fef96932cbc9b",
+        "bytes": 65683
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 8,
+        "ignored": 0
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "b0cba996-1bdb-4e05-8bba-0ac27dae13c2",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "readsOnce.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:14:09Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T101409Z-2623637-red.log",
+        "sha256": "de7dead60c301cc708a2c0f9a3ed339f60d4017fee246e37af7cc1d54cc224ca",
+        "bytes": 7132
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "8bac42f6-2f61-4769-83fb-fcb7015c5cfc",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "crawl.spec.ts",
+        "home.spec.ts",
+        "listFill.spec.ts",
+        "margin.spec.ts",
+        "readsOnce.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:16:22Z",
+      "seconds": 133,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T101622Z-2662987-e2e.log",
+        "sha256": "36760e897bd753dc64a260995fe0f6c50e0fc2dd105383b63dbf26363589c00a",
+        "bytes": 15690
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "233f8401-854a-4f88-9ffc-ffe66625a545",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:21:46Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102146Z-2733175-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "5267e8e6-e89f-4348-9522-a442e6ef5722",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T10:21:46Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102146Z-2732680-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "9ff70e80-ea58-4d94-8877-1d7d5adf2614",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:21:48Z",
+      "seconds": 98,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102148Z-2733399-test.log",
+        "sha256": "a97ac0cd6fd37910195325d7080937b329a88edf317071943c41feac68196a74",
+        "bytes": 518
+      },
+      "summary": {
+        "passed": 2323,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "6ae91793-f6fa-4f71-a4dc-bfd91fc3256f",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:23:26Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102326Z-2757849-build.log",
+        "sha256": "4cfe710ccaf1ea107a0a4fdcea4d8ae813f68356f0ba5f501df5efc8b42107d3",
+        "bytes": 2336
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "be754339-0c7e-41f3-b9c4-b56581d4c735",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T10:21:48Z",
+      "seconds": 144,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102148Z-2733649-clippy.log",
+        "sha256": "350e7f10ae002249a75345eea66acdb2930df2489b808ff126af8bc62d136f5b",
+        "bytes": 8343
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "3cd06935-6cb1-4c90-bdec-4b10b368d4d8",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T10:24:12Z",
+      "seconds": 205,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102412Z-2771876-green.log",
+        "sha256": "4d936547d31dfd34b9b26030d0edd70ed2bd4c48cdb33e1a52dda53e78ca3635",
+        "bytes": 85034
+      },
+      "summary": {
+        "passed": 952,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true
+    },
+    {
+      "id": "c78cf645-06a1-4d89-99f5-5e862352b207",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "crawl.spec.ts",
+        "home.spec.ts",
+        "listFill.spec.ts",
+        "margin.spec.ts",
+        "readsOnce.spec.ts",
+        "steady.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T10:28:06Z",
+      "seconds": 516,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T102806Z-2844939-e2e.log",
+        "sha256": "c659005d2d824b42e52ad6f44900d6a881400e95cbdf1a7d7f57904b1dbeda15",
+        "bytes": 51372
+      },
+      "head": "515b2d17a6499ec548394f14bba938ab45937725",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "28bcce92-6ee8-4457-a55e-9414abaee398",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "jobs_"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T11:43:46Z",
+      "seconds": 125,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T114346Z-3849687-red.log",
+        "sha256": "86cef05fee93633c4c331d13dd27d08d7d0826bde66e73c0072dc65f1bdedc94",
+        "bytes": 13753
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 4,
+        "ignored": 0
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true
+    },
+    {
+      "id": "043d51f0-4258-47be-adc4-96c91dbdc8dd",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/home",
+        "tests/pages/shell/JobIndicator.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:47:39Z",
+      "seconds": 19,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T114739Z-3887132-red.log",
+        "sha256": "5213613382645225a1ca45c7b6a9ba086da146701cbe975c46cb17875d39fab7",
+        "bytes": 108027
+      },
+      "summary": {
+        "passed": 26,
+        "failed": 7,
+        "ignored": 0
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true
+    },
+    {
+      "id": "2e0eb3dc-06be-418e-8010-15ee9e1b6ab7",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/home/HomePage.test.tsx",
+        "-t",
+        "older server"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:48:10Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T114810Z-3892877-red.log",
+        "sha256": "08c248e1c6dcacc5a55f7113ae80a3cff18bdbdf5922bcb98e66be9d463a6a35",
+        "bytes": 1484
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 11
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true
+    },
+    {
+      "id": "f4ac534a-01b5-4f71-8e58-71a8a9aed4b2",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T11:49:30Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T114930Z-3905390-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true
+    },
+    {
+      "id": "01b64a12-46c2-4934-b01c-ad3fbc83fc5c",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread",
+      "started": "2026-11-30T11:49:32Z",
+      "seconds": 54,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T114932Z-3905516-clippy.log",
+        "sha256": "40ebe3ac96ac3dd18683b364cc4caef9f981433814fdb9e5487ff04a7e94c8b3",
+        "bytes": 8228
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true
+    },
+    {
+      "id": "e8ad63b5-3379-41d1-adb7-0a94a3ef4117",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:50:26Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T115026Z-3912339-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "2aaa8a595e534628b48ab13ae98ef230275b1e35",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "9efdc924-2225-4a2b-a159-e9f8ce7fc1d1",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:50:57Z",
+      "seconds": 61,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T115057Z-3917584-test.log",
+        "sha256": "e441e9e56b1baaf0c33c9d4c28bb624e9e613aaf4fe1db9a6ccd5cdd880769b9",
+        "bytes": 517
+      },
+      "summary": {
+        "passed": 2361,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4ff2354b08915f1896febdcfb0ebca16e8d8b2eb",
+      "dirty": false,
+      "label": "test"
+    },
+    {
+      "id": "408c8e5b-05ae-4814-80db-a431a07854ad",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:51:58Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T115158Z-3926186-build.log",
+        "sha256": "8028bb1fe4249b52fa87b658470e524b4160b9c0cbb212b7759703f59e311590",
+        "bytes": 2336
+      },
+      "head": "4ff2354b08915f1896febdcfb0ebca16e8d8b2eb",
+      "dirty": false,
+      "label": "build"
+    },
+    {
+      "id": "3b4e6534-83b7-47d7-9d18-33cb1b1e03ce",
+      "task": "1",
+      "track": "jobsread",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "home.spec.ts",
+        "listFill.spec.ts",
+        "readsOnce.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobsread/ui",
+      "started": "2026-11-30T11:53:36Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobsread/20261130T115336Z-3948340-e2e.log",
+        "sha256": "30433c496d918c55731fff281578ddc8b0e5e6b065e991ce3cac97412f69c0d3",
+        "bytes": 14301
+      },
+      "head": "4ff2354b08915f1896febdcfb0ebca16e8d8b2eb",
+      "dirty": false,
+      "label": "e2e"
+    }
+  ]
+}

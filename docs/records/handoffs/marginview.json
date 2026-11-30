@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "marginview",
+  "history": [],
+  "current": {
+    "task": "3",
+    "from": "claude-opus-5-5",
+    "track": "marginview",
+    "at": "2026-11-30T07:25:57.517Z",
+    "lines": [
+      "D41 landed: 56a2cc8 (task 1, automatic margin), 63f2588 (task 2, Overview's Margin used), a53c8ab (task 3, docs).",
+      "A finished builder_run queues its base view's margin (analysis::queue_margin) beside queue_full while SSP_SPAN_DIR is set (Runner::span_configured); a new adjustment its own. automatic = true, so resume_full queues a deferred one as a market_read.",
+      "Statistics opens on the newest finished analysis but a margin (viewAnalyses.firstShownOf); the Overview shows the margin (results/MarginGroup.tsx).",
+      "ssp-app writes view/span_days.json (SPAN folder's first and last stored day) beside the margin view; the worker adds margin.peak_margin_share_of_capital and names the stored dates in days_unknown's reading (files_stored).",
+      "Every run now makes 4 jobs (builder_run, full, market_read, margin analysis): journeys' RUN_JOBS are 4; the jobs list passes 100 rows sooner, so stubs of /api/v1/jobs?limit=100 must anchor on the first page ($).",
+      "Open: Q-81 (figures over known days only); the manual's Run settings line (docs/manual is outside this track); CLAUDE.md's D41 line is the operator's session's.",
+      "Rust coverage (cargo llvm-cov) was not re-measured for D41; checks.json was not replaced."
+    ]
+  }
+}

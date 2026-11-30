@@ -1,0 +1,338 @@
+{
+  "schema": 1,
+  "milestone": "D46",
+  "records": [
+    {
+      "id": "c1954b0f-f79a-40bd-974c-2c9bd10a1c48",
+      "task": "1",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        ".temp/teststack/gate-controls.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:14:58Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T061458Z-479033-check.log",
+        "sha256": "f78da711282ae0968ba80a033f7402965c45374e99ea1562f1a11dd734eee9ae",
+        "bytes": 1107
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "8c9ab0c5-5b32-401e-9a2d-846912cbdc10",
+      "task": "1",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        ".temp/teststack/live-unchanged.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:15:09Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T061509Z-485110-check.log",
+        "sha256": "9056c4954c091ec2c76c2876ee6f43d25a4dd6382f307fbcd7f4613da7b8f556",
+        "bytes": 771
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "bff16ed7-f6ca-4169-9422-6b125726c104",
+      "task": "1",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck",
+        "-x",
+        "-S",
+        "warning",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:15:10Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T061510Z-485433-lint.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "lint"
+    },
+    {
+      "id": "5c158d93-c2f9-45ef-8185-9670265fac8a",
+      "task": "1",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "release_manager/stacks/strategy_space_test/ssp_test.sh",
+        "status"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:15:10Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T061510Z-485855-check.log",
+        "sha256": "c3d924b62a9a6931f57671d00766bc47c11e53e37803f4feadfca38295f804e1",
+        "bytes": 512
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "0cbebcfc-a3fe-45fe-9eb8-1518fa3b20d7",
+      "task": "2",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && /home/nethunter07/PROJECTS/strategy_xspace/python/.venv/bin/ruff check ../tools/teststack/driver.py && /home/nethunter07/PROJECTS/strategy_xspace/python/.venv/bin/ruff format --check ../tools/teststack/driver.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:24:31Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T062431Z-664922-lint.log",
+        "sha256": "ce04ce92b16073000b77c97a42c00b98b96305692d9d5ed4dcfa5a9ca9ea62d6",
+        "bytes": 44
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "lint"
+    },
+    {
+      "id": "91690f7f-7e5f-4dd2-b878-60da095c374e",
+      "task": "2",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck",
+        "-x",
+        "-S",
+        "warning",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:24:31Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T062431Z-665078-lint.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "lint"
+    },
+    {
+      "id": "2f6e3730-a2be-47d9-9500-a6c0ac9c4104",
+      "task": "2",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh drive --file tools/teststack/straddle.json -- validate straddle.json | python3 -c \"import json,sys; d=json.load(sys.stdin); print(\\\"valid:\\\", d[\\\"valid\\\"], [w[\\\"code\\\"] for w in d[\\\"warnings\\\"]]); sys.exit(0 if d[\\\"valid\\\"] else 1)\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:24:32Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T062432Z-665283-check.log",
+        "sha256": "c77f9c8e658393b3a2c0329731621b0a39fe2abf4c7be840ccd5fd5838903e3a",
+        "bytes": 33
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "2e06d8b6-b84d-400d-888c-5776f916ceb7",
+      "task": "1",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "release_manager/stacks/strategy_space_test/ssp_test.sh",
+        "up",
+        "0.1.1-dev.1075.g1eac4dce4.dirty"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:25:26Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T062526Z-675074-check.log",
+        "sha256": "8ea03ae969abc22bce5068b83a71a60e9bd05170e30360c6974aa573950d2d9c",
+        "bytes": 812
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "c38df7e3-8ac8-4bb2-9a8b-a98b643227c0",
+      "task": "2",
+      "track": "teststack",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh down && release_manager/stacks/strategy_space_test/ssp_test.sh status && release_manager/stacks/strategy_space_test/ssp_test.sh up 0.1.1-dev.1075.g1eac4dce4.dirty && release_manager/stacks/strategy_space_test/ssp_test.sh logs app | tail -5"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T06:32:00Z",
+      "seconds": 13,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T063200Z-776801-check.log",
+        "sha256": "a30d7a9a807be690223e6169b1e934a47b0df81cfe2ccfa20770a89e37b14caa",
+        "bytes": 2196
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "1170764f-c484-4a8f-9094-73f0746b835e",
+      "task": "1",
+      "track": "teststack",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        "release_manager/stacks/strategy_space_test/ssp_test.sh",
+        "status"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T10:33:53Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T103353Z-2916336-check.log",
+        "sha256": "094d8f3a220c8dd0a4f1e133ca8f04682e28b6ab172f8125f5eb20ad55d86240",
+        "bytes": 565
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "419927d4-47fd-45a4-a94a-4dd8cde1497e",
+      "task": "2",
+      "track": "teststack",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh drive --file tools/teststack/straddle.json -- run straddle.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000 --timeout 1500 > .temp/teststack/proof-run.json; status=$?; python3 -c \"import json; d=json.load(open(\\\".temp/teststack/proof-run.json\\\")); print(json.dumps({k: d.get(k) for k in (\\\"strategy\\\", \\\"started\\\", \\\"run\\\")}, indent=1)); print(\\\"trades:\\\", len(d.get(\\\"trades\\\") or []))\"; exit $status"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T10:34:05Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T103405Z-2923457-e2e.log",
+        "sha256": "45b1fadafb38ce39d5e07ecd96c49da152d60dde2d1feaf5fed10ff4a1429d1f",
+        "bytes": 454
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "3ca6a23b-8c2b-480d-837c-a6a2029f1f39",
+      "task": "2",
+      "track": "teststack",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh drive --file .temp/teststack/straddle_sweep.json -- sweep straddle_sweep.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000 --timeout 1500 > .temp/teststack/proof-sweep.json; status=$?; python3 -c \"import json; d=json.load(open(\\\".temp/teststack/proof-sweep.json\\\")); print(json.dumps(d.get(\\\"sweep\\\"))); [print(t[\\\"parameters\\\"], (t.get(\\\"metrics\\\") or {}).get(\\\"net_pnl\\\")) for t in d.get(\\\"trials\\\") or []]\"; exit $status"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T10:34:34Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T103434Z-2935659-e2e.log",
+        "sha256": "a2304d7b0d94da837b7c841dc9d6f0cfc2de133565d6fb6c7ca4063629c0bc83",
+        "bytes": 298
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "a832a951-4217-4f9a-911c-21f26ec2f1df",
+      "task": "2",
+      "track": "teststack",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        ".temp/teststack/live-unchanged.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T10:35:05Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T103505Z-2945378-check.log",
+        "sha256": "9056c4954c091ec2c76c2876ee6f43d25a4dd6382f307fbcd7f4613da7b8f556",
+        "bytes": 771
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "d6ae2fd7-70f9-43fd-aa8c-896be3decc20",
+      "task": "2",
+      "track": "teststack",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "-c",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh drive --file tools/teststack/straddle.json -- run straddle.json --from 2026-11-27 --to 2026-11-27 --capital-paise 50000000 --name \"TEST stack straddle again\" --timeout 600 | python3 -c \"import json,sys; d=json.load(sys.stdin); print(d[\\\"strategy\\\"], d[\\\"run\\\"][\\\"status\\\"], d[\\\"metrics\\\"][\\\"metrics\\\"][\\\"net_pnl\\\"][\\\"value\\\"])\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/teststack",
+      "started": "2026-11-30T10:35:14Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/teststack/20261130T103514Z-2948467-e2e.log",
+        "sha256": "bb8f9851522a77ec2c6309186b2992cc8e397b2146bd7a8d2998243d9375cec8",
+        "bytes": 172
+      },
+      "head": "3affcf5a575761d91ad9f8bb98e3b87b90098e4c",
+      "dirty": true,
+      "label": "e2e"
+    }
+  ]
+}

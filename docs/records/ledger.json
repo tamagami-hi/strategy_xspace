@@ -4584,7 +4584,8 @@
         {
           "id": "1",
           "track": "docspage",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a3a660d",
           "also": [],
           "brief": "the docs page: /docs outside the app sign-in rendering docs/manual's strategies, expressions and sweeps manuals at build time (marked 18.2.0 pinned), a contents list, links between manuals as in-page jumps and repo links as plain text, Copy all, Docs in the menu and search, a link on the sign-in page, the image build reading docs/manual, tests first, dashboard.md",
           "covers": [
@@ -4600,7 +4601,26 @@
             "every link between manuals jumps within the page; no link leads off the page to a repo path",
             "no px, every class read, both themes at 1280, the whole journey suite and the route test pass",
             "docker build's dashboard stage builds with the manuals"
-          ]
+          ],
+          "landedAt": "2026-11-30T05:19:57.944Z"
+        },
+        {
+          "id": "2",
+          "track": "main",
+          "status": "landed",
+          "commit": "016374c",
+          "also": [],
+          "brief": "review-48's fixes: a second Copy all is announced again; a code span in a heading reads as its plain text in the contents and its slug; a repeat suffix never collides with a literal heading's slug",
+          "paths": [
+            "ui/src/pages/docs",
+            "ui/tests/pages/docs"
+          ],
+          "accept": [
+            "the status region gets a new node on each copy",
+            "## The `<x>` rule lists as The <x> rule with the slug the-x-rule",
+            "Step, Step, Step 1 get step, step-1, step-1-1"
+          ],
+          "landedAt": "2026-11-30T05:28:08.773Z"
         }
       ]
     },
@@ -4647,6 +4667,926 @@
             "ssp-core's tests, fmt and clippy pass"
           ],
           "landedAt": "2026-11-30T04:22:20.896Z"
+        }
+      ]
+    },
+    {
+      "id": "D42",
+      "stage": "D",
+      "group": "engine",
+      "name": "the spike strategy as one algorithm",
+      "track": "onebook",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "sides",
+          "what": "a condition entry with sides: each side an expression and the legs it opens, so one strategy sells a put credit or a call credit by the spot's direction",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "crates/ssp-core/src/backtest"
+          ]
+        },
+        {
+          "id": "svwap",
+          "what": "the ATM straddle's VWAP in expressions, equal to the replay's line at the same second (SPEC-8's formula)",
+          "paths": [
+            "crates/ssp-core/src/expr",
+            "crates/ssp-core/src/view"
+          ]
+        },
+        {
+          "id": "builder",
+          "what": "the builder writes both: a sides entry and straddle_vwap in its expression help",
+          "paths": [
+            "ui/src/builder"
+          ]
+        },
+        {
+          "id": "doc",
+          "what": "strategy-spec, strategies.md and expressions.md describe them, with a worked one-book example",
+          "paths": [
+            "docs/engine/next/strategy-spec.md",
+            "docs/manual"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "onebook",
+          "status": "landed",
+          "commit": "aae4d58",
+          "also": [],
+          "brief": "a condition entry with sides: {\"type\":\"condition_sides\",\"max_entries\",\"sides\":[{\"expr\",\"open\":[leg ids]}]}, read, validated, run and in the JSON schema; tests first with fills worked by hand",
+          "covers": [
+            "sides"
+          ],
+          "under": [
+            "Q-77"
+          ],
+          "accept": [
+            "a side opens only its own legs, on its expression's rising edge, only while every leg is flat",
+            "max_entries counts entries over every side",
+            "two sides rising in one second: the first listed enters",
+            "a leg in no side or in two is refused with a validation code",
+            "a document saved before it reads as it did"
+          ],
+          "landedAt": "2026-11-30T05:43:24.562Z"
+        },
+        {
+          "id": "2",
+          "track": "onebook",
+          "status": "landed",
+          "commit": "510b61c",
+          "also": [],
+          "brief": "straddle_vwap(ref) in expressions, the replay's straddle VWAP line (SPEC-8) at the same second: \"atm\" the ATM-by-spot strike now, \"strike:X\" one strike",
+          "covers": [
+            "svwap"
+          ],
+          "accept": [
+            "straddle_vwap(\"atm\") equals the replay's atm_straddle_vwap at each second of a fixture day",
+            "it is unknown until the weight is positive, as vwap(b)"
+          ],
+          "landedAt": "2026-11-30T06:03:42.675Z"
+        },
+        {
+          "id": "3",
+          "track": "onebook",
+          "status": "landed",
+          "commit": "96b88bb",
+          "also": [],
+          "brief": "the builder: a sides entry with an expression and the legs each side opens, straddle_vwap in the expression help; the docs with a worked one-book example; journeys",
+          "covers": [
+            "builder",
+            "doc"
+          ],
+          "under": [
+            "Q-77"
+          ],
+          "accept": [
+            "a sides strategy made in the builder saves, validates and runs",
+            "strategies.md, expressions.md and strategy-spec describe both"
+          ],
+          "landedAt": "2026-11-30T06:48:38.902Z"
+        },
+        {
+          "id": "4",
+          "track": "onebook",
+          "status": "landed",
+          "commit": "515b2d1",
+          "also": [],
+          "brief": "review-51 and review-52's fixes: an entry (condition and condition_sides) clears `armed` on every leg it opens, so no stale re-entry opens a contract twice; a tie enters the first rising side that can enter; the five missing sides tests; the Vec reuse, the message, per-day stamps, the bar-fed note, an ATM flip mid-minute test; and the builder's stable side ids, validation messages on their fields, at least one side kept, and the missing builder tests",
+          "paths": [
+            "crates/ssp-core",
+            "tests",
+            "ui",
+            "docs/engine/next/strategy-spec.md"
+          ],
+          "under": [
+            "Q-77"
+          ],
+          "accept": [
+            "a stale armed re-entry never opens a contract that an entry already opened, for condition and condition_sides, each test seen failing first",
+            "a run whose day never meets that case has byte-identical files before and after",
+            "every finding of review-51 and review-52 is fixed or answered in the commit"
+          ],
+          "landedAt": "2026-11-30T09:43:38.071Z"
+        }
+      ]
+    },
+    {
+      "id": "D41",
+      "stage": "D",
+      "group": "engine",
+      "name": "a run's margin on its result, beside its capital",
+      "track": "marginview",
+      "weight": 1,
+      "waits": "D39 to land, so two Rust tracks run at most",
+      "delivers": [
+        {
+          "id": "auto",
+          "what": "every finished run (not a sweep's trial) works out its base view's margin by itself when the SPAN folder is configured",
+          "paths": [
+            "crates/ssp-app/src/jobs"
+          ]
+        },
+        {
+          "id": "show",
+          "what": "the result shows the peak margin used, its share of the capital entered, days above capital, and gain % on capital and on peak margin",
+          "paths": [
+            "ui/src/results"
+          ]
+        },
+        {
+          "id": "doc",
+          "what": "span-margin-plan, dashboard and analytics-plan say so",
+          "paths": [
+            "docs"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "marginview",
+          "status": "landed",
+          "commit": "56a2cc8",
+          "also": [],
+          "brief": "after every finished run (not a sweep's trial or a walk-forward's), queue its base view's margin analysis as the full analysis is queued (jobs/builder.rs), when SSP_SPAN_DIR is configured; and after each new adjustment of a run, its view's margin; nothing for sweeps",
+          "covers": [
+            "auto"
+          ],
+          "accept": [
+            "a finished run with the SPAN folder configured gets a margin analysis of its base view with no request",
+            "with SSP_SPAN_DIR unset nothing is queued and the run finishes as before",
+            "a sweep's trials queue no margin"
+          ],
+          "landedAt": "2026-11-30T06:15:22.029Z"
+        },
+        {
+          "id": "2",
+          "track": "marginview",
+          "status": "landed",
+          "commit": "63f2588",
+          "also": [],
+          "brief": "the result shows margin beside capital: peak margin used with its date, its share of the capital entered, days above capital, gain % on capital and on peak margin; days with no SPAN file counted and named; existing runs offer to work it out",
+          "covers": [
+            "show"
+          ],
+          "under": [
+            "Q-81"
+          ],
+          "accept": [
+            "the overview shows the peak margin, its share of capital and both gain percentages once the margin analysis is done",
+            "a run with held days before the first SPAN file says how many and why, and never shows a figure as known when it is not",
+            "a run with no margin analysis offers Work out the margin"
+          ],
+          "landedAt": "2026-11-30T07:21:17.687Z"
+        },
+        {
+          "id": "3",
+          "track": "marginview",
+          "status": "landed",
+          "commit": "a53c8ab",
+          "also": [],
+          "brief": "the docs: span-margin-plan §7 and §8, dashboard.md, analytics-plan, http-api if a route changes; journeys",
+          "covers": [
+            "doc"
+          ],
+          "under": [
+            "Q-81"
+          ],
+          "landedAt": "2026-11-30T07:25:29.868Z"
+        },
+        {
+          "id": "4",
+          "track": "marginview",
+          "status": "landed",
+          "commit": "c18ae37",
+          "also": [],
+          "brief": "the journeys' room for jobs waits for the automatic follow-ups the rate limit deferred, so a run's margin left waiting by one journey does not take the next journey's room (removal.spec failed after readsOnce in the whole suite)",
+          "paths": [
+            "ui/tests/e2e/support.ts"
+          ],
+          "accept": [
+            "removal.spec passes after readable, reading and readsOnce in one run",
+            "roomForJobs never returns while an analysis waits for its job"
+          ],
+          "landedAt": "2026-11-30T09:05:48.437Z"
+        },
+        {
+          "id": "5",
+          "track": "jobsread",
+          "status": "landed",
+          "commit": "1e6fd56",
+          "also": [
+            "953d7a0"
+          ],
+          "brief": "review-55's fixes: span_days.json written before the margin folder is published; a margin that fails to queue logs a warning in a savepoint and never blocks a run settling or an adjustment; the gain on capital labelled when trade filters narrow the view, or shown only unfiltered; the failure paths tested; the admission-cap cost said in the build record",
+          "paths": [
+            "crates/ssp-app/src/jobs",
+            "crates/ssp-app/src/http/adjustments.rs",
+            "ui/src/results",
+            "tests",
+            "ui/tests"
+          ],
+          "accept": [
+            "a failed span_days write leaves no published margin marked failed",
+            "a margin insert error leaves the run done with its full analysis and Work out the margin offered",
+            "with a trade filter on, the margin group says which days each figure covers"
+          ],
+          "landedAt": "2026-11-30T11:15:07.906Z"
+        },
+        {
+          "id": "6",
+          "track": "jobsread",
+          "status": "landed",
+          "commit": "2aaa8a5",
+          "also": [
+            "fbfbe60"
+          ],
+          "brief": "ANA-32 (Q-81's answer): the margin report also gives the peak, the share of capital and the gain on peak margin over the held days that have a SPAN file, each labelled with its count ('over 58 of 60 held days'); the figures over every held day stay unknown and the days left out are named; the overview and the Statistics tab show both",
+          "paths": [
+            "python/ssp_worker",
+            "ui/src/results",
+            "tests",
+            "ui/tests",
+            "docs/engine/next/span-margin-plan.md"
+          ],
+          "accept": [
+            "a run with 2 of 60 held days lacking a file shows the known-days peak labelled 'over 58 of 60 held days' and the all-days figures as unknown",
+            "a run with every day known shows only the all-days figures"
+          ],
+          "landedAt": "2026-11-30T11:36:02.416Z"
+        }
+      ]
+    },
+    {
+      "id": "D44",
+      "stage": "D",
+      "group": "plans",
+      "name": "a list's table fills the page",
+      "track": "listfill",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "fill",
+          "what": "a list page's table reaches down to the bottom of the window, scrolling inside only when its rows are taller, with no empty band below and no second page scrollbar",
+          "paths": [
+            "ui/src/components",
+            "ui/src/styles/components.module.css"
+          ]
+        },
+        {
+          "id": "proof",
+          "what": "a Vitest test and a journey measure it on the Analyses, Runs and Strategies lists at 1280",
+          "paths": [
+            "ui/tests"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "listfill",
+          "status": "landed",
+          "commit": "1e87261",
+          "also": [],
+          "brief": "ListView's table reaches the window's bottom: its max height is the room left below it (measured, in rem, on load and resize), not 32rem; other tables keep theirs; tests and a journey",
+          "covers": [
+            "fill",
+            "proof"
+          ],
+          "accept": [
+            "on the Analyses, Runs and Strategies lists at 1280 by 800 with more rows than fit, the table's bottom is within 1rem of the window's bottom less the page padding and the page itself does not scroll",
+            "a list with few rows is only as tall as its rows",
+            "tables outside ListView keep their 32rem cap",
+            "no px in ui/src"
+          ],
+          "landedAt": "2026-11-30T06:32:28.488Z"
+        },
+        {
+          "id": "2",
+          "track": "listfill",
+          "status": "landed",
+          "commit": "e8d8ef1",
+          "also": [],
+          "brief": "the same fill for the tables that leave the band too: a sweep's trials table when it is the last thing on its tab, and the admin audit, events and jobs lists, the room below allowing for their load-more control; measured in the journey",
+          "paths": [
+            "ui/src",
+            "ui/tests"
+          ],
+          "accept": [
+            "a sweep's trials table and the three admin lists reach the window's bottom less the page padding and any control below them, at 1280 by 1200",
+            "the page is never taller than the window with many rows"
+          ],
+          "landedAt": "2026-11-30T06:51:02.936Z"
+        },
+        {
+          "id": "3",
+          "track": "listfill",
+          "status": "landed",
+          "commit": "8734e16",
+          "also": [],
+          "brief": "review-53's fixes: siblings that are fixed or absolute, hidden or aria-hidden (portals, menus, dialogs, drawers) never count as held space; a refit settles after an ancestor's animation instead of every frame; margins subtracted; the root font size observed; resize fits on the next frame; scroll-padding under the sticky header; a 1280 by 500 journey and a test with an open menu below the table",
+          "paths": [
+            "ui/src/components",
+            "ui/src/styles",
+            "ui/tests"
+          ],
+          "accept": [
+            "opening a menu or dialog never changes a table's height",
+            "collapsing the side menu measures the table a bounded number of times, not every frame",
+            "at 1280 by 500 the floor holds and the page scrolls once"
+          ],
+          "landedAt": "2026-11-30T07:11:26.492Z"
+        }
+      ]
+    },
+    {
+      "id": "D43",
+      "stage": "D",
+      "group": "plans",
+      "name": "the algo's levels and lines drawn on the replay chart",
+      "track": "chartlevels",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "plan",
+          "what": "a plan: which engine state is drawn (each leg's stop, target and trail, the overall levels, the lines an entry or exit condition compares), how the replay sends it, how the chart draws it",
+          "paths": [
+            "docs/plans/next"
+          ]
+        },
+        {
+          "id": "levels",
+          "what": "the replay sends, at each second, every open leg's stop and target, the overall stop and target, and the series each condition compares",
+          "paths": [
+            "crates/ssp-core",
+            "crates/ssp-app/src/replay"
+          ]
+        },
+        {
+          "id": "draw",
+          "what": "the chart draws a long or short position box from each entry, with its stop, target and R:R, moving as the algo moves them, and the trailing line it exits on, labelled",
+          "paths": [
+            "ui/src/replay"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "67ae3d5",
+          "also": [],
+          "brief": "the plan, docs only: docs/plans/next/chart-levels.md, read against the code: what each kind of risk rule exposes, the replay stream's new message, the chart's drawing and its interactions, the tests, and the tasks after it",
+          "covers": [
+            "plan"
+          ],
+          "under": [
+            "Q-80"
+          ],
+          "accept": [
+            "every risk rule of strategies.md and every condition kind is either drawn or named as not drawn with why",
+            "no look-ahead: the chart at second t shows only what the engine knew at t",
+            "the plan lists its build tasks with the files each owns"
+          ],
+          "deferred": [
+            {
+              "what": "docs/README.md's row for chart-levels.md: outside the chartlevels track's paths",
+              "to": "D43:9"
+            }
+          ],
+          "landedAt": "2026-11-30T06:04:35.336Z"
+        },
+        {
+          "id": "2",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "f18255e",
+          "also": [],
+          "brief": "chart-levels plan §4 and §11 task 2: Program::comparisons() (each Compare and Crosses with its operands' slots, texts cut by the parser's new end offsets, clocks, anchors, the logic above it) and Evaluator::value(slot); nothing compiled or evaluated changes",
+          "paths": [
+            "crates/ssp-core/src/expr",
+            "tests/unit/core/expr/compared.rs"
+          ],
+          "covers": [
+            "levels"
+          ],
+          "accept": [
+            "every read and op of the plan's anchor tables gives its anchor, straddle_vwap(\"atm\") on the ATM straddle, rsi(spot, 14) < 30 unanchored, time > 10:00:00 listed and not drawable",
+            "operand texts are cut exactly as written",
+            "every existing expr test passes unchanged"
+          ],
+          "landedAt": "2026-11-30T07:08:44.784Z"
+        },
+        {
+          "id": "3",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "c270a64",
+          "also": [],
+          "brief": "chart-levels plan §3, §6 and §11 task 3: spec::in_force reads each open leg's stop, target, range stop, re-entry and momentum levels and judged price, and the book's MTM, base, stop, target, daily limits and hybrid stops in rupees of MTM; backtest::level_book records steps on change and lines at their clocks when DayRun records; reading only",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "crates/ssp-core/src/backtest",
+            "tests/unit/core/backtest/level_book.rs"
+          ],
+          "covers": [
+            "levels"
+          ],
+          "accept": [
+            "on examples 2026-10-26 leg 0's stop is 13,140 paise from 09:20:01 and 12,640 from 09:24:12, its target 8,140, closed by trail at 11:42:17 at 12,690",
+            "lock, breakeven, re_cost, momentum, overall stop with trailing, daily limits and a hybrid stop are each worked by hand",
+            "a run's result files are byte for byte the same with recording on and off"
+          ],
+          "landedAt": "2026-11-30T07:25:18.156Z"
+        },
+        {
+          "id": "4",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "520dcf0",
+          "also": [],
+          "brief": "chart-levels plan §4 and §11 task 4: each comparison's operand values, truth and live flag recorded at their clocks; the breakout's forming range and triggers; marks for what fired (entry, condition_sides side and legs, exit by index, breakout) and spent edges with why",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "crates/ssp-core/src/backtest/level_book.rs",
+            "tests/unit/core/backtest/level_lines.rs"
+          ],
+          "covers": [
+            "levels"
+          ],
+          "accept": [
+            "the exit straddle(\"atm\") crosses_above 1.02 * ema(straddle(\"atm\"), 3) fires at 13:59:59 on examples 2026-10-26, its line 21,619.9376 paise against the straddle's 22,806, the EMA seeded at 09:20:01 with 19,923.3333",
+            "a bar-clock operand is recorded only at its bars' ends",
+            "in the tier exit the 13-minute part is live only once mtm reaches the lock"
+          ],
+          "landedAt": "2026-11-30T07:40:35.645Z"
+        },
+        {
+          "id": "5",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "2376b30",
+          "also": [],
+          "brief": "chart-levels plan §7 and §11 task 5: the replay records through DayRun, shares the record through its handle, sends the levels event before each state, the whole record first on every stream connection, and rewound_to_ts after a seek back",
+          "paths": [
+            "crates/ssp-app/src/replay.rs",
+            "crates/ssp-app/src/replay",
+            "crates/ssp-app/src/http/replays.rs",
+            "tests/integration/app/replays/levels.rs"
+          ],
+          "covers": [
+            "levels"
+          ],
+          "accept": [
+            "a replay's levels equal its one-day run's record",
+            "nothing is past the replay's second at 1x, 60x, by step and by seek; after a seek back the record equals a fresh replay's at that second",
+            "a connection's first event equals the events before it put together",
+            "the first event's size at the day's end, an event's at 60x and a seek back to the day's end with and without recording are measured with their command"
+          ],
+          "landedAt": "2026-11-30T09:36:54.086Z"
+        },
+        {
+          "id": "6",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "90e92d6",
+          "also": [],
+          "brief": "chart-levels plan §7 and §11 task 6: the page's types, a pure level book, the stream reducer and the replay store hold the levels events: appended in order, deduplicated, cut at rewound_to_ts, replaced by a from_start event",
+          "paths": [
+            "ui/src/api/types/replay.ts",
+            "ui/src/replay",
+            "ui/tests/replay"
+          ],
+          "covers": [
+            "draw"
+          ],
+          "accept": [
+            "nothing past the shown second is drawn",
+            "a repeated second, step or mark is kept once",
+            "readsOnce.spec.ts still counts at most 32 requests from sign-in to Play"
+          ],
+          "landedAt": "2026-11-30T09:46:03.464Z"
+        },
+        {
+          "id": "7",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "feb17d6",
+          "also": [],
+          "brief": "chart-levels plan §3, §9 and §11 task 7: the position boxes as a series primitive from a pure model, Strategy MTM as a chart source with the book's box, the free levels as stepped line series, the legend's Strategy menu, the panel's stop, target and R:R in words, both themes",
+          "paths": [
+            "ui/src/replay/charts",
+            "ui/src/replay/PositionList.tsx",
+            "ui/src/styles/replayCharts.module.css",
+            "ui/tests/replay"
+          ],
+          "covers": [
+            "draw"
+          ],
+          "accept": [
+            "the hand-worked short box: stop 131.40 then 126.40 from 09:24:12, target 81.40, R:R 0.67 at entry and 0.80 now, closed at 11:42:17 with trail",
+            "no risk left, no target and no stop read as words, never a ratio",
+            "the zones draw in UI-3's chart pair in both themes; no px in ui/src"
+          ],
+          "landedAt": "2026-11-30T10:07:17.975Z"
+        },
+        {
+          "id": "8",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "5637a89",
+          "also": [],
+          "brief": "chart-levels plan §4, §9 and §11 task 8: the condition lines on their anchor's chart or a condition's own chart, muted where not live, the trailing line labelled, the marks of what fired with their tooltip, the legend at one height",
+          "paths": [
+            "ui/src/replay/charts",
+            "ui/tests/replay/charts"
+          ],
+          "covers": [
+            "draw"
+          ],
+          "accept": [
+            "the exit mark sits at 13:59:59 on a one-second line and on the 13:59 one-minute candle",
+            "the trailing line is muted while no leg is open",
+            "the legend keeps one height through the day"
+          ],
+          "landedAt": "2026-11-30T11:01:59.728Z"
+        },
+        {
+          "id": "9",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "55b1188",
+          "also": [
+            "a7e1d19"
+          ],
+          "brief": "chart-levels plan §10 and §11 task 9: the journeys, one independent review and its fixes, the sweep once, then the docs (dashboard §9 and §12, http-api §7, simulator §7, architecture's module table, strategies.md and expressions.md, docs/README.md), the plan moved to docs/completed/chart-levels/, the build log record and CLAUDE.md's line",
+          "paths": [
+            "ui/tests/e2e/levels.spec.ts",
+            "docs"
+          ],
+          "covers": [
+            "plan",
+            "levels",
+            "draw"
+          ],
+          "accept": [
+            "levels.spec.ts passes with the box at a trail, the trailing line's mark at 13:59:59, the book's box, a seek back and both themes at 1280",
+            "readsOnce.spec.ts and steady.spec.ts pass unchanged",
+            "every document the milestone triggers describes what was built"
+          ],
+          "landedAt": "2026-11-30T13:04:01.331Z"
+        },
+        {
+          "id": "10",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "91e1425",
+          "also": [],
+          "brief": "the operator's report: the replay's charts, the first time they draw, stretch vertically and then settle, which looks bad. Reproduce on the fixture days at 1280 (both the pane heights and each price scale's range at first paint and once the day's series has loaded), find whether the pane or the price scale moves, fix it so the first draw is the settled one, and lock it in a journey measuring both",
+          "paths": [
+            "ui/src/replay",
+            "ui/src/styles",
+            "ui/tests"
+          ],
+          "accept": [
+            "between the first paint and two seconds later, no replay pane's height and no price scale's visible range changes on opening a day, a strategy's day or a seek",
+            "the fix holds in both themes and at 1280 by 800 and 1280 by 1200"
+          ],
+          "landedAt": "2026-11-30T12:03:13.579Z"
+        },
+        {
+          "id": "11",
+          "track": "chartlevels",
+          "status": "landed",
+          "commit": "0e6bf9e",
+          "also": [],
+          "brief": "the operator wants to see every Fibonacci line: when a condition's operand is first_known (D48, 61e3dfc) over lines of one anchor, draw each argument as its own rung on that chart (8, 13, 21, 34, 55, 89 minutes labelled by length, muted), the chosen one at each second drawn as the trailing line in its colour, and the step to a longer rung visible; the same for a ladder over combined_premium on the condition's own chart",
+          "paths": [
+            "crates/ssp-core/src/expr",
+            "crates/ssp-core/src/backtest/level_book.rs",
+            "crates/ssp-app/src/replay",
+            "ui/src/replay",
+            "ui/tests",
+            "tests"
+          ],
+          "accept": [
+            "the ladder exit on the ATM straddle draws six labelled rungs, each from the second it is known, and the chosen one as the trailing line",
+            "the trailing line steps to a longer rung at the second it becomes known, and back on a reset",
+            "nothing past the replay's second is drawn"
+          ],
+          "landedAt": "2026-11-30T11:42:30.615Z"
+        }
+      ]
+    },
+    {
+      "id": "D45",
+      "stage": "D",
+      "group": "plans",
+      "name": "the data calendar on the home page",
+      "track": "homecal",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "box",
+          "what": "a box on the home page with a month calendar per underlying: days with data, days whose strike axis is untrusted, days in the replay store, expiries, and days with no data",
+          "paths": [
+            "ui/src/pages/home"
+          ]
+        },
+        {
+          "id": "proof",
+          "what": "Vitest tests and a journey, both themes at 1280",
+          "paths": [
+            "ui/tests"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "homecal",
+          "status": "landed",
+          "commit": "b4040e1",
+          "also": [],
+          "brief": "a Data calendar box on the home page from GET /api/v1/market/days: a month grid per underlying (NIFTY first), each day marked with data, untrusted axis (schema 1), in the replay store, expiry, or no data, with a legend, month steps and a link to replay a day; tests first",
+          "covers": [
+            "box",
+            "proof"
+          ],
+          "accept": [
+            "the home page shows the box with the current month and steps back to the archive's first month",
+            "a schema-1 day reads as an untrusted axis, a store day as in the store, a weekday with no file as no data",
+            "both themes at 1280, no px, every class read"
+          ],
+          "landedAt": "2026-11-30T06:28:38.331Z"
+        },
+        {
+          "id": "2",
+          "track": "homecal",
+          "status": "landed",
+          "commit": "9a8708f",
+          "also": [],
+          "brief": "review-50's fixes: one shared market-days hook and key for the home, run setup and the replay (one query function, the name encoded once); a weekday with no file reads 'no file (a holiday or not saved)'; the catalogue's failed read shows ReadFailure with a retry; no expiry bar outside the archive; untrusted days carry a glyph beside their tint; a disabled picker while the catalogue loads; unit tests for format/months.ts and the one-day archive",
+          "paths": [
+            "ui/src",
+            "ui/tests"
+          ],
+          "accept": [
+            "one hook and one query function serve ['market','days',source] everywhere",
+            "the five smaller points each have a test seen failing first"
+          ],
+          "landedAt": "2026-11-30T06:45:59.705Z"
+        }
+      ]
+    },
+    {
+      "id": "D46",
+      "stage": "D",
+      "group": "plans",
+      "name": "a test stack on beonedge, apart from the live one",
+      "track": "teststack",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "stack",
+          "what": "compose project ssp_test (ssp-test-postgres, ssp-test-app, ssp-test-worker) on beonedge, loopback only, its own volumes, the archive and SPAN folders read-only, small caps, never touching the live strategy_space project",
+          "paths": [
+            "release_manager/stacks/strategy_space_test"
+          ]
+        },
+        {
+          "id": "load",
+          "what": "one script that loads a build's images into the test stack and starts it, and one that drives its API from inside the server",
+          "paths": [
+            "release_manager",
+            "tools/teststack"
+          ]
+        },
+        {
+          "id": "doc",
+          "what": "a manual page for the test stack",
+          "paths": [
+            "docs/manual"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "teststack",
+          "status": "landed",
+          "commit": "3affcf5",
+          "also": [],
+          "brief": "the ssp_test stack: compose file, env with generated test secrets on the server only, named volumes, read-only archive and SPAN mounts, host network on loopback ports, small caps, a script to load a build's images and start or stop it, and the admin tables copied from the newest pre-deploy dump; proven with the live release's images",
+          "covers": [
+            "stack",
+            "load"
+          ],
+          "accept": [
+            "docker compose -p ssp_test up starts three ssp-test-* containers and /health on 127.0.0.1 answers ok",
+            "the live strategy_space containers are untouched (same ids and start times before and after)",
+            "no market data leaves beonedge"
+          ],
+          "landedAt": "2026-11-30T06:23:44.924Z"
+        },
+        {
+          "id": "2",
+          "track": "teststack",
+          "status": "landed",
+          "commit": "aa317e9",
+          "also": [],
+          "brief": "a driver that runs inside ssp-test-worker and uses the test app's API: sign in, save and validate a strategy, start a run or a sweep, wait, read trades and metrics; and the manual page",
+          "covers": [
+            "load",
+            "doc"
+          ],
+          "accept": [
+            "a run of a small strategy over one day finishes through the driver",
+            "docs/manual/test-stack.md says how to start, load, drive and remove the stack"
+          ],
+          "landedAt": "2026-11-30T10:44:00.158Z"
+        },
+        {
+          "id": "3",
+          "track": "main",
+          "status": "landed",
+          "commit": "60be315",
+          "also": [
+            "4d5dc4c"
+          ],
+          "brief": "review of aa317e9's fixes: the test Postgres takes a password on the loopback (its own pg_hba.conf, hba_file pinned by the gate); down runs the gate; restart no; memswap equal to mem and a pids cap; the leftover init container removed before up; the dump matched by its pre-deploy name; the rows file removed on a signal; only the expected tag in a loaded image; the version checked; a drive folder of its own; the reset's error shown; jq's stderr kept back; the gate refuses privileged, pid, ipc, devices, cap_add and other images; status reports the volumes' sizes",
+          "paths": [
+            "release_manager/stacks/strategy_space_test"
+          ],
+          "accept": [
+            "pg_hba_file_rules in ssp-test-postgres has no trust line for a host address",
+            "the app still answers ok with db ok after the restart",
+            "the gate refuses a compose file with restart unless-stopped, a privileged service or an hba_file other than the test's own",
+            "the live containers' ids and start times are unchanged"
+          ],
+          "landedAt": "2026-11-30T10:56:29.752Z"
+        },
+        {
+          "id": "4",
+          "track": "main",
+          "status": "landed",
+          "commit": "387b8d8",
+          "also": [],
+          "brief": "DEP-11: at each up, ssp_test.sh reads only SSP_WORKER_CPU_SECONDS and SSP_WORKER_WALL_SECONDS from the live .env (vps.env_file in the live paths.json), checks each is whole seconds or unset, and writes them into the test env file, so the worker is recreated with them; status shows the test worker's limits; the manual says so",
+          "paths": [
+            "release_manager/stacks/strategy_space_test",
+            "docs/manual/test-stack.md"
+          ],
+          "cites": [
+            "DEP-11"
+          ],
+          "accept": [
+            "ssp-test-worker's environment holds the live values, or neither when live sets neither",
+            "no other key of the live .env is read or printed",
+            "the live containers keep their ids and start times"
+          ],
+          "landedAt": "2026-11-30T11:05:09.782Z"
+        }
+      ]
+    },
+    {
+      "id": "D47",
+      "stage": "D",
+      "group": "plans",
+      "name": "the job indicator and the home read only what they show",
+      "track": "jobsread",
+      "weight": 1,
+      "waits": "a free Rust build slot (D43 and D42 task 4 run now)",
+      "delivers": [
+        {
+          "id": "active",
+          "what": "GET /api/v1/jobs takes several statuses and the newest first, so the job indicator reads one page of active jobs and the home its active and latest finished, never every page of the list",
+          "paths": [
+            "crates/ssp-app/src/http/jobs.rs",
+            "crates/ssp-app/src/jobs/queue.rs",
+            "ui/src/api/queries/runs.ts",
+            "ui/src/pages/shell/JobIndicator.tsx",
+            "ui/src/pages/home"
+          ]
+        },
+        {
+          "id": "proof",
+          "what": "readsOnce holds at 32 or fewer with more than 100 jobs, and listFill's short-window journey reads the room or the floor, whichever is larger",
+          "paths": [
+            "ui/tests/e2e"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "jobsread",
+          "status": "landed",
+          "commit": "dfa76f2",
+          "also": [
+            "64f6f59"
+          ],
+          "brief": "GET /api/v1/jobs takes several statuses (status=queued,claimed,running) and order=newest; the job indicator reads one page of active jobs, the home its active jobs and its latest finished, the Jobs page keeps its full list; readsOnce holds with more than 100 jobs; listFill's short-window journey expects the room or the floor, whichever is larger",
+          "covers": [
+            "active",
+            "proof"
+          ],
+          "accept": [
+            "with 150 jobs the indicator makes one jobs request per refresh",
+            "readsOnce counts 32 or fewer in the whole suite",
+            "a previous release's dashboard still reads the jobs route"
+          ],
+          "landedAt": "2026-11-30T10:50:21.191Z"
+        }
+      ]
+    },
+    {
+      "id": "D48",
+      "stage": "D",
+      "group": "engine",
+      "name": "the Fibonacci ladder: the longest line known trails the exit",
+      "track": "fibladder",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "known",
+          "what": "first_known(a, b, ...) in expressions: the first of its arguments known at the second, so an exit can trail the longest Fibonacci average known so far and step up to each longer one as it appears",
+          "paths": [
+            "crates/ssp-core/src/expr"
+          ]
+        },
+        {
+          "id": "draw",
+          "what": "the replay draws the ladder as one trailing line on the ATM straddle (D43's anchors), and the manuals give the ladder exit",
+          "paths": [
+            "crates/ssp-core/src/expr/check",
+            "docs/manual"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "fibladder",
+          "status": "landed",
+          "commit": "4151caa",
+          "also": [],
+          "brief": "first_known(a, b, ...): two to eight arguments of one type, the first known at the second, unknown when none is; its clock the join of its arguments'; its anchor kept when every argument shares it (D43); the ladder exit in expressions.md and strategy-spec §8; tests first",
+          "covers": [
+            "known",
+            "draw"
+          ],
+          "accept": [
+            "on a fixture day the ladder line equals the 8-minute EMA until the 13-minute is known, then steps to each longer line at the second it is known",
+            "a reset EMA falls back to the next shorter known line",
+            "first_known of a price and a number is E_EXPR_TYPE",
+            "Program::comparisons() anchors the ladder to the ATM straddle"
+          ],
+          "landedAt": "2026-11-30T10:25:28.174Z"
+        },
+        {
+          "id": "2",
+          "track": "fibladder2",
+          "status": "landed",
+          "commit": "61e3dfc",
+          "also": [],
+          "brief": "review-57's fixes: a number literal beside a price argument of first_known is read as rupees by SPEC-10 (rupees() on literals when any argument is a price); a test that its warm-up on a bar feed is the largest argument's; the two missing clock asserts; the manual's notes on a constant argument (always known) and on a price with its own EMA (refused)",
+          "paths": [
+            "crates/ssp-core/src/expr",
+            "tests/unit/core/expr",
+            "docs/manual/expressions.md",
+            "docs/engine/next/strategy-spec.md"
+          ],
+          "accept": [
+            "first_known(spot, 24987.35) is a price, the literal 2,498,735 paise",
+            "first_known(ema(bar close, 3), ema(bar close, 20)) warms up for 20 bars"
+          ],
+          "landedAt": "2026-11-30T10:38:27.894Z"
         }
       ]
     }
@@ -4763,6 +5703,18 @@
     {
       "commit": "7bcfe0c",
       "note": "docs only: the strategy, expression and sweep manuals, and the 2026-11-29 spike tests' report with its scripts and data"
+    },
+    {
+      "commit": "c562558",
+      "note": "docs only: CLAUDE.md's tally standing block rewritten by tally views claude"
+    },
+    {
+      "commit": "ed617fd",
+      "note": "docs only: the 2026-11-30 report on one book and Fibonacci exits for the spike credit spreads, with its scripts and data"
+    },
+    {
+      "commit": "b45e4cf",
+      "note": "docs only: the 2026-11-30 report on how many of the straddle premium rule's spikes the IV spike score catches, with its scripts and data"
     }
   ]
 }

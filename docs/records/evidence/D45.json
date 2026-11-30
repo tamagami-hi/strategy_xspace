@@ -1,0 +1,451 @@
+{
+  "schema": 1,
+  "milestone": "D45",
+  "records": [
+    {
+      "id": "d0e1a158-6ae6-4783-8a6c-6135aca592b7",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/home/DataCalendar.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:03:53Z",
+      "seconds": 34,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T060353Z-294118-red.log",
+        "sha256": "9a5a5c75b55ee998eaf95e8f77db53a0606c929292d7b23c60d87487ce730f84",
+        "bytes": 14504
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "the data calendar's tests against a stub box with no month, legend or picker",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true
+    },
+    {
+      "id": "af672a39-6ba2-44be-bd0e-28089fd341f0",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/homeCalendar.spec.ts",
+        "tests/e2e/crawl.spec.ts",
+        "tests/e2e/home.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:08:00Z",
+      "seconds": 115,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T060800Z-380963-e2e.log",
+        "sha256": "736cef0e6eb83c6d1dfb2a7f1894aa1a1b5f10313c7cc19db434811197f476fa",
+        "bytes": 10312
+      },
+      "note": "the calendar journey with crawl and home, at SSP_E2E_PORT=31530",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "bfd77ce1-6d05-477e-9838-4856b6ff8e55",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "ci"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:11:48Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061148Z-433403-check.log",
+        "sha256": "f004f7d1171178e513112cfe1f0b0a0ade4306b056e54a85f6ec3667c41819ee",
+        "bytes": 143
+      },
+      "note": "npm ci in ui",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "check"
+    },
+    {
+      "id": "5b688b28-e811-4d9e-9a32-56374f20fbdc",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:11:51Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061151Z-434158-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "997839aa-c342-4651-af13-2a0f5acd4b3b",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:11:53Z",
+      "seconds": 91,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061153Z-434570-green.log",
+        "sha256": "ea12b3d67c52ee7e40015707db964d58ab58cd96d18bd0be3b7c4ffec9acd225",
+        "bytes": 517
+      },
+      "summary": {
+        "passed": 2267,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true
+    },
+    {
+      "id": "674e4cb3-3ad4-4a7f-995d-3beb282024bf",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:13:24Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061324Z-455785-build.log",
+        "sha256": "f2a90659821325043377d15a71ba3b2e5e9482c58fae56fc2fe463c61a5f2ec1",
+        "bytes": 2336
+      },
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "06d63c97-5d44-4cf6-9033-dad14244b3dc",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/homeCalendar.spec.ts",
+        "tests/e2e/crawl.spec.ts",
+        "tests/e2e/home.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:13:40Z",
+      "seconds": 85,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061340Z-459543-e2e.log",
+        "sha256": "617a5ee8af25e88e8c41768511ee6d7648d40c8153d5faf1358ed5bd950b5eeb",
+        "bytes": 4734
+      },
+      "note": "the calendar journey with crawl and home, at SSP_E2E_PORT=31530",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "69401b67-eb66-48a5-a93b-3fae0fe82c35",
+      "task": "1",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/homeCalendar.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:15:26Z",
+      "seconds": 16,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T061526Z-492381-red.log",
+        "sha256": "59bed711faa7a0ef3f313a013d41055c54121febbbe6dfa0cca2d50e80764854",
+        "bytes": 7039
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; the calendar journey with the no-data words broken by hand to 'missing'",
+      "head": "b45e4cf6c84d6a164d08fa32deaea0c1345bdd52",
+      "dirty": true
+    },
+    {
+      "id": "011b7f4d-51c1-46ef-8fe5-0a6c8aa0a081",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/home/DataCalendar.test.tsx",
+        "tests/format/months.test.ts",
+        "tests/api/queries/marketDays.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:34:01Z",
+      "seconds": 20,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063401Z-811323-red.log",
+        "sha256": "5cd25e3901e2bfdc268a8058a758be160bb2a9ad480513d45398b5b7b1a62af2",
+        "bytes": 49836
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 8,
+        "ignored": 0
+      },
+      "note": "the review's calendar tests before the fixes: the no-file words, no expiry outside the archive, the untrusted glyph, the catalogue's failure with a retry and a disabled picker",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true
+    },
+    {
+      "id": "0a57f74a-9958-4cac-a064-371ac82bf3d4",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/format/months.test.ts",
+        "tests/api/queries/marketDays.test.tsx",
+        "tests/pages/home/DataCalendar.test.tsx",
+        "-t",
+        "steps|month|read of a source|archive of one day|later read|Sunday|Saturday|February|December|names a month|index by its name|encodes|matrix"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:37:09Z",
+      "seconds": 6,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063709Z-854758-red.log",
+        "sha256": "0c912f8605224e7de2e49dbc1324bb16a130449b6baae3d2829c6ee971c7ebba",
+        "bytes": 46913
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 11,
+        "ignored": 5
+      },
+      "note": "tests for existing code proven by breaking it by hand: shiftMonth and weeksOf off by one, the days key, encoding and skip in the shared hook, the previous step's limit, and the month hidden on a failed re-read",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true
+    },
+    {
+      "id": "398f9d74-a3bf-4be7-89b1-009a3f74f67a",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/format/months.test.ts",
+        "-t",
+        "names a month"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:37:25Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063725Z-858517-red.log",
+        "sha256": "774603f7e5f9d15e9f1484dd3da7e8a505ef6510598080e955bae0d5e58c9ad0",
+        "bytes": 1262
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 4
+      },
+      "note": "monthTitle and monthOf broken by hand: a short month name and the year alone",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true
+    },
+    {
+      "id": "1192da2a-cc8d-4a7b-bb40-aabb8af5b4a4",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:37:56Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063756Z-865308-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "c2648b81-2645-4d0b-a8da-4061d3120051",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:37:57Z",
+      "seconds": 61,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063757Z-865462-green.log",
+        "sha256": "1ed997c502839d58a40560c4faa98e87099ff3542758e13d46b382a462761dd2",
+        "bytes": 516
+      },
+      "summary": {
+        "passed": 2280,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite with the review's fixes",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true
+    },
+    {
+      "id": "0756c948-b37c-40ae-871f-a3b14e1772c7",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:38:58Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T063858Z-874283-build.log",
+        "sha256": "f4a56a2e60a93959a08f4ac4dc678219b11af099b41b7620285dc36fa3b8aa35",
+        "bytes": 2336
+      },
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "e3b5832b-fc30-468d-ae0d-4a947a4f0208",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/homeCalendar.spec.ts",
+        "tests/e2e/crawl.spec.ts",
+        "tests/e2e/home.spec.ts",
+        "tests/e2e/readsOnce.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:40:09Z",
+      "seconds": 112,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T064009Z-888354-e2e.log",
+        "sha256": "c6b667b9f27cab33c1b8d78bea13df8e31c1711174edbe8e20cfafa4771e6306",
+        "bytes": 10238
+      },
+      "note": "homeCalendar, crawl, home and readsOnce at SSP_E2E_PORT=31530, with the review's fixes",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "dbd3e5c9-3819-432a-a487-e2aafb240590",
+      "task": "2",
+      "track": "homecal",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/home.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/homecal/ui",
+      "started": "2026-11-30T06:42:35Z",
+      "seconds": 15,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/homecal/20261130T064235Z-911964-e2e.log",
+        "sha256": "de67af279b128cdb4445ec9bd9d3e860f94eac746b356586e06922c4ef06065d",
+        "bytes": 5996
+      },
+      "note": "home.spec alone, to see whether D41's margin analysis row repeats the 1280 failure",
+      "head": "b4040e12d5ad04b066bfb84c62fce6c815c3e35e",
+      "dirty": true,
+      "label": "e2e"
+    }
+  ]
+}

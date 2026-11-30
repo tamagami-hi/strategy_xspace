@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 77,
+  "nextRow": 82,
   "open": [
     {
       "row": 76,
@@ -19,6 +19,15 @@
           "why": "D38 task 3 (review-44) settles choices 1 and 4; choice 5 now matters more, because an incomplete day no longer counts"
         }
       ]
+    },
+    {
+      "row": 79,
+      "group": "engine",
+      "question": "Which stop loss should the one-book spike strategy keep beside its Fibonacci trailing exit (the ATM straddle crossing back above 1.02 x its 55-minute EMA)? Options: none; an overall stop at a share of the premium taken in (50% kept the mean in the 2026-11-30 test but fired 3 times in 24); a leg stop; an MTM stop in rupees. Note: the 55-minute line is unknown until 10:10, so an entry before then has no exit but 15:15 until the line is known.",
+      "meanwhile": "The strategy built and tested carries the Fibonacci trailing exit and the 15:15 exit only, with no stop loss; its parameters let a stop be added later without a rebuild.",
+      "asked": "2026-11-30T05:49:22.349Z",
+      "by": "claude-opus-5-5",
+      "track": "main"
     }
   ],
   "answered": [
@@ -848,6 +857,74 @@
       "said": "\"yes build it the community way\"",
       "via": {
         "session": "d7f73667-df2e-44b7-afd7-8669df86001a",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 77,
+      "group": "engine",
+      "question": "A condition_sides entry (D42) opens one side's legs only while every leg is flat. When a leg of one side waits to re-enter after its stop (re_cost, re_momentum and the like) or a lazy leg waits to open, and another side's expression rises while every leg is flat, what should happen? (a) Hold the other side: it does not enter while a leg outside it waits, so its rising edge is spent; (b) let the other side enter and drop the waiting re-entry; (c) let both happen, so the re-entry may later open its leg beside the other side's legs (two books at once).",
+      "meanwhile": "(a), built in D42 task 1: a side does not enter while any leg outside it (another side's leg or a lazy leg) is armed to re-enter or to open; its rising edge is spent as an edge met while a leg is open. A side whose own legs wait to re-enter still enters on its own rise, as a condition entry does.",
+      "asked": "2026-11-30T05:24:49.695Z",
+      "by": "claude-opus-5-5",
+      "track": "onebook",
+      "answeredAt": "2026-11-30T10:03:19.997Z",
+      "decision": "SPEC-12",
+      "said": "\"Q77 currently the strategies that we are developing we don't want any re entries yet. It should be one time entry and then exited\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 78,
+      "group": "engine",
+      "question": "A range breakout's overall re-entry arms every leg of `legs` (strategy-spec §6: \"It arms every leg of legs with its type\"), so after an overall stop on a day the high broke, a `re_asap` overall re-entry also opens the legs named only by `on_low` (and any leg named by neither side). D42 makes a condition_sides entry re-enter only the side that entered. Should a breakout's overall re-entry likewise re-enter only the legs its breakout opened? This changes results of breakout strategies that use overall_reentry.",
+      "meanwhile": "Unchanged: a breakout's (and every other entry's but condition_sides') overall re-entry arms every leg of `legs`, as built in B5 and as strategy-spec §6 says.",
+      "asked": "2026-11-30T05:29:25.918Z",
+      "by": "claude-opus-5-5",
+      "track": "onebook",
+      "answeredAt": "2026-11-30T10:03:20.717Z",
+      "decision": "SPEC-12",
+      "said": "\"Q78 Again no re entry\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 80,
+      "group": "plans",
+      "question": "D43 draws a strategy's levels (its stops, targets, trails and the lines its conditions compare) on the replay chart, from the replay's one-day run of the day. Should a run also keep each day's levels in a new file beside its others, so a BTST or positional run's day can be drawn as the run traded it, with the position it carried in? A replay starts the day flat, so it shows an intraday run's day exactly but can differ from a held run's day. The file would be optional and read only where present, so a previous release still reads every run (rule 9); it adds a little to every run and nothing to a sweep's trial.",
+      "meanwhile": "No run stores levels, and the results page draws no box. A day opened from a run's Days tab shows the replay's one-day run with its levels; for a BTST or positional strategy the levels' readout says the replay starts the day flat (chart-levels plan §8).",
+      "asked": "2026-11-30T05:55:50.151Z",
+      "by": "claude-opus-5-5",
+      "track": "chartlevels",
+      "answeredAt": "2026-11-30T10:03:21.107Z",
+      "decision": "UI-13",
+      "said": "\"Q80 yes\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 81,
+      "group": "engine",
+      "question": "A run's margin figures need every held day's margin (span-margin-plan §9: never worked over the survivors). The stored SPAN files start on 2026-09-01, so any run holding a position before then shows no peak margin, no share of capital and no gain on peak margin, only how many held days had no file. Should the margin report also give those figures over the known days only, each labelled as such (\"over the 41 held days with a SPAN file\") with its n, beside the null ones?",
+      "meanwhile": "Built in D41: only the counts. Every figure an unknown day touches stays null and reads \"needs every held day's margin\"; the overview's margin group says how many held days had no SPAN file in force and that SPAN files are stored from the folder's first to its last day. The gain on capital, which needs no margin, still shows.",
+      "asked": "2026-11-30T06:01:14.220Z",
+      "by": "claude-opus-5-5",
+      "track": "marginview",
+      "answeredAt": "2026-11-30T10:03:21.497Z",
+      "decision": "ANA-32",
+      "said": "\"Q81 yes\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
         "track": "main",
         "agent": "claude-opus-5-5"
       }

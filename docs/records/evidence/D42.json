@@ -1,0 +1,1251 @@
+{
+  "schema": 1,
+  "milestone": "D42",
+  "records": [
+    {
+      "id": "88bab8c0-5546-42d0-b775-48c0bfcce357",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "spec::validate_entry::tests",
+        "spec::read_document::read_entries::the_schema_lists_every_entry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:23:59Z",
+      "seconds": 61,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T052359Z-3673792-red.log",
+        "sha256": "937aae4d4dc41dcecb12976beea6843d750ce71b09c5fb4bdb525bb29c6f2375",
+        "bytes": 9202
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "the sides entry's reading and validation tests before the code",
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "5b1f28e5-19c7-4329-b5a2-c85a74d8e0f4",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::condition_sides"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:28:24Z",
+      "seconds": 6,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T052824Z-3736247-red.log",
+        "sha256": "152f348e7bcd13c6cf8d4510a26fea16204bf3c645e9c03af7cf8e562f11f615",
+        "bytes": 7945
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "broken by hand: a side opens every leg (opened_by ignores the side); the worked example and the stop test fail on their assertions",
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "37043721-7d6e-4a11-8fcb-4438daea2afd",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::condition_sides"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:28:44Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T052844Z-3739990-red.log",
+        "sha256": "f280d1b154db3fb468887d2f025e529732e3890a7fcdca83816d4b85c4f20ea3",
+        "bytes": 983
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; broken by hand, four rules at once: the last rising side enters, entries are not counted, a waiting leg outside the side does not hold it, an overall re-entry arms every leg; each of the four tests fails on its assertion and the worked example still passes",
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "7d6b945c-a5a9-4af6-b726-a6e9079c2375",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::condition_sides"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:29:03Z",
+      "seconds": 9,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T052903Z-3743215-red.log",
+        "sha256": "e09473231abd6feee7d7aecfd6271964f0a504ae0b11418f1ad39136449fbafa",
+        "bytes": 4852
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "broken by hand, four rules at once: the last rising side enters, entries are not counted, a waiting leg outside the side does not hold it, an overall re-entry arms every leg; each of the four tests fails on its assertion and the worked example still passes",
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "0e5c43f7-f040-45e9-b979-e07c680c7ef1",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:30:43Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T053043Z-3763920-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "8afdecf8-80e9-4f77-b84d-647872ebdfb7",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:30:44Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T053044Z-3764018-clippy.log",
+        "sha256": "f0788aa36d1c86b6ccdfb7f4042a5574102d82061c046422a2d42e008a1e4710",
+        "bytes": 72
+      },
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true
+    },
+    {
+      "id": "ebb7ba51-564d-4fa7-9288-2846ab23ceb1",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:30:45Z",
+      "seconds": 43,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T053045Z-3764061-green.log",
+        "sha256": "9448f75d90b40020cd8794962dd821044c893ff55dfa84ccc6e2d4dc182c0504",
+        "bytes": 197453
+      },
+      "summary": {
+        "passed": 2101,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true,
+      "scope": "ssp-core"
+    },
+    {
+      "id": "d84d7511-78c4-4fe2-a14e-35a6736f41bb",
+      "task": "1",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:31:35Z",
+      "seconds": 238,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T053135Z-3778016-green.log",
+        "sha256": "c8622d95fc234bf2a254b3a0b2eea1fabfc51f13516605462ad19e1dc9c6fe15",
+        "bytes": 88524
+      },
+      "summary": {
+        "passed": 933,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c5625585868a17a437cf90e030312fba8126cd13",
+      "dirty": true,
+      "scope": "ssp-app"
+    },
+    {
+      "id": "3df030aa-9f04-4315-a0db-3acc68a9538f",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "straddle_vwap",
+        "condition_sides::a_side_reads"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:45:55Z",
+      "seconds": 27,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054555Z-4085324-red.log",
+        "sha256": "90d2391039a3ea0c97c5a4abb1cce62e80215346e4b580ce23df1173923e1764",
+        "bytes": 4106
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "broken by hand: straddle_vwap reads a minute ahead (stamp_by at t + 60) and the checker takes atm+N; the run's equality and VWAP-gate tests and the reference test fail on their assertions",
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "71b57d0d-c430-4e89-80ba-e9f5ce28f3b0",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "view::straddle_vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:46:40Z",
+      "seconds": 52,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054640Z-4097549-red.log",
+        "sha256": "3e66bba3971b0b57eac58c4f0a83de43877664afd9f2659b92ff8787104dc149",
+        "bytes": 2270
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "broken by hand: each minute priced from the next frame's straddle (a look-ahead inside the core); the cut test and the hand-worked lines fail on their assertions",
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "bbc4557d-f0d0-4a75-a276-7e6b733f45d8",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "view::straddle_vwap"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:47:44Z",
+      "seconds": 11,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054744Z-4107010-red.log",
+        "sha256": "330a55158cf754bd4bf1d599baa2db480d60d5807f0301d3bf2d7ab64917f1bf",
+        "bytes": 2806
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "broken by hand: each minute priced from the straddle two frames on, past the frame that completes the minute; the cut test fails on its assertion",
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "8c24563c-f323-4ab8-8aa4-62969958da2b",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:48:06Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054806Z-4112239-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "ea08b86f-6b32-4bb0-8ce5-c0d3379c0cd0",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:48:09Z",
+      "seconds": 81,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054808Z-4112461-clippy.log",
+        "sha256": "0a638ed9095734dcd2103a830dcae9c443097cfea1e2974e768869f6fc81a800",
+        "bytes": 9204
+      },
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "e54bcc8b-ce05-42c5-a4b1-b2e12f0a7388",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:49:30Z",
+      "seconds": 42,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T054930Z-4141781-green.log",
+        "sha256": "8c9bbf551842368fd9475265a452697c2e69a06ab728aa5ce2c9a24da48167da",
+        "bytes": 198473
+      },
+      "summary": {
+        "passed": 2111,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true,
+      "scope": "ssp-core"
+    },
+    {
+      "id": "2e8a0947-ddfb-45dc-b987-56c58305316e",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:50:27Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T055027Z-4168662-clippy.log",
+        "sha256": "057586f41f0c9cd9128ffc3dd4393b5864364993909c35c038f7ea601f98734e",
+        "bytes": 299
+      },
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true
+    },
+    {
+      "id": "1b7bc6ae-6dc4-4354-a0a3-1e3658d2f774",
+      "task": "2",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T05:51:02Z",
+      "seconds": 287,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T055102Z-4183238-green.log",
+        "sha256": "13f725364df228d02e67714e02ad31f3e8357e1bf22ff7a4753ed474d2b32b1a",
+        "bytes": 88524
+      },
+      "summary": {
+        "passed": 933,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "aae4d5853279f3fcea1dad3d113d117fa102d7ce",
+      "dirty": true,
+      "scope": "ssp-app"
+    },
+    {
+      "id": "6e6a2eab-8a0c-4b7e-a1cf-4cdacac0194d",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:05:19Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060519Z-326894-e2e.log",
+        "sha256": "ad55e6ea70291ba0146bdfc0df8282c04c90d39b8df60ef5f714a464f499a562",
+        "bytes": 4145
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the sides journey"
+    },
+    {
+      "id": "e71ae769-50e5-4fa6-a704-a7af4121b74d",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:05:32Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060532Z-332695-e2e.log",
+        "sha256": "5d79a3284864d4c832fe1f06aecaddcf9fc9166f658e035c66adf5192fac8deb",
+        "bytes": 299
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the sides journey"
+    },
+    {
+      "id": "51e2bcf1-2106-4ada-8a7f-5d041919a403",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:07:45Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060745Z-375504-e2e.log",
+        "sha256": "c21fe663f3aed60a29d620c68ee4d327ec5e1830c72d5feac36c8a7673986fbb",
+        "bytes": 2564
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the sides journey"
+    },
+    {
+      "id": "4402b7ac-61c5-4146-bf22-59a8a4a4b5c2",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/sides.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:08:17Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060817Z-383888-red.log",
+        "sha256": "08b72535c409a12fe85a22c84df9e8d558fff8a47e896b586f0223b0763e4f91",
+        "bytes": 26969
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "broken by hand: sides written as one side with no legs, the help without straddle_vwap, a side's problems looked up at the next side's path, the sides joined without their comma; each sides test fails on its assertion",
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true
+    },
+    {
+      "id": "1afe427e-8279-43ff-8846-4057ef27e6fd",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:08:41Z",
+      "seconds": 10,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060841Z-389503-red.log",
+        "sha256": "f0b58c5a61c62f237d717edc80a6de866ca0c880cf04613a0dee4823f172013a",
+        "bytes": 4266
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; broken by hand as for the Vitest red run, built into ui/dist: the journey fails on its assertion that the help names straddle_vwap",
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "scope": "the sides journey"
+    },
+    {
+      "id": "82ed17da-a064-40b8-a838-faad38cd3b59",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:09:09Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060909Z-395413-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "2db0bf47-588e-4c6b-91e5-bc09438e8003",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:09:11Z",
+      "seconds": 102,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060911Z-395984-test.log",
+        "sha256": "fbec8d7b5341231eb020ef5ff3bd38e66d0a8805fa91f31333de66280e0aeca8",
+        "bytes": 61200
+      },
+      "summary": {
+        "passed": 2263,
+        "failed": 4,
+        "ignored": 0
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "1e1b13b1-846d-41e1-a81e-951538d666ed",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:10:53Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T061053Z-409896-build.log",
+        "sha256": "ced0a571026eb6ee1580a1fb1e81a88254530165bc3b39d50faacb373c12a1b7",
+        "bytes": 2336
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "c95d4b88-5896-4a2e-b78c-94b4ec36974f",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:09:09Z",
+      "seconds": 1349,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T060909Z-394946-e2e.log",
+        "sha256": "32ac91e6f71d48e4292a6847c70c885e185f8f85bbb94d32a85647608bc4a08f",
+        "bytes": 83623
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the whole journey suite"
+    },
+    {
+      "id": "1d4603c5-8816-4b3c-b2c6-eb2bc95d4228",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/steady.spec.ts",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/builder.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:32:05Z",
+      "seconds": 476,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T063205Z-778194-e2e.log",
+        "sha256": "c98d4b62cd3cf46441d2d443f8c6a9088d8cb54592d4b1e2d1e8746a2c48fd1d",
+        "bytes": 42809
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the failed journeys again, with the sides choice renamed"
+    },
+    {
+      "id": "27d9eb0a-3e16-4ed1-a4e6-49213428b17c",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/steady.spec.ts:239"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:40:51Z",
+      "seconds": 22,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T064051Z-897181-e2e.log",
+        "sha256": "fbfa218b07356d0e76a4a846d998cd36c3b2b5514a1f7d746c33ddc7b0057069",
+        "bytes": 5469
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "steady.spec.ts:239 alone, idle"
+    },
+    {
+      "id": "8a3d9642-e0f3-4822-85c7-2d9b605f6eba",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:41:13Z",
+      "seconds": 80,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T064113Z-900816-test.log",
+        "sha256": "9361d9a71cfb52e595acceda2d9df99d133dff028165013124dc4da50595fde0",
+        "bytes": 516
+      },
+      "summary": {
+        "passed": 2267,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "03a35d05-30bb-4d97-a8c4-754a6d2f47e0",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:42:47Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T064247Z-915371-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "c0099db1-aab1-41c6-afe7-a325a39fad9f",
+      "task": "3",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T06:42:49Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T064249Z-915635-build.log",
+        "sha256": "0a026aebfabc7f6c3ece9c4baa987b9bf6f8d0b10a3068b6928fb312afa6086c",
+        "bytes": 2336
+      },
+      "head": "510b61cd8e880b25705e051b1308a7f93e4dfb9c",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "9f24f22c-861c-4f0a-b07a-c0b4d9883d5a",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::condition_sides_edges"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:15:19Z",
+      "seconds": 0,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T091519Z-1965813-red.log",
+        "sha256": "dbe2cb979eb1afe1906f2317d53ed8484f7b9bc7e455d570fa0cc68e32b795a5",
+        "bytes": 4284
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "review-52 findings 1 and 2 before the fix: a stale re-entry reopens the contract at 14:31 (condition and sides), and a tie whose first side is held enters nothing",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "e10033a9-3996-4d0f-abc3-4bd91ac1e3f9",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "diff",
+        "-r",
+        ".temp/onebook/bytes/before",
+        ".temp/onebook/bytes/after"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:17:01Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T091701Z-1976993-evidence.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "every file of 5 runs that never meet a stale re-entry (example A over the 7 example days, a condition with two edges on 2026-10-26, the sides worked example, stop and hold over 2026-11-04..05), written before and after the fix by a scratch test, compared byte for byte: 55 files identical",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "4eb2cefa-38ce-4129-af98-6d3da87af3c8",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::condition_sides_edges"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:17:21Z",
+      "seconds": 13,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T091721Z-1979514-red.log",
+        "sha256": "aa0433152447fd60b5252094d045d376f186add9850fa854178e8fbea29658c6",
+        "bytes": 5633
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "broken by hand, five rules at once: next_day drops the side, every second a level holds counts as a rise, an overall re-entry arms every leg, flat looks only at the side's own legs, a condition's max_entries is written under another name; the five tests that pinned built behaviour fail on their assertions",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "c93a4315-4516-47b7-83ce-90c5d5c1ddde",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "flip_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:18:48Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T091848Z-1990066-red.log",
+        "sha256": "be439fc5a7c3777d55278537c24aabc02a54767036f4189c2fde90c7c6323719",
+        "bytes": 1217
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "broken by hand: the ATM strike frozen at the day's first frame; the mid-minute flip test fails on its assertion (18,800 against 18,866.67)",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "7d9f42b6-3b4c-4309-a08b-9fc725ce57f3",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/sides.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:21:11Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092111Z-2013344-red.log",
+        "sha256": "6cd19afb20dc54d005cfb3ecc60ab97b4ccb7956dcc6a97b4f415e761db2f89c",
+        "bytes": 17376
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "broken by hand (review-51): sides keyed by index, chips without their path, removal of the last side allowed, the note on an unopened leg hidden, the sides reset on returning to the kind, an empty side's words and the side path words dropped; each new builder test fails on its assertion",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "ca70d13c-c460-4d0f-9c37-a558f6ea2beb",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:22:01Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092201Z-2024934-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "1b4df719-8da2-49e8-ae5b-baa50111ee91",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:22:02Z",
+      "seconds": 54,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092202Z-2025400-clippy.log",
+        "sha256": "e57055adb1df9b06cc9da109c12bfeb7fb9643616d9daabf51e31b847e9bc83a",
+        "bytes": 8340
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true
+    },
+    {
+      "id": "2c4334bf-2298-4a6e-8717-668953129959",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:22:56Z",
+      "seconds": 22,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092256Z-2035311-green.log",
+        "sha256": "a91994a021537ade4de944cde0ade9cb21e3097cf0eb0604fdce85fc5494e0dd",
+        "bytes": 202777
+      },
+      "summary": {
+        "passed": 2153,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "scope": "ssp-core"
+    },
+    {
+      "id": "d46a2635-14cf-43aa-ac08-ddb5e7eb28e7",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:23:30Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092330Z-2042821-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "a8e4a12e-995a-4feb-ae55-8c9f8becb207",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:23:31Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092331Z-2042998-build.log",
+        "sha256": "1b6453970e23f994707783073ef184c84a8d73188e183eb5b4066497efc6c036",
+        "bytes": 2336
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "30ea9e39-58ef-4464-b390-4dbb96199cae",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook",
+      "started": "2026-11-30T09:23:27Z",
+      "seconds": 177,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092327Z-2042202-green.log",
+        "sha256": "49844a21b3f9adad19d240cd895a47d30606fde3edca72330e4427ed156ae0d3",
+        "bytes": 83983
+      },
+      "summary": {
+        "passed": 940,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "scope": "ssp-app"
+    },
+    {
+      "id": "bd753590-bfc8-4874-b56b-ea8cb2fcf230",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:26:36Z",
+      "seconds": 63,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092636Z-2076752-test.log",
+        "sha256": "530c40227b0b0a3ca41fca0458069f3e24be232e7bcb330d0065bf3593fecd0a",
+        "bytes": 516
+      },
+      "summary": {
+        "passed": 2319,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "6a660066-ce75-4379-a055-423027940fba",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/builder.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:29:29Z",
+      "seconds": 18,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T092929Z-2102917-e2e.log",
+        "sha256": "7bc09929b53055a5d18e2a74379f7915fc6740a7453fea73a443f062401bbc9a",
+        "bytes": 4084
+      },
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "label": "e2e",
+      "scope": "the sides journey and builder.spec"
+    },
+    {
+      "id": "3c375c97-c10e-4d4c-9d3c-b1e6bc848385",
+      "task": "4",
+      "track": "onebook",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/onebook/ui",
+      "started": "2026-11-30T09:30:02Z",
+      "seconds": 153,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/onebook/20261130T093002Z-2107673-red.log",
+        "sha256": "c0edc634b80afd818b00cc4c8caed9be4736d07cf934d526e1ab4a07e19c7739",
+        "bytes": 4888
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; broken by hand: a saved side's expression read back without its first character; the journey fails reopening the strategy",
+      "head": "c18ae372a457b791cca973cc6ee9afb9bd0571fc",
+      "dirty": true,
+      "scope": "the sides journey"
+    }
+  ]
+}

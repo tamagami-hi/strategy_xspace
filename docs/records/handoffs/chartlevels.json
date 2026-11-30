@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "track": "chartlevels",
+  "current": {
+    "task": "9",
+    "from": "claude-opus-5-5",
+    "track": "chartlevels",
+    "at": "2026-11-30T13:00:19.819Z",
+    "lines": [
+      "D43 is closed on the chartlevels track: tasks 2 to 11 landed, f18255e to 91e1425, and task 9 (the review's fixes, levels.spec.ts, the docs) as 55b1188c before rebase onto main.",
+      "For main, outside this track's paths (it lands only docs/plans/next, docs/engine, docs/manual, crates, ui, tests):",
+      "- move docs/plans/next/chart-levels.md to docs/completed/chart-levels/chart-levels.md; its same-folder links (architecture.md, dashboard.md, http-api.md) become ../../plans/next/...; dashboard.md and http-api.md link it as chart-levels.md, simulator.md as ../../plans/next/chart-levels.md, docs/engine/reports/2026-11-30/d43-levels.md as ../../../plans/next/chart-levels.md;",
+      "- add docs/README.md's completed/ row for it, and CLAUDE.md's D43 line.",
+      "The independent review's one blocking finding is not D43's: git blame puts condition_entry's rising() collection (it now enters the first flat rising side, not only the first rising) and 'armed = None' on an entry in 515b2d17 (D42's review fixes).",
+      "The whole journey suite at the task-9 tree: 184 passed, 1 failed: reading.spec.ts:85 ('needs benchmark' read 19.1%), which passes alone; order-dependent, not D43's (no run setup or results file changed).",
+      "Open: the ladder stream is above plan §7's estimate (885 bytes an event at 60x, 1.02 MB first event); mtmSeries rebuilt on each new book; free levels set whole; legBoxes pairs fills in twos (a scale-in would mis-draw); tinted() assumes hex or rgb tokens.",
+      "The measurement script is docs/engine/reports/2026-11-30/d43-levels-measure.sh; the record-off figures came from a build with record_levels taken out of replay/attached.rs.",
+      "Notes kept in .temp/chartlevels/: review/d43-review.md (both reviews and what was done), measure-*.json, msg-*.txt (each task's message), probe logs, shots/."
+    ]
+  },
+  "history": [
+    {
+      "task": "1",
+      "from": "claude-opus-5-5",
+      "track": "chartlevels",
+      "at": "2026-11-30T06:05:04.725Z",
+      "lines": [
+        "D43 task 1 landed at 67ae3d5: docs/plans/next/chart-levels.md (the plan). Tasks 2 to 9 are planned in tally; 2, 3 and 4 wait on D42:3.",
+        "D42 tasks 1 and 2 landed on main (aae4d58, 510b61c) while the plan was written; its status line still says task 1 is on track/onebook and task 2 unwritten. Correct that line when task 2 starts (rule 20) or in task 9's docs.",
+        "straddle_vwap as landed takes only \"atm\" and \"strike:X\", a number series in paise: the plan's anchor table already says so.",
+        "docs/README.md's row for the plan was deferred to task 9: this track may not land docs/README.md.",
+        "ui/node_modules in this worktree is a symlink to the main checkout's (the landing script links it).",
+        "Q-80 (plans) asks whether runs should store levels; meanwhile none does and the results page draws no box."
+      ]
+    }
+  ]
+}

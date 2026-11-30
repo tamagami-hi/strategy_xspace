@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 99,
+  "nextNumber": 103,
   "notes": [
     {
       "id": "note-1",
@@ -1837,6 +1837,74 @@
         "task": "D33:2"
       },
       "at": "2026-11-28T02:53:17.127Z",
+      "replies": []
+    },
+    {
+      "id": "note-99",
+      "from": {
+        "track": "onebook",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "chartlevels"
+      ],
+      "kind": "heads-up",
+      "text": "D42:3 landed at 96b88bb; D43 '2', D43 '3', D43 '4' no longer wait on it",
+      "about": {
+        "task": "D42:3"
+      },
+      "at": "2026-11-30T06:48:38.937Z",
+      "replies": []
+    },
+    {
+      "id": "note-100",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-77 is answered by SPEC-12: check the work built under its meanwhile against the answer: D42 '1', D42 '3', D42 '4'",
+      "about": {
+        "record": "Q-77"
+      },
+      "at": "2026-11-30T10:03:19.997Z",
+      "replies": []
+    },
+    {
+      "id": "note-101",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-80 is answered by UI-13: check the work built under its meanwhile against the answer: D43 '1'",
+      "about": {
+        "record": "Q-80"
+      },
+      "at": "2026-11-30T10:03:21.107Z",
+      "replies": []
+    },
+    {
+      "id": "note-102",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-81 is answered by ANA-32: check the work built under its meanwhile against the answer: D41 '2', D41 '3'",
+      "about": {
+        "record": "Q-81"
+      },
+      "at": "2026-11-30T10:03:21.497Z",
       "replies": []
     }
   ]

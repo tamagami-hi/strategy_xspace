@@ -2249,6 +2249,196 @@
         "docs/engine/next/strategy-spec.md",
         "docs/manual/expressions.md"
       ]
+    },
+    {
+      "id": "UI-12",
+      "group": "plans",
+      "section": "The dashboard",
+      "text": "**The manuals are a page of the dashboard, behind Access.** strategies.md, expressions.md and sweeps.md are served at /docs, built from docs/manual at each build. Anyone who passes Cloudflare Access can read it without an app account; it is not opened to the internet. Copy all copies the three manuals whole.",
+      "since": "2026-11-30",
+      "status": "built in D39 (`a3a660d`), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T05:21:23.000Z",
+      "said": "\"make a specific docs page for the strategyspace domain such that anybody can view and learn from it, also add a copy button such that the entire context can be copied and on a click.\" Asked whether /docs should open to the whole internet or stay behind Cloudflare Access: \"Keep it behind Access\".",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T05:21:30.390Z"
+      },
+      "accept": [
+        "/docs opens without an app session behind Access",
+        "Copy all puts the three manuals' whole text on the clipboard"
+      ],
+      "paths": [
+        "ui/src/pages/docs/**",
+        "docs/manual/**"
+      ]
+    },
+    {
+      "id": "ANA-31",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**Every run shows the margin it used beside the capital entered.** A finished run (not a sweep's or a walk-forward's trial) works out its base view's margin by itself when the SPAN folder is configured, as its full analysis is prepared (PY-2), and a new adjustment its own view's. The result shows the peak margin used with its date, its share of the capital entered, the days above that capital, and the gain as a percentage of the capital and of the peak margin. Held days with no SPAN file are counted and named, and a figure they leave unknown stays unknown (rule 5).",
+      "since": "2026-11-30",
+      "status": "decided, not built: D41",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-30T05:21:40.719Z",
+      "said": "\"in my strategy space i don't see anything related to margin used in this trade, only i had to enter the traded capital, but the strategy's margin that is being used should be displayed as well. and only compared with the capital entered such that the growth/gain % can be calculated.\" Then: \"after the builds including the strategy that i discussed with you, make a clean build with worktree clean and then deploy and test them\".",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-11-30T05:30:18.887Z"
+      },
+      "accept": [
+        "a finished run gets its margin with no request when the SPAN folder is configured",
+        "the result shows the peak margin, its share of capital, days above capital, and gain % on capital and on peak margin",
+        "held days with no SPAN file are counted and named, never shown as known"
+      ],
+      "paths": [
+        "crates/ssp-app/src/jobs/**",
+        "ui/src/results/**",
+        "python/ssp_worker/**"
+      ]
+    },
+    {
+      "id": "DEP-10",
+      "group": "plans",
+      "section": "Deployment",
+      "text": "**Tests run on beonedge in a test stack of their own, never in the live space.** The compose project ssp_test (ssp-test-postgres, ssp-test-app, ssp-test-worker) runs beside strategy_space, loopback only and under small caps, its files under /srv/backup/STRATEGY_SPACE and its data in its own volumes. It reads the archive and the SPAN files read-only and never copies market data off the server. A build is tested there before the live deploy.",
+      "since": "2026-11-30",
+      "status": "built in D46 (3affcf5, aa317e9): ssp_test runs on beonedge on loopback 47460 and 47462 with its own volumes and read-only archive and SPAN mounts; the live containers were unchanged before and after; a driver run of one day finished in 7 s",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T10:45:17.498Z",
+      "said": "\"you can check from all the data that i have on my server, you can use the servers itself for testing but don't copy the data here, and don't touch the live space or deployed space use the /srv/backup folder as you like.\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "paths": [
+        "release_manager/stacks/strategy_space_test/**",
+        "tools/teststack/**"
+      ],
+      "statusVia": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T10:45:17.498Z"
+      }
+    },
+    {
+      "id": "SPEC-11",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**One strategy can sell a put or a call credit by the spot's direction.** The entry `condition_sides` lists sides, each an expression and the legs it opens; a side enters on its own rising edge, only while every leg is flat, the first listed winning a tie, and `max_entries` counts every side. `straddle_vwap(ref)` reads the replay's straddle VWAP (SPEC-8) in an expression, so the operator's \"closes above VWAP\" can be written; the one-book example takes its spike on ATM IV over a 5-minute window (the 2026-11-30 coverage report) and exits on the 55-minute Fibonacci trailing line.",
+      "since": "2026-11-30",
+      "status": "built in D42 (aae4d58, 510b61c, 96b88bb), not deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T06:50:58.675Z",
+      "said": "\"how can we make both credits decided be a single algo and make it profitable as well. also for trailing i have an idea ... use Fibonacci averages of different minutes like 8, 13, 21, 34, 55, 89 ... on the atm straddle\". Then: \"after the builds including the strategy that i discussed with you, make a clean build with worktree clean and then deploy and test them\", and \"even if we don't use the straddle premium, the signals and edges/opportunities must not be missed.\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-core/src/expr/**",
+        "ui/src/builder/**"
+      ]
+    },
+    {
+      "id": "SPEC-12",
+      "group": "engine",
+      "section": "5. Risk and re-entry",
+      "text": "**The strategies in development take one entry and then exit: no re-entry and no profit target.** The one-book spike strategy enters once a day (max_entries 1, no leg or overall re-entry) and has no target; it exits on its trailing line, a stop if one is chosen (Q-79), or the time exit. So the engine's behaviour where a side waits to re-enter (Q-77, built as hold the other side) and a range breakout's overall re-entry (Q-78) stay as built until a strategy uses re-entry.",
+      "since": "2026-11-30",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-30T10:03:05.690Z",
+      "said": "\"Also I don't want to keep any profit target yet.\" \"Q77 currently the strategies that we are developing we don't want any re entries yet. It should be one time entry and then exited\" \"Q78 Again no re entry\"",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "UI-13",
+      "group": "plans",
+      "section": "The dashboard",
+      "text": "**A run stores no chart levels for now.** The replay draws a day's levels and lines from its own one-day run (D43), which shows an intraday run's day exactly; a run keeps no levels file. Revisit when a BTST or positional strategy is in use.",
+      "since": "2026-11-30",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-11-30T10:03:06.215Z",
+      "said": "Asked \"Q-80: don't store chart levels in runs for now, since all your strategies are intraday?\", the operator: \"Q80 yes\".",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "ANA-32",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A margin with held days lacking a SPAN file shows its figures over the known days, labelled with their count.** The peak, the share of capital and the gain on peak margin are also given over the held days that have a file, each reading as such (\"over 58 of 60 held days\"); the figures over every held day stay unknown (rule 5), and the days left out are named.",
+      "since": "2026-11-30",
+      "status": "decided, not built: D41 task 6",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-11-30T10:03:06.644Z",
+      "said": "Asked \"Q-81: show margin over only the days with SPAN files, labelled like 'over 58 of 60 held days'?\", the operator: \"Q81 yes\".",
+      "via": {
+        "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "DEP-11",
+      "group": "plans",
+      "section": "Deployment",
+      "text": "The test stack (DEP-10) keeps its caps: the test app and worker 3 GB each. Its worker's two analysis limits, SSP_WORKER_CPU_SECONDS and SSP_WORKER_WALL_SECONDS, are read from the live .env at each up, so a test analysis stops where a live one does; nothing else in the live .env is read, and a limit unset on live stays unset in the test (the worker's default).",
+      "since": "2026-11-30",
+      "status": "built in 387b8d8 (D46 task 4), 2026-11-30: the test worker runs with the live 120 CPU and 300 wall seconds",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-11-30T11:05:16.510Z",
+      "said": "\"1. Keep 3 gb 2. Yes\" (answering: lower the test app and worker from 3 GB to 2 GB each, or keep 3 GB; and may I read only the two worker limits, CPU seconds and wall seconds, from your live .env)",
+      "via": {
+        "session": "971b8031-761c-446e-b068-e898702b0454",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "ssp-test-worker runs with the live .env's SSP_WORKER_CPU_SECONDS and SSP_WORKER_WALL_SECONDS, or with neither set when live sets neither",
+        "ssp_test.sh reads no other key of the live .env and prints none of it",
+        "the caps stay 3 GB for the test app and worker"
+      ],
+      "paths": [
+        "release_manager/stacks/strategy_space_test/**",
+        "docs/manual/test-stack.md"
+      ],
+      "statusVia": {
+        "session": "971b8031-761c-446e-b068-e898702b0454",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-11-30T11:05:16.510Z"
+      }
     }
   ],
   "replaced": [

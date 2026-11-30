@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 48,
+  "nextId": 71,
   "reviews": [
     {
       "id": "review-1",
@@ -1006,6 +1006,555 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-11-28T21:27:58.235Z"
+    },
+    {
+      "id": "review-48",
+      "milestone": "D39",
+      "task": "1",
+      "track": "docspage",
+      "commit": "a3a660d",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "should fix": 1,
+        "minor": 4
+      },
+      "summary": "Nothing blocking: links, heading ids, HTML escaping, the clipboard fallback, deep links, Docker and Vite paths and the project rules check out. Should fix: a second Copy all sets the same status so the live region announces nothing. Minor: heading text in the contents list stays HTML-escaped for code spans; a repeat suffix can collide with a literal heading; Back skips jumps (intended); no test builds the image with the alias.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d39-review.md",
+        "sha256": "7c8028f82827f85bcf51c63bf5dcc5721c8062c0c6a580037e172f4f001cc72d",
+        "bytes": 3636
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T05:23:42.466Z"
+    },
+    {
+      "id": "review-49",
+      "milestone": "D43",
+      "task": "1",
+      "track": "chartlevels",
+      "commit": "67ae3d5",
+      "reviewer": "claude-opus-5-5 (coordinating session, not the plan's writer)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "note": 2
+      },
+      "summary": "The plan answers the operator's ask: a long or short box per position from the engine's own levels with R:R at entry and now, the book's box on a Strategy MTM chart in rupees, the trailing line labelled and the live part named, the fired second marked, no look-ahead, nothing stored (Q-80). Notes: its status line still says D42 tasks 1 and 2 are unlanded (they landed as aae4d58 and 510b61c), to correct in task 2; the worktree's ui/node_modules is a symlink to the main checkout's and must be removed before the track closes.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T06:05:59.511Z"
+    },
+    {
+      "id": "review-50",
+      "milestone": "D45",
+      "task": "1",
+      "track": "homecal",
+      "commit": "b4040e1",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "should fix": 2,
+        "minor": 5
+      },
+      "summary": "Nothing blocks: UTC-safe month arithmetic, limits, run setup unchanged, failed reads keep the box, rules met. Should fix: a holiday reads as 'no data' like a lost file; a failed catalogue read shows no ReadFailure or retry. Minor: an expiry bar outside the archive; untrusted told apart by tint only; three hooks share the key ['market','days',source] with different query functions (only one URL-encodes); the picker pops in; no unit tests for format/months.ts and two edge cases.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d45-review.md",
+        "sha256": "fc863104bf6b92624caa542b32fb62e7acadb02e290026193e6d672652f71e1f",
+        "bytes": 3884
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T06:30:44.756Z"
+    },
+    {
+      "id": "review-51",
+      "milestone": "D42",
+      "task": "3",
+      "track": "onebook",
+      "commit": "96b88bb",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "minor": 8
+      },
+      "summary": "Nothing blocks: the sides entry maps to the document and back, a removed leg leaves every side, switching entry type keeps the sides, rules met, the manual's example E is valid and uses crosses_above. Minor: sides keyed by index (a shifted side keeps a stale message); E_LEG_TWO_SIDES marks no field and E_LEG_NO_SIDE shows away from the sides; the last side can be removed; no builder test shows the four validation codes; the journey never reopens the saved strategy; untested: switching away and back, and sidesWords' empty and two-side wording.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d42-ui-review.md",
+        "sha256": "9ed742a50f74e91938a2df95381aabdbcd139d26035bbd60218e90ab93862b26",
+        "bytes": 4091
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T06:52:16.354Z"
+    },
+    {
+      "id": "review-52",
+      "milestone": "D42",
+      "task": "1",
+      "track": "onebook",
+      "commit": "aae4d58",
+      "reviewer": "ecc:rust-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "should fix": 3,
+        "minor": 5
+      },
+      "summary": "Read with 510b61c. A side's entry does not clear `armed` on the legs it opens, so a stale re-entry can open the same contract a second time (the plain condition entry has the same hole): blocking. The tie picks the first rising side even when `flat` blocks it, spending both edges. Untested: a level true before the range, an edge spent while another side is open, next_day carrying side, an overall re-entry after side 1, an old document. Minor: a Vec cloned every second; a garbled message; straddle_vwap stamps safe only per day; straddle_vwap in bar-fed warm-up undocumented; no ATM flip mid-minute test. straddle_vwap itself: no look-ahead, one implementation with the replay, units right.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d42-engine-review.md",
+        "sha256": "2f0a3ad5ece3a629f70d81b0229875c79640178f7210be01dc81d1cbb32439c2",
+        "bytes": 5858
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T06:53:32.442Z"
+    },
+    {
+      "id": "review-53",
+      "milestone": "D44",
+      "task": "2",
+      "track": "listfill",
+      "commit": "e8d8ef1",
+      "reviewer": "ecc:react-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "should fix": 2,
+        "minor": 6
+      },
+      "summary": "Read with 1e87261d. No feedback loop; cleanup and virtualisation fine. Blocking: menus, dialogs and drawers portal into document.body, so an open one below the table is counted as held space and can shrink the table to its floor; an animating ancestor (the menu collapse) refits every frame, against 'nothing per frame'. Minor: margins not subtracted; a root font-size change may lag; fit on resize not via the next frame; no short-window journey; no scroll-padding under the sticky header; zero-row case fine.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d44-review.md",
+        "sha256": "8ac4e74f01ed7c5e309d4ee71697551fb5815c09186202291a861066136563b8",
+        "bytes": 5885
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T06:53:52.167Z"
+    },
+    {
+      "id": "review-54",
+      "milestone": "D44",
+      "task": "2",
+      "track": "listfill",
+      "commit": "8734e16",
+      "reviewer": "claude-opus-5-5 (coordinating session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-53's two blocking points are fixed in D44 task 3 (8734e164): following elements count only in the page's flow (fixed, absolute, hidden, aria-hidden and display:none skipped), and observer bursts fit once on the next frame and once SETTLE_MS (100 ms) after the last, 2 measurements for a 20-frame fold. Margins, the root element and scroll-padding are in; a 1280 by 500 journey holds the floor. Not done: no journey folds the menu with a table open (Vitest covers the count).",
+      "follows": "review-53",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T07:12:24.088Z"
+    },
+    {
+      "id": "review-55",
+      "milestone": "D41",
+      "task": "1",
+      "track": "marginview",
+      "commit": "56a2cc8",
+      "reviewer": "ecc:code-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "should fix": 2,
+        "minor": 4
+      },
+      "summary": "Read with 63f2588, a53c8ab and c18ae37. Sound: no double queue (advisory lock, any-margin check), one transaction with the full analysis, the deferred path once, no trial margins, units in paise, gain on capital from the overview's metrics, rule 5 and rule 9 kept, no cross-user path. Should fix: span_days.json written after the margin folder is published (a failure fails a complete margin, a crash loses the stored-range line); a margin insert error blocks the run settling and fails an adjustment (a savepoint and a warning would leave Work out the margin). Minor: two jobs per run against the admission cap; untested failure paths; gain on capital follows trade filters while the peak covers the view, unlabelled; Statistics opens on the newest non-margin analysis.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d41-review.md",
+        "sha256": "eb6b6be65b9625b528a2b869b8915f91e04cba4ea14bf768d1a9303bc0b19099",
+        "bytes": 5719
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T09:10:12.261Z"
+    },
+    {
+      "id": "review-56",
+      "milestone": "D42",
+      "task": "1",
+      "track": "onebook",
+      "commit": "515b2d1",
+      "reviewer": "claude-opus-5-5 (coordinating session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-52's blocking finding is fixed in D42 task 4 (515b2d1): an entry, plain or with sides, clears the waiting re-entry on every leg it opens; red first (a second sale at 14:31 for 9,870), and 55 files of five unaffected runs byte-identical before and after. The tie enters the first rising side that can enter. The five missing tests, the minor points and review-51's builder points are all in. Q-77 and Q-78 stay open.",
+      "follows": "review-52",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T09:45:16.418Z"
+    },
+    {
+      "id": "review-57",
+      "milestone": "D48",
+      "task": "1",
+      "track": "fibladder",
+      "commit": "4151caa",
+      "reviewer": "ecc:rust-reviewer (claude-opus-5-5 subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "should fix": 2,
+        "minor": 4
+      },
+      "summary": "Nothing blocks: evaluation order hands over in the same second, a bar argument reads its last closed bar, crosses_above keeps the chosen value's previous second, needs is the arguments' max, the anchor rule matches the sum's, no Rust issues. Should fix: a number literal beside a price argument is refused where SPEC-10 reads it as rupees (call rupees() on literals when any argument is a price); no test of the warm-up count on a bar feed. Minor: a constant argument makes it always known (manual note); a price cannot mix with its own EMA (manual note); two clock tests missing; two clock wordings.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d48-review.md",
+        "sha256": "87789960cfdf26f797083ce924a320b0bd9fb8f9671f938e4a61f467b88175dd",
+        "bytes": 6446
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T10:28:32.617Z"
+    },
+    {
+      "id": "review-58",
+      "milestone": "D48",
+      "task": "1",
+      "track": "fibladder",
+      "commit": "61e3dfc",
+      "reviewer": "claude-opus-5-5 (coordinating session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-57's points are fixed in D48 task 2 (61e3dfc): first_known reads a number literal beside a price as rupees by SPEC-10 (first_known(spot, 24987.35) is 2,498,735 paise; 24987.355 and a percentage parameter still refused), the bar warm-up is the largest argument's (20 bars, 22 with [2]), both clock asserts added, and the manual and spec carry the constant and own-EMA notes. ssp-core 2,168 passed.",
+      "follows": "review-57",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T10:39:19.135Z"
+    },
+    {
+      "id": "review-59",
+      "milestone": "D46",
+      "task": "2",
+      "track": "teststack",
+      "commit": "aa317e9",
+      "reviewer": "claude-opus-5-5 subagent (independent safety review, read-only)",
+      "verdict": "fix",
+      "blocking": 3,
+      "findings": {
+        "should_fix": 3,
+        "minor": 10
+      },
+      "summary": "Covers 3affcf5 and aa317e9. The isolation from the live stack holds: every compose call is -p ssp_test, every other docker command names ssp-test-*, the volumes are fixed, load refuses to move a tag, and the secrets stay on the server. Should fix: down --volumes skips the gate; restart unless-stopped brings the stack back after a reboot; Postgres trusts 127.0.0.1 (confirmed afterwards: pg_hba_file_rules shows host all all 127.0.0.1 trust on the host network). Minor: a leftover init container, no memswap or pids caps, no volume size report, the dump not matched by its pre-deploy name, the rows file on a signal, docker load's other tags and the unquoted version, the fixed drive folder, the hidden reset error, jq's stderr, and the gate not checking privileged, pid, ipc, devices, cap_add or the images.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d46-review.md",
+        "sha256": "1f7e8b3d7b6514a0f21a91535778103dae3ef658f5de242ff3a1bc0acdf5a325",
+        "bytes": 6604
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T10:50:43.180Z"
+    },
+    {
+      "id": "review-60",
+      "milestone": "D46",
+      "task": "2",
+      "track": "teststack",
+      "commit": "60be315",
+      "reviewer": "claude-opus-5-5 subagent (ecc:security-reviewer, read-only follow-up)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "fixed": 11,
+        "partly_fixed": 2,
+        "should_fix": 2,
+        "minor": 8
+      },
+      "summary": "Nothing blocks 60be315: no new path to the live project, the market data, a non-loopback listener or sudo. review-59's findings: 11 fixed, 6 and 11 mostly. Should fix: the gate checked volumes by name only (driver_opts could bind a live folder) and pg_hba.conf by path only. Minor: other security options, volumes_from, group_add, sysctls, build, entrypoint and command unchecked; the loaded tag not limited to ssp-app or ssp-worker; the OCI ref.name unread; an edited pg_hba.conf needs a recreate; small leftovers in drive, the dump folder and reset.err; the first-init path unproven. All fixed in 4d5dc4c and proven on beonedge by down --volumes then up.",
+      "follows": "review-59",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d46-followup.md",
+        "sha256": "909671fd2f8f0926fe969d0177fda233bdd42486164b5fcdac5928c7aeefd6b5",
+        "bytes": 10892
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:02:34.204Z"
+    },
+    {
+      "id": "review-61",
+      "milestone": "D46",
+      "task": "3",
+      "track": "main",
+      "commit": "60be315",
+      "reviewer": "claude-opus-5-5 subagent (ecc:security-reviewer, read-only follow-up)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "should_fix": 2,
+        "minor": 8
+      },
+      "summary": "The same follow-up review, of this task's own commit 60be315: nothing blocks. Its two should-fix gate gaps (volume drivers, pg_hba.conf content) and its minor points are fixed in 4d5dc4c, landed as this task's follow-up, and proven on beonedge by a first start on new volumes.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d46-followup.md",
+        "sha256": "909671fd2f8f0926fe969d0177fda233bdd42486164b5fcdac5928c7aeefd6b5",
+        "bytes": 10892
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:02:36.265Z"
+    },
+    {
+      "id": "review-62",
+      "milestone": "D47",
+      "task": "1",
+      "track": "jobsread",
+      "commit": "dfa76f2",
+      "reviewer": "claude-opus-5-5 subagent (ecc:rust-reviewer, read-only, Rust parts)",
+      "verdict": "fix",
+      "blocking": 3,
+      "findings": {
+        "should_fix": 3,
+        "minor": 2
+      },
+      "summary": "Nothing blocks a deploy outright, but three to fix first: job_list.rs:30-31 joins analyses on a.id::text = target->>'analysis_id', which bars the primary key and scans analyses on every indicator poll (use (target->>'analysis_id')::uuid behind the kind guard); the join does not check a.owner_id = j.owner_id, skipping GET /analyses's readable_by_caller rule (no leak today, targets are server-written; add it as defence in depth); jobs_list.rs lacks another user's jobs absent, an unknown status, a cursor from one order sent with the other, and a market_read naming case. Minor: the cursor is not tagged with its order (a cross-order cursor answers 200 with rows already seen); an unknown or empty status answers 200 and an empty page as before. Statuses are bound as text[], no injection.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-rust.md",
+        "sha256": "323ef5533fa40e2d84c6634a4b183600d3fd0d172736057e61e978381c8e6e90",
+        "bytes": 4924
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:39:07.502Z"
+    },
+    {
+      "id": "review-63",
+      "milestone": "D41",
+      "task": "5",
+      "track": "jobsread",
+      "commit": "1e6fd56",
+      "reviewer": "claude-opus-5-5 subagent (ecc:rust-reviewer, read-only, Rust parts)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "minor": 3
+      },
+      "summary": "Rust parts only (the dashboard label is reviewed separately). The savepoint is right: begin() on the caller's connection makes one, rollback() clears the aborted state, commit() releases it, and the trigger tests show the outer transaction survives with 201 on the adjustment. The margin's write and rename are atomic and publish nothing on failure. Minor: queue_margin swallows every sqlx error after its warning; a failed write leaves .view.partial until the next call, and the unit test forces failure with Value::Null (NotAnObject) rather than an I/O error; the stored-days write is duplicated, as the commit says.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-rust.md",
+        "sha256": "323ef5533fa40e2d84c6634a4b183600d3fd0d172736057e61e978381c8e6e90",
+        "bytes": 4924
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:39:07.906Z"
+    },
+    {
+      "id": "review-64",
+      "milestone": "D47",
+      "task": "1",
+      "track": "jobsread",
+      "commit": "dfa76f2",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only, dashboard parts)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "should_fix": 1,
+        "minor": 2
+      },
+      "summary": "Dashboard parts. Query keys are shared and deduped (the indicator and the home on ['jobs','active']; one invalidation refetches each key once), statuses match the check constraint, the default order is unchanged. Should fix: useFinishedJobs takes the newest 20 by created_at, but the home claims the four that finished last; a long job created early and finished last is missed once 20 later-created jobs have finished. Minor: isGone reads every finished analysis job as removed against an API without `analysis`; the finished list has no poll and relies on the stream event.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-ui.md",
+        "sha256": "feec83b55ce6cd32691184ba4f276606188baed3f68c0014a460e9a9f509fa39",
+        "bytes": 5857
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:39:52.950Z"
+    },
+    {
+      "id": "review-65",
+      "milestone": "D41",
+      "task": "5",
+      "track": "jobsread",
+      "commit": "1e6fd56",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only, dashboard parts)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "should_fix": 1
+      },
+      "summary": "Dashboard parts of 1e6fd56. Should fix: MarginGroup.tsx's tiles count held days from peak.n, which margin.py's absent() sets to the known-day count when any day is unknown, so with 2 held days and 1 unknown the tiles read \"over 1 held day\" and \"of 1 held day\"; the UNREAD fixture has that case but asserts only \"needs …\", so a revert would pass. Take the count from margin.days_held and assert the sample text.",
+      "follows": "review-63",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-ui.md",
+        "sha256": "feec83b55ce6cd32691184ba4f276606188baed3f68c0014a460e9a9f509fa39",
+        "bytes": 5857
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:39:53.290Z"
+    },
+    {
+      "id": "review-66",
+      "milestone": "D41",
+      "task": "6",
+      "track": "jobsread",
+      "commit": "2aaa8a5",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "should_fix": 1,
+        "minor": 1
+      },
+      "summary": "A known-days figure cannot pass as an all-days one: separate keys, \"known days\" in every label, the all-days values stay null, none emitted when every day is known, the ten-name cap tested, no held days and no known day handled. Should fix: gain_item divides the run's whole net P&L by the known-day peak, while the tile's \"over 58 of 60 held days, leaving out …\" reads as P&L over the known days only; no test separates the two. Minor: capital 0 would raise ZeroDivisionError in share_item, as in peak_items (upstream not checked).",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-ui.md",
+        "sha256": "feec83b55ce6cd32691184ba4f276606188baed3f68c0014a460e9a9f509fa39",
+        "bytes": 5857
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T11:39:53.664Z"
+    },
+    {
+      "id": "review-67",
+      "milestone": "D43",
+      "task": "9",
+      "track": "chartlevels",
+      "commit": "91e1425",
+      "reviewer": "subagents: ecc:rust-reviewer and ecc:react-reviewer (claude-sonnet-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "blocking, not D43's": 1,
+        "should-fix": 11,
+        "note": 10
+      },
+      "summary": "Nothing in D43 blocks. The Rust review's one blocking finding (condition_entry now enters the first flat rising side) and one should-fix (an entry clears its legs' armed re-entry) are 515b2d17's, D42's review fixes, by git blame; reported to the coordinator. Fixed in task 9: saturating gaps and a clone-then-serialise in replay/levels.rs, non-finite samples unknown, checked momentum arithmetic; the condition lines appended with update, steps walked once, binary searches for marks and the legend, cutBook on its last row, the book box's steps filtered once, the Strategy menu's aria-controls, focus-out close and Escape focus, a constant drawn only once known, out-of-event changes ignored. Left: mtmSeries rebuilt on each new book, free levels set whole (a few points each).",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/.temp/chartlevels/review/d43-review.md",
+        "sha256": "344c1f86268aa45e71a631662d9a760a1cac55f9cc386c0ea90b7f045e3c792a",
+        "bytes": 14766
+      },
+      "by": {
+        "track": "chartlevels",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T12:29:29.484Z"
+    },
+    {
+      "id": "review-68",
+      "milestone": "D47",
+      "task": "1",
+      "track": "jobsread",
+      "commit": "64f6f59",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only follow-up)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "fixed": 7,
+        "minor": 2
+      },
+      "summary": "Follows review-62 and review-64: every finding fixed in 64f6f59. The case-guarded uuid join leaves the analyses primary key usable and checks the owner in the ON clause; cursors carry their order, a cross-order cursor answers 400, and an untagged cursor still reads as oldest (URL-safe base64 has no '.'); order=finished excludes nulls and breaks ties on (finished_at, id) descending; a job without `analysis` reads \"The analysis\", only null as removed. Minor: no poll on the finished list (stream invalidation only); no test pins equal finished_at ties.",
+      "follows": "review-64",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-followup.md",
+        "sha256": "1d34c2cb1c35fa65e06610e6e2ffcffe93e4800889ef2d2eaa9bc680bdd3e5d1",
+        "bytes": 4990
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T12:38:41.822Z"
+    },
+    {
+      "id": "review-69",
+      "milestone": "D41",
+      "task": "5",
+      "track": "jobsread",
+      "commit": "953d7a0",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only follow-up)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "fixed": 3
+      },
+      "summary": "Fixed in 953d7a0: the held-day count comes from margin.days_held (MarginGroup.tsx:69-72) and the unknown-day test asserts \"over 2 held days\"; a failed margin write removes its .partial folder; the forced failure is a real I/O error.",
+      "follows": "review-65",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-followup.md",
+        "sha256": "1d34c2cb1c35fa65e06610e6e2ffcffe93e4800889ef2d2eaa9bc680bdd3e5d1",
+        "bytes": 4990
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T12:38:42.125Z"
+    },
+    {
+      "id": "review-70",
+      "milestone": "D41",
+      "task": "6",
+      "track": "jobsread",
+      "commit": "fbfbe60",
+      "reviewer": "claude-opus-5-5 subagent (ecc:code-reviewer, read-only follow-up)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "fixed": 2,
+        "minor": 1
+      },
+      "summary": "Fixed in fbfbe60: the known-days gain is the view's whole net over the known days' peak, labelled so, and \"the true gain is nearer zero\" holds in every sign case (the true peak is at least the known one); a capital of 0 reads \"needs capital\". Minor: MarginGroup.tsx:79-85 gainOnCapital guards only a null capital; moot, since run setup refuses a capital of 0 or less (run_setup.rs:130).",
+      "follows": "review-66",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/review/d47-d41-followup.md",
+        "sha256": "1d34c2cb1c35fa65e06610e6e2ffcffe93e4800889ef2d2eaa9bc680bdd3e5d1",
+        "bytes": 4990
+      },
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-11-30T12:38:42.413Z"
     }
   ]
 }

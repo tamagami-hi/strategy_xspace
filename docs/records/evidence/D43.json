@@ -1,0 +1,1882 @@
+{
+  "schema": 1,
+  "milestone": "D43",
+  "records": [
+    {
+      "id": "52ee7676-ed42-41a0-94c4-8eefe224599a",
+      "task": "2",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "expr::program::compared_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:01:33Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T070133Z-1169168-red.log",
+        "sha256": "e2a55758e58616167d233bbc119234d63ac5a3aaa6b340ac3625a851bb962d06",
+        "bytes": 2563
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "straddle_vwap's anchor broken by hand",
+      "head": "e8d8ef1fee91c25fd74bbdfdf36840d44dc89fdc",
+      "dirty": true
+    },
+    {
+      "id": "90df4668-b4a0-4d76-a13a-7cc82beef124",
+      "task": "2",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:01:51Z",
+      "seconds": 56,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T070151Z-1171679-clippy.log",
+        "sha256": "cbb7111e093c48eb29366c557981d74d734d8a3353909e19db6520f201af4b19",
+        "bytes": 8789
+      },
+      "head": "e8d8ef1fee91c25fd74bbdfdf36840d44dc89fdc",
+      "dirty": true
+    },
+    {
+      "id": "26bf07cf-11ec-4a54-a680-65727b4fcc5e",
+      "task": "2",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:02:55Z",
+      "seconds": 21,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T070255Z-1180857-green.log",
+        "sha256": "01afac07023c810791c8d590dcd07e391df912e6dc25868b5db2057af3a26524",
+        "bytes": 199553
+      },
+      "summary": {
+        "passed": 2123,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "e8d8ef1fee91c25fd74bbdfdf36840d44dc89fdc",
+      "dirty": true
+    },
+    {
+      "id": "b1ea0421-5de2-42d6-b355-2d19423e2d7d",
+      "task": "3",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::level_book"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:17:14Z",
+      "seconds": 8,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T071714Z-1361838-red.log",
+        "sha256": "4b31313b0f57e5953d2024cf875e9578ebb2839990b8f8aa1a25e31295dcb293",
+        "bytes": 2324
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the leg target read as a stop, broken by hand",
+      "head": "f18255e19d1586bd5139eec2ac0873f8b5c8d913",
+      "dirty": true
+    },
+    {
+      "id": "214f4c22-9fb7-4464-a0d1-be33da072c90",
+      "task": "3",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:17:30Z",
+      "seconds": 49,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T071730Z-1365558-clippy.log",
+        "sha256": "2da504e5dbcc460425cc5437f767cbeda13c3badf70162058da6e305acaeee3f",
+        "bytes": 9769
+      },
+      "head": "f18255e19d1586bd5139eec2ac0873f8b5c8d913",
+      "dirty": true
+    },
+    {
+      "id": "cf30cd2a-55a9-456a-b530-1b16b38fdd85",
+      "task": "3",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:18:58Z",
+      "seconds": 28,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T071858Z-1383472-clippy.log",
+        "sha256": "7513b05484e92b2816b708d578c1793ddc696aee05788b93358e8ba3306346b0",
+        "bytes": 482
+      },
+      "head": "f18255e19d1586bd5139eec2ac0873f8b5c8d913",
+      "dirty": true
+    },
+    {
+      "id": "4d6e7d94-2c3b-4f45-95f1-b1238d545e30",
+      "task": "3",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:19:26Z",
+      "seconds": 18,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T071926Z-1385456-green.log",
+        "sha256": "795732993492d621215585751e45c12f428705cdb03ae117f228377e84ecb847",
+        "bytes": 200816
+      },
+      "summary": {
+        "passed": 2135,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "f18255e19d1586bd5139eec2ac0873f8b5c8d913",
+      "dirty": true
+    },
+    {
+      "id": "71fada2b-6d23-4450-a0d8-a93827e7819a",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::level_book"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:32:19Z",
+      "seconds": 7,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073219Z-1522853-red.log",
+        "sha256": "d31a13711b32c52911108f6b2097f7d67a205bc8ae0f48b75b7db322cb85f9f9",
+        "bytes": 3274
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "an or above a part read the wrong way round, broken by hand",
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "6320a157-ea2d-444d-88e4-b58782374052",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:33:41Z",
+      "seconds": 58,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073341Z-1532522-clippy.log",
+        "sha256": "ae6ffa50d95f0537e6413aaac86089cc03c1d8ee45d42817428d1512a9532250",
+        "bytes": 10502
+      },
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "26ce2f29-0bc4-45b9-8dbe-6f607d55d5f6",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:34:48Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073448Z-1542415-clippy.log",
+        "sha256": "70627ba03cfe0d73664bd641c51a9242a49fcdd30867a0b47d7d0f8bb6ff53f2",
+        "bytes": 191
+      },
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "5242ce67-c0d6-4b1e-a98a-c0021c445b63",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:35:02Z",
+      "seconds": 24,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073502Z-1543111-green.log",
+        "sha256": "99fd58771bd08250bb58dd332fee59dbf6a5cf20705411cfa9b8dc9341841685",
+        "bytes": 201577
+      },
+      "summary": {
+        "passed": 2142,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "9b3e61cc-d1c8-42c3-b1c5-28ce20e500de",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:36:26Z",
+      "seconds": 5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073626Z-1556639-clippy.log",
+        "sha256": "ebd4f87a5dbb4786a6202ed94f42d646520ac2c4c1ff1c97104e430994731497",
+        "bytes": 190
+      },
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "cbe19208-2986-43ed-a225-0d4c2f4465c4",
+      "task": "4",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T07:36:31Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T073631Z-1556902-green.log",
+        "sha256": "d505cf6c461e86e22ef1f5a07d79cba20aba79c4914ec2dde5ab348ca81488c3",
+        "bytes": 201684
+      },
+      "summary": {
+        "passed": 2144,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c270a64b99e9616188757afd4a65c2756a2faca0",
+      "dirty": true
+    },
+    {
+      "id": "5fccb4bb-d883-4992-8257-ca4cddbf0a7d",
+      "task": "5",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::levels"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:06:08Z",
+      "seconds": 45,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T090608Z-1873395-test.log",
+        "sha256": "44dc53dc45875f87cb1758833727067f2d66d35c7ce5bc9586d8a4539a2d9162",
+        "bytes": 766
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "520dcf052ecab7511b22485c5f43b6b7fe2df5de",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "abb91c4c-6529-458b-8771-c52690e3a1f7",
+      "task": "5",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::levels"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:07:01Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T090701Z-1883216-red.log",
+        "sha256": "9969b8a5ccc4d1212cd038cf31e898e89a2488c18237f2e560f47e18162082c2",
+        "bytes": 765
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; a restart appended to the old record, broken by hand",
+      "head": "520dcf052ecab7511b22485c5f43b6b7fe2df5de",
+      "dirty": true
+    },
+    {
+      "id": "5bca0928-de56-4350-a16a-95db6e931f80",
+      "task": "5",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::levels"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:07:17Z",
+      "seconds": 18,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T090717Z-1886554-red.log",
+        "sha256": "4ac6e22dd93bfbde7bdb9774303555bf451cdc1e047b92b8f12ab91f1a89414b",
+        "bytes": 1931
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "a restart appended to the old record, broken by hand",
+      "head": "520dcf052ecab7511b22485c5f43b6b7fe2df5de",
+      "dirty": true
+    },
+    {
+      "id": "cc80bdc3-6af2-4b86-8a65-21757a3e2c8c",
+      "task": "5",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:28:02Z",
+      "seconds": 68,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T092802Z-2089922-clippy.log",
+        "sha256": "10030d0412d2fa532feeb212d81512185f22955e1aa53f47e2127a094da55254",
+        "bytes": 8352
+      },
+      "head": "520dcf052ecab7511b22485c5f43b6b7fe2df5de",
+      "dirty": true
+    },
+    {
+      "id": "261a7a93-cf78-43c0-a329-328df2eb7a56",
+      "task": "5",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:29:16Z",
+      "seconds": 167,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T092916Z-2101672-green.log",
+        "sha256": "10c8ba6dd9b9a7c4b9510f5c2dd338b056a02506aaa5c82ca945e4191530ccd3",
+        "bytes": 84676
+      },
+      "summary": {
+        "passed": 948,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "520dcf052ecab7511b22485c5f43b6b7fe2df5de",
+      "dirty": true
+    },
+    {
+      "id": "c258e954-e47a-4da5-b640-54dc10f2edb3",
+      "task": "6",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/levelBook.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:37:28Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T093728Z-2199405-red.log",
+        "sha256": "f896298474757c0349df32d0765439ee6d3750dc4ee25ee90c5a86ed0577335b",
+        "bytes": 1273
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a repeated step kept twice, broken by hand",
+      "head": "2376b30451eb54e2b9882966fbb9cc94d987ffd3",
+      "dirty": true
+    },
+    {
+      "id": "93b943d0-af65-4465-8646-57c598e0aa87",
+      "task": "6",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:37:36Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T093736Z-2201506-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "2376b30451eb54e2b9882966fbb9cc94d987ffd3",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "6b6f2786-8d26-4dca-a2e0-5ad07ba0c30c",
+      "task": "6",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:37:38Z",
+      "seconds": 75,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T093738Z-2201962-test.log",
+        "sha256": "b7509272b24dfbb6d9d501b1e0baee9c4ea2b5b71707f79f9441063d7084da51",
+        "bytes": 521
+      },
+      "summary": {
+        "passed": 2319,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "2376b30451eb54e2b9882966fbb9cc94d987ffd3",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "64518f3f-2c47-4695-9598-f8194eac3a27",
+      "task": "6",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:38:53Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T093853Z-2207952-build.log",
+        "sha256": "83ea9bd5ba9f7c9de4592c9a56393f2a47bfea0efc2bb20505536240bd99e214",
+        "bytes": 2336
+      },
+      "head": "2376b30451eb54e2b9882966fbb9cc94d987ffd3",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "ab5bc6ca-cd49-4407-a574-c8dd97a0f9b0",
+      "task": "6",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/readsOnce.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:41:03Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T094103Z-2226144-e2e.log",
+        "sha256": "c31aeaa2285dfefd970b9f73ce85027c292738ec4140d6a741f6f0f01a0b05fd",
+        "bytes": 5579
+      },
+      "head": "2376b30451eb54e2b9882966fbb9cc94d987ffd3",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "23a71748-4f1c-49ca-9a87-5da7fea2d66c",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/positionBoxes.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:51:37Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095137Z-2371120-red.log",
+        "sha256": "607546a8cf7f7117cc140052acf65674ae58e10694fdedfadb690063506b7f7d",
+        "bytes": 2550
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the stop zone tinted as gain, broken by hand",
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "9f9e3053-ef48-486d-8892-7d4d0ad37883",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/boxes.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:51:39Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095139Z-2372045-red.log",
+        "sha256": "52e693beb5e7112d6caa33a772b7cda4907d44141d27abe8389c488a5fcfbce8",
+        "bytes": 3475
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "a short box's risk read the wrong way, broken by hand",
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "65f6bc10-a9b7-4ad2-a960-4f03800780d9",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:51:47Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095147Z-2373937-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "59fedc8c-92d0-4fae-b6dd-d66399b9d3fa",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:51:48Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095148Z-2374100-test.log",
+        "sha256": "14e44cf2a2fa90a757f2188eb7b32aa2463e1897ab070a172955884efd9face1",
+        "bytes": 520
+      },
+      "summary": {
+        "passed": 2339,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "4f6dc032-197b-419f-bfb3-2789f6cbc46e",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:52:54Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095254Z-2382215-build.log",
+        "sha256": "0aaa0211c110c00b9d9e3de2ca6ecc3b26d9c068a1c6cdbe78dc1f5600039a52",
+        "bytes": 2336
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "4abe9974-160f-4f9f-a4e2-e5503c63ea5d",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T09:53:10Z",
+      "seconds": 54,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095310Z-2386276-clippy.log",
+        "sha256": "61917e376cdc1f67603e7a866ba3200ca237cdb8950c902fbb54009519603959",
+        "bytes": 8234
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "b0882283-0ba1-4adb-bc85-e3b85952e187",
+      "task": "7",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayFit.spec.ts",
+        "tests/e2e/steady.spec.ts",
+        "tests/e2e/readsOnce.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T09:54:22Z",
+      "seconds": 406,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T095422Z-2395905-e2e.log",
+        "sha256": "890a3c1d74c67119237df9786e5583bc8329e571388726f74d5de8b5a4d60ecb",
+        "bytes": 39388
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "8a75bba1-6997-4bb9-b650-3460494a1de8",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/conditionLayer.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:11:59Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101159Z-2594164-red.log",
+        "sha256": "123763c5953988c3a2c386a83f788995d623e585e5a3045b54927837c8fcc4ba",
+        "bytes": 2602
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "a line drawn in colour where not live, broken by hand",
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true
+    },
+    {
+      "id": "3d3e37f9-c563-4aa4-b410-b767ec335791",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/conditionLines.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:12:01Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101201Z-2594787-red.log",
+        "sha256": "7a8273fb861751fce831e8a8a61e5ba3a4da6b22df51e42156b8c52ff31a967e",
+        "bytes": 1535
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a mark shown past the replay second, broken by hand",
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true
+    },
+    {
+      "id": "03496324-0a78-4ea8-a179-200dfd7ad2eb",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:12:09Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101209Z-2599183-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "591a660b-294c-4449-8d33-a5a2b4e751fd",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:12:11Z",
+      "seconds": 82,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101211Z-2599782-test.log",
+        "sha256": "bc478060ca8f7d433ae8b8d8dee70eb80c26db2927094c22862265f63ae2f4f7",
+        "bytes": 520
+      },
+      "summary": {
+        "passed": 2350,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "0d20a2c1-c7d2-4daf-81e2-a5b8d7be5f65",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:13:33Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101333Z-2610867-build.log",
+        "sha256": "e7ce4254fd844f1e50b0bfb3941508e394c138144ade822e7f720f96d7ecb939",
+        "bytes": 2336
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "08c1c057-f0f8-47f2-afbe-3dc356630a13",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayFit.spec.ts",
+        "tests/e2e/steady.spec.ts",
+        "tests/e2e/readsOnce.spec.ts",
+        "tests/e2e/legendRoom.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:13:49Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101349Z-2615144-e2e.log",
+        "sha256": "886d19403f8c9609bacb8f553dc6ffc06e5d1a524b6424c720af7818592c0aad",
+        "bytes": 475
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "72e1ffd3-cffe-46fc-8aa1-6dfb17e253a5",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/replay.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayFit.spec.ts",
+        "tests/e2e/steady.spec.ts",
+        "tests/e2e/readsOnce.spec.ts",
+        "tests/e2e/legendRoom.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:16:04Z",
+      "seconds": 463,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T101604Z-2658222-e2e.log",
+        "sha256": "184cc56e0deddfe0a7eb3b3bdc561e768c19f8ff29ef327b0ea3671635015b60",
+        "bytes": 42309
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "d9b6616a-3a1f-40ea-b552-69fd11d0c15c",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:38:39Z",
+      "seconds": 92,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T103839Z-3025365-test.log",
+        "sha256": "fe7576a1ea46bf30250a5dd16169da9950307f6ca032c5f50c060b124f04d95b",
+        "bytes": 521
+      },
+      "summary": {
+        "passed": 2352,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "b7a497bf-127f-4e5e-b4e1-6f486a8f9946",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:40:11Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T104011Z-3047528-build.log",
+        "sha256": "6e3287fcd49988f16fad70b3840f8f7386a621047b2b74132050a4613b22fbe7",
+        "bytes": 2336
+      },
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "65f5c143-86e2-4afd-89aa-b265da2fef13",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/levels.spec.ts",
+        "tests/e2e/steady.spec.ts:240",
+        "tests/e2e/replayCharts.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:40:18Z",
+      "seconds": 51,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T104018Z-3049047-e2e.log",
+        "sha256": "d458fa5f35313bd01b1acae6df126d254156bb995499d0fb5eb0be7098627f81",
+        "bytes": 7735
+      },
+      "note": "the levels journey and the steady first-chart test, after the replay subset ran green but for a load-timed steady case",
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "b48c672c-9d83-4fc1-9d69-0402df40d104",
+      "task": "8",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/strategyLayers.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T10:54:22Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T105422Z-3285355-red.log",
+        "sha256": "2d38e3861d773d802352ce4f3c0051b073bf7cebfc40b209e7e6f9cfa3275005",
+        "bytes": 1688
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "a leg's box drawn on the ATM straddle, broken by hand",
+      "head": "feb17d63c848d59d91102e32a14fe71bd0a568df",
+      "dirty": true
+    },
+    {
+      "id": "421ad3c5-7871-4b38-b836-55cfce5c212d",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "backtest::level_book::rung"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T11:09:17Z",
+      "seconds": 15,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T110917Z-3507796-red.log",
+        "sha256": "5c189a4d77a669921dee884361d1e612b174f57cec5953970da48240c81ef226",
+        "bytes": 2010
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the shortest known rung chosen in place of the first, broken by hand",
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true
+    },
+    {
+      "id": "091e1cf5-29f9-42ab-b3b2-64a11f3c4cd2",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/conditionLayer.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:09:32Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T110932Z-3508847-red.log",
+        "sha256": "6c975b21a1849e3428ecaecf7fa880c91d83d04bd24e791fe4bf7f8728aecc7a",
+        "bytes": 1528
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the trailing line not coloured by its rung, broken by hand",
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true
+    },
+    {
+      "id": "3942c823-1eb3-46a8-8fd6-a768d794268c",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T11:09:48Z",
+      "seconds": 81,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T110948Z-3511417-clippy.log",
+        "sha256": "026084baed013c34e0c93debff35720c670561205d4d3eca47eddfa780b68bb4",
+        "bytes": 8352
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true
+    },
+    {
+      "id": "ca0d5966-7d90-4efb-9325-6467b2afb352",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T11:11:09Z",
+      "seconds": 33,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T111109Z-3521628-green.log",
+        "sha256": "55a8d97607aba806b5eda544e0d67f0e174cb1baf3f115ccb1da269d59663bbd",
+        "bytes": 205063
+      },
+      "summary": {
+        "passed": 2174,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true
+    },
+    {
+      "id": "a7fee088-2660-4a7e-af95-b98ce4b32810",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "replay::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T11:12:15Z",
+      "seconds": 88,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T111215Z-3539269-test.log",
+        "sha256": "3a8ff9f59eb2fb63f45d8fa5256a27044946afaf517032d0fd3d3554bfad6519",
+        "bytes": 3461
+      },
+      "summary": {
+        "passed": 33,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "94c30475-643f-4ccf-9b82-00f2a025b45a",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:15:47Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T111547Z-3584693-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "f2573458-e4dd-40f6-9ed0-bb46895c802b",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:15:48Z",
+      "seconds": 91,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T111548Z-3584915-test.log",
+        "sha256": "812042818ceaf6abce4fff6f86c59c5fa30febca8497cd4e6fefe5f69a012307",
+        "bytes": 620
+      },
+      "summary": {
+        "passed": 2359,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "b4897305-ad93-41f9-ab0a-55f245b558ef",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:17:19Z",
+      "seconds": 17,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T111719Z-3598474-build.log",
+        "sha256": "8c1e097c517d028265b7d36cb1573d70111256f7b1c67ef964fb4998d58ae291",
+        "bytes": 2336
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "721426d1-6455-4e0a-a53b-08cb73b47190",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T11:32:01Z",
+      "seconds": 73,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T113201Z-3714586-clippy.log",
+        "sha256": "8ea8151dd18885f6746ce5cd1bface7693351edbb6651fcd19c197072ceb315b",
+        "bytes": 8352
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true
+    },
+    {
+      "id": "5fd1b32b-545d-4606-a997-b709a568c240",
+      "task": "11",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:33:14Z",
+      "seconds": 97,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T113314Z-3727525-test.log",
+        "sha256": "4486f696a04b30dbac3f3832ca98e936697d5ddcae19148ae91a6780ee3d2198",
+        "bytes": 520
+      },
+      "summary": {
+        "passed": 2360,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4d5dc4cd3b9bb667023f8dccb4e3f7012dde24dd",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "cb438203-fa9f-49fe-8b4b-f9b47c60d45b",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/firstDraw.spec.ts",
+        "-x"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:44:16Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114416Z-3858545-red.log",
+        "sha256": "cde3318a9067c60cb978b2dc9205f3ae300f9423856dbffc5eb85a4338aa0d2c",
+        "bytes": 310
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; before the fix: three flat bars stretch the spot chart",
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true
+    },
+    {
+      "id": "3a9d0ea2-7526-4b4d-9726-a70c1f60951d",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/firstDraw.spec.ts",
+        "-x"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:46:03Z",
+      "seconds": 28,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114603Z-3874304-red.log",
+        "sha256": "4cb23eb5f09acdb97753fd9c2959ae8bb073641657768c046fbc0363bc8b145e",
+        "bytes": 4323
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; before the fix: three flat bars stretch the spot chart",
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true
+    },
+    {
+      "id": "884f593e-e38e-494f-b6d7-77ba5bf79bbf",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:47:56Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114756Z-3890561-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "297840d0-4e93-4d14-8ec2-c894e7bff351",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:47:58Z",
+      "seconds": 68,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114758Z-3890758-test.log",
+        "sha256": "e849d8b8a350d2e7541cd8b9bb08a9559cbda25ad0165085bde9981a88971f93",
+        "bytes": 620
+      },
+      "summary": {
+        "passed": 2367,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "7c6c08f7-8ffd-4a5e-a009-2601e131d3e5",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:49:06Z",
+      "seconds": 5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114906Z-3900491-build.log",
+        "sha256": "d7f95e3a4b0f611b85b93c2a6f919a3a56c54892bf1e33d7bfd94c29d06d6337",
+        "bytes": 2336
+      },
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "a599e0a9-f0e4-4412-a3df-a9a335bf418c",
+      "task": "10",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/firstDraw.spec.ts",
+        "tests/e2e/levels.spec.ts",
+        "tests/e2e/replayFit.spec.ts",
+        "tests/e2e/replayStill.spec.ts",
+        "tests/e2e/replayCharts.spec.ts",
+        "tests/e2e/replay.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T11:49:11Z",
+      "seconds": 245,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T114911Z-3901830-e2e.log",
+        "sha256": "a80781b16790fe1f7190ff3e12029c9f1ae3e945406012aa15ae423ceb81936e",
+        "bytes": 5982
+      },
+      "head": "0e6bf9eab26551bf510cbaec74d62bdfe5546b84",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "b4c55141-f2de-4a35-a56f-1ddebcb71448",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T12:10:42Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121041Z-4122185-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true
+    },
+    {
+      "id": "328f56bf-04db-4fce-a367-48682d7591c9",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T12:10:44Z",
+      "seconds": 92,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121044Z-4122742-clippy.log",
+        "sha256": "a25fccbe570fe82ad7ba5ee9396e91dfd2aaa40cadf0c9579f80518da5e81f94",
+        "bytes": 9416
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true
+    },
+    {
+      "id": "43a45143-95c1-4e27-b53c-65bc59fbad06",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:12:45Z",
+      "seconds": 5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121245Z-4145384-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "typecheck"
+    },
+    {
+      "id": "7aa6b236-624e-48a8-aaf0-103b98aa9a0d",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:12:50Z",
+      "seconds": 128,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121250Z-4145993-test.log",
+        "sha256": "5145a70921883cf3dbf61278c4041e379261b809441384a9c802ab43252d26e0",
+        "bytes": 621
+      },
+      "summary": {
+        "passed": 2374,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "4c25a9c4-93a8-4f9a-9c58-003e3fa68617",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:14:58Z",
+      "seconds": 10,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121458Z-4157009-build.log",
+        "sha256": "b12f1a431b9dfada03e0c7866ba2b2e05f2e4b0508ad7c2c7b8d88a0869c5fab",
+        "bytes": 2336
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "build"
+    },
+    {
+      "id": "795c4060-4bb4-4a35-92f3-efd9122873a4",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T12:12:38Z",
+      "seconds": 213,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121238Z-4144464-test.log",
+        "sha256": "b23e038f4d6d90e20cd462cfb96625d27d6e99df6838e55236cdab04f0f0e129",
+        "bytes": 208761
+      },
+      "summary": {
+        "passed": 2174,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "bd9d8d2e-d280-4e67-9f9a-127ebeff0533",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels",
+      "started": "2026-11-30T12:16:11Z",
+      "seconds": 414,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T121611Z-4171648-test.log",
+        "sha256": "b1923c0694090cfe8a87ad3e24100d7ae948ec2eec455974b950ab9a32786401",
+        "bytes": 91269
+      },
+      "summary": {
+        "passed": 964,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "a7b8917e-edd9-4af0-aa9d-f0e501b7c526",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/replay/charts/conditionLayer.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:30:06Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T123005Z-146861-red.log",
+        "sha256": "b9d06e1273da8ba3cae3212d6ab329162396d7d37453258a61f852f662560157",
+        "bytes": 1293
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true
+    },
+    {
+      "id": "e92030a4-7b76-4ee6-98f4-02e74c36e415",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/levels.spec.ts",
+        "tests/e2e/firstDraw.spec.ts",
+        "tests/e2e/readsOnce.spec.ts",
+        "tests/e2e/steady.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:26:26Z",
+      "seconds": 609,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T122626Z-119418-e2e.log",
+        "sha256": "f6580b584b4fc6e515f5d55be34c527ac0d20b2ab9ed4786ccd8f5786d3dadf6",
+        "bytes": 39032
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "50d18c16-f2d4-497a-8c70-7531699f3a88",
+      "task": "9",
+      "track": "chartlevels",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/chartlevels/ui",
+      "started": "2026-11-30T12:36:52Z",
+      "seconds": 1263,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/chartlevels/20261130T123652Z-186992-e2e.log",
+        "sha256": "25726ecf1d1aae94c145c14156a03dea9a85251aebda64c4ef335a46f9431465",
+        "bytes": 106755
+      },
+      "head": "91e142527871da52ff95810e762c001014a68173",
+      "dirty": true,
+      "label": "e2e"
+    }
+  ]
+}

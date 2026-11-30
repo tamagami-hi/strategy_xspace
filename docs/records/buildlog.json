@@ -2686,6 +2686,207 @@
         "No replay chart line for the spike score yet",
         "review-44's smaller points: merge_minutes has no lock or fsync; minutes with a zero mean are left out of the fit"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D42",
+      "title": "the spike strategy as one algorithm: a condition entry with sides and the straddle's VWAP",
+      "date": "2026-11-30",
+      "markdown": "The operator's spike strategy as one algorithm (their words: \"how can we make both credits decided be a single algo\"): a condition entry whose sides each open their own legs, and the straddle's VWAP in expressions. Track `onebook`, three tasks.\n\n**Built.**\n- **Task 1, `aae4d58`:** `{\"type\":\"condition_sides\",\"max_entries\":n,\"sides\":[{\"expr\",\"open\"}]}` in `ssp-core::spec`: read, validated, resolved, run and in the JSON Schema. Each side enters on its own rising edge inside `timing.entry`'s range, only while every leg (lazy legs too) is flat; the first listed of two sides rising together enters; `max_entries` counts every side. A side waits while a leg outside it is armed (Q-77's meanwhile); an `overall_reentry` re-enters the side that entered last, kept across a held day.\n- **Task 2, `510b61c`:** `straddle_vwap(\"atm\" | \"strike:X\")`, a number series in paise, SPEC-8's formula. The replay's walk moved into `ssp-core::view::straddle_vwap` (`straddle_stamps`, `straddle_vwap_line`, `atm_strike`), which the replay's `straddle_vwap` and `atm_straddle_vwap` lines and the expression all call; a View tracks the stamps for each reference a program names, and at *t* reads the last minute ended by *t*.\n- **Task 3, `96b88bb`:** the builder's \"Sides, each its own expression\" (expression box, leg chips, add and remove, entries a day), the help line on what an expression reads, one journey, and the docs.\n\n**Verified.**\n- Fixture days `tests/fixtures/examples/sides` (2026-11-04 a put day, 2026-11-05 a call day), written by tickvault's codec at `09685e1` with `uv run --no-project --python 3.13 --with numpy==2.5.1 --with zstandard==0.25.0 python tests/fixtures/examples/sides/generate.py --tickvault /home/nethunter07/PROJECTS/market_data_dwndr`.\n- The worked two-day example, every fill by hand (NIFTY lot 65, fills at the next second's touch): day 1 the put side at 09:50:00, 24,950 PE sold at 10,780 and 24,750 PE bought at 4,800, closed at 15:15:01 at 7,305 and 1,285; day 2 the call side at 09:50:00, 25,050 CE sold at 10,680 and 25,250 CE bought at 4,700, closed at 8,005 and 1,985; each day −2,600 paise gross (four fills, each 10 paise past its LTP, × 65). Both sides rising at 09:50:00 enter the first listed (puts first: as day 1; calls first: 24,950 CE at 11,195 and 25,150 CE at 5,215, closed at 10,515 and 4,495). A stop at 10:05:01 (12,300) then the call side at 10:20:01 (9,495), closed at 7,515; with `max_entries` 1 no call side.\n- The ATM straddle VWAP on 2026-11-04 by hand: unknown at the first two frames, 20,000 at 09:25, 19,941.67 at 09:50, 20,411 at 10:00 (14,287,700 / 700); strike 25,000 alone 20,455 at 10:00. The expression equals the replay's line at every second; each value equals the one worked on the day cut after its frame. A VWAP gate `straddle(\"atm\") > 1.12 * straddle_vwap(\"atm\")` enters at 10:05, not 09:50.\n- Tests seen failing with their rule broken by hand (tally red runs): a side opening every leg; the last rising side entering, entries uncounted, the hold off, an overall re-entry arming every leg; a minute read ahead, `atm+N` accepted, a minute priced two frames on; the builder's sides written as one side, the help without `straddle_vwap`, a side's problems at the wrong path, its words without their comma.\n- Checks, each through the worktree's tally runner: task 1 `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` clean, `cargo test -p ssp-core --locked` 2,101 passed, `cargo test -p ssp-app --locked` 242 + 691 passed, and the landing's `cargo test --locked`; task 2 the same, ssp-core 2,111, ssp-app 242 + 691; task 3 `npm run typecheck` clean, `npm test` 2,267 in 229 files (2,294 in 233 at the landing, on main's newer commits), `npm run build`, the sides journey (`SSP_E2E_PORT=31500 npx playwright test tests/e2e/sides.spec.ts`) passed, and the whole journey suite 156 passed, 3 failed under load (a sign-in in `arriving.spec`, two `steady.spec` timings: a layout shift on `/docs` at 375 wide and a 330 ms task on a first chart) and 8 serial ones waited; `arriving`, `steady`, `sides` and `builder` rerun passed but the long-task check, which passed alone (longest 178 ms of 200). Coverage was not measured: it is the milestone close's.\n\n**Decided** (builder's choices).\n- Codes: `E_LEG_NO_SIDE` at `/legs/<n>` for a leg no side opens, `E_LEG_TWO_SIDES` at the second naming; a lazy leg or unknown id in a side's `open` is `E_LEG_ID`; an empty `sides` or `open` is `E_TYPE`.\n- A side's flatness covers every leg, lazy legs included; a plain condition's is unchanged.\n- An overall re-entry of a sides entry re-enters the side that entered last; every other entry still arms every leg (Q-78 asks about the breakout).\n- `straddle_vwap` keeps the replay's baselines: the volumes of every strike the reference prices that day, from the day's first frame; proven to read nothing after *t* by the cut-day test.\n- `straddle_vwap` takes only `\"atm\"` and `\"strike:X\"`; it is refused in an `ohlc` run, as `straddle` is.\n- The builder's choice is named \"Sides, each its own expression\": Playwright matches names as substrings, and \"An expression for each side\" would also match the existing pick of \"An expression\".\n\n**Open.** Q-77 (a side while another side's leg waits to re-enter: built as hold) and Q-78 (a breakout's overall re-entry arms every leg). The operator's decision record for the feature is the coordinator's (RULES.md: a track records no decision).",
+      "commits": [
+        "aae4d58",
+        "510b61c",
+        "96b88bb"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D41",
+      "title": "A run's margin on its result, beside its capital",
+      "date": "2026-11-30",
+      "markdown": "",
+      "commits": [
+        "56a2cc8",
+        "63f2588",
+        "a53c8ab",
+        "c18ae37"
+      ],
+      "built": "ANA-31. A builder_run that ends done queues its base view's margin beside its full analysis, and a new adjustment its own view's, while SSP_SPAN_DIR is set: the route's row and market_read job, automatic, the derived seed; a view with any margin gets no second, trials none, a deferred one is resumed as a market_read. The Overview's Margin used shows the peak margin used with its moment, its share of the capital entered, the days above it, the gain on capital and on the peak margin, says when it is being worked out, offers Work out the margin for a view with none or a failed one, and reads \"needs capital\" without capital. The worker adds margin.peak_margin_share_of_capital; ssp-app writes view/span_days.json (the SPAN folder's first and last day) so days_unknown's reading says from which date files are stored. Statistics opens on the newest finished analysis but a margin. Nothing enters metrics.json.",
+      "verified": [
+        {
+          "what": "ssp-app",
+          "check": "CARGO_BUILD_JOBS=8 cargo test -p ssp-app --locked (task 2's tree)",
+          "totals": {
+            "unit": 242,
+            "integration": 698,
+            "failed": 0
+          }
+        },
+        {
+          "what": "workspace lint",
+          "check": "cargo fmt --all --check; cargo clippy --all-targets --locked -- -D warnings",
+          "totals": {
+            "warnings": 0
+          }
+        },
+        {
+          "what": "the worker",
+          "check": "(cd python && uv run pytest ../tests/python; uv run ruff check)",
+          "totals": {
+            "passed": 1054,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the dashboard",
+          "check": "(cd ui && npm run typecheck && npm test && npm run build)",
+          "totals": {
+            "passed": 2272,
+            "files": 229,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the margin journeys",
+          "check": "SSP_E2E_PORT=31510 npx playwright test margin.spec.ts",
+          "totals": {
+            "passed": 3,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite on 63f2588 with the docs",
+          "check": "SSP_E2E_PORT=31510 npx playwright test",
+          "totals": {
+            "passed": 170,
+            "failed": 3,
+            "did_not_run": 3
+          }
+        },
+        {
+          "what": "the room-sensitive journeys after c18ae37's change",
+          "check": "npx playwright test home readable reading readsOnce removal listFill",
+          "totals": {
+            "passed": 22,
+            "failed": 1
+          }
+        }
+      ],
+      "decided": [
+        "The automatic margin is automatic = true, so resume_full queues a deferred one like the full analysis, as a market_read by its kind.",
+        "Statistics opens on the newest finished analysis but a margin, which the Overview now shows; on the margin when there is nothing else.",
+        "The SPAN folder's first and last stored day reach the worker as view/span_days.json, written by ssp-app beside the margin view, since MarginRecord is ssp-core's and its keys are checked exactly.",
+        "The gain on capital is worked in the page from the metrics' net P&L, like the drawdown's share of capital; every margin figure comes from the report.",
+        "A margin the run lists as done is read from its report alone, one request."
+      ],
+      "corrected": [
+        "Margin tests that assumed no margin before a request: ready_with settles the automatic one as the worker would, the refusal test counts rows not automatic, the removal test removes the automatic margin first.",
+        "Journeys that assumed one analysis and two jobs a run: the analyses list finds the full suite by name; RUN_JOBS is 4; removal removes the margin first; upkeep waits for both analyses; roles counts Market read; journey counts runs by the API; steady stubs only the jobs list's first page, which past 100 jobs it served for every page.",
+        "roomForJobs waits for follow-ups the rate limit deferred (c18ae37): removal.spec had failed with 429 after readsOnce in the whole suite."
+      ],
+      "open": [
+        "Q-81: figures over the known days only, with their n; until answered there are none, only the count of held days with no SPAN file and the stored dates.",
+        "readsOnce reads 33 requests in the whole suite, over its 32: once earlier journeys leave more than 100 jobs, the job indicator's useJobs reads a second jobs page (32 in a smaller run). D41's four jobs a run pass 100 sooner; on beonedge, with more jobs, every page reads every jobs page.",
+        "listFill's long-list journey (D44) fails with and without D41's journey changes: the Analyses table at 1280 by 500 is 16.19 rem, not 15.",
+        "The manual's Run settings line comparing the capital with the margin: docs/manual is outside this track's paths.",
+        "Rust, Python and Vitest coverage not re-measured for D41; checks.json not replaced."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D43",
+      "title": "D43: the algo's levels and lines on the replay chart",
+      "date": "2026-11-30",
+      "markdown": "",
+      "commits": [
+        "67ae3d5",
+        "f18255e",
+        "c270a64",
+        "520dcf0",
+        "2376b30",
+        "90e92d6",
+        "feb17d6",
+        "5637a89",
+        "0e6bf9e",
+        "91e1425",
+        "55b1188"
+      ],
+      "built": "A replay with a strategy records what its engine holds after each step (spec::in_force, spec::in_force_lines, backtest::level_book) and sends it as the stream's levels event, the whole record first on each connection. The page draws each position's long or short box with its stop and target zones stepping as the engine moves them, its R:R and exit; the book's box on a new Strategy MTM chart; re-entry, momentum, breakout and daily-limit levels; each condition's two sides on the chart whose units they share, in force or muted, the second it fired circled; a first_known ladder's rungs with the trailing line coloured by its rung; the Strategy menu; and a least price span so a chart's first draw is settled.",
+      "verified": [
+        {
+          "what": "ssp-core",
+          "check": "cargo test -p ssp-core",
+          "totals": {
+            "passed": 2174,
+            "failed": 0
+          }
+        },
+        {
+          "what": "ssp-app",
+          "check": "cargo test -p ssp-app",
+          "totals": {
+            "passed": 964,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the dashboard's unit tests",
+          "check": "npm test (Vitest)",
+          "totals": {
+            "passed": 2374,
+            "files": 244,
+            "failed": 0
+          }
+        },
+        {
+          "what": "fmt, clippy -D warnings, typecheck, build",
+          "check": "cargo fmt --check; cargo clippy --workspace --all-targets; npm run typecheck; npm run build",
+          "totals": {
+            "clean": true
+          }
+        },
+        {
+          "what": "levels, firstDraw, readsOnce and steady journeys",
+          "check": "npx playwright test (4 files)",
+          "totals": {
+            "passed": 28,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the whole journey suite",
+          "check": "npx playwright test",
+          "totals": {
+            "passed": 184,
+            "failed": 1,
+            "note": "reading.spec.ts:85 is order-dependent: it passes alone and touches no D43 file"
+          }
+        },
+        {
+          "what": "the levels event on NIFTY 2026-11-05 (docs/engine/reports/2026-11-30/d43-levels.md)",
+          "check": "sh docs/engine/reports/2026-11-30/d43-levels-measure.sh",
+          "totals": {
+            "first_event_bytes_two_lines": 406571,
+            "event_bytes_60x_mean": 545,
+            "first_event_bytes_ladder": 1021664,
+            "event_bytes_60x_mean_ladder": 885
+          }
+        }
+      ],
+      "decided": [
+        "A comparison is drawn on the chart its operands' units match, and on a chart of its own otherwise; a part is in force when it alone could make its expression true.",
+        "The book's box is on Strategy MTM in rupees, where every overall rule is exact; every position gets a box.",
+        "A ladder's rungs are sent only where they moved by their unit's step, as sparse changes; the main series keeps a least price span (0.5% spot, future, stock; 5 VIX; 10 straddle, option, IV)."
+      ],
+      "corrected": [
+        "The plan: spent edges muted, not hollow; determinism held on a day's DayOutcome, not a run's files; the box tooltip measures from the latest close at the replay's second; keys noted, rung, chosen and the hybrid stops' names; a fill's decision_ts; Q-80 answered as UI-13."
+      ],
+      "open": [
+        "The ladder's stream is above plan section 7's estimate: 885 bytes an event at 60x and 1.02 MB for a day's first event, against about 600 bytes and 0.7 MB.",
+        "mtmSeries is rebuilt on each new book, and the free levels are set whole (a few points each).",
+        "The review's one blocking finding belongs to 515b2d17 (D42): condition_entry enters the first flat rising side, and an entry clears its legs' armed re-entry.",
+        "The plan's move to docs/completed, docs/README.md's row and CLAUDE.md's line are outside the track's paths, left to main."
+      ]
     }
   ]
 }

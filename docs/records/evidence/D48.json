@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "milestone": "D48",
+  "records": [
+    {
+      "id": "ad949657-8fb5-4c8d-9968-40293fa9b11f",
+      "task": "1",
+      "track": "fibladder",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "first_known"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder",
+      "started": "2026-11-30T10:11:36Z",
+      "seconds": 22,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder/20261130T101136Z-2584673-red.log",
+        "sha256": "58bf59dfe0ef7dc7cfc6bdec48ce2aeb0f5c20e9cd3f6e485a148e8210340933",
+        "bytes": 9267
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 12,
+        "ignored": 0
+      },
+      "note": "first_known tests against a stub that accepts any arguments, runs on the second clock, reads unknown and keeps no anchor",
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "347fccad-f7ec-4898-abc0-a9fa4f2aaacc",
+      "task": "1",
+      "track": "fibladder",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder",
+      "started": "2026-11-30T10:13:59Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder/20261130T101359Z-2620135-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "317d9037-3503-461d-913f-24937c0bd04a",
+      "task": "1",
+      "track": "fibladder",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder",
+      "started": "2026-11-30T10:14:06Z",
+      "seconds": 96,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder/20261130T101406Z-2622773-clippy.log",
+        "sha256": "67b81e5a6d020b48001e39ad77291b060ba169ef7eb621d1871312505d40a31c",
+        "bytes": 8783
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "99e37183-6f24-4528-9425-c5d3bbd49ccd",
+      "task": "1",
+      "track": "fibladder",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder",
+      "started": "2026-11-30T10:15:46Z",
+      "seconds": 18,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder/20261130T101546Z-2652963-green.log",
+        "sha256": "19ca46aa5baf7021a17214e057debb043c872d9687de416f99150e760c2675c0",
+        "bytes": 204071
+      },
+      "summary": {
+        "passed": 2165,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "90e92d6c810b24073c2f8783f9fcaa1afbfb48a7",
+      "dirty": true
+    },
+    {
+      "id": "471b7bde-6220-4d56-a5ec-0ad40aba763f",
+      "task": "2",
+      "track": "fibladder2",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_number_literal_beside_a_price",
+        "on_bars_the_warm_up",
+        "its_clock_is_the_join",
+        "a_crossing_on_a_bar_clock"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder2",
+      "started": "2026-11-30T10:31:03Z",
+      "seconds": 14,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder2/20261130T103103Z-2875020-red.log",
+        "sha256": "579ea4e2fec7104c101c77da4663a718ea05ac6ab22a2926cbfdb8b1272e5b7f",
+        "bytes": 3111
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "new tests: the rupees test against the code as landed; the warm-up, clock and bar-crossing tests against hand-breaks (the first argument's clock with needs 0, and the op reading the last known argument)",
+      "head": "4151caa6ac558ae1c018820223b20d2d2d9aa3e6",
+      "dirty": true
+    },
+    {
+      "id": "67fc7ba6-7844-446f-a862-d773adb81cae",
+      "task": "2",
+      "track": "fibladder2",
+      "agent": "claude-opus-5-5",
+      "kind": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder2",
+      "started": "2026-11-30T10:32:12Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder2/20261130T103212Z-2890980-fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "head": "4151caa6ac558ae1c018820223b20d2d2d9aa3e6",
+      "dirty": true
+    },
+    {
+      "id": "005cce49-76f5-4209-ad9f-1981beca68da",
+      "task": "2",
+      "track": "fibladder2",
+      "agent": "claude-opus-5-5",
+      "kind": "clippy",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder2",
+      "started": "2026-11-30T10:32:14Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder2/20261130T103214Z-2891033-clippy.log",
+        "sha256": "ef45c90f69307a242d18e9632500680db8d8f5fee764c1a4306b2bfc0f7837c9",
+        "bytes": 8786
+      },
+      "head": "4151caa6ac558ae1c018820223b20d2d2d9aa3e6",
+      "dirty": true
+    },
+    {
+      "id": "fab2496f-908f-4787-91bd-97e288d4c977",
+      "task": "2",
+      "track": "fibladder2",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "env",
+        "CARGO_BUILD_JOBS=4",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fibladder2",
+      "started": "2026-11-30T10:33:25Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fibladder2/20261130T103325Z-2905794-green.log",
+        "sha256": "215aab5a0e5b53510fe0ae0ccee09f5f789a044b1a745a184414aa3bb24ba2af",
+        "bytes": 204415
+      },
+      "summary": {
+        "passed": 2168,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4151caa6ac558ae1c018820223b20d2d2d9aa3e6",
+      "dirty": true
+    }
+  ]
+}
