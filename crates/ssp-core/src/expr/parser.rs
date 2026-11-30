@@ -15,10 +15,6 @@ struct Parser {
     depth: usize,
 }
 
-fn node(offset: usize, kind: Kind) -> Expr {
-    Expr { offset, kind }
-}
-
 impl Parser {
     fn peek(&self) -> &Token {
         &self.tokens[self.position].token
@@ -26,6 +22,22 @@ impl Parser {
 
     fn offset(&self) -> usize {
         self.tokens[self.position].offset
+    }
+
+    fn end(&self) -> usize {
+        let mut end = self.offset();
+        while end > 0 && self.chars[end - 1].is_whitespace() {
+            end -= 1;
+        }
+        end
+    }
+
+    fn node(&self, offset: usize, kind: Kind) -> Expr {
+        Expr {
+            offset,
+            end: self.end(),
+            kind,
+        }
     }
 
     fn advance(&mut self) -> Token {
@@ -80,7 +92,7 @@ impl Parser {
         let mut left = next(self)?;
         while self.eat(&token) {
             let right = next(self)?;
-            left = node(start, Kind::Logic(op, Box::new(left), Box::new(right)));
+            left = self.node(start, Kind::Logic(op, Box::new(left), Box::new(right)));
         }
         Ok(left)
     }
@@ -102,7 +114,7 @@ impl Parser {
         self.advance();
         let inner = self.not()?;
         self.depth -= 1;
-        Ok(node(start, Kind::Not(Box::new(inner))))
+        Ok(self.node(start, Kind::Not(Box::new(inner))))
     }
 
     fn comparison(&mut self) -> Parsed {
@@ -121,7 +133,7 @@ impl Parser {
         };
         self.advance();
         let right = Box::new(self.sum()?);
-        Ok(node(start, build(left, right)))
+        Ok(self.node(start, build(left, right)))
     }
 
     fn arithmetic(
@@ -134,7 +146,7 @@ impl Parser {
         while let Some(op) = operator(self.peek()) {
             self.advance();
             let right = next(self)?;
-            left = node(start, Kind::Arith(op, Box::new(left), Box::new(right)));
+            left = self.node(start, Kind::Arith(op, Box::new(left), Box::new(right)));
         }
         Ok(left)
     }
@@ -164,7 +176,7 @@ impl Parser {
         self.advance();
         let inner = self.unary()?;
         self.depth -= 1;
-        Ok(node(start, Kind::Negate(Box::new(inner))))
+        Ok(self.node(start, Kind::Negate(Box::new(inner))))
     }
 
     fn samples(&mut self) -> Result<usize, ExprError> {
@@ -185,13 +197,13 @@ impl Parser {
             if self.eat(&Token::LeftBracket) {
                 let samples = self.samples()?;
                 self.expect(&Token::RightBracket, "']'")?;
-                base = node(start, Kind::Index(Box::new(base), samples));
+                base = self.node(start, Kind::Index(Box::new(base), samples));
             } else if self.eat(&Token::Dot) {
                 let Token::Ident(field) = self.peek().clone() else {
                     return Err(self.expected("a field name"));
                 };
                 self.advance();
-                base = node(start, Kind::Field(Box::new(base), field));
+                base = self.node(start, Kind::Field(Box::new(base), field));
             } else {
                 return Ok(base);
             }
@@ -214,13 +226,13 @@ impl Parser {
 
     fn name(&mut self, start: usize, name: String) -> Parsed {
         if *self.peek() != Token::LeftParen {
-            return Ok(node(start, Kind::Name(name)));
+            return Ok(self.node(start, Kind::Name(name)));
         }
         self.enter()?;
         self.advance();
         let arguments = self.arguments()?;
         self.depth -= 1;
-        Ok(node(start, Kind::Call(name, arguments)))
+        Ok(self.node(start, Kind::Call(name, arguments)))
     }
 
     fn parenthesised(&mut self) -> Parsed {
@@ -250,7 +262,7 @@ impl Parser {
             _ => return Err(self.expected("a value")),
         };
         self.advance();
-        Ok(node(start, kind))
+        Ok(self.node(start, kind))
     }
 }
 

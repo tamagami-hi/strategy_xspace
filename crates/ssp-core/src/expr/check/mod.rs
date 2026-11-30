@@ -1,16 +1,19 @@
+mod anchor;
 mod composite;
 mod indicators;
 mod literals;
 mod named;
+mod relations;
 mod series;
 
-use super::ast::{Arith, Comparison, Direction, Expr, Kind, Logic};
+use super::ast::{Arith, Expr, Kind, Logic};
 use super::env::Env;
 use super::error::ExprError;
 use super::market::{Source, Strike};
-use super::op::{Clock, Cross, Lag, Op, Slot};
+use super::op::{Clock, Lag, Op, Slot};
 use super::program::{BarFeed, ExtraColumn, Program, SeriesUse};
 use super::value::{Value, ValueType};
+use anchor::Part;
 use composite::Composite;
 use literals::{Literal, paise_of};
 use std::collections::{BTreeSet, VecDeque};
@@ -51,10 +54,11 @@ struct Checker<'e> {
     named_sources: BTreeSet<Source>,
     vix_origins: BTreeSet<Option<String>>,
     straddle_vwaps: BTreeSet<Strike>,
+    parts: Vec<Part>,
     errors: Vec<ExprError>,
 }
 
-pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
+pub(super) fn check(expr: &Expr, env: &Env, text: &str) -> Result<Program, Vec<ExprError>> {
     let mut checker = Checker {
         env,
         slots: Vec::new(),
@@ -66,13 +70,22 @@ pub(super) fn check(expr: &Expr, env: &Env) -> Result<Program, Vec<ExprError>> {
         named_sources: BTreeSet::new(),
         vix_origins: BTreeSet::new(),
         straddle_vwaps: BTreeSet::new(),
+        parts: Vec::new(),
         errors: Vec::new(),
     };
     let root = checker.value(expr);
     let Some(root) = root.filter(|_| checker.errors.is_empty()) else {
         return Err(checker.errors);
     };
+    let compared = anchor::comparisons(
+        text,
+        &checker.slots,
+        &checker.feeds,
+        &checker.parts,
+        root.slot,
+    );
     Ok(Program {
+        compared,
         slots: checker.slots,
         root: root.slot,
         result: root.ty,
@@ -231,48 +244,6 @@ impl Checker<'_> {
         Some(scalar)
     }
 
-    fn comparison(
-        &mut self,
-        op: Comparison,
-        left: &Expr,
-        right: &Expr,
-        offset: usize,
-    ) -> Option<Scalar> {
-        let (first, second) = self.operands(left, right)?;
-        let same = first.ty == second.ty;
-        let ordered = first.is_numeric() && second.is_numeric()
-            || same && matches!(first.ty, ValueType::Time | ValueType::Duration);
-        let equal = same && matches!(first.ty, ValueType::Bool | ValueType::Text);
-        let equality = matches!(op, Comparison::Equal | Comparison::NotEqual);
-        if !ordered && !(equal && equality) {
-            return self.refuse_type(offset, "these two values cannot be compared");
-        }
-        let op = Op::Compare(op, first.slot, second.slot);
-        Some(self.derived(op, ValueType::Bool, &[&first, &second]))
-    }
-
-    fn crosses(
-        &mut self,
-        direction: Direction,
-        left: &Expr,
-        right: &Expr,
-        offset: usize,
-    ) -> Option<Scalar> {
-        let (first, second) = self.operands(left, right)?;
-        let series = first.clock.is_series() || second.clock.is_series();
-        if !first.is_numeric() || !second.is_numeric() || !series {
-            return self.refuse_type(offset, "a crossing needs a series of prices or numbers");
-        }
-        let op = Op::Crosses(Cross {
-            direction,
-            left: first.slot,
-            right: second.slot,
-            previous: None,
-        });
-        let needs = first.needs.max(second.needs);
-        Some(self.push(op, Clock::Second, ValueType::Bool, needs))
-    }
-
     fn logic(&mut self, op: Logic, left: &Expr, right: &Expr) -> Option<Scalar> {
         let first = self.boolean(left);
         let second = self.boolean(right);
@@ -343,10 +314,8 @@ impl Checker<'_> {
             }
             Kind::Logic(op, left, right) => self.logic(*op, left, right)?,
             Kind::Arith(op, left, right) => self.arithmetic(*op, left, right, offset)?,
-            Kind::Compare(op, left, right) => self.comparison(*op, left, right, offset)?,
-            Kind::Crosses(direction, left, right) => {
-                self.crosses(*direction, left, right, offset)?
-            }
+            Kind::Compare(op, left, right) => self.comparison(*op, left, right, expr)?,
+            Kind::Crosses(direction, left, right) => self.crosses(*direction, left, right, expr)?,
         };
         Some(Typed::Value(scalar))
     }

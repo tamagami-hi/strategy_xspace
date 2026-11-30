@@ -67,6 +67,10 @@ impl Supertrend {
         }
     }
 
+    pub(crate) fn is_line(&self) -> bool {
+        self.part == SupertrendPart::Line
+    }
+
     pub(crate) fn push(&mut self, bar: &Bar) -> Option<f64> {
         let reach = self.multiple * self.atr.push(bar)?;
         let middle = (bar.high as f64 + bar.low as f64) / 2.0;

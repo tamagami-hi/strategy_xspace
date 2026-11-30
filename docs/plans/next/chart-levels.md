@@ -1,6 +1,6 @@
 # The algo's levels on the replay chart: a plan
 
-**Status: planned 2026-11-30 (D43 task 1), documents only; nothing of it is built.** Its first build task waits for D42 (`onebook`) to land, since both change `ssp-core::expr` and the entries of `ssp-core::spec`: D42 adds the `condition_sides` entry (its task 1 is committed on `track/onebook` at `a41db2e`, not landed) and `straddle_vwap(ref)` (its task 2, not written yet), and this plan is written for both. It was read against `main` at `016374c` and that commit. Where it and the code differ, the code wins and this plan is corrected (rule 20). The operator asked on 2026-11-30:
+**Status: planned 2026-11-30 (D43 task 1, `67ae3d5`); built on the `chartlevels` track from task 2.** It is written for D42's `condition_sides` entry (`aae4d58`) and `straddle_vwap(ref)` (`510b61c`), both on `main` before task 2 started, since both this plan and D42 change `ssp-core::expr` and the entries of `ssp-core::spec`. It was read against `main` at `016374c`. Where it and the code differ, the code wins and this plan is corrected (rule 20). The operator asked on 2026-11-30:
 
 > about the tailing, i would like to see them in the chart like after when the trade enters, with proper lines and which one is to be taken as trailing. basically i would like to see in the chart everything that is happening in the backend, with long/short position drawing tool (but i would like it to be automatically drawn and adjusted on the chart according to how our algo takes decisions and targets the profits) Risk/Reward (R:R) tool as well.
 

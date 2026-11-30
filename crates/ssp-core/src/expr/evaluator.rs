@@ -88,6 +88,14 @@ impl Evaluator {
         }
     }
 
+    pub fn value(&self, slot: usize) -> &Value {
+        &self.values[slot]
+    }
+
+    pub fn sampled(&self, slot: usize) -> bool {
+        self.fresh[slot]
+    }
+
     pub fn start_day(&mut self) {
         for position in 0..self.daily.len() {
             let index = self.daily[position];

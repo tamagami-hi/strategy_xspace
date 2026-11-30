@@ -31,6 +31,7 @@ pub(super) enum Direction {
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Expr {
     pub(super) offset: usize,
+    pub(super) end: usize,
     pub(super) kind: Kind,
 }
 

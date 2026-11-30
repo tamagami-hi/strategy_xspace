@@ -1,4 +1,5 @@
 use super::check::check;
+use super::compared::Compared;
 use super::env::Env;
 use super::error::ExprError;
 use super::evaluator::Evaluator;
@@ -42,6 +43,7 @@ pub struct BarFeed {
 
 #[derive(Debug, Clone)]
 pub struct Program {
+    pub(super) compared: Vec<Compared>,
     pub(super) slots: Vec<Slot>,
     pub(super) root: usize,
     pub(super) result: ValueType,
@@ -92,6 +94,10 @@ impl Program {
         &self.straddle_vwaps
     }
 
+    pub fn comparisons(&self) -> &[Compared] {
+        &self.compared
+    }
+
     pub fn evaluator(&self) -> Evaluator {
         Evaluator::new(&self.slots, self.feeds.len(), self.root)
     }
@@ -99,7 +105,7 @@ impl Program {
 
 pub fn compile(text: &str, env: &Env) -> Result<Program, Vec<ExprError>> {
     let expr = parse(text).map_err(|error| vec![error])?;
-    check(&expr, env)
+    check(&expr, env, text)
 }
 
 #[cfg(test)]
@@ -113,3 +119,7 @@ mod named_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/straddle_vwap.rs"]
 mod straddle_vwap_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/compared.rs"]
+mod compared_tests;
