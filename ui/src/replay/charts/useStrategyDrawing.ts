@@ -26,15 +26,16 @@ interface Drawing {
   origin: number
   width: number
   layers: Layers
+  shown: ReadonlySet<string>
   style: Style
   theme: ChartTheme
   shownAt: number | null
 }
 
-export function useStrategyDrawing({ chart, book, levels, position, origin, width, layers, style, theme, shownAt }: Drawing): LegendLine[] {
+export function useStrategyDrawing({ chart, book, levels, position, origin, width, layers, shown, style, theme, shownAt }: Drawing): LegendLine[] {
   const lines = useMemo(
-    () => (layers.lines ? conditionLinesOf(book, levels.lines, position, (ts) => candleStart(ts, origin, width)) : []),
-    [book, levels.lines, position, origin, width, layers.lines],
+    () => conditionLinesOf(book, levels.lines, position, (ts) => candleStart(ts, origin, width), shown),
+    [book, levels.lines, position, origin, width, shown],
   )
 
   useEffect(() => {
@@ -47,12 +48,12 @@ export function useStrategyDrawing({ chart, book, levels, position, origin, widt
 
   return useMemo(
     () =>
-      lines.flatMap((line, at) => {
+      lines.flatMap((line) => {
         if (line.role === 'rung') {
           return []
         }
         const point = shownAt === null ? line.points.at(-1) : lastAtOrBefore(line.points, shownAt, (each) => each.ts)
-        return [{ key: line.key, title: line.label, colour: lineColour(theme, at), value: point?.value ?? null, live: point?.live ?? false }]
+        return [{ key: line.key, title: line.label, colour: lineColour(theme, line.slot), value: point?.value ?? null, live: point?.live ?? false }]
       }),
     [lines, theme, shownAt],
   )

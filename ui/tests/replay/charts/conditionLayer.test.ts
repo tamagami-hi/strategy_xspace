@@ -19,6 +19,7 @@ const TRAILING: ConditionLine = {
   key: 'exit:0:0:right',
   role: 'trailing_line',
   label: 'trailing line 1.02 * ema(straddle("atm"), 3)',
+  slot: 0,
   points: [
     { ts: T, value: null, live: false },
     { ts: T + 1_000, value: 203.218, live: true },
@@ -75,6 +76,17 @@ describe("a chart's condition lines", () => {
     expect(series?.data()).toEqual([{ time: chartTime(T) }])
   })
 
+  it('colours a line by its place among all the lines of its chart, so it keeps its colour while others are off', () => {
+    const dark = theme('#777777', '#3366ff')
+    const { chart, drawn } = layer(dark)
+    drawn.draw([{ ...TRAILING, slot: 2 }])
+    expect(chart.line(TRAILING.label)?.data()[1]).toMatchObject({ color: lineColour(dark, 2) })
+    const light = theme('#aaaaaa', '#0044cc')
+    drawn.setTheme(light)
+    expect(chart.line(TRAILING.label)?.data()[1]).toMatchObject({ color: lineColour(light, 2) })
+    expect(chart.line(TRAILING.label)?.applyOptions).toHaveBeenLastCalledWith({ color: lineColour(light, 2) })
+  })
+
   it('marks what fired with a circle in the accent, a spent edge muted', () => {
     const markers = conditionMarkers(
       [
@@ -92,7 +104,7 @@ describe("a chart's condition lines", () => {
   it("draws a ladder's rungs muted with their lengths on the axis, and the trailing line in its rung's colour", () => {
     const dark = theme('#777777', '#3366ff')
     const { chart, drawn } = layer(dark)
-    const rung: ConditionLine = { key: 'exit:0:0:right:rung:0', role: 'rung', label: '55 min', points: [{ ts: T + 1_000, value: 210, live: false }] }
+    const rung: ConditionLine = { key: 'exit:0:0:right:rung:0', role: 'rung', label: '55 min', slot: 1, points: [{ ts: T + 1_000, value: 210, live: false }] }
     const stepped: ConditionLine = {
       ...TRAILING,
       points: [

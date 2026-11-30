@@ -79,6 +79,20 @@ describe('the layouts', () => {
     expect(kept({ layout: 'one', looks: [{ ...chosen, indicators: ['macd'] }] }).looks).toEqual([{ width: 60, style: 'candles' }])
   })
 
+  it('read a look kept with the old Lines box as one with Boxes and Levels only, every strategy line off', () => {
+    const old = { width: 60, style: 'candles', layers: { boxes: false, levels: true, lines: true } }
+    const [look] = kept({ layout: 'one', looks: [old] }).looks
+    expect(look).toEqual({ width: 60, style: 'candles', layers: { boxes: false, levels: true } })
+    expect(look.strategyLines).toBeUndefined()
+  })
+
+  it('keep the strategy lines turned on with a look, and drop a look whose strategy lines are not words', () => {
+    const chosen = { width: 60, style: 'candles', strategyLines: ['["the spike","entry:0:0:right","ago(spot, 15m)"]'] }
+    expect(kept({ layout: 'one', looks: [chosen] }).looks).toEqual([chosen])
+    expect(kept({ layout: 'one', looks: [{ ...chosen, strategyLines: [7] }] }).looks).toEqual([{ width: 60, style: 'candles' }])
+    expect(kept({ layout: 'one', looks: [{ ...chosen, strategyLines: 'all' }] }).looks).toEqual([{ width: 60, style: 'candles' }])
+  })
+
   it('keep no more looks than there are charts', () => {
     const look = { width: 60, style: 'line' }
     expect(kept({ layout: 'four', looks: Array.from({ length: 9 }, () => look) }).looks).toHaveLength(4)

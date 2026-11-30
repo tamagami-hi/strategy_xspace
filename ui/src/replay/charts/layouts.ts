@@ -26,10 +26,9 @@ export type LayoutName = (typeof LAYOUTS)[number][0]
 export interface Layers {
   boxes: boolean
   levels: boolean
-  lines: boolean
 }
 
-export const ALL_LAYERS: Layers = { boxes: true, levels: true, lines: true }
+export const ALL_LAYERS: Layers = { boxes: true, levels: true }
 
 export interface PaneLook {
   width: Width
@@ -37,6 +36,7 @@ export interface PaneLook {
   fit?: boolean
   indicators?: IndicatorKey[]
   layers?: Layers
+  strategyLines?: string[]
 }
 
 export interface Remembered {
@@ -57,18 +57,28 @@ export function lookAt(looks: readonly PaneLook[], at: number): PaneLook {
   return looks.at(at) ?? FIRST_LOOK
 }
 
+function isListOf(value: unknown, each: (item: unknown) => boolean) {
+  return value === undefined || (Array.isArray(value) && value.every(each))
+}
+
 function isLook(value: unknown): value is PaneLook {
   const look = value as Partial<PaneLook> | null
   const fit = look?.fit === undefined || typeof look.fit === 'boolean'
-  const indicators = look?.indicators === undefined || (Array.isArray(look.indicators) && look.indicators.every(isIndicator))
-  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit && indicators
+  const layers = look?.layers === undefined || (typeof look.layers === 'object' && look.layers !== null)
+  const lists = isListOf(look?.indicators, isIndicator) && isListOf(look?.strategyLines, (id) => typeof id === 'string')
+  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit && layers && lists
+}
+
+function keptLook(look: PaneLook): PaneLook {
+  const { layers, ...rest } = look
+  return layers === undefined ? rest : { ...rest, layers: { boxes: layers.boxes !== false, levels: layers.levels !== false } }
 }
 
 export function remembered(): Remembered {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Remembered> | null
     const layout = LAYOUTS.find(([name]) => name === kept?.layout)?.[0] ?? FIRST.layout
-    const looks = Array.isArray(kept?.looks) ? kept.looks.slice(0, MOST_PANES).map((look) => (isLook(look) ? look : FIRST_LOOK)) : FIRST.looks
+    const looks = Array.isArray(kept?.looks) ? kept.looks.slice(0, MOST_PANES).map((look) => (isLook(look) ? keptLook(look) : FIRST_LOOK)) : FIRST.looks
     return { layout, looks }
   } catch {
     return FIRST

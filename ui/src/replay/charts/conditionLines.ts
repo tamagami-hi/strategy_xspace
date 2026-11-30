@@ -19,6 +19,7 @@ export interface ConditionLine {
   key: string
   role: string
   label: string
+  slot: number
   points: LinePoint[]
 }
 
@@ -81,8 +82,19 @@ function pointsOf(book: LevelBook, def: LevelDef, position: number, startOf: (ts
   return [...byStart.values()]
 }
 
-export function conditionLinesOf(book: LevelBook, defs: readonly LevelDef[], position: number, startOf: (ts: number) => number): ConditionLine[] {
-  return defs.filter(isLine).map((def) => ({ key: def.key, role: def.role, label: lineTitle(def), points: pointsOf(book, def, position, startOf) }))
+export function conditionLinesOf(
+  book: LevelBook,
+  defs: readonly LevelDef[],
+  position: number,
+  startOf: (ts: number) => number,
+  shown?: ReadonlySet<string>,
+): ConditionLine[] {
+  return defs.filter(isLine).flatMap((def, slot) => {
+    if (shown !== undefined && !shown.has(def.key)) {
+      return []
+    }
+    return [{ key: def.key, role: def.role, label: lineTitle(def), slot, points: pointsOf(book, def, position, startOf) }]
+  })
 }
 
 function markCondition(mark: LevelMarkRow) {
@@ -106,7 +118,7 @@ export function conditionMarksOf(book: LevelBook, defs: readonly LevelDef[], lin
     if (condition === null || mark.ts > position) {
       return []
     }
-    const drawn = (each: LevelDef) => each.condition === condition && isLine(each) && each.role !== 'rung'
+    const drawn = (each: LevelDef) => each.condition === condition && each.role !== 'rung' && lines.some((line) => line.key === each.key)
     const def = defs.find((each) => drawn(each) && each.role !== 'level') ?? defs.find(drawn)
     const line = lines.find((each) => each.key === def?.key)
     const point = lastAtOrBefore(line?.points.filter((each) => each.value !== null) ?? [], mark.ts, (each) => each.ts)

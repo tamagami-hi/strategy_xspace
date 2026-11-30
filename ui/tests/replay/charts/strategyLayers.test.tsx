@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { LevelDef } from '../../../src/api/types/replay'
@@ -69,16 +69,16 @@ describe('the free levels', () => {
 })
 
 describe('the Strategy menu', () => {
-  it('turns boxes, levels and lines on and off, each kept with the chart', async () => {
+  it('turns boxes and levels on and off, each kept with the chart, and leaves the lines to the Indicators menu', async () => {
     const onLayers = vi.fn()
-    render(<StrategyLayers layers={{ boxes: true, levels: true, lines: true }} onLayers={onLayers} />)
+    render(<StrategyLayers layers={{ boxes: true, levels: true }} onLayers={onLayers} />)
     await userEvent.click(screen.getByRole('button', { name: 'Strategy' }))
     const menu = screen.getByRole('group', { name: 'The strategy drawn' })
-    expect(menu).toBeInTheDocument()
+    expect(within(menu).getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual(['Boxes', 'Levels'])
     await userEvent.click(screen.getByRole('checkbox', { name: 'Boxes' }))
-    expect(onLayers).toHaveBeenLastCalledWith({ boxes: false, levels: true, lines: true })
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Lines' }))
-    expect(onLayers).toHaveBeenLastCalledWith({ boxes: true, levels: true, lines: false })
+    expect(onLayers).toHaveBeenLastCalledWith({ boxes: false, levels: true })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Levels' }))
+    expect(onLayers).toHaveBeenLastCalledWith({ boxes: true, levels: false })
   })
 
   it('names the menu it opens, closes on Escape with focus back on its button, and closes when focus leaves it', async () => {

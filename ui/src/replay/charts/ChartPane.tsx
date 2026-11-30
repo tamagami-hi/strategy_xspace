@@ -18,6 +18,7 @@ import { boxLines } from './boxes'
 import { floorOf } from './priceFloor'
 import { StrategyLayers } from './StrategyLayers'
 import { useStrategyDrawing } from './useStrategyDrawing'
+import { useLineChoices } from './useLineChoices'
 import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from './paneChart'
 import type { Instrument } from '../../api/types/replay'
 import { Measure } from './Measure'
@@ -297,7 +298,8 @@ export function ChartPane({
   )
   const vwapRead = legendVwapOf(vwap, reading, theme.series[SLOTS.vwap % theme.series.length])
   const shownAt = pointed === null || reading === null ? null : reading.candle.start
-  const legendLines = useStrategyDrawing({ chart, book, levels, position, origin, width, layers, style, theme, shownAt })
+  const lines = useLineChoices(session.attached, source, levels.lines, look.strategyLines)
+  const legendLines = useStrategyDrawing({ chart, book, levels, position, origin, width, layers, shown: lines.shown, style, theme, shownAt })
   const pointedBox = pointed && chart.current?.boxAt(pointed.x, pointed.y)
   const boxTold = pointedBox && boxLines(pointedBox, position, candles.at(-1)?.close ?? null)
   const near = (pointed && chart.current?.fillsNear(pointed.x)) || boxTold
@@ -319,7 +321,15 @@ export function ChartPane({
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} off={source.kind === 'condition'} onWidth={(next) => onLook({ ...look, width: next })} />
-        <IndicatorPicker chosen={look.indicators ?? []} unavailable={unavailable} notes={notes} onChosen={(indicators) => onLook({ ...look, indicators })} />
+        <IndicatorPicker
+          chosen={look.indicators ?? []}
+          unavailable={unavailable}
+          notes={notes}
+          onChosen={(indicators) => onLook({ ...look, indicators })}
+          lines={lines.choices}
+          linesOn={lines.on}
+          onLines={(strategyLines) => onLook({ ...look, strategyLines })}
+        />
         {strategy && <StrategyLayers layers={layers} onLayers={(next) => onLook({ ...look, layers: next })} />}
         <div role="group" aria-label="Drawn as" className={styles.group}>
           {STYLES.map(([each, text, path]) => (

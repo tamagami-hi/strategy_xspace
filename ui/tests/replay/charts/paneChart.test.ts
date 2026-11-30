@@ -301,7 +301,7 @@ describe('a pane chart', () => {
     const { pane, chart } = paneOf('line')
     pane.drawLine(Array.from({ length: 60 }, (_, second) => ({ ts: at(second), value: 100 })), true)
     pane.setMarks([mark(30, 'buy', 'bought')])
-    const line = { key: 'exit:0:0:right', role: 'trailing_line', label: 'trailing line x', points: [{ ts: at(5), value: 99, live: true }] }
+    const line = { key: 'exit:0:0:right', role: 'trailing_line', label: 'trailing line x', slot: 0, points: [{ ts: at(5), value: 99, live: true }] }
     const fired = { ts: at(10), value: 99.5, spent: false, text: 'Exit 1 fired at 10' }
     pane.setStrategy({ boxes: [], free: [], position: at(40), origin: at(0), width: 1, showBoxes: true, lines: [line], marks: [fired] })
     expect(chart.marks().map(({ time, shape }) => [time, shape])).toEqual([

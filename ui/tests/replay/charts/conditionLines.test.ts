@@ -98,6 +98,23 @@ describe('the condition lines', () => {
   })
 })
 
+describe('the lines turned on', () => {
+  it('are the only lines drawn, each keeping the colour slot it has among all the lines of its chart', () => {
+    const shown = conditionLinesOf(BOOK, [TRAILING, LEVEL], at('14:00:00'), (ts) => ts, new Set([LEVEL.key]))
+    expect(shown.map((line) => [line.key, line.slot])).toEqual([[LEVEL.key, 1]])
+    expect(conditionLinesOf(BOOK, [TRAILING, LEVEL], at('14:00:00'), (ts) => ts).map((line) => line.slot)).toEqual([0, 1])
+    expect(conditionLinesOf(BOOK, [TRAILING, LEVEL], at('14:00:00'), (ts) => ts, new Set())).toEqual([])
+  })
+
+  it('carry the mark of what fired on a line of its condition that is drawn, and no mark when none is', () => {
+    const shown = conditionLinesOf(BOOK, [TRAILING, LEVEL], at('14:00:00'), (ts) => ts, new Set([LEVEL.key]))
+    const [mark] = conditionMarksOf(BOOK, [TRAILING, LEVEL], shown, at('14:00:00'))
+    expect(mark.value).toBe(5_000)
+    expect(mark.text).toBe('Exit 1 fired at 13:59:59 on its level 5000 at 5,000.00')
+    expect(conditionMarksOf(BOOK, [TRAILING, LEVEL], [], at('14:00:00'))).toEqual([])
+  })
+})
+
 describe('a ladder of first_known lines', () => {
   const RUNG = (at: number, label: string): LevelDef => ({ ...TRAILING, key: `exit:0:0:right:rung:${at}`, role: 'rung', label, clock: 'changes' })
   const LADDER = addLevels(EMPTY_BOOK, {
