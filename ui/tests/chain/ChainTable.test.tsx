@@ -22,8 +22,12 @@ const CHAIN: Chain = {
   ],
 }
 
+function named(strike: string) {
+  return new RegExp(`^${strike.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`)
+}
+
 function row(strike: string) {
-  const found = screen.getByRole('rowheader', { name: strike }).closest('tr')
+  const found = screen.getByRole('rowheader', { name: named(strike) }).closest('tr')
   if (!found) {
     throw new Error(`no row for ${strike}`)
   }
@@ -34,9 +38,9 @@ describe('ChainTable', () => {
   it('puts the strikes down the middle, calls left and puts right, and shows the forward', () => {
     render(<ChainTable chain={CHAIN} />)
     const names = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
-    expect(names.indexOf('Strike')).toBe(6)
-    expect(names.slice(0, 6)).toEqual(['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP'])
-    expect(names.slice(7)).toEqual(['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI'])
+    expect(names.slice(0, 3)).toEqual(['Calls (CE)', 'Strike', 'Puts (PE)'])
+    expect(names.slice(3, 9)).toEqual(['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP'])
+    expect(names.slice(9)).toEqual(['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI'])
     expect(screen.getByText('Forward ₹25,010.00, spot ₹25,004.00, expiry 2026-11-03')).toBeInTheDocument()
     expect(row('₹25,000.00').getByText('₹102.50')).toBeInTheDocument()
   })
@@ -46,7 +50,7 @@ describe('ChainTable', () => {
     expect(atmStrike({ ...CHAIN, spot_paise: 2_505_000 })).toBe(2_500_000)
     expect(atmStrike({ ...CHAIN, spot_paise: null })).toBeNull()
     render(<ChainTable chain={CHAIN} />)
-    expect(screen.getByRole('rowheader', { name: '₹25,000.00' }).closest('tr')).toHaveAttribute('data-atm', 'true')
+    expect(screen.getByRole('rowheader', { name: /^₹25,000\.00 ATM/ }).closest('tr')).toHaveAttribute('data-atm', 'true')
     expect(screen.getByRole('rowheader', { name: '₹24,900.00' }).closest('tr')).toHaveAttribute('data-atm', 'false')
   })
 
@@ -104,6 +108,63 @@ describe('ChainTable', () => {
   it('says nothing about unknown greeks when every side has its IV and delta', () => {
     render(<ChainTable chain={CHAIN} />)
     expect(screen.queryByText(/IV and delta unknown/)).not.toBeInTheDocument()
+  })
+
+  it('heads the calls and the puts and marks every cell with its side', () => {
+    render(<ChainTable chain={CHAIN} />)
+    expect(screen.getByRole('columnheader', { name: 'Calls (CE)' })).toHaveAttribute('colspan', '6')
+    expect(screen.getByRole('columnheader', { name: 'Puts (PE)' })).toHaveAttribute('colspan', '6')
+    const sides = row('₹25,000.00').getAllByRole('cell').map((cell) => cell.getAttribute('data-side'))
+    expect(sides).toEqual([...Array(6).fill('CE'), ...Array(6).fill('PE')])
+  })
+
+  it('shades the cells in the money at the spot: calls below it, puts above it', () => {
+    render(<ChainTable chain={CHAIN} />)
+    const shaded = (strike: string) => row(strike).getAllByRole('cell').map((cell) => cell.getAttribute('data-itm'))
+    expect(shaded('₹24,900.00')).toEqual([...Array(6).fill('true'), ...Array(6).fill('false')])
+    expect(shaded('₹25,000.00')).toEqual([...Array(6).fill('true'), ...Array(6).fill('false')])
+    expect(shaded('₹25,100.00')).toEqual([...Array(6).fill('false'), ...Array(6).fill('true')])
+    expect(
+      screen.getByText('Calls left, puts right. Shaded: in the money at the spot ₹25,004.00, calls below it and puts above it.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shades nothing in the money when the spot is unknown, and says so', () => {
+    const { container } = render(<ChainTable chain={{ ...CHAIN, spot_paise: null }} />)
+    expect(container.querySelectorAll('[data-itm="true"]')).toHaveLength(0)
+    expect(
+      screen.getByText('Calls left, puts right. The spot is unknown at this second, so nothing is shaded in the money.'),
+    ).toBeInTheDocument()
+  })
+
+  it('marks ATM and max pain on their strikes in words', () => {
+    const held = (strike: number, calls: number, puts: number) => ({
+      strike_paise: strike,
+      ce: { ...side(1, 100), oi: calls },
+      pe: { ...side(2, 100), oi: puts },
+    })
+    const chain = { ...CHAIN, strikes: [held(2_490_000, 10, 10), held(2_500_000, 10, 10), held(2_510_000, 10, 1000)] }
+    render(<ChainTable chain={chain} />)
+    expect(screen.getByRole('rowheader', { name: '₹25,000.00 ATM' }).closest('tr')).toHaveAttribute('data-max-pain', 'false')
+    expect(screen.getByRole('rowheader', { name: '₹25,100.00 Max pain' }).closest('tr')).toHaveAttribute('data-max-pain', 'true')
+    expect(
+      screen.getByText('Max pain ₹25,100.00: where option holders would be paid least at expiry, from the open interest of 3 strikes.'),
+    ).toBeInTheDocument()
+  })
+
+  it('says which strikes max pain left out, and when it is unknown', () => {
+    const { unmount } = render(<ChainTable chain={CHAIN} />)
+    expect(screen.getByRole('rowheader', { name: '₹25,000.00 ATM Max pain' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Max pain ₹25,000.00: where option holders would be paid least at expiry, from the open interest of 1 strike; 2 strikes left out, their open interest unknown.',
+      ),
+    ).toBeInTheDocument()
+    unmount()
+    const closed = { ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), oi: 0 }, pe: { ...side(4, 9875), oi: 0 } }] }
+    render(<ChainTable chain={closed} />)
+    expect(screen.getByText('Max pain unknown: no open interest on the 1 strike read.')).toBeInTheDocument()
+    expect(screen.queryByText('Max pain', { selector: 'span' })).not.toBeInTheDocument()
   })
 
   it('hands a clicked cell to the picker, and offers no button without one', async () => {

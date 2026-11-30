@@ -19,6 +19,7 @@
   max-height: calc(100dvh - 12rem);
 }
 .table {
+  --chain-sides-height: 2rem;
   border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -41,13 +42,74 @@
   z-index: 1;
   box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-border);
 }
-.strike {
+.table thead tr + tr th {
+  top: var(--chain-sides-height);
+}
+.sides th {
+  box-sizing: border-box;
+  height: var(--chain-sides-height);
+  padding-block: 0.375rem;
+  line-height: 1.25rem;
   text-align: center;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.table [data-side='CE'] {
+  background: var(--color-call-tint);
+}
+.table [data-side='PE'] {
+  background: var(--color-put-tint);
+}
+.table [data-side='CE'][data-itm='true'] {
+  background: var(--color-call-itm);
+}
+.table [data-side='PE'][data-itm='true'] {
+  background: var(--color-put-itm);
+}
+.sides [data-side='CE'] {
+  color: var(--color-call);
+}
+.sides [data-side='PE'] {
+  color: var(--color-put);
+}
+.table .strike,
+.table .strikeHead {
+  background: var(--color-surface-2);
+  border-inline: var(--hairline) solid var(--color-border-strong);
+  text-align: center;
+}
+.strike {
   color: var(--color-text);
   font-weight: 600;
 }
-.atm {
+.table .atm .strike {
   background: var(--color-accent-tint);
+}
+.atm > * {
+  box-shadow:
+    inset 0 calc(2 * var(--hairline)) 0 var(--color-accent),
+    inset 0 calc(-2 * var(--hairline)) 0 var(--color-accent);
+}
+.maxPain > * {
+  border-block: calc(2 * var(--hairline)) dashed var(--color-text);
+}
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+.atmBadge {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.painBadge {
+  border: var(--hairline) solid var(--color-text);
+  color: var(--color-text);
 }
 .pick {
   min-height: 0;

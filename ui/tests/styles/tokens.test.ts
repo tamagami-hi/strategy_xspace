@@ -96,7 +96,13 @@ const TEXTS = [
   '--color-problem',
   '--color-warning',
   '--color-unknown',
+  '--color-call',
+  '--color-put',
 ]
+const CHAIN_TINTS = ['--color-call-tint', '--color-call-itm', '--color-put-tint', '--color-put-itm']
+const ON_CHAIN_TINTS = ['--color-text', '--color-muted', '--color-accent', '--color-unknown'].flatMap((text) =>
+  CHAIN_TINTS.map((tint) => [text, tint] as const),
+)
 const SURFACES = ['--color-bg', '--color-menu', '--color-surface', '--color-surface-2']
 const ON_TINTS = [
   ['--color-accent', '--color-accent-tint'],
@@ -111,6 +117,9 @@ const ON_TINTS = [
   ['--color-on-menu-active', '--color-menu-active'],
   ['--color-on-accent', '--color-accent-hover'],
   ['--color-bg', '--color-text'],
+  ['--color-call', '--color-call-tint'],
+  ['--color-put', '--color-put-tint'],
+  ...ON_CHAIN_TINTS,
 ] as const
 
 describe('UI-2 and UI-3: the two themes of navigation-overhaul.md §4', () => {

@@ -29,17 +29,32 @@ function greek(value: number | null | undefined, rateEntered: boolean, text: (va
   return known(value, text)
 }
 
-function GreekCells({ side, cell, rateEntered }: { side: OptionSide; cell: ChainSide | null; rateEntered: boolean }) {
+interface Shade {
+  'data-side': OptionSide
+  'data-itm': boolean
+}
+
+function GreekCells({
+  side,
+  cell,
+  rateEntered,
+  shade,
+}: {
+  side: OptionSide
+  cell: ChainSide | null
+  rateEntered: boolean
+  shade: Shade
+}) {
   const cause = causeOf(cell)
   if (cell && cause && cell.iv === null && cell.delta === null) {
     return (
-      <td colSpan={2} className={styles.unknownGreeks} title={`IV and delta unknown: ${cause.full}`}>
+      <td {...shade} colSpan={2} className={styles.unknownGreeks} title={`IV and delta unknown: ${cause.full}`}>
         {`unknown: ${cause.short}`}
       </td>
     )
   }
-  const iv = <td>{greek(cell?.iv, rateEntered, (value) => `${(value * 100).toFixed(2)}%`)}</td>
-  const delta = <td>{greek(cell?.delta, rateEntered, (value) => value.toFixed(2))}</td>
+  const iv = <td {...shade}>{greek(cell?.iv, rateEntered, (value) => `${(value * 100).toFixed(2)}%`)}</td>
+  const delta = <td {...shade}>{greek(cell?.delta, rateEntered, (value) => value.toFixed(2))}</td>
   return side === 'CE' ? (
     <>
       {iv}
@@ -57,20 +72,22 @@ function PriceCell({
   row,
   side,
   cell,
+  shade,
   onPick,
 }: {
   row: ChainStrike
   side: OptionSide
   cell: ChainSide | null
+  shade: Shade
   onPick?: (pick: ChainPick) => void
 }) {
   const price = money(cell?.ltp_paise)
   if (!cell || !onPick) {
-    return <td>{price}</td>
+    return <td {...shade}>{price}</td>
   }
   const name = `${side} ${formatRupees(row.strike_paise)} LTP ${price}`
   return (
-    <td>
+    <td {...shade}>
       <button
         type="button"
         aria-label={name}
@@ -86,24 +103,27 @@ function PriceCell({
 export function SideCells({
   row,
   side,
+  itm,
   rateEntered,
   onPick,
 }: {
   row: ChainStrike
   side: OptionSide
+  itm: boolean
   rateEntered: boolean
   onPick?: (pick: ChainPick) => void
 }) {
   const cell = side === 'CE' ? row.ce : row.pe
-  const oi = <td>{cell ? known(cell.oi, CONTRACTS.format) : ''}</td>
-  const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} />
+  const shade: Shade = { 'data-side': side, 'data-itm': itm }
+  const oi = <td {...shade}>{cell ? known(cell.oi, CONTRACTS.format) : ''}</td>
+  const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} shade={shade} />
   const book = (
     <>
-      <td>{money(cell?.bid_paise)}</td>
-      <td>{money(cell?.ask_paise)}</td>
+      <td {...shade}>{money(cell?.bid_paise)}</td>
+      <td {...shade}>{money(cell?.ask_paise)}</td>
     </>
   )
-  const price = <PriceCell row={row} side={side} cell={cell} onPick={onPick} />
+  const price = <PriceCell row={row} side={side} cell={cell} shade={shade} onPick={onPick} />
   return side === 'CE' ? (
     <>
       {oi}

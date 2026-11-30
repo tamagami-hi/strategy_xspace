@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Chain, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
-import { known } from '../format/unknown'
 import styles from '../styles/chain.module.css'
-import { type ChainPick, SideCells, money } from './ChainCells'
-import { unknownCauses } from './greeksUnknown'
+import { type ChainPick, SideCells } from './ChainCells'
+import { ChainNotes } from './ChainNotes'
+import { maxPain } from './maxPain'
 
 export type { ChainPick, OptionSide } from './ChainCells'
 
@@ -23,24 +23,45 @@ export function atmStrike(chain: Chain) {
   return strikes.map((row) => row.strike_paise).reduce(nearer)
 }
 
+interface Marks {
+  atm: boolean
+  pain: boolean
+}
+
+function StrikeMarks({ atm, pain }: Marks) {
+  return (
+    <>
+      {atm && ' '}
+      {atm && <span className={`${styles.badge} ${styles.atmBadge}`}>ATM</span>}
+      {pain && ' '}
+      {pain && <span className={`${styles.badge} ${styles.painBadge}`}>Max pain</span>}
+    </>
+  )
+}
+
 function StrikeRow({
   row,
-  atm,
+  marks,
+  spot,
   rateEntered,
   onPick,
 }: {
   row: ChainStrike
-  atm: boolean
+  marks: Marks
+  spot: number | null
   rateEntered: boolean
   onPick?: (pick: ChainPick) => void
 }) {
+  const strike = row.strike_paise
+  const marked = [marks.atm && styles.atm, marks.pain && styles.maxPain].filter(Boolean).join(' ')
   return (
-    <tr data-atm={atm} className={atm ? styles.atm : undefined}>
-      <SideCells row={row} side="CE" rateEntered={rateEntered} onPick={onPick} />
+    <tr data-atm={marks.atm} data-max-pain={marks.pain} className={marked || undefined}>
+      <SideCells row={row} side="CE" itm={spot !== null && strike < spot} rateEntered={rateEntered} onPick={onPick} />
       <th scope="row" className={styles.strike}>
-        {formatRupees(row.strike_paise)}
+        {formatRupees(strike)}
+        <StrikeMarks {...marks} />
       </th>
-      <SideCells row={row} side="PE" rateEntered={rateEntered} onPick={onPick} />
+      <SideCells row={row} side="PE" itm={spot !== null && strike > spot} rateEntered={rateEntered} onPick={onPick} />
     </tr>
   )
 }
@@ -58,6 +79,36 @@ function useAtmInTheMiddle(atm: number | null) {
   return scroller
 }
 
+function ChainHead() {
+  return (
+    <thead>
+      <tr className={styles.sides}>
+        <th colSpan={CALL_HEADERS.length} scope="colgroup" data-side="CE">
+          Calls (CE)
+        </th>
+        <th rowSpan={2} scope="col" className={styles.strikeHead}>
+          Strike
+        </th>
+        <th colSpan={PUT_HEADERS.length} scope="colgroup" data-side="PE">
+          Puts (PE)
+        </th>
+      </tr>
+      <tr>
+        {CALL_HEADERS.map((name) => (
+          <th key={`ce-${name}`} scope="col" data-side="CE">
+            {name}
+          </th>
+        ))}
+        {PUT_HEADERS.map((name) => (
+          <th key={`pe-${name}`} scope="col" data-side="PE">
+            {name}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  )
+}
+
 export function ChainTable({
   chain,
   tall = false,
@@ -68,34 +119,22 @@ export function ChainTable({
   onPick?: (pick: ChainPick) => void
 }) {
   const atm = atmStrike(chain)
+  const pain = useMemo(() => maxPain(chain), [chain])
   const rateEntered = chain.risk_free_rate_ppb !== null
   const scroller = useAtmInTheMiddle(atm)
-  const causes = unknownCauses(chain)
   return (
     <div className={styles.chain}>
-      <p className={styles.note}>
-        Forward {money(chain.forward_paise)}, spot {money(chain.spot_paise)}, expiry {known(chain.expiry, String)}
-      </p>
-      {causes && <p className={styles.note}>{causes}</p>}
+      <ChainNotes chain={chain} pain={pain} />
       <div ref={scroller} className={styles.scroller} data-tall={tall}>
         <table aria-label="Option chain" className={styles.table}>
-          <thead>
-            <tr>
-              {CALL_HEADERS.map((name) => (
-                <th key={`ce-${name}`}>{name}</th>
-              ))}
-              <th>Strike</th>
-              {PUT_HEADERS.map((name) => (
-                <th key={`pe-${name}`}>{name}</th>
-              ))}
-            </tr>
-          </thead>
+          <ChainHead />
           <tbody>
             {chain.strikes.map((row) => (
               <StrikeRow
                 key={row.strike_paise}
                 row={row}
-                atm={row.strike_paise === atm}
+                marks={{ atm: row.strike_paise === atm, pain: row.strike_paise === pain.strikePaise }}
+                spot={chain.spot_paise}
                 rateEntered={rateEntered}
                 onPick={onPick}
               />
