@@ -46,7 +46,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passed, 141 tests. Open: the attribution Greeks chart's x axis prints unix milliseconds, and a histogram's count axis can show half-steps. **DEP-7** (2026-11-23): a deploy no longer waits for the market to close; it goes out after the push and green CI, with the operator's go. **Phase D waits for the operator to close it.**
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **34%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 45%, stage D after the first run 99%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **34%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 45%, stage D after the first run 100%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -90,10 +90,18 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D36 a crosshair on the pointed chart only | owncross | 1 of 1 tasks landed |
 | D | D37 Fit frames the whole day | dayfit | 2 of 2 tasks landed |
 | D | D38 spike detection in the expression language | spike | 3 of 3 tasks landed |
-| D | D39 the manuals as a docs page with Copy all | docspage | 0 of 1 tasks landed; docspage next: 1 |
+| D | D39 the manuals as a docs page with Copy all | docspage+main | 2 of 2 tasks landed |
 | D | D40 literals worked together read as rupees | main | 1 of 1 tasks landed |
+| D | D42 the spike strategy as one algorithm | onebook | 4 of 4 tasks landed |
+| D | D41 a run's margin on its result, beside its capital | marginview+jobsread | 6 of 6 tasks landed |
+| D | D44 a list's table fills the page | listfill | 3 of 3 tasks landed |
+| D | D43 the algo's levels and lines drawn on the replay chart | chartlevels | 11 of 11 tasks landed |
+| D | D45 the data calendar on the home page | homecal | 2 of 2 tasks landed |
+| D | D46 a test stack on beonedge, apart from the live one | teststack+main | 4 of 4 tasks landed |
+| D | D47 the job indicator and the home read only what they show | jobsread | 1 of 1 tasks landed |
+| D | D48 the Fibonacci ladder: the longest line known trails the exit | fibladder+fibladder2 | 2 of 2 tasks landed |
 
-Tracks: margin (`.temp/worktrees/margin`, `track/margin`); docspage (`.temp/worktrees/docspage`, `track/docspage`). Open questions: 76 (engine); the next row is 77.
+Tracks: margin (`.temp/worktrees/margin`, `track/margin`). Open questions: 76 (engine), 79 (engine); the next row is 82.
 <!-- /tally:standing -->
 
 ## Task map
