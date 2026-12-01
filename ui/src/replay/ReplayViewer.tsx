@@ -2,18 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
 import afloat from '../styles/replayAfloat.module.css'
-import panel from '../styles/replayPanel.module.css'
 import { Dismissible, Notice, useDismissal, useFading } from './Afloat'
 import { ChainPanel } from './ChainPanel'
 import { ChartGrid } from './charts/ChartGrid'
 import { type LayoutName, type PaneLook, remember, remembered } from './charts/layouts'
 import { watchingText } from './DayBar'
 import { DayEnd } from './DayEnd'
-import { PnlCard, Slippage } from './PnlCard'
-import { PositionList } from './PositionList'
 import { Clock, Either, LayoutPicker } from './Strip'
-import { Timeline } from './Timeline'
 import { Transport } from './Transport'
+import { SidePanel } from './SidePanel'
 import { useInstrumentsOf } from './useInstrumentsOf'
 import { useKeys } from './useKeys'
 import { useLasting } from './useLasting'
@@ -159,39 +156,15 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
           <Transport grid={grid} state={state} fills={fills} moves={moves} playRef={play} />
         </div>
         {panelShown && (
-          <aside className={panel.side} aria-label="The strategy">
-            <section className={panel.panel} aria-label="Positions and P&L">
-              <h2>Positions and P&amp;L</h2>
-              {attached ? (
-                <>
-                  <PnlCard pnl={state?.pnl ?? null} fills={fills.length} plan={plan} />
-                  <PositionList
-                    positions={state?.positions ?? NO_ROWS}
-                    closed={closed}
-                    fills={fills}
-                    levels={levels}
-                    position={position}
-                    instruments={instruments}
-                    onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}
-                  />
-                  <Slippage pnl={state?.pnl ?? null} />
-                </>
-              ) : (
-                <p className={panel.empty}>No strategy is attached, so there are no positions or P&amp;L.</p>
-              )}
-            </section>
-            <section className={panel.panel} aria-label="The strategy's events">
-              <h2>Events</h2>
-              <Timeline
-                fills={fills}
-                events={events}
-                crossed={crossed}
-                closed={closed}
-                instruments={instruments}
-                onSeek={(ts) => void moves.seek(ts)}
-              />
-            </section>
-          </aside>
+          <SidePanel
+            replay={id}
+            attached={attached !== null}
+            plan={plan}
+            reached={{ state, position, fills, events, crossed, closed, levels }}
+            instruments={instruments}
+            onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}
+            onSeek={(ts) => void moves.seek(ts)}
+          />
         )}
       </div>
     </div>

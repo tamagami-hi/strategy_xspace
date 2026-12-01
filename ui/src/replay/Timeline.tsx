@@ -64,22 +64,24 @@ export function Timeline({
           </button>
         ))}
       </div>
-      {rows.length === 0 ? (
-        <p className={styles.empty}>{all.length === 0 ? 'Nothing has happened yet' : 'Nothing of these has happened'}</p>
-      ) : (
-        <ol className={styles.timeline} aria-label="Events">
-          {byMinute(rows).map(([minute, items]) => (
-            <li key={minute}>
-              <h3>{minute}</h3>
-              <ol>
-                {items.map((row) => (
-                  <Item key={row.key} row={row} onSeek={onSeek} />
-                ))}
-              </ol>
-            </li>
-          ))}
-        </ol>
-      )}
+      <div className={styles.body}>
+        {rows.length === 0 ? (
+          <p className={styles.empty}>{all.length === 0 ? 'Nothing has happened yet' : 'Nothing of these has happened'}</p>
+        ) : (
+          <ol className={styles.timeline} aria-label="Events">
+            {byMinute(rows).map(([minute, items]) => (
+              <li key={minute}>
+                <h3>{minute}</h3>
+                <ol>
+                  {items.map((row) => (
+                    <Item key={row.key} row={row} onSeek={onSeek} />
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </>
   )
 }

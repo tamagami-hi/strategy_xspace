@@ -7,6 +7,7 @@ import type {
   Instrument,
   NewReplay,
   ReplayControl,
+  ReplayMargin,
   ReplayOpened,
   ReplayState,
   RunToAttach,
@@ -85,6 +86,10 @@ export function readReplay(id: string) {
 
 export function readReplayChain(id: string, ts: number) {
   return getJson<Chain>(`${REPLAYS}/${id}/chain?ts=${ts}`)
+}
+
+export function readReplayMargin(id: string, ts: number) {
+  return getJson<ReplayMargin>(`${REPLAYS}/${id}/margin?ts=${ts}`)
 }
 
 export function readReplaySeries(id: string, of: string, strike: number | null) {

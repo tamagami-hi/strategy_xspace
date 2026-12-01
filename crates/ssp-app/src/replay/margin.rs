@@ -3,6 +3,7 @@ use crate::replay::grid::MILLIS;
 use serde_json::{Value, json};
 use ssp_core::exchange::Exchange;
 use ssp_core::margin::at::{Asked, MarginAt, margin_at};
+use ssp_core::margin::rows::DELIVERY_MARGIN;
 use ssp_core::margin::unknown::Unknown;
 use ssp_core::margin::walk::MarginError;
 use ssp_core::results::trades::Trade;
@@ -66,6 +67,8 @@ pub fn unknown_view(second: u64, (code, words): Cause) -> Value {
         next_second: None,
         files: BTreeSet::new(),
         prior_eod: false,
+        partial: false,
+        excludes_delivery_margin: false,
         unknown: BTreeSet::new(),
     };
     view_of(&unread, vec![json!({"code": code, "words": words})])
@@ -87,6 +90,8 @@ fn view_of(margin: &MarginAt, unknown: Vec<Value>) -> Value {
         "next_ts": margin.next_second.map(|second| second * MILLIS),
         "files": files,
         "prior_eod": margin.prior_eod,
+        "partial": margin.partial,
+        "excludes": margin.excludes_delivery_margin.then_some(DELIVERY_MARGIN),
         "unknown": unknown,
     })
 }

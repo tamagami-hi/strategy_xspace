@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, csrfOf, signedInAsAdmin } from './support'
+import { closeTheSessionToday, csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
@@ -26,15 +26,6 @@ async function enterTheLatePlan(page: Page) {
     },
   })
   expect(entered.status()).toBe(201)
-}
-
-async function savedStraddle(page: Page, name: string) {
-  await fromTheMenu(page, 'New strategy')
-  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
-  await page.getByRole('radio', { name: 'NIFTY' }).check()
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByRole('button', { name: 'Save as version 1' }).click()
-  await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
 }
 
 test('at 375 px the replay keeps to the screen, the chart first and the chain in a drawer', async ({ page }) => {

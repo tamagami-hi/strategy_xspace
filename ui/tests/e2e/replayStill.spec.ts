@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin } from './support'
+import { closeTheSessionToday, csrfOf, savedStraddle, signedInAsAdmin } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
 const WIDE = { width: 2400, height: 1500 }
@@ -94,15 +94,6 @@ function belowTheTopBar(page: Page) {
     },
     [STRIP, HUNDREDTHS] as const,
   )
-}
-
-async function savedStraddle(page: Page, name: string) {
-  await fromTheMenu(page, 'New strategy')
-  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
-  await page.getByRole('radio', { name: 'NIFTY' }).check()
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByRole('button', { name: 'Save as version 1' }).click()
-  await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()
 }
 
 async function noReplayOpen(page: Page) {

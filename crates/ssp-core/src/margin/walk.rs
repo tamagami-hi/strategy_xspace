@@ -130,7 +130,7 @@ fn read_day(given: &Given<'_>, date: Date, held: &[&Position], warned: &Cell<boo
             .any(|position| position.is_long_option_carried_into(date)),
         excludes_delivery_margin: held
             .iter()
-            .any(|position| in_delivery_window(given, date, position)),
+            .any(|position| in_delivery_window(&given.rows(), date, position)),
     };
     let read = on_day(&given.rows(), date, held, warned, |book| book.finish(marks));
     read.unwrap_or_else(|unknown| unread(date, marks, unknown))
@@ -178,10 +178,10 @@ fn wanted(held: &[&Position]) -> BTreeSet<String> {
         .collect()
 }
 
-fn in_delivery_window(given: &Given<'_>, date: Date, position: &Position) -> bool {
+pub(super) fn in_delivery_window(rows: &Rows<'_>, date: Date, position: &Position) -> bool {
     let expiry = position.expiry().filter(|_| position.is_stock_derivative());
     expiry.is_some_and(|expiry| {
-        sessions_to(expiry, date, given.exchange, given.holidays) <= DELIVERY_SESSIONS
+        sessions_to(expiry, date, rows.exchange, rows.holidays) <= DELIVERY_SESSIONS
     })
 }
 

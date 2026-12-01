@@ -57,6 +57,12 @@ async fn at_the_run_s_peak_second_the_replay_s_margin_is_the_run_s_day_margin() 
     let expected = [row.span, row.elm, row.premium, row.m_t];
     assert_eq!(amounts(&at_peak.body), expected, "{}", at_peak.text);
     assert_eq!(at_peak.body["unknown"], json!([]));
+    let marks = [
+        &at_peak.body["prior_eod"],
+        &at_peak.body["partial"],
+        &at_peak.body["excludes"],
+    ];
+    assert_eq!(marks, [&json!(false), &json!(false), &Value::Null]);
     let files = at_peak.body["files"].as_array().unwrap();
     assert!(
         files.contains(&json!("nsccl.20261026.i1")),

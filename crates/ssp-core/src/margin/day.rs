@@ -284,6 +284,8 @@ impl<'a> DayBook<'a> {
             next_second,
             files: self.files,
             prior_eod: self.prior_eod,
+            partial: self.partial,
+            excludes_delivery_margin: false,
             unknown: self.unknown,
         }
     }

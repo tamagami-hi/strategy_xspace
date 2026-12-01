@@ -1,7 +1,7 @@
 use super::day::FileRead;
 use super::position::Position;
 use super::unknown::Unknown;
-use super::walk::{MarginError, Rows, of_one_exchange, on_day, positions_of};
+use super::walk::{MarginError, Rows, in_delivery_window, of_one_exchange, on_day, positions_of};
 use crate::exchange::Exchange;
 use crate::results::trades::Trade;
 use crate::span::folder::SpanFolder;
@@ -30,6 +30,8 @@ pub struct MarginAt {
     pub next_second: Option<u64>,
     pub files: BTreeSet<FileRead>,
     pub prior_eod: bool,
+    pub partial: bool,
+    pub excludes_delivery_margin: bool,
     pub unknown: BTreeSet<Unknown>,
 }
 
@@ -44,9 +46,18 @@ impl MarginAt {
             next_second: None,
             files: BTreeSet::new(),
             prior_eod: false,
+            partial: false,
+            excludes_delivery_margin: false,
             unknown: BTreeSet::from([unknown]),
         }
     }
+}
+
+fn open_at(position: &Position, second: u64) -> bool {
+    let left = position
+        .leaving
+        .is_some_and(|leaving| leaving.second <= second);
+    position.entry_second <= second && !left
 }
 
 pub fn margin_at(asked: &Asked<'_>) -> Result<MarginAt, MarginError> {
@@ -66,7 +77,15 @@ pub fn margin_at(asked: &Asked<'_>) -> Result<MarginAt, MarginError> {
     let read = on_day(&rows, asked.date, &held, &warned, |book| {
         book.now(asked.second)
     });
-    Ok(read.unwrap_or_else(|unknown| MarginAt::unread(asked.second, unknown)))
+    let read = read.unwrap_or_else(|unknown| MarginAt::unread(asked.second, unknown));
+    let floor = held
+        .iter()
+        .filter(|position| open_at(position, asked.second))
+        .any(|position| in_delivery_window(&rows, asked.date, position));
+    Ok(MarginAt {
+        excludes_delivery_margin: floor,
+        ..read
+    })
 }
 
 #[cfg(test)]

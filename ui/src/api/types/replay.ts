@@ -70,6 +70,23 @@ export interface ReplayState {
   pnl: ReplayPnl | null
   chain_version: number
 }
+export interface MarginCause {
+  code: string
+  words: string
+}
+export interface ReplayMargin {
+  ts: number
+  margin_paise: number | null
+  span_paise: number | null
+  elm_paise: number | null
+  premium_paise: number | null
+  next_ts: number | null
+  files: string[]
+  prior_eod: boolean
+  partial: boolean
+  excludes: 'delivery_margin' | null
+  unknown: MarginCause[]
+}
 export interface ReplayFill {
   ts: number
   leg: number

@@ -2,15 +2,16 @@ use crate::backtest::support::sessions;
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::margin::at::{Asked, MarginAt, margin_at};
-use crate::margin::store::{Store, amounts, equity, held, read_day};
+use crate::margin::store::{Store, amounts, equity, held, of_underlying, read_day};
 use crate::margin::support::{LOT, MONTHLY, short_straddle, wings};
 use crate::margin::unknown::Unknown;
 use crate::margin::walk::MarginError;
 use crate::results::trades::Trade;
-use crate::span::support::{DAY, call};
+use crate::span::name::Kind;
+use crate::span::support::{BEGIN_OF_DAY, CONTRACT_ELM, DAY, call, future};
 use crate::span::table::Contract;
 use std::fs;
-use time::macros::time;
+use time::macros::{date, time};
 use time::{Date, Time};
 
 const ENTRY: Time = time!(09:20);
@@ -203,4 +204,53 @@ fn a_trade_that_names_no_contract_is_refused() {
         folder: &folder,
     };
     assert!(matches!(margin_at(&asked), Err(MarginError::Trade(1))));
+}
+
+#[test]
+fn a_day_stored_only_in_part_says_so_as_the_run_s_day_does() {
+    let store = whole_day();
+    let trades = condor(None, None);
+    let whole = at(&store, &trades, time!(10:00));
+    assert!(!whole.partial);
+    let folder = store.day(DAY);
+    fs::rename(&folder, folder.with_file_name(format!("{DAY}.partial"))).unwrap();
+    let partial = at(&store, &trades, time!(10:00));
+    assert!(partial.partial);
+    assert_eq!(parts(&partial), parts(&whole));
+}
+
+#[test]
+fn a_stock_future_in_its_delivery_window_is_a_floor_while_it_is_held() {
+    let store = Store::new();
+    let before = date!(2026 - 11 - 16);
+    let within = date!(2026 - 11 - 17);
+    store.whole_day(before);
+    let text = BEGIN_OF_DAY.replace("20261117", "20261118");
+    store.span_of(
+        within,
+        Kind::BeginOfDay,
+        "202611162225",
+        "2026-11-16T22:26",
+        &text,
+    );
+    store.contract_elm(within, CONTRACT_ELM);
+    let short = |date: Date, symbol: &str| {
+        let (entry, exit) = (
+            (date, time!(09:20), 361_000),
+            Some((date, time!(10:00), 361_000)),
+        );
+        vec![of_underlying(
+            held(1, future(MONTHLY), -LOT, entry, exit),
+            symbol,
+        )]
+    };
+    let at_time = |date: Date, symbol: &str, time: Time| {
+        at_second(&store, &short(date, symbol), date, unix_second(date, time))
+    };
+    let held_within = at_time(within, "M&M", time!(09:30));
+    assert!(held_within.excludes_delivery_margin);
+    assert!(held_within.unknown.is_empty(), "{:?}", said(&held_within));
+    assert!(!at_time(within, "M&M", time!(11:00)).excludes_delivery_margin);
+    assert!(!at_time(before, "M&M", time!(09:30)).excludes_delivery_margin);
+    assert!(!at_time(within, "NIFTY", time!(09:30)).excludes_delivery_margin);
 }
