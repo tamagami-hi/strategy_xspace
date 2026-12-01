@@ -6065,9 +6065,11 @@
         {
           "id": "close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "bd57b79",
           "also": [],
-          "brief": "UI checks and every journey pass; dashboard.md says what was built; deployed and walked on the live site."
+          "brief": "UI checks and every journey pass; dashboard.md says what was built; deployed and walked on the live site.",
+          "landedAt": "2026-12-01T01:34:25.416Z"
         }
       ]
     },

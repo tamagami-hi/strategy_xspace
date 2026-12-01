@@ -3146,6 +3146,44 @@
         "An independent review of the cards found a later second's figure shown after a seek back (keepPreviousData) and a stale ask past the position for one render (a possible 400); fixed in 782b88e with three tests seen failing first, re-reviewed clear.",
         "The landing's clean-checkout cargo test found the margin route missing from the route table the isolation and access tests walk; listed in 76f44cf."
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D54",
+      "title": "the chain fits the screen in red and green, the replay's words trimmed to one row",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "f4c95b6f",
+        "1b2141e3",
+        "f7185d9c",
+        "a484325b",
+        "bd57b799"
+      ],
+      "built": "The operator's asks of 2026-12-01: the replay's option chain as wide as its table up to its overlay, every column on screen with no sideways scroll, in-the-money calls green and puts red from the gain and loss colours; no explanations over the chain (a note stays only when the spot or max pain is unknown) and no VWAP formula in the Indicators menu; the replay's strip on one row from 75 rem, the Watching line ending in an ellipsis with its whole text on hover, and no Paused or Playing status.",
+      "verified": [
+        {
+          "what": "the whole local CI on main at 76f44cfe with D55",
+          "check": ".temp/localci/all-c1201f.sh",
+          "totals": {
+            "journeys_passed": 189,
+            "journeys_failed": 0,
+            "vitest_passed": 2422
+          }
+        },
+        {
+          "what": "the live site on 0.1.1-dev.1164.gc8ca34b59, NIFTY 2026-11-23 with the operator's 15:10 strategy, 2,400 wide",
+          "check": "walked in a browser tab: the bundle index-CYv_5-xi.js; the chain 1,298 wide in a 1,347 dialog with no sideways scroll, 265 call cells green, 240 put cells red, no note but its time; the Indicators menu without the VWAP formula; the strip on one row with no Paused; both cards 612 high; Margin in use ₹80,842.06 at 09:31:01",
+          "totals": {
+            "sideways_scroll": 0,
+            "strip_rows": 1
+          }
+        }
+      ],
+      "corrected": [
+        "max-width 100vw broke the full-width style test; the wide drawer caps at 100% of its overlay (1b2141e).",
+        "Removing the VWAP paragraph moved the Strategy lines checkbox over the chart, so the trailing-line journey left its pointer on the pane and read the pointed candle; menuClosed() takes the pointer off the charts in the four journeys that tick a menu and read the legend (bd57b79)."
+      ]
     }
   ]
 }
