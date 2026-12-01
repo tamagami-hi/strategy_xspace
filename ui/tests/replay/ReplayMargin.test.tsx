@@ -30,6 +30,8 @@ const NO_FILE: ReplayMargin = {
   unknown: [{ code: 'no_file', words: 'no SPAN file was in force for NIFTY' }],
 }
 const PARTS = 'SPAN ₹7,800.00 · exposure ₹65,000.00 · premium ₹0.00'
+const LATER: ReplayMargin = { ...KNOWN, margin_paise: 9_100_000 }
+const PENDING: Route = () => new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'application/json' } })
 
 function marginPath(ts: number) {
   return `/api/v1/replays/r1/margin?ts=${ts}`
@@ -122,6 +124,36 @@ describe('the margin in use in a replay', () => {
     send(['state', state(30)])
     await waitFor(() => expect(marginLine()).toHaveTextContent('nothing is held yet'))
     expect(marginReads(sent)).toEqual([marginPath(at(60)), marginPath(at(300)), marginPath(at(250))])
+  })
+
+  it("never shows a later second's figure after a seek back, while the earlier second is read", async () => {
+    const routes = { ...answering([at(60), { ...KNOWN, next_ts: at(300) }], [at(300), LATER]), [`GET ${marginPath(at(250))}`]: PENDING }
+    const { send } = await filledAt(60, routes)
+    await waitFor(() => expect(marginLine()).toHaveTextContent('₹72,800.00'))
+    send(['state', state(300)])
+    await waitFor(() => expect(marginLine()).toHaveTextContent('₹91,000.00'))
+    send(['state', state(250)])
+    await act(() => new Promise((done) => setTimeout(done, 50)))
+    expect(marginLine()).not.toHaveTextContent('₹91,000.00')
+    expect(marginLine()).toHaveTextContent('reading the SPAN files')
+  })
+
+  it('reads a margin it could not read again once the replay has moved a minute on', async () => {
+    const { sent, send } = await filledAt(60, answering([at(120), KNOWN]))
+    await waitFor(() => expect(marginLine()).toHaveTextContent('The margin could not be read'))
+    send(['state', state(119)])
+    await act(() => new Promise((done) => setTimeout(done, 50)))
+    expect(marginReads(sent).at(-1)).toBe(marginPath(at(60)))
+    send(['state', state(120)])
+    await waitFor(() => expect(marginLine()).toHaveTextContent('₹72,800.00'))
+    expect(marginReads(sent).at(-1)).toBe(marginPath(at(120)))
+  })
+
+  it('calls the figure a floor only when the answer names what it leaves out', async () => {
+    const { excludes: _left, ...unnamed } = KNOWN
+    await filledAt(60, answering([at(60), unnamed as ReplayMargin]))
+    await waitFor(() => expect(marginLine()).toHaveTextContent('₹72,800.00'))
+    expect(marginLine()).not.toHaveTextContent('a floor')
   })
 
   it('reads nothing for a day watched with no strategy, its panel shown', async () => {

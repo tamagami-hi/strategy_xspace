@@ -16,7 +16,7 @@ const FLOOR = 'a floor: the delivery margin is not in it'
 
 function partsText(margin: ReplayMargin) {
   const parts = `SPAN ${money(margin.span_paise)} · exposure ${money(margin.elm_paise)} · premium ${money(margin.premium_paise)}`
-  const marks = [margin.prior_eod && PRIOR, margin.partial && PARTIAL, margin.excludes !== null && FLOOR]
+  const marks = [margin.prior_eod && PRIOR, margin.partial && PARTIAL, margin.excludes === 'delivery_margin' && FLOOR]
   return [parts, ...marks.filter((mark) => mark !== false)].join('; ')
 }
 
