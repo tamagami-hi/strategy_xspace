@@ -67,7 +67,7 @@ pub struct AppState {
     pub sources: Option<Sources>,
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
-    pub span_configured: bool,
+    pub span_dir: Option<PathBuf>,
     pub cache_dir: Option<PathBuf>,
     pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,
@@ -199,6 +199,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/replays/{id}/stream", get(replays::stream))
         .route("/api/v1/replays/{id}/chain", get(replays::chain))
         .route("/api/v1/replays/{id}/series", get(replays::series))
+        .route("/api/v1/replays/{id}/margin", get(replays::margin))
         .route(
             "/api/v1/admin/risk-free-rates",
             get(rates::list_rates).post(rates::enter_rate),

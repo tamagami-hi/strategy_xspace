@@ -22,6 +22,7 @@ mod left_out_by;
 mod leg_rows;
 mod levels;
 mod limits;
+mod margin;
 mod market_hours;
 mod plan;
 mod series;

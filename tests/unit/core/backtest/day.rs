@@ -239,3 +239,47 @@ fn each_fill_and_event_is_taken_once() {
     assert_eq!(events, all);
     assert!(day.take_new().fills.is_empty());
 }
+
+#[test]
+fn the_trades_so_far_are_those_closed_then_each_open_position_with_no_exit() {
+    let fixture = fixture();
+    let whole = fixture.open().finish(&go()).unwrap();
+    let mut day = fixture.open();
+    day.step_to(at(time!(09:20:00)), &go()).unwrap();
+    assert_eq!(day.trades_so_far(), []);
+    day.step_to(at(time!(13:05:45)), &go()).unwrap();
+    let so_far = day.trades_so_far();
+    let closed = day.closed().len();
+    assert!(closed > 0);
+    assert_eq!(&so_far[..closed], day.closed());
+    let mut open: Vec<_> = so_far[closed..]
+        .iter()
+        .map(|trade| {
+            (
+                trade.leg,
+                trade.entry_price,
+                trade.exit_ts,
+                trade.exit_price,
+            )
+        })
+        .collect();
+    open.sort_unstable();
+    assert_eq!(open, [(0, 10_125, None, None), (1, 9_685, None, None)]);
+    for trade in &so_far[closed..] {
+        let ended = whole
+            .trades
+            .iter()
+            .find(|ended| ended.entry_fill_id == trade.entry_fill_id);
+        let ended = ended.unwrap();
+        let named = |trade: &Trade| {
+            let contract = (trade.option_type, trade.strike, trade.expiry);
+            (
+                trade.security_id,
+                trade.underlying.clone(),
+                contract,
+                trade.entry_ts,
+            )
+        };
+        assert_eq!(named(trade), named(ended));
+    }
+}

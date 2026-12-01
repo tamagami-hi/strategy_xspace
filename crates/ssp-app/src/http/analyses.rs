@@ -252,7 +252,7 @@ pub async fn create(
     let parameters = parameters_of(&body)?;
     let id = Uuid::now_v7();
     let subject = subject_of(&state, &signed, &body, id).await?;
-    if body.kind == MARGIN && !state.span_configured {
+    if body.kind == MARGIN && state.span_dir.is_none() {
         return Err(ApiError::unconfigured(NO_SPAN_FILES));
     }
     let seed = seed_of(&body, &subject)?;

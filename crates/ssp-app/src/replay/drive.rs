@@ -124,6 +124,11 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
     loop {
         match commands.recv_timeout(POLL) {
             Ok(Command::Touch(at)) => used = used.max(at),
+            Ok(Command::Margin(reply)) => {
+                if reply.send(session.margin_book()).is_err() {
+                    tracing::debug!("replay {id}: the margin's caller left");
+                }
+            }
             Ok(Command::Close) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Command::Control(control, reply)) => {
                 used = clock.now();

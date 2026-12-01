@@ -1,3 +1,4 @@
+use super::at::MarginAt;
 use super::book::netted;
 use super::files::{Clearing, InForce};
 use super::position::Position;
@@ -265,6 +266,26 @@ impl<'a> DayBook<'a> {
             payable -= quantity * i128::from(price);
         }
         i64::try_from(payable.max(0)).ok()
+    }
+
+    pub(super) fn now(mut self, second: u64) -> MarginAt {
+        let moment = self.at(second);
+        let next_second = self
+            .seconds()
+            .range(second.saturating_add(1)..)
+            .next()
+            .copied();
+        MarginAt {
+            second,
+            span: moment.span,
+            elm: moment.elm,
+            premium: moment.premium,
+            total: moment.total(),
+            next_second,
+            files: self.files,
+            prior_eod: self.prior_eod,
+            unknown: self.unknown,
+        }
     }
 
     pub(super) fn finish(mut self, marks: Marks) -> MarginDay {

@@ -1,4 +1,5 @@
 use crate::replay::ended::{Ended, ended_of, unended_pnl};
+use crate::replay::margin::MarginBook;
 use crate::replay::step_day::{StepDay, Warm};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
@@ -6,6 +7,7 @@ use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::level_book::LevelsSince;
+use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::market::MarketRow;
@@ -58,7 +60,7 @@ pub struct Stepper<'a, D = Arc<DayColumns>> {
     day: D,
     run: Option<DayRun<'a, D>>,
     ended: Option<Ended>,
-    closed: Vec<Value>,
+    traded: Vec<Trade>,
     fills: Vec<Value>,
     events: Vec<Value>,
     sent: Sent,
@@ -244,7 +246,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
             day,
             run: Some(run),
             ended: None,
-            closed: Vec::new(),
+            traded: Vec::new(),
             fills: Vec::new(),
             events: Vec::new(),
             sent: Sent::default(),
@@ -257,7 +259,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.run = Some(Self::opened(self.attached, self.registry, &self.day)?);
         self.sent = Sent::default();
         self.ended = None;
-        self.closed.clear();
+        self.traded.clear();
         self.fills.clear();
         self.events.clear();
         self.step_to(second)?;
@@ -304,10 +306,26 @@ impl<'a, D: StepDay> Stepper<'a, D> {
     }
 
     pub fn closed(&self) -> Value {
-        match &self.run {
-            Some(run) => Value::Array(run.closed().iter().map(closed).collect()),
-            None => json!(self.closed),
-        }
+        let trades = self
+            .run
+            .as_ref()
+            .map_or(&self.traded[..], |run| run.closed());
+        Value::Array(trades.iter().map(closed).collect())
+    }
+
+    pub fn margin_book(&self, second: u64) -> Result<MarginBook, String> {
+        let trades = match &self.run {
+            Some(run) => run.trades_so_far(),
+            None => self.traded.clone(),
+        };
+        Ok(MarginBook {
+            second,
+            date: self.day.date(),
+            exchange: exchange(&self.attached.document).map_err(|error| text(&error))?,
+            trades,
+            sessions: self.attached.sessions.clone(),
+            holidays: self.attached.holidays.clone(),
+        })
     }
 
     pub fn pnl(&self) -> Value {
@@ -335,7 +353,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         let (fills, events) = self.sent.unsent(&outcome);
         self.fills.extend(fills);
         self.events.extend(events);
-        self.closed = outcome.trades.iter().map(closed).collect();
+        self.traded = outcome.trades.clone();
         let ended = ended_of(self.attached, &outcome)?;
         let end = ended.end.clone();
         self.ended = Some(ended);

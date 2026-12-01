@@ -7,6 +7,7 @@ pub mod ended;
 pub mod grid;
 pub mod iv;
 pub mod levels;
+pub mod margin;
 pub mod series;
 pub mod session;
 pub mod step_day;
@@ -21,6 +22,7 @@ use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
 use crate::replay::grid::grid_view;
 use crate::replay::levels::{SharedLevels, whole_of};
+use crate::replay::margin::Booked;
 use crate::replay::session::{Published, Thread};
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Column;
@@ -62,6 +64,7 @@ pub enum ControlError {
 pub enum Command {
     Control(Control, oneshot::Sender<Result<Value, ControlError>>),
     Touch(OffsetDateTime),
+    Margin(oneshot::Sender<Result<Booked, String>>),
     Close,
 }
 
@@ -109,6 +112,13 @@ impl Handle {
         let sent = self.commands.send(Command::Control(control, reply));
         sent.map_err(|_| ControlError::Closed)?;
         answer.await.map_err(|_| ControlError::Closed)?
+    }
+
+    pub async fn margin_book(&self) -> Result<Result<Booked, String>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::Margin(reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
     }
 
     fn close(&self) {

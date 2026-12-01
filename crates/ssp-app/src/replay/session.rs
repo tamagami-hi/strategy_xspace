@@ -3,6 +3,7 @@ use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::grid::{MILLIS, crossed};
 use crate::replay::levels::{SharedLevels, kept};
+use crate::replay::margin::Booked;
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
@@ -79,6 +80,14 @@ impl<D: StepDay> Session<'_, D> {
             "pnl": self.stepper.as_ref().map_or_else(no_pnl, Stepper::pnl),
             "chain_version": self.chain_version,
         })
+    }
+
+    pub(super) fn margin_book(&self) -> Result<Booked, String> {
+        let second = self.replay.second();
+        match &self.stepper {
+            None => Ok(Booked::NoStrategy(second)),
+            Some(stepper) => stepper.margin_book(second).map(Booked::Book),
+        }
     }
 
     pub(super) fn fail(&mut self, code: &str, message: &str, details: Value) {

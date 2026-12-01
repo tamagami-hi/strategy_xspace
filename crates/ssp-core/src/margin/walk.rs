@@ -45,16 +45,37 @@ pub enum MarginError {
     },
 }
 
+pub(super) struct Rows<'a> {
+    pub(super) exchange: Exchange,
+    pub(super) sessions: &'a [SessionRow],
+    pub(super) holidays: &'a [HolidayRow],
+    pub(super) folder: &'a SpanFolder,
+}
+
+impl Given<'_> {
+    fn rows(&self) -> Rows<'_> {
+        Rows {
+            exchange: self.exchange,
+            sessions: self.sessions,
+            holidays: self.holidays,
+            folder: self.folder,
+        }
+    }
+}
+
+pub(super) fn positions_of(trades: &[Trade]) -> Result<Vec<Position>, MarginError> {
+    trades
+        .iter()
+        .map(|trade| Position::of(trade).ok_or(MarginError::Trade(trade.trade_id)))
+        .collect()
+}
+
 pub fn margin_days(
     given: &Given<'_>,
     progress: &mut dyn FnMut(usize, usize),
     stop: &AtomicBool,
 ) -> Result<Walked, MarginError> {
-    let positions = given
-        .trades
-        .iter()
-        .map(|trade| Position::of(trade).ok_or(MarginError::Trade(trade.trade_id)))
-        .collect::<Result<Vec<Position>, MarginError>>()?;
+    let positions = positions_of(given.trades)?;
     let held = |date: Date| -> Vec<&Position> {
         positions
             .iter()
@@ -68,7 +89,7 @@ pub fn margin_days(
         .map(|day| (day, held(day.day.date)))
         .filter(|(day, held)| !held.is_empty() || was_lost(day))
         .partition(|(day, _)| day.day.status.is_gap());
-    of_one_exchange(given, &positions)?;
+    of_one_exchange(given.exchange, &positions)?;
     let warned = Cell::new(false);
     let total = days.len();
     let mut read = Vec::with_capacity(total);
@@ -89,15 +110,15 @@ fn was_lost(day: &ViewDay) -> bool {
     day.day.status.is_gap() && day.day.first_entry_ts.is_some()
 }
 
-fn of_one_exchange(given: &Given<'_>, positions: &[Position]) -> Result<(), MarginError> {
+pub(super) fn of_one_exchange(view: Exchange, positions: &[Position]) -> Result<(), MarginError> {
     let found = |position: &Position| Some((position.trade, position.exchange()?));
     let mut found = positions.iter().filter_map(found);
-    match found.find(|(_, exchange)| *exchange != given.exchange) {
+    match found.find(|(_, exchange)| *exchange != view) {
         None => Ok(()),
         Some((trade, exchange)) => Err(MarginError::Mixed {
             trade,
             found: exchange.name(),
-            view: given.exchange.name(),
+            view: view.name(),
         }),
     }
 }
@@ -111,22 +132,32 @@ fn read_day(given: &Given<'_>, date: Date, held: &[&Position], warned: &Cell<boo
             .iter()
             .any(|position| in_delivery_window(given, date, position)),
     };
-    let Some(row) = session_in_force(given.sessions, given.exchange, Segment::Fo, date) else {
-        return unread(date, marks, Unknown::NoSession);
-    };
+    let read = on_day(&given.rows(), date, held, warned, |book| book.finish(marks));
+    read.unwrap_or_else(|unknown| unread(date, marks, unknown))
+}
+
+pub(super) fn on_day<T>(
+    rows: &Rows<'_>,
+    date: Date,
+    held: &[&Position],
+    warned: &Cell<bool>,
+    read: impl FnOnce(DayBook<'_>) -> T,
+) -> Result<T, Unknown> {
+    let row = session_in_force(rows.sessions, rows.exchange, Segment::Fo, date);
+    let row = row.ok_or(Unknown::NoSession)?;
     let stays: Vec<Stay<'_>> = held
         .iter()
         .map(|position| Stay::of(position, date, hours(row, date, position.kind)))
         .collect();
     let shelf = Shelf {
-        folder: given.folder,
-        holidays: given.holidays,
+        folder: rows.folder,
+        holidays: rows.holidays,
         warned,
     };
     let between = held_between(&stays);
     let wanted = wanted(held);
     let clearing = (!wanted.is_empty()).then(|| shelf.open(date, &wanted, between));
-    DayBook::new(date, stays, clearing.as_ref()).finish(marks)
+    Ok(read(DayBook::new(date, stays, clearing.as_ref())))
 }
 
 fn hours(row: &SessionRow, date: Date, kind: UnderlyingKind) -> Hours {

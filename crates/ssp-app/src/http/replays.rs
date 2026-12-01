@@ -31,9 +31,11 @@ use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
 mod iv;
+mod margin;
 mod open;
 mod vwap;
 
+pub use margin::margin;
 pub use open::{NewReplay, open};
 
 const PING_EVERY: Duration = Duration::from_secs(15);
@@ -90,7 +92,7 @@ fn control_of(body: &ControlBody) -> Result<Control, ApiError> {
     }
 }
 
-fn answered(error: ControlError) -> ApiError {
+pub(crate) fn answered(error: ControlError) -> ApiError {
     match error {
         ControlError::Refused(problem) => refused("action", &problem),
         ControlError::Conflict(problem) => ApiError::conflict(problem),
@@ -99,7 +101,11 @@ fn answered(error: ControlError) -> ApiError {
     }
 }
 
-fn session_of(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Arc<Handle>, ApiError> {
+pub(crate) fn session_of(
+    state: &AppState,
+    signed: &SignedIn,
+    id: Uuid,
+) -> Result<Arc<Handle>, ApiError> {
     let handle = state.replays.of(id, signed.user.id);
     handle.ok_or_else(ApiError::not_found)
 }

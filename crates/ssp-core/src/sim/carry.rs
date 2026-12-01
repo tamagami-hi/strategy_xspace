@@ -32,22 +32,8 @@ impl Carried {
         let mut trades = Vec::new();
         let mut events = Vec::new();
         for (index, position) in std::mem::take(&mut self.open).iter().enumerate() {
-            let reason = if position
-                .instrument
-                .expiry()
-                .is_some_and(|expiry| expiry <= date)
-            {
-                FillReason::Expiry
-            } else {
-                FillReason::TimeExit
-            };
-            trades.push(trade_row(
-                underlying,
-                position,
-                None,
-                reason,
-                first_trade + index as u32,
-            ));
+            let trade_id = first_trade + index as u32;
+            trades.push(unclosed_row(underlying, position, date, trade_id));
             events.push(Event {
                 ts: (second * 1000) as i64,
                 date,
@@ -64,7 +50,27 @@ impl Carried {
     }
 }
 
+fn unclosed_row(underlying: &str, position: &Position, date: Date, trade_id: u32) -> Trade {
+    let expired = position
+        .instrument
+        .expiry()
+        .is_some_and(|expiry| expiry <= date);
+    let reason = match expired {
+        true => FillReason::Expiry,
+        false => FillReason::TimeExit,
+    };
+    trade_row(underlying, position, None, reason, trade_id)
+}
+
 impl<'a> Sim<'a> {
+    pub fn trades_so_far(&self) -> Vec<Trade> {
+        let date = self.context.date;
+        let open = (self.next_trade..)
+            .zip(&self.open)
+            .map(|(id, position)| unclosed_row(&self.underlying, position, date, id));
+        self.trades.iter().cloned().chain(open).collect()
+    }
+
     pub fn resume(mut self, carried: Carried, marked_before: Option<i64>) -> Self {
         let context = self.context;
         let sim = &mut self;
