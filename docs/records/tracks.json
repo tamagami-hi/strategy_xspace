@@ -1544,6 +1544,40 @@
       "keptFolders": [
         ".temp/closed/legsides"
       ]
+    },
+    {
+      "name": "replaycards",
+      "branch": "track/replaycards",
+      "worktree": ".temp/worktrees/replaycards",
+      "purpose": "D55: the replay panel's Positions and P&L and Events cards of one height, with the margin in use",
+      "paths": [
+        "crates/ssp-core/src/margin/",
+        "crates/ssp-core/tests/",
+        "crates/ssp-app/src/replay/",
+        "crates/ssp-app/src/http/",
+        "crates/ssp-app/tests/",
+        "ui/src/replay/",
+        "ui/src/styles/",
+        "ui/src/api/",
+        "ui/src/format/",
+        "ui/tests/",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/http-api.md",
+        "docs/engine/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-11-30T23:47:10.547Z",
+      "closedAt": "2026-12-01T00:45:28.021Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/replaycards"
+      ]
     }
   ]
 }

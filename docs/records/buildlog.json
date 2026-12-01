@@ -3096,6 +3096,56 @@
         "an in-the-money cell is a tint only, with the rule stated in the note under the table (review-82, low)",
         "an estimated delta for deep in-the-money options or an IV read from the ask would be a method change, the operator's"
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D55",
+      "title": "the replay panel's two cards share a height, and show the margin in use",
+      "date": "2026-12-01",
+      "markdown": "",
+      "commits": [
+        "4aebd5e6",
+        "029f0891",
+        "782b88e6",
+        "7143cade",
+        "76f44cfe"
+      ],
+      "built": "The operator's ask of 2026-12-01: GET /api/v1/replays/{id}/margin answers the SPAN margin the replay's open positions need at a second it has reached, from C2's margin code over the same day's book a run's walk reads (margin::at; Sim::trades_so_far as the book), unknown with each cause by code and words, 400 past the replay's second, 404 to a stranger. The replay panel holds Positions and P&L and Events as two cards of one height, each head fixed and its body scrolling, with Margin in use under Net so far: its parts, its marks in the run's words, read on a fill, a seek or the next second the files can move it.",
+      "verified": [
+        {
+          "what": "the whole local CI on main at 76f44cfe",
+          "check": ".temp/localci/all-c1201f.sh: fmt, clippy, cargo test, llvm-cov, cargo audit, ruff, pytest, typecheck, vitest coverage, build, npm audit, every journey",
+          "totals": {
+            "rust_passed": 3259,
+            "rust_failed": 0,
+            "rust_lines": "93.49%",
+            "python_passed": 1065,
+            "python_lines": "98%",
+            "vitest_passed": 2422,
+            "ui_lines": "98.1%",
+            "journeys_passed": 189,
+            "journeys_failed": 0
+          }
+        },
+        {
+          "what": "the replay's margin equals the run's day row at its peak second",
+          "check": "tests/integration/app/replays/margin.rs on 2026-10-26",
+          "totals": {
+            "margin": "₹72,800.00",
+            "span": "₹7,800",
+            "exposure": "₹65,000"
+          }
+        }
+      ],
+      "decided": [
+        "A route, not a state field: the state goes out three times a second and the margin reads SPAN files; the page asks again only on a fill, a seek or next_ts.",
+        "The page reads nothing before the strategy's first fill (says nothing is held yet), which keeps readsOnce's limit of 32 requests.",
+        "A long option carried in is not marked on a replay: a replay opens each day with nothing held."
+      ],
+      "corrected": [
+        "An independent review of the cards found a later second's figure shown after a seek back (keepPreviousData) and a stale ask past the position for one render (a possible 400); fixed in 782b88e with three tests seen failing first, re-reviewed clear.",
+        "The landing's clean-checkout cargo test found the margin route missing from the route table the isolation and access tests walk; listed in 76f44cf."
+      ]
     }
   ]
 }

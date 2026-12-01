@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "replaycards",
+  "history": [],
+  "current": {
+    "task": "2",
+    "from": "claude-opus-5-5",
+    "track": "replaycards",
+    "at": "2026-12-01T00:27:08.643Z",
+    "lines": [
+      "D55 tasks 1 and 2 are committed on track/replaycards: 1aee9469 (the margin route) and fa652ab5 (the two cards, the margin line, and the review's partial and floor marks). Not landed, not pushed.",
+      "Route: GET /api/v1/replays/{id}/margin?ts=<ms>, ts optional (the replay's second), refused 400 past the replay's second or before its first. Answer: ts, margin_paise, span_paise, elm_paise, premium_paise, next_ts, files, prior_eod, partial, excludes ('delivery_margin' or null), unknown [{code, words}].",
+      "Unknown causes: margin::Unknown's codes (no_file, file_refused, unreadable, contract_missing, no_elm, not_in_span, no_price, no_session, too_large) plus the app's no_span_files and no_strategy.",
+      "The figure is margin_at in ssp-core/src/margin/at.rs: walk.rs's on_day builds the day's book for both the run's walk (finish) and the replay (DayBook::now). The replay's trades come from Sim::trades_so_far (closed trades, then open positions as trades with no exit).",
+      "carries_long_option is left out on purpose: a replay opens each day with nothing held (Start::DAY).",
+      "The page reads nothing before the first fill (says 'nothing is held yet'); readsOnce.spec counts 32 requests and would be 33 with a read at the open.",
+      "next_ts is only 'ask again when the replay reaches it', never shown (useReplayMargin.ts).",
+      "Still open for the close task: dashboard.md §9 'The panel' and http-api.md §7 describe neither the cards nor the margin route; the build log entry and CLAUDE.md line.",
+      "Journeys run with SSP_E2E_PORT=31760 here to stay off the other CI run's 31450; the worktree now has ui/node_modules and python/.venv installed.",
+      "Claims held: D55 task 2 (task 1 was released to claim it)."
+    ]
+  }
+}

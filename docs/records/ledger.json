@@ -5964,6 +5964,192 @@
           "landedAt": "2026-11-30T22:06:58.036Z"
         }
       ]
+    },
+    {
+      "id": "D54",
+      "stage": "D",
+      "group": "plans",
+      "name": "the chain fits the screen in red and green, the replay's words trimmed to one row",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "chain-fit",
+          "what": "the replay's option chain shows every column without a sideways scroll, in-the-money calls green and puts red",
+          "paths": [
+            "ui/src/styles/",
+            "ui/src/chain/"
+          ]
+        },
+        {
+          "id": "no-explaining",
+          "what": "no explanatory notes over the chain and no VWAP formula in the Indicators menu",
+          "paths": [
+            "ui/src/chain/",
+            "ui/src/replay/charts/"
+          ]
+        },
+        {
+          "id": "one-row-strip",
+          "what": "the replay's strip on one row, with no Paused or Playing status",
+          "paths": [
+            "ui/src/replay/",
+            "ui/src/styles/replay.module.css"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "main",
+          "status": "landed",
+          "commit": "f4c95b6",
+          "also": [
+            "1b2141e"
+          ],
+          "brief": "The operator's ask of 2026-12-01: the replay's option chain wide enough that every column shows without a sideways scroll (the drawer as wide as its table up to the screen, cells closer below 85 rem), in-the-money calls shaded green and puts red from the gain and loss colours, out of the money plain.",
+          "paths": [
+            "ui/src/styles/",
+            "ui/src/chain/",
+            "ui/tests/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "chain-fit"
+          ],
+          "accept": [
+            "no sideways scroll at 1,280 wide on a live NIFTY day",
+            "call and put tokens resolve to gain and loss in both themes, text on the tints at 4.5:1"
+          ],
+          "landedAt": "2026-11-30T23:46:49.807Z"
+        },
+        {
+          "id": "2",
+          "track": "main",
+          "status": "landed",
+          "commit": "f7185d9",
+          "also": [
+            "bd57b79"
+          ],
+          "brief": "The operator's ask: no explanation over the chain (forward, shading, max pain and unknown-count lines) and no VWAP formula in the Indicators menu; a note stays only when the spot or max pain is unknown, and VWAP's unavailable reasons stay.",
+          "paths": [
+            "ui/src/chain/",
+            "ui/src/replay/charts/",
+            "ui/src/styles/",
+            "ui/tests/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "no-explaining"
+          ],
+          "landedAt": "2026-11-30T23:46:50.123Z"
+        },
+        {
+          "id": "3",
+          "track": "main",
+          "status": "landed",
+          "commit": "a484325",
+          "also": [],
+          "brief": "The operator's ask: the replay's strip on one row (the Watching line ends in an ellipsis with its whole text on hover) and no Paused or Playing status; journeys read the play state from the Play and Pause button.",
+          "paths": [
+            "ui/src/replay/",
+            "ui/src/styles/replay.module.css",
+            "ui/tests/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "one-row-strip"
+          ],
+          "landedAt": "2026-11-30T23:46:50.472Z"
+        },
+        {
+          "id": "close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "UI checks and every journey pass; dashboard.md says what was built; deployed and walked on the live site."
+        }
+      ]
+    },
+    {
+      "id": "D55",
+      "stage": "D",
+      "group": "plans",
+      "name": "the replay panel's two cards share a height, and show the margin in use",
+      "track": "replaycards",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "replay-margin",
+          "what": "the margin the replay's open positions need at the second shown, from the day's SPAN files, unknown with its cause when it cannot be worked out",
+          "paths": [
+            "crates/",
+            "ui/src/replay/",
+            "ui/src/api/"
+          ]
+        },
+        {
+          "id": "panel-cards",
+          "what": "Positions and P&L and Events redesigned as two cards of one height, Positions and P&L showing the margin in use",
+          "paths": [
+            "ui/src/replay/",
+            "ui/src/styles/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "replaycards",
+          "status": "landed",
+          "commit": "4aebd5e",
+          "also": [
+            "76f44cf"
+          ],
+          "brief": "The margin the replay's open positions need at the second shown: worked out by ssp-core's margin module (C2's SPAN files, as a run's margin is in D41) for the replay's positions, served additively (a new field on the replay state or a new replay route; the previous release must still read everything), unknown with its cause in words when it cannot be worked out (no SPAN file for the day, an unknown price, no position), never 0 for unknown.",
+          "covers": [
+            "replay-margin"
+          ],
+          "accept": [
+            "failing tests first",
+            "the figure matches what the run's margin code gives for the same positions at the same second",
+            "unknown says why"
+          ],
+          "landedAt": "2026-12-01T00:45:17.521Z"
+        },
+        {
+          "id": "2",
+          "track": "replaycards",
+          "status": "landed",
+          "commit": "029f089",
+          "also": [
+            "029f089",
+            "4aebd5e",
+            "7143cad",
+            "782b88e"
+          ],
+          "brief": "The operator's ask of 2026-12-01: redesign the replay panel's Positions and P&L card and Events card so the two share one height (side by side or stacked, each scrolling inside), and Positions and P&L shows the margin in use from task 1. In the app's look (UI-2, UI-3, no px, both themes).",
+          "covers": [
+            "panel-cards"
+          ],
+          "checked": "tip",
+          "accept": [
+            "failing tests first",
+            "a journey shows both cards the same height at 1,280 and on a wide screen",
+            "the margin line reads unknown with its cause where it is"
+          ],
+          "landedAt": "2026-12-01T00:45:03.336Z"
+        },
+        {
+          "id": "close",
+          "track": "replaycards",
+          "status": "landed",
+          "commit": "7143cad",
+          "also": [],
+          "brief": "dashboard.md and http-api.md describe what was built; the replay journeys pass.",
+          "landedAt": "2026-12-01T01:21:47.220Z"
+        }
+      ]
     }
   ],
   "other": [
