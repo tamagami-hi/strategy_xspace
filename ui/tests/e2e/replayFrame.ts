@@ -20,6 +20,13 @@ declare global {
   }
 }
 
+const OFF_THE_CHARTS = { x: 2, y: 2 }
+
+export async function menuClosed(page: Page) {
+  await page.keyboard.press('Escape')
+  await page.mouse.move(OFF_THE_CHARTS.x, OFF_THE_CHARTS.y)
+}
+
 export function chart(page: Page, at: number) {
   return page.getByRole('region', { name: `Chart ${at}`, exact: true })
 }

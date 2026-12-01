@@ -3,6 +3,7 @@ import { type ReplaySeriesReply, daySeries, reachedBy } from '../../src/replay/c
 import { ATM_VWAP_TITLE } from '../../src/replay/charts/usePaneIndicators'
 import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
 import { MINUTES_DAY, writeMinutesArchive } from './minutesDay'
+import { menuClosed } from './replayFrame'
 
 const VIEWPORT = { width: 1280, height: 800 }
 const PRICE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -76,7 +77,7 @@ test("the ATM straddle chart draws the one ATM VWAP of the day, through its stri
   await chart.getByRole('group', { name: 'Timeframe' }).getByRole('button', { name: '1s' }).click()
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
-  await page.keyboard.press('Escape')
+  await menuClosed(page)
   const slider = page.getByRole('slider', { name: 'Seek' })
   await slider.fill((await slider.getAttribute('max')) ?? '')
   await slider.press('Shift')

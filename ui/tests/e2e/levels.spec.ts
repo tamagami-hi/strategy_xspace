@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { VIEWPORT, chart } from './replayFrame'
+import { VIEWPORT, chart, menuClosed } from './replayFrame'
 import { SEEN_WITHIN_MS, leg, made, points, seekTo, since, straddle, watched } from './levelsMade'
 import { closeTheSessionToday, signedInAsAdmin } from './support'
 
@@ -85,7 +85,7 @@ async function lineOn(page: Page, at: number, name: string) {
   await chart(page, at).getByRole('button', { name: /^Indicators/ }).click()
   await chart(page, at).getByRole('group', { name: 'Strategy lines' }).getByRole('checkbox', { name, exact: true }).check()
   await expect(chart(page, at).getByRole('button', { name: 'Indicators 1', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await menuClosed(page)
 }
 
 async function pointAlong(page: Page, pane: Locator, wanted: RegExp) {

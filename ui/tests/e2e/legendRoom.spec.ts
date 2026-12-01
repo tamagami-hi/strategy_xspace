@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { menuClosed } from './replayFrame'
 import { closeTheSessionToday, signedInAsAdmin } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
@@ -65,7 +66,7 @@ async function withVwap(page: Page, pane: number, label: string) {
   await chart.getByRole('combobox', { name: 'Chart of' }).selectOption({ label })
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
-  await page.keyboard.press('Escape')
+  await menuClosed(page)
   return chart.locator('[data-vwap]')
 }
 

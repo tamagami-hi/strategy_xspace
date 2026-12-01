@@ -4,6 +4,7 @@ import { priceText } from '../../src/replay/charts/paneChart'
 import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
 import { HIGH, LOW, MINUTES_DAY, writeMinutesArchive } from './minutesDay'
 import { type Legs, keyOf, legOf, minutesOf, spikesStamps, stampAt } from './minuteStamps'
+import { menuClosed } from './replayFrame'
 import { csrfOf } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
@@ -107,7 +108,7 @@ test("a CE chart's VWAP is Spike's minute VWAP of its own price and volume, the 
   await chart.getByRole('combobox', { name: 'Strike' }).selectOption(String(LOW))
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
-  await page.keyboard.press('Escape')
+  await menuClosed(page)
   const slider = page.getByRole('slider', { name: 'Seek' })
   await slider.fill(await slider.getAttribute('max') ?? '')
   await slider.press('Shift')
@@ -175,7 +176,7 @@ test("with VWAP chosen a straddle chart's legend reads its value, and the legend
   await chart.getByRole('combobox', { name: 'Timeframe' }).selectOption({ label: '1s' })
   await chart.getByRole('button', { name: /^Indicators/ }).click()
   await chart.getByRole('checkbox', { name: 'VWAP' }).check()
-  await page.keyboard.press('Escape')
+  await menuClosed(page)
   const shown = chart.locator('[data-vwap]')
   await expect(shown).toHaveText('VWAP unknown')
   await watchLegend(page)
