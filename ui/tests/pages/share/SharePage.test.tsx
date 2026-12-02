@@ -7,8 +7,8 @@ import { RUNS_PATH, STRATEGIES_PATH, page, run } from '../runs/fixtures'
 import { ACCOUNTS, BOB, CAM, DEE, GIVEN, GRACE, STRADDLE, given } from './fixtures'
 
 const DIRECTORY = 'GET /api/v1/users/directory'
-const GIVEN_PATH = 'GET /api/v1/shares/given'
-const ALL_SHARES = 'GET /api/v1/admin/shares'
+const GIVEN_PATH = 'GET /api/v1/shares/given?limit=100'
+const ALL_SHARES = 'GET /api/v1/admin/shares?limit=100'
 const NOT_FOUND = json({ error: { code: 'not_found', message: 'not found' } }, 404)
 
 function routes(extra: Record<string, Route> = {}) {
@@ -17,7 +17,7 @@ function routes(extra: Record<string, Route> = {}) {
     [RUNS_PATH]: json(page([run('r1', { name: 'October' })])),
     [STRATEGIES_PATH]: json(page([STRADDLE])),
     [DIRECTORY]: json({ items: [BOB, CAM, DEE] }),
-    [GIVEN_PATH]: json({ items: [] }),
+    [GIVEN_PATH]: json(page([])),
     ...extra,
   }
 }
@@ -53,6 +53,10 @@ describe('the Share page', () => {
       { method: 'POST', path: '/api/v1/runs/r1/shares', csrf: 'the-csrf', body: { grantee_username: 'bob' } },
       { method: 'POST', path: '/api/v1/runs/r1/shares', csrf: 'the-csrf', body: { grantee_username: 'cam' } },
     ])
+    const picker = within(screen.getByRole('group', { name: 'Share with' }))
+    expect(picker.getByText('1 chosen: cam')).toBeInTheDocument()
+    expect(picker.getByRole('checkbox', { name: 'cam' })).toBeChecked()
+    expect(picker.getByRole('checkbox', { name: 'bob' })).not.toBeChecked()
   })
 
   it('gives a copy of the chosen version to each user picked', async () => {
@@ -84,7 +88,7 @@ describe('the Share page', () => {
     const { sent } = renderAt(
       '/share',
       routes({
-        [GIVEN_PATH]: () => Response.json({ items }),
+        [GIVEN_PATH]: () => Response.json(page(items)),
         'DELETE /api/v1/runs/r1/shares/u2': () => {
           items = items.filter((item) => item.kind !== 'run')
           return new Response(null, { status: 204 })
@@ -113,8 +117,8 @@ describe('the Share page', () => {
       routes({
         'GET /api/v1/auth/me': me(),
         'GET /api/v1/admin/users?limit=500': json(page(ACCOUNTS)),
-        [ALL_SHARES]: json({ items: [...theirs, ...GIVEN] }),
-        [`${ALL_SHARES}?user=u5`]: json({ items: theirs }),
+        [ALL_SHARES]: json(page([...theirs, ...GIVEN])),
+        [`${ALL_SHARES}&user=u5`]: json(page(theirs)),
         'DELETE /api/v1/admin/shares/r9/u5': () => new Response(null, { status: 204 }),
       }),
     )
@@ -133,6 +137,36 @@ describe('the Share page', () => {
       csrf: 'the-csrf',
       body: undefined,
     })
+  })
+
+  it('reads further pages of what was shared and given, and of every share and copy', async () => {
+    const [run, copy] = GIVEN
+    const theirs = given('run', 'r9', 'November', { owner: BOB, receiver: GRACE })
+    renderAt(
+      '/share',
+      routes({
+        'GET /api/v1/auth/me': me(),
+        'GET /api/v1/admin/users?limit=500': json(page(ACCOUNTS)),
+        [GIVEN_PATH]: json({ items: [run], next_cursor: 'g1', total: 2 }),
+        [`${GIVEN_PATH}&cursor=g1`]: json({ items: [copy], next_cursor: null, total: 2 }),
+        [ALL_SHARES]: json({ items: [theirs], next_cursor: 'a1', total: 3 }),
+        [`${ALL_SHARES}&cursor=a1`]: json({ items: GIVEN, next_cursor: null, total: 3 }),
+      }),
+    )
+    const mine = await screen.findByRole('table', { name: 'What you shared and gave' })
+    const every = await screen.findByRole('table', { name: 'Every share and copy' })
+    await within(mine).findByText('October')
+    await within(every).findByText('November')
+    expect(screen.getByText('1 of 2 shares and copies')).toBeInTheDocument()
+    expect(screen.getByText('1 of 3 shares and copies')).toBeInTheDocument()
+    const [mineMore, everyMore] = screen.getAllByRole('button', { name: 'Show more' })
+    await userEvent.click(mineMore)
+    await waitFor(() => expect(within(mine).getAllByRole('row')).toHaveLength(3))
+    expect(mine).toHaveTextContent('Copy of straddle, version 2')
+    expect(screen.getByText('2 of 2 shares and copies')).toBeInTheDocument()
+    await userEvent.click(everyMore)
+    await waitFor(() => expect(within(every).getAllByRole('row')).toHaveLength(4))
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
   })
 
   it('shows a plain user no admin section', async () => {

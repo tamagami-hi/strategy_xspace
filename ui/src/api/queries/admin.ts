@@ -1,4 +1,4 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, type Change, getJson, sendFile, sendJson } from '../client'
 import type { HolidayRow, Items, Me, Page, RateRow } from '../types'
 import type { AdminAccount, AuditRow, LotsImported, MarketOverview, StorageOverview } from '../types/admin'
@@ -61,7 +61,12 @@ export function useStorage() {
 export function rowsOf<Row>(pages: Pages<Row> | undefined) {
   return pages?.pages.flatMap((page) => page.items) ?? []
 }
-export function usePages<Row>(queryKey: readonly unknown[], path: string, pollMs?: (rows: Row[]) => number | false) {
+export function usePages<Row>(
+  queryKey: readonly unknown[],
+  path: string,
+  pollMs?: (rows: Row[]) => number | false,
+  keep = false,
+) {
   return useInfiniteQuery<Page<Row>, Error, Pages<Row>, readonly unknown[], string | null>({
     queryKey,
     initialPageParam: null,
@@ -69,6 +74,7 @@ export function usePages<Row>(queryKey: readonly unknown[], path: string, pollMs
       getJson<Page<Row>>(pageParam === null ? path : `${path}&cursor=${encodeURIComponent(pageParam)}`),
     getNextPageParam: (last) => last.next_cursor,
     refetchInterval: pollMs && ((query) => pollMs(rowsOf(query.state.data))),
+    placeholderData: keep ? keepPreviousData : undefined,
   })
 }
 function useAuditOf(action: string, actor: string) {

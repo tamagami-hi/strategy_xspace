@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSend } from '../api/queries/admin'
 import { sharesKey, useShares } from '../api/queries/results'
-import { givenKey, useSendToEach } from '../api/queries/sharing'
+import { givenKey, stillChosen, useSendToEach } from '../api/queries/sharing'
 import { UserPicker } from '../components/UserPicker'
 import { istDateTime } from '../format/time'
 import { Problems } from '../pages/admin/Problems'
@@ -27,7 +27,7 @@ export function SharePanel({ run }: { run: string }) {
       body: (username: string) => ({ grantee_username: username }),
       done: (username: string) => `Shared with ${username}`,
     }
-    add.mutate(sending, { onSuccess: () => setChosen([]) })
+    add.mutate(sending, { onSuccess: (outcomes) => setChosen(stillChosen(outcomes)) })
   }
   return (
     <section aria-label="Share" className={styles.panel}>

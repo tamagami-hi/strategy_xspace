@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { givenKey, useSendToEach } from '../../api/queries/sharing'
+import { givenKey, stillChosen, useSendToEach } from '../../api/queries/sharing'
 import type { StrategyFull } from '../../api/types/strategies'
 import { Choose } from '../../builder/fields'
 import { UserPicker } from '../../components/UserPicker'
@@ -19,7 +19,7 @@ export function GiveCopy({ detail, version }: { detail: StrategyFull; version: n
       body: (username: string) => ({ grantee_username: username, version: copied }),
       done: (username: string) => `${username} has a copy of version ${copied}`,
     }
-    give.mutate(sending, { onSuccess: () => setChosen([]) })
+    give.mutate(sending, { onSuccess: (outcomes) => setChosen(stillChosen(outcomes)) })
   }
   return (
     <fieldset className={styles.section}>

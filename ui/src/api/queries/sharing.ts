@@ -1,14 +1,16 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, getJson, sendJson } from '../client'
 import type { Items } from '../types'
 import type { DirectoryUser, Given, Notices } from '../types/sharing'
-import { useSend, useToken } from './admin'
+import { usePages, useSend, useToken } from './admin'
 
 export const directoryKey = ['users', 'directory']
 export const noticesKey = ['notifications']
 export const givenKey = ['shares', 'given']
 export const adminSharesKey = ['admin', 'shares']
 export const NOTICES_SHOWN = 20
+const SHARES_PAGE = 100
+export const SHARES_NOUN = 'shares and copies'
 const NOTICE_POLL_MS = 60_000
 
 export function useDirectory(enabled = true) {
@@ -43,16 +45,12 @@ export function useMarkAllRead() {
 }
 
 export function useGiven() {
-  return useQuery({ queryKey: givenKey, queryFn: () => getJson<Items<Given>>('/api/v1/shares/given') })
+  return usePages<Given>(givenKey, `/api/v1/shares/given?limit=${SHARES_PAGE}`)
 }
 
-export function useAdminShares(user: string, enabled: boolean) {
-  return useQuery({
-    queryKey: [...adminSharesKey, user],
-    queryFn: () => getJson<Items<Given>>(`/api/v1/admin/shares${user === '' ? '' : `?user=${user}`}`),
-    placeholderData: keepPreviousData,
-    enabled,
-  })
+export function useAdminShares(user: string) {
+  const filter = user === '' ? '' : `&user=${user}`
+  return usePages<Given>([...adminSharesKey, user], `/api/v1/admin/shares?limit=${SHARES_PAGE}${filter}`, undefined, true)
 }
 
 export function useStopShare(admin: boolean) {
@@ -68,6 +66,10 @@ export interface Outcome {
   username: string
   said: string
   refused: boolean
+}
+
+export function stillChosen(outcomes: readonly Outcome[]) {
+  return outcomes.filter((outcome) => outcome.refused).map((outcome) => outcome.username)
 }
 
 function refusal(error: unknown) {

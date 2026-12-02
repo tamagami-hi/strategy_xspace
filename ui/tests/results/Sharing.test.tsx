@@ -55,13 +55,16 @@ describe('sharing a run', () => {
     ])
   })
 
-  it('says when nobody has it, and names a user it could not be shared with', async () => {
+  it('says when nobody has it, names a user it could not be shared with and keeps only them chosen', async () => {
     renderAt(
       '/runs/r1',
       runRoutes({
-        [DIRECTORY]: json({ items: [CAM] }),
+        [DIRECTORY]: json({ items: [CAM, DEE] }),
         [`GET ${SHARES}`]: json({ items: [] }),
-        [`POST ${SHARES}`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+        [`POST ${SHARES}`]: (body) =>
+          (body as { grantee_username: string }).grantee_username === 'cam'
+            ? Response.json({ error: { code: 'not_found', message: 'not found' } }, { status: 404 })
+            : Response.json({ grantee: DEE, created_ts: 1792381802000 }, { status: 201 }),
       }),
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Share' }))
@@ -69,9 +72,13 @@ describe('sharing a run', () => {
     expect(await within(shared).findByText('Shared with nobody yet')).toBeInTheDocument()
     expect(within(shared).getByRole('button', { name: 'Share read-only' })).toBeDisabled()
     await userEvent.click(await within(shared).findByRole('checkbox', { name: 'cam' }))
+    await userEvent.click(within(shared).getByRole('checkbox', { name: 'dee' }))
     await userEvent.click(within(shared).getByRole('button', { name: 'Share read-only' }))
     const told = await within(shared).findByRole('list', { name: 'What was sent' })
     expect(told).toHaveTextContent('cam: no active account has that username')
+    expect(within(shared).getByText('1 chosen: cam')).toBeInTheDocument()
+    expect(within(shared).getByRole('checkbox', { name: 'cam' })).toBeChecked()
+    expect(within(shared).getByRole('checkbox', { name: 'dee' })).not.toBeChecked()
   })
 
   it('offers a grantee no Share and no controls, and says whose the run is', async () => {

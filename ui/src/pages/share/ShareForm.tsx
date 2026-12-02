@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { useRunList } from '../../api/queries/runs'
-import { type ToEach, givenKey, useSendToEach } from '../../api/queries/sharing'
+import { type ToEach, givenKey, stillChosen, useSendToEach } from '../../api/queries/sharing'
 import { useStrategies } from '../../api/queries/strategies'
 import { Choose } from '../../builder/fields'
 import { UserPicker } from '../../components/UserPicker'
@@ -82,7 +82,7 @@ export function ShareForm() {
     event.preventDefault()
     const each = sending()
     if (each) {
-      send.mutate(each, { onSuccess: () => setChosen([]) })
+      send.mutate(each, { onSuccess: (outcomes) => setChosen(stillChosen(outcomes)) })
     }
   }
 

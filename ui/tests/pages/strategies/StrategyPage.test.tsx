@@ -234,19 +234,26 @@ describe('giving a copy and keeping the strategy', () => {
     ])
   })
 
-  it('names a user who could not be given a copy', async () => {
+  it('names a user who could not be given a copy and keeps only them chosen', async () => {
     await opened({
-      'GET /api/v1/users/directory': json({ items: [{ id: 'u9', username: 'nobody' }] }),
-      [`POST ${STRATEGY}/copy`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+      'GET /api/v1/users/directory': json({ items: [{ id: 'u9', username: 'nobody' }, { id: 'u2', username: 'bob' }] }),
+      [`POST ${STRATEGY}/copy`]: (body: unknown) =>
+        (body as { grantee_username: string }).grantee_username === 'nobody'
+          ? Response.json({ error: { code: 'not_found', message: 'not found' } }, { status: 404 })
+          : Response.json({ strategy_id: 's2', version: 2 }, { status: 201 }),
     })
     await tab('Sharing')
     const give = within(screen.getByRole('group', { name: 'Give a copy' }))
     expect(give.getByRole('button', { name: 'Give a copy' })).toBeDisabled()
     await userEvent.click(await give.findByRole('checkbox', { name: 'nobody' }))
+    await userEvent.click(give.getByRole('checkbox', { name: 'bob' }))
     await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
     expect(await give.findByRole('list', { name: 'What was sent' })).toHaveTextContent(
       'nobody: no active account has that username',
     )
+    expect(give.getByText('1 chosen: nobody')).toBeInTheDocument()
+    expect(give.getByRole('checkbox', { name: 'nobody' })).toBeChecked()
+    expect(give.getByRole('checkbox', { name: 'bob' })).not.toBeChecked()
   })
 
   it('names who a copied strategy came from', async () => {

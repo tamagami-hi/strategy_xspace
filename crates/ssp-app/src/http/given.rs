@@ -1,8 +1,11 @@
+use crate::admin::users::page_request;
 use crate::auth::login::unix_ms;
 use crate::auth::session::SignedIn;
+use crate::db::page::{Page, PageQuery};
 use crate::db::share_lists::{self, GivenRow};
 use crate::http::AppState;
 use crate::http::error::ApiError;
+use crate::http::extract::Params;
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
@@ -21,15 +24,16 @@ pub fn view(row: GivenRow) -> Value {
     })
 }
 
-pub fn listed(rows: Vec<GivenRow>) -> Json<Value> {
-    let items: Vec<Value> = rows.into_iter().map(view).collect();
-    Json(json!({ "items": items }))
+pub fn listed(page: Page<GivenRow>) -> Json<Page<Value>> {
+    Json(page.map(view))
 }
 
 pub async fn list(
     State(state): State<AppState>,
     signed: SignedIn,
-) -> Result<Json<Value>, ApiError> {
-    let rows = share_lists::given_by(state.pool()?, signed.user.id).await?;
-    Ok(listed(rows))
+    Params(query): Params<PageQuery>,
+) -> Result<Json<Page<Value>>, ApiError> {
+    let request = page_request(&query)?;
+    let page = share_lists::given_by(state.pool()?, signed.user.id, &request).await?;
+    Ok(listed(page))
 }

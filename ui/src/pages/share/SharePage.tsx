@@ -1,7 +1,8 @@
-import { useMe } from '../../api/queries/admin'
-import { useGiven } from '../../api/queries/sharing'
+import { rowsOf, useMe } from '../../api/queries/admin'
+import { SHARES_NOUN, useGiven } from '../../api/queries/sharing'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/admin.module.css'
+import { More } from '../admin/More'
 import { Panel } from '../admin/Panel'
 import { PageHeader } from '../shell/PageHeader'
 import { AdminShares } from './AdminShares'
@@ -13,7 +14,7 @@ const GIVEN = 'What you shared and gave'
 export function SharePage() {
   const user = useMe().data?.user
   const given = useGiven()
-  const rows = given.data?.items ?? []
+  const rows = rowsOf(given.data)
   return (
     <section className={styles.page} aria-label="Share">
       <PageHeader title="Share" />
@@ -21,7 +22,7 @@ export function SharePage() {
         Share a run read-only, or give a copy of a strategy, to the users you pick. Each is told by the bell.
       </p>
       <ShareForm />
-      <Panel title={GIVEN} count={given.data ? `${rows.length} listed` : undefined}>
+      <Panel title={GIVEN}>
         <ReadFailure what="What you shared and gave" query={given} />
         <GivenTable
           label={GIVEN}
@@ -30,6 +31,7 @@ export function SharePage() {
           me={user?.username ?? ''}
           empty={given.isPending ? 'Reading what you shared…' : 'Nothing shared or given yet'}
         />
+        <More pages={given} noun={SHARES_NOUN} />
       </Panel>
       {user?.role === 'admin' && <AdminShares me={user.username} />}
     </section>

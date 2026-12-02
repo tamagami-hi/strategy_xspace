@@ -6,6 +6,8 @@ mod directory;
 mod given;
 #[path = "sharing/notices.rs"]
 mod notices;
+#[path = "sharing/paging.rs"]
+mod paging;
 #[path = "sharing/records.rs"]
 mod records;
 #[path = "sharing/support.rs"]

@@ -1,6 +1,6 @@
 import { UNKNOWN } from './unknown'
 
-const SINGULARS: Record<string, string> = { losses: 'loss', strategies: 'strategy' }
+const SINGULARS: Record<string, string> = { losses: 'loss', strategies: 'strategy', 'shares and copies': 'share or copy' }
 const NOUN_PLURAL_ENDING = /s\b/
 
 export function countText(count: number) {
