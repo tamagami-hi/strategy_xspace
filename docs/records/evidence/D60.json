@@ -294,6 +294,46 @@
       "head": "8f75ec4ddf43cd77a5192413ffd06a07e4665ea9",
       "dirty": false,
       "label": "e2e"
+    },
+    {
+      "id": "f69935c3-dc94-410f-9e50-955d89048ecf",
+      "task": "3 evidence and close",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "release_manager/stacks/strategy_space_test/ssp_test.sh",
+        "drive",
+        "--file",
+        ".temp/one-book/onebook.py",
+        "--",
+        "study",
+        "onebook.py",
+        "collect",
+        "&&",
+        "python3",
+        "-I",
+        ".temp/one-book/compare.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-02T20:19:00Z",
+      "seconds": 60,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/one-book/compare.json",
+        "sha256": "d76b770f46423789eeef2b12b64e3905aef906a1f3f8018f57004e7d62236b20",
+        "bytes": 334
+      },
+      "summary": {
+        "days": 50,
+        "mismatches": 0,
+        "net_rupees": 51861.8,
+        "put_rupees": 31509.19,
+        "call_rupees": 20352.85,
+        "max_drawdown_rupees": 2958.23,
+        "version": "0.1.1-dev.1196.g626e890cd"
+      },
+      "note": "The spike put and the 2-minute window call as one per_side document on the test stack (1196), NIFTY 1 Sep to 2 Dec 2026: every day's put and call entry second, exit second and net equal the two separate runs."
     }
   ]
 }

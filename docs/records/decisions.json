@@ -2733,10 +2733,10 @@
       "section": "4. Entries",
       "text": "**One strategy holds the spike put and, after it, its call, each side its own book.** `condition_sides` takes `books`: `\"shared\"` (the default, today's behaviour, so every saved document runs as before) or `\"per_side\"`. With `\"per_side\"`:\n1. Each side's entry starts a new overall cycle: the overall stop, target, trailing and lock measure the MTM from the realised P&L at that entry, and `premium_pct` reads that side's first fills, as an overall re-entry does; the daily limits keep reading the whole day.\n2. An overall stop or target ends only the open side's book, so another side may still enter that day while `max_entries` allows; a daily limit or a `complete` square-off still ends the day.\n3. A side may enter in the same second the open side's legs are queued to close (an exit condition, a stop, a target or an overall exit), so the hand-over loses no second; both fill at the next touch as usual.\n4. A side may carry its own `max_entries` and `exit_conditions`; a side's exit conditions act only while its own legs are open, and the strategy's `exit_conditions` act on every side.\nThe builder edits all of it, and the replay draws each side's book.",
       "since": "2026-12-02",
-      "status": "decided, not built: D60",
-      "state": "decided, not built",
+      "status": "built in D60 (8685c595, d9c0a1fc; builder b3dc440d, ccbd13c2, 8f75ec4d), live since 2026-12-03 as 0.1.1-dev.1196.g626e890cd; the one-document spike pair matched the two separate runs on all 50 days (test stack); saved in the operator's account. Q-85 open.",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-02T18:08:15.885Z",
+      "on": "2026-12-02T20:20:58.100Z",
       "said": "After the operator was shown that the 2-minute window call (enter at the put's losing ladder exit, the NIFTY check allowed to pass within 2 minutes) added 30 Sep and 8 Nov with no extra drawdown, and asked whether to save it as a new strategy: \"yes but i would like if put and call were saved as a single strategy, i don't mind the engine core changes, i own this repo and project.\"",
       "via": {
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
@@ -2761,7 +2761,13 @@
         "ui/src/builder/**",
         "docs/manual/strategies.md",
         "docs/engine/next/strategy-spec.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T20:20:58.100Z"
+      }
     }
   ],
   "replaced": [

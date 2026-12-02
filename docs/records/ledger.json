@@ -7059,6 +7059,18 @@
     {
       "commit": "531e5bd",
       "note": "the market data folders' references renamed DEP-11 to DEP-12, after the id clash with plans' DEP-11"
+    },
+    {
+      "commit": "3243691",
+      "note": "the Docs page's manual: per_side books get headings and the builder's words, at the operator's ask"
+    },
+    {
+      "commit": "b80644d",
+      "note": "a research note: what the Fyers API offers for history, kept at the operator's ask"
+    },
+    {
+      "commit": "17c5063",
+      "note": "the operator's note on saving Fyers history in the archive's own format, a note only"
     }
   ]
 }

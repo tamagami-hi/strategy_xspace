@@ -3302,6 +3302,60 @@
         "Q-84: which NSE column is the lot when MinLot and NewBrdLotQty differ (meanwhile Dhan's stands for that contract)",
         "The first NSE pass on beonedge (about 62 days) and the live move's size are measured at the deploy"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D60",
+      "title": "D60: the put and its call as one strategy",
+      "date": "2026-12-03",
+      "markdown": "",
+      "commits": [
+        "8685c595",
+        "d9c0a1fc",
+        "b3dc440d",
+        "ccbd13c2",
+        "8f75ec4d",
+        "3243691d"
+      ],
+      "built": "SPEC-17: condition_sides takes books \"per_side\". Each side's entry starts its own overall cycle, an overall stop or target ends only that side's book, a side may enter in the second another side is queued to close, and a side has its own max_entries and exit_conditions. Daily limits are judged on the day's MTM every second. The builder edits it, the replay draws each book, and the manual (the Docs page) describes it. The spike put and the 2-minute window call are saved as one strategy in the operator's account.",
+      "verified": [
+        {
+          "what": "local CI on main at 17c50633",
+          "check": ".temp/localci/all-c1203a.sh",
+          "totals": {
+            "rust_tests": 3377,
+            "ssp_core_lines_pct": 96.76,
+            "python_tests": 1065,
+            "python_cov_pct": 98,
+            "journeys": 197,
+            "failed": 0
+          }
+        },
+        {
+          "what": "deploy",
+          "check": "release_manager/status.sh --do deploy --yes",
+          "totals": {
+            "version": "0.1.1-dev.1196.g626e890cd",
+            "health": "ok"
+          }
+        },
+        {
+          "what": "the one-document spike pair against the two separate runs, NIFTY 1 Sep to 2 Dec 2026, test stack on 1196",
+          "check": ".temp/one-book/compare.py",
+          "totals": {
+            "days": 50,
+            "mismatches": 0,
+            "net_rupees": 51861.8
+          }
+        }
+      ],
+      "corrected": [
+        "review of 8685c595: a daily limit was skipped in the second a book stop fired and until the next side's first fill (d9c0a1fc); plus overall re-entry reopening its side, a side resolving no leg, the replay's book base and closes that cannot fill",
+        "review of b3dc440d: newlines in expressions, the expression box's accessibility, the books choice's wording, a note for side fields kept under a shared book, once-a-day words (8f75ec4d)"
+      ],
+      "open": [
+        "Q-85: may a side whose book an overall stop or target ended enter again that day? Meanwhile it cannot."
+      ]
     }
   ]
 }
