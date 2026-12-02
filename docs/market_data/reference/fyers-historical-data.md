@@ -128,3 +128,11 @@ The data is 1-minute candles, not per-second.
 - how far back 5S data goes for expired contracts;
 - whether India VIX history is served;
 - a sample of downloads against bhavcopy for gaps.
+
+## The operator's note on saving (2026-12-03)
+
+A note, not a decision; nothing is built from it yet:
+
+> "Saving format should be the same as how I have saved the bin files, our own archive. If no structure exists on api we will build it frame by frame and then save it. The saves should match exactly how our current archive is being saved, and anything else should be calculated like how we are doing now with our own archive."
+
+So any download is to be written as frames in tickvault's exact layout ([tickvault-archive](tickvault-archive.md)), the chain built minute by minute where the API serves only single contracts. Everything else, such as ATM IV, the straddles and the per-minute table, is worked out as the engine does for the archive today, and a missing minute stays unknown (rule 5).
