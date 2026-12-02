@@ -2552,6 +2552,65 @@
         "docs/plans/next/dashboard.md",
         "docs/plans/next/data-model.md"
       ]
+    },
+    {
+      "id": "SPEC-15",
+      "group": "engine",
+      "section": "8. The expression language",
+      "text": "spike()'s five details that SPEC-9 left open (Q-76):\n1. The profile's mean move at a minute is taken over the `days` most recent earlier sessions that count; with fewer, spike() is unknown.\n2. A completed minute of today with an unknown move is left out of both of L's sums.\n3. The window's minutes are the session minutes whose start lies in [t − w, t).\n4. An axis_untrusted (schema-1) day holds all four per-minute series null, so it never counts.\n5. A session's minutes run from 09:15 to the F&O close in force, so the closing-auction minutes count. An earlier session counts when it holds a known move at every minute it shares with today's session, whatever its own length. A minute enters the profile's fit only when every one of the `days` sessions has a move there. Minutes past the shortest of them are left out of the fit, and the curve, fitted over today's T, covers them. So the 385-minute sessions before 2026-12-07 count for the 390-minute sessions after it, and the 375-minute sessions before 2026-08-03 count for the 385-minute sessions after it.",
+      "since": "2026-12-02",
+      "status": "built: 1 to 4 in D38 (review-44), 5 in D58 (3c885b9d, 2026-12-02), not yet deployed",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-02T05:46:52.229Z",
+      "said": "Asked about Q-76: \"accept points 1–4 as built? And for point 5, do you want (a) accept about a week with no spike entries after the session change, or (b) let earlier sessions count over the minutes they share with today's session (a small engine change)?\", the operator: \"accept 1-4 and 82, go with b for point 5\"",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T05:39:52.621Z"
+      },
+      "accept": [
+        "spike() on a 390-minute session is known when the `days` earlier sessions are 385-minute ones with a known move at each of their minutes",
+        "a minute enters the fit only when every one of the `days` sessions has a known move there; the fitted curve covers every minute of today's session",
+        "an earlier session missing a move at a minute it shares with today's session does not count",
+        "with every earlier session of today's length, spike()'s profile, level and score are unchanged",
+        "a run and a replay of the same day give the same spike values"
+      ],
+      "paths": [
+        "crates/ssp-core/src/registry/minutes.rs",
+        "crates/ssp-core/src/expr/indicators/**",
+        "docs/engine/next/strategy-spec.md",
+        "docs/manual/expressions.md"
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T05:46:52.229Z"
+      }
+    },
+    {
+      "id": "SPEC-16",
+      "group": "engine",
+      "section": "8. The expression language",
+      "text": "lowest and highest keep SPEC-9's window [t − w, t): the current sample is never in it, even when the window holds no earlier sample. So lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is unknown at 09:16:00 and known from 09:17:00 with the 09:15 bar's close, with or without an earlier day held, and nothing holds it back to the 31st bar. This replaces SPEC-14's accept line \"known from the day's first bar close at 09:16:00\" (Q-82).",
+      "since": "2026-12-02",
+      "status": "built (D56, tests/unit/core/spec/straddle_bars.rs)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-02T05:39:42.026Z",
+      "said": "Asked about Q-82, whether lowest and highest should count the current sample when their window holds no earlier one, or \"known from 09:17:00\" is what SPEC-14 meant, and told it makes no difference to the straddle-jump rule, the operator: \"accept 1-4 and 82, go with b for point 5\"",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T05:39:54.127Z"
+      }
     }
   ],
   "replaced": [

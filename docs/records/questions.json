@@ -1,35 +1,7 @@
 {
   "schema": 1,
   "nextRow": 83,
-  "open": [
-    {
-      "row": 76,
-      "group": "engine",
-      "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
-      "meanwhile": "Built (D38 tasks 2 and 3). Choices 1 and 4 follow task 3 (review-44): spike()'s earlier sessions are the `days` most recent earlier days that are complete for the series, meaning the same session length as today's session in force and a known move at every minute after the first, reaching back through the table, unknown with fewer; an axis_untrusted day holds all four series null, so it never counts. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (5) T runs from 09:15 to the close in force, so minutes after 15:30 count: from 2026-08-03 an earlier session is complete only if its minutes to 15:40 hold values. If the archive stops at 15:30, every such day is incomplete and spike() stays unknown, which this answer decides.",
-      "asked": "2026-11-28T20:48:13.775Z",
-      "by": "claude-builder",
-      "track": "spike",
-      "edits": [
-        {
-          "at": "2026-11-28T21:18:21.873Z",
-          "by": "claude-builder",
-          "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
-          "meanwhile": "Built (D38 task 2): (1) a minute's mean is known only when all `days` sessions have its move; otherwise, as with a zero mean, the minute is left out of the fit. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (4) An axis_untrusted day keeps its spot and leaves the three option columns null. (5) T is the session in force's close less 09:15, rounded up to a minute, the earlier sessions' minutes past their own close are unknown, and minutes after 15:30 count. The alternatives in (2) and (4) are one line each to change.",
-          "why": "D38 task 3 (review-44) settles choices 1 and 4; choice 5 now matters more, because an incomplete day no longer counts"
-        }
-      ]
-    },
-    {
-      "row": 82,
-      "group": "engine",
-      "question": "SPEC-14's accept list says lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is known from the day's first bar close at 09:16:00 without an earlier day. SPEC-9's lowest (and highest) read only samples strictly before t, and at 09:16:00 the 09:15 bar's close is the current sample, so the window holds none and lowest is unknown until 09:17:00. Should lowest and highest count the current sample when their window holds no earlier one (so the jump rule could read \"5% above its low\" on the first bar, where the low is that bar), or is \"known from 09:17:00, never held back to the 31st bar\" what SPEC-14 meant?",
-      "meanwhile": "lowest and highest keep SPEC-9's window [t − w, t) unchanged: lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is unknown at 09:16:00 and known from 09:17:00 with the 09:15 bar's close, with or without an earlier day held; nothing holds it back until the 31st bar (the day's bar tracks take no lookback gate). Tested in tests/unit/core/spec/straddle_bars.rs.",
-      "asked": "2026-12-02T03:57:44.700Z",
-      "by": "claude-opus-5-5",
-      "track": "jumprule"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -942,6 +914,49 @@
       "said": "\"i think i would also keep the 50% overall stop-loss\"",
       "via": {
         "session": "89972e84-cb26-4cc5-98e5-36b5c3a5045e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 76,
+      "group": "engine",
+      "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
+      "meanwhile": "Built (D38 tasks 2 and 3). Choices 1 and 4 follow task 3 (review-44): spike()'s earlier sessions are the `days` most recent earlier days that are complete for the series, meaning the same session length as today's session in force and a known move at every minute after the first, reaching back through the table, unknown with fewer; an axis_untrusted day holds all four series null, so it never counts. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (5) T runs from 09:15 to the close in force, so minutes after 15:30 count: from 2026-08-03 an earlier session is complete only if its minutes to 15:40 hold values. If the archive stops at 15:30, every such day is incomplete and spike() stays unknown, which this answer decides.",
+      "asked": "2026-11-28T20:48:13.775Z",
+      "by": "claude-builder",
+      "track": "spike",
+      "edits": [
+        {
+          "at": "2026-11-28T21:18:21.873Z",
+          "by": "claude-builder",
+          "question": "SPEC-9 leaves five details of spike() and the per-minute table open, and each changes the score. (1) The profile's mean move at a minute: over the `days` sessions only when every one has a known move there, or over those that do? (2) Today's level L: leave a completed minute with an unknown move (a minute with no captured value, or the one after it) out of both sums, or make L, and so the score, unknown for the rest of the day? (3) \"The window's minutes\": the session minutes whose start lies in [t - w, t) (w / 60 of them), or every minute the window touches (one more when t is not on a minute)? (4) On a schema-1 (axis_untrusted) day, should the table hold the ATM straddle, minimum straddle and ATM IV, or null them as rule 5 and SRC-7 suggest? (The daily table's atm_iv on those days is unchanged.) (5) A session's minutes run from 09:15 to the close in force (15:30 before 2026-08-03, 15:40 from then, 15:45 from 2026-12-07), so T is 375, 385 or 390, and the harmonics use today's T. Should the closing-auction minutes after 15:30 count, and should a profile mix sessions of different lengths?",
+          "meanwhile": "Built (D38 task 2): (1) a minute's mean is known only when all `days` sessions have its move; otherwise, as with a zero mean, the minute is left out of the fit. (2) L leaves an unknown move out of both sums. (3) The window's minutes are those whose start lies in [t - w, t). (4) An axis_untrusted day keeps its spot and leaves the three option columns null. (5) T is the session in force's close less 09:15, rounded up to a minute, the earlier sessions' minutes past their own close are unknown, and minutes after 15:30 count. The alternatives in (2) and (4) are one line each to change.",
+          "why": "D38 task 3 (review-44) settles choices 1 and 4; choice 5 now matters more, because an incomplete day no longer counts"
+        }
+      ],
+      "answeredAt": "2026-12-02T05:39:47.303Z",
+      "decision": "SPEC-15",
+      "said": "accept 1-4 and 82, go with b for point 5",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 82,
+      "group": "engine",
+      "question": "SPEC-14's accept list says lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is known from the day's first bar close at 09:16:00 without an earlier day. SPEC-9's lowest (and highest) read only samples strictly before t, and at 09:16:00 the 09:15 bar's close is the current sample, so the window holds none and lowest is unknown until 09:17:00. Should lowest and highest count the current sample when their window holds no earlier one (so the jump rule could read \"5% above its low\" on the first bar, where the low is that bar), or is \"known from 09:17:00, never held back to the 31st bar\" what SPEC-14 meant?",
+      "meanwhile": "lowest and highest keep SPEC-9's window [t − w, t) unchanged: lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is unknown at 09:16:00 and known from 09:17:00 with the 09:15 bar's close, with or without an earlier day held; nothing holds it back until the 31st bar (the day's bar tracks take no lookback gate). Tested in tests/unit/core/spec/straddle_bars.rs.",
+      "asked": "2026-12-02T03:57:44.700Z",
+      "by": "claude-opus-5-5",
+      "track": "jumprule",
+      "answeredAt": "2026-12-02T05:39:47.633Z",
+      "decision": "SPEC-16",
+      "said": "accept 1-4 and 82, go with b for point 5",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
         "track": "main",
         "agent": "claude-opus-5-5"
       }

@@ -6437,6 +6437,55 @@
           ]
         }
       ]
+    },
+    {
+      "id": "D58",
+      "stage": "D",
+      "group": "engine",
+      "name": "spike() counts a shorter earlier session over its shared minutes",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "shared-minutes",
+          "what": "SPEC-15 point 5: an earlier session counts over the minutes it shares with today's session, so spike() stays known across 2026-12-07's longer session",
+          "paths": [
+            "crates/ssp-core/src/registry/minutes.rs",
+            "tests/fixtures/spike/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "main",
+          "status": "landed",
+          "commit": "3c885b9",
+          "also": [],
+          "brief": "earlier_days counts an earlier session holding a known move at every minute it shares with today's session, whatever its length; the profile already leaves out a minute not every session has. Fixture regenerated in numpy with the 300-minute session counted and profile_full proving same-length sessions unchanged.",
+          "paths": [
+            "crates/ssp-core/src/registry/minutes.rs",
+            "tests/unit/core/registry/minutes.rs",
+            "tests/unit/core/expr/indicators/spike.rs",
+            "tests/unit/core/spec/run_market.rs",
+            "tests/fixtures/spike/**",
+            "docs/engine/next/strategy-spec.md",
+            "docs/manual/expressions.md"
+          ],
+          "covers": [
+            "shared-minutes"
+          ],
+          "cites": [
+            "SPEC-15",
+            "SPEC-9"
+          ],
+          "accept": [
+            "spike() on a 390-minute session is known with 385-minute earlier sessions",
+            "a profile of sessions of today's length alone is unchanged (profile_full equals the profile before SPEC-15)"
+          ],
+          "landedAt": "2026-12-02T05:46:51.834Z"
+        }
+      ]
     }
   ],
   "other": [
