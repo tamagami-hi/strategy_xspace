@@ -1,8 +1,9 @@
+import { useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
 import { HelpLine, MoreOptions } from './Disclosure'
 import { type Draft, straddle, waits } from './draft'
-import { Choose, Numeric, SectionFor, Text } from './fields'
+import { Choose, FieldContext, Numeric, SectionFor, Text } from './fields'
 import { lastReentry } from './plainOverall'
 import { said } from './plainParts'
 import { sessionWords } from './plainWords'
@@ -56,17 +57,19 @@ function Holding({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
 }
 
 function EntrySwitch({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
+  const { sectionIds } = useContext(FieldContext)
+  const name = `${sectionIds}-entry`
   return (
     <>
       <div role="radiogroup" aria-label="Entry" className={styles.row}>
         <label>
-          <input type="radio" name="entry" checked={draft.entry === 'at'} onChange={() => update({ entry: 'at' })} />
+          <input type="radio" name={name} checked={draft.entry === 'at'} onChange={() => update({ entry: 'at' })} />
           At a time
         </label>
         <label>
           <input
             type="radio"
-            name="entry"
+            name={name}
             checked={draft.entry === 'between'}
             onChange={() => update({ entry: 'between' })}
           />

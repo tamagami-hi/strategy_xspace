@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import styles from '../styles/builder.module.css'
 import { instrumentText, reasonsOf, untrustedText } from './catalogue'
-import { Text } from './fields'
+import { FieldContext, Text } from './fields'
 
 type Pick = (name: string, kind: UnderlyingEntry['kind']) => void
 
-function columns(value: string, onChange: Pick): Column<UnderlyingEntry>[] {
+function columns(value: string, onChange: Pick, group: string): Column<UnderlyingEntry>[] {
   return [
     {
       key: 'name',
@@ -17,7 +17,7 @@ function columns(value: string, onChange: Pick): Column<UnderlyingEntry>[] {
         <label>
           <input
             type="radio"
-            name="underlying"
+            name={group}
             value={entry.name}
             checked={value === entry.name}
             disabled={!entry.backtestable}
@@ -62,6 +62,7 @@ function columns(value: string, onChange: Pick): Column<UnderlyingEntry>[] {
 
 export function UnderlyingPicker({ value, onChange }: { value: string; onChange: Pick }) {
   const catalogue = useUnderlyings()
+  const { sectionIds } = useContext(FieldContext)
   const [wanted, setWanted] = useState('')
   if (catalogue.isPending) {
     return <p className={styles.note}>Reading what can be backtested…</p>
@@ -84,7 +85,7 @@ export function UnderlyingPicker({ value, onChange }: { value: string; onChange:
       <div role="radiogroup" aria-label="Underlying">
         <VirtualTable
           label="What can be backtested"
-          columns={columns(value, onChange)}
+          columns={columns(value, onChange, `${sectionIds}-underlying`)}
           rows={rows}
           rowKey={(entry) => entry.name}
           empty="No underlying of that name"

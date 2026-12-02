@@ -1,11 +1,13 @@
+import { useContext } from 'react'
 import styles from '../styles/builder.module.css'
 import stacks from '../styles/stacks.module.css'
 import { HelpLine } from './Disclosure'
 import { type Books, type Draft, type SideDraft, nextSideId } from './draft'
 import { ExitConditions } from './ExitConditions'
 import { ExpressionField } from './ExpressionField'
-import { Chips, Numeric } from './fields'
-import { listed } from './plainParts'
+import { Chips, FieldContext, Numeric } from './fields'
+import { listed, sentence } from './plainParts'
+import { isBlank } from './values'
 
 const READS = {
   short: 'An expression reads the market at each second, and nothing after it.',
@@ -24,9 +26,11 @@ const BOOKS: readonly (readonly [Books, string])[] = [
 const FIRES =
   'Each side fires when its expression turns true and opens only its own legs, never while a leg is open; of two that turn true together, the first listed that may enter does.'
 
-const OWN_BOOK =
-  "With each side its own book, a side's entry starts the overall stop, target, trail and lock afresh, and an overall stop or target ends only that side's book, so " +
-  "another side may still enter that day; the daily limits still read the whole day. A side's own exit conditions act only while its legs are open, and the strategy's on every side."
+const BOOK_NOTES = [
+  "One shared book: the overall stop, target, trail and lock and the strategy's exit conditions act on whichever side's legs are open.",
+  "Each side its own book: a side's entry starts the overall stop, target, trail and lock afresh, and an overall stop or target ends only that side's book, so " +
+    'another side may still enter that day; a side may have its own cap and exit conditions, which act only while its legs are open. The daily limits read the whole day either way.',
+]
 
 export function ExpressionHelp() {
   return <HelpLine about="what an expression reads" short={READS.short} rest={READS.rest} />
@@ -57,16 +61,34 @@ function unopened(draft: Draft) {
   return draft.legs.map((each) => each.id).filter((id) => !draft.sides.some((side) => side.open.includes(id)))
 }
 
-function BooksChoice({ books, onChange }: { books: Books; onChange: (books: Books) => void }) {
+function keptWords({ books, sides }: Draft) {
+  const kept = sides.flatMap((each, index) => (isBlank(each.maxEntries) && each.exits.length === 0 ? [] : [`side ${index + 1}`]))
+  if (books === 'per_side' || kept.length === 0) {
+    return null
+  }
+  return sentence(`${listed(kept)} ${kept.length === 1 ? 'keeps' : 'keep'} a cap or exit conditions here that one shared book does not save`)
+}
+
+function BooksChoice({ draft, onChange }: { draft: Draft; onChange: (books: Books) => void }) {
+  const { sectionIds } = useContext(FieldContext)
+  const kept = keptWords(draft)
   return (
-    <div role="radiogroup" aria-label="Books" className={styles.row}>
-      {BOOKS.map(([each, text]) => (
-        <label key={each}>
-          <input type="radio" name="books" checked={books === each} onChange={() => onChange(each)} />
-          {text}
-        </label>
+    <>
+      <div role="radiogroup" aria-label="Books" className={styles.row}>
+        {BOOKS.map(([each, text]) => (
+          <label key={each}>
+            <input type="radio" name={`${sectionIds}-books`} checked={draft.books === each} onChange={() => onChange(each)} />
+            {text}
+          </label>
+        ))}
+      </div>
+      {BOOK_NOTES.map((note) => (
+        <p key={note} className={styles.note}>
+          {note}
+        </p>
       ))}
-    </div>
+      {kept !== null && <p className={styles.note}>{kept}</p>}
+    </>
   )
 }
 
@@ -106,7 +128,7 @@ export function SidesFields({ draft, update, spec }: SidesProps) {
   return (
     <>
       <ExpressionHelp />
-      <BooksChoice books={draft.books} onChange={(books) => update({ books })} />
+      <BooksChoice draft={draft} onChange={(books) => update({ books })} />
       {draft.sides.map((each, index) => (
         <SideFields
           key={each.id}
@@ -132,7 +154,6 @@ export function SidesFields({ draft, update, spec }: SidesProps) {
       )}
       <Numeric label="Entries a day, at most" value={draft.maxEntries} onChange={(maxEntries) => update({ maxEntries })} path="/entry/max_entries" />
       <p className={styles.note}>{FIRES}</p>
-      {isOwnBook && <p className={styles.note}>{OWN_BOOK}</p>}
     </>
   )
 }

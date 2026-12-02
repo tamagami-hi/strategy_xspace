@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from 'react'
+import { type KeyboardEvent, type ReactNode, createContext, useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
 import measure from '../styles/fieldUnit.module.css'
@@ -141,11 +141,35 @@ export function Text({
   )
 }
 
-export function Lines({ label, value, onChange, path }: { label: string; value: string; onChange: (value: string) => void; path: string }) {
+const LINE_BREAK = /\r\n|\r|\n/g
+
+function stayOnOneLine(event: KeyboardEvent<HTMLTextAreaElement>) {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+  }
+}
+
+interface WrappingProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  path: string
+  describedBy?: string
+}
+
+export function Wrapping({ label, value, onChange, path, describedBy }: WrappingProps) {
   return (
     <label>
       {label}
-      <textarea rows={1} spellCheck={false} value={value} aria-invalid={useMarked(path)} onChange={(event) => onChange(event.target.value)} />
+      <textarea
+        rows={2}
+        spellCheck={false}
+        value={value}
+        aria-invalid={useMarked(path)}
+        aria-describedby={describedBy}
+        onKeyDown={stayOnOneLine}
+        onChange={(event) => onChange(event.target.value.replace(LINE_BREAK, ' '))}
+      />
     </label>
   )
 }

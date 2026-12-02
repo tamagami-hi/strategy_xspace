@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { ApiError } from '../api/client'
 import { useValidate } from '../api/queries/strategies'
 import styles from '../styles/builder.module.css'
-import { Lines } from './fields'
+import { Wrapping } from './fields'
 
 export const EXPRESSION_PAUSE_MS = 400
 
@@ -45,14 +45,15 @@ export function ExpressionField({
   path: string
 }) {
   const check = useCheckAsTyped(value, spec)
+  const problems = useId()
   const details = check.error instanceof ApiError ? check.error.details : []
   const near = details.filter((issue) => issue.path !== undefined && (path.startsWith(issue.path) || issue.path.startsWith(path)))
   const settled = check.isSuccess || (check.error instanceof ApiError && check.error.code === 'validation_failed')
   return (
     <div className={styles.expression}>
-      <Lines label={label} value={value} onChange={onChange} path={path} />
+      <Wrapping label={label} value={value} onChange={onChange} path={path} describedBy={near.length > 0 ? problems : undefined} />
       {near.length > 0 && (
-        <ul className={styles.issues} aria-label={`${label}: problems`}>
+        <ul id={problems} className={styles.issues} aria-label={`${label}: problems`}>
           {near.map((issue, index) => (
             <li key={index}>{issue.message ?? issue.problem}</li>
           ))}

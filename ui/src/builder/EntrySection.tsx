@@ -1,8 +1,9 @@
+import { useContext } from 'react'
 import styles from '../styles/builder.module.css'
 import { BreakoutFields } from './BreakoutFields'
 import { type Draft, type EntryKind, type LegDraft, toDocument } from './draft'
 import { ExpressionField } from './ExpressionField'
-import { Choose, Numeric, SectionFor } from './fields'
+import { Choose, FieldContext, Numeric, SectionFor } from './fields'
 import { ExpressionHelp, SidesFields, blankSide } from './SidesFields'
 import type { FormProps } from './TimingSection'
 
@@ -47,6 +48,7 @@ function Condition({ draft, update, spec }: Pick<FormProps, 'draft' | 'update'> 
 
 export function EntrySection({ draft, update, issues }: FormProps) {
   const spec = toDocument(draft)
+  const { sectionIds } = useContext(FieldContext)
   return (
     <SectionFor of="entry" issues={issues}>
       <div role="radiogroup" aria-label="Entry condition" className={styles.row}>
@@ -54,7 +56,7 @@ export function EntrySection({ draft, update, issues }: FormProps) {
           <label key={kind}>
             <input
               type="radio"
-              name="entry-kind"
+              name={`${sectionIds}-entry-kind`}
               checked={draft.entryKind === kind}
               onChange={() => update(entryPatch(draft, kind))}
             />

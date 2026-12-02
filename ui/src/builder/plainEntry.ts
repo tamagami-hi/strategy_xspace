@@ -41,7 +41,7 @@ function breakoutWords(breakout: BreakoutDraft) {
 }
 
 function aDay(count: string) {
-  return count.trim() === '1' ? 'at most once a day' : `at most ${plain(count)} times a day`
+  return Number(count) === 1 ? 'at most once a day' : `at most ${plain(count)} times a day`
 }
 
 function capped(when: string, maxEntries: string) {
@@ -61,7 +61,7 @@ function sidesWords({ sides, maxEntries }: Draft) {
 }
 
 function sideWords({ maxEntries, exits }: SideDraft, index: number) {
-  const exprs = exits.map(({ expr }) => (expr.trim() === '' ? 'its exit condition' : expr.trim()))
+  const exprs = exits.map(({ expr }) => expr.trim()).filter((expr) => expr !== '')
   const own = said([
     isUnset(maxEntries) ? null : `enters ${aDay(maxEntries)}`,
     exprs.length === 0 ? null : `closes its legs when ${listed(exprs, 'or')} holds`,

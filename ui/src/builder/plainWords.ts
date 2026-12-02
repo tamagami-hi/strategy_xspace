@@ -18,7 +18,7 @@ function reenters(draft: Draft) {
 }
 
 function conditionWords(draft: Draft) {
-  const exprs = draft.exits.map((each) => (each.expr.trim() === '' ? 'its exit condition' : each.expr.trim()))
+  const exprs = draft.exits.map((each) => each.expr.trim()).filter((expr) => expr !== '')
   return exprs.length === 0 ? null : `or when ${listed(exprs, 'or')} holds`
 }
 

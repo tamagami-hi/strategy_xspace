@@ -98,12 +98,12 @@ describe('books in plain words', () => {
     const draft: Draft = {
       ...pair,
       sides: [
-        { ...put, maxEntries: '3', exits: [{ expr: 'mtm < -500', exit: 'all' }, { expr: ' ', exit: 'all' }] },
+        { ...put, maxEntries: '3', exits: [{ expr: 'mtm < -500', exit: 'all' }, { expr: 'spot < 25000', exit: 'all' }] },
         { ...call, maxEntries: ' ', exits: [] },
       ],
     }
     expect(inPlainWords(draft).slice(2, 4)).toEqual([
-      'Side 1 enters at most 3 times a day and closes its legs when mtm < -500 or its exit condition holds.',
+      'Side 1 enters at most 3 times a day and closes its legs when mtm < -500 or spot < 25000 holds.',
       'Side 2 has no cap or exit condition of its own.',
     ])
   })
