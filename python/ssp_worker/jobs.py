@@ -15,7 +15,7 @@ LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
 BASE_VIEW = Path("analysis") / "base" / "view"
-NEWEST_MIGRATION = 9
+NEWEST_MIGRATION = 10
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"
