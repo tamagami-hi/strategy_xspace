@@ -8,6 +8,16 @@ import { Problems } from './Problems'
 
 const QUEUED = 'The lot refresh is queued'
 
+export interface Wording {
+  button: string
+  question: string
+}
+
+const QUEUE: Wording = {
+  button: 'Queue a lot refresh',
+  question: "Queue a lot refresh from the broker's public master. It is held while the session is open.",
+}
+
 function activeText(job: AdminJob) {
   if (job.status !== 'queued') {
     return 'The lot refresh is running'
@@ -25,7 +35,15 @@ function watchedText(job: AdminJob | null | undefined, lastStatus: string | unde
   return lastStatus === 'done' ? 'The lot refresh is done' : null
 }
 
-export function AskLotRefresh({ refresh }: { refresh: LotRefresh }) {
+export function AskLotRefresh({
+  refresh,
+  wording = QUEUE,
+  alsoRefresh = [],
+}: {
+  refresh: LotRefresh
+  wording?: Wording
+  alsoRefresh?: string[][]
+}) {
   const { ask, question } = useConfirm()
   const request = useSend<undefined, { job_id: string }>(
     'POST',
@@ -34,13 +52,11 @@ export function AskLotRefresh({ refresh }: { refresh: LotRefresh }) {
     [],
   )
   const asked = request.data?.job_id ?? null
-  const watched = useWatchedJob(asked, [marketKey, meKey])
+  const watched = useWatchedJob(asked, [marketKey, meKey, ...alsoRefresh])
   const ended = watched.data === null
   const text = asked === null ? null : watchedText(watched.data, refresh.last?.status)
   function start() {
-    ask("Queue a lot refresh from the broker's public master. It is held while the session is open.", () =>
-      request.mutate(undefined),
-    )
+    ask(wording.question, () => request.mutate(undefined))
   }
   return (
     <>
@@ -50,7 +66,7 @@ export function AskLotRefresh({ refresh }: { refresh: LotRefresh }) {
           disabled={!refresh.configured || request.isPending || (asked !== null && !ended)}
           onClick={start}
         >
-          Queue a lot refresh
+          {wording.button}
         </button>
         {!refresh.configured && <p className={styles.note}>A refresh needs SSP_LOT_MASTER_URL.</p>}
       </div>

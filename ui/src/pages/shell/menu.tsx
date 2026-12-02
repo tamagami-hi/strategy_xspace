@@ -66,6 +66,7 @@ const ADMIN_ICONS: Record<AdminPath, ReactNode> = {
   '/admin/usage': <UsageIcon />,
   '/admin/audit': <AuditIcon />,
   '/admin/market': <MarketIcon />,
+  '/admin/lot-days': <LotsIcon />,
   '/admin/storage': <StoreIcon />,
   '/admin/holidays': <HolidaysIcon />,
   '/admin/events': <EventsIcon />,

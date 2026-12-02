@@ -1,0 +1,176 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderAt } from '../../support/routed'
+import { AT, MARKET, overview } from './marketFixture'
+import { changes, confirmChange, json } from './serve'
+
+const COVERAGE = 'GET /api/v1/admin/lot-days?limit=500'
+const DOWNLOADS = 'GET /api/v1/admin/lot-days/downloads?limit=100'
+const DAY_28 = 'GET /api/v1/admin/lot-days/2026-10-28?limit=500'
+const DAY_29 = 'GET /api/v1/admin/lot-days/2026-10-29?limit=500'
+const DAY_29_DISAGREEING = 'GET /api/v1/admin/lot-days/2026-10-29?limit=500&disagreeing=true'
+
+function page<Row>(items: Row[]) {
+  return { items, next_cursor: null, total: items.length }
+}
+
+const read = (lots: number, error: string | null = null) => ({
+  file: 'NSE_FO_contract_29102026.csv.gz',
+  sha256: 'ab',
+  lots,
+  read_ts: AT,
+  error,
+})
+
+const coverage = page([
+  { date: '2026-10-27', market_day: true, nse: null, dhan: null, disagreements: 0 },
+  { date: '2026-10-28', market_day: true, nse: read(0, 'no FUTSTK row'), dhan: read(7), disagreements: 0 },
+  { date: '2026-10-29', market_day: true, nse: read(812), dhan: read(1104), disagreements: 1 },
+])
+
+const reliance = {
+  underlying: 'RELIANCE',
+  instrument_kind: 'stock_future',
+  expiry_date: '2026-12-29',
+  lot_size: 400,
+  source: 'nse',
+  nse_lot: 400,
+  dhan_lot: 500,
+  disagrees: true,
+}
+
+const lots = page([
+  {
+    underlying: 'NIFTY',
+    instrument_kind: 'index_option',
+    expiry_date: '2026-11-03',
+    lot_size: 65,
+    source: 'nse',
+    nse_lot: 65,
+    dhan_lot: 65,
+    disagrees: false,
+  },
+  reliance,
+  {
+    underlying: 'RELIANCE',
+    instrument_kind: 'equity',
+    expiry_date: null,
+    lot_size: 1,
+    source: 'dhan',
+    nse_lot: null,
+    dhan_lot: 1,
+    disagrees: false,
+  },
+])
+
+const downloads = page([
+  {
+    job_id: 'j2',
+    date: '2026-10-29',
+    status: 'done',
+    created_ts: AT,
+    started_ts: AT,
+    finished_ts: AT,
+    error: null,
+    summary: { file_date: '2026-10-29', lots: 1104, added: 2, corrected: 0, unchanged: 1102, disagreements: 1 },
+  },
+  {
+    job_id: 'j1',
+    date: '2026-10-28',
+    status: 'failed',
+    created_ts: AT,
+    started_ts: AT,
+    finished_ts: AT,
+    error: 'HTTP status server error (503 Service Unavailable)',
+    summary: null,
+  },
+])
+
+const routes = {
+  [MARKET]: json(overview),
+  [COVERAGE]: json(coverage),
+  [DOWNLOADS]: json(downloads),
+  [DAY_29]: json(lots),
+  [DAY_29_DISAGREEING]: json(page([reliance])),
+  [DAY_28]: json(page([])),
+}
+
+function table(name: string) {
+  return screen.findByRole('table', { name })
+}
+
+describe('AdminLotDaysPage', () => {
+  it("opens on the latest day read and shows each lot's source and a disagreement", async () => {
+    renderAt('/admin/lot-days', routes)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lots by day' })).toBeInTheDocument()
+    const day = await table('Lots on 2026-10-29')
+    const rows = await within(day).findAllByRole('row')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'UnderlyingKindExpiryLotSourceNSEDhanDisagreement',
+      'NIFTYIndex option2026-11-0365NSE and Dhan6565',
+      "RELIANCEStock future2026-12-29400NSE, Dhan differs400500NSE 400, Dhan 500: NSE's stands",
+      'RELIANCECashnone1Dhan1',
+    ])
+    expect(screen.getByLabelText('Day')).toHaveValue('2026-10-29')
+  })
+
+  it('lists only the disagreements when asked', async () => {
+    const { sent } = renderAt('/admin/lot-days', routes)
+    await table('Lots on 2026-10-29')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Only disagreements' }))
+    await waitFor(() => expect(sent.map((each) => each.path)).toContain(DAY_29_DISAGREEING.slice(4)))
+    const day = await table('Lots on 2026-10-29')
+    await waitFor(() => expect(within(day).getAllByRole('row')).toHaveLength(2))
+  })
+
+  it('shows the coverage newest first with what each source gave and a refused file', async () => {
+    renderAt('/admin/lot-days', routes)
+    const covered = await table('Coverage by source')
+    const rows = within(covered).getAllByRole('row').map((row) => row.textContent)
+    expect(rows).toEqual([
+      'DayNSEDhanDisagreements',
+      '2026-10-29812 lots1,104 lots1',
+      '2026-10-28refused: no FUTSTK row7 lots',
+      '2026-10-27not readnot read',
+    ])
+    expect(within(covered).getByText('refused: no FUTSTK row')).toHaveClass(/problem/)
+  })
+
+  it('picks another day from the coverage', async () => {
+    const { sent } = renderAt('/admin/lot-days', routes)
+    const covered = await table('Coverage by source')
+    await userEvent.click(within(covered).getByRole('button', { name: '2026-10-28' }))
+    expect(await screen.findByText('No lot is read for this day')).toBeInTheDocument()
+    expect(sent.map((each) => each.path)).toContain(DAY_28.slice(4))
+    expect(screen.getByLabelText('Day')).toHaveValue('2026-10-28')
+    await userEvent.click(screen.getByRole('button', { name: 'Latest day' }))
+    expect(await table('Lots on 2026-10-29')).toBeInTheDocument()
+  })
+
+  it('lists the downloads with their results', async () => {
+    renderAt('/admin/lot-days', routes)
+    const listed = await table('Dhan downloads')
+    await within(listed).findByText('1,104 lots recorded, 2 added, 0 corrected, 1,102 unchanged, 1 disagreement')
+    expect(
+      within(listed).getByText('failed: HTTP status server error (503 Service Unavailable). No lot changed.'),
+    ).toHaveClass(/problem/)
+  })
+
+  it("downloads Dhan's file now when asked", async () => {
+    const { sent } = renderAt('/admin/lot-days', {
+      ...routes,
+      'POST /api/v1/admin/market/lot-refresh': json({ job_id: 'j3' }, 202),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: "Download Dhan's file now" }))
+    await confirmChange("Download Dhan's instrument master now")
+    await waitFor(() => expect(changes(sent).map((each) => each.path)).toEqual(['/api/v1/admin/market/lot-refresh']))
+  })
+
+  it('says when no day is read yet', async () => {
+    renderAt('/admin/lot-days', { ...routes, [COVERAGE]: json(page([])), [DOWNLOADS]: json(page([])) })
+    expect(await screen.findByText("No day's lots are read yet")).toBeInTheDocument()
+    expect(screen.getByText('No NSE or Dhan file is read yet')).toBeInTheDocument()
+    expect(await screen.findByText("Dhan's file has not been downloaded yet")).toBeInTheDocument()
+  })
+})

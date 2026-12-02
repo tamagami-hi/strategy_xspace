@@ -1,0 +1,107 @@
+import type { UseInfiniteQueryResult } from '@tanstack/react-query'
+import { type Pages, rowsOf } from '../../api/queries/admin'
+import type { DayLot } from '../../api/types/lotDays'
+import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { countText } from '../../format/counts'
+import styles from '../../styles/admin.module.css'
+import { useKept } from '../shell/kept'
+import { More } from './More'
+import { Panel } from './Panel'
+
+const KINDS: Record<string, string> = {
+  index_option: 'Index option',
+  index_future: 'Index future',
+  stock_future: 'Stock future',
+  equity: 'Cash',
+}
+
+const SOURCES = { nse: 'NSE', dhan: 'Dhan' } as const
+
+function lotText(lot: number | null) {
+  return lot === null ? '' : countText(lot)
+}
+
+export function sourceText(row: DayLot) {
+  if (row.nse_lot !== null && row.dhan_lot !== null) {
+    return row.disagrees ? 'NSE, Dhan differs' : 'NSE and Dhan'
+  }
+  return row.source === null ? '' : SOURCES[row.source]
+}
+
+function disagreement(row: DayLot) {
+  if (!row.disagrees) {
+    return ''
+  }
+  return (
+    <span className={styles.problem}>
+      NSE {lotText(row.nse_lot)}, Dhan {lotText(row.dhan_lot)}: NSE's stands
+    </span>
+  )
+}
+
+const COLUMNS: Column<DayLot>[] = [
+  { key: 'underlying', header: 'Underlying', cell: (row) => row.underlying },
+  { key: 'kind', header: 'Kind', cell: (row) => KINDS[row.instrument_kind] ?? row.instrument_kind },
+  { key: 'expiry', header: 'Expiry', cell: (row) => row.expiry_date ?? 'none' },
+  { key: 'lot', header: 'Lot', cell: (row) => lotText(row.lot_size) },
+  { key: 'source', header: 'Source', cell: sourceText },
+  { key: 'nse', header: 'NSE', cell: (row) => lotText(row.nse_lot) },
+  { key: 'dhan', header: 'Dhan', cell: (row) => lotText(row.dhan_lot) },
+  { key: 'disagreement', header: 'Disagreement', cell: disagreement },
+]
+
+function rowKey(row: DayLot) {
+  return `${row.underlying}|${row.instrument_kind}|${row.expiry_date ?? ''}`
+}
+
+const ABOUT =
+  "NSE's contract file gives each stored day's NSE contracts. Dhan's file, downloaded at 09:00 each market day, gives BSE contracts, cash lots and an NSE contract on a day NSE's file is missing. Where both give a lot, NSE's stands."
+
+export function LotDayTable({
+  day,
+  pages,
+  chosen,
+  onChoose,
+}: {
+  day: string
+  pages: UseInfiniteQueryResult<Pages<DayLot>>
+  chosen: string
+  onChoose: (day: string) => void
+}) {
+  const [disagreeing, setDisagreeing] = useKept('admin:lot-days:disagreeing', false)
+  const title = `Lots on ${day}`
+  return (
+    <>
+      <Panel title={title}>
+        <div className={styles.tools}>
+          <label>
+            Day
+            <input type="date" value={day} onChange={(event) => onChoose(event.target.value)} />
+          </label>
+          {chosen !== '' && (
+            <button type="button" onClick={() => onChoose('')}>
+              Latest day
+            </button>
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={disagreeing}
+              onChange={(event) => setDisagreeing(event.target.checked)}
+            />
+            Only disagreements
+          </label>
+        </div>
+        <p className={styles.note}>{ABOUT}</p>
+        <VirtualTable
+          label={title}
+          columns={COLUMNS}
+          rows={rowsOf(pages.data)}
+          rowKey={rowKey}
+          empty={disagreeing ? 'NSE and Dhan agree on every lot of this day' : 'No lot is read for this day'}
+        />
+      </Panel>
+      <More pages={pages} noun="lots" />
+    </>
+  )
+}

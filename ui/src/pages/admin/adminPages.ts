@@ -3,6 +3,7 @@ import { AdminChargesPage, AdminLotsPage, AdminPlansPage, AdminSessionsPage } fr
 import { AdminEventsPage } from './AdminEventsPage'
 import { AdminHolidaysPage } from './AdminHolidaysPage'
 import { AdminJobsPage } from './AdminJobsPage'
+import { AdminLotDaysPage } from './AdminLotDaysPage'
 import { AdminMarketPage } from './AdminMarketPage'
 import { AdminRatesPage } from './AdminRatesPage'
 import { AdminSettingsPage } from './AdminSettingsPage'
@@ -26,6 +27,7 @@ export const ADMIN_GROUPS = [
     name: 'Market data',
     pages: [
       ['/admin/market', 'Registry and archive', AdminMarketPage],
+      ['/admin/lot-days', 'Lots by day', AdminLotDaysPage],
       ['/admin/storage', 'Store', AdminStoragePage],
       ['/admin/holidays', 'Holidays', AdminHolidaysPage],
       ['/admin/events', 'Events', AdminEventsPage],

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync, zstdCompressSync } from 'node:zlib'
 
@@ -31,9 +31,30 @@ const span = [
 ].join('')
 const elm = contracts.map(([strike, side]) => `OPTIDX,NIFTY,${EXPIRY_TEXT},${strike},${side},0,2\r\n`).join('')
 
+const CONTRACTS_HEADER = readFileSync(new URL('../../../tests/fixtures/lot_days/NSE_FO_contract_29102026.csv', import.meta.url), 'utf8').split('\n')[0]
+const SECONDS_BEFORE_1980 = 315_532_800
+const EXPIRY_HOUR = 'T14:30:00Z'
+const CONTRACTS = [
+  ['OPTIDX', 'NIFTY', '2026-11-03', 65],
+  ['FUTIDX', 'NIFTY', '2026-11-24', 65],
+  ['FUTSTK', 'INFY', '2026-11-24', 400],
+]
+const contractRow = ([kind, symbol, expiry, lot], at) => {
+  const cells = CONTRACTS_HEADER.split(',').map(() => '')
+  cells[0] = String(60_000 + at)
+  cells[2] = kind
+  cells[3] = symbol
+  cells[4] = String(Date.parse(`${expiry}${EXPIRY_HOUR}`) / 1000 - SECONDS_BEFORE_1980)
+  cells[8] = String(lot)
+  cells[9] = String(lot)
+  return cells.join(',')
+}
+const contractFile = [CONTRACTS_HEADER, ...CONTRACTS.map(contractRow), ''].join('\n')
+
 const files = [
   { file: `nsccl.${DAY.replaceAll('-', '')}.i1.spn.zst`, bytes: zstdCompressSync(span), zippedAt: ZIPPED },
   { file: `F_AEL_OPT_CONTRACTS_${DAY.split('-').reverse().join('')}.csv.gz`, bytes: gzipSync(elm) },
+  { file: `NSE_FO_contract_${DAY.split('-').reverse().join('')}.csv.gz`, bytes: gzipSync(contractFile) },
 ]
 const folder = join(process.argv[2], 'nse', DAY)
 mkdirSync(folder, { recursive: true })

@@ -13,6 +13,7 @@ const PAGES = [
   ['usage', '/admin/usage'],
   ['audit', '/admin/audit'],
   ['market', '/admin/market'],
+  ['lot-days', '/admin/lot-days'],
   ['storage', '/admin/storage'],
   ['holidays', '/admin/holidays'],
   ['events', '/admin/events'],
