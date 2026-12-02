@@ -175,3 +175,29 @@ fn the_schema_lists_books_and_a_side_s_own_fields_as_optional() {
     assert!(side["properties"]["exit_conditions"].is_object());
     assert_eq!(side["required"], json!(["expr", "open"]));
 }
+
+#[test]
+fn a_side_s_cap_naming_no_parameter_or_a_swept_zero_is_refused_not_capped() {
+    let unknown = with_entry(per_side(), |doc| {
+        doc["entry"]["sides"][0]["max_entries"] = json!({ "param": "nope" });
+    });
+    assert!(
+        issue(&unknown, "E_PARAM_UNKNOWN", "/entry/sides/0/max_entries"),
+        "{:?}",
+        unknown.issues
+    );
+    let zero = with_entry(per_side(), |doc| {
+        doc["parameters"]["puts"] = json!({ "value": 1, "sweep": { "values": [1, 0] } });
+        doc["entry"]["sides"][0]["max_entries"] = json!({ "param": "puts" });
+    });
+    assert!(!zero.valid(), "{:?}", zero.issues);
+    let text = with_entry(per_side(), |doc| {
+        doc["parameters"]["puts"] = json!({ "value": "one" });
+        doc["entry"]["sides"][0]["max_entries"] = json!({ "param": "puts" });
+    });
+    assert!(
+        issue(&text, "E_PARAM_TYPE", "/parameters/puts/value"),
+        "{:?}",
+        text.issues
+    );
+}

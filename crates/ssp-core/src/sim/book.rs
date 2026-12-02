@@ -59,7 +59,9 @@ impl<'a> Sim<'a> {
     }
 
     pub fn is_closing(&self, leg: u16) -> bool {
-        let closing = |pending: &Pending| pending.order.leg == leg && !pending.opens;
+        let latency = self.context.model.latency();
+        let fills_by = self.context.close_second.saturating_sub(latency);
+        let closing = |p: &Pending| p.order.leg == leg && !p.opens && p.ready() < fills_by;
         self.pending.iter().any(closing)
     }
 

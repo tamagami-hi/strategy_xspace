@@ -58,6 +58,10 @@ mod books_sides;
 mod book_replay;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/books_review.rs"]
+mod books_review;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/jump_rule.rs"]
 mod jump_rule;
 

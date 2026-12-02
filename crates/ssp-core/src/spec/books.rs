@@ -97,6 +97,20 @@ impl Strategy<'_> {
         }
     }
 
+    pub(super) fn day_offset(&self, sim: &Sim<'_>, second: u64) -> Option<i64> {
+        if !self.per_side() {
+            return Some(0);
+        }
+        if let Some(marked) = self.overall.judged_at(second) {
+            return marked.mtm.checked_sub(marked.cycle);
+        }
+        let (day, book) = self.cycle_start(sim.realised())?;
+        let mut others = sim.positions().iter().filter(|p| !self.in_book(p));
+        others.try_fold(day.checked_sub(book)?, |sum, position| {
+            sum.checked_add(position.pnl_at(position.last_ltp?.1)?)
+        })
+    }
+
     pub(super) fn end_book(&mut self) {
         self.side_book.ended = true;
         for leg in &mut self.legs {

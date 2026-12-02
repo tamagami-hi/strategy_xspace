@@ -52,6 +52,10 @@ impl ConditionDay {
         self.ended_sides.contains(&side)
     }
 
+    pub(super) fn reopen_side(&mut self, side: usize) {
+        self.ended_sides.retain(|ended| *ended != side);
+    }
+
     pub(super) fn next_day(&self) -> Self {
         Self {
             side: self.side,
@@ -224,9 +228,12 @@ impl Strategy<'_> {
             self.close_all();
             return;
         }
-        self.start_book(sim);
         self.condition_day.entries += 1;
         self.condition_day.count(side);
+        if found.is_empty() && self.per_side() {
+            return;
+        }
+        self.start_book(sim);
         self.condition_day.side = Some(side);
         self.condition_day.entered_at = Some(t);
         for (index, found) in found {

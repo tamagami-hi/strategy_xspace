@@ -140,7 +140,10 @@ impl Strategy<'_> {
             return empty;
         }
         let premium = self.first_premium();
-        let base = paise(self.overall.base().saturating_add(self.overall.offset()));
+        let Some(offset) = self.day_offset(sim, second) else {
+            return empty;
+        };
+        let base = paise(self.overall.base().saturating_add(offset));
         let limits = risk.daily_limits.as_ref();
         let limit =
             |chosen: Option<i64>, sign: i128| chosen.map(|paise| sign * i128::from(paise) * ONE);

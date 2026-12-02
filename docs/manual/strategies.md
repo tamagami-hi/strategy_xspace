@@ -276,7 +276,7 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 "exit_conditions": []
 ```
 
-- Each side's entry starts its own overall cycle: the overall stop, target, trail, lock and hybrid stop judge only that side's legs from its entry, and a `premium_pct` reads that side's first fills. So the call's 50% is 50% of the call's premium, and the put's loss is not in it. `daily_limits` still read the whole day.
+- Each side's entry starts its own overall cycle: the overall stop, target, trail, lock and hybrid stop judge only that side's legs from its entry, and a `premium_pct` reads that side's first fills. So the call's 50% is 50% of the call's premium, and the put's loss is not in it. `daily_limits` still read the whole day, at every second: once one is reached the day ends and no side enters.
 - An overall stop or target ends only that side's book: its legs are squared off and that side does not enter again that day, but another side may enter on its own edge while `max_entries` allows. A daily limit, a `complete` square-off or `skip_day` still ends the day.
 - A side may enter in the very second another side's legs are queued to close, by an exit condition, a leg's stop or target, or an overall exit, so the call can take over from the put without losing a second; both fill at the next touch. Its own legs must be flat: an edge that comes while they close is spent.
 - A side's `max_entries` caps that side alone; the strategy's `max_entries` still counts every side. A side's `exit_conditions` act only while that side's legs are open and close only them; the strategy's `exit_conditions` close every open leg.

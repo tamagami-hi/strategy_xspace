@@ -50,8 +50,6 @@ impl Marked {
     }
 }
 
-const DAILY_LIMIT: &str = "daily_limit";
-
 #[derive(Debug, Clone, Default)]
 pub(super) struct OverallGuard {
     base: i64,
@@ -62,11 +60,11 @@ pub(super) struct OverallGuard {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct OverallExit {
-    kind: &'static str,
-    reason: FillReason,
-    on: Option<ReentryOn>,
-    detail: Value,
+pub(super) struct OverallExit {
+    pub(super) kind: &'static str,
+    pub(super) reason: FillReason,
+    pub(super) on: Option<ReentryOn>,
+    pub(super) detail: Value,
 }
 
 pub(super) fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i128> {
@@ -117,11 +115,6 @@ fn scaled_cut(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<i128>
 impl OverallGuard {
     pub(super) fn base(&self) -> i64 {
         self.base
-    }
-
-    pub(super) fn offset(&self) -> i64 {
-        self.judged
-            .map_or(0, |(_, marked)| marked.mtm.saturating_sub(marked.cycle))
     }
 
     pub(super) fn judged_at(&self, second: u64) -> Option<Marked> {
@@ -247,10 +240,10 @@ impl OverallGuard {
         }
     }
 
-    fn limit(risk: &OverallRisk, mtm: i64) -> Option<OverallExit> {
+    pub(super) fn limit(risk: &OverallRisk, mtm: i64) -> Option<OverallExit> {
         let limits = risk.daily_limits.as_ref()?;
         let reached = |limit: &'static str, reason| OverallExit {
-            kind: DAILY_LIMIT,
+            kind: "daily_limit",
             reason,
             on: None,
             detail: json!({ "limit": limit, "mtm_paise": mtm }),
@@ -270,6 +263,27 @@ impl OverallGuard {
     }
 
     fn judge(
+        &mut self,
+        risk: &OverallRisk,
+        marked: Marked,
+        premium: Option<i128>,
+    ) -> Option<OverallExit> {
+        self.judge_book(risk, marked, premium)
+            .or_else(|| Self::limit(risk, marked.mtm))
+    }
+
+    pub(super) fn judge_side(
+        &mut self,
+        second: u64,
+        risk: &OverallRisk,
+        marked: Marked,
+        premium: Option<i128>,
+    ) -> Option<OverallExit> {
+        self.judged = Some((second, marked));
+        self.judge_book(risk, marked, premium)
+    }
+
+    fn judge_book(
         &mut self,
         risk: &OverallRisk,
         marked: Marked,
@@ -313,7 +327,7 @@ impl OverallGuard {
         if let Some(hybrid) = hybrid {
             self.follow(hybrid, marked.premium);
         }
-        Self::limit(risk, marked.mtm)
+        None
     }
 }
 
@@ -327,8 +341,12 @@ impl Strategy<'_> {
         let Some(risk) = &self.rules.document.overall_risk else {
             return;
         };
+        if self.per_side() {
+            self.side_risk(view, sim, now, risk);
+            return;
+        }
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
-        if self.closed_all || self.side_book.ended || !traded {
+        if self.closed_all || !traded {
             return;
         }
         let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
@@ -339,13 +357,8 @@ impl Strategy<'_> {
         let Some(exit) = self.overall.judge(risk, marked, premium) else {
             return;
         };
-        if self.per_side() && exit.kind != DAILY_LIMIT {
-            self.square_off_book(view, sim, now.second, exit.reason);
-            self.end_book();
-        } else {
-            sim.square_off(view, now.second, exit.reason);
-            self.close_all();
-        }
+        sim.square_off(view, now.second, exit.reason);
+        self.close_all();
         self.event(now.second, exit.kind, None, exit.detail);
         if let Some(on) = exit.on {
             self.arm_overall(on, now.second);
@@ -361,7 +374,7 @@ impl Strategy<'_> {
             .filter(|premium| *premium > 0)
     }
 
-    fn marked<D: Holds>(
+    pub(super) fn marked<D: Holds>(
         &mut self,
         view: &mut View<'_, D>,
         sim: &Sim<'_>,

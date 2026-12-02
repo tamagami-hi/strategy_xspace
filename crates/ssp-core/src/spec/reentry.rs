@@ -276,6 +276,9 @@ impl Strategy<'_> {
         self.overall_reentries += 1;
         self.closed_all = false;
         self.side_book.ended = false;
+        if let Some(side) = self.condition_day.side {
+            self.condition_day.reopen_side(side);
+        }
         self.overall.restart(base);
         for leg in &mut self.legs {
             leg.first_premium = None;

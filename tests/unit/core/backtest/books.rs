@@ -73,7 +73,7 @@ pub(super) fn time_exit(day: Date, leg: u16, price: i64) -> Row {
     )
 }
 
-fn the_put_then_its_stop() -> [Row; 2] {
+pub(super) fn the_put_then_its_stop() -> [Row; 2] {
     [
         on(
             PUT_DAY,

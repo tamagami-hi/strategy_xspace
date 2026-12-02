@@ -34,6 +34,7 @@ mod risk;
 mod run_market;
 pub mod schema;
 pub mod series;
+mod side_risk;
 pub mod strategy;
 pub mod strike;
 #[cfg(test)]

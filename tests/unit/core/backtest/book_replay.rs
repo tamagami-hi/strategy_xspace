@@ -32,21 +32,25 @@ const SEEKS: [Time; 5] = [
 
 type Steps = Vec<(u64, Option<i128>)>;
 
-fn at(clock: Time) -> u64 {
+pub(super) fn at(clock: Time) -> u64 {
     unix_second(PUT_DAY, clock)
 }
 
-fn paise(value: i64) -> Option<i128> {
+pub(super) fn paise(value: i64) -> Option<i128> {
     Some(i128::from(value) * ONE)
 }
 
-struct Replayed {
-    levels: LevelsSince,
-    outcome: DayOutcome,
+pub(super) struct Replayed {
+    pub(super) levels: LevelsSince,
+    pub(super) outcome: DayOutcome,
 }
 
 impl Replayed {
-    fn of(given: &Document) -> Self {
+    pub(super) fn of(given: &Document) -> Self {
+        Self::with(given, Model::NEXT_TOUCH)
+    }
+
+    pub(super) fn with(given: &Document, model: Model) -> Self {
         let bench = Bench::sides();
         let document = resolve(given, &defaults(&given.parameters)).unwrap();
         let wanted: Vec<_> = columns(&document).into_iter().map(column_of).collect();
@@ -62,7 +66,7 @@ impl Replayed {
                 charges: &bench.charges,
             },
             brokerage: None,
-            model: Model::NEXT_TOUCH,
+            model,
             in_run: None,
             risk_free_rates: &[],
             prior_range: None,
@@ -91,7 +95,7 @@ impl Replayed {
         Self { levels, outcome }
     }
 
-    fn fills(&self) -> Vec<Row> {
+    pub(super) fn fills(&self) -> Vec<Row> {
         let fills = self.outcome.fills.iter();
         let row = |f: &crate::results::fills::Fill| {
             (f.ts, f.decision_ts, f.leg, f.side, f.fill_price, f.reason)
@@ -99,7 +103,7 @@ impl Replayed {
         fills.map(row).collect()
     }
 
-    fn steps(&self, key: &str) -> Steps {
+    pub(super) fn steps(&self, key: &str) -> Steps {
         let defs = self.levels.defs.as_ref().unwrap();
         let index = defs.iter().position(|def| def.key == key);
         let index = index.unwrap_or_else(|| panic!("no {key}"));
