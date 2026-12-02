@@ -71,6 +71,7 @@ mod later_kind;
 mod limits;
 mod lock_order;
 mod login;
+mod lot_days;
 mod lot_refresh;
 mod margin_follow;
 mod margin_refused;

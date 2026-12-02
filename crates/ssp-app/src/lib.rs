@@ -34,6 +34,7 @@ use clock::{Clock, SystemClock};
 use config::{AccessMode, AppConfig};
 use http::AppState;
 use jobs::builder::{self, Builder};
+use jobs::lot_days::LotDays;
 use jobs::lot_refresh::{self, LotRefresh};
 use jobs::market_read::{self, MarketRead};
 use jobs::queue::{self, Kind};
@@ -295,7 +296,21 @@ async fn start_jobs(
         data: Some(app_data.to_path_buf()),
         span_configured: span.is_some(),
     };
-    Ok(tokio::spawn(runner.run()))
+    let Some(span) = span else {
+        tracing::warn!("jobs: NSE's day lots are not read, since SSP_SPAN_DIR is unset");
+        return Ok(tokio::spawn(runner.run()));
+    };
+    let reader = Arc::new(LotDays {
+        pool: pool.clone(),
+        span,
+        catalogues: catalogues.clone(),
+        sources: sources.clone(),
+        clock: runtime.clock.clone(),
+    });
+    let tick = runtime.job_tick;
+    Ok(tokio::spawn(async move {
+        tokio::join!(runner.run(), reader.watch(tick));
+    }))
 }
 
 fn log_access(config: &AppConfig) {

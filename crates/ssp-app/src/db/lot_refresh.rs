@@ -1,12 +1,13 @@
-use crate::db::audit::{self, AuditEvent};
+use crate::db::audit::AuditEvent;
+use crate::db::lot_days;
 use crate::db::tables::{self, TablesError};
-use crate::jobs::lot_plan::{Change, Plan};
+use crate::jobs::lot_plan::{Change, Plan, planned};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use ssp_core::tables::LotSizeRow;
-use time::{Date, OffsetDateTime};
+use time::OffsetDateTime;
 
-pub const NOTE: &str = "refreshed from the broker's public instrument master (SIM-8)";
+pub const NOTE: &str = "kept current from each day's lots, NSE's before Dhan's (SIM-8)";
 
 pub fn system_event(action: &str, detail: Value) -> AuditEvent<'_> {
     AuditEvent {
@@ -21,10 +22,15 @@ pub fn system_event(action: &str, detail: Value) -> AuditEvent<'_> {
     }
 }
 
-pub async fn locked_rows(connection: &mut PgConnection) -> Result<Vec<LotSizeRow>, TablesError> {
+pub async fn lock(connection: &mut PgConnection) -> sqlx::Result<()> {
     sqlx::query("lock table lot_sizes in share row exclusive mode")
-        .execute(&mut *connection)
+        .execute(connection)
         .await?;
+    Ok(())
+}
+
+pub async fn locked_rows(connection: &mut PgConnection) -> Result<Vec<LotSizeRow>, TablesError> {
+    lock(connection).await?;
     tables::lot_sizes(connection).await
 }
 
@@ -75,22 +81,30 @@ async fn add(
 pub async fn apply(
     connection: &mut PgConnection,
     plan: &Plan,
-    source: &str,
-    file_date: Date,
+    source_of: impl Fn(&Change) -> String,
     now: OffsetDateTime,
 ) -> sqlx::Result<Value> {
     for change in &plan.changes {
-        add(connection, change, source, now).await?;
+        add(connection, change, &source_of(change), now).await?;
     }
     let is_add = |change: &&Change| matches!(change, Change::Add { .. });
     let added = plan.changes.iter().filter(is_add).count();
-    let summary = json!({
-        "file_date": file_date.to_string(),
+    Ok(json!({
         "added": added,
         "corrected": plan.changes.len() - added,
         "unchanged": plan.unchanged,
-    });
-    let event = system_event("lot_refresh", summary.clone());
-    audit::record(connection, &event, now).await?;
-    Ok(summary)
+    }))
+}
+
+pub async fn keep_current(
+    connection: &mut PgConnection,
+    now: OffsetDateTime,
+) -> Result<Value, TablesError> {
+    let rows = locked_rows(connection).await?;
+    let Some(standing) = lot_days::standing(connection).await? else {
+        return Ok(json!({ "added": 0, "corrected": 0, "unchanged": 0 }));
+    };
+    let plan = planned(&rows, &standing.master, standing.day);
+    let source_of = |change: &Change| standing.source_of(change, &rows);
+    Ok(apply(connection, &plan, source_of, now).await?)
 }

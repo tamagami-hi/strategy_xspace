@@ -110,7 +110,7 @@ fn on_its_own_exchange(kind: InstrumentKind, listed: Exchange, name: &str, serie
     exchange_of(class, name).unwrap_or(listed) == listed && !is_other_series
 }
 
-fn whole_lot(text: &str) -> Option<i32> {
+pub fn whole_lot(text: &str) -> Option<i32> {
     let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
     if fraction.bytes().any(|digit| digit != b'0') {
         return None;

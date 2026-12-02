@@ -4,6 +4,8 @@ pub mod console;
 pub mod costs;
 pub mod events;
 pub mod jobs;
+pub mod lot_coverage;
+pub mod lot_days;
 pub mod lot_import;
 pub mod lots;
 pub mod market;

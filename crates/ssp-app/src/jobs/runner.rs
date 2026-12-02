@@ -161,9 +161,9 @@ impl Runner {
             tracing::info!("jobs: registry_check queued after the close of {date}");
         }
         if self.handlers.contains_key(&Kind::LotRefresh)
-            && let Some(date) = hold.closed_after_session(now)
+            && let Some(date) = lot_refresh::download_day(&hold, now)
         {
-            lot_refresh::queue_after_close(&self.pool, date, now).await?;
+            lot_refresh::queue_for_day(&self.pool, date, now).await?;
         }
         if hold.holds_work() {
             return Ok(());

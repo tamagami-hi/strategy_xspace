@@ -133,7 +133,7 @@ impl SpanFolder {
         })
     }
 
-    fn folder(&self, date: Date) -> Result<Option<PathBuf>, Refused> {
+    pub fn folder(&self, date: Date) -> Result<Option<PathBuf>, Refused> {
         let clearing = self.published.join(NSE_CLEARING);
         for name in [date.to_string(), format!("{date}{PARTIAL}")] {
             let folder = clearing.join(&name);

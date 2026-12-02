@@ -141,8 +141,8 @@ async fn the_page_shows_the_last_lot_refresh_and_why_it_failed() {
         ("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap())),
         ("SSP_LOT_MASTER_URL", Some(url.as_str())),
     ];
-    let evening = datetime!(2026-10-30 18:00:00 +05:30);
-    let app = TestApp::start_at(evening, &changes).await;
+    let nine = datetime!(2026-10-30 09:00:00 +05:30);
+    let app = TestApp::start_at(nine, &changes).await;
     let admin = app.admin().await;
     let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
     let refresh = loop {

@@ -48,21 +48,21 @@ async fn ask(app: &TestApp, auth: &Auth) -> Reply {
 }
 
 #[tokio::test]
-async fn a_failed_refresh_is_tried_again_after_half_an_hour_and_a_success_ends_the_reminder() {
+async fn a_failed_refresh_is_tried_again_after_a_quarter_hour_and_a_success_ends_the_reminder() {
     static ANSWERS: [(StatusCode, &str); 2] = [
         (StatusCode::SERVICE_UNAVAILABLE, "try later"),
         (StatusCode::OK, FILE),
     ];
     let url = scripted(&ANSWERS).await;
-    let app = app_at(FRIDAY_EVENING, &url).await;
+    let app = app_at(FRIDAY_NINE, &url).await;
     let (_, status, _) = once_ended(&app, 1).await;
     assert_eq!(status, "failed");
-    after(&app, Duration::minutes(29)).await;
+    after(&app, Duration::minutes(14)).await;
     assert_eq!(jobs_of(&app).await.len(), 1);
     after(&app, Duration::minutes(2)).await;
     let (_, status, error) = once_ended(&app, 2).await;
     assert_eq!((status.as_str(), error), ("done", None));
-    assert!(lots(&app).await > SEEDED_LOTS);
+    assert_eq!(dhan_lots(&app).await, 2);
     let kinds = reminders(&app).await;
     assert!(!kinds.to_string().contains("lot_refresh_failed"), "{kinds}");
     no_file_left(&app);
@@ -70,25 +70,25 @@ async fn a_failed_refresh_is_tried_again_after_half_an_hour_and_a_success_ends_t
 }
 
 #[tokio::test]
-async fn a_close_stops_trying_after_five_failures() {
+async fn a_failing_day_is_tried_every_quarter_hour_until_the_session_closes() {
     static ANSWERS: [(StatusCode, &str); 1] = [(StatusCode::SERVICE_UNAVAILABLE, "try later")];
     let url = scripted(&ANSWERS).await;
-    let app = app_at(FRIDAY_EVENING, &url).await;
-    for tries in 1..=5 {
+    let app = app_at(datetime!(2026-10-30 13:30:00 +05:30), &url).await;
+    for tries in 1..=9 {
         once_ended(&app, tries).await;
-        after(&app, Duration::minutes(31)).await;
+        after(&app, Duration::minutes(16)).await;
     }
-    after(&app, Duration::minutes(31)).await;
-    assert_eq!(jobs_of(&app).await.len(), 5);
+    after(&app, Duration::minutes(16)).await;
+    assert_eq!(jobs_of(&app).await.len(), 9);
     app.stop().await;
 }
 
 #[tokio::test]
 async fn a_done_refresh_is_not_tried_again() {
     let url = served(StatusCode::OK, FILE).await;
-    let app = app_at(FRIDAY_EVENING, &url).await;
+    let app = app_at(FRIDAY_NINE, &url).await;
     once_ended(&app, 1).await;
-    after(&app, Duration::minutes(31)).await;
+    after(&app, Duration::minutes(16)).await;
     assert_eq!(jobs_of(&app).await.len(), 1);
     app.stop().await;
 }
@@ -104,18 +104,24 @@ async fn the_admin_asks_for_a_refresh_and_it_is_audited() {
     let (target, status, _) = once_ended(&app, 1).await;
     assert_eq!(status, "done");
     assert_eq!(target, json!({"after_close": "2026-10-31"}));
-    assert!(lots(&app).await > SEEDED_LOTS);
+    assert_eq!(dhan_lots(&app).await, 2);
     assert_eq!(audited(&app, "lot_refresh_requested").await.len(), 1);
     app.stop().await;
 }
 
 #[tokio::test]
-async fn with_the_hold_on_a_refresh_asked_in_the_session_waits_and_a_second_is_refused() {
+async fn with_the_hold_on_the_day_s_refresh_waits_in_the_session_and_an_ask_is_refused() {
     let url = served(StatusCode::OK, FILE).await;
-    let app = app_at(FRIDAY_MORNING, &url).await;
-    crate::hold::switch_hold(&app.pool, true).await;
+    let app = held_app_at(FRIDAY_MORNING, &url).await;
     let admin = app.admin().await;
-    assert_eq!(ask(&app, &admin).await.status, 202);
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
+    while jobs_of(&app).await.is_empty() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "no refresh was queued"
+        );
+        tokio::time::sleep(Wait::from_millis(20)).await;
+    }
     let refused = ask(&app, &admin).await;
     assert_eq!(refused.status, 409, "{}", refused.text);
     tokio::time::sleep(Wait::from_millis(150)).await;
@@ -136,7 +142,7 @@ async fn with_no_url_the_admin_is_told() {
 #[tokio::test]
 async fn a_body_cut_off_midway_changes_nothing_and_leaves_no_file() {
     let url = cut_off().await;
-    let app = app_at(FRIDAY_EVENING, &url).await;
+    let app = app_at(FRIDAY_NINE, &url).await;
     let (_, status, error) = once_ended(&app, 1).await;
     assert_eq!(status, "failed", "{error:?}");
     assert_eq!(lots(&app).await, SEEDED_LOTS);

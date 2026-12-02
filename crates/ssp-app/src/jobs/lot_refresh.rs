@@ -1,29 +1,31 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::db::audit;
-use crate::db::lot_refresh::{self, system_event};
-use crate::jobs::lot_master::read_master;
-use crate::jobs::lot_plan::planned;
+use crate::db::lot_days::{self, LotFile, LotSource};
+use crate::db::lot_refresh::{keep_current, lock, system_event};
+use crate::jobs::hold::{Hold, at_ist};
+use crate::jobs::lot_days::{audit_disagreements, held_underlyings};
+use crate::jobs::lot_keep::{dhan_rows, read_and_keep};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
-use std::fs::{self, File};
-use std::io::BufReader;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use time::macros::format_description;
-use time::{Date, OffsetDateTime};
+use time::macros::{format_description, time};
+use time::{Date, OffsetDateTime, Time};
 use tokio::io::AsyncWriteExt;
 
 pub const FILE_NAME: &str = "api-scrip-master-detailed.csv";
 pub const DOWNLOAD: &str = "lot-master.csv";
+pub const KEPT_FOLDER: &str = "lots/dhan";
+pub const DOWNLOAD_AT: Time = time!(09:00);
 const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
 const CONNECT_WITHIN: Duration = Duration::from_secs(30);
 const DOWNLOAD_WITHIN: Duration = Duration::from_secs(600);
-const TRY_AGAIN_AFTER: time::Duration = time::Duration::minutes(30);
-const MOST_TRIES: i64 = 5;
+const TRY_AGAIN_AFTER: time::Duration = time::Duration::minutes(15);
 
 pub struct LotRefresh {
     pub pool: PgPool,
@@ -112,22 +114,51 @@ impl LotRefresh {
 
     async fn refreshed(&self, job: &JobRow, path: &Path) -> Result<Value, String> {
         let date = file_date(job)?;
+        let held =
+            held_underlyings(&self.catalogues).ok_or("the registry holds no underlying yet")?;
         download(&self.url, path, MAX_FILE_BYTES).await?;
-        let opened = path.to_path_buf();
-        let master = tokio::task::spawn_blocking(move || {
-            let file = File::open(opened).map_err(text)?;
-            read_master(BufReader::new(file)).map_err(text)
-        })
-        .await
-        .map_err(text)??;
+        let kept = self
+            .app_data
+            .join(KEPT_FOLDER)
+            .join(format!("{date}.csv.zst"));
+        let (opened, keep_at) = (path.to_path_buf(), kept.clone());
+        let (master, sha256) =
+            tokio::task::spawn_blocking(move || read_and_keep(&opened, &keep_at))
+                .await
+                .map_err(text)??;
+        let rows = dhan_rows(&master, &held);
         let now = self.clock.now();
-        let source = format!("dhan {FILE_NAME} {date}");
+        let file = LotFile {
+            source: LotSource::Dhan,
+            day: date,
+            name: FILE_NAME,
+            sha256: Some(&sha256),
+        };
         let mut transaction = self.pool.begin().await.map_err(text)?;
-        let rows = lot_refresh::locked_rows(&mut transaction)
+        lock(&mut transaction).await.map_err(text)?;
+        lot_days::record(&mut transaction, &file, &rows, now)
             .await
             .map_err(text)?;
-        let plan = planned(&rows, &master, date);
-        let summary = lot_refresh::apply(&mut transaction, &plan, &source, date, now)
+        let disagreements = lot_days::disagreements(&mut transaction, date)
+            .await
+            .map_err(text)?;
+        let kept_rows = keep_current(&mut transaction, now).await.map_err(text)?;
+        let mut summary = json!({
+            "file_date": date.to_string(),
+            "file": FILE_NAME,
+            "sha256": sha256,
+            "kept": format!("{KEPT_FOLDER}/{date}.csv.zst"),
+            "lots": rows.len(),
+            "disagreements": disagreements.len(),
+        });
+        for name in ["added", "corrected", "unchanged"] {
+            summary[name] = kept_rows[name].clone();
+        }
+        let event = system_event("lot_refresh", summary.clone());
+        audit::record(&mut transaction, &event, now)
+            .await
+            .map_err(text)?;
+        audit_disagreements(&mut transaction, date, &disagreements, now)
             .await
             .map_err(text)?;
         transaction.commit().await.map_err(text)?;
@@ -152,12 +183,17 @@ struct Tried {
 impl Tried {
     fn due(&self, now: OffsetDateTime) -> bool {
         let waited = |last: OffsetDateTime| now - last >= TRY_AGAIN_AFTER;
-        self.tries == 0
-            || (!self.settled && self.tries < MOST_TRIES && self.last.is_some_and(waited))
+        self.tries == 0 || (!self.settled && self.last.is_some_and(waited))
     }
 }
 
-pub async fn queue_after_close(pool: &PgPool, date: Date, now: OffsetDateTime) -> sqlx::Result<()> {
+pub fn download_day(hold: &Hold, now: OffsetDateTime) -> Option<Date> {
+    let closes = hold.closes?;
+    let from = at_ist(hold.hours.date, DOWNLOAD_AT);
+    (now >= from && now < closes).then_some(hold.hours.date)
+}
+
+pub async fn queue_for_day(pool: &PgPool, date: Date, now: OffsetDateTime) -> sqlx::Result<()> {
     let mut transaction = pool.begin().await?;
     let target = json!({ "after_close": date.to_string() });
     let tried: Tried = sqlx::query_as(
@@ -170,7 +206,7 @@ pub async fn queue_after_close(pool: &PgPool, date: Date, now: OffsetDateTime) -
     .await?;
     if tried.due(now) {
         queue::enqueue(&mut transaction, None, Kind::LotRefresh, &target, now).await?;
-        tracing::info!("jobs: lot_refresh queued after the close of {date}");
+        tracing::info!("jobs: lot_refresh queued for {date}");
     }
     transaction.commit().await
 }

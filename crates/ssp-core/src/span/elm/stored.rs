@@ -30,7 +30,7 @@ impl ElmFile {
     }
 }
 
-fn indian(date: Date) -> String {
+pub fn indian(date: Date) -> String {
     let (year, month, day) = date.to_calendar_date();
     format!("{day:02}{:02}{year:04}", u8::from(month))
 }
