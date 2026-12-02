@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "milestone": "D60",
+  "records": [
+    {
+      "id": "08c66bf0-312a-44f1-bb4a-fbad93b390f5",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T18:25:24Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T182524Z-3613190-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "b3dc440dd49121dbc94016e75cf6019b87d2e770",
+      "dirty": false,
+      "label": "typecheck"
+    },
+    {
+      "id": "1ea53490-1d41-4bb7-bac4-ac4841ac182c",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T18:25:25Z",
+      "seconds": 75,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T182525Z-3613388-test.log",
+        "sha256": "69f3452af378689d0b695253d9442430e1ab69641dfb38c4d282f864c86c1680",
+        "bytes": 515
+      },
+      "summary": {
+        "passed": 2469,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "b3dc440dd49121dbc94016e75cf6019b87d2e770",
+      "dirty": false,
+      "label": "test",
+      "scope": "ui"
+    },
+    {
+      "id": "beb0529d-4a53-43db-9395-62de746a6c46",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T18:26:40Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T182640Z-3625229-build.log",
+        "sha256": "1371e000f1cef2636911bc75173a4ee40df6389c80ac16f8eed5b401dc4bb822",
+        "bytes": 2773
+      },
+      "head": "b3dc440dd49121dbc94016e75cf6019b87d2e770",
+      "dirty": false,
+      "label": "build"
+    },
+    {
+      "id": "4a7afa09-f222-4f0a-b2ce-5ae85dac05ed",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31470",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/builder.spec.ts",
+        "tests/e2e/look-builder.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui/ui",
+      "started": "2026-12-02T18:27:01Z",
+      "seconds": 70,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T182701Z-3630244-e2e.log",
+        "sha256": "1183dc4c30a9c70d41cdfcd356e458c7d318804785a60c2da9948d96e5d9bfa8",
+        "bytes": 12708
+      },
+      "note": "main's ssp-app at ab2775c5 (no Rust changed), this UI",
+      "head": "b3dc440dd49121dbc94016e75cf6019b87d2e770",
+      "dirty": false,
+      "label": "e2e"
+    },
+    {
+      "id": "48e62164-f4e8-470d-86cb-83a1d125b684",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31470",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/books.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui/ui",
+      "started": "2026-12-02T19:04:57Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T190457Z-4136001-e2e.log",
+        "sha256": "dfe2f425c4022c434f9066a2dac9d7358fed4b16895399f41c89c55a2686a506",
+        "bytes": 2703
+      },
+      "note": "ssp-app built at 8685c595 with the engine",
+      "head": "8685c5952ed42c3452c4ed3d4437ccaee1e0b439",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "ff621ae2-14bf-4715-961b-bccb9189667f",
+      "task": "2 the builder edits per_side books",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31470",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/books.spec.ts",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/builder.spec.ts",
+        "tests/e2e/look-builder.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui/ui",
+      "started": "2026-12-02T19:05:47Z",
+      "seconds": 69,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T190547Z-4144621-e2e.log",
+        "sha256": "7cf7aa3c350b2e350734462559bfb18e6a4e71306ef87e7b9037753a14b55faf",
+        "bytes": 12877
+      },
+      "note": "ssp-app built at 8685c595",
+      "head": "ccbd13c2979a5c6cabcbf96f4721a2ee6b1624aa",
+      "dirty": false,
+      "label": "e2e"
+    },
+    {
+      "id": "9dc2ce6b-2e56-4b5b-a825-aabd1a03351f",
+      "task": "4 the builder review's fixes",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T19:15:30Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T191530Z-50255-typecheck.log",
+        "sha256": "e891c46149959dcb911aed1cca2e8beaa68c9391f574c2fbefa3087ab13fd2e6",
+        "bytes": 60
+      },
+      "head": "8f75ec4ddf43cd77a5192413ffd06a07e4665ea9",
+      "dirty": false,
+      "label": "typecheck"
+    },
+    {
+      "id": "51993581-779a-4a44-8346-03338c13cb5d",
+      "task": "4 the builder review's fixes",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T19:15:32Z",
+      "seconds": 74,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T191532Z-50534-test.log",
+        "sha256": "dadee66496a2d7d13b17e133fd8eb36743fdb2417288d57386a7d3adb7b0b6f8",
+        "bytes": 515
+      },
+      "summary": {
+        "passed": 2477,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "8f75ec4ddf43cd77a5192413ffd06a07e4665ea9",
+      "dirty": false,
+      "label": "test",
+      "scope": "ui"
+    },
+    {
+      "id": "f9c956bd-ce96-4e45-ae44-e82b3b5f89e8",
+      "task": "4 the builder review's fixes",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "--prefix",
+        "ui",
+        "run",
+        "build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui",
+      "started": "2026-12-02T19:16:46Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T191646Z-61395-build.log",
+        "sha256": "93983795243e89e56dc14ebb0030d071ef72e68d72e5f60b4d3da433532fa35c",
+        "bytes": 2336
+      },
+      "head": "8f75ec4ddf43cd77a5192413ffd06a07e4665ea9",
+      "dirty": false,
+      "label": "build"
+    },
+    {
+      "id": "b7b60a3c-38e7-42d7-b614-6690fa9e655f",
+      "task": "4 the builder review's fixes",
+      "track": "bookui",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "env",
+        "SSP_E2E_PORT=31470",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/books.spec.ts",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "tests/e2e/builder.spec.ts",
+        "tests/e2e/look-builder.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/bookui/ui",
+      "started": "2026-12-02T19:16:52Z",
+      "seconds": 76,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/bookui/20261202T191652Z-62918-e2e.log",
+        "sha256": "40b628fe1d3be6a2d36b589a300ec2065fe1595a40a987f559183240d32096d2",
+        "bytes": 12877
+      },
+      "note": "ssp-app built at 8685c595",
+      "head": "8f75ec4ddf43cd77a5192413ffd06a07e4665ea9",
+      "dirty": false,
+      "label": "e2e"
+    }
+  ]
+}

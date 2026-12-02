@@ -1744,6 +1744,57 @@
       "keptFolders": [
         ".temp/closed/datahome"
       ]
+    },
+    {
+      "name": "books",
+      "branch": "track/books",
+      "worktree": ".temp/worktrees/books",
+      "purpose": "D60 engine: condition_sides books per_side (SPEC-17) in ssp-core, with tests and the manual",
+      "paths": [
+        "crates/ssp-core",
+        "tests/unit",
+        "tests/integration",
+        "tests/fixtures",
+        "docs/manual/strategies.md",
+        "docs/engine/next/strategy-spec.md",
+        "docs/manual/expressions.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T18:08:48.781Z",
+      "closedAt": "2026-12-02T19:30:46.122Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/books"
+      ]
+    },
+    {
+      "name": "bookui",
+      "branch": "track/bookui",
+      "worktree": ".temp/worktrees/bookui",
+      "purpose": "D60 builder: edit condition_sides books, a side's max_entries and exit_conditions (SPEC-17)",
+      "paths": [
+        "ui/src",
+        "ui/tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T18:08:49.256Z",
+      "closedAt": "2026-12-02T19:30:46.744Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/bookui"
+      ]
     }
   ]
 }

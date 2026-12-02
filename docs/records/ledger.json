@@ -6764,6 +6764,151 @@
           "landedAt": "2026-12-02T13:37:31.836Z"
         }
       ]
+    },
+    {
+      "id": "D60",
+      "stage": "D",
+      "group": "engine",
+      "name": "the put and its call as one strategy",
+      "track": "books+bookui",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "engine",
+          "what": "condition_sides books per_side in ssp-core: reading, validation, per-side cycle, entries after an overall exit, same-second hand-over, side max_entries and exit_conditions, replay levels",
+          "paths": [
+            "crates/ssp-core/src/spec/**",
+            "tests/unit/core/**"
+          ]
+        },
+        {
+          "id": "builder",
+          "what": "the builder edits books, a side's max_entries and exit_conditions and keeps them",
+          "paths": [
+            "ui/src/builder/**"
+          ]
+        },
+        {
+          "id": "docs",
+          "what": "strategies.md and strategy-spec.md describe per_side books",
+          "paths": [
+            "docs/manual/strategies.md",
+            "docs/engine/next/strategy-spec.md"
+          ]
+        },
+        {
+          "id": "evidence",
+          "what": "the one-document spike pair matches the two separate runs on the test stack"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 per_side books in the engine",
+          "track": "books",
+          "status": "landed",
+          "commit": "8685c59",
+          "also": [],
+          "brief": "SPEC-17 in ssp-core: read and validate `entry.books` (\"shared\" default, \"per_side\"), a side's optional `max_entries` and `exit_conditions` (refused unless books is per_side, with a clear code); with per_side, each side's entry restarts the overall cycle (overall.restart from cycle_realised, first_premium cleared), an overall stop or target no longer ends the day for other sides (a daily limit or complete square-off still does), a side may enter in the second the open side's exit is queued, a side's exit conditions act only while its legs are open, a side's max_entries caps it alone; the replay's levels draw each side's cycle. Tests first, each seen failing; docs/manual/strategies.md and strategy-spec.md as built.",
+          "covers": [
+            "engine",
+            "docs"
+          ],
+          "cites": [
+            "SPEC-17",
+            "SPEC-11",
+            "SPEC-12"
+          ],
+          "under": [
+            "Q-85"
+          ],
+          "accept": [
+            "the existing condition_sides tests pass unchanged",
+            "a fixture day shows each of SPEC-17's four rules, each test seen failing first",
+            "a run and a replay of the same day give the same fills",
+            "strategies.md and strategy-spec.md describe per_side books"
+          ],
+          "landedAt": "2026-12-02T19:00:35.554Z"
+        },
+        {
+          "id": "2 the builder edits per_side books",
+          "track": "bookui",
+          "status": "landed",
+          "commit": "b3dc440",
+          "also": [
+            "ccbd13c"
+          ],
+          "brief": "SPEC-17 in the builder: under condition_sides, a choice of books (one shared book, the default; each side its own book), and with per_side each side's own max entries and exit conditions (the existing ExitConditions editor reused); fromDocument and toDocument round-trip `books`, a side's `max_entries` and `exit_conditions`; the plain-words summary says it; tests first, a Vitest round trip and one journey that builds the spike put and call pair, saves, reloads and finds every field.",
+          "covers": [
+            "builder"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "a document with books per_side, side max_entries and side exit_conditions survives load, edit and save unchanged",
+            "a document without books saves without it",
+            "the plain words name each side's book, cap and exits",
+            "one journey builds the pair, saves, reloads and finds every field"
+          ],
+          "landedAt": "2026-12-02T18:37:10.972Z"
+        },
+        {
+          "id": "4 the builder review's fixes",
+          "track": "bookui",
+          "status": "landed",
+          "commit": "8f75ec4",
+          "also": [],
+          "brief": "From the independent review of b3dc440d: (1) a newline typed or pasted into an expression field is saved as a space, so `expr` never holds a newline (or the grammar's handling is proven by a test); (2) the wrapping expression box links its problems list with aria-describedby and has a visible two-line fallback where field-sizing is unsupported; (3) the books choice explains each option before it is chosen and its radio name is unique per builder; (4) under one shared book, a note says when side caps or exits are kept in the form but not saved; (5) the plain words read any cap equal to 1 as once a day; and a removed leg leaves no dangling id in a side's open list (test it, fix it if it does).",
+          "covers": [
+            "builder"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "each fix has a test seen failing first",
+            "Vitest and the builder journeys pass"
+          ],
+          "landedAt": "2026-12-02T19:21:00.185Z"
+        },
+        {
+          "id": "5 the engine review's fixes",
+          "track": "books",
+          "status": "landed",
+          "commit": "d9c0a1f",
+          "also": [],
+          "brief": "From the independent review of 8685c595: (1) under per_side the daily limits are judged on the day's MTM at every second a judge runs, whatever a book stop, target or trail did in that second, after a book has ended, and before the next side's first fill, and a side does not enter once a daily limit has been reached; (2) an overall re-entry under per_side clears the side's ended mark, so the replay never reports book_ended while its legs re-enter; (3) a side entry that resolves no leg starts no book and counts as SPEC-12/today counts it, with a test; (4) the replay's book levels read the base at that second (judged_at, or the book's realised at its start), never a stale or zero base; (5) a leg counts as closing for the hand-over only while its close can still fill; (6) a book is not ended while a leg it could not close stays open; (7) an unresolved side max_entries is refused or warned at validation, not silently capped.",
+          "covers": [
+            "engine"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "each fix has a test seen failing first",
+            "the shared mode's results are unchanged",
+            "cargo test, fmt and clippy pass"
+          ],
+          "landedAt": "2026-12-02T19:29:30.608Z"
+        },
+        {
+          "id": "3 evidence and close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Review both landings, full local CI, deploy; on the test stack the spike put and the 2-minute window call as one per_side document over NIFTY 1 Sep to 2 Dec matches the two separate runs day by day; save it in the operator's account; records.",
+          "covers": [
+            "evidence"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "the one-document run's fills match the two separate runs day by day",
+            "the strategy is saved in the operator's account and validates on the live site"
+          ]
+        }
+      ]
     }
   ],
   "other": [

@@ -2695,10 +2695,10 @@
       "section": "4. Deployment and the edge",
       "text": "**StrategySpace's market data lives on beonedge's market-data hard drive, under `/srv/data/STRATEGY_SPACE/`:** `span/` (NSE's files, as now), `lots/` (the lot files the app downloads), `market/` (the compact SPAN tables, the per-day market tables and the minute series) and `registry/` (the security ids). Each is mounted where the app reads it now, so its paths inside the container do not change, and the deploy moves what is under `/srv/dev_stack/STRATEGY_SPACE/data` once, with the app stopped. Users' run, sweep and analysis results, the release images and Postgres stay on the SSDs. Every raw file is kept; nothing is reduced to its extract. (Recorded first as DEP-11 in platform on 2026-12-02, an id already taken in plans; the commits 9d5fcfc, 4d040e3 and f08f866 name it DEP-11.)",
       "since": "2026-12-02",
-      "status": "decided 2026-12-02, built in D59 (9d5fcfc, 4d040e3, f08f866), to deploy",
-      "state": "decided, not built",
+      "status": "built 2026-12-02 in D59 (9d5fcfc, 4d040e3, f08f866), live as 0.1.1-dev.1187: market/ 198 files 659,828,950 bytes and registry/ 2 files moved to /srv/data/STRATEGY_SPACE and checked, lots/ made, the old copies kept and marked; registry_check read 692 days already registered, the catalogue serves 232 underlyings",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-02T12:41:17.064Z",
+      "on": "2026-12-02T14:25:15.793Z",
       "said": "Asked whether to keep only the data the app needs: \"naah keep all of them, just change the the place where we would save it. i think currently we are saving it in the place where strategy space is deployed which i think on the server /srv/dev_stack but i would like to save it here \\\"\\\"\\\"/srv/data/STRATEGY_SPACE/\\\"\\\"\\\" but before that can you check the /srv/data drive this is my hdd just to keep market data\". Shown the layout (span/, lots/, market/, registry/ on /srv/data; results and Postgres on the SSD): \"yes build it\". Confirmed on the board as DEP-11: \"confirmed on the board, let me know once deployed\".",
       "via": {
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
@@ -2719,6 +2719,48 @@
         "release_manager/**",
         "docs/manual/containers-and-deployment.md",
         "docs/plans/next/architecture.md"
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T14:25:15.793Z"
+      }
+    },
+    {
+      "id": "SPEC-17",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**One strategy holds the spike put and, after it, its call, each side its own book.** `condition_sides` takes `books`: `\"shared\"` (the default, today's behaviour, so every saved document runs as before) or `\"per_side\"`. With `\"per_side\"`:\n1. Each side's entry starts a new overall cycle: the overall stop, target, trailing and lock measure the MTM from the realised P&L at that entry, and `premium_pct` reads that side's first fills, as an overall re-entry does; the daily limits keep reading the whole day.\n2. An overall stop or target ends only the open side's book, so another side may still enter that day while `max_entries` allows; a daily limit or a `complete` square-off still ends the day.\n3. A side may enter in the same second the open side's legs are queued to close (an exit condition, a stop, a target or an overall exit), so the hand-over loses no second; both fill at the next touch as usual.\n4. A side may carry its own `max_entries` and `exit_conditions`; a side's exit conditions act only while its own legs are open, and the strategy's `exit_conditions` act on every side.\nThe builder edits all of it, and the replay draws each side's book.",
+      "since": "2026-12-02",
+      "status": "decided, not built: D60",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-02T18:08:15.885Z",
+      "said": "After the operator was shown that the 2-minute window call (enter at the put's losing ladder exit, the NIFTY check allowed to pass within 2 minutes) added 30 Sep and 8 Nov with no extra drawdown, and asked whether to save it as a new strategy: \"yes but i would like if put and call were saved as a single strategy, i don't mind the engine core changes, i own this repo and project.\"",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T18:08:49.920Z"
+      },
+      "accept": [
+        "Every saved document without `books` gives the same fills as before: the existing condition_sides tests pass unchanged",
+        "With per_side, a side's overall premium_pct stop reads only that side's first fills and the MTM from its own entry",
+        "With per_side, a side stopped by the overall stop is followed by another side when that side's condition later rises; a daily limit still ends the day",
+        "With per_side, a side whose rising edge comes in the second the other side's exit is queued enters in that second",
+        "A side's own exit conditions never close another side's legs; a side's max_entries caps that side alone",
+        "On the test stack, the spike put and the 2-minute window call as one per_side document over NIFTY 1 Sep to 2 Dec 2026 give the same fills, day by day, as the two separate runs (net Rs 31,509 + Rs 20,353)",
+        "The builder edits books, a side's max_entries and exit_conditions, and keeps them through a save and a reload",
+        "docs/manual/strategies.md and docs/engine/next/strategy-spec.md describe it as built"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "ui/src/builder/**",
+        "docs/manual/strategies.md",
+        "docs/engine/next/strategy-spec.md"
       ]
     }
   ],

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "track": "bookui",
+  "current": {
+    "task": "4 the builder review's fixes",
+    "from": "claude-opus",
+    "track": "bookui",
+    "at": "2026-12-02T19:21:21.755Z",
+    "lines": [
+      "D60 task 2 complete: b3dc440 with its journey ccbd13c (task_land also, deferral cleared). Task 4 landed at 8f75ec4.",
+      "Task 4: expressions stay on one line (Enter prevented, pasted line breaks become spaces), the box has aria-describedby to its problems and rows=2 as a fallback (Chromium sizes by content: 39 for one line, 102 for four), both books explained up front, radio names per builder via FieldContext.sectionIds, a note under a shared book naming sides whose cap or exits are not saved, caps equal to 1 read once, blank exits unsaid.",
+      "Open: a blank side exit is still written to the document, so the server's E_EXPR_PARSE shows beside it, as for the strategy's own exit conditions.",
+      "Worktree has target/debug/ssp-app built at 8685c595 and python/.venv as links to main's venv, for journeys."
+    ]
+  },
+  "history": [
+    {
+      "task": "2 the builder edits per_side books",
+      "from": "claude-opus",
+      "track": "bookui",
+      "at": "2026-12-02T18:37:53.628Z",
+      "lines": [
+        "D60 task 2 landed at b3dc440 (Vitest work only); one part deferred: the journey, which waits for track books (task 1) on main.",
+        "Journey draft: .temp/bookui/books.spec.ts in this worktree. After rebasing on main with the engine, copy it to ui/tests/e2e/books.spec.ts, drop its entry.screenshot line, run it, land it as a follow-up commit of task 2 (task_land also).",
+        "What it does: NIFTY, name 'the spike put and its call', slippage 0.5, parameters w=5m and k=2; legs: Leg 1 sell ATM CE (ce_short), Leg 2 sell ATM PE (pe_short), two added legs leg_3 buy OTM 4 PE and leg_4 buy OTM 4 CE, every leg stop-loss none (the builder names added legs leg_3/leg_4; ids are not editable).",
+        "Entry: Sides, Each side its own book; Side 1 = spike(...) and spot < ago(spot, 15m) and straddle(atm) > straddle_vwap(atm), opens pe_short + leg_3, cap 1, one exit condition (the 89-to-8-minute first_known ladder of straddle EMAs); Side 2 = the same with spot > ago(spot, 2m), opens ce_short + leg_4, cap 1; strategy cap 2. Timing To 15:00:00, Exit time 15:10:00; overall stop 50% of combined premium.",
+        "Then Validate (expects 'The document is valid.' and the plain words 'Each side keeps its own book: ... Side 1 enters at most once a day and closes its legs when straddle...'), Save as version 1, reload, Strategies > the strategy > Definition (plain words 'Side 2 enters at most once a day.'), Edit as version 2, and every field checked: the book radio, each side's expression, opens chips, cap, Side 1's exit condition, no Side 2 exit condition, the strategy cap.",
+        "Probe on 2026-12-02 against main's ssp-app (ab2775c5): every step up to Validate passed; the base engine refused exactly four paths, /entry/books, /entry/sides/0/exit_conditions, /entry/sides/0/max_entries, /entry/sides/1/max_entries (E_UNKNOWN_FIELD), and both side expressions and the ladder validated.",
+        "Journey selectors: with parameters declared every Numeric has a 'set to' select beside it, so address fields by getByRole('textbox'|'combobox', { name, exact: true }); getByLabel on a select includes its option texts.",
+        "If the engine's refusal code for side fields under a shared book has words the builder should show, nothing in the builder depends on it: the builder writes side fields only under per_side.",
+        "Local journey setup used: target/debug/ssp-app hard-linked from main's build (no Rust changed here) and python/.venv as a folder of links to main's venv; after the rebase, build ssp-app in the worktree instead, since the engine changes."
+      ]
+    }
+  ]
+}

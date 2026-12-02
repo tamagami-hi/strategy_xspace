@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 85,
+  "nextRow": 86,
   "open": [
     {
       "row": 83,
@@ -19,6 +19,15 @@
       "asked": "2026-12-02T11:47:11.544Z",
       "by": "claude-opus",
       "track": "lotdays"
+    },
+    {
+      "row": 85,
+      "group": "engine",
+      "question": "SPEC-17 with books per_side: after an overall stop or target ends a side's book, may that same side enter again later that day when its rising edge comes, its own max_entries and the strategy's allow it? (A separate strategy's day ends at its overall stop, so as two separate strategies it would not.)",
+      "meanwhile": "It does not: a side whose book an overall stop or target ended enters no more that day (its edge is spent as book_ended in the replay); other sides may still enter. With SPEC-12's one entry per side this changes nothing for the spike pair.",
+      "asked": "2026-12-02T18:49:43.031Z",
+      "by": "claude-opus",
+      "track": "books"
     }
   ],
   "answered": [
