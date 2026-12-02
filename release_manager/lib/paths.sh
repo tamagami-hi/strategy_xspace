@@ -191,7 +191,7 @@ paths_validate() {
 # the registry and every user's results; the operator makes it once too, for the
 # containers' uid. candles_root stays null until tickvault writes candles (BAR-4).
 # market_root, registry_root and lots_root are the market data's own folders on
-# the market-data drive (DEP-11), mounted inside /app/data; the deploy makes them,
+# the market-data drive (DEP-12), mounted inside /app/data; the deploy makes them,
 # or moves them there from app_data once.
 paths_validate_data() {
     local file="$1" archive span cache app_data candles uid

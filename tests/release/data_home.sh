@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the deploy does with the market data's own folders (DEP-11): each is made,
+# What the deploy does with the market data's own folders (DEP-12): each is made,
 # or moved once from the app data and checked entry by entry, never copied over a
 # folder that is already there; a reload or a rollback asks for them only when
 # its compose file mounts them.

@@ -14,7 +14,7 @@
 | Starts | only by `up`: restart `no`, so a reboot of the box leaves it stopped | by itself, `unless-stopped` |
 | Postgres sign-in | its own `pg_hba.conf`: a password (SCRAM) on the loopback, none only on its own socket inside the container (the image's default trusts `127.0.0.1`, and the box is shared) | the image's default, on a bridge network with no published port |
 | Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its results and scratch) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
-| Market data folders | `/srv/backup/STRATEGY_SPACE/test/data_home/{market,registry,lots}` (uid 10001), mounted over the volume at `/app/data/<name>`, the worker's `market/` read-only (DEP-11) | `/srv/data/STRATEGY_SPACE/{market,registry,lots}` |
+| Market data folders | `/srv/backup/STRATEGY_SPACE/test/data_home/{market,registry,lots}` (uid 10001), mounted over the volume at `/app/data/<name>`, the worker's `market/` read-only (DEP-12) | `/srv/data/STRATEGY_SPACE/{market,registry,lots}` |
 | Market data | the archive and the SPAN folder, read-only, never created if missing, the paths and the uid (10001) read from the live `paths.json` | the same mounts |
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
 | Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
@@ -65,7 +65,7 @@ The app queues `registry_check` at its start, as live does, and it registers the
 
 ## The market data folders and the rehearsal
 
-The test's `market/`, `registry/` and `lots/` sit in `/srv/backup/STRATEGY_SPACE/test/data_home`, mounted where the app reads them as the live ones are (DEP-11). At each `up`, before Postgres starts, `ssp_test.sh` runs the live deploy's own `ssp_prepare_data_home` (`_ssp_data_home.sh`) with `rehearsal/app_data` in the place of the live app data: when a folder is missing it stops the app and the worker, then moves the folder from there, or makes it empty when there is nothing to move, in a one-off `ssp-test-move-<name>` container as uid 10001 with the parent's group added. A folder that exists is never touched.
+The test's `market/`, `registry/` and `lots/` sit in `/srv/backup/STRATEGY_SPACE/test/data_home`, mounted where the app reads them as the live ones are (DEP-12). At each `up`, before Postgres starts, `ssp_test.sh` runs the live deploy's own `ssp_prepare_data_home` (`_ssp_data_home.sh`) with `rehearsal/app_data` in the place of the live app data: when a folder is missing it stops the app and the worker, then moves the folder from there, or makes it empty when there is nothing to move, in a one-off `ssp-test-move-<name>` container as uid 10001 with the parent's group added. A folder that exists is never touched.
 
 `seed-move VERSION` makes `rehearsal/app_data` once, as the live app data is (uid 10001, mode 750, which `beonedge` cannot read), with a copy of the test volume's `market/` and `registry/`, the test app and worker stopped. So a move is rehearsed on the test's own data:
 

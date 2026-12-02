@@ -126,7 +126,7 @@ services:
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store
       # Every user's results and the app's scratch, on the SSD.
       - ${SSP_APP_DATA_ROOT:?SSP_APP_DATA_ROOT must be set by the deploy script}:/app/data
-      # The market data's own folders on the market-data drive (DEP-11), where
+      # The market data's own folders on the market-data drive (DEP-12), where
       # the app has always read them: the compact SPAN tables and the per-day and
       # minute market tables, the security ids, and the lot files. The deploy
       # makes them for uid 10001 first, or moves them out of the app data once;

@@ -132,7 +132,7 @@ services:
       # The test's results and scratch: its own volume.
       - app-data:/app/data
       # The test's market data folders under /srv/backup/STRATEGY_SPACE/test,
-      # mounted over the volume where the live app mounts its own (DEP-11).
+      # mounted over the volume where the live app mounts its own (DEP-12).
       # ssp_test.sh makes them, or moves them as a deploy does, before each up,
       # so docker never makes one.
       - type: bind

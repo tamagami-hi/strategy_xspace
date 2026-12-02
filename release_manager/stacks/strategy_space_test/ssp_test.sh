@@ -18,7 +18,7 @@
 #                                  tools/teststack/driver.py ARGS inside ssp-test-worker
 #
 # Its market data folders sit under $ROOT/data_home, where the app mounts them
-# as the live app mounts /srv/data/STRATEGY_SPACE's (DEP-11). Each up makes them,
+# as the live app mounts /srv/data/STRATEGY_SPACE's (DEP-12). Each up makes them,
 # or moves them from $ROOT/rehearsal/app_data with the deploy's own code
 # (_ssp_data_home.sh), and seed-move fills that folder from the test volume's
 # market/ and registry/, so the move is rehearsed on the test's own data.

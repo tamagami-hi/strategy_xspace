@@ -10,7 +10,7 @@
 # formats (the replay cache, the schema) stay backward compatible for one release:
 # ssp-app and ssp-worker start on a schema a later release migrated. Restoring a
 # dump is a separate, manual decision (APP_GUIDE.md). A release from before the
-# market data folders (DEP-11) mounts the app data alone and reads the old copies
+# market data folders (DEP-12) mounts the app data alone and reads the old copies
 # the move left there (_ssp_data_home.sh).
 # ─────────────────────────────────────────────────────────────────────────────
 

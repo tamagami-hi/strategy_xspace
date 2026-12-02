@@ -15,7 +15,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
 | SPAN files | `/srv/data/STRATEGY_SPACE/span` (`beonedge`, 775; one folder a trade date under `nse/`, 755, files 644), fetched by the operator's script (`tools/span-fetch/`, ANA-20), read-only to `ssp-app`. A margin analysis reads them; compose sets `SSP_SPAN_DIR`, so the `.env` needs no line for it |
-| Market data folders | `/srv/data/STRATEGY_SPACE/market`, `registry` and `lots` (uid 10001), mounted at `/app/data/<name>` and made by the deploy (DEP-11, [below](#the-market-data-folders-dep-11)) |
+| Market data folders | `/srv/data/STRATEGY_SPACE/market`, `registry` and `lots` (uid 10001), mounted at `/app/data/<name>` and made by the deploy (DEP-12, [below](#the-market-data-folders-dep-12)) |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
 | Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
 | Until the first deploy | `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/`) holds `127.0.0.1:47450`, so the hostname shows a page instead of a 502; `status.sh --diagnose` sees 47450 in use while it runs, and the first deploy stops and removes it before `ssp-app` binds the port (step 3) |
@@ -35,7 +35,7 @@ The replay store belongs to uid 10001 because the app runs as that uid to read t
 ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
 ```
 
-Since D59 it holds every user's results and the app's scratch; the market data folders are on the market-data drive ([below](#the-market-data-folders-dep-11)).
+Since D59 it holds every user's results and the app's scratch; the market data folders are on the market-data drive ([below](#the-market-data-folders-dep-12)).
 
 **No capture-folder setup:** StrategySpace reads finished archived days only (FEED-3, FEED-4). There is no live mount, tailer or broker request to configure; today's data comes from the broker API in the operator's other applications. This documentation correction changes no environment example or deployment code.
 
@@ -115,7 +115,7 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 
 [`APP_GUIDE.md`](../../release_manager/stacks/strategy_space/APP_GUIDE.md) has what to expect at the first start, what reads unknown until the repo rate is entered, and how a dump is restored.
 
-## The market data folders (DEP-11)
+## The market data folders (DEP-12)
 
 What the app keeps of the market lives on the market-data drive, under `/srv/data/STRATEGY_SPACE` beside `span/`; users' results, sweeps and analyses, the app's scratch, the release images and Postgres stay on the SSDs. Every raw file is kept: nothing is reduced to its extract (the operator, 2026-12-02).
 
@@ -324,7 +324,7 @@ docker image rm ssp-feed:<tag>
 
 `ssp-app` keeps each day's lots (SIM-8, D59) from two files and keeps `lot_sizes` current from them. **NSE's contract file** needs nothing new: each stored day's `NSE_FO_contract_DDMMYYYY.csv.gz` under `SSP_SPAN_DIR` (`/data/span`) is read once, the first start after this release filling every stored day back to 2026-09-01 and each new day read within a minute of the 21:00 SPAN fetch storing it; unset, no NSE day is read. **Dhan's master needs HTTPS out to `images.dhan.co`,** and `SSP_LOT_MASTER_URL` in the `.env` (`.env.example` holds the value): unset, no download is queued. The file needs no credential and no broker account (SAF-1). `ssp-app` sits on compose's `default` network for this and for Cloudflare's keys; `ssp-worker` and `ssp-postgres` have no way out.
 
-The download is queued at 09:00 IST on each market day (a weekday that is not both exchanges' holiday), held like every job while either exchange's session is open only when the admin's market-hours hold is on. It downloads the file (37,357,567 bytes on 2026-12-02) to `/app/data/tmp/lot-master.csv`, removed whatever happened, and **keeps it whole, zstd-compressed, at `/app/data/lots/dhan/<date>.csv.zst`** (on `beonedge` `/srv/data/STRATEGY_SPACE/lots/dhan/`, its own mount, [above](#the-market-data-folders-dep-11)), written as `.partial` inside that folder and renamed there, since a rename from `tmp/` would cross devices, never deleted (2026-12-02's file is 3,760,950 bytes at level 9: `zstd -9 -c api-scrip-master-detailed.csv | wc -c` on `falcon`). A failure changes nothing: it is tried again every 15 minutes until that day's F&O close, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh` (**Queue a lot refresh** on `/admin/market`, **Download Dhan's file now** on `/admin/lot-days`) asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`; an NSE file read is `nse_lots_read`, a refused one `nse_lots_refused`, and a lot the two files give differently `lot_sources_disagree`.
+The download is queued at 09:00 IST on each market day (a weekday that is not both exchanges' holiday), held like every job while either exchange's session is open only when the admin's market-hours hold is on. It downloads the file (37,357,567 bytes on 2026-12-02) to `/app/data/tmp/lot-master.csv`, removed whatever happened, and **keeps it whole, zstd-compressed, at `/app/data/lots/dhan/<date>.csv.zst`** (on `beonedge` `/srv/data/STRATEGY_SPACE/lots/dhan/`, its own mount, [above](#the-market-data-folders-dep-12)), written as `.partial` inside that folder and renamed there, since a rename from `tmp/` would cross devices, never deleted (2026-12-02's file is 3,760,950 bytes at level 9: `zstd -9 -c api-scrip-master-detailed.csv | wc -c` on `falcon`). A failure changes nothing: it is tried again every 15 minutes until that day's F&O close, and the admin sees a `lot_refresh_failed` reminder, `GET /api/v1/admin/market` names the error, and `POST /api/v1/admin/market/lot-refresh` (**Queue a lot refresh** on `/admin/market`, **Download Dhan's file now** on `/admin/lot-days`) asks for one at once. A failed job's reason is also in the audit log as `lot_refresh_failed`; an NSE file read is `nse_lots_read`, a refused one `nse_lots_refused`, and a lot the two files give differently `lot_sources_disagree`.
 
 **The first real refresh is the check of the file's shape.** It has been run only against a fixture written from the columns the operator gave. If a real row differs, the job says which line and changes nothing.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# _ssp_data_home.sh — the market data's own folders (DEP-11).
+# _ssp_data_home.sh — the market data's own folders (DEP-12).
 #
 # Runs ON THE VPS. Sourced after _ssp_lib.sh by the deploy and the rollback, and
 # by the test stack's ssp_test.sh, which rehearses the same move on folders of
@@ -86,7 +86,7 @@ ssp_data_home_roots() {
 }
 
 # ssp_mounts_data_home <compose file> — whether that release mounts the folders.
-# The releases before DEP-11 mount the app data alone, and none is asked of them.
+# The releases before DEP-12 mount the app data alone, and none is asked of them.
 ssp_mounts_data_home() { [[ -f "$1" ]] && grep -q 'SSP_MARKET_ROOT' "$1"; }
 
 # ssp_assert_data_home_parents — before a deploy changes anything. The parent is
