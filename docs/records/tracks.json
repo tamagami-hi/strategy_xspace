@@ -1578,6 +1578,58 @@
       "keptFolders": [
         ".temp/closed/replaycards"
       ]
+    },
+    {
+      "name": "jumprule",
+      "branch": "track/jumprule",
+      "worktree": ".temp/worktrees/jumprule",
+      "purpose": "D56 (SPEC-14): bars of a straddle and last_when / at_lowest / at_highest, so the friend's straddle-jump rule is written exactly",
+      "paths": [
+        "crates/ssp-core/src/",
+        "crates/ssp-app/src/",
+        "tests/unit/core/",
+        "tests/integration/",
+        "tests/fixtures/",
+        "docs/manual/expressions.md",
+        "docs/engine/next/strategy-spec.md",
+        "docs/engine/reports/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T03:41:13.332Z",
+      "closedAt": "2026-12-02T04:58:04.659Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/jumprule"
+      ]
+    },
+    {
+      "name": "sharepage",
+      "branch": "track/sharepage",
+      "worktree": ".temp/worktrees/sharepage",
+      "purpose": "D57 (ACC-7): a Share page with a user picker, notifications for what is shared, and the admin's view and stop of every share",
+      "paths": [
+        "crates/ssp-app/src/",
+        "crates/ssp-app/migrations/",
+        "ui/src/",
+        "ui/tests/",
+        "tests/integration/",
+        "tests/unit/",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/data-model.md",
+        "docs/plans/next/dashboard.md",
+        "docs/completed/accounts/accounts-and-access.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T04:57:57.363Z"
     }
   ]
 }

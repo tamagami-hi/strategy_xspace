@@ -2477,6 +2477,81 @@
       "confirmed": {
         "at": "2026-11-30T21:55:44.400Z"
       }
+    },
+    {
+      "id": "SPEC-14",
+      "group": "engine",
+      "section": "8. The expression language",
+      "text": "The expression language gets bars of a straddle and three functions that remember an earlier sample, so that a rule such as \"within the last 30 one-minute candles the ATM straddle closed 5% or more above its low and above its VWAP; enter at the first close below the VWAP, a call credit when the spot rose from the straddle's low to that jump, a put credit when it fell\" is written exactly:\n- `bar(straddle(ref), tf)`: derived bars (BAR-3) of the straddle that the per-second `straddle(ref)` reads, for every `ref` that `straddle()` takes; each bar's close is `straddle(ref)` at the bar's end second. A straddle has no volume of its own: `.volume` is unknown and `vwap()` of it is refused (use `straddle_vwap`).\n- `last_when(cond, x, w)`: x's value at the latest sample in [t − w, t) at which cond was true; unknown when cond was not true in that window, or when x was unknown at that sample.\n- `at_lowest(s, x, w)` and `at_highest(s, x, w)`: x's value at the sample in [t − w, t) where s was lowest (highest), the latest on a tie; unknown when s has no known sample in the window, or when x was unknown at that sample.\nEach runs on its arguments' clocks joined and reads only t and earlier (rule 6).",
+      "since": "2026-12-02",
+      "status": "Built in D56 (20e6360 to bef4e1b, 2026-12-02): bar(straddle(ref), tf), last_when, at_lowest and at_highest; the straddle-jump rule matched an independent reference on 62 of 62 days. Q-82 open.",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-02T05:36:18.388Z",
+      "said": "After the operator was shown that the friend's 30-minute straddle-jump rule saves on the live site only approximately (entries within 2 minutes on 26 of 36 days, the same side on 24), and was offered 1-minute bars of the ATM straddle and functions that remember an earlier candle, they answered: \"Yes, build them\".",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T04:31:15.119Z"
+      },
+      "accept": [
+        "bar(straddle(ref), \"1m\").close at each bar's end second equals straddle(ref) at that second, for \"atm\", \"atm+N\", \"strike:X\" and \"min\"",
+        "lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is known from the day's first bar close at 09:16:00, without an earlier day",
+        "last_when, at_lowest and at_highest read only samples strictly before t and no older than t − w, and are unknown exactly as stated",
+        "A run and a replay of the same day give the same values",
+        "On the test stack over 1 Sep to 1 Dec 2026 the rule written with them enters on the same days, seconds and sides as an independent reference worked from the replay's straddle, straddle VWAP and spot lines on BAR-3's bars"
+      ],
+      "paths": [
+        "crates/ssp-core/src/expr/**",
+        "crates/ssp-core/src/view/**",
+        "crates/ssp-core/src/spec/**",
+        "docs/manual/expressions.md",
+        "docs/engine/next/strategy-spec.md"
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T05:36:18.388Z"
+      }
+    },
+    {
+      "id": "ACC-7",
+      "group": "plans",
+      "section": "Accounts and sharing",
+      "text": "Sharing gets a page of its own. A user picks whom to share with from a list of the active users by username, with no user id typed: a run shared read-only (ACC-5) or a copy of a strategy given (ACC-5), to one or several users at once. The page lists what the user has shared and with whom, and a run's share can be stopped there. Each receiver is notified in the app: a bell in the shell with an unread count and a list of notifications, each naming who shared what and linking to the run or to the copied strategy, marked read when opened. In-app only for now: accounts carry no email since the sign-in change (ACC-1), and an outside channel would need a setting per user (the coordinator's proposal of 2026-12-02, not answered).\n**The admin's controls** (shaped by the coordinator, as the operator asked): the admin shares their own runs and strategies as any user does. On the Share page the admin also sees every share and every copy given between all users (who, what, with whom, when), filtered by user, and may stop any run's share, which tells its owner and its receiver in the app. A copy given is its receiver's strategy and stays theirs (ACC-5); the admin does not share or copy another user's work on their behalf. Every share, copy and stop, the admin's included, goes in the audit log.",
+      "since": "2026-12-02",
+      "status": "decided 2026-12-02, to build as D57 after D56",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-02T04:35:27.400Z",
+      "said": "\"for sharing the strategy, make the page such that i can see the users present with whom i want to share, such that i don't need to type the user id everytime, and a feature per user such that the users get notified and about the shared strategy, actually you can make a dedicated page for this purpose only.\" Then: \"and make admin controls as well for the sharing page (you decide how the admin should be able to view control or share)\"",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T04:35:34.570Z"
+      },
+      "accept": [
+        "A user shares a run or gives a strategy copy by picking users from a list of active usernames, several at once, typing none",
+        "The page lists the user's shares and copies given, with whom and when, and stops a run's share",
+        "A receiver sees an unread count on a bell and a notification naming who shared what, linking to it, marked read when opened",
+        "A user is never listed to themselves, and the list names only active accounts",
+        "The admin sees every share and copy between all users, filtered by user, and stops any run's share, telling its owner and receiver",
+        "Every share, copy and stop is in the audit log"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "ui/src/**",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/data-model.md"
+      ]
     }
   ],
   "replaced": [
@@ -2654,6 +2729,13 @@
       "was": "A replay chart's Fit frames the whole day at once, from the session's first candle (09:15) to the day's last second as the transport bar shows it (about 15:40), and the candles are drawn into that frame as the replay's time moves. Before this, Fit framed only the candles drawn so far. Nothing after the replay's second is drawn (rule 6).",
       "replaced": "2026-11-28, by UI-11",
       "why": "The operator added the vertical fit the same evening: \"make the fit adjust it both horizontally and vertically.\""
+    },
+    {
+      "id": "ACC-7",
+      "group": "plans",
+      "was": "Sharing gets a page of its own. A user picks whom to share with from a list of the active users by username, with no user id typed: a run shared read-only (ACC-5) or a copy of a strategy given (ACC-5), to one or several users at once. The page lists what the user has shared and with whom, and a run's share can be stopped there. Each receiver is notified in the app: a bell in the shell with an unread count and a list of notifications, each naming who shared what and linking to the run or to the copied strategy, marked read when opened. In-app only for now: accounts carry no email since the sign-in change (ACC-1), and an outside channel would need a setting per user (the coordinator's proposal of 2026-12-02, not answered).",
+      "replaced": "2026-12-02, by ACC-7",
+      "why": "the operator added admin controls to the Share page and left their shape to the coordinator"
     }
   ]
 }

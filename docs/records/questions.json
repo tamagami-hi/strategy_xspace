@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 82,
+  "nextRow": 83,
   "open": [
     {
       "row": 76,
@@ -19,6 +19,15 @@
           "why": "D38 task 3 (review-44) settles choices 1 and 4; choice 5 now matters more, because an incomplete day no longer counts"
         }
       ]
+    },
+    {
+      "row": 82,
+      "group": "engine",
+      "question": "SPEC-14's accept list says lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is known from the day's first bar close at 09:16:00 without an earlier day. SPEC-9's lowest (and highest) read only samples strictly before t, and at 09:16:00 the 09:15 bar's close is the current sample, so the window holds none and lowest is unknown until 09:17:00. Should lowest and highest count the current sample when their window holds no earlier one (so the jump rule could read \"5% above its low\" on the first bar, where the low is that bar), or is \"known from 09:17:00, never held back to the 31st bar\" what SPEC-14 meant?",
+      "meanwhile": "lowest and highest keep SPEC-9's window [t − w, t) unchanged: lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is unknown at 09:16:00 and known from 09:17:00 with the 09:15 bar's close, with or without an earlier day held; nothing holds it back until the 31st bar (the day's bar tracks take no lookback gate). Tested in tests/unit/core/spec/straddle_bars.rs.",
+      "asked": "2026-12-02T03:57:44.700Z",
+      "by": "claude-opus-5-5",
+      "track": "jumprule"
     }
   ],
   "answered": [

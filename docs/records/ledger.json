@@ -6152,6 +6152,291 @@
           "landedAt": "2026-12-01T01:21:47.220Z"
         }
       ]
+    },
+    {
+      "id": "D56",
+      "stage": "D",
+      "group": "engine",
+      "name": "the straddle-jump rule written exactly: straddle bars and a memory of earlier samples",
+      "track": "jumprule",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "straddle-bars",
+          "what": "bar(straddle(ref), tf) for every ref straddle() takes: BAR-3 derived bars whose close at each bar's end second is straddle(ref) then, with no volume",
+          "paths": [
+            "crates/ssp-core/src/expr/",
+            "crates/ssp-core/src/view/",
+            "crates/ssp-core/src/spec/"
+          ]
+        },
+        {
+          "id": "memory-functions",
+          "what": "last_when(cond, x, w), at_lowest(s, x, w) and at_highest(s, x, w), each reading only samples strictly before t and no older than t - w",
+          "paths": [
+            "crates/ssp-core/src/expr/"
+          ]
+        },
+        {
+          "id": "rule-docs",
+          "what": "the expressions manual and the strategy spec describe both, with the straddle-jump rule as a worked example, and drop them from what the language cannot express",
+          "paths": [
+            "docs/manual/expressions.md",
+            "docs/engine/next/strategy-spec.md"
+          ]
+        },
+        {
+          "id": "rule-checked",
+          "what": "the straddle-jump rule written with them enters on the same days, seconds and sides as an independent reference over 1 Sep to 1 Dec 2026 on the test stack",
+          "paths": [
+            "docs/engine/reports/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "jumprule",
+          "status": "landed",
+          "commit": "20e6360",
+          "also": [],
+          "brief": "SPEC-14's first part. bar(s, tf) refuses every relative strike today ('bars need one contract: a relative strike moves every second', expr/check/series.rs fixed_series) and takes only spot, future(...) or option(...) as its source. Add straddle(ref) as a bar source for every ref straddle() takes (\"atm\", \"atm+N\", \"atm-N\", \"strike:X\", \"min\"): a straddle is one per-second series even when its strike moves. Its bars are derived by BAR-3's rule (view/bars.rs day_bars: the 09:15 one-minute bar is the frames stamped 09:15:01 to 09:16:00, closed and visible at 09:16:00) from exactly the value the per-second straddle(ref) reads in a run (spec/run_market.rs straddle) and in a replay (the atm_straddle and straddle lines), so a bar's close at its end second equals straddle(ref) then. Likely shape: a straddle source in expr/market.rs and check/series.rs, a PriceSeries variant in view/series.rs fed by view/straddle.rs and the run's ATM resolution, and the feed wiring in spec/expressions.rs (Source::Option(_) => None today). A straddle has no volume of its own: .volume is unknown, and vwap(), candles(), pivot() and oi_change() of a straddle are refused at check, vwap's message naming straddle_vwap. Known from: lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) must be known from 09:16:00 when no earlier day is held, as the manual says lowest is known with one sample in its window; if the lookback gate (view.bars returns None below its lookback count) blocks that, fix it for time-window lookbacks over any bar feed, not for straddles only (rule 17), and say so in the commit. Charts: check/anchor.rs puts a straddle bar's OHLC on the chart its straddle(ref) would go to. Tests first under tests/unit/core.",
+          "paths": [
+            "crates/ssp-core/src/expr/",
+            "crates/ssp-core/src/view/",
+            "crates/ssp-core/src/spec/",
+            "tests/unit/core/"
+          ],
+          "covers": [
+            "straddle-bars"
+          ],
+          "cites": [
+            "SPEC-14",
+            "BAR-3",
+            "SPEC-9"
+          ],
+          "under": [
+            "Q-82"
+          ],
+          "accept": [
+            "bar(straddle(ref), \"1m\").close at each bar's end second equals straddle(ref) at that second on a fixture day, for atm, atm+N, strike:X and min",
+            "lowest(bar(straddle(\"atm\"), \"1m\").close, 30m) is known from 09:16:00 with no earlier day held",
+            "vwap, candles, pivot and oi_change of a straddle are refused at check with a message; .volume is unknown",
+            "A run and a replay of the same day read the same straddle bars",
+            "cargo fmt, clippy -D warnings and the ssp-core tests pass"
+          ],
+          "landedAt": "2026-12-02T04:06:12.937Z"
+        },
+        {
+          "id": "2",
+          "track": "jumprule",
+          "status": "landed",
+          "commit": "fcf9781",
+          "also": [],
+          "brief": "SPEC-14's second part: three functions. last_when(cond, x, w) is x's value at the latest sample in [t - w, t) at which cond was true; unknown when cond was not true in that window, or when x was unknown at that sample. at_lowest(s, x, w) and at_highest(s, x, w) are x's value at the sample in [t - w, t) where s was lowest (highest), the latest on a tie (as Extreme in expr/indicators/lookback.rs keeps the newest equal); unknown when s has no known sample in the window, or when x was unknown there. The current sample is never in the window, as for lowest and highest. A sample is a second of the op's clock, the join of its inputs' clocks (op.rs Clock::join). Types: cond a bool; s a price or a number; x a price or a number, and the result has x's type; w a duration or a param(...) duration as lowest takes. Build them beside lookback.rs (last_when keeps only the latest true sample; at_lowest and at_highest a monotonic deque of second, s and x), check them beside lookback in check/named.rs and indicators.rs, warm-up needs as lookback's. Wire them everywhere a lookback is handled (rule 15): check/anchor.rs puts their lines on x's chart as lowest's and ago's go on their input's; the replay's condition lines and in-force lines (spec/in_force_lines.rs and what reads anchor) handle them. Errors: arity and types E_EXPR_TYPE with plain messages; a non-positive w E_INDICATOR_INPUT. Tests first: hand-worked sequences for each, with window edges at exactly t - w and t, ties, an unknown cond, an unknown x, a second clock, a bar feed clock and a joined clock, and a param duration.",
+          "paths": [
+            "crates/ssp-core/src/expr/",
+            "crates/ssp-core/src/spec/",
+            "tests/unit/core/"
+          ],
+          "covers": [
+            "memory-functions"
+          ],
+          "cites": [
+            "SPEC-14",
+            "SPEC-9"
+          ],
+          "accept": [
+            "Hand-worked sequences pass for last_when, at_lowest and at_highest at the window's edges, on ties and with unknowns",
+            "They type-check as stated, and wrong arities, types and windows are refused with E_EXPR_TYPE or E_INDICATOR_INPUT",
+            "Their lines anchor on x's chart, and the replay's condition lines draw them",
+            "cargo fmt, clippy -D warnings and the ssp-core and ssp-app tests pass"
+          ],
+          "landedAt": "2026-12-02T04:13:37.420Z"
+        },
+        {
+          "id": "3",
+          "track": "jumprule",
+          "status": "landed",
+          "commit": "bef4e1b",
+          "also": [],
+          "brief": "The close. Write the straddle-jump rule as a test on a fixture day built so it fires, with the entry second and side worked by hand: C = bar(straddle(\"atm\"), \"1m\").close, V = straddle_vwap(\"atm\"), P = bar(spot, \"1m\").close; J = C > V and C >= param(\"jump\") * lowest(C, param(\"window\")); MOVE = last_when(J, P - at_lowest(C, P, param(\"window\")), param(\"window\")); condition_sides, max_entries 1: the call credit on C < V and MOVE > 0, the put credit on C < V and MOVE < 0. Update docs/manual/expressions.md (bar()'s row, the functions table, a worked example F of this rule, and 'What the language cannot express today', saying what last_when now covers and what still is not) and docs/engine/next/strategy-spec.md's expression section. The coordinator's test-stack comparison over 1 Sep to 1 Dec 2026 against an independent reference is recorded as evidence before this close and its report goes in docs/engine/reports/2026-12-02/.",
+          "paths": [
+            "docs/manual/expressions.md",
+            "docs/engine/next/strategy-spec.md",
+            "docs/engine/reports/",
+            "tests/unit/core/",
+            "tests/integration/"
+          ],
+          "covers": [
+            "rule-docs",
+            "rule-checked"
+          ],
+          "cites": [
+            "SPEC-14"
+          ],
+          "under": [
+            "Q-82"
+          ],
+          "accept": [
+            "The rule's fixture test enters on the hand-worked second and side",
+            "The manual and the spec describe bar(straddle(...)), last_when, at_lowest and at_highest as built",
+            "The test-stack comparison report is in docs/engine/reports/2026-12-02/"
+          ],
+          "landedAt": "2026-12-02T04:57:10.117Z"
+        },
+        {
+          "id": "4",
+          "track": "jumprule",
+          "status": "landed",
+          "commit": "4c18508",
+          "also": [],
+          "brief": "The review of 20e6360 and fcf9781 (LOW 2) found a class fault. A value worked only from bars on two or more feeds joins to Clock::Second and is sampled every second, so a bar value held between closes is taken as a new sample each second. At 09:15:00 to 09:15:59 the feed slots still hold yesterday's last bar (warm-up or the previous day of a run), so at_lowest(bar(straddle(\"atm\"), \"1m\").close, bar(spot, \"1m\").close, 30m) records yesterday's close as a sample stamped today, and the straddle-jump rule's side can come from yesterday's close. The same holds for lowest, highest, ago, the indicators, x[n] and crosses over such a value. Fix the class in the evaluator: a slot on Clock::Second that reads the market itself is sampled every second, as now; any other Clock::Second slot takes a new sample only at a second when one of its input slots is fresh, and otherwise keeps its value and is not fresh. So a value worked only from bars changes when one of its bars closes, as the manual already promises ('a bar series contributes its last closed bar', 'the condition changes only when a bar closes'), and crosses' 'either side has a new sample' holds for such sides too. Every per-second expression over market reads must behave exactly as before: prove it with the existing tests and a new one.",
+          "paths": [
+            "crates/ssp-core/src/expr/",
+            "tests/unit/core/"
+          ],
+          "covers": [
+            "memory-functions"
+          ],
+          "cites": [
+            "SPEC-14",
+            "SPEC-9",
+            "BAR-3"
+          ],
+          "accept": [
+            "at_lowest over two bar feeds takes samples only at bar closes, and never yesterday's held bar between 09:15:00 and the first close",
+            "lowest, ago, an indicator, x[n] and crosses over a value worked from two bar feeds sample only when one of its bars closes",
+            "Expressions over per-second market reads give the same values as before at every second (an existing-behaviour test)",
+            "cargo fmt, clippy -D warnings and the ssp-core and ssp-app tests pass"
+          ],
+          "landedAt": "2026-12-02T04:30:07.450Z"
+        }
+      ]
+    },
+    {
+      "id": "D57",
+      "stage": "D",
+      "group": "plans",
+      "name": "a Share page with a user picker, and notifications for what is shared",
+      "track": "sharepage",
+      "weight": 1,
+      "waits": "D56's Rust work and deploy first: one Rust build at a time on falcon",
+      "delivers": [
+        {
+          "id": "user-picker",
+          "what": "a route listing the active users' usernames to a signed-in user, and a Share page that shares runs and gives strategy copies to users picked from it",
+          "paths": [
+            "crates/ssp-app/src/",
+            "ui/src/"
+          ]
+        },
+        {
+          "id": "shared-list",
+          "what": "the Share page lists what the user shared and copies given, with whom and when, and stops a run's share",
+          "paths": [
+            "ui/src/"
+          ]
+        },
+        {
+          "id": "notifications",
+          "what": "a notifications table and routes, written on each share and copy, and a bell with an unread count and a list in the shell",
+          "paths": [
+            "crates/ssp-app/src/",
+            "crates/ssp-app/migrations/",
+            "ui/src/"
+          ]
+        },
+        {
+          "id": "share-docs",
+          "what": "http-api, data-model and dashboard describe the page, the routes and the table",
+          "paths": [
+            "docs/plans/next/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "sharepage",
+          "status": "planned",
+          "also": [],
+          "brief": "The server side of ACC-7. (a) GET /api/v1/users/directory: the active users' ids and usernames, never the caller, to any signed-in user, sorted by username. (b) A notifications table (a new migration; the previous release ignores it, rule 9): id, user_id (who reads it), kind (run_shared, strategy_copied, share_stopped), actor's id and username, the subject's kind, id and name as they were, created_ts, read_ts. Written in the same transaction as POST /runs/{id}/shares (not when sharing again answers 200), POST /strategies/{id}/copy (the subject is the new copy, the receiver's), and every stopped share (to the receiver and, when the admin stops it, to the owner too). GET /api/v1/notifications (?unread, ?limit&cursor, newest first, with unread_count), POST /api/v1/notifications/{id}/read, POST /api/v1/notifications/read_all, each the caller's own only (404 otherwise). (c) GET /api/v1/shares/given: the caller's run shares and strategy copies given, each with the subject, the receiver and when. (d) The admin: GET /api/v1/admin/shares (?user= filters by owner or receiver): every run share and copy given between all users; DELETE /api/v1/admin/shares/{run_id}/{user_id} stops any run's share. (e) Every share, copy and stop, the admin's included, goes in the audit log. Isolation and CSRF tests over every new route, as B9's tests do for every route.",
+          "paths": [
+            "crates/ssp-app/src/",
+            "crates/ssp-app/migrations/",
+            "tests/integration/",
+            "tests/unit/"
+          ],
+          "covers": [
+            "user-picker",
+            "notifications"
+          ],
+          "cites": [
+            "ACC-7",
+            "ACC-5",
+            "ACC-1"
+          ],
+          "accept": [
+            "A signed-in user lists the active usernames, never their own; an inactive account is never listed",
+            "A share, a copy and a stop each write their notifications in their own transaction; sharing again writes none",
+            "A user reads and marks only their own notifications; unread_count is exact",
+            "The admin lists every share and copy and stops any run's share; anyone else gets 404 on the admin routes",
+            "Each share, copy and stop is in the audit log",
+            "Isolation and CSRF tests cover every new route; cargo fmt, clippy -D warnings and the tests pass"
+          ]
+        },
+        {
+          "id": "2",
+          "track": "sharepage",
+          "status": "planned",
+          "also": [],
+          "brief": "The dashboard side of ACC-7, in UI-2's look, desktop at 1280 (UI-4). A Share page (/share, in the side menu's Activity group beside Shared with me): choose what to share (a run of yours, or a strategy of yours and its version), pick users from the directory (a searchable checklist, several at once, no typing of ids), then Share read-only (a run) or Give a copy (a strategy); each receiver's result is shown, a refusal by name. Below: what you shared and copies you gave, with whom and when, and Stop sharing for a run. For the admin, a third section: every share and copy between all users, filtered by user, with Stop on any run's share and a confirmation that names both users. The results page's Share panel uses the same picker instead of the username box. A bell in the shell with the unread count; it opens a list of notifications (who shared what, when, linking to the run or the copied strategy), marks one read when opened, and has Mark all read; it reads on the shell's polls without moving anything (dashboard §10). Vitest for the parts, Playwright journeys for picking two users and sharing a run, a copy notifying its receiver and opening it from the bell, and the admin stopping a share.",
+          "paths": [
+            "ui/src/",
+            "ui/tests/"
+          ],
+          "covers": [
+            "user-picker",
+            "shared-list",
+            "notifications"
+          ],
+          "cites": [
+            "ACC-7",
+            "UI-2",
+            "UI-5"
+          ],
+          "accept": [
+            "A run is shared and a strategy copy given to two users picked from the list, typing nothing",
+            "The receiver sees the bell's count, opens the notification and lands on the run or the copy; it reads as read",
+            "The admin filters every share by user and stops one, naming both users",
+            "The results page's Share panel uses the picker",
+            "Vitest and the journeys pass in both themes at 1280; no px (UI-1)"
+          ]
+        },
+        {
+          "id": "3",
+          "track": "sharepage",
+          "status": "planned",
+          "also": [],
+          "brief": "The close: http-api (the new routes), data-model (the notifications table), dashboard (the Share page, the bell, who sees what), accounts-and-access (ACC-7) describe what was built.",
+          "paths": [
+            "docs/plans/next/http-api.md",
+            "docs/plans/next/data-model.md",
+            "docs/plans/next/dashboard.md",
+            "docs/completed/accounts/accounts-and-access.md"
+          ],
+          "covers": [
+            "share-docs"
+          ],
+          "cites": [
+            "ACC-7"
+          ],
+          "accept": [
+            "The four documents describe the routes, the table, the page and the bell as built"
+          ]
+        }
+      ]
     }
   ],
   "other": [
