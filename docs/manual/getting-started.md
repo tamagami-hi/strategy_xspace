@@ -16,7 +16,7 @@ Everyone reaches the app through the company's sign-in page first. Then you sign
 
 ## The pages
 
-The side menu holds every page. At its top, **New** opens a new strategy, run or sweep in one click. The top bar has search (Ctrl K, or ⌘ K on a Mac), whether the market is open, the jobs running and queued, the theme (light, dark or the system's) and your account menu.
+The side menu holds every page. At its top, **New** opens a new strategy, run or sweep in one click. The top bar has search (Ctrl K, or ⌘ K on a Mac), whether the market is open, the jobs running and queued, the bell with what was shared with you, the theme (light, dark or the system's) and your account menu.
 
 | Group | Page | What it is for |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Test | Replay | one day played back, with a strategy or without |
 | Activity | Jobs | every run, sweep and analysis job, with its progress; cancel a run or a sweep here |
 | Activity | Shared with me | runs other users shared with you, read-only |
+| Activity | Share | share a run or give a copy of a strategy to users you pick, and see and stop what you shared |
 | Help | Docs | these manuals |
 | Account | Change password | your app password |
 
@@ -79,7 +80,20 @@ A run's result opens on **Overview**: the headline tiles (net P&L, win rate, pro
 
 **Views and adjustments.** A result is read under a view. The **base view** applies the strategy's own filters and slippage percentage. For an intraday strategy the run trades every day and the filters are applied afterwards, so you can change them without running again: **Adjust** opens the filters (DTE, weekdays, excluded dates, regimes, India VIX) and the slippage percentage, and **Apply** records the new settings as an adjustment and switches the page to it. For a BTST or positional strategy only the slippage can be adjusted. The view picker switches between the base view and every adjustment. Each new adjustment counts as one more trial of the strategy, because trying settings is a search ([sweeps.md](sweeps.md#the-trial-ledger-why-every-trial-counts)).
 
-The owner can also **Share** a run with another user by username, who then reads it read-only, and **Remove** it. A strategy is not shared: **Give a copy**, on the strategy's Sharing tab, gives the other user a copy of their own.
+The owner can also **Share** a run, from the run's own **Share** or from the Share page, and **Remove** a share. A strategy is not shared: a copy is given instead, which becomes the other user's own strategy and names you.
+
+## Sharing with other users
+
+Open **Share** in the menu. Under **Share or give**, choose **A run** and the run, or **A strategy**, the strategy and its version (the latest is chosen first). Then tick the users in **Share with**: every active user is listed by name, you are not, and **Find a user** narrows the list as you type part of a name. Tick as many as you like, then press **Share read-only** for a run or **Give a copy** for a strategy. A line for each user says how it went, and names anyone it could not reach, such as an account disabled a moment ago.
+
+- **A shared run** is read whole by each user you share it with, its tabs, adjustments and analyses, and changed by nobody but you. They find it under **Shared with me**.
+- **A copy** is a strategy of the receiver's own, version 1 of the version you chose. What they change in it never touches yours.
+- **What you shared and gave** lists each run you shared and each copy you gave, with whom and when. **Stop sharing** on a run's row asks first, then closes the run to that user. A copy stays its receiver's.
+- The run's own **Share** and the strategy's **Give a copy**, on its Sharing tab, use the same list of users.
+
+**The bell** in the top bar counts what is new for you: a run shared with you, a copy given to you, and a share stopped, each saying who did it and when. Open it to read the list; choosing one marks it read and opens the run or the copied strategy. A notice that a share was stopped opens the run only for its owner; for anyone else it is only marked read. **Mark all read** clears the count. The bell reads again about once a minute, so a share made by someone else shows within a minute.
+
+**The admin** sees a third part of the Share page, **Every share and copy** between all users, narrowed by **Shared by or with** to one user, and may stop any run's share after a question that names both users; the owner and the user it was shared with are both told by their bells. The admin never shares or copies another user's work.
 
 ## Watching a day: the replay
 
