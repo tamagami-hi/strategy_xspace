@@ -1,5 +1,9 @@
 use crate::db::caller::{self, Caller};
+use crate::db::notifications::Party;
 use crate::db::page::{Cursor, Page, PageRequest};
+use crate::db::share_events::{
+    self, RUN_SHARED, SHARE_STOPPED, ShareEvent, Subject, Target, actor,
+};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgPool};
@@ -49,13 +53,20 @@ pub async fn share(
     grantee_username: &str,
     now: OffsetDateTime,
 ) -> Result<Shared, ShareError> {
-    if !caller::owns_run(pool, caller, run_id).await? {
+    let mut transaction = pool.begin().await?;
+    let run_name: Option<String> =
+        sqlx::query_scalar("select name from runs where id = $1 and owner_id = $2")
+            .bind(run_id)
+            .bind(caller.id)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let Some(run_name) = run_name else {
         return Err(ShareError::NotFound);
-    }
+    };
     let grantee: Option<(Uuid, String)> =
         sqlx::query_as("select id, username from users where username = $1 and active")
             .bind(grantee_username.trim().to_lowercase())
-            .fetch_optional(pool)
+            .fetch_optional(&mut *transaction)
             .await?;
     let Some((grantee_id, grantee_username)) = grantee else {
         return Err(ShareError::NoSuchUser);
@@ -73,26 +84,54 @@ pub async fn share(
     .bind(caller.id)
     .bind(grantee_id)
     .bind(now)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *transaction)
     .await?;
     let row = |created_at| ShareRow {
         grantee_id,
         grantee_username: grantee_username.clone(),
         created_at,
     };
-    match inserted {
-        Some(created_at) => Ok(Shared::Created(row(created_at))),
+    let shared = match inserted {
+        Some(created_at) => {
+            let event = ShareEvent {
+                kind: RUN_SHARED,
+                owner: actor(caller),
+                receiver: Party {
+                    id: grantee_id,
+                    username: &grantee_username,
+                },
+                subject: run_subject(run_id, &run_name),
+                target: run_target(run_id),
+                copied_version: None,
+            };
+            share_events::record(&mut transaction, caller, &event, now).await?;
+            Shared::Created(row(created_at))
+        }
         None => {
             let created_at = sqlx::query_scalar(
                 "select created_at from shares where run_id = $1 and grantee_id = $2",
             )
             .bind(run_id)
             .bind(grantee_id)
-            .fetch_one(pool)
+            .fetch_one(&mut *transaction)
             .await?;
-            Ok(Shared::Existing(row(created_at)))
+            Shared::Existing(row(created_at))
         }
+    };
+    transaction.commit().await?;
+    Ok(shared)
+}
+
+fn run_subject(id: Uuid, name: &str) -> Subject<'_> {
+    Subject {
+        kind: "run",
+        id,
+        name,
     }
+}
+
+fn run_target(id: Uuid) -> Target<'static> {
+    Target { kind: "run", id }
 }
 
 pub async fn list(
@@ -113,20 +152,75 @@ pub async fn list(
     Ok(Some(rows))
 }
 
+#[derive(Debug, FromRow)]
+struct Stopped {
+    run_name: String,
+    owner_id: Uuid,
+    owner_username: String,
+    grantee_username: String,
+}
+
+async fn stop(
+    pool: &PgPool,
+    caller: &Caller,
+    run_id: Uuid,
+    grantee_id: Uuid,
+    owner: Option<Uuid>,
+    now: OffsetDateTime,
+) -> sqlx::Result<bool> {
+    let mut transaction = pool.begin().await?;
+    let stopped: Option<Stopped> = sqlx::query_as(
+        "delete from shares s using runs r, users o, users g \
+         where s.run_id = $1 and s.grantee_id = $2 and ($3::uuid is null or s.owner_id = $3) \
+         and r.id = s.run_id and o.id = s.owner_id and g.id = s.grantee_id \
+         returning r.name as run_name, s.owner_id, o.username as owner_username, \
+         g.username as grantee_username",
+    )
+    .bind(run_id)
+    .bind(grantee_id)
+    .bind(owner)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let Some(stopped) = stopped else {
+        return Ok(false);
+    };
+    let event = ShareEvent {
+        kind: SHARE_STOPPED,
+        owner: Party {
+            id: stopped.owner_id,
+            username: &stopped.owner_username,
+        },
+        receiver: Party {
+            id: grantee_id,
+            username: &stopped.grantee_username,
+        },
+        subject: run_subject(run_id, &stopped.run_name),
+        target: run_target(run_id),
+        copied_version: None,
+    };
+    share_events::record(&mut transaction, caller, &event, now).await?;
+    transaction.commit().await?;
+    Ok(true)
+}
+
 pub async fn withdraw(
     pool: &PgPool,
     caller: &Caller,
     run_id: Uuid,
     grantee_id: Uuid,
+    now: OffsetDateTime,
 ) -> sqlx::Result<bool> {
-    let withdrawn =
-        sqlx::query("delete from shares where run_id = $1 and grantee_id = $2 and owner_id = $3")
-            .bind(run_id)
-            .bind(grantee_id)
-            .bind(caller.id)
-            .execute(pool)
-            .await?;
-    Ok(withdrawn.rows_affected() == 1)
+    stop(pool, caller, run_id, grantee_id, Some(caller.id), now).await
+}
+
+pub async fn stop_any(
+    pool: &PgPool,
+    caller: &Caller,
+    run_id: Uuid,
+    grantee_id: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<bool> {
+    stop(pool, caller, run_id, grantee_id, None, now).await
 }
 
 pub async fn shared_with(

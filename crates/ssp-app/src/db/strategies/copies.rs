@@ -1,5 +1,7 @@
 use super::{NAME_CHARS, VersionRow};
 use crate::db::caller::Caller;
+use crate::db::notifications::Party;
+use crate::db::share_events::{self, STRATEGY_COPIED, ShareEvent, Subject, Target, actor};
 use sqlx::{FromRow, PgConnection};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -57,12 +59,13 @@ pub async fn copy(
     .fetch_optional(&mut *connection)
     .await?
     .ok_or(CopyError::NotFound)?;
-    let receiver: Uuid =
-        sqlx::query_scalar("select id from users where username = $1 and active for no key update")
-            .bind(requested.grantee_username.trim().to_lowercase())
-            .fetch_optional(&mut *connection)
-            .await?
-            .ok_or(CopyError::NoSuchUser)?;
+    let (receiver, receiver_username): (Uuid, String) = sqlx::query_as(
+        "select id, username from users where username = $1 and active for no key update",
+    )
+    .bind(requested.grantee_username.trim().to_lowercase())
+    .fetch_optional(&mut *connection)
+    .await?
+    .ok_or(CopyError::NoSuchUser)?;
     let version: VersionRow = sqlx::query_as(
         "select version, spec, schema_version, created_at from strategy_versions \
          where strategy_id = $1 and owner_id = $2 and version = $3",
@@ -102,8 +105,27 @@ pub async fn copy(
             .bind(caller.id)
             .bind(&version.spec)
             .bind(version.schema_version)
-            .execute(connection)
+            .execute(&mut *connection)
             .await?;
+            let event = ShareEvent {
+                kind: STRATEGY_COPIED,
+                owner: actor(caller),
+                receiver: Party {
+                    id: receiver,
+                    username: &receiver_username,
+                },
+                subject: Subject {
+                    kind: "strategy",
+                    id,
+                    name: &name,
+                },
+                target: Target {
+                    kind: "strategy",
+                    id: requested.source,
+                },
+                copied_version: Some(version.version),
+            };
+            share_events::record(connection, caller, &event, now).await?;
             return Ok(id);
         }
         index += 1;

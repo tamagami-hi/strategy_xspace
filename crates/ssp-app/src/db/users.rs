@@ -190,3 +190,10 @@ pub async fn list(pool: &PgPool, request: &PageRequest) -> sqlx::Result<Page<Use
         id: row.id,
     }))
 }
+
+pub async fn directory(pool: &PgPool, caller: Uuid) -> sqlx::Result<Vec<(Uuid, String)>> {
+    sqlx::query_as("select id, username from users where active and id <> $1 order by username")
+        .bind(caller)
+        .fetch_all(pool)
+        .await
+}

@@ -1,6 +1,6 @@
 use crate::db::TestDatabase;
 
-const DATA_MODEL: [(&str, &str); 23] = [
+const DATA_MODEL: [(&str, &str); 24] = [
     (
         "users",
         concat!(
@@ -31,6 +31,14 @@ const DATA_MODEL: [(&str, &str); 23] = [
     (
         "shares",
         "id uuid, run_id uuid, owner_id uuid, grantee_id uuid, created_at timestamptz",
+    ),
+    (
+        "notifications",
+        concat!(
+            "id uuid, user_id uuid, kind text, actor_id uuid, actor_username text, ",
+            "owner_username text, receiver_username text, subject_kind text, ",
+            "subject_id uuid, subject_name text, created_at timestamptz, read_at timestamptz",
+        ),
     ),
     (
         "strategies",

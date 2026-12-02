@@ -8,16 +8,19 @@ pub mod breakdown;
 pub mod compare;
 pub mod copies;
 mod dashboard;
+pub mod directory;
 pub mod equity;
 pub mod error;
 pub mod extract;
 pub mod filters;
+pub mod given;
 pub mod holdouts;
 pub mod jobs;
 pub mod limits;
 pub mod market;
 pub mod market_data;
 pub mod market_series;
+pub mod notices;
 mod removal;
 pub mod replays;
 pub mod results;
@@ -190,6 +193,16 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             delete(shares::withdraw),
         )
         .route("/api/v1/shared", get(shares::shared_with_me))
+        .route("/api/v1/shares/given", get(given::list))
+        .route("/api/v1/users/directory", get(directory::list))
+        .route("/api/v1/notifications", get(notices::list))
+        .route("/api/v1/notifications/{id}/read", post(notices::read))
+        .route("/api/v1/notifications/read_all", post(notices::read_all))
+        .route("/api/v1/admin/shares", get(admin::shares::list))
+        .route(
+            "/api/v1/admin/shares/{id}/{user_id}",
+            delete(admin::shares::stop),
+        )
         .route("/api/v1/replays", post(replays::open))
         .route(
             "/api/v1/replays/{id}",

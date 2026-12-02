@@ -108,6 +108,7 @@ mod seed;
 mod seeds;
 mod server;
 mod sessions;
+mod sharing;
 mod store_jobs;
 mod stored_metrics;
 mod strategies;

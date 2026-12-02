@@ -86,7 +86,8 @@ pub async fn withdraw(
     Ids((run_id, grantee_id)): Ids<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
     let caller = Caller::of(&signed);
-    if shares::withdraw(state.pool()?, &caller, run_id, grantee_id).await? {
+    let now = state.clock.now();
+    if shares::withdraw(state.pool()?, &caller, run_id, grantee_id, now).await? {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::not_found())
