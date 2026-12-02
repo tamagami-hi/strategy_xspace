@@ -49,17 +49,26 @@ impl Checker<'_> {
         Some(self.push(op, input.clock, input.ty, needs))
     }
 
-    pub(super) fn straddle(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
+    pub(super) fn straddle_ref(
+        &mut self,
+        arguments: &[Expr],
+        offset: usize,
+    ) -> Option<StraddleRef> {
         let [reference] = self.arity("straddle", arguments, offset)?;
         let text = self.text_argument(reference)?;
         let chosen = match text.as_str() {
             "min" => Some(StraddleRef::Cheapest),
             other => strike_of(other).map(StraddleRef::At),
         };
-        let Some(chosen) = chosen else {
+        if chosen.is_none() {
             let message = "expected \"atm\", \"atm+N\", \"atm-N\", \"strike:<rupees>\" or \"min\"";
             return self.refuse_type(reference.offset, message);
-        };
+        }
+        chosen
+    }
+
+    pub(super) fn straddle(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
+        let chosen = self.straddle_ref(arguments, offset)?;
         self.straddle_of(chosen, offset)
     }
 
@@ -78,7 +87,7 @@ impl Checker<'_> {
         Some(self.read(Op::StraddleVwap(strike), ValueType::Number))
     }
 
-    fn paired(&mut self, offset: usize) -> Option<()> {
+    pub(super) fn paired(&mut self, offset: usize) -> Option<()> {
         if self.env.data_mode == Some(DataMode::Ohlc) {
             let message = "an ohlc run's candles hold no frame to pair a straddle on";
             return self.refuse_type(offset, message);

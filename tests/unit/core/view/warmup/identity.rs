@@ -53,6 +53,21 @@ fn nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source() {
 }
 
 #[test]
+fn a_nifty_straddle_cannot_be_warmed_by_the_standard_banknifty_source() {
+    use crate::view::straddle::StraddlePick;
+    let ids = Registry::default();
+    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
+    let straddle = PriceSeries::Straddle(StraddlePick::Atm(0));
+    let track = view.track_bars(straddle, minute(), time!(15:40), 1);
+    let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
+        Some(time!(15:40))
+    });
+    assert_eq!(report.shortages(), [(track, 1)]);
+    assert_eq!(report.refused(), [(PRIOR,
+        "mismatched chain for Straddle(Atm(0)): expected INDICES/NIFTY, source opened INDICES/BANKNIFTY".to_string())]);
+}
+
+#[test]
 fn nifty_options_cannot_be_warmed_by_the_standard_banknifty_source() {
     let ids = Registry::default();
     let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);

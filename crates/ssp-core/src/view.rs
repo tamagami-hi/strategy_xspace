@@ -271,6 +271,10 @@ impl Snapshot<'_> {
         straddle::cheapest_straddle(self.day, self.frame)
     }
 
+    pub fn straddle_by(&self, pick: straddle::StraddlePick) -> Option<i64> {
+        straddle::straddle_by(self.day, self.frame, pick)
+    }
+
     pub fn quantity(&self, side: Side, field: QuantityField, position: usize) -> u64 {
         self.day.quantity(self.frame, side, field, position)
     }

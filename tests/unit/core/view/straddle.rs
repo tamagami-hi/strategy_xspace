@@ -1,4 +1,4 @@
-use super::{cheapest_straddle, straddle_at};
+use super::{StraddlePick, cheapest_straddle, straddle_at, straddle_by};
 use crate::archive::support::{ltp_day, ltp_frame};
 use crate::registry::table::Registry;
 use crate::view::View;
@@ -60,4 +60,149 @@ fn the_cheapest_straddle_reads_each_frame_s_own_axis_and_is_unknown_without_a_pa
     let snapshot = view.latest().unwrap();
     assert_eq!(snapshot.cheapest_straddle(), Some((1, 17_000)));
     assert_eq!(snapshot.straddle(0), Some(18_500));
+}
+
+const OPEN: u64 = 1_793_159_100;
+const LOW: i64 = 2_495_000;
+const MID: i64 = 2_500_000;
+const HIGH: i64 = 2_505_000;
+
+type Rows = [(i64, i64, i64); 3];
+
+fn rows(low: (i64, i64), mid: (i64, i64), high: (i64, i64)) -> Rows {
+    [
+        (LOW, low.0, low.1),
+        (MID, mid.0, mid.1),
+        (HIGH, high.0, high.1),
+    ]
+}
+
+fn flipping_day() -> (
+    tempfile::TempDir,
+    Arc<crate::archive::chain::day::DayColumns>,
+) {
+    let frame = |after: u64, spot: i64, rows: Rows| ltp_frame((OPEN + after) * 1_000, spot, &rows);
+    ltp_day(&[
+        frame(
+            0,
+            2_500_400,
+            rows((9_000, 6_000), (7_000, 7_600), (5_000, 9_900)),
+        ),
+        frame(
+            20,
+            2_500_400,
+            rows((9_100, 6_000), (7_100, 7_600), (5_100, 9_900)),
+        ),
+        frame(
+            59,
+            2_503_000,
+            rows((9_500, 5_800), (7_400, 7_300), (5_300, 9_600)),
+        ),
+        frame(
+            60,
+            2_503_000,
+            rows((9_600, 5_700), (7_500, 7_200), (5_500, 9_500)),
+        ),
+        frame(
+            90,
+            2_501_000,
+            rows((9_400, 5_900), (7_300, 7_400), (5_200, 9_700)),
+        ),
+        frame(
+            120,
+            2_501_000,
+            rows((9_300, 6_000), (7_200, 7_600), (0, 9_800)),
+        ),
+    ])
+}
+
+#[test]
+fn a_straddle_picked_by_reference_reads_each_frame_s_own_atm_and_axis() {
+    let (_root, day) = flipping_day();
+    let read = |pick: StraddlePick| {
+        (0..day.len())
+            .map(|f| straddle_by(&day, f, pick))
+            .collect::<Vec<_>>()
+    };
+    let atm = [14_600, 14_700, 14_900, 15_000, 14_700, 14_800].map(Some);
+    assert_eq!(read(StraddlePick::Atm(0)), atm);
+    let above = [Some(14_900), Some(15_000), None, None, Some(14_900), None];
+    assert_eq!(read(StraddlePick::Atm(1)), above);
+    let below = [
+        Some(15_000),
+        Some(15_100),
+        Some(14_700),
+        Some(14_700),
+        Some(15_300),
+        Some(15_300),
+    ];
+    assert_eq!(read(StraddlePick::Atm(-1)), below);
+    let far = [None, None, Some(15_300), Some(15_300), None, None];
+    assert_eq!(read(StraddlePick::Atm(-2)), far);
+    let mid = [14_600, 14_700, 14_700, 14_700, 14_700, 14_800].map(Some);
+    assert_eq!(read(StraddlePick::Strike(MID)), mid);
+    assert_eq!(read(StraddlePick::Strike(2_510_000)), [None; 6]);
+    let cheapest = [14_600, 14_700, 14_700, 14_700, 14_700, 14_800].map(Some);
+    assert_eq!(read(StraddlePick::Cheapest), cheapest);
+    let ids = Registry::default();
+    let mut view = View::new(Arc::clone(&day), &ids);
+    view.advance(OPEN + 75);
+    let snapshot = view.latest().unwrap();
+    assert_eq!(snapshot.straddle_by(StraddlePick::Atm(0)), Some(15_000));
+    assert_eq!(snapshot.straddle_by(StraddlePick::Atm(-1)), Some(14_700));
+}
+
+#[test]
+fn a_straddle_s_bars_are_derived_from_its_one_series_while_its_strike_moves() {
+    use crate::view::bars::Timeframe;
+    use crate::view::series::PriceSeries;
+    use std::num::NonZeroU16;
+    let (_root, day) = flipping_day();
+    let ids = Registry::default();
+    let mut view = View::new(Arc::clone(&day), &ids);
+    let minute = Timeframe::Minutes(NonZeroU16::MIN);
+    let close = time::macros::time!(15:30);
+    let atm = view.track_bars(
+        PriceSeries::Straddle(StraddlePick::Atm(0)),
+        minute,
+        close,
+        0,
+    );
+    let above = view.track_bars(
+        PriceSeries::Straddle(StraddlePick::Atm(1)),
+        minute,
+        close,
+        0,
+    );
+    view.advance(OPEN + 120);
+    let shape = |track: usize| {
+        let bars = view.bars(track).unwrap();
+        bars.iter()
+            .map(|b| {
+                (
+                    b.end - OPEN,
+                    b.open,
+                    b.high,
+                    b.low,
+                    b.close,
+                    b.volume,
+                    b.gapped,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shape(atm),
+        [
+            (60, 14_700, 15_000, 14_700, 15_000, None, 57),
+            (120, 14_700, 14_800, 14_700, 14_800, None, 58),
+        ]
+    );
+    assert_eq!(
+        shape(above),
+        [
+            (60, 15_000, 15_000, 15_000, 15_000, None, 59),
+            (120, 14_900, 14_900, 14_900, 14_900, None, 59),
+        ]
+    );
 }

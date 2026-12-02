@@ -52,6 +52,7 @@ pub enum Source {
     Spot,
     Future(FutureSlot),
     Option(OptionRef),
+    Straddle(StraddleRef),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

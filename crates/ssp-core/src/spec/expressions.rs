@@ -8,10 +8,11 @@ use crate::backtest::vix::VixDay;
 use crate::clock::Opens;
 use crate::expr::{
     Bar, BarFeed, Compared, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side,
-    Source, Strike, Timeframe, compile,
+    Source, StraddleRef, Strike, Timeframe, compile,
 };
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
+use crate::view::straddle::StraddlePick;
 use crate::view::straddle_vwap::StraddleOf;
 use crate::view::warmup::warm_up;
 use crate::view::{Holds, View};
@@ -84,11 +85,19 @@ pub(super) fn chain_side(side: Side) -> ChainSide {
     }
 }
 
+pub(super) fn pick_of(reference: StraddleRef) -> StraddlePick {
+    match reference {
+        StraddleRef::At(Strike::Atm(offset)) => StraddlePick::Atm(offset),
+        StraddleRef::At(Strike::Exact(paise)) => StraddlePick::Strike(paise),
+        StraddleRef::Cheapest => StraddlePick::Cheapest,
+    }
+}
+
 pub(super) fn matrix_leg(source: &Source) -> Option<Leg> {
     match source {
         Source::Spot => Some(Leg::Spot),
         Source::Future(slot) => Some(leg_of(*slot)),
-        Source::Option(_) => None,
+        Source::Option(_) | Source::Straddle(_) => None,
     }
 }
 
@@ -110,6 +119,7 @@ fn price_series(document: &Document, source: &Source, chain: bool) -> Option<Pri
             strike_paise: *strike_paise,
         }),
         Source::Option(_) => None,
+        Source::Straddle(reference) => Some(PriceSeries::Straddle(pick_of(*reference))),
     }
 }
 

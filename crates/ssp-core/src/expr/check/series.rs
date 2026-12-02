@@ -136,8 +136,30 @@ impl Checker<'_> {
             Kind::Name(name) if name == "spot" => Some(Source::Spot),
             Kind::Call(name, arguments) if name == "future" => self.future(arguments, expr.offset),
             Kind::Call(name, arguments) if name == "option" => self.option(arguments, expr.offset),
+            Kind::Call(name, _) if name == "straddle" => {
+                let message = "a straddle is two contracts: expected spot, future(…) or option(…)";
+                self.refuse_type(expr.offset, message)
+            }
             _ => self.refuse_type(expr.offset, "expected spot, future(…) or option(…)"),
         }?;
+        self.sources.insert(source);
+        Some(source)
+    }
+
+    fn bar_source(&mut self, name: &str, expr: &Expr) -> Option<Source> {
+        let Kind::Call(called, arguments) = &expr.kind else {
+            return self.source(expr);
+        };
+        if called != "straddle" {
+            return self.source(expr);
+        }
+        if name != "bar" {
+            let message = "a broker has no candles of a straddle: use bar(straddle(…), …)";
+            return self.refuse_type(expr.offset, message);
+        }
+        let chosen = self.straddle_ref(arguments, expr.offset)?;
+        self.paired(expr.offset)?;
+        let source = Source::Straddle(chosen);
         self.sources.insert(source);
         Some(source)
     }
@@ -176,7 +198,7 @@ impl Checker<'_> {
 
     fn bars(&mut self, name: &str, arguments: &[Expr], offset: usize) -> Option<Typed> {
         let [series, timeframe] = self.arity(name, arguments, offset)?;
-        let source = self.source(series);
+        let source = self.bar_source(name, series);
         let text = self.text_argument(timeframe);
         let (source, text) = (self.fixed_series(source?, series.offset)?, text?);
         let Some(span) = timeframe_of(&text) else {
@@ -322,7 +344,9 @@ impl Checker<'_> {
             _ => return self.refuse_type(offset, format!("a bar has no .{field}")),
         };
         let ty = if part == BarPart::Volume {
-            self.columns.insert(ExtraColumn::Volume);
+            if !matches!(self.feeds[feed].source, Source::Straddle(_)) {
+                self.columns.insert(ExtraColumn::Volume);
+            }
             ValueType::Number
         } else {
             ValueType::Price

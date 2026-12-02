@@ -127,3 +127,7 @@ mod compared_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/rungs.rs"]
 mod rungs_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/straddle_bars.rs"]
+mod straddle_bar_tests;

@@ -4,6 +4,7 @@ use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+use crate::view::straddle::{StraddlePick, straddle_by};
 use crate::view::vwap::{Stamp, minute_stamps, stamp_by};
 use crate::view::{Holds, View};
 use time::{Date, Time};
@@ -25,6 +26,7 @@ pub enum PriceSeries {
         symbol: String,
         expiry: Date,
     },
+    Straddle(StraddlePick),
 }
 
 #[derive(Debug, Clone)]
@@ -68,6 +70,15 @@ impl PriceSeries {
                             volume: position
                                 .map(|p| day.quantity(frame, *side, QuantityField::Volume, p)),
                         }
+                    })
+                    .collect()
+            }),
+            Self::Straddle(pick) => days.chain().map_or_else(Vec::new, |day| {
+                (0..day.len())
+                    .map(|frame| Sample {
+                        second: day.second(frame),
+                        ltp: straddle_by(day, frame, *pick),
+                        volume: None,
                     })
                     .collect()
             }),

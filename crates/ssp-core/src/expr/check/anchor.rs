@@ -59,6 +59,14 @@ fn of_source(source: &Source) -> Option<Anchor> {
         Source::Spot => Some(Anchor::Spot),
         Source::Future(slot) => Some(Anchor::Future(*slot)),
         Source::Option(option) => fixed(option).map(Anchor::Option),
+        Source::Straddle(reference) => of_straddle(reference),
+    }
+}
+
+fn of_straddle(reference: &StraddleRef) -> Option<Anchor> {
+    match reference {
+        StraddleRef::At(strike) => of_strike(strike),
+        StraddleRef::Cheapest => None,
     }
 }
 
@@ -74,7 +82,8 @@ fn of_read(op: &Op) -> Option<Anchor> {
     match op {
         Op::Price(source, _) | Op::Mid(source) => of_source(source),
         Op::Greek(option, Greek::Iv) => fixed(option).map(Anchor::OptionIv),
-        Op::Straddle(StraddleRef::At(strike)) | Op::StraddleVwap(strike) => of_strike(strike),
+        Op::Straddle(reference) => of_straddle(reference),
+        Op::StraddleVwap(strike) => of_strike(strike),
         Op::AtmIv => Some(Anchor::AtmIv),
         Op::Vix(None) => Some(Anchor::Vix),
         Op::Leg(id, LegField::Premium) => Some(Anchor::Leg(id.clone())),

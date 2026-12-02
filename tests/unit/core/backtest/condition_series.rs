@@ -58,6 +58,17 @@ fn a_run_s_first_day_is_warmed_by_the_archive_before_it() {
 }
 
 #[test]
+fn a_straddle_s_bars_are_warmed_by_the_archive_as_the_spot_s_are() {
+    let rows = over(
+        &simple("sma(bar(straddle(\"atm\"), \"1m\").close, 2) > 0"),
+        THIRD,
+        THIRD,
+    );
+    let at = ms(THIRD, time!(09:20));
+    assert_eq!(entry_of(&rows), [at, at]);
+}
+
+#[test]
 fn each_day_s_last_bar_is_fed_at_its_close_and_carries_to_the_next_day() {
     let window = ["09:15:00", "14:20:00"];
     let level = "sma(bar(spot, \"1d\").close, 2) > 0 and spot > 0";

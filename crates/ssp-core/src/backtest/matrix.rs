@@ -87,7 +87,10 @@ fn named_sources(document: &Document) -> Vec<Source> {
 }
 
 fn on_a_chain(source: &Source) -> bool {
-    matches!(source, Source::Spot | Source::Option(_))
+    matches!(
+        source,
+        Source::Spot | Source::Option(_) | Source::Straddle(_)
+    )
 }
 
 pub(super) fn supported(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {

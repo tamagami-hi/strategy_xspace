@@ -2,6 +2,7 @@ use crate::replay::grid::MILLIS;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{PriceField, Side};
 use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::view::straddle::{StraddlePick, straddle_by};
 use ssp_core::view::straddle_vwap::atm_strike;
 use std::collections::BTreeSet;
 
@@ -68,11 +69,6 @@ fn option_at(day: &DayColumns, frame: usize, side: Side, strike: i64) -> Option<
     day.price(frame, side, PriceField::Ltp, position)
 }
 
-fn straddle_at(day: &DayColumns, frame: usize, strike: i64) -> Option<i64> {
-    let position = day.strikes(frame).binary_search(&strike).ok()?;
-    ssp_core::view::straddle::straddle_at(day, frame, position)
-}
-
 pub fn series_view(day: &DayColumns, of: &Of) -> Value {
     let frames = 0..day.len();
     let first = day.second(0);
@@ -86,8 +82,8 @@ pub fn series_view(day: &DayColumns, of: &Of) -> Value {
             Of::Spot => day.spot(frame),
             Of::Vix => day.vix(frame),
             Of::Option { side, strike } => option_at(day, frame, *side, *strike),
-            Of::Straddle { strike } => straddle_at(day, frame, *strike),
-            Of::AtmStraddle => straddle_at(day, frame, atm_strike(day, frame)?),
+            Of::Straddle { strike } => straddle_by(day, frame, StraddlePick::Strike(*strike)),
+            Of::AtmStraddle => straddle_by(day, frame, StraddlePick::Atm(0)),
         })
         .collect();
     let mut answer = json!({ "from_ts": first * MILLIS, "after": after, "value": value });

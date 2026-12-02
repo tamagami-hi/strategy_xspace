@@ -92,7 +92,11 @@ where
 }
 
 fn chain_refusal(series: &PriceSeries, active: &impl Holds, prior: &impl Holds) -> Option<String> {
-    if !matches!(series, PriceSeries::ChainSpot | PriceSeries::Option { .. }) {
+    let on_a_chain = matches!(
+        series,
+        PriceSeries::ChainSpot | PriceSeries::Option { .. } | PriceSeries::Straddle(_)
+    );
+    if !on_a_chain {
         return None;
     }
     let Some(active) = active.chain() else {

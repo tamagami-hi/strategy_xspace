@@ -51,6 +51,22 @@ pub(super) fn walk<T>(
     day: &Arc<DayColumns>,
     minute_rows: &[MinuteRow],
     seconds: &[u64],
+    read: impl FnMut(&dyn Market, u64) -> T,
+) -> Vec<T> {
+    let tracked = |view: &mut View<'_>| {
+        for of in TRACKED {
+            view.track_straddle_vwap(of);
+        }
+        Vec::new()
+    };
+    walk_with(day, minute_rows, seconds, tracked, read)
+}
+
+pub(super) fn walk_with<T>(
+    day: &Arc<DayColumns>,
+    minute_rows: &[MinuteRow],
+    seconds: &[u64],
+    tracked: impl FnOnce(&mut View<'_>) -> Vec<Option<usize>>,
     mut read: impl FnMut(&dyn Market, u64) -> T,
 ) -> Vec<T> {
     let document = example();
@@ -89,9 +105,7 @@ pub(super) fn walk<T>(
     };
     let sim = Sim::new(context, "NIFTY", 1, 1);
     let mut view = View::new(Arc::clone(day), &registry);
-    for of in TRACKED {
-        view.track_straddle_vwap(of);
-    }
+    let tracks = tracked(&mut view);
     let previous = BTreeMap::new();
     seconds
         .iter()
@@ -107,7 +121,7 @@ pub(super) fn walk<T>(
                     vix: None,
                     vix_open: None,
                 },
-                tracks: &[],
+                tracks: &tracks,
                 previous: &previous,
                 named_vix: &[],
             };

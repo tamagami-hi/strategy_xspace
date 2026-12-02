@@ -1,6 +1,6 @@
 use super::attached::{attached_on, post, seek, wait_for};
 use super::listen;
-use crate::limits::support::{Work, ready};
+use crate::limits::support::{Ready, Work, ready};
 use crate::strategy::{create, edited};
 use crate::walk_forward_held::plain_run;
 use reqwest::Method;
@@ -11,12 +11,17 @@ const WARMED_DAY: &str = "2026-10-21";
 const FIRST_DAY: &str = "2026-10-19";
 
 async fn on_two_bars(work: &Work) -> Uuid {
+    on_two_bars_of(work, "spot").await
+}
+
+async fn on_two_bars_of(work: &Work, series: &str) -> Uuid {
+    let expr = format!("(sma(bar({series}, \"1m\").close, 2) > 0) and time >= 09:20:00");
     let spec = edited(|spec| {
         spec["timing"]["entry"] = json!({"between": ["09:20:00", "14:20:00"]});
         spec["timing"]["no_reentry_after"] = Value::Null;
         spec["entry"] = json!({
             "type": "condition",
-            "expr": "(sma(bar(spot, \"1m\").close, 2) > 0) and time >= 09:20:00",
+            "expr": expr,
             "max_entries": 1,
         });
     });
@@ -45,7 +50,22 @@ async fn a_day_with_earlier_days_warms_as_its_run_does_and_ends_at_its_net() {
     let ready = ready().await;
     let work = &ready.work;
     let strategy = on_two_bars(work).await;
-    let run = plain_run(&ready, strategy, WARMED_DAY, WARMED_DAY).await;
+    ends_at_its_run_s_net(&ready, strategy).await;
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_straddle_s_bars_warm_and_trade_in_a_replay_as_in_its_run() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let strategy = on_two_bars_of(work, "straddle(\"atm\")").await;
+    ends_at_its_run_s_net(&ready, strategy).await;
+    ready.work.app.stop().await;
+}
+
+async fn ends_at_its_run_s_net(ready: &Ready, strategy: Uuid) {
+    let work = &ready.work;
+    let run = plain_run(ready, strategy, WARMED_DAY, WARMED_DAY).await;
     let (id, grid) = opened_on(work, strategy, WARMED_DAY).await;
     let heard = listen(&work.app, &work.owner, &id).await;
     seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
@@ -57,7 +77,6 @@ async fn a_day_with_earlier_days_warms_as_its_run_does_and_ends_at_its_net() {
     let net = end["summary"]["net_pnl"]["value"].as_i64().unwrap();
     assert_eq!(net, run_net(work, run).await);
     heard.hang_up();
-    ready.work.app.stop().await;
 }
 
 #[tokio::test]
