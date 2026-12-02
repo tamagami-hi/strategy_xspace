@@ -264,10 +264,10 @@ export_stage_files() {
     cp "$src/$rollback_name" "$bundle/$rollback_name"
     cp "$src/.env.example"   "$bundle/.env.example"
     [[ -f "$src/$guide_name" ]] && cp "$src/$guide_name" "$bundle/$guide_name"
-    # The shared runtime travels with every bundle, so the stack directory on
-    # the VPS is self-sufficient over nothing but SSH.
-    cp "$RM_DIR/stacks/_shared/_ssp_lib.sh" "$RM_DIR/stacks/_shared/_ssp_deploy.sh" \
-       "$RM_DIR/stacks/_shared/_ssp_rollback.sh" "$bundle/"
+    local script
+    for script in "${SSP_SHARED_SCRIPTS[@]}"; do
+        cp "$RM_DIR/stacks/_shared/$script" "$bundle/"
+    done
     chmod +x "$bundle/$deploy_name" "$bundle/$rollback_name"
 
     # paths.json is copied byte for byte — never generated here.

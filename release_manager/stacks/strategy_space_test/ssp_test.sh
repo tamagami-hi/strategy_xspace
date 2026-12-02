@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
 # ─────────────────────────────────────────────────────────────────────────────
 # ssp_test.sh — the test stack, compose project ssp_test on beonedge (DEP-10).
 #
@@ -7,6 +8,7 @@
 # server, then runs the same script there (--on-server) over SSH:
 #
 #   ssp_test.sh up VERSION         start on ssp-app:VERSION and ssp-worker:VERSION
+#   ssp_test.sh seed-move VERSION  a stand-in for the live app data, to rehearse the move
 #   ssp_test.sh down [--volumes]   stop it; --volumes also deletes its data
 #   ssp_test.sh status             containers, version, health, registration, hold
 #   ssp_test.sh logs [SERVICE]     the last 200 lines of postgres, app or worker
@@ -14,6 +16,12 @@
 #   ssp_test.sh admin-password     a new test admin password, kept on the server only
 #   ssp_test.sh drive [--file F]... [--] ARGS
 #                                  tools/teststack/driver.py ARGS inside ssp-test-worker
+#
+# Its market data folders sit under $ROOT/data_home, where the app mounts them
+# as the live app mounts /srv/data/STRATEGY_SPACE's (DEP-11). Each up makes them,
+# or moves them from $ROOT/rehearsal/app_data with the deploy's own code
+# (_ssp_data_home.sh), and seed-move fills that folder from the test volume's
+# market/ and registry/, so the move is rehearsed on the test's own data.
 #
 # What it never does: touch the live project strategy_space, its containers,
 # volumes, .env or paths.json (the copy here is read for the archive and SPAN
@@ -33,13 +41,19 @@ PASSWORD_FILE="$ROOT/env/admin_password"
 HEALTH_URL=http://127.0.0.1:47460/health
 PORTS='( sport = :47460 or sport = :47462 )'
 INIT_CONTAINER=ssp-test-app-init
+DATA_HOME="$ROOT/data_home"
+MOVE_FROM="$ROOT/rehearsal/app_data"
 LIMIT_KEYS=(SSP_WORKER_CPU_SECONDS SSP_WORKER_WALL_SECONDS)
 ADMIN_TABLES=(brokerage_plans charge_rates market_sessions lot_sizes
               exchange_holidays risk_free_rates market_events settings)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 die() { printf 'ssp_test: %s\n' "$*" >&2; exit 1; }
+warn() { printf 'ssp_test: %s\n' "$*" >&2; }
 say() { printf '   %s\n' "$*"; }
+ok() { say "$@"; }
+info() { say "$@"; }
+docker_bin() { printf 'docker\n'; }
 usage() {
     sed -n '/^#   ssp_test.sh up/,/driver.py ARGS inside/p' "${BASH_SOURCE[0]}" | sed 's/^#//' >&2
     exit 2
@@ -55,6 +69,7 @@ sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
         -C "$HERE" ssp_test.sh "$COMPOSE_NAME" gate.jq pg_hba.conf admin_tables_before.sql admin_tables_after.sql \
         -C "$HERE/../strategy_space" paths.json \
+        -C "$HERE/../_shared" _ssp_data_home.sh \
         | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT && chmod 644 $ROOT/pg_hba.conf"
 }
 
@@ -112,7 +127,7 @@ local_main() {
     local command="${1:-}"
     [[ $# -gt 0 ]] && shift
     case "$command" in
-        up) [[ $# -eq 1 ]] || usage; sync_files; on_server up "$1" ;;
+        up|seed-move) [[ $# -eq 1 ]] || usage; sync_files; on_server "$command" "$1" ;;
         down|status|logs|admin-password) sync_files; on_server "$command" "$@" ;;
         load) [[ $# -eq 1 ]] || usage; local_load "$1" ;;
         drive) local_drive "$@" ;;
@@ -129,7 +144,13 @@ live_paths() {
     SSP_UID="$(jq -er .data.uid "$contract")"
     DUMP_DIR="$(jq -er .database.dump_dir "$contract")"
     SSP_VERSION="$(cat "$ROOT/version" 2>/dev/null || printf 'none')"
-    export SSP_ARCHIVE_ROOT SSP_SPAN_ROOT SSP_UID SSP_VERSION
+    SSP_MARKET_ROOT="$DATA_HOME/market"
+    SSP_REGISTRY_ROOT="$DATA_HOME/registry"
+    SSP_LOTS_ROOT="$DATA_HOME/lots"
+    export SSP_ARCHIVE_ROOT SSP_SPAN_ROOT SSP_UID SSP_VERSION \
+        SSP_MARKET_ROOT SSP_REGISTRY_ROOT SSP_LOTS_ROOT
+    P=([data_app]="$MOVE_FROM" [data_uid]="$SSP_UID" [data_market]="$SSP_MARKET_ROOT"
+       [data_registry]="$SSP_REGISTRY_ROOT" [data_lots]="$SSP_LOTS_ROOT")
 }
 
 compose() {
@@ -195,7 +216,8 @@ copy_worker_limits() {
 gate() {
     local problems
     problems="$(compose config --format json | jq -r --arg archive "$SSP_ARCHIVE_ROOT" \
-        --arg span "$SSP_SPAN_ROOT" --arg hba "$ROOT/pg_hba.conf" -f "$ROOT/gate.jq" 2>/dev/null)" \
+        --arg span "$SSP_SPAN_ROOT" --arg hba "$ROOT/pg_hba.conf" --arg market "$SSP_MARKET_ROOT" \
+        --arg registry "$SSP_REGISTRY_ROOT" --arg lots "$SSP_LOTS_ROOT" -f "$ROOT/gate.jq" 2>/dev/null)" \
         || die "the gate could not read $COMPOSE_NAME"
     [[ -z "$problems" ]] || die "refusing $COMPOSE_NAME: $problems"
     awk '!/^[[:space:]]*(#|$)/ && $1 != "local" && $NF != "scram-sha-256" { bad = 1 } END { exit bad }' \
@@ -287,6 +309,9 @@ server_up() {
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     check_ports
     printf '%s\n' "$version" > "$ROOT/version"
+    install -d -m 770 "$DATA_HOME"
+    ssp_prepare_data_home "ssp-app:$version" ssp-test-move stop_app \
+        || die "the test's market data folders were not made or moved"
     local hba_sum recreate=()
     hba_sum="$(sha256sum "$ROOT/pg_hba.conf" | cut -d' ' -f1)"
     [[ "$(cat "$ROOT/env/pg_hba.sha256" 2>/dev/null)" == "$hba_sum" ]] || recreate=(--force-recreate)
@@ -297,6 +322,31 @@ server_up() {
     compose up -d
     wait_health ok || die "ssp-test-app did not answer ok on $HEALTH_URL"
     server_status
+}
+
+stop_app() { compose stop app worker; }
+
+# The rehearsal's stand-in for the live app data folder: uid 10001's, mode 750,
+# with a copy of the test volume's market/ and registry/, made once with the
+# test app and worker stopped. The next up moves them into $DATA_HOME.
+server_seed_move() {
+    local version="${1:?usage: seed-move VERSION}" parent
+    parent="$(dirname "$MOVE_FROM")"
+    [[ ! -e "$MOVE_FROM" ]] || die "$MOVE_FROM is there already"
+    docker image inspect "ssp-app:$version" >/dev/null 2>&1 || die "ssp-app:$version is not on the box"
+    install -d -m 770 "$parent"
+    stop_app
+    docker run --rm --pull never --name ssp-test-seed-move --network none \
+        --user "$SSP_UID:$SSP_UID" --group-add "$(stat -c %g "$parent")" --read-only \
+        --cap-drop ALL --security-opt no-new-privileges:true --entrypoint sh \
+        --mount type=volume,src=ssp_test_data,dst=/volume,readonly \
+        --mount "type=bind,src=$parent,dst=/parent" "ssp-app:$version" -c '
+            set -eu
+            mkdir -m 750 "/parent/$1"
+            cp -a /volume/market /volume/registry "/parent/$1/"
+            cd "/parent/$1"
+            echo "$(find . -type f | wc -l) files, $(du -sb --apparent-size . | cut -f1) bytes in market/ and registry/"
+        ' sh "$(basename "$MOVE_FROM")" | sed "s#^#   $MOVE_FROM: #"
 }
 
 server_down() {
@@ -405,9 +455,13 @@ server_load_image() {
 server_main() {
     local command="${1:-}"
     [[ $# -gt 0 ]] && shift
+    # shellcheck source=../_shared/_ssp_data_home.sh
+    source "$HERE/_ssp_data_home.sh"
+    declare -gA P=()
     live_paths
     case "$command" in
         up) server_up "$@" ;;
+        seed-move) server_seed_move "$@" ;;
         down) server_down "$@" ;;
         status) server_status ;;
         logs) compose logs --no-color --tail 200 "$@" ;;

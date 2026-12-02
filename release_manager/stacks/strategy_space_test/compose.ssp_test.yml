@@ -6,8 +6,9 @@
 #
 # Driven by ssp_test.sh from the operator's machine, never by the release
 # pipeline. ssp_test.sh exports every ${SSP_*} below (the archive, the SPAN
-# folder and the uid from the live paths.json, the version from `up VERSION`)
-# and refuses this file unless every name, port and mount is the test's own.
+# folder and the uid from the live paths.json, the version from `up VERSION`,
+# the market data folders its own) and refuses this file unless every name,
+# port and mount is the test's own.
 #
 # Host network, bound to 127.0.0.1: the app runs without Cloudflare Access
 # (SSP_REQUIRE_ACCESS=false, the development sign-in), which it allows only on
@@ -128,8 +129,27 @@ services:
         read_only: true
         bind:
           create_host_path: false
-      # The test's registry, market table and results: its own volume.
+      # The test's results and scratch: its own volume.
       - app-data:/app/data
+      # The test's market data folders under /srv/backup/STRATEGY_SPACE/test,
+      # mounted over the volume where the live app mounts its own (DEP-11).
+      # ssp_test.sh makes them, or moves them as a deploy does, before each up,
+      # so docker never makes one.
+      - type: bind
+        source: ${SSP_MARKET_ROOT:?SSP_MARKET_ROOT must be set by ssp_test.sh}
+        target: /app/data/market
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_REGISTRY_ROOT:?SSP_REGISTRY_ROOT must be set by ssp_test.sh}
+        target: /app/data/registry
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_LOTS_ROOT:?SSP_LOTS_ROOT must be set by ssp_test.sh}
+        target: /app/data/lots
+        bind:
+          create_host_path: false
     stop_grace_period: 30s
     cpus: "2"
     mem_limit: 3g
@@ -157,6 +177,12 @@ services:
       SSP_WORKER_WALL_SECONDS:
     volumes:
       - app-data:/app/data
+      - type: bind
+        source: ${SSP_MARKET_ROOT}
+        target: /app/data/market
+        read_only: true
+        bind:
+          create_host_path: false
     stop_grace_period: 30s
     cpus: "1.5"
     mem_limit: 3g

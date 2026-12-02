@@ -24,11 +24,17 @@ The caps add up to the stack's 7.5 cores and 9.25 GiB (DEP-6); work runs through
 | `/data/span` | `ssp-app` | `/srv/data/STRATEGY_SPACE/span` (NSE's SPAN and exposure margin files, from the operator's script) | read-only |
 | `/data/store` | `ssp-app` | `/srv/backup/market_data_cache` (the replay store) | read-write, uid 10001 |
 | `/data/store` | `ssp-feed` | the same | read-only |
-| `/app/data` | `ssp-app`, `ssp-worker` | `/srv/dev_stack/STRATEGY_SPACE/data` (the registry, the market table, every user's results) | read-write, uid 10001 |
-| `/app/data/registry` | `ssp-feed` | `/srv/dev_stack/STRATEGY_SPACE/data/registry` | read-only |
+| `/app/data` | `ssp-app`, `ssp-worker` | `/srv/dev_stack/STRATEGY_SPACE/data` (every user's results, the app's scratch) | read-write, uid 10001 |
+| `/app/data/market` | `ssp-app` | `/srv/data/STRATEGY_SPACE/market` (the compact SPAN tables, the per-day and minute market tables) | read-write, uid 10001 |
+| `/app/data/market` | `ssp-worker` | the same | read-only |
+| `/app/data/registry` | `ssp-app` | `/srv/data/STRATEGY_SPACE/registry` (the security ids) | read-write, uid 10001 |
+| `/app/data/registry` | `ssp-feed` | the same | read-only |
+| `/app/data/lots` | `ssp-app` | `/srv/data/STRATEGY_SPACE/lots` (the lot files the app downloads) | read-write, uid 10001 |
 | `/var/lib/postgresql/data` | `ssp-postgres` | named volume `ssp_pg_data` | its image's `postgres` user |
 
 No container mounts a capture folder, and candles have no mount until tickvault writes them (`candles_root` in `paths.json` stays null; C1 adds it). `ssp-app`, `ssp-worker` and `ssp-feed` run as uid 10001, the uid tickvault writes the archive with (mode 0600). The `beonedge` user can list the archive but cannot read its files, and cannot enter `/srv/dev_stack/STRATEGY_SPACE/data`; that is expected.
+
+**The market data folders** (DEP-11) live on the market-data drive, under `/srv/data/STRATEGY_SPACE` beside `span/`, and are mounted where the app always read them, so no path inside a container changed. The deploy makes them for uid 10001 in a one-off `ssp-move-data-<name>` container, with no sudo. The first deploy that mounts them moved `market/` and `registry/` out of the app data with the app stopped, and checked every entry. The copies it left in `/srv/dev_stack/STRATEGY_SPACE/data/market` and `/registry` are what a rollback to the release before reads, as they stood at the move; a later release removes them. Users' results, sweeps, analyses and Postgres stay on the SSDs.
 
 **The feed's read-only role.** `ssp-app` makes the role `ssp_feed` at every start, with the password in `SSP_FEED_DATABASE_URL` and `SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` and nothing else. Compose hands each container only the keys its service names, so `ssp-feed` holds neither the owner's password nor the admin's.
 
@@ -76,7 +82,7 @@ The admin enters the rate on the risk-free rates page, from the archive's first 
 
 ## Backups and the way back
 
-Every deploy dumps the database to `/srv/backup/STRATEGY_SPACE/backup/db` before it changes anything, and keeps the newest 14. A rollback swaps the images and the compose file and leaves the database, the replay store and `/app/data` as they are: the previous release starts on a schema a later one migrated, because `ssp-app` and `ssp-worker` accept migrations they do not know and a schema only adds (RULES.md rule 9). So a rollback needs no dump.
+Every deploy dumps the database to `/srv/backup/STRATEGY_SPACE/backup/db` before it changes anything, and keeps the newest 14. A rollback swaps the images and the compose file and leaves the database, the replay store, `/app/data` and the market data folders as they are: the previous release starts on a schema a later one migrated, because `ssp-app` and `ssp-worker` accept migrations they do not know and a schema only adds (RULES.md rule 9). So a rollback needs no dump.
 
 A dump is for a migration that went wrong, and restoring one **discards everything written since**. It is your decision and it is not scripted:
 

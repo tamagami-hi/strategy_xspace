@@ -66,7 +66,7 @@ op_ship() {
     rollback_name="$(stack_attr "$stack" rollback)"
     guide_name="$(stack_attr "$stack" guide)"
     for f in manifest.json paths.json checksums.sha256 "$compose_name" "$deploy_name" \
-             "$rollback_name" _ssp_lib.sh _ssp_deploy.sh _ssp_rollback.sh .env.example; do
+             "$rollback_name" "${SSP_SHARED_SCRIPTS[@]}" .env.example; do
         [[ -f "$bundle/$f" ]] || { err "bundle is incomplete, missing: $f"; exit 1; }
     done
 
@@ -238,7 +238,7 @@ ship_upload() {
     step "uploading VPS-native scripts"
     rsync -az --checksum --chmod=F755,D755 -e "$rsync_ssh" \
         "$bundle/$deploy_name" "$bundle/$rollback_name" \
-        "$bundle/_ssp_lib.sh" "$bundle/_ssp_deploy.sh" "$bundle/_ssp_rollback.sh" \
+        "${SSP_SHARED_SCRIPTS[@]/#/$bundle/}" \
         "${SSP_SSH_ALIAS}:${remote_dir}/" || { err "failed to upload native scripts"; exit 1; }
 
     step "uploading image archives ($(du -sh "$bundle/images" | cut -f1))"

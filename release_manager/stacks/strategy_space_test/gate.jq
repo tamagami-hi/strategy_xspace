@@ -2,7 +2,9 @@
 # problems, empty when the file keeps to the test stack's own names, the
 # loopback, the read-only market data and the caps. $archive and $span are
 # the live paths.json's archive and SPAN folders, $hba the test's own
-# pg_hba.conf.
+# pg_hba.conf, and $market, $registry and $lots the test's own market data
+# folders (DEP-11): the app mounts them where the live app mounts its own, and
+# the worker reads the market folder.
 def bytes: if type == "number" then . else (tonumber? // 0) end;
 def gib: 1073741824;
 def postgres_image: "postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
@@ -44,7 +46,13 @@ def given(key): (.[key] // null) != null;
       elif .type == "bind" and .read_only == true and (.bind.create_host_path // false) == false
         and ((.source == $archive or .source == $span)
              or ($name == "postgres" and .source == $hba and .target == hba_target)) then empty
-      else "\($name): \(.source) is mounted, and only the archive, the SPAN folder and the test's pg_hba.conf may be, read-only and never made" end)),
+      elif .type == "bind" and (.bind.create_host_path // false) == false
+        and (($name == "app" and ((.source == $market and .target == "/app/data/market")
+                                 or (.source == $registry and .target == "/app/data/registry")
+                                 or (.source == $lots and .target == "/app/data/lots")))
+             or ($name == "worker" and .read_only == true
+                 and .source == $market and .target == "/app/data/market")) then empty
+      else "\($name): \(.source) is mounted, and only the archive, the SPAN folder and the test's pg_hba.conf may be, read-only and never made, and the test's market data folders where the app reads them" end)),
   (.volumes // {} | to_entries[] |
     if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false
       and (.value.driver // "local") == "local" and ((.value.driver_opts // {}) | length) == 0 then empty

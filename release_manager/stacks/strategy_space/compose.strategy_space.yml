@@ -124,8 +124,28 @@ services:
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store
-      # The registry, the market table and every user's results, on the SSD.
+      # Every user's results and the app's scratch, on the SSD.
       - ${SSP_APP_DATA_ROOT:?SSP_APP_DATA_ROOT must be set by the deploy script}:/app/data
+      # The market data's own folders on the market-data drive (DEP-11), where
+      # the app has always read them: the compact SPAN tables and the per-day and
+      # minute market tables, the security ids, and the lot files. The deploy
+      # makes them for uid 10001 first, or moves them out of the app data once;
+      # docker never makes one, so a missing folder stops the start.
+      - type: bind
+        source: ${SSP_MARKET_ROOT:?SSP_MARKET_ROOT must be set by the deploy script}
+        target: /app/data/market
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_REGISTRY_ROOT:?SSP_REGISTRY_ROOT must be set by the deploy script}
+        target: /app/data/registry
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_LOTS_ROOT:?SSP_LOTS_ROOT must be set by the deploy script}
+        target: /app/data/lots
+        bind:
+          create_host_path: false
     # default reaches the outside: Cloudflare's keys and the lot master (SIM-8).
     networks:
       - default
@@ -154,6 +174,13 @@ services:
       SSP_WORKER_WALL_SECONDS:
     volumes:
       - ${SSP_APP_DATA_ROOT}:/app/data
+      # An analysis reads the underlying's per-day market table, and writes none.
+      - type: bind
+        source: ${SSP_MARKET_ROOT}
+        target: /app/data/market
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - internal
     stop_grace_period: 30s
@@ -190,8 +217,13 @@ services:
     volumes:
       - ${SSP_ARCHIVE_ROOT}:/data/archive:ro
       - ${SSP_CACHE_ROOT}:/data/store:ro
-      # The deploy makes this folder as uid 10001 first (ssp_prepare_app_data).
-      - ${SSP_APP_DATA_ROOT}/registry:/app/data/registry:ro
+      # The security ids, read-only: ssp-app alone writes them.
+      - type: bind
+        source: ${SSP_REGISTRY_ROOT}
+        target: /app/data/registry
+        read_only: true
+        bind:
+          create_host_path: false
     # default reaches Cloudflare's keys; internal reaches the database alone.
     networks:
       - default

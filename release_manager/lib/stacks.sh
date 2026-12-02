@@ -18,6 +18,10 @@ SSP_SSH_ALIAS="${SSP_SSH_ALIAS:-}"
 
 SSP_STACKS=(strategy_space)
 
+# The VPS-native runtime every bundle carries from stacks/_shared/, so the stack
+# directory on the VPS is self-sufficient over nothing but SSH.
+SSP_SHARED_SCRIPTS=(_ssp_lib.sh _ssp_data_home.sh _ssp_deploy.sh _ssp_rollback.sh)
+
 # stack_attr <stack> <attr> — echo one non-path attribute, or return 1.
 #
 #   env            environment name

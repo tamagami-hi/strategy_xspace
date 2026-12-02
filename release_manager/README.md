@@ -35,7 +35,8 @@ Without a terminal, any operation that would prompt needs `--yes`.
 | Market data archive (tickvault's, read-only) | `/srv/data/DATA_DOWNLOADER/ARCHIVE` |
 | SPAN files (the operator's script's, read-only) | `/srv/data/STRATEGY_SPACE/span` |
 | Replay store (the cache, uid 10001) | `/srv/backup/market_data_cache` |
-| App data (the registry and results, uid 10001) | `/srv/dev_stack/STRATEGY_SPACE/data` |
+| App data (users' results and scratch, uid 10001) | `/srv/dev_stack/STRATEGY_SPACE/data` |
+| Market data folders (`market/`, `registry/`, `lots/`, uid 10001; DEP-11) | `/srv/data/STRATEGY_SPACE/{market,registry,lots}` |
 | Database dumps | `/srv/backup/STRATEGY_SPACE/backup/db` |
 | Compose project and containers | `strategy_space`: `ssp-app`, `ssp-worker`, `ssp-feed`, `ssp-postgres` |
 | Ports (loopback only) | `127.0.0.1:47450` and `127.0.0.1:47451`, reached through cloudflared and the host nginx vhost in `stacks/strategy_space/edge/` |
@@ -53,7 +54,7 @@ The layout follows the sibling stacks on this box (`CENTRALISED_BROKER_LOGIN`, `
    ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/backup/market_data_cache /srv/dev_stack/STRATEGY_SPACE/data
    ```
 
-   `install -d` creates a missing directory and sets the owner and mode of an existing one, without touching anything inside it. The scripts never run sudo.
+   `install -d` creates a missing directory and sets the owner and mode of an existing one, without touching anything inside it. The scripts never run sudo. `/srv/data/STRATEGY_SPACE`, which holds the SPAN files and the market data folders, belongs to `beonedge` (mode 775); on a new box make it once with `sudo install -d -o beonedge -g beonedge -m 775 /srv/data/STRATEGY_SPACE`, and the deploy makes the folders inside it.
 2. **Provision:** `status.sh` → Provision → Provision the VPS. This creates the tree (the dump folder among it), stages `.env.example`, and reports on the archive, the SPAN folder, the replay store and the app data.
 3. **`.env`:** place it yourself at `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env` with mode 600. `.env.example` beside it lists every variable. No script reads, writes or removes it.
 4. **The edge:** the tunnel rule, the DNS record, the nginx site and the Access application ([docs/manual/containers-and-deployment.md](../docs/manual/containers-and-deployment.md)). Create the Access application **before** the first deploy.
@@ -75,7 +76,7 @@ Ship + Deploy   SHIP    this computer   uploads the bundle over Tailscale, invok
 
 ## The deploy, step by step (on the VPS)
 
-Lock → release dir → backup tree → disk space → version reconcile → checksums → docker, `.env` and **the data mounts** present → confirm → **database dump** → archive the outgoing images → load the new images, pull Postgres if missing → make the registry folder as uid 10001 → **remove `ssp-placeholder`** → `compose up` → **health gate** (`http://127.0.0.1:47450/health`, `http://127.0.0.1:47451/health`, then all four containers running) → record the version → prune → report on cloudflared.
+Lock → release dir → backup tree → disk space → version reconcile → checksums → docker, `.env` and **the data mounts** present → confirm → **database dump** → archive the outgoing images → load the new images, pull Postgres if missing → **make or move the market data folders** as uid 10001 (the first time, with the app stopped) and their mount points in the app data → **remove `ssp-placeholder`** → `compose up` → **health gate** (`http://127.0.0.1:47450/health`, `http://127.0.0.1:47451/health`, then all four containers running) → record the version → prune → report on cloudflared.
 
 If the health gate fails, the deploy **rolls back the images automatically** to the previous release. Neither the database nor the replay store is rolled back, so their formats must stay readable by the release before (RULES.md rule 9): `ssp-app` and `ssp-worker` start on migrations they do not know. A `/health` reading `unconfigured` passes with a warning, since a rollback cannot fix a `.env`. The first deploy has nothing to fall back to.
 
@@ -84,8 +85,9 @@ If the health gate fails, the deploy **rolls back the images automatically** to 
 - The archive is mounted **read-only** and never created, pruned or removed by a script. It belongs to tickvault (`market_data_dwndr`).
 - The SPAN folder is mounted **read-only** into `ssp-app` and never created: `tools/span-fetch/` writes it as `beonedge`, and a deploy or a reload of a release that mounts it refuses to start without it, since docker would make a missing one as root. A rollback only warns. The deploy warns when the containers' uid cannot list the newest day or read a file of it, Diagnose says the same from the modes, and `tests/release/span_folder.sh` holds all of this (CI's Release scripts job).
 - The replay store and the app data are checked, never created: Provision and Diagnose print the `sudo install` line when either is missing or owned by anyone but uid 10001, and the deploy refuses to start without them.
+- **The market data folders** (DEP-11, `_shared/_ssp_data_home.sh`): `market/` (the compact SPAN tables, the per-day and minute market tables), `registry/` and `lots/` live under `/srv/data/STRATEGY_SPACE` and are mounted at `/app/data/<name>`, where the app always read them; the worker reads `market/`, the feed `registry/`, both read-only. Their parent belongs to `beonedge`, so no sudo is needed: a one-off `ssp-move-data-<name>` container runs as uid 10001 with the parent's group added and makes each missing folder. The first deploy that mounts them stops the app, the worker and the feed and copies each folder out of the app data into `.<name>.moving` beside its root, compares every entry's path, type and size with the original, and only then renames it into place, saying the files and bytes; a failure starts the release before on the untouched app data. A folder that is there is never copied over, so a second deploy changes nothing. The old copies stay in the app data: the release before mounts only `/app/data` and a rollback to it starts on them, as they stood at the move. A later release removes them. A reload, or a rollback to a release that mounts the folders, refuses to start without them, since docker would make a missing one as root. `tests/release/data_home.sh` holds all of this.
 - `candles_root` stays null until tickvault writes candles (BAR-4), and nothing mounts it.
-- `paths_validate` refuses a contract whose archive and cache nest inside each other, whose SPAN folder sits inside the cache, whose app data sits outside the root or inside the stack directory, or whose uid is 0.
+- `paths_validate` refuses a contract whose archive and cache nest inside each other, whose SPAN folder sits inside the cache, whose app data sits outside the root or inside the stack directory, whose market data folders nest with each other, the app data, the stack directory, the archive, the SPAN folder or the cache, or whose uid is 0.
 
 ## This box is shared
 
@@ -93,7 +95,7 @@ The VPS also runs the `boe-*`, `market-data-*`, `cbl-*` and `aie-*` production s
 
 ## The test stack (DEP-10)
 
-`stacks/strategy_space_test/` is compose project `ssp_test` on the same box: `ssp-test-postgres`, `ssp-test-app` and `ssp-test-worker` on the host network at `127.0.0.1:47460` and `:47462`, under 4 cores and 6.5 GiB, with volumes of their own and the archive and SPAN folders read-only. A build is tested there, on the server's own data, before it goes live. `status.sh` never touches it, and `ssp_test.sh` (`up`, `down`, `status`, `logs`, `load`, `admin-password`, `drive`) touches nothing else: it refuses a compose file that names a live container, volume or mount, and a bundle whose tag already names another image. See [docs/manual/test-stack.md](../docs/manual/test-stack.md).
+`stacks/strategy_space_test/` is compose project `ssp_test` on the same box: `ssp-test-postgres`, `ssp-test-app` and `ssp-test-worker` on the host network at `127.0.0.1:47460` and `:47462`, under 4 cores and 6.5 GiB, with volumes of their own, the archive and SPAN folders read-only, and market data folders of its own under `/srv/backup/STRATEGY_SPACE/test/data_home`, made or moved by the deploy's own code at each `up` (`seed-move` sets up a move to rehearse). A build is tested there, on the server's own data, before it goes live. `status.sh` never touches it, and `ssp_test.sh` (`up`, `seed-move`, `down`, `status`, `logs`, `load`, `admin-password`, `drive`) touches nothing else: it refuses a compose file that names a live container, volume or mount, and a bundle whose tag already names another image. See [docs/manual/test-stack.md](../docs/manual/test-stack.md).
 
 ## Layout
 
@@ -112,7 +114,7 @@ lib/
   ops_ship.sh            upload and invoke the VPS-native deploy
   ops_operate.sh         rollback, reload, logs, containers, diagnose, resources
 stacks/
-  _shared/               the VPS-native runtime (_ssp_lib, _ssp_deploy, _ssp_rollback)
+  _shared/               the VPS-native runtime (_ssp_lib, _ssp_data_home, _ssp_deploy, _ssp_rollback)
   strategy_space/        paths.json, compose, entry points, .env.example, APP_GUIDE.md, edge/
   strategy_space_test/   the test stack: compose, ssp_test.sh, its gate and the admin-table SQL
 build/                   staged bundles (gitignored)

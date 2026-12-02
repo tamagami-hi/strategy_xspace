@@ -9,7 +9,9 @@
 # image runs against what the current one left, which is safe only because stored
 # formats (the replay cache, the schema) stay backward compatible for one release:
 # ssp-app and ssp-worker start on a schema a later release migrated. Restoring a
-# dump is a separate, manual decision (APP_GUIDE.md).
+# dump is a separate, manual decision (APP_GUIDE.md). A release from before the
+# market data folders (DEP-11) mounts the app data alone and reads the old copies
+# the move left there (_ssp_data_home.sh).
 # ─────────────────────────────────────────────────────────────────────────────
 
 ssp_rollback_main() {
@@ -78,6 +80,7 @@ ssp_rollback_main() {
     step "1/6 verify the rollback archive"
     ssp_rollback_verify "$rb"
     ssp_warn_span_folder "$rb/${P[compose_name]}"
+    ssp_assert_data_home_for "$rb/${P[compose_name]}"
 
     step "2/6 confirm"
     if [[ "$ASSUME_YES" != true ]]; then

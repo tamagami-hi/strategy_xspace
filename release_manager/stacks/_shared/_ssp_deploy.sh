@@ -77,6 +77,7 @@ ssp_deploy_main() {
     ssp_assert_env
     ssp_assert_data_mounts
     ssp_assert_span_folder
+    ssp_assert_data_home_parents
     ssp_use_version "$incoming"
     ssp_validate_compose
 
@@ -104,7 +105,12 @@ ssp_deploy_main() {
     ssp_pull_database_image
 
     step "11/13 start the stack"
-    ssp_prepare_app_data "$incoming"
+    # The first release that mounts the market data folders moves them here, with
+    # the app stopped; a failure starts the release before on the untouched app data.
+    ssp_prepare_data_home "$(ssp_image_tag app "$incoming")" ssp-move-data ssp_stop_data_services \
+        || ssp_deploy_fail "$current" "$incoming" "the market data folders were not made or moved"
+    ssp_prepare_app_data "$incoming" \
+        || ssp_deploy_fail "$current" "$incoming" "the mount points were not made in the app data"
     ssp_check_span_readable "$incoming"
     ssp_remove_placeholder
     # --remove-orphans is scoped to this compose project, so it removes only a
@@ -158,6 +164,7 @@ ssp_reload_main() {
     ssp_assert_env
     ssp_assert_data_mounts
     ssp_assert_span_folder
+    ssp_assert_data_home_for "${P[compose_file]}"
     current="$(ssp_current_version)"
     [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"
     ssp_use_version "$current"

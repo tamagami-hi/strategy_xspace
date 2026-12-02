@@ -40,6 +40,9 @@
     "span_root": "/srv/data/STRATEGY_SPACE/span",
     "cache_root": "/srv/backup/market_data_cache",
     "app_data": "/srv/dev_stack/STRATEGY_SPACE/data",
+    "market_root": "/srv/data/STRATEGY_SPACE/market",
+    "registry_root": "/srv/data/STRATEGY_SPACE/registry",
+    "lots_root": "/srv/data/STRATEGY_SPACE/lots",
     "candles_root": null,
     "uid": 10001
   },

@@ -103,12 +103,18 @@ ssp_load_paths() {
           data_span: .data.span_root,
           data_cache: .data.cache_root,
           data_app: .data.app_data,
+          data_market: .data.market_root,
+          data_registry: .data.registry_root,
+          data_lots: .data.lots_root,
           data_uid: (.data.uid | tostring)
         } | to_entries[] | [.key, (.value // "")] | @tsv' "$file")
 
     [[ -n "${P[stack_dir]}" ]] || die "contract has no vps.stack_dir"
     ssp_assert_safe_dir "${P[stack_dir]}"
     ssp_assert_safe_dir "${P[rollback_images]}"
+    ssp_assert_safe_dir "${P[data_market]}"
+    ssp_assert_safe_dir "${P[data_registry]}"
+    ssp_assert_safe_dir "${P[data_lots]}"
     [[ "${P[db_enabled]}" != true ]] || ssp_assert_safe_dir "${P[db_dump_dir]}"
 }
 
@@ -154,6 +160,9 @@ compose() {
       SSP_SPAN_ROOT="${P[data_span]}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
       SSP_APP_DATA_ROOT="${P[data_app]}" \
+      SSP_MARKET_ROOT="${P[data_market]}" \
+      SSP_REGISTRY_ROOT="${P[data_registry]}" \
+      SSP_LOTS_ROOT="${P[data_lots]}" \
       SSP_UID="${P[data_uid]}" \
       "$(docker_bin)" compose \
         --project-name "${P[compose_project]}" \
@@ -320,17 +329,28 @@ ssp_check_span_readable() {
     esac
 }
 
-# ssp_prepare_app_data <version> — ssp-feed mounts <app_data>/registry read-only,
-# and docker would make a missing mount source as root, where ssp-app could then
-# never write the registry. The deploy user cannot enter app_data (uid 10001, mode
-# 750), so the folder is made from inside, as that uid, in a throwaway container.
+# ssp_prepare_app_data <version> — the market data folders (_ssp_data_home.sh) are
+# mounted inside /app/data, and docker would make a missing mount point there as
+# root. The deploy user cannot enter app_data (uid 10001, mode 750), so the points
+# are made from inside, as that uid, in a throwaway container. Where the app data
+# still holds the old copies, they are the points, and nothing changes.
 ssp_prepare_app_data() {
     "$(docker_bin)" run --rm --pull never --name ssp-prepare-app-data --network none \
         --user "${P[data_uid]}:${P[data_uid]}" --read-only --cap-drop ALL \
         --security-opt no-new-privileges:true --entrypoint mkdir \
-        -v "${P[data_app]}:/app/data" "$(ssp_image_tag app "$1")" -p /app/data/registry \
-        || die "could not make ${P[data_app]}/registry as uid ${P[data_uid]}"
-    ok "registry folder present for uid ${P[data_uid]}"
+        -v "${P[data_app]}:/app/data" "$(ssp_image_tag app "$1")" \
+        -p /app/data/market /app/data/registry /app/data/lots || {
+        warn "could not make the mount points in ${P[data_app]} as uid ${P[data_uid]}"
+        return 1
+    }
+    ok "mount points present in the app data for uid ${P[data_uid]}"
+}
+
+# ssp_stop_data_services — before the market data folders are moved, so nothing
+# holds them open or writes them during the copy.
+ssp_stop_data_services() {
+    compose stop app worker feed || return 1
+    ok "app, worker and feed stopped for the move"
 }
 
 # ssp_pull_database_image — before the placeholder goes, so a registry that cannot

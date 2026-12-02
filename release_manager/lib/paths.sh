@@ -190,6 +190,9 @@ paths_validate() {
 # cache once with sudo (docs/manual/containers-and-deployment.md). app_data holds
 # the registry and every user's results; the operator makes it once too, for the
 # containers' uid. candles_root stays null until tickvault writes candles (BAR-4).
+# market_root, registry_root and lots_root are the market data's own folders on
+# the market-data drive (DEP-11), mounted inside /app/data; the deploy makes them,
+# or moves them there from app_data once.
 paths_validate_data() {
     local file="$1" archive span cache app_data candles uid
     archive="$(paths_get "$file" .data.archive_root)" || return 1
@@ -228,10 +231,40 @@ paths_validate_data() {
         printf 'data.cache_root and data.archive_root must not nest: %s, %s\n' "$cache" "$archive" >&2
         return 1; }
 
+    paths_validate_data_home "$file" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
+
     # tickvault writes its archive as uid 10001 mode 0600, so only that uid can
     # read it. The app container runs as the same uid; a mismatch would deploy
     # cleanly and then fail on the first file it opens.
     uid="$(paths_get "$file" .data.uid)" || return 1
     [[ "$uid" =~ ^[0-9]+$ ]] && (( uid > 0 )) || {
         printf 'data.uid must be a positive integer (never root): %s\n' "$uid" >&2; return 1; }
+}
+
+# _paths_apart <key> <path> <other key> <other> — neither is the other or inside it.
+_paths_apart() {
+    [[ "$2" != "$4" && "$2" != "$4"/* && "$4" != "$2"/* ]] || {
+        printf '%s and %s must not nest: %s, %s\n' "$1" "$3" "$2" "$4" >&2; return 1; }
+}
+
+# paths_validate_data_home <file> <stack_dir> <app_data> <archive> <span> <cache> —
+# each folder is mounted writable inside /app/data, so none may share a tree with
+# another, with the app data it is moved out of, with the stack directory every
+# ship rewrites, or with the archive, the SPAN files or the replay store.
+paths_validate_data_home() {
+    local file="$1" key value other
+    local -A roots=()
+    for key in .data.market_root .data.registry_root .data.lots_root; do
+        value="$(paths_get "$file" "$key")" || return 1
+        _paths_absolute_under "$key" "$value" || return 1
+        _paths_apart "$key" "$value" .vps.stack_dir "$2" || return 1
+        _paths_apart "$key" "$value" .data.app_data "$3" || return 1
+        _paths_apart "$key" "$value" .data.archive_root "$4" || return 1
+        _paths_apart "$key" "$value" .data.span_root "$5" || return 1
+        _paths_apart "$key" "$value" .data.cache_root "$6" || return 1
+        for other in "${!roots[@]}"; do
+            _paths_apart "$key" "$value" "$other" "${roots[$other]}" || return 1
+        done
+        roots[$key]="$value"
+    done
 }
