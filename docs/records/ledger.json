@@ -7076,6 +7076,10 @@
     {
       "commit": "17c5063",
       "note": "the operator's note on saving Fyers history in the archive's own format, a note only"
+    },
+    {
+      "commit": "4254eac",
+      "note": "CLAUDE.md's standing block rewritten by tally views claude after D60"
     }
   ]
 }
