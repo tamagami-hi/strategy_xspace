@@ -148,6 +148,12 @@ fn units_of(slot: &Slot, before: &[Units], feeds: &[BarFeed]) -> Units {
         Op::Lag(lag) => return before[lag.input].clone(),
         Op::FirstKnown(inputs) => return first_known(inputs, before),
         Op::Lookback(input, _) | Op::OpeningRange(input, _) => return before[*input].clone(),
+        Op::Memory(_, kept, _) => {
+            return match &before[*kept] {
+                Units::Constant => Units::Unanchored,
+                units => units.clone(),
+            };
+        }
         Op::Indicator(input, indicator) if is_level_indicator(indicator) => {
             return before[*input].clone();
         }

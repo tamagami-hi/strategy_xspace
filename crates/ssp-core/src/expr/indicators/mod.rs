@@ -14,7 +14,7 @@ pub(crate) use averages::{Seeded, Sma, Wma};
 pub(crate) use chain::{
     PcrScope, PivotKind, PivotLevel, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
-pub(crate) use lookback::{Ago, Extreme, Lookback, Reach};
+pub(crate) use lookback::{Ago, Extreme, LastWhen, Lookback, Memory, Reach};
 pub(crate) use oscillators::{BandPart, Bollinger, Macd, MacdPart, Rsi};
 pub(crate) use profile::move_between;
 pub(crate) use ranges::{Donchian, OpeningRange, RangePart, RealisedVol, Stoch, StochPart};
@@ -84,3 +84,7 @@ mod gap_tests;
 #[cfg(test)]
 #[path = "../../../../../tests/unit/core/expr/indicators/lookback.rs"]
 mod lookback_tests;
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/core/expr/indicators/memory.rs"]
+mod memory_tests;

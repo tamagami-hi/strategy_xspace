@@ -32,7 +32,7 @@ impl Extreme {
         }
     }
 
-    pub(crate) fn push(&mut self, sample: &Value, second: u64) -> Value {
+    pub(crate) fn push(&mut self, measured: &Value, kept: &Value, second: u64) -> Value {
         let oldest = second.saturating_sub(self.span);
         while self.kept.front().is_some_and(|(at, _, _)| *at < oldest) {
             self.kept.pop_front();
@@ -41,7 +41,7 @@ impl Extreme {
             .kept
             .front()
             .map_or(Value::Unknown, |(_, _, value)| value.clone());
-        if let Some(number) = sample.number() {
+        if let Some(number) = measured.number() {
             let reach = self.reach;
             while self
                 .kept
@@ -50,9 +50,52 @@ impl Extreme {
             {
                 self.kept.pop_back();
             }
-            self.kept.push_back((second, number, sample.clone()));
+            self.kept.push_back((second, number, kept.clone()));
         }
         extreme
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct LastWhen {
+    span: u64,
+    latest: Option<(u64, Value)>,
+}
+
+impl LastWhen {
+    pub(crate) fn new(span: u32) -> Self {
+        Self {
+            span: u64::from(span),
+            latest: None,
+        }
+    }
+
+    fn push(&mut self, condition: &Value, kept: &Value, second: u64) -> Value {
+        let oldest = second.saturating_sub(self.span);
+        let found = self
+            .latest
+            .as_ref()
+            .filter(|(at, _)| *at >= oldest)
+            .map_or(Value::Unknown, |(_, value)| value.clone());
+        if condition.is_true() {
+            self.latest = Some((second, kept.clone()));
+        }
+        found
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) enum Memory {
+    LastWhen(LastWhen),
+    At(Extreme),
+}
+
+impl Memory {
+    pub(crate) fn push(&mut self, first: &Value, kept: &Value, second: u64) -> Value {
+        match self {
+            Self::LastWhen(state) => state.push(first, kept, second),
+            Self::At(state) => state.push(first, kept, second),
+        }
     }
 }
 
@@ -94,7 +137,7 @@ pub(crate) enum Lookback {
 impl Lookback {
     pub(crate) fn push(&mut self, sample: &Value, second: u64) -> Value {
         match self {
-            Self::Extreme(state) => state.push(sample, second),
+            Self::Extreme(state) => state.push(sample, sample, second),
             Self::Ago(state) => state.push(sample, second),
         }
     }

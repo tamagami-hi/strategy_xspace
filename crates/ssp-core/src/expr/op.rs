@@ -1,7 +1,7 @@
 use super::ast::{Arith, Comparison, Direction, Logic};
 use super::indicators::{
-    BarIndicator, Indicator, Lookback, OpeningRange, PcrScope, PivotKind, PivotLevel, RealisedVol,
-    Spike, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
+    BarIndicator, Indicator, Lookback, Memory, OpeningRange, PcrScope, PivotKind, PivotLevel,
+    RealisedVol, Spike, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
 use super::market::{
     Bar, Greek, LegField, Market, OptionRef, PriceField, QuantityField, Since, Source, StraddleRef,
@@ -147,6 +147,7 @@ pub(super) enum Op {
     Crosses(Cross),
     Lag(Lag),
     Lookback(usize, Lookback),
+    Memory(usize, usize, Memory),
     Indicator(usize, Indicator),
     BarIndicator(BarIndicator),
     Vwap(usize),
@@ -248,6 +249,9 @@ impl Op {
                 .map_or(Value::Unknown, Value::clone),
             Self::Lag(lag) => lag.run(frame),
             Self::Lookback(input, state) => state.push(&values[*input], frame.second),
+            Self::Memory(first, kept, state) => {
+                state.push(&values[*first], &values[*kept], frame.second)
+            }
             Self::Indicator(input, state) => {
                 Value::from_number(state.push(values[*input].number()))
             }

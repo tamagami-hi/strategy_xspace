@@ -3,11 +3,11 @@ use super::series::strike_of;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
 use crate::expr::env::{DataMode, Underlying};
-use crate::expr::indicators::{Ago, Extreme, Lookback, Reach, SpikeRule};
+use crate::expr::indicators::{Ago, Extreme, LastWhen, Lookback, Memory, Reach, SpikeRule};
 use crate::expr::market::{MinuteSeries, OptionRef, Side, Source, StraddleRef, Strike};
 use crate::expr::op::{Clock, Op};
 use crate::expr::program::{ExtraColumn, Timeframe};
-use crate::expr::value::ValueType;
+use crate::expr::value::{Value, ValueType};
 
 const SECONDS_PER_MINUTE: u32 = 60;
 const SECONDS_PER_DAY: u32 = 86_400;
@@ -47,6 +47,61 @@ impl Checker<'_> {
         let needs = input.needs + self.samples_within(input.clock, span);
         let op = Op::Lookback(input.slot, state);
         Some(self.push(op, input.clock, input.ty, needs))
+    }
+
+    pub(super) fn memory(
+        &mut self,
+        name: &str,
+        arguments: &[Expr],
+        offset: usize,
+    ) -> Option<Scalar> {
+        let [first, kept, span] = self.arity(name, arguments, offset)?;
+        let first = self.remembered_by(name, first);
+        let kept = self.kept_value(name, kept);
+        let span = self.window(span);
+        let (first, kept, span) = (first?, kept?, span?);
+        let clock = first.clock.join(kept.clock);
+        if !clock.is_series() {
+            return self.refuse_input(offset, format!("{name} reads a series"));
+        }
+        let state = match name {
+            "last_when" => Memory::LastWhen(LastWhen::new(span)),
+            "at_lowest" => Memory::At(Extreme::new(Reach::Lowest, span)),
+            _ => Memory::At(Extreme::new(Reach::Highest, span)),
+        };
+        let needs = first.needs.max(kept.needs) + self.samples_within(clock, span);
+        let op = Op::Memory(first.slot, kept.slot, state);
+        Some(self.push(op, clock, kept.ty, needs))
+    }
+
+    fn remembered_by(&mut self, name: &str, expr: &Expr) -> Option<Scalar> {
+        if name == "last_when" {
+            return self.boolean(expr);
+        }
+        let scalar = self.value(expr)?;
+        if scalar.is_numeric() {
+            return Some(scalar);
+        }
+        self.refuse_type(expr.offset, format!("{name} compares prices or numbers"))
+    }
+
+    fn kept_value(&mut self, name: &str, expr: &Expr) -> Option<Scalar> {
+        let scalar = self.value(expr)?;
+        if scalar.is_numeric() {
+            return Some(scalar);
+        }
+        self.refuse_type(expr.offset, format!("{name} keeps a price or a number"))
+    }
+
+    fn window(&mut self, expr: &Expr) -> Option<u32> {
+        let scalar = self.value(expr)?;
+        if scalar.ty != ValueType::Duration {
+            return self.refuse_type(expr.offset, "expected a duration");
+        }
+        match self.constant_of(&scalar) {
+            Some(Value::Duration(seconds)) if *seconds > 0 => Some(*seconds),
+            _ => self.refuse_input(expr.offset, "expected a positive duration"),
+        }
     }
 
     pub(super) fn straddle_ref(

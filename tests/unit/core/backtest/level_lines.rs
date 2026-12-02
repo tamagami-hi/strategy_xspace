@@ -159,6 +159,21 @@ fn a_bar_operand_is_recorded_only_when_its_bar_closes() {
 }
 
 #[test]
+fn a_remembered_value_is_drawn_on_the_chart_of_the_value_it_keeps() {
+    let kept = "spot crosses_above last_when(spot < 24970, spot, 30m)";
+    let found = recorded(&exiting_on(kept));
+    let key = "exit:0:0:right";
+    let def = found.def(key).unwrap();
+    assert_eq!(def.chart, LevelChart::Anchor(Anchor::Spot));
+    assert_eq!(def.label, "last_when(spot < 24970, spot, 30m)");
+    assert_eq!(line(&found, key, time!(09:24:12)), None);
+    assert_eq!(line(&found, key, time!(09:24:13)), Some(2_496_000.0));
+    assert_eq!(line(&found, key, time!(09:24:14)), Some(2_495_900.0));
+    assert_eq!(line(&found, key, time!(09:45:01)), Some(2_495_850.0));
+    assert_eq!(line(&found, key, time!(11:42:16)), None);
+}
+
+#[test]
 fn a_comparison_without_one_anchor_is_a_chart_of_its_own() {
     let found = recorded(&exiting_on("rsi(spot, 14) < 30"));
     let def = found.def("exit:0:0:left").unwrap();

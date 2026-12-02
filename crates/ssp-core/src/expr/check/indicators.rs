@@ -250,6 +250,7 @@ impl Checker<'_> {
             "oi_change" => self.oi_change(arguments, offset)?,
             "pcr" => self.pcr(arguments, offset)?,
             "lowest" | "highest" | "ago" => self.lookback(name, arguments, offset)?,
+            "last_when" | "at_lowest" | "at_highest" => self.memory(name, arguments, offset)?,
             _ => {
                 let composite = self.composite(name, arguments, offset)?;
                 return Some(Typed::Composite { composite, lag: 0 });

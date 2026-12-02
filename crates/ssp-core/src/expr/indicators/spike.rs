@@ -98,7 +98,7 @@ impl Spike {
     }
 
     pub(crate) fn push(&mut self, sample: &Value, second: u64, market: &dyn Market) -> Option<f64> {
-        let extreme = self.extreme.push(sample, second).number();
+        let extreme = self.extreme.push(sample, sample, second).number();
         let rule = self.rule;
         let shape = self
             .shape
