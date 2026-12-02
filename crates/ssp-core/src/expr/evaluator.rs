@@ -1,11 +1,27 @@
 use super::market::{Bar, Market};
-use super::op::{Clock, Frame, Slot};
+use super::op::{Clock, Frame, Op, Slot};
 use super::value::Value;
 
 #[derive(Debug, Clone)]
 struct FeedPlan {
     slots: Vec<usize>,
     taken: usize,
+}
+
+#[derive(Debug, Clone)]
+struct Paced {
+    slot: usize,
+    inputs: Vec<usize>,
+}
+
+impl Paced {
+    fn of(slot: usize, op: &Op) -> Self {
+        let inputs = match op {
+            Op::Crosses(_) => Vec::new(),
+            other => other.inputs(),
+        };
+        Self { slot, inputs }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -16,7 +32,7 @@ pub struct Evaluator {
     fresh: Vec<bool>,
     root: usize,
     scalars: Vec<usize>,
-    seconds: Vec<usize>,
+    seconds: Vec<Paced>,
     daily: Vec<usize>,
     feeds: Vec<FeedPlan>,
 }
@@ -46,7 +62,10 @@ impl Evaluator {
             fresh: vec![false; slots.len()],
             root,
             scalars: on(Clock::Scalar),
-            seconds: on(Clock::Second),
+            seconds: on(Clock::Second)
+                .into_iter()
+                .map(|slot| Paced::of(slot, &slots[slot].op))
+                .collect(),
             daily,
             feeds,
         };
@@ -128,7 +147,13 @@ impl Evaluator {
             }
         }
         for position in 0..self.seconds.len() {
-            self.sample(self.seconds[position], Some(market), None, second);
+            let paced = &self.seconds[position];
+            let fresh = &self.fresh;
+            let moves = paced.inputs.is_empty() || paced.inputs.iter().any(|input| fresh[*input]);
+            let slot = paced.slot;
+            if moves {
+                self.sample(slot, Some(market), None, second);
+            }
         }
         self.values[self.root].clone()
     }
@@ -141,3 +166,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/evaluator_clocks.rs"]
 mod clock_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/evaluator_samples.rs"]
+mod sample_tests;

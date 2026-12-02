@@ -230,6 +230,47 @@ impl Op {
         matches!(self, Self::Vwap(_))
     }
 
+    pub(super) fn inputs(&self) -> Vec<usize> {
+        match self {
+            Self::Negate(input)
+            | Self::Not(input)
+            | Self::Lookback(input, _)
+            | Self::Indicator(input, _)
+            | Self::OpeningRange(input, _)
+            | Self::RealisedVol(input, ..)
+            | Self::Spike(input, _) => vec![*input],
+            Self::Arith(_, left, right)
+            | Self::Compare(_, left, right)
+            | Self::Logic(_, left, right)
+            | Self::Memory(left, right, _) => vec![*left, *right],
+            Self::Crosses(cross) => vec![cross.left, cross.right],
+            Self::Lag(lag) => vec![lag.input],
+            Self::FirstKnown(inputs) => inputs.clone(),
+            Self::Constant(_)
+            | Self::Time
+            | Self::Dte
+            | Self::Weekday
+            | Self::Price(..)
+            | Self::Mid(_)
+            | Self::Quantity(..)
+            | Self::Greek(..)
+            | Self::Straddle(_)
+            | Self::StraddleVwap(_)
+            | Self::AtmIv
+            | Self::Vix(_)
+            | Self::Leg(..)
+            | Self::CombinedPremium
+            | Self::Mtm
+            | Self::BarField(_)
+            | Self::BarIndicator(_)
+            | Self::Vwap(_)
+            | Self::Pivot(..)
+            | Self::OiChange(..)
+            | Self::PutCallRatio(..)
+            | Self::IvRank(_) => Vec::new(),
+        }
+    }
+
     pub(super) fn run(&mut self, frame: &Frame) -> Value {
         let values = frame.values;
         match self {
