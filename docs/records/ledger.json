@@ -6894,7 +6894,8 @@
         {
           "id": "3 evidence and close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b1c8a07",
           "also": [],
           "brief": "Review both landings, full local CI, deploy; on the test stack the spike put and the 2-minute window call as one per_side document over NIFTY 1 Sep to 2 Dec matches the two separate runs day by day; save it in the operator's account; records.",
           "covers": [
@@ -6903,10 +6904,14 @@
           "cites": [
             "SPEC-17"
           ],
+          "under": [
+            "Q-85"
+          ],
           "accept": [
             "the one-document run's fills match the two separate runs day by day",
             "the strategy is saved in the operator's account and validates on the live site"
-          ]
+          ],
+          "landedAt": "2026-12-02T20:21:20.777Z"
         }
       ]
     }
