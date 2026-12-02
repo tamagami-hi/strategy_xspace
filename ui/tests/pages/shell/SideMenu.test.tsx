@@ -7,7 +7,7 @@ const PLAIN = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
   Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay'],
-  Activity: ['Jobs', 'Shared with me'],
+  Activity: ['Jobs', 'Shared with me', 'Share'],
 }
 const ADMIN = {
   People: ['Users', 'Usage', 'Audit'],

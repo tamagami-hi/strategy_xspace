@@ -212,26 +212,41 @@ describe('a strategy version', () => {
 })
 
 describe('giving a copy and keeping the strategy', () => {
-  it('gives a chosen version to a username', async () => {
-    const { sent } = await opened({ [`POST ${STRATEGY}/copy`]: json({ strategy_id: 's2', version: 1 }, 201) })
+  it('gives a chosen version to each user picked from the list', async () => {
+    const { sent } = await opened({
+      'GET /api/v1/users/directory': json({ items: [{ id: 'u2', username: 'bob' }, { id: 'u3', username: 'cam' }] }),
+      [`POST ${STRATEGY}/copy`]: json({ strategy_id: 's2', version: 1 }, 201),
+    })
     await tab('Sharing')
     const give = within(screen.getByRole('group', { name: 'Give a copy' }))
-    await userEvent.type(give.getByLabelText('Username'), 'bob')
+    await userEvent.click(await give.findByRole('checkbox', { name: 'bob' }))
+    await userEvent.click(give.getByRole('checkbox', { name: 'cam' }))
     await userEvent.selectOptions(give.getByLabelText('Version'), '1')
     await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
-    expect(await give.findByRole('status')).toHaveTextContent('bob has a copy of version 1.')
+    const told = await give.findByRole('list', { name: 'What was sent' })
+    expect(within(told).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      'bob has a copy of version 1',
+      'cam has a copy of version 1',
+    ])
     expect(changes(sent)).toEqual([
       { method: 'POST', path: `${STRATEGY}/copy`, csrf: 'the-csrf', body: { grantee_username: 'bob', version: 1 } },
+      { method: 'POST', path: `${STRATEGY}/copy`, csrf: 'the-csrf', body: { grantee_username: 'cam', version: 1 } },
     ])
   })
 
-  it('says when no such user exists', async () => {
-    await opened({ [`POST ${STRATEGY}/copy`]: json({ error: { code: 'not_found', message: 'not found' } }, 404) })
+  it('names a user who could not be given a copy', async () => {
+    await opened({
+      'GET /api/v1/users/directory': json({ items: [{ id: 'u9', username: 'nobody' }] }),
+      [`POST ${STRATEGY}/copy`]: json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
     await tab('Sharing')
     const give = within(screen.getByRole('group', { name: 'Give a copy' }))
-    await userEvent.type(give.getByLabelText('Username'), 'nobody')
+    expect(give.getByRole('button', { name: 'Give a copy' })).toBeDisabled()
+    await userEvent.click(await give.findByRole('checkbox', { name: 'nobody' }))
     await userEvent.click(give.getByRole('button', { name: 'Give a copy' }))
-    expect(await give.findByRole('alert')).toHaveTextContent('not found')
+    expect(await give.findByRole('list', { name: 'What was sent' })).toHaveTextContent(
+      'nobody: no active account has that username',
+    )
   })
 
   it('names who a copied strategy came from', async () => {

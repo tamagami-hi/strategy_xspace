@@ -1,33 +1,38 @@
 import { useState } from 'react'
-import { useGiveCopy } from '../../api/queries/strategies'
+import { givenKey, useSendToEach } from '../../api/queries/sharing'
 import type { StrategyFull } from '../../api/types/strategies'
-import { Refusal } from '../../builder/DocumentParts'
-import { Choose, Text } from '../../builder/fields'
+import { Choose } from '../../builder/fields'
+import { UserPicker } from '../../components/UserPicker'
 import styles from '../../styles/builder.module.css'
+import { Told } from '../share/Told'
 
 export function GiveCopy({ detail, version }: { detail: StrategyFull; version: number }) {
-  const give = useGiveCopy(detail.id)
-  const [username, setUsername] = useState('')
-  const [chosen, setChosen] = useState(String(version))
+  const give = useSendToEach([givenKey])
+  const [chosen, setChosen] = useState<readonly string[]>([])
+  const [picked, setPicked] = useState(String(version))
   const options = detail.versions.map(({ version: each }) => [String(each), `version ${each}`] as const)
+  function send() {
+    const copied = Number(picked)
+    const sending = {
+      path: `/api/v1/strategies/${detail.id}/copy`,
+      usernames: chosen,
+      body: (username: string) => ({ grantee_username: username, version: copied }),
+      done: (username: string) => `${username} has a copy of version ${copied}`,
+    }
+    give.mutate(sending, { onSuccess: () => setChosen([]) })
+  }
   return (
     <fieldset className={styles.section}>
       <legend>Give a copy</legend>
+      <UserPicker label="Give it to" chosen={chosen} onChange={setChosen} />
       <div className={styles.row}>
-        <Text label="Username" value={username} onChange={setUsername} />
-        <Choose label="Version" value={chosen} options={options} onChange={setChosen} />
-        <button
-          type="button"
-          data-variant="primary"
-          disabled={username.trim() === '' || give.isPending}
-          onClick={() => give.mutate({ grantee_username: username.trim(), version: Number(chosen) })}
-        >
+        <Choose label="Version" value={picked} options={options} onChange={setPicked} />
+        <button type="button" data-variant="primary" disabled={chosen.length === 0 || give.isPending} onClick={send}>
           Give a copy
         </button>
       </div>
-      <p className={styles.note}>They get a strategy of their own, and it names you.</p>
-      {give.isSuccess && <p role="status">{`${give.variables.grantee_username} has a copy of version ${give.variables.version}.`}</p>}
-      <Refusal error={give.error} />
+      <p className={styles.note}>Each gets a strategy of their own that names you, and is told in the app.</p>
+      <Told outcomes={give.data} />
     </fieldset>
   )
 }

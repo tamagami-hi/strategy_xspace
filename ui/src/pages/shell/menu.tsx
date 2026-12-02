@@ -22,6 +22,7 @@ import {
   SessionsIcon,
   SettingsIcon,
   SharedIcon,
+  ShareIcon,
   StoreIcon,
   StrategiesIcon,
   SweepsIcon,
@@ -43,6 +44,7 @@ export type MenuPath =
   | '/replay'
   | '/jobs'
   | '/shared'
+  | '/share'
   | '/docs'
   | '/change-password'
   | AdminPath
@@ -109,6 +111,7 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       { to: '/jobs', name: 'Jobs', icon: <JobsIcon /> },
       { to: '/shared', name: 'Shared with me', icon: <SharedIcon /> },
+      { to: '/share', name: 'Share', icon: <ShareIcon /> },
     ],
   },
   ...ADMIN_MENU,

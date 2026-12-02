@@ -41,6 +41,7 @@ export interface Me {
   access_email: string
   session_expires_ts: number
   reminders: Reminder[]
+  unread_notifications?: number
 }
 export interface Account {
   id: string

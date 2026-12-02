@@ -7,6 +7,7 @@ use crate::db::admin_rows;
 use crate::db::attempts;
 use crate::db::audit::{self, AuditEvent};
 use crate::db::jobs;
+use crate::db::notifications;
 use crate::db::sessions::{self, NewSession};
 use crate::db::users::{self, UserRow};
 use crate::http::AppState;
@@ -162,20 +163,22 @@ pub async fn me(
     State(state): State<AppState>,
     Changing(signed): Changing,
 ) -> Result<Json<Value>, ApiError> {
+    let pool = state.pool()?;
     let reminders = if signed.user.is_admin() {
-        let pool = state.pool()?;
         let mut reminders = rate_reminder(pool, state.clock.now()).await?;
         reminders.extend(lot_refresh_reminder(pool).await?);
         reminders
     } else {
         Vec::new()
     };
+    let unread = notifications::unread(pool, signed.user.id).await?;
     Ok(Json(json!({
         "user": UserView::of(&signed.user),
         "csrf_token": signed.session.csrf_token,
         "access_email": signed.access_email,
         "session_expires_ts": unix_ms(signed.session.expires_at),
         "reminders": reminders,
+        "unread_notifications": unread,
     })))
 }
 

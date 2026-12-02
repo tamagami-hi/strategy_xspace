@@ -1,0 +1,89 @@
+.picker {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-snug);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-item);
+}
+.picker > legend {
+  padding: 0 var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.picker input[type='search'] {
+  min-height: 2.375rem;
+  font-size: var(--text-sm);
+}
+.pickBox {
+  height: 8.5rem;
+  overflow-y: auto;
+}
+.pickList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-content: start;
+  gap: var(--space-1) var(--space-snug);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pickList label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.pickList label:hover {
+  background: var(--color-surface-2);
+}
+.pickList label:has(input:checked) {
+  background: var(--color-accent-tint);
+  color: var(--color-text);
+}
+.note,
+.chosen {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.chosen {
+  overflow-wrap: anywhere;
+}
+.told {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.told li[data-refused] {
+  color: var(--color-problem);
+}
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-snug);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kinds label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+.name {
+  white-space: nowrap;
+}

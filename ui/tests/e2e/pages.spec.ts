@@ -110,8 +110,8 @@ test('share the run with a second user, who reads it and can change nothing', as
   await page.goto(runPath)
   await page.getByRole('button', { name: 'Share' }).click()
   const share = page.getByRole('region', { name: 'Share' })
-  await share.getByLabel('Username').fill(SECOND.username)
-  await share.getByRole('button', { name: 'Share with them' }).click()
+  await share.getByRole('checkbox', { name: SECOND.username, exact: true }).check()
+  await share.getByRole('button', { name: 'Share read-only' }).click()
   await expect(share.getByRole('list', { name: 'Shared with' })).toContainText(SECOND.username)
 
   const second = await secondPage(browser)
@@ -150,9 +150,9 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   await page.getByRole('link', { name: 'the pages straddle' }).first().click()
   await page.getByRole('tab', { name: 'Sharing' }).click()
   const give = page.getByRole('group', { name: 'Give a copy' })
-  await give.getByLabel('Username').fill(SECOND.username)
+  await give.getByRole('checkbox', { name: SECOND.username, exact: true }).check()
   await give.getByRole('button', { name: 'Give a copy' }).click()
-  await expect(page.getByRole('status')).toContainText('has a copy of version 1')
+  await expect(give.getByRole('list', { name: 'What was sent' })).toContainText('has a copy of version 1')
 
   const second = await secondPage(browser)
   await signIn(second, { username: SECOND.username, password: SECOND.chosen })

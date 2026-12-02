@@ -21,6 +21,7 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
   Activity: [
     ['Jobs', /\/jobs$/, 'Jobs'],
     ['Shared with me', /\/shared$/, 'Shared with me'],
+    ['Share', /\/share$/, 'Share'],
   ],
   People: [
     ['Users', /\/admin\/users$/, 'Users'],

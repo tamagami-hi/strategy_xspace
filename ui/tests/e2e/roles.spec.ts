@@ -111,7 +111,7 @@ test('on their own run a plain user has every owner control', async ({ browser }
   await adjust.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Share' }).click()
   await expect(
-    page.getByRole('dialog', { name: 'Share the run' }).getByRole('button', { name: 'Share with them' }),
+    page.getByRole('dialog', { name: 'Share the run' }).getByRole('button', { name: 'Share read-only' }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Remove this run' })).toBeVisible()

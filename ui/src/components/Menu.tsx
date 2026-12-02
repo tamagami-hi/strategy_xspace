@@ -4,6 +4,7 @@ import styles from '../styles/overlays.module.css'
 import { useMenuPlace } from './useMenuPlace'
 
 export interface MenuItem {
+  key?: string
   label: string
   onSelect: () => void
   danger?: boolean
@@ -26,6 +27,8 @@ export function Menu({
   align = 'end',
   variant = 'ghost',
   wide = false,
+  listLabel = label,
+  onOpen,
 }: {
   label: string
   button: ReactNode
@@ -33,6 +36,8 @@ export function Menu({
   align?: 'start' | 'end'
   variant?: 'ghost' | 'secondary'
   wide?: boolean
+  listLabel?: string
+  onOpen?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -108,7 +113,12 @@ export function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          if (!open) {
+            onOpen?.()
+          }
+          setOpen(!open)
+        }}
         onKeyDown={onTriggerKey}
       >
         {button}
@@ -119,14 +129,14 @@ export function Menu({
             ref={list}
             id={id}
             role="menu"
-            aria-label={label}
+            aria-label={listLabel}
             className={styles.menuList}
             data-wide={wide || undefined}
             onKeyDown={onListKey}
           >
             {items.map((item, index) => (
               <button
-                key={item.label}
+                key={item.key ?? item.label}
                 type="button"
                 role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
                 aria-checked={item.checked}

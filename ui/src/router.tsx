@@ -13,6 +13,7 @@ import { ReplayPage } from './pages/replay/ReplayPage'
 import { RunListPage } from './pages/runs/RunListPage'
 import { RunResultPage } from './pages/runs/RunResultPage'
 import { RunSetupPage } from './pages/runs/RunSetupPage'
+import { SharePage } from './pages/share/SharePage'
 import { SharedWithMePage } from './pages/shared/SharedWithMePage'
 import { AppShell } from './pages/shell/AppShell'
 import { RequireAdmin } from './pages/shell/RequireAdmin'
@@ -98,6 +99,7 @@ const pageRoutes = [
   ['/jobs', JobsPage],
   ['/runs', RunListPage],
   ['/shared', SharedWithMePage],
+  ['/share', SharePage],
   ['/sweeps', SweepListPage],
   ['/strategies', StrategyListPage],
   ['/strategies/new', StrategyEditorPage],

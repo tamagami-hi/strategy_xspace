@@ -11,6 +11,7 @@ import { useAddressKeeper } from './addresses'
 import { trailOf } from './crumbs'
 import { JobIndicator } from './JobIndicator'
 import { MarketChip } from './MarketChip'
+import { NoticeBell } from './NoticeBell'
 import { HeaderSlot, Trail } from './PageHeader'
 import { Search } from './Search'
 import { SideMenu } from './SideMenu'
@@ -77,6 +78,7 @@ function TopBar({ admin, username, drawer, onMenu }: { admin: boolean; username:
       <div className={styles.tools}>
         <MarketChip />
         <JobIndicator />
+        <NoticeBell username={username} />
         <ThemeSwitch />
         <UserMenu username={username} />
       </div>

@@ -54,8 +54,8 @@ async function sharedWithTheAdmin(owner: Page) {
   made.shared = new URL(owner.url()).pathname
   await owner.getByRole('button', { name: 'Share' }).click()
   const share = owner.getByRole('region', { name: 'Share' })
-  await share.getByLabel('Username').fill(ADMIN.username)
-  await share.getByRole('button', { name: 'Share with them' }).click()
+  await share.getByRole('checkbox', { name: ADMIN.username, exact: true }).check()
+  await share.getByRole('button', { name: 'Share read-only' }).click()
   await expect(share.getByRole('list', { name: 'Shared with' })).toContainText(ADMIN.username)
 }
 

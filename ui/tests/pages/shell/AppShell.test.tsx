@@ -46,7 +46,7 @@ const GROUPS = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
   Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay'],
-  Activity: ['Jobs', 'Shared with me'],
+  Activity: ['Jobs', 'Shared with me', 'Share'],
 }
 const ADMIN_GROUP = {
   Users: '/admin/users',

@@ -1,47 +1,37 @@
-import { type FormEvent, useState } from 'react'
-import { ApiError } from '../api/client'
+import { useState } from 'react'
 import { useSend } from '../api/queries/admin'
-import { type ShareRow, sharesKey, useShares } from '../api/queries/results'
-import { Text } from '../builder/fields'
+import { sharesKey, useShares } from '../api/queries/results'
+import { givenKey, useSendToEach } from '../api/queries/sharing'
+import { UserPicker } from '../components/UserPicker'
 import { istDateTime } from '../format/time'
 import { Problems } from '../pages/admin/Problems'
+import { Told } from '../pages/share/Told'
 import styles from '../styles/results.module.css'
 
-function Refusal({ error }: { error: Error | null }) {
-  if (error instanceof ApiError && error.status === 404) {
-    return (
-      <p role="alert" className={styles.problem}>
-        No active account has that username
-      </p>
-    )
-  }
-  return <Problems error={error} />
-}
-
 export function SharePanel({ run }: { run: string }) {
-  const [username, setUsername] = useState('')
+  const [chosen, setChosen] = useState<readonly string[]>([])
   const shares = useShares(run, true)
-  const key = [sharesKey(run)]
-  const add = useSend<string, ShareRow>(
-    'POST',
-    () => `/api/v1/runs/${run}/shares`,
-    (grantee) => ({ grantee_username: grantee }),
-    key,
-  )
+  const refresh = [sharesKey(run), givenKey]
+  const add = useSendToEach(refresh)
   const remove = useSend<string, void>(
     'DELETE',
     (grantee) => `/api/v1/runs/${run}/shares/${grantee}`,
     () => undefined,
-    key,
+    refresh,
   )
   const rows = shares.data?.items ?? []
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    add.mutate(username.trim(), { onSuccess: () => setUsername('') })
+  function share() {
+    const sending = {
+      path: `/api/v1/runs/${run}/shares`,
+      usernames: chosen,
+      body: (username: string) => ({ grantee_username: username }),
+      done: (username: string) => `Shared with ${username}`,
+    }
+    add.mutate(sending, { onSuccess: () => setChosen([]) })
   }
   return (
     <section aria-label="Share" className={styles.panel}>
-      <p className={styles.note}>Whoever it is shared with reads the run and cannot change it.</p>
+      <p className={styles.note}>Whoever it is shared with reads the run, cannot change it, and is told in the app.</p>
       {shares.data && rows.length === 0 && <p className={styles.note}>Shared with nobody yet</p>}
       {rows.length > 0 && (
         <ul className={styles.adjustments} aria-label="Shared with">
@@ -56,13 +46,13 @@ export function SharePanel({ run }: { run: string }) {
           ))}
         </ul>
       )}
-      <form className={styles.controls} onSubmit={submit}>
-        <Text label="Username" value={username} onChange={setUsername} />
-        <button type="submit" disabled={username.trim() === '' || add.isPending}>
-          Share with them
+      <UserPicker label="Share with" chosen={chosen} onChange={setChosen} />
+      <div className={styles.controls}>
+        <button type="button" data-variant="primary" disabled={chosen.length === 0 || add.isPending} onClick={share}>
+          Share read-only
         </button>
-      </form>
-      <Refusal error={add.error} />
+      </div>
+      <Told outcomes={add.data} />
       <Problems error={remove.error} />
     </section>
   )

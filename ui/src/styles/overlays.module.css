@@ -137,6 +137,12 @@
 
 .menuList[data-wide] {
   width: min(26rem, 90vw);
+  max-height: min(36rem, 75vh);
+  overflow-y: auto;
+}
+.menuList[data-wide] [role='menuitem'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .menuList [role='menuitemradio'] {
   display: grid;

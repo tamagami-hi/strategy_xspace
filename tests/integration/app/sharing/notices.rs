@@ -221,3 +221,27 @@ async fn notices_page_newest_first_by_their_cursor() {
     assert_eq!(refused.status, 400, "{}", refused.text);
     world.app.stop().await;
 }
+
+#[tokio::test]
+async fn the_session_read_carries_the_callers_unread_count() {
+    let world = world().await;
+    let app = &world.app;
+    let me = |auth| async move {
+        let reply = app
+            .call(reqwest::Method::GET, "/api/v1/auth/me", auth, None)
+            .await;
+        assert_eq!(reply.status, 200, "{}", reply.text);
+        reply.body["unread_notifications"].clone()
+    };
+    assert_eq!(me(&world.grace.0).await, 1);
+    assert_eq!(me(&world.alice.0).await, 0);
+    copy_id(&give(app, &world.alice.0, world.strategy, "grace").await);
+    assert_eq!(me(&world.grace.0).await, 2);
+    let all = "/api/v1/notifications/read_all";
+    let read = app
+        .call(reqwest::Method::POST, all, &world.grace.0, None)
+        .await;
+    assert_eq!(read.status, 204, "{}", read.text);
+    assert_eq!(me(&world.grace.0).await, 0);
+    world.app.stop().await;
+}
