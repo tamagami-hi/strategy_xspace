@@ -8,13 +8,14 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | --- | --- |
 | SSH | `ssh beonedge` (Tailscale, user `beonedge`, in the `docker` group, no passwordless sudo) |
 | Size | 8 cores, 14.9 GiB RAM, 3 GiB swap |
-| Disks | `/srv/dev_stack` SSD (434 G free); `/srv/data` HDD (the archive, 1.7 T free); `/srv/backup` HDD (1.7 T free, read 98–193 MB/s) |
+| Disks | `/srv/dev_stack` SSD (434 G free); `/srv/data` HDD (`sdc`, ext4: the archive, the SPAN files and the app's market data folders, 1.7 T free); `/srv/backup` HDD (1.7 T free, read 98–193 MB/s) |
 | Edge | tunnel **beus**, `cloudflared` as a systemd service, **locally managed**: routes live in `/home/beonedge/.cloudflared/config.yml`. Every hostname goes to the host nginx on `localhost:80`, which routes by name |
 | Neighbours | `boe-*`, `market-data-*` (tickvault), `cbl-*` (broker login, 47440), `aie-*`; ports 47410–47434 and 47440 taken. This stack uses **47450** (the app) and **47451** (the market data API) |
 | Deploy root | `/srv/dev_stack/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
 | SPAN files | `/srv/data/STRATEGY_SPACE/span` (`beonedge`, 775; one folder a trade date under `nse/`, 755, files 644), fetched by the operator's script (`tools/span-fetch/`, ANA-20), read-only to `ssp-app`. A margin analysis reads them; compose sets `SSP_SPAN_DIR`, so the `.env` needs no line for it |
+| Market data folders | `/srv/data/STRATEGY_SPACE/market`, `registry` and `lots` (uid 10001), mounted at `/app/data/<name>` and made by the deploy (DEP-11, [below](#the-market-data-folders-dep-11)) |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
 | Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
 | Until the first deploy | `ssp-placeholder` (an unprivileged nginx, read-only, serving `release_manager/stacks/strategy_space/placeholder/`) holds `127.0.0.1:47450`, so the hostname shows a page instead of a 502; `status.sh --diagnose` sees 47450 in use while it runs, and the first deploy stops and removes it before `ssp-app` binds the port (step 3) |
@@ -33,6 +34,8 @@ The replay store belongs to uid 10001 because the app runs as that uid to read t
 ```bash
 ssh -t beonedge sudo install -d -o 10001 -g 10001 -m 750 /srv/dev_stack/STRATEGY_SPACE/data
 ```
+
+Since D59 it holds every user's results and the app's scratch; the market data folders are on the market-data drive ([below](#the-market-data-folders-dep-11)).
 
 **No capture-folder setup:** StrategySpace reads finished archived days only (FEED-3, FEED-4). There is no live mount, tailer or broker request to configure; today's data comes from the broker API in the operator's other applications. This documentation correction changes no environment example or deployment code.
 
@@ -111,6 +114,35 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
 4. `./release_manager/status.sh --do export`, then `--do deploy` (or the menu). The first deploy stops and removes `ssp-placeholder` before `ssp-app` binds 47450. **A deploy need not wait for the market to close (DEP-7):** it goes out as soon as the push's CI is green, with the operator's go. It restarts only the `ssp-*` containers, never the tunnel, so tickvault and the other `beonedge.in` sites stay up. Since D8 jobs run through the session (PRJ-6, the admin's hold off), so a deploy stops any job running then; check Admin, Jobs first.
 
 [`APP_GUIDE.md`](../../release_manager/stacks/strategy_space/APP_GUIDE.md) has what to expect at the first start, what reads unknown until the repo rate is entered, and how a dump is restored.
+
+## The market data folders (DEP-11)
+
+What the app keeps of the market lives on the market-data drive, under `/srv/data/STRATEGY_SPACE` beside `span/`; users' results, sweeps and analyses, the app's scratch, the release images and Postgres stay on the SSDs. Every raw file is kept: nothing is reduced to its extract (the operator, 2026-12-02).
+
+| On the host | In the containers | What |
+| --- | --- | --- |
+| `/srv/data/STRATEGY_SPACE/market` | `/app/data/market`: read-write in `ssp-app`, read-only in `ssp-worker` | `span/` (the compact SPAN tables), `daily/` and `minutes/` (the per-day and per-minute market tables, Parquet) |
+| `/srv/data/STRATEGY_SPACE/registry` | `/app/data/registry`: read-write in `ssp-app`, read-only in `ssp-feed` | the security ids (`registry.v1.log` and its lock) |
+| `/srv/data/STRATEGY_SPACE/lots` | `/app/data/lots`: read-write in `ssp-app` | the lot files the app downloads (SIM-8) |
+| `/srv/dev_stack/STRATEGY_SPACE/data` | `/app/data`: read-write in `ssp-app` and `ssp-worker` | `users/` (every run, sweep and analysis) and `tmp/` |
+
+Each folder is mounted over the app data's own name, so no path inside a container changed and no setting with it. `paths.json` names them `market_root`, `registry_root` and `lots_root`, and `paths_validate` refuses one that nests with another, the app data, the stack directory, the archive, the SPAN folder or the replay store. The worker reads the underlying's per-day market table for an analysis and writes nothing there, so its mount is read-only.
+
+**Owned by uid 10001, with no sudo.** `/srv/data/STRATEGY_SPACE` belongs to `beonedge` (775), which cannot make a folder of uid 10001's. The deploy makes each missing one in a one-off container, `ssp-move-data-<name>`, from the incoming `ssp-app` image: uid 10001 with the parent's group added (`--group-add`), whose write on the parent is what lets it make the folder, with no network, a read-only root and every capability dropped. ACLs set by `beonedge` were the other way; they leave the folder `beonedge`'s, with a mask and default entries to keep right. A deploy whose parent folder is missing stops at its checks, before anything changes, and says to run `mkdir -p` as `beonedge`.
+
+**The move, once.** The first deploy that mounts the folders moves `market/` and `registry/` out of `/srv/dev_stack/STRATEGY_SPACE/data`:
+
+1. after the database dump and the new images' load, it stops `ssp-app`, `ssp-worker` and `ssp-feed`, so nothing holds or writes the folders during the copy;
+2. for each missing folder it copies the app data's (mounted read-only and with `--mount`, so docker never makes it) into `.<name>.moving` beside the folder, compares every entry's path, type and size with the original, and only then renames the copy into place, logging `moved … to …: N files, B bytes, every entry checked`. A folder the app data lacks, `lots/` the first time, is made empty, mode 750;
+3. it makes the mount points in the app data as uid 10001, since docker would make a missing one as root, and starts the release.
+
+A copy that fails or differs is removed, no folder is made from it, and the deploy starts the release before on the app data as it was (its automatic rollback). A copy a killed deploy left as `.<name>.moving` is begun again. Nothing is deleted from the app data.
+
+**A second deploy changes nothing.** A folder that exists is never copied over, whatever the app data holds, so the next deploy stops nothing and copies nothing (it logs only that the three folders belong to uid 10001), and older data never replaces newer.
+
+**A rollback.** The old copies stay in `/srv/dev_stack/STRATEGY_SPACE/data/market` and `/registry`. A release from before the move mounts only `/app/data`, so a rollback to it starts on them as they stood at the move: its `registry_check` registers the archive's days since then again (ids are assigned in archive order, so the same ones) and writes their market rows, and users' results are in `users/`, which neither release moves. Deploying the newer release again copies nothing back: it reads the folders on the drive, and its own `registry_check` registers whatever days the rolled-back release added. A reload, or a rollback to a release that mounts the folders, refuses to start while one is missing. A later release removes the old copies; until then they keep the size of `market/` and `registry/` on the SSD, and nothing reads them.
+
+**Rehearsed on the test stack first** (DEP-10, [test-stack](test-stack.md#the-market-data-folders-and-the-rehearsal)). `tests/release/data_home.sh` holds the move, its checks and where each release script asks for the folders.
 
 ## The admin's account (`ssp-app admin`)
 

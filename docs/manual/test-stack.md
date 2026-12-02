@@ -13,7 +13,8 @@
 | Caps | Postgres 0.5 CPU and 512 MiB, the app 2 and 3 GiB, the worker 1.5 and 3 GiB: 4 cores and 6.5 GiB; no swap beyond each memory cap; 256, 512 and 512 processes | 7.5 cores and 9.25 GiB (DEP-6) |
 | Starts | only by `up`: restart `no`, so a reboot of the box leaves it stopped | by itself, `unless-stopped` |
 | Postgres sign-in | its own `pg_hba.conf`: a password (SCRAM) on the loopback, none only on its own socket inside the container (the image's default trusts `127.0.0.1`, and the box is shared) | the image's default, on a bridge network with no published port |
-| Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its registry, market table and results) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
+| Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its results and scratch) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
+| Market data folders | `/srv/backup/STRATEGY_SPACE/test/data_home/{market,registry,lots}` (uid 10001), mounted over the volume at `/app/data/<name>`, the worker's `market/` read-only (DEP-11) | `/srv/data/STRATEGY_SPACE/{market,registry,lots}` |
 | Market data | the archive and the SPAN folder, read-only, never created if missing, the paths and the uid (10001) read from the live `paths.json` | the same mounts |
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
 | Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
@@ -28,11 +29,13 @@ It never touches the live stack: no docker command of `ssp_test.sh` names the pr
 
 | What | Where |
 | --- | --- |
-| The compose file, the script, the gate, `pg_hba.conf` and the admin-table SQL | `release_manager/stacks/strategy_space_test/` in the repository; copied to the server's folder by every command |
+| The compose file, the script, the gate, `pg_hba.conf` and the admin-table SQL | `release_manager/stacks/strategy_space_test/` in the repository, with the deploy's `_shared/_ssp_data_home.sh`; copied to the server's folder by every command |
 | The driver | `tools/teststack/driver.py`, with `straddle.json`, a one-day proof strategy |
 | The env file, made on the server | `/srv/backup/STRATEGY_SPACE/test/env/ssp_test.env` (mode 600, the folder 700): the database owner's password, the seeded admin's and the development email, from `openssl rand -hex 24`; never printed and never in the repository |
 | The test admin's password | `/srv/backup/STRATEGY_SPACE/test/env/admin_password` (mode 600), written by `admin-password` |
 | The running version | `/srv/backup/STRATEGY_SPACE/test/version` |
+| Its market data folders | `/srv/backup/STRATEGY_SPACE/test/data_home/` (`beonedge`, 770), holding `market/`, `registry/` and `lots/` (uid 10001) |
+| What a rehearsed move reads | `/srv/backup/STRATEGY_SPACE/test/rehearsal/app_data` (uid 10001, 750), made by `seed-move` |
 | Images shipped by `load` | `/srv/backup/STRATEGY_SPACE/test/images/<version>/{app,worker}.tar.gz` |
 
 ## Starting it
@@ -48,16 +51,39 @@ release_manager/stacks/strategy_space_test/ssp_test.sh status
 
 1. copies the stack's files and a copy of the live `paths.json` to the folder;
 2. makes the env file once, if it is missing, and writes into it the live `.env`'s two worker limits, each whole seconds or left unset (a recreated worker takes a changed one);
-3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, its three services only, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, Postgres reading the test's own `pg_hba.conf`, a read-only root with every capability dropped and `no-new-privileges` as the only security option, nothing privileged and no host pid, ipc, devices, user namespace, added capability, host entry, group, sysctl, borrowed volume, build or replaced entrypoint, no command but Postgres's, restart `no`, the images `ssp-app`, `ssp-worker` and the pinned Postgres, only the archive, the SPAN folder and the test's `pg_hba.conf` bind-mounted and only read-only, every volume `ssp_test_*`'s own plain local volume (no other driver, no driver options), no swap beyond a memory cap, a process cap on each, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts. `pg_hba.conf` itself is read too: a network line without `scram-sha-256` is refused;
+3. runs the gate: compose's own reading of the file (`docker compose config`), checked by `gate.jq` for the project's name, its three services only, every container named `ssp-test-*`, the host network with no published port, the app and Postgres on `127.0.0.1`, Postgres reading the test's own `pg_hba.conf`, a read-only root with every capability dropped and `no-new-privileges` as the only security option, nothing privileged and no host pid, ipc, devices, user namespace, added capability, host entry, group, sysctl, borrowed volume, build or replaced entrypoint, no command but Postgres's, restart `no`, the images `ssp-app`, `ssp-worker` and the pinned Postgres, only the archive, the SPAN folder and the test's `pg_hba.conf` bind-mounted read-only, besides the test's own market data folders where the app reads them (the worker's `market/` read-only), none of them ever made by docker, every volume `ssp_test_*`'s own plain local volume (no other driver, no driver options), no swap beyond a memory cap, a process cap on each, and the caps within 4 cores and 6.5 GiB. A file that breaks one is refused, and nothing starts. `pg_hba.conf` itself is read too: a network line without `scram-sha-256` is refused;
 4. removes a first start's container left by an interrupted `up`, then refuses when `127.0.0.1:47460` or `:47462` is held by anything that is not `ssp_test`;
-5. starts Postgres (recreating it when `pg_hba.conf` has changed, since the bind mount keeps the file it started with), checks `pg_hba_file_rules` for any network rule without a password, and on the first start (no `market_hours_hold` in the settings yet):
+5. makes its market data folders, or moves them, with the deploy's own code ([below](#the-market-data-folders-and-the-rehearsal));
+6. starts Postgres (recreating it when `pg_hba.conf` has changed, since the bind mount keeps the file it started with), checks `pg_hba_file_rules` for any network rule without a password, and on the first start (no `market_hours_hold` in the settings yet):
    - runs the app once with no archive, so it migrates the database and seeds the test admin but starts no job runner. The runner claims a job within a second of starting, so the hold must be in the settings before it first runs, or the registration would start during the session;
    - copies the admin tables from the newest pre-deploy dump (`*-before-*.dump`) in `/srv/backup/STRATEGY_SPACE/backup/db/` (the rows file is removed on the script's errors and on a signal it receives; a local Ctrl-C does not reach it, since ssh runs it without a terminal; `pg_restore --data-only` of `brokerage_plans`, `charge_rates`, `market_sessions`, `lot_sizes`, `exchange_holidays`, `risk_free_rates`, `market_events` and `settings` into a schema of their own, then into the tables in one transaction). Every live user a row names becomes the test admin, so a row keeps whether it was verified. The migrations' seeds are replaced; the test's own job limits stay; the store's budget is not copied; `market_hours_hold` is set on. Users, sessions, strategies, runs, jobs and the audit log are never copied;
-6. starts the app and the worker, waits for `/health` to answer `ok`, and prints the status.
+7. starts the app and the worker, waits for `/health` to answer `ok`, and prints the status.
 
-The app queues `registry_check` at its start, as live does, and it registers the whole archive into `ssp_test_data`, held to the close by the hold. Until it finishes no builder job starts.
+The app queues `registry_check` at its start, as live does, and it registers the whole archive into the test's `registry/` and `market/`, held to the close by the hold. Until it finishes no builder job starts.
 
 `status` prints the containers, the version, `/health`, the two volumes' sizes, the worker's two limits, the hold and the last three `registry_check` jobs; `logs [postgres|app|worker]` the last 200 lines.
+
+## The market data folders and the rehearsal
+
+The test's `market/`, `registry/` and `lots/` sit in `/srv/backup/STRATEGY_SPACE/test/data_home`, mounted where the app reads them as the live ones are (DEP-11). At each `up`, before Postgres starts, `ssp_test.sh` runs the live deploy's own `ssp_prepare_data_home` (`_ssp_data_home.sh`) with `rehearsal/app_data` in the place of the live app data: when a folder is missing it stops the app and the worker, then moves the folder from there, or makes it empty when there is nothing to move, in a one-off `ssp-test-move-<name>` container as uid 10001 with the parent's group added. A folder that exists is never touched.
+
+`seed-move VERSION` makes `rehearsal/app_data` once, as the live app data is (uid 10001, mode 750, which `beonedge` cannot read), with a copy of the test volume's `market/` and `registry/`, the test app and worker stopped. So a move is rehearsed on the test's own data:
+
+```bash
+T=release_manager/stacks/strategy_space_test/ssp_test.sh
+$T down
+$T seed-move <version>
+$T up <version>     # moves market/ and registry/, makes lots/, then starts
+$T up <version>     # moves nothing
+```
+
+**Rehearsed on 2026-12-02** with the live release's images (`0.1.1-dev.1178.g890f294aa`), before D59's first live deploy:
+
+- `seed-move` copied 259 files, 875,391,917 bytes, from `ssp_test_data` in 4.0 s.
+- The first `up` (12.6 s in all, HDD to HDD) moved `market/`, 257 files and 872,421,370 bytes, and `registry/`, 2 files and 2,970,547 bytes, each "every entry checked", and made `lots/` empty, mode 750; the three folders are `10001:10001`, and no `.moving` copy was left. The listing digest of every entry's type, size and path was the same for the volume before, the rehearsal folder after, and the moved folders.
+- The app's `registry_check` at its start read the moved folders: "0 source-days registered on 0 dates, 0 new keys, 692 already, … 0 market rows written", so every registered day's per-day and per-minute rows were found in `market/`. `GET /api/v1/admin/market` gave 16,529 ids and 692 registered source-days, as before the move, and 232 underlyings. A one-day `drive … run straddle.json` (2026-12-01) finished `done`. In `ssp-test-worker` `/app/data/market/daily` listed 6 files and refused a write (read-only file system).
+- The second `up` stopped nothing and copied nothing (one line: the three folders belong to uid 10001), and the digests were unchanged.
+- **The rollback's case:** `up` from the previous `ssp_test.sh` and compose file, which mount the volume alone, started the app on the volume's old copies: `registry_check` again read 692 source-days and wrote 0 market rows, and the admin route gave 16,529 ids. `up` from this change's files then copied nothing back and mounted the folders again, with the same answers.
 
 ## Loading a new build
 
@@ -128,4 +154,9 @@ release_manager/stacks/strategy_space_test/ssp_test.sh down            # stops i
 release_manager/stacks/strategy_space_test/ssp_test.sh down --volumes  # also deletes ssp_test_pg and ssp_test_data
 ```
 
-`down` runs the gate first, so a compose file naming another volume is refused before `--volumes` could delete it. After `down --volumes` the next `up` is a first start again, with the admin tables copied from the newest dump. The folder `/srv/backup/STRATEGY_SPACE/test` (the env file, the shipped images) is removed by hand, `ssh beonedge rm -rf /srv/backup/STRATEGY_SPACE/test`, when the stack is down.
+`down` runs the gate first, so a compose file naming another volume is refused before `--volumes` could delete it. After `down --volumes` the next `up` is a first start again, with the admin tables copied from the newest dump; the market data folders stay, as the live ones do, so the registration finds its days already there. The folder `/srv/backup/STRATEGY_SPACE/test` (the env file, the shipped images) is removed by hand when the stack is down; its market data folders and `rehearsal/app_data` belong to uid 10001, so they go first, from a one-off container as that uid:
+
+```bash
+ssh beonedge 'docker run --rm --pull never --name ssp-test-clean --network none --user 10001:10001 --group-add 1000 --entrypoint rm --mount type=bind,src=/srv/backup/STRATEGY_SPACE/test,dst=/test ssp-app:<version> -rf /test/data_home/market /test/data_home/registry /test/data_home/lots /test/rehearsal/app_data'
+ssh beonedge rm -rf /srv/backup/STRATEGY_SPACE/test
+```
