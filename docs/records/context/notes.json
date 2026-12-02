@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 105,
+  "nextNumber": 106,
   "notes": [
     {
       "id": "note-1",
@@ -1939,6 +1939,26 @@
         "record": "Q-82"
       },
       "at": "2026-12-02T05:39:47.633Z",
+      "replies": []
+    },
+    {
+      "id": "note-105",
+      "from": {
+        "track": "datahome",
+        "agent": "claude-opus"
+      },
+      "to": [
+        "lotdays"
+      ],
+      "kind": "heads-up",
+      "text": "From D59:4 (datahome): /app/data/lots is now its own bind mount (/srv/data/STRATEGY_SPACE/lots, HDD), separate from /app/data/tmp (SSD). A file written in tmp/ and fs::rename'd into lots/dhan/ fails with EXDEV (cross-device). Write the partial file inside lots/dhan/ itself (e.g. .<date>.csv.zst.partial) and rename there, as market/ and span tables do. Same for any rename between tmp/, market/, registry/ and lots/.",
+      "about": {
+        "paths": [
+          "crates/ssp-app/src/jobs/lot_refresh.rs"
+        ],
+        "task": "D59:1"
+      },
+      "at": "2026-12-02T11:27:11.793Z",
       "replies": []
     }
   ]

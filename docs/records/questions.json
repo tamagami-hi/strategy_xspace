@@ -1,7 +1,26 @@
 {
   "schema": 1,
-  "nextRow": 83,
-  "open": [],
+  "nextRow": 85,
+  "open": [
+    {
+      "row": 83,
+      "group": "plans",
+      "question": "DEP-11's move copies market/ and registry/ from /srv/dev_stack/STRATEGY_SPACE/data to /srv/data/STRATEGY_SPACE and leaves the old copies in the app data, because the release before D59 mounts only /app/data and a rollback to it reads them. When may a release delete those old copies: once the D59 release has been live a set time (how long?), once no rollback target older than D59 is kept (keep_releases is 3), or only on your word each time?",
+      "meanwhile": "Nothing deletes them: every deploy leaves /srv/dev_stack/STRATEGY_SPACE/data/market and /registry as the move left them (the size of the two folders on the SSD), nothing reads them but a rollback to a release from before D59, and the manual says a later release removes them.",
+      "asked": "2026-12-02T11:30:24.928Z",
+      "by": "claude-opus",
+      "track": "datahome"
+    },
+    {
+      "row": 84,
+      "group": "engine",
+      "question": "NSE's contract file (NSE_FO_contract_DDMMYYYY.csv.gz) carries two lot columns, MinLot and NewBrdLotQty. On every row seen on beonedge (1 Dec, 85,839 rows) they are equal. When a contract's two columns differ (for example around a lot revision), which is the contract's lot for that day: MinLot, NewBrdLotQty, or neither?",
+      "meanwhile": "Neither: a contract whose MinLot and NewBrdLotQty differ on any of its rows gets no NSE lot for that day. It is left out of lot_days, named in that day's nse_lots_read audit event under \"unequal\", and Dhan's lot for it stands if Dhan gives one (D59).",
+      "asked": "2026-12-02T11:47:11.544Z",
+      "by": "claude-opus",
+      "track": "lotdays"
+    }
+  ],
   "answered": [
     {
       "row": 1,

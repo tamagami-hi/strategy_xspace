@@ -955,12 +955,45 @@
       "id": "SIM-8",
       "group": "engine",
       "section": "3. The simulator",
-      "text": "**Lot sizes are refreshed every day from the broker's public instrument master,** Dhan's `api-scrip-master-detailed.csv`, which needs no credential (SAF-1 stands): a job after the close downloads it, updates `lot_sizes` for every underlying and contract, and deletes the file. **An equity's lot comes from the same file's row for that stock,** so an equity leg's quantity is `lots × lot_size` like any other (RELIANCE's is 1); the earliest refreshed row also stands for earlier archived days, because a cash lot is not revised by contract. A refreshed row names the file's date in `source` and counts as verified. A failed download changes nothing and tells the admin. This amends SIM-4 for lot sizes (was row 36).",
-      "since": "the operator, 2026-11-04",
-      "status": "built: the daily refresh in B9 (`5d720b6`, `545091d`, `231055a`), equity lots in runs in B4 (`bc08fed`), a failure told to the admin in B8 (`0dadece`); run only against a fixture so far",
+      "text": "**Lot sizes are kept day by day** for every contract of the underlyings StrategySpace holds, each day's row naming its source file. **NSE's own contract file** (`NSE_FO_contract_DDMMYYYY.csv.gz`, stored each trading day with the SPAN files since 2026-09-01) gives every NSE contract's lot for its day; every stored day is read, back to 2026-09-01, and each new one as it is stored. **Dhan's `api-scrip-master-detailed.csv`** (no credential, SAF-1 stands) is downloaded at 09:00 IST each market day, tried again until it succeeds or the session closes, and kept whole and compressed under `/srv/data/STRATEGY_SPACE/lots/dhan/`; it gives BSE contracts (SENSEX, BANKEX) and each stock's cash lot, and an NSE contract's lot on a day NSE's file is missing. Where both give a contract's lot for a day and differ, NSE's stands for an NSE contract and the admin is shown the disagreement. `lot_sizes`, by first expiry, stays the authority a run reads and is kept current from these rows. The admin sees each day's lots by date with their sources, the downloads and the disagreements, and can download Dhan's file at once. An equity's lot comes from Dhan's row for that stock; the earliest row also stands for earlier archived days. A failed download changes nothing and tells the admin.",
+      "since": "2026-12-02",
+      "status": "built 2026-12-02 as D59 (fa8b54d, 2cfd53f, a4e7449, b4267c7); CI green at b4267c7",
       "state": "built",
-      "by": "claude/closes",
-      "on": "2026-11-05T07:14:18.302Z"
+      "by": "operator",
+      "on": "2026-12-02T14:17:09.594Z",
+      "said": "\"download today instrument csv list from dhan, the thing is i would like to update it from the admin panel ... download the csv everyday and then fetch the lot sizes for the instruments that we have here. what i would like though is to be able to download the csv files from 1st september to till date and every market day at 9 am it will download the csv file and save the lot sizes for that day.\" Told Dhan keeps no past files and NSE's stored contract files hold each day's lots: \"but since from nse we are able to get the lot sizes do we need dhan'd csv as well?\" Told NSE's lacks SENSEX, BANKEX and cash lots, and shown the plan: \"yes build it\".",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T11:01:40.346Z"
+      },
+      "accept": [
+        "Every NSE contract of a held underlying has its lot for every stored trading day from 2026-09-01, read from NSE's contract file",
+        "Dhan's file is downloaded at 09:00 IST each market day, retried on failure until the session closes, and kept whole and compressed under /srv/data/STRATEGY_SPACE/lots/dhan/",
+        "SENSEX and BANKEX contracts and stocks' cash lots come from Dhan's rows; an NSE contract falls back to Dhan's on a day NSE's file is missing",
+        "A day where NSE and Dhan disagree on a contract's lot is shown to the admin, and NSE's stands",
+        "lot_sizes by first expiry is kept current from the daily rows, so runs read lots as before",
+        "The admin page shows a chosen day's lots by underlying and expiry with their source, the downloads and the disagreements, and downloads Dhan's file at once"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "crates/ssp-core/src/**",
+        "migrations/**",
+        "ui/src/**",
+        "docs/engine/next/simulator.md",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/dashboard.md",
+        "docs/plans/next/data-model.md"
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T14:17:09.594Z"
+      }
     },
     {
       "id": "ENG-10",
@@ -2617,6 +2650,76 @@
       "confirmed": {
         "at": "2026-12-02T05:39:54.127Z"
       }
+    },
+    {
+      "id": "DEP-11",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "**StrategySpace's market data lives on beonedge's market-data hard drive, under `/srv/data/STRATEGY_SPACE/`:** `span/` (NSE's files, as now), `lots/` (the lot files the app downloads), `market/` (the compact SPAN tables, the per-day market tables and the minute series) and `registry/` (the security ids). Each is mounted where the app reads it now, so its paths inside the container do not change, and the deploy moves what is under `/srv/dev_stack/STRATEGY_SPACE/data` once, with the app stopped. Users' run, sweep and analysis results, the release images and Postgres stay on the SSDs. Every raw file is kept; nothing is reduced to its extract.",
+      "since": "2026-12-02",
+      "status": "withdrawn 2026-12-02: recorded again as DEP-12, since DEP-11 was already plans' test-stack caps",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-12-02T12:41:17.391Z",
+      "said": "Asked whether to keep only the data the app needs: \"naah keep all of them, just change the the place where we would save it. i think currently we are saving it in the place where strategy space is deployed which i think on the server /srv/dev_stack but i would like to save it here \\\"\\\"\\\"/srv/data/STRATEGY_SPACE/\\\"\\\"\\\" but before that can you check the /srv/data drive this is my hdd just to keep market data\". Shown the layout (span/, lots/, market/, registry/ on /srv/data; results and Postgres on the SSD): \"yes build it\".",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T11:01:41.250Z"
+      },
+      "accept": [
+        "The app reads and writes market/, registry/ and lots/ on /srv/data/STRATEGY_SPACE, at the same paths inside its container",
+        "The deploy moves the existing market/ and registry/ from /srv/dev_stack/STRATEGY_SPACE/data once, with the app stopped, without sudo, owned by uid 10001",
+        "A rollback to the previous release still starts and reads its data",
+        "Run results, sweeps and analyses stay under /srv/dev_stack; Postgres stays in its volume",
+        "The test stack rehearses the move before the live deploy"
+      ],
+      "paths": [
+        "release_manager/**",
+        "docs/manual/containers-and-deployment.md",
+        "docs/plans/next/architecture.md"
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T12:41:17.391Z"
+      }
+    },
+    {
+      "id": "DEP-12",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "**StrategySpace's market data lives on beonedge's market-data hard drive, under `/srv/data/STRATEGY_SPACE/`:** `span/` (NSE's files, as now), `lots/` (the lot files the app downloads), `market/` (the compact SPAN tables, the per-day market tables and the minute series) and `registry/` (the security ids). Each is mounted where the app reads it now, so its paths inside the container do not change, and the deploy moves what is under `/srv/dev_stack/STRATEGY_SPACE/data` once, with the app stopped. Users' run, sweep and analysis results, the release images and Postgres stay on the SSDs. Every raw file is kept; nothing is reduced to its extract. (Recorded first as DEP-11 in platform on 2026-12-02, an id already taken in plans; the commits 9d5fcfc, 4d040e3 and f08f866 name it DEP-11.)",
+      "since": "2026-12-02",
+      "status": "decided 2026-12-02, built in D59 (9d5fcfc, 4d040e3, f08f866), to deploy",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-02T12:41:17.064Z",
+      "said": "Asked whether to keep only the data the app needs: \"naah keep all of them, just change the the place where we would save it. i think currently we are saving it in the place where strategy space is deployed which i think on the server /srv/dev_stack but i would like to save it here \\\"\\\"\\\"/srv/data/STRATEGY_SPACE/\\\"\\\"\\\" but before that can you check the /srv/data drive this is my hdd just to keep market data\". Shown the layout (span/, lots/, market/, registry/ on /srv/data; results and Postgres on the SSD): \"yes build it\". Confirmed on the board as DEP-11: \"confirmed on the board, let me know once deployed\".",
+      "via": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-02T12:41:50.835Z"
+      },
+      "accept": [
+        "The app reads and writes market/, registry/ and lots/ on /srv/data/STRATEGY_SPACE, at the same paths inside its container",
+        "The deploy moves the existing market/ and registry/ from /srv/dev_stack/STRATEGY_SPACE/data once, with the app stopped, without sudo, owned by uid 10001",
+        "A rollback to the previous release still starts and reads its data",
+        "Run results, sweeps and analyses stay under /srv/dev_stack; Postgres stays in its volume",
+        "The test stack rehearses the move before the live deploy"
+      ],
+      "paths": [
+        "release_manager/**",
+        "docs/manual/containers-and-deployment.md",
+        "docs/plans/next/architecture.md"
+      ]
     }
   ],
   "replaced": [
@@ -2801,6 +2904,13 @@
       "was": "Sharing gets a page of its own. A user picks whom to share with from a list of the active users by username, with no user id typed: a run shared read-only (ACC-5) or a copy of a strategy given (ACC-5), to one or several users at once. The page lists what the user has shared and with whom, and a run's share can be stopped there. Each receiver is notified in the app: a bell in the shell with an unread count and a list of notifications, each naming who shared what and linking to the run or to the copied strategy, marked read when opened. In-app only for now: accounts carry no email since the sign-in change (ACC-1), and an outside channel would need a setting per user (the coordinator's proposal of 2026-12-02, not answered).",
       "replaced": "2026-12-02, by ACC-7",
       "why": "the operator added admin controls to the Share page and left their shape to the coordinator"
+    },
+    {
+      "id": "SIM-8",
+      "group": "engine",
+      "was": "**Lot sizes are refreshed every day from the broker's public instrument master,** Dhan's `api-scrip-master-detailed.csv`, which needs no credential (SAF-1 stands): a job after the close downloads it, updates `lot_sizes` for every underlying and contract, and deletes the file. **An equity's lot comes from the same file's row for that stock,** so an equity leg's quantity is `lots × lot_size` like any other (RELIANCE's is 1); the earliest refreshed row also stands for earlier archived days, because a cash lot is not revised by contract. A refreshed row names the file's date in `source` and counts as verified. A failed download changes nothing and tells the admin. This amends SIM-4 for lot sizes (was row 36).",
+      "replaced": "2026-12-02, by SIM-8",
+      "why": "the operator asked for lot sizes kept day by day, a 09:00 download kept whole, history from 2026-09-01 and admin control; NSE's own contract file gives NSE contracts, Dhan's BSE contracts and cash lots"
     }
   ]
 }

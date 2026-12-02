@@ -1690,6 +1690,60 @@
       "keptFolders": [
         ".temp/closed/sharefix"
       ]
+    },
+    {
+      "name": "lotdays",
+      "branch": "track/lotdays",
+      "worktree": ".temp/worktrees/lotdays",
+      "purpose": "D59 (SIM-8 as replaced): lot sizes day by day from NSE's stored contract files and Dhan's 09:00 file, with the admin's page",
+      "paths": [
+        "crates/",
+        "migrations/",
+        "tests/",
+        "ui/",
+        "python/ssp_worker/jobs.py",
+        "docs/engine/",
+        "docs/plans/next/",
+        "docs/manual/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T10:57:30.741Z",
+      "closedAt": "2026-12-02T13:38:05.899Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/lotdays"
+      ]
+    },
+    {
+      "name": "datahome",
+      "branch": "track/datahome",
+      "worktree": ".temp/worktrees/datahome",
+      "purpose": "D59 (DEP-11): market/, registry/ and lots/ mounted from /srv/data/STRATEGY_SPACE, moved once by the deploy",
+      "paths": [
+        "release_manager/",
+        "docs/manual/containers-and-deployment.md",
+        "docs/plans/next/architecture.md",
+        "tools/teststack/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T10:57:31.292Z",
+      "closedAt": "2026-12-02T11:58:35.154Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/datahome"
+      ]
     }
   ]
 }

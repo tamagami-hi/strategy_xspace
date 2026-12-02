@@ -6527,6 +6527,243 @@
           "landedAt": "2026-12-02T05:46:51.834Z"
         }
       ]
+    },
+    {
+      "id": "D59",
+      "stage": "D",
+      "group": "engine",
+      "name": "lot sizes day by day, market data on the hard drive",
+      "track": "lotdays+datahome",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "lot-days",
+          "what": "each day's lot per contract of held underlyings, from NSE's stored contract files back to 2026-09-01 and Dhan's file, lot_sizes kept current (SIM-8)",
+          "paths": [
+            "crates/ssp-app/src/",
+            "crates/ssp-core/src/",
+            "migrations/"
+          ]
+        },
+        {
+          "id": "dhan-0900",
+          "what": "Dhan's file downloaded at 09:00 IST each market day, retried until the close, kept whole and compressed in lots/dhan/ (SIM-8)",
+          "paths": [
+            "crates/ssp-app/src/"
+          ]
+        },
+        {
+          "id": "lot-admin",
+          "what": "the admin page of a day's lots, sources, downloads and disagreements, with download now (SIM-8)",
+          "paths": [
+            "ui/src/",
+            "crates/ssp-app/src/"
+          ]
+        },
+        {
+          "id": "data-home",
+          "what": "market/, registry/ and lots/ mounted from /srv/data/STRATEGY_SPACE, moved once by the deploy, rollback safe, rehearsed on the test stack (DEP-11)",
+          "paths": [
+            "release_manager/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "track": "lotdays",
+          "status": "landed",
+          "commit": "fa8b54d",
+          "also": [],
+          "brief": "The server side of SIM-8 as replaced on 2026-12-02. (a) Migration 0011: a table of each day's lot per contract (date, underlying, instrument kind, expiry or none for a cash lot, lot, source nse|dhan, the source file's name and hash), one row per day, contract and source; bump the worker's NEWEST_MIGRATION. (b) NSE: read every stored day's NSE_FO_contract_DDMMYYYY.csv.gz under SSP_SPAN_DIR/nse/<date>[.partial]/ not yet read (so the first run fills 2026-09-01 onward and each new day after the 21:00 fetch), keeping the rows of held underlyings. (c) Dhan: the lot_refresh job runs at 09:00 IST on market days (weekday, not a listed holiday) instead of after the close, retried every 15 minutes until the session closes, keeps the whole file zstd-compressed at <app data>/lots/dhan/<date>.csv.zst (not deleted), and records BSE contracts' rows, every stock's cash lot and NSE contracts' rows. (d) The lot for a contract on a day is NSE's where NSE gives it, else Dhan's; a day where both give it and differ is a disagreement, audited and listed. (e) lot_sizes by first expiry is kept current from those lots through the existing lot_plan (Add or Correct), so runs read lots as before. (f) Admin routes: a day's lots by underlying, kind and expiry with both sources and the disagreement, the coverage of days by source, and the downloads; the existing POST /admin/market/lot-refresh downloads at once. Tests first in tests/, fixtures written by hand in each file's real header (never copied from the server).",
+          "paths": [
+            "migrations/",
+            "crates/ssp-app/src/jobs/",
+            "crates/ssp-app/src/db/",
+            "crates/ssp-app/src/admin/",
+            "crates/ssp-app/src/http.rs",
+            "crates/ssp-core/src/",
+            "tests/",
+            "python/ssp_worker/jobs.py"
+          ],
+          "covers": [
+            "lot-days",
+            "dhan-0900"
+          ],
+          "cites": [
+            "SIM-8",
+            "SIM-4",
+            "SAF-1"
+          ],
+          "under": [
+            "Q-84"
+          ],
+          "accept": [
+            "Every stored NSE day from 2026-09-01 gives its contracts' lots for held underlyings, read once each",
+            "The Dhan download runs at 09:00 IST on market days, retries every 15 minutes until the close, and keeps the file compressed in lots/dhan/",
+            "NSE's lot stands over Dhan's for an NSE contract; a difference is a listed, audited disagreement",
+            "lot_sizes by first expiry follows the daily lots, and a run reads the lot it read before for every fixture contract",
+            "The previous release still runs against the migrated database"
+          ],
+          "landedAt": "2026-12-02T12:08:56.178Z"
+        },
+        {
+          "id": "2",
+          "track": "lotdays",
+          "status": "landed",
+          "commit": "2cfd53f",
+          "also": [],
+          "brief": "The admin's Lot sizes page (dashboard): pick a day (the latest by default) and see each held underlying's lots by kind and expiry, the source of each (NSE, Dhan or both) and any disagreement marked; the coverage of days by source from 2026-09-01; the Dhan downloads with their result; and Download Dhan's file now. It sits in the admin menu beside Market, in both themes at 1280, UI-1 and UI-5 kept, with Vitest and a Playwright journey.",
+          "paths": [
+            "ui/src/",
+            "ui/tests/"
+          ],
+          "covers": [
+            "lot-admin"
+          ],
+          "cites": [
+            "SIM-8",
+            "UI-1",
+            "UI-2",
+            "UI-4"
+          ],
+          "accept": [
+            "The page shows a chosen day's lots with their sources and disagreements",
+            "It shows the coverage by source and the downloads, and downloads Dhan's file at once",
+            "Vitest and a journey cover it in both themes"
+          ],
+          "landedAt": "2026-12-02T12:38:21.752Z"
+        },
+        {
+          "id": "3",
+          "track": "lotdays",
+          "status": "landed",
+          "commit": "a4e7449",
+          "also": [],
+          "brief": "The documents to the code: simulator.md's lot paragraph (SIM-8 as replaced), data-model.md (the new table), http-api.md (the routes), dashboard.md (the page) and containers-and-deployment.md's lot refresh paragraph (09:00, the kept file); the build log entry is the coordinator's.",
+          "paths": [
+            "docs/engine/next/simulator.md",
+            "docs/plans/next/",
+            "docs/manual/containers-and-deployment.md"
+          ],
+          "covers": [
+            "lot-days",
+            "lot-admin"
+          ],
+          "cites": [
+            "SIM-8"
+          ],
+          "landedAt": "2026-12-02T12:38:59.606Z"
+        },
+        {
+          "id": "4",
+          "track": "datahome",
+          "status": "landed",
+          "commit": "9d5fcfc",
+          "also": [],
+          "brief": "DEP-11. paths.json gains the roots /srv/data/STRATEGY_SPACE/market, /srv/data/STRATEGY_SPACE/registry and /srv/data/STRATEGY_SPACE/lots; compose mounts them at /app/data/market, /app/data/registry and /app/data/lots for ssp-app (read-write), the feed's registry mount reads the new registry root (read-only), and the worker gets whichever it reads today, so no path inside a container changes. The deploy (release_manager/stacks/_shared/_ssp_lib.sh and _ssp_deploy.sh) makes the three folders writable by uid 10001 without sudo, and with the app stopped moves what is under /srv/dev_stack/STRATEGY_SPACE/data/market and /registry there once, checked by count and size, idempotent on a second deploy. A rollback to the previous release must still start and read its data: say in the commit body how (for example the old copies left in place until a later release removes them). The test stack (release_manager/stacks/strategy_space_test, tools/teststack) gets the same mounts under /srv/backup/STRATEGY_SPACE and the move is rehearsed there from a folder made for it, never the live folders. Docker only under ssp-* and strategy_space, never sudo, the live stack untouched.",
+          "paths": [
+            "release_manager/",
+            "tools/teststack/"
+          ],
+          "covers": [
+            "data-home"
+          ],
+          "cites": [
+            "DEP-11",
+            "DEP-10",
+            "ANA-20"
+          ],
+          "accept": [
+            "The app's market/, registry/ and lots/ are on /srv/data/STRATEGY_SPACE, at unchanged container paths",
+            "The deploy moves the existing folders once, verified, owned by uid 10001, without sudo, and a second deploy changes nothing",
+            "A rollback to the previous release starts and reads its data",
+            "The test stack rehearsed the move and the app read its registry and market tables afterwards"
+          ],
+          "landedAt": "2026-12-02T11:29:39.418Z"
+        },
+        {
+          "id": "5",
+          "track": "datahome",
+          "status": "landed",
+          "commit": "4d040e3",
+          "also": [],
+          "brief": "The documents: containers-and-deployment.md (the folders, the mounts, the move, the rollback; leave its lot refresh paragraph to track lotdays) and architecture.md §7.",
+          "paths": [
+            "docs/manual/containers-and-deployment.md",
+            "docs/plans/next/architecture.md"
+          ],
+          "covers": [
+            "data-home"
+          ],
+          "cites": [
+            "DEP-11"
+          ],
+          "landedAt": "2026-12-02T11:30:10.039Z"
+        },
+        {
+          "id": "6",
+          "track": "datahome",
+          "status": "landed",
+          "commit": "f08f866",
+          "also": [],
+          "brief": "The review of 9d5fcfc found: (1) after a rollback, or a deploy that fails after part of the move, the previous release writes to the old copies under /srv/dev_stack/STRATEGY_SPACE/data/{market,registry}, and the next deploy sees the new root present and silently drops those writes; (2) an existing root is taken as whole, so a root made by hand or left empty is never filled. Fix both: a completion mark written inside each new root after its rename (an existing root without it is not moved and the deploy stops and says so), and a mark on each old copy at its move so that a later deploy that finds anything in an old copy newer than its mark stops before changing anything and names the files, for the operator to decide. Say in containers-and-deployment.md what a rollback means for data written after it. Tests in tests/release/data_home.sh, each seen failing; rehearse both cases on the test stack.",
+          "paths": [
+            "release_manager/",
+            "tests/release/",
+            "docs/manual/containers-and-deployment.md"
+          ],
+          "covers": [
+            "data-home"
+          ],
+          "cites": [
+            "DEP-11"
+          ],
+          "accept": [
+            "A deploy after a rollback that wrote to an old copy stops before any change and names what is newer",
+            "An existing root without its completion mark stops the deploy and says why",
+            "A normal second deploy still changes nothing",
+            "The manual says what a rollback means for data written after it"
+          ],
+          "landedAt": "2026-12-02T11:56:36.692Z"
+        },
+        {
+          "id": "7",
+          "track": "lotdays",
+          "status": "landed",
+          "commit": "b4267c7",
+          "also": [],
+          "brief": "What the independent reviews of fa8b54d and 2cfd53f found. Server: (1) the lot that stands orders by day then source, so Dhan's newer 09:00 day overrides NSE's lot whenever NSE's file lags; NSE's newest row for a contract must stand over Dhan's whatever the days, Dhan only where NSE never gave the contract, and a difference between them is listed and audited; (2) an NSE file read while its day folder is still .partial (mid-copy, truncated) is refused for good; never record a refusal for a .partial day, and read again when the file's hash changes; (3) one unreadable day folder stops every NSE read; skip it and log; (4) a day is read with the underlyings held at that moment and never again, so an underlying registered later gets no lots for earlier days; make it get them; (5) with the market-hours hold on, the 09:00 download waits to the close and a failure after the close is never retried that day; keep retrying that day after the close until it succeeds; (6) a failed kept-file write leaves its .partial and loses the day's valid lots; remove the .partial, and record the lots even when the file cannot be kept, telling the admin. Check also that a stock's cash lot from Dhan's NSE and BSE rows cannot collide. Page: (7) the day's table shows the previous day's rows under the new day's title while the new read is pending (keepPreviousData without isPlaceholderData); (8) a failed day read hides every control, the day picker and the download button included, and the bad day is kept; (9) the whole page waits on /admin/market; (10) the latest day assumes the coverage's last row of its first page is the newest. Tests first, each seen failing.",
+          "paths": [
+            "crates/ssp-app/src/",
+            "tests/",
+            "ui/src/",
+            "ui/tests/",
+            "docs/plans/next/",
+            "docs/engine/next/simulator.md"
+          ],
+          "covers": [
+            "lot-days",
+            "dhan-0900",
+            "lot-admin"
+          ],
+          "cites": [
+            "SIM-8"
+          ],
+          "under": [
+            "Q-84"
+          ],
+          "accept": [
+            "NSE's lot for a contract stands over Dhan's whatever the days; a difference is listed and audited",
+            "A .partial day's file is never refused for good and a changed file is read again",
+            "One bad day folder does not stop the others",
+            "An underlying registered later gets its lots for days already read",
+            "A failed download after the close is retried that day",
+            "The page never shows one day's rows under another's title, and keeps its controls after a failed read"
+          ],
+          "landedAt": "2026-12-02T13:37:31.836Z"
+        }
+      ]
     }
   ],
   "other": [
@@ -6673,6 +6910,10 @@
     {
       "commit": "4e28ff2",
       "note": "report: fifteen exits for the spike credits on the test stack (Q-79's evidence), with its study script and results"
+    },
+    {
+      "commit": "531e5bd",
+      "note": "the market data folders' references renamed DEP-11 to DEP-12, after the id clash with plans' DEP-11"
     }
   ]
 }

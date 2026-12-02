@@ -3236,6 +3236,72 @@
         "Notifications have no retention; the unread count has no partial index (the review's low notes, harmless at about 100 users)",
         "A copy given to oneself is audited as strategy_copied with no notice (behaviour that predates D57)"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D59",
+      "title": "Lot sizes day by day, and the market data on the hard drive (SIM-8, DEP-12)",
+      "date": "2026-12-02",
+      "markdown": "",
+      "commits": [
+        "9d5fcfc0",
+        "4d040e34",
+        "f08f866c",
+        "fa8b54d1",
+        "2cfd53f7",
+        "a4e74493",
+        "531e5bd2",
+        "b4267c79"
+      ],
+      "built": "Lot sizes are kept per contract and day in lot_days and lot_files (migration 0011). A watcher reads every stored NSE contract file under the SPAN folder from 2026-09-01. Dhan's master is downloaded at 09:00 IST on market days, retried every 15 minutes until it succeeds that day, and kept zstd-compressed in lots/dhan/. NSE's newest lot stands over Dhan's for an NSE contract, and differences are audited and listed. lot_sizes is kept current through lot_plan for held underlyings. The admin's Lots by day page shows each day's lots, sources, coverage and downloads. The app's market/, registry/ and lots/ are mounted from /srv/data/STRATEGY_SPACE. The deploy moves them once, verified, owned by uid 10001, with marks that stop a deploy after a rollback wrote to an old copy.",
+      "verified": [
+        {
+          "what": "the full local CI on main at b4267c79 (DEP-9)",
+          "check": ".temp/localci/all-c1202a.sh",
+          "totals": {
+            "rust_passed": 3349,
+            "rust_failed": 0,
+            "python_passed": 1065,
+            "vitest_passed": 2451,
+            "journeys_passed": 196
+          }
+        },
+        {
+          "what": "the move rehearsed on the test stack (DEP-10)",
+          "check": "ssp_test.sh up with seeded app data; tests/release/data_home.sh",
+          "totals": {
+            "files_moved": 259,
+            "bytes_moved": 875391917,
+            "data_home_checks": 117
+          }
+        },
+        {
+          "what": "independent reviews: the deploy scripts, the lot server code and the Lots by day page",
+          "check": "ecc:code-reviewer, ecc:rust-reviewer, ecc:react-reviewer",
+          "totals": {
+            "findings_fixed": 13,
+            "data_loss_paths": 0
+          }
+        }
+      ],
+      "decided": [
+        "The page is Lots by day at /admin/lot-days, since Lot sizes is already the lot_sizes table's page",
+        "lot_days keeps every underlying's rows and applies only held ones to lot_sizes, re-planned when the registry grows",
+        "The folders get uid 10001 from a one-off ssp-move-data container with the parent's group; the old copies stay for a rollback",
+        "The storage decision is DEP-12; DEP-11 was already the test stack's caps"
+      ],
+      "corrected": [
+        "Dhan's newer day overrode NSE's lot; NSE's newest now stands whatever the days (b4267c7)",
+        "A truncated NSE file in a .partial day was refused for good; it is read again when its hash changes (b4267c7)",
+        "A rollback's writes to an old copy would be dropped silently; the deploy now stops and names them (f08f866)",
+        "Two catalogue rebuilds at once could empty the held set; they now run one at a time (b4267c7)",
+        "The Lots by day page showed one day's rows under another's title (b4267c7)"
+      ],
+      "open": [
+        "Q-83: when the old copies under /srv/dev_stack may be deleted (meanwhile nothing deletes them)",
+        "Q-84: which NSE column is the lot when MinLot and NewBrdLotQty differ (meanwhile Dhan's stands for that contract)",
+        "The first NSE pass on beonedge (about 62 days) and the live move's size are measured at the deploy"
+      ]
     }
   ]
 }
