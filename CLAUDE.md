@@ -100,8 +100,20 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D46 a test stack on beonedge, apart from the live one | teststack+main | 4 of 4 tasks landed |
 | D | D47 the job indicator and the home read only what they show | jobsread | 1 of 1 tasks landed |
 | D | D48 the Fibonacci ladder: the longest line known trails the exit | fibladder+fibladder2 | 2 of 2 tasks landed |
+| D | D49 a condition chart reads cleanly, and the book's best so far is drawn | main | 3 of 3 tasks landed |
+| D | D50 the Docs page speaks to every user | docsgeneral | 4 of 4 tasks landed |
+| D | D51 a strategy's lines are indicators, off until turned on | linesmenu | 3 of 3 tasks landed |
+| D | D52 the option chain reads at a glance, max pain marked, an unknown delta says why | chainview | 3 of 3 tasks landed |
+| D | D53 a leg in the chart picker says whether it was sold or bought | legsides | 1 of 1 tasks landed |
+| D | D54 the chain fits the screen in red and green, the replay's words trimmed to one row | main | 4 of 4 tasks landed |
+| D | D55 the replay panel's two cards share a height, and show the margin in use | replaycards | 3 of 3 tasks landed |
+| D | D56 the straddle-jump rule written exactly: straddle bars and a memory of earlier samples | jumprule | 4 of 4 tasks landed |
+| D | D57 a Share page with a user picker, and notifications for what is shared | sharepage+sharefix | 4 of 4 tasks landed |
+| D | D58 spike() counts a shorter earlier session over its shared minutes | main | 1 of 1 tasks landed |
+| D | D59 lot sizes day by day, market data on the hard drive | lotdays+datahome | 7 of 7 tasks landed |
+| D | D60 the put and its call as one strategy | books+bookui+main | 5 of 5 tasks landed |
 
-Tracks: margin (`.temp/worktrees/margin`, `track/margin`). Open questions: 76 (engine), 79 (engine); the next row is 82.
+Tracks: margin (`.temp/worktrees/margin`, `track/margin`). Open questions: 83 (plans), 84 (engine), 85 (engine); the next row is 86.
 <!-- /tally:standing -->
 
 ## Task map
