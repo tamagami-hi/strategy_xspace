@@ -1,7 +1,7 @@
 {
   "command": "uv run --no-project --python 3.13 --with numpy==2.5.1 python -I tests/fixtures/spike/generate.py",
   "files": {
-    "spike.json": "66e86ba76bc74575f4bc890d33e821e01466d5222cee546bb3aea9c3aca4c548"
+    "spike.json": "ac7a887a8f59a464016d44b9184a5e5704cd377687c15beaf2d8603a50d01edf"
   },
   "numpy": "2.5.1",
   "python": "3.13.15",

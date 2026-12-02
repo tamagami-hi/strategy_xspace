@@ -222,7 +222,7 @@ fn day_of(date: Date, values: &[Option<i64>]) -> Vec<MinuteRow> {
 }
 
 #[test]
-fn earlier_days_reach_back_past_untrusted_short_and_gappy_days_to_complete_ones() {
+fn earlier_days_pass_over_gaps_and_count_any_length_over_its_shared_minutes() {
     let dates = [
         date!(2026 - 10 - 19),
         date!(2026 - 10 - 20),
@@ -243,21 +243,39 @@ fn earlier_days_reach_back_past_untrusted_short_and_gappy_days_to_complete_ones(
     let spot = MinuteSeries::Spot;
     let today = dates[5];
     let known = |values: &[f64]| values.iter().map(|value| Some(*value)).collect::<Vec<_>>();
-    let two = earlier_days(&rows, today, spot, 2, 3).unwrap();
-    assert_eq!(
-        two,
-        [known(&[100.0, 101.0, 102.0]), known(&[200.0, 201.0, 202.0])]
+    let (first, second, shorter) = (
+        known(&[100.0, 101.0, 102.0]),
+        known(&[200.0, 201.0, 202.0]),
+        known(&[500.0, 501.0]),
     );
-    assert_eq!(earlier_days(&rows, today, spot, 3, 3), None);
-    let short = earlier_days(&rows, today, spot, 1, 2).unwrap();
-    assert_eq!(short, [known(&[500.0, 501.0])]);
-    assert_eq!(earlier_days(&rows, today, spot, 2, 2), None);
     assert_eq!(
-        earlier_days(&rows, dates[1], spot, 1, 3).unwrap(),
-        [known(&[100.0, 101.0, 102.0])]
+        earlier_days(&rows, today, spot, 2, 3).unwrap(),
+        [second.clone(), shorter.clone()]
     );
+    assert_eq!(
+        earlier_days(&rows, today, spot, 3, 3).unwrap(),
+        [first.clone(), second, shorter.clone()]
+    );
+    assert_eq!(earlier_days(&rows, today, spot, 4, 3), None);
+    assert_eq!(
+        earlier_days(&rows, today, spot, 1, 2).unwrap(),
+        std::slice::from_ref(&shorter)
+    );
+    assert_eq!(
+        earlier_days(&rows, today, spot, 2, 2).unwrap(),
+        [known(&[200.0, 201.0]), shorter]
+    );
+    assert_eq!(
+        earlier_days(&rows, today, spot, 3, 2).unwrap(),
+        [
+            known(&[100.0, 101.0]),
+            known(&[200.0, 201.0]),
+            known(&[500.0, 501.0])
+        ]
+    );
+    assert_eq!(earlier_days(&rows, dates[1], spot, 1, 3).unwrap(), [first]);
     let straddles = earlier_days(&rows, today, MinuteSeries::AtmStraddle, 1, 3).unwrap();
-    assert_eq!(straddles, [known(&[2.0, 2.0, 2.0])]);
+    assert_eq!(straddles, [known(&[5.0, 5.0])]);
     assert_eq!(
         earlier_days(&rows, today, MinuteSeries::MinStraddle, 1, 3),
         None

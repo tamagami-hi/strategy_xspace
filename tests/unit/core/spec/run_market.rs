@@ -273,7 +273,7 @@ fn a_run_reads_today_s_minutes_as_the_table_writes_them_and_only_once_completed(
 }
 
 #[test]
-fn a_run_reads_complete_earlier_sessions_of_its_own_length_strictly_before_its_day() {
+fn a_run_reads_earlier_sessions_over_the_minutes_they_share_strictly_before_its_day() {
     let blank = |date, minute: u16, spot| MinuteRow {
         date,
         minute,
@@ -305,12 +305,19 @@ fn a_run_reads_complete_earlier_sessions_of_its_own_length_strictly_before_its_d
         (
             market.earlier_minutes(spot, 1),
             market.earlier_minutes(spot, 2),
+            market.earlier_minutes(spot, 3),
         )
     });
-    let want: Vec<Option<f64>> = (0..375)
-        .map(|minute| Some(100.0 + f64::from(minute)))
-        .collect();
-    assert_eq!(read, [(Some(vec![want]), None)]);
+    let values = |minutes: u16| -> Vec<Option<f64>> {
+        (0..minutes)
+            .map(|minute| Some(100.0 + f64::from(minute)))
+            .collect()
+    };
+    let (full, shorter) = (values(375), values(374));
+    assert_eq!(
+        read,
+        [(Some(vec![shorter.clone()]), Some(vec![full, shorter]), None)]
+    );
 }
 
 #[test]

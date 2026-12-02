@@ -144,6 +144,30 @@ fn the_profile_is_numpy_s_least_squares_fit_of_the_earlier_sessions() {
 }
 
 #[test]
+fn a_profile_of_sessions_of_today_s_length_alone_is_as_it_was_before_spec_15() {
+    let fixture = fixture();
+    let listed = fixture.json["counted_full"].as_array().unwrap();
+    let sessions = fixture.json["earlier"].as_array().unwrap();
+    let full: Vec<Vec<Option<f64>>> = sessions
+        .iter()
+        .filter(|session| listed.contains(&session["date"]))
+        .map(|session| {
+            let values = session["values"].as_array().unwrap();
+            values.iter().map(Json::as_f64).collect()
+        })
+        .collect();
+    assert_eq!(full.len(), 3);
+    assert!(full.iter().all(|values| values.len() == 375));
+    let found = profile(&full, 375).unwrap();
+    let want = fixture.json["profile_full"].as_array().unwrap();
+    assert_eq!(found.len(), want.len());
+    for (minute, (found, want)) in found.iter().zip(want).enumerate() {
+        let want = want.as_f64();
+        assert!(near(Some(*found), want), "{minute}: {found} {want:?}");
+    }
+}
+
+#[test]
 fn today_s_level_and_both_scores_are_numpy_s_at_every_checkpoint() {
     let fixture = fixture();
     let index = index_env();
@@ -180,7 +204,7 @@ fn today_s_level_and_both_scores_are_numpy_s_at_every_checkpoint() {
 #[test]
 fn a_spike_is_unknown_before_settle_and_with_fewer_earlier_sessions_than_days() {
     let fixture = fixture();
-    let mut short = Spike::new(rule(&fixture, 4), SpikePart::Up);
+    let mut short = Spike::new(rule(&fixture, 5), SpikePart::Up);
     let mut settling = Spike::new(rule(&fixture, 3), SpikePart::Up);
     for (second, value) in &fixture.today {
         let tape = tape(&fixture, *second, *value);

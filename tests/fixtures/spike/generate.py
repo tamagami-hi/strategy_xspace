@@ -15,15 +15,18 @@ SPEC-9, as computed here, independently of ssp-core:
 - A minute m covers [33300 + 60 m, 33300 + 60 m + 60); its value is the last
   known sample in it, unknown when it has none. A minute's move is
   |ln(x_m / x_(m-1))|, unknown unless both minutes are known.
-- The earlier sessions: the DAYS most recent before today that are complete,
-  T minutes long like today and with a known move at every minute after the
-  first. An untrusted day (every value null in the table), a short day and a
-  day with one unknown minute are passed over, reaching further back.
-- The profile: at each minute the mean of those sessions' moves; ln of it is
-  fitted by least
-  squares (numpy.linalg.lstsq) on 1 and cos, sin(2 pi k m / T), k = 1..3, T the
-  session's minutes, a minute with an unknown or zero mean left out. s(m) is
-  exp of the fit at every minute.
+- The earlier sessions (SPEC-15 point 5): the DAYS most recent before today
+  that hold a known move at every minute they share with today's session,
+  whatever their own length. An untrusted day (every value null in the table)
+  and a day with one unknown shared minute are passed over, reaching further
+  back; a shorter session counts over its own minutes.
+- The profile: at each minute the mean of those sessions' moves, known only
+  when every one of them has a move there; ln of it is fitted by least
+  squares (numpy.linalg.lstsq) on 1 and cos, sin(2 pi k m / T), k = 1..3, T
+  today's session's minutes, a minute with an unknown or zero mean left out.
+  s(m) is exp of the fit at every minute of today's session.
+- profile_full is the same fit over the DAYS most recent sessions of today's
+  length alone, the profile before SPEC-15, which must not change.
 - The level L at t: today's moves over the profile's, summed over the minutes
   completed by t whose move is known.
 - The window's minutes are those whose start lies in [t - w, t).
@@ -96,11 +99,16 @@ def earlier_sessions(rng: numpy.random.Generator) -> list[dict]:
 
 
 def complete(values: list) -> bool:
-    return len(values) == MINUTES and bool(numpy.all(numpy.isfinite(moves(values)[1:])))
+    shared = values[:MINUTES]
+    return bool(numpy.all(numpy.isfinite(moves(shared)[1:])))
 
 
-def counted(sessions: list[dict]) -> list[dict]:
-    chosen = [session for session in reversed(sessions) if complete(session["values"])]
+def counted(sessions: list[dict], full_only: bool = False) -> list[dict]:
+    chosen = [
+        session
+        for session in reversed(sessions)
+        if complete(session["values"]) and (len(session["values"]) == MINUTES or not full_only)
+    ]
     return list(reversed(chosen[:DAYS]))
 
 
@@ -134,8 +142,15 @@ def design(minutes: numpy.ndarray) -> numpy.ndarray:
     return numpy.column_stack(columns)
 
 
+def padded(values: list) -> numpy.ndarray:
+    found = numpy.full(MINUTES, numpy.nan)
+    shared = moves(values[:MINUTES])
+    found[: len(shared)] = shared
+    return found
+
+
 def profile(sessions: list[dict]) -> numpy.ndarray:
-    mean = numpy.vstack([moves(day["values"]) for day in sessions]).mean(axis=0)
+    mean = numpy.vstack([padded(day["values"]) for day in sessions]).mean(axis=0)
     used = numpy.isfinite(mean) & (mean > 0)
     minutes = numpy.arange(MINUTES)
     beta, *_ = numpy.linalg.lstsq(design(minutes[used]), numpy.log(mean[used]), rcond=None)
@@ -188,6 +203,7 @@ def main() -> None:
     samples = today_samples(rng)
     chosen = counted(sessions)
     shape = profile(chosen)
+    full = counted(sessions, full_only=True)
     expected = {
         "about": __doc__.strip().splitlines()[0],
         "series": "atm_straddle",
@@ -202,6 +218,8 @@ def main() -> None:
         "today": samples,
         "today_minutes": minute_values(samples),
         "profile": shape.tolist(),
+        "counted_full": [session["date"] for session in full],
+        "profile_full": profile(full).tolist(),
         "scores": scores(samples, shape),
     }
     text = json.dumps(expected, separators=(",", ":")) + "\n"

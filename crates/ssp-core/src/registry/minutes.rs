@@ -190,8 +190,12 @@ pub fn earlier_days(
 }
 
 fn complete(day: &[MinuteRow], series: MinuteSeries, minutes: u16) -> Option<Vec<Option<f64>>> {
-    let in_order = day.iter().map(|row| row.minute).eq(0..minutes);
-    let values: Vec<Option<f64>> = day.iter().map(|row| row.value(series)).collect();
+    let in_order = day
+        .iter()
+        .zip(0u16..)
+        .all(|(row, minute)| row.minute == minute);
+    let shared = day.len().min(usize::from(minutes));
+    let values: Vec<Option<f64>> = day[..shared].iter().map(|row| row.value(series)).collect();
     let moved = values.windows(2).all(|pair| {
         let pair = pair[0].zip(pair[1]);
         pair.and_then(|(before, now)| move_between(before, now))
