@@ -1,6 +1,9 @@
-import type { BreakoutDraft, Draft } from './draft'
+import type { BreakoutDraft, Draft, SideDraft } from './draft'
 import { legWords } from './plainLeg'
-import { amount, checkWords, listed, plain, rupees, said, sentence, time } from './plainParts'
+import { amount, checkWords, isUnset, listed, plain, rupees, said, sentence, time } from './plainParts'
+
+const OWN_BOOK =
+  'each side keeps its own book: at its entry the overall stop, target, trail and lock start afresh, and an overall stop or target ends only that book'
 
 function rangeSource(breakout: BreakoutDraft) {
   if (breakout.source === 'future') {
@@ -37,9 +40,16 @@ function breakoutWords(breakout: BreakoutDraft) {
   return [range, ...said([drawnOn(breakout)]), ...moreBreakout(breakout)].join(', ')
 }
 
+function aDay(count: string) {
+  return count.trim() === '1' ? 'at most once a day' : `at most ${plain(count)} times a day`
+}
+
+function capped(when: string, maxEntries: string) {
+  return isUnset(maxEntries) ? when : `${when}, ${aDay(maxEntries)}`
+}
+
 function conditionWords({ expr, maxEntries }: Draft) {
-  const when = `when ${expr.trim() === '' ? 'its expression' : expr.trim()} turns true`
-  return maxEntries.trim() === '' ? when : `${when}, at most ${plain(maxEntries)} times a day`
+  return capped(`when ${expr.trim() === '' ? 'its expression' : expr.trim()} turns true`, maxEntries)
 }
 
 function sidesWords({ sides, maxEntries }: Draft) {
@@ -47,8 +57,23 @@ function sidesWords({ sides, maxEntries }: Draft) {
     const legs = open.length === 0 ? 'no leg' : listed(open)
     return `${legs} when ${expr.trim() === '' ? 'its expression' : expr.trim()} turns true`
   })
-  const when = `opening ${each.join(', or ')}`
-  return maxEntries.trim() === '' ? when : `${when}, at most ${plain(maxEntries)} times a day`
+  return capped(`opening ${each.join(', or ')}`, maxEntries)
+}
+
+function sideWords({ maxEntries, exits }: SideDraft, index: number) {
+  const exprs = exits.map(({ expr }) => (expr.trim() === '' ? 'its exit condition' : expr.trim()))
+  const own = said([
+    isUnset(maxEntries) ? null : `enters ${aDay(maxEntries)}`,
+    exprs.length === 0 ? null : `closes its legs when ${listed(exprs, 'or')} holds`,
+  ])
+  return `side ${index + 1} ${own.length === 0 ? 'has no cap or exit condition of its own' : own.join(' and ')}`
+}
+
+export function bookSentences(draft: Draft): string[] {
+  if (draft.entryKind !== 'condition_sides' || draft.books !== 'per_side') {
+    return []
+  }
+  return [OWN_BOOK, ...draft.sides.map(sideWords)].map(sentence)
 }
 
 function entryWait(draft: Draft): string | null {

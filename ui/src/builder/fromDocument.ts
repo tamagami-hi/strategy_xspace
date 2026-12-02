@@ -3,6 +3,7 @@ import {
   DTES,
   type Draft,
   type ParameterDraft,
+  type SideDraft,
   WEEKDAYS,
   type Weekday,
   straddle,
@@ -120,6 +121,17 @@ function breakoutFrom(entry: Json, base: BreakoutDraft): BreakoutDraft {
   }
 }
 
+function sideFrom(value: unknown, index: number): SideDraft {
+  const side = record(value)
+  return {
+    id: `side-${index + 1}`,
+    expr: text(side.expr),
+    open: strings(side.open),
+    maxEntries: text(side.max_entries),
+    exits: exitsFrom(side.exit_conditions),
+  }
+}
+
 function entryFrom(value: unknown, base: Draft, legs: Draft['legs']): Partial<Draft> {
   const entry = record(value)
   switch (entry.type) {
@@ -137,11 +149,8 @@ function entryFrom(value: unknown, base: Draft, legs: Draft['legs']): Partial<Dr
       return {
         entryKind: 'condition_sides',
         maxEntries: text(entry.max_entries),
-        sides: list(entry.sides).map((side, index) => ({
-          id: `side-${index + 1}`,
-          expr: text(record(side).expr),
-          open: strings(record(side).open),
-        })),
+        books: choice(entry.books, ['shared', 'per_side'], 'shared'),
+        sides: list(entry.sides).map(sideFrom),
       }
     default:
       return { entryKind: legs.some((each) => each.momentum !== 'none') ? 'momentum' : 'at_time' }
@@ -299,7 +308,15 @@ export function differences(stored: unknown, written: unknown, path = ''): strin
 }
 
 function normal(document: unknown) {
-  return isRecord(document) && document.overall_risk === null ? { ...document, overall_risk: NO_OVERALL_RISK } : document
+  if (!isRecord(document)) {
+    return document
+  }
+  const { entry, overall_risk: risk } = document
+  return {
+    ...document,
+    entry: isRecord(entry) && entry.books === 'shared' ? { ...entry, books: null } : entry,
+    overall_risk: risk === null ? NO_OVERALL_RISK : risk,
+  }
 }
 
 export function readDocument(document: unknown) {

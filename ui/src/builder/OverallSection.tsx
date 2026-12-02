@@ -1,6 +1,6 @@
 import styles from '../styles/builder.module.css'
 import { MoreOptions } from './Disclosure'
-import type { Draft } from './draft'
+import { type Draft, toDocument } from './draft'
 import { ExitConditions } from './ExitConditions'
 import { CheckOn, Choose, Numeric, SectionFor } from './fields'
 import { HybridStop } from './HybridStop'
@@ -100,7 +100,7 @@ export function OverallSection({ draft, update, issues }: FormProps) {
     <SectionFor of="exits" issues={issues}>
       <StopAndTarget draft={draft} update={update} />
       <OverallProtect draft={draft} update={update} />
-      <ExitConditions draft={draft} update={update} />
+      <ExitConditions exits={draft.exits} onChange={(exits) => update({ exits })} spec={toDocument(draft)} path="/exit_conditions" />
       <MoreOptions
         holds="the hybrid stop, daily limits, re-entry, square-off, stops to entry"
         isSet={isMoreOverallSet(draft)}

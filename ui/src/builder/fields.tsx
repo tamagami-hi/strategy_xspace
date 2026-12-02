@@ -141,6 +141,15 @@ export function Text({
   )
 }
 
+export function Lines({ label, value, onChange, path }: { label: string; value: string; onChange: (value: string) => void; path: string }) {
+  return (
+    <label>
+      {label}
+      <textarea rows={1} spellCheck={false} value={value} aria-invalid={useMarked(path)} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  )
+}
+
 export function Numeric({
   label,
   value,

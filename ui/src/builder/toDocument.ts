@@ -1,4 +1,4 @@
-import { type BreakoutDraft, type Draft, type ParameterDraft, WEEKDAYS } from './draft'
+import { type BreakoutDraft, type Draft, type ParameterDraft, type SideDraft, WEEKDAYS } from './draft'
 import { checkOf, legOf, lockOf } from './legDocument'
 import { fractionOfPercent, isBlank, number, numberOr, paise, paiseOr, seconds, timeOr, words } from './values'
 
@@ -77,6 +77,25 @@ function breakoutOf(breakout: BreakoutDraft) {
   }
 }
 
+function sideOf(perSide: boolean) {
+  return ({ expr, open, maxEntries, exits }: SideDraft) => ({
+    expr,
+    open,
+    ...(perSide && !isBlank(maxEntries) ? { max_entries: numberOr(maxEntries) } : {}),
+    ...(perSide && exits.length > 0 ? { exit_conditions: exits } : {}),
+  })
+}
+
+function sidesOf(draft: Draft) {
+  const perSide = draft.books === 'per_side'
+  return {
+    type: 'condition_sides',
+    max_entries: numberOr(draft.maxEntries),
+    ...(perSide ? { books: draft.books } : {}),
+    sides: draft.sides.map(sideOf(perSide)),
+  }
+}
+
 function entryOf(draft: Draft) {
   switch (draft.entryKind) {
     case 'overall_momentum':
@@ -91,11 +110,7 @@ function entryOf(draft: Draft) {
     case 'condition':
       return { type: 'condition', expr: draft.expr, max_entries: numberOr(draft.maxEntries) }
     case 'condition_sides':
-      return {
-        type: 'condition_sides',
-        max_entries: numberOr(draft.maxEntries),
-        sides: draft.sides.map(({ expr, open }) => ({ expr, open })),
-      }
+      return sidesOf(draft)
     default:
       return { type: 'at_time' }
   }

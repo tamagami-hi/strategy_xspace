@@ -338,12 +338,13 @@
   gap: var(--space-1);
   flex: 1 1 24rem;
 }
-.expression input {
+.expression textarea {
   width: 100%;
   font-family: var(--font-mono);
+  field-sizing: content;
+  resize: vertical;
 }
-.section input[aria-invalid='true'],
-.section select[aria-invalid='true'] {
+.section :is(input, select, textarea)[aria-invalid='true'] {
   border-color: var(--color-problem);
   outline: var(--hairline) solid var(--color-problem);
 }

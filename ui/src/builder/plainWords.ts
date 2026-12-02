@@ -1,5 +1,5 @@
 import { type Draft, WEEKDAYS, boundName, straddle } from './draft'
-import { entrySentence } from './plainEntry'
+import { bookSentences, entrySentence } from './plainEntry'
 import { anyReenters, lazySentences, legsRisk } from './plainLeg'
 import { lastReentry, overallLevels, overallRules } from './plainOverall'
 import { listed, plain, said, sentence, time } from './plainParts'
@@ -79,6 +79,7 @@ export function inPlainWords(draft: Draft): string[] {
   const session = sessionWords(draft)
   return [
     entrySentence(draft),
+    ...bookSentences(draft),
     ...riskSentences(draft),
     ...lazySentences(draft.lazyLegs).map(sentence),
     exitSentence(draft),

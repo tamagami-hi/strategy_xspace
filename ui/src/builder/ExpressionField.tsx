@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ApiError } from '../api/client'
 import { useValidate } from '../api/queries/strategies'
 import styles from '../styles/builder.module.css'
-import { Text } from './fields'
+import { Lines } from './fields'
 
 export const EXPRESSION_PAUSE_MS = 400
 
@@ -50,7 +50,7 @@ export function ExpressionField({
   const settled = check.isSuccess || (check.error instanceof ApiError && check.error.code === 'validation_failed')
   return (
     <div className={styles.expression}>
-      <Text label={label} value={value} onChange={onChange} path={path} />
+      <Lines label={label} value={value} onChange={onChange} path={path} />
       {near.length > 0 && (
         <ul className={styles.issues} aria-label={`${label}: problems`}>
           {near.map((issue, index) => (

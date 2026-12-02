@@ -66,8 +66,17 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000' }, 'when spot > 25000 turns true'],
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000', maxEntries: '3' }, 'at most 3 times a day'],
   [
-    { entryKind: 'condition_sides', entry: 'between', sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'] }] },
+    { entryKind: 'condition_sides', entry: 'between', sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '', exits: [] }] },
     'opening pe_short when spot < 25000 turns true',
+  ],
+  [
+    {
+      entryKind: 'condition_sides',
+      entry: 'between',
+      books: 'per_side',
+      sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '1', exits: [{ expr: 'mtm < 0', exit: 'all' }] }],
+    },
+    'Side 1 enters at most once a day and closes its legs when mtm < 0 holds',
   ],
   [{ ...RANGE, breakout: BREAKOUT }, 'on a breakout of either end of the 09:15 to 09:30 range'],
   [{ ...RANGE, breakout: { ...BREAKOUT, side: 'high' } }, 'a breakout of the high of the 09:15 to 09:30 range'],

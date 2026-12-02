@@ -1,0 +1,12 @@
+.stack {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stack > button {
+  justify-self: start;
+}
+.side {
+  padding-top: var(--space-snug);
+  border-top: var(--hairline) solid var(--color-border);
+}

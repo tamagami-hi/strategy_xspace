@@ -30,8 +30,8 @@ function sided(): Draft {
     entryKind: 'condition_sides',
     maxEntries: '2',
     sides: [
-      { id: 'side-1', expr: FALLING, open: ['pe_short'] },
-      { id: 'side-2', expr: RISING, open: ['ce_short'] },
+      { id: 'side-1', expr: FALLING, open: ['pe_short'], maxEntries: '', exits: [] },
+      { id: 'side-2', expr: RISING, open: ['ce_short'], maxEntries: '', exits: [] },
     ],
   }
 }
@@ -163,11 +163,11 @@ describe('a condition entry with sides', () => {
   })
 
   it('says a side that opens no leg and an empty expression as such', () => {
-    const empty = { ...sided(), maxEntries: '', sides: [{ id: 'side-1', expr: ' ', open: [] }] }
+    const empty = { ...sided(), maxEntries: '', sides: [{ id: 'side-1', expr: ' ', open: [], maxEntries: '', exits: [] }] }
     expect(inPlainWords(empty)[0]).toBe(
       'Sell 1 lot ATM CE and sell 1 lot ATM PE on NIFTY between 09:20 and 09:30, opening no leg when its expression turns true.',
     )
-    const two = { ...sided(), sides: [{ id: 'side-1', expr: FALLING, open: ['pe_short', 'ce_short'] }, sided().sides[1]] }
+    const two = { ...sided(), sides: [{ ...sided().sides[0], open: ['pe_short', 'ce_short'] }, sided().sides[1]] }
     expect(inPlainWords(two)[0]).toContain(`opening pe_short and ce_short when ${FALLING} turns true, or ce_short when ${RISING} turns true`)
   })
 })

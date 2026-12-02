@@ -30,6 +30,7 @@ export type ReentryOn = 'stop_loss' | 'target' | 'both'
 export type Holding = 'intraday' | 'btst' | 'positional'
 export type EntryKind = 'at_time' | 'momentum' | 'overall_momentum' | 'range_breakout' | 'condition' | 'condition_sides'
 export type OverallKind = 'mtm' | 'premium_pct'
+export type Books = 'shared' | 'per_side'
 
 export interface LegDraft {
   id: string
@@ -98,6 +99,8 @@ export interface SideDraft {
   id: string
   expr: string
   open: string[]
+  maxEntries: string
+  exits: ExitDraft[]
 }
 
 export interface ExitDraft {
@@ -148,6 +151,7 @@ export interface Draft {
   breakout: BreakoutDraft
   expr: string
   maxEntries: string
+  books: Books
   sides: SideDraft[]
   exits: ExitDraft[]
   legs: LegDraft[]
@@ -290,6 +294,7 @@ export function straddle(): Draft {
     breakout: noBreakout(),
     expr: '',
     maxEntries: '',
+    books: 'shared',
     sides: [],
     exits: [],
     legs: [leg('ce_short', 'CE'), leg('pe_short', 'PE')],
