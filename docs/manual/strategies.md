@@ -247,7 +247,9 @@ After an overall exit no leg re-entry and no lazy leg fires that day. **`overall
 
 **A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires, and it clears a re-entry still waiting on a leg it opens, so that re-entry never opens the leg a second time.
 
-**`condition_sides`: one strategy, two sides.** Buying the ATM call when the spot's fast average crosses above its slow one, and the ATM put when it crosses below, is one strategy with a side for each:
+### One strategy, two sides
+
+**`condition_sides`.** Buying the ATM call when the spot's fast average crosses above its slow one, and the ATM put when it crosses below, is one strategy with a side for each:
 
 ```json
 "legs": [ { "id": "ce_long", … }, { "id": "pe_long", … } ],
@@ -265,7 +267,9 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 - Every leg of `legs` belongs to exactly one side: a leg no side opens is `E_LEG_NO_SIDE`, a leg named twice `E_LEG_TWO_SIDES`, and a lazy leg in `open` is `E_LEG_ID` (it still opens on another leg's stop or target). A leg's momentum beside it is `E_ENTRY_KIND`, and it needs `between`.
 - With one shared book (`books` left out, or `"shared"`), stops, targets, re-entries, overall risk and exit conditions act on whichever legs are open. An `overall_reentry` re-enters the side that entered last.
 
-**`books: "per_side"`: each side its own book.** The spike put and the call that follows it are one strategy whose sides keep their own books, so it trades as the two separate strategies would:
+### Each side its own book
+
+**`books: "per_side"`.** The spike put and the call that follows it are one strategy whose sides keep their own books, so it trades as the two separate strategies would:
 
 ```json
 "entry": { "type": "condition_sides", "max_entries": 2, "books": "per_side", "sides": [
@@ -281,6 +285,8 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 - A side may enter in the very second another side's legs are queued to close, by an exit condition, a leg's stop or target, or an overall exit, so the call can take over from the put without losing a second; both fill at the next touch. Its own legs must be flat: an edge that comes while they close is spent.
 - A side's `max_entries` caps that side alone; the strategy's `max_entries` still counts every side. A side's `exit_conditions` act only while that side's legs are open and close only them; the strategy's `exit_conditions` close every open leg.
 - A side's `max_entries` or `exit_conditions` under a shared book is `E_PER_SIDE_ONLY`.
+- **In the builder:** under the entry choose *Sides, each its own expression*, then *Each side its own book*. Each side then shows *Side N entries a day, at most* and its own exit conditions. Switched back to *One shared book*, a side's cap and exits stay in the form but are not saved, and a note names the sides that hold them.
+- **On the replay:** the chart **Strategy MTM** draws each book's base and stop from its own entry, and a side's own exit lines are in force only while that side's legs are open.
 
 **`range_breakout`:**
 
