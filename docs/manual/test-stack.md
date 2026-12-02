@@ -85,6 +85,12 @@ $T up <version>     # moves nothing
 - The second `up` stopped nothing and copied nothing (one line: the three folders belong to uid 10001), and the digests were unchanged.
 - **The rollback's case:** `up` from the previous `ssp_test.sh` and compose file, which mount the volume alone, started the app on the volume's old copies: `registry_check` again read 692 source-days and wrote 0 market rows, and the admin route gave 16,529 ids. `up` from this change's files then copied nothing back and mounted the folders again, with the same answers.
 
+**Rehearsed again on 2026-12-02 for the two marks** (D59 task 6, the same images):
+
+- The folders the first rehearsal had moved carried no `.ssp-whole`, so `up` stopped before it stopped anything, naming each of the three and the `mv -T` that sets it aside; `ssp-test-app` and `ssp-test-worker` kept their start times.
+- Set aside as `beonedge`, the next `up` (7.6 s) moved `market/` (257 files, 872,421,370 bytes) and `registry/` (2 files, 2,970,547 bytes) again and made `lots/`, each with its `.ssp-whole`, and wrote `.ssp-moved` in both old copies; `registry_check` read 692 source-days and wrote 0 market rows. A further `up` stopped nothing and moved nothing.
+- A one-off container as uid 10001 then touched `registry/registry.v1.log` and `market/daily/NIFTY.parquet` in the old copies, as a rolled-back release's append and rewrite would. `up` stopped with nothing changed and named both files, with the two ways for each. Running the printed `touch` for `registry/` let its write go; setting `market/` aside with `mv -T` kept its write, and the next `up` moved the old copy anew (257 files, the same bytes). The `up` after that stopped nothing and moved nothing, and `registry_check` again read 692 source-days and wrote 0 market rows.
+
 ## Loading a new build
 
 ```bash

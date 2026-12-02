@@ -107,8 +107,16 @@ ssp_deploy_main() {
     step "11/13 start the stack"
     # The first release that mounts the market data folders moves them here, with
     # the app stopped; a failure starts the release before on the untouched app data.
+    # A folder that needs the operator's decision stops the deploy before that, with
+    # the running release untouched, so there is nothing to roll back.
+    local prepared=0
     ssp_prepare_data_home "$(ssp_image_tag app "$incoming")" ssp-move-data ssp_stop_data_services \
-        || ssp_deploy_fail "$current" "$incoming" "the market data folders were not made or moved"
+        || prepared=$?
+    case "$prepared" in
+        0) ;;
+        2) die "a market data folder needs your decision first; nothing was stopped, moved or started" ;;
+        *) ssp_deploy_fail "$current" "$incoming" "the market data folders were not made or moved" ;;
+    esac
     ssp_prepare_app_data "$incoming" \
         || ssp_deploy_fail "$current" "$incoming" "the mount points were not made in the app data"
     ssp_check_span_readable "$incoming"

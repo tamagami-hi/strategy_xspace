@@ -14,36 +14,68 @@
 # parent's group added, which is what lets it make a folder there.
 #
 # The first deploy that mounts them moves what the app data holds under each
-# name, with the app stopped. A folder that is already there is never copied
-# over, so a second deploy changes nothing, and a release rolled back to and
-# then deployed again never has older data copied over newer. The old copies
-# stay where they were: the release before this one mounts only the app data,
-# so a rollback to it starts on them, as they stood at the move. A later
-# release removes them.
+# name, with the app stopped. Two marks keep that move honest afterwards:
+#
+#   .ssp-whole in each folder a deploy made or moved, written before the folder
+#   is renamed into place. A folder without it (made by hand, say) is not taken
+#   as whole: nothing moves into it, and the deploy stops and says why.
+#
+#   .ssp-moved in each old copy, written as it is moved. The old copies stay in
+#   the app data, because the release before this one mounts only that, so a
+#   rollback to it starts on them and writes there. A deploy that finds a file
+#   in an old copy newer than its mark stops before it changes anything and
+#   names the files, for the operator to keep them or let them go.
+#
+# A folder that is whole, with nothing newer in its old copy, is never touched,
+# so a second deploy changes nothing. A later release removes the old copies.
 # ─────────────────────────────────────────────────────────────────────────────
 
 SSP_DATA_HOME_NAMES=(market registry lots)
 
 # SSP_DATA_HOME_MOVE — run as uid 10001 with $1 the app data (it may not exist),
 # $2 the parent, $3 the folder's name in the app data, $4 its name in the parent.
-# It prints one line: present, made, or moved <files> <bytes>. The copy is made
-# beside the root and renamed into place only once every entry's path, type and
-# size equals the original's, so a root that exists is a whole copy; a copy an
-# earlier run left torn is begun again.
+# It prints one line: present, made, or moved <files> <bytes>. The old copy is
+# marked first, while the app is stopped, so anything written to it later is
+# newer than the mark. The copy, the mark left out, is made beside the root,
+# compared entry by entry with the original, marked whole and only then renamed
+# into place; a copy an earlier run left torn is begun again.
 SSP_DATA_HOME_MOVE='set -eu
 old="$1/$3"; to="$2/$4"; staging="$2/.$4.moving"
-listing() { (cd "$1" && find . \( -type f -printf "f %s %P\n" \) -o -printf "%y - %P\n" | LC_ALL=C sort | sha256sum); }
+listing() { (cd "$1" && find . -name .ssp-moved -prune -o \( -type f -printf "f %s %P\n" \) -o -printf "%y - %P\n" | LC_ALL=C sort | sha256sum); }
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+whole() { printf "%s at %s\n" "$2" "$(now)" > "$1/.ssp-whole"; }
 [ ! -e "$to" ] || { echo present; exit 0; }
 trap "rm -rf \"\$staging\"" EXIT
 rm -rf "$staging"
-[ -d "$old" ] || { mkdir -m 750 "$to"; echo made; exit 0; }
 mkdir -m 750 "$staging"
+if [ ! -d "$old" ]; then whole "$staging" "made empty"; mv "$staging" "$to"; echo made; exit 0; fi
+printf "moved to the market data drive at %s\n" "$(now)" > "$old/.ssp-moved"
 cp -a "$old/." "$staging/"
+rm -f "$staging/.ssp-moved"
 [ "$(listing "$old")" = "$(listing "$staging")" ] || { echo "the copy of $3 differs from it" >&2; exit 4; }
 files=$(find "$staging" -type f | wc -l)
 bytes=$(find "$staging" -type f -printf "%s\n" | awk "{ s += \$1 } END { print s + 0 }")
+whole "$staging" "moved $files files, $bytes bytes"
 mv "$staging" "$to"
 echo "moved $files $bytes"'
+
+# SSP_DATA_HOME_CHECK — run as uid 10001 with the same arguments, everything
+# read-only. It prints missing, unmarked, whole, or newer and then each file of
+# the old copy written after its mark (any file, when the move never marked it,
+# since the move found nothing there), relative to the old copy.
+SSP_DATA_HOME_CHECK='set -eu
+old="$1/$3"; to="$2/$4"
+[ -e "$to" ] || { echo missing; exit 0; }
+[ -f "$to/.ssp-whole" ] || { echo unmarked; exit 0; }
+[ -d "$old" ] || { echo whole; exit 0; }
+if [ -f "$old/.ssp-moved" ]; then
+    newer=$(cd "$old" && find . -type f -newer .ssp-moved ! -name .ssp-moved -printf "%P\n" | LC_ALL=C sort)
+else
+    newer=$(cd "$old" && find . -type f -printf "%P\n" | LC_ALL=C sort)
+fi
+[ -n "$newer" ] || { echo whole; exit 0; }
+echo newer
+printf "%s\n" "$newer"'
 
 # ssp_data_home_roots — one "name<TAB>root" line per folder.
 ssp_data_home_roots() {
@@ -100,20 +132,32 @@ ssp_assert_data_home_for() {
     ssp_assert_data_home
 }
 
-# ssp_data_home_move_one <image> <container> <name> <root> — the app data is
-# mounted read-only and only when it exists, with --mount, so docker never makes
-# either side.
-ssp_data_home_move_one() {
-    local image="$1" container="$2" name="$3" root="$4" parent group out files bytes
-    local old=()
+# ssp_data_home_run <image> <container> <ro|rw> <name> <root> <script> — the
+# script in a one-off container as uid 10001 with the parent's group added. The
+# app data is mounted only when it exists and with --mount, so docker never makes
+# either side, and both are read-only for a check; a move writes the old copy's
+# mark and the new folder.
+ssp_data_home_run() {
+    local image="$1" container="$2" access="$3" name="$4" root="$5" script="$6"
+    local parent group old=() parent_mount
     parent="$(dirname "$root")"
     group="$(stat -c '%g' "$parent")" || return 1
-    [[ ! -d "${P[data_app]}" ]] || old=(--mount "type=bind,src=${P[data_app]},dst=/old,readonly")
-    out="$("$(docker_bin)" run --rm --pull never --name "$container" --network none \
+    parent_mount="type=bind,src=$parent,dst=/parent"
+    [[ ! -d "${P[data_app]}" ]] || old=(--mount "type=bind,src=${P[data_app]},dst=/old")
+    if [[ "$access" != rw ]]; then
+        parent_mount+=",readonly"
+        [[ ${#old[@]} -eq 0 ]] || old[1]+=",readonly"
+    fi
+    "$(docker_bin)" run --rm --pull never --name "$container" --network none \
         --user "${P[data_uid]}:${P[data_uid]}" --group-add "$group" --read-only --cap-drop ALL \
         --security-opt no-new-privileges:true --tmpfs /tmp:size=16m --entrypoint sh \
-        "${old[@]}" --mount "type=bind,src=$parent,dst=/parent" \
-        "$image" -c "$SSP_DATA_HOME_MOVE" sh /old /parent "$name" "$(basename "$root")")" || {
+        "${old[@]}" --mount "$parent_mount" \
+        "$image" -c "$script" sh /old /parent "$name" "$(basename "$root")" < /dev/null
+}
+
+ssp_data_home_move_one() {
+    local image="$1" container="$2" name="$3" root="$4" out files bytes
+    out="$(ssp_data_home_run "$image" "$container" rw "$name" "$root" "$SSP_DATA_HOME_MOVE")" || {
         warn "the $name folder was not made or moved: ${out:-the container failed}"
         return 1
     }
@@ -123,20 +167,54 @@ ssp_data_home_move_one() {
         moved\ *)
             read -r _ files bytes <<<"$out"
             ok "moved ${P[data_app]}/$name to $root: $files files, $bytes bytes, every entry checked"
-            info "the old copy stays in ${P[data_app]}/$name for a rollback" ;;
+            info "the old copy stays in ${P[data_app]}/$name for a rollback, marked as moved" ;;
         *) warn "the $name folder: the container said $out"; return 1 ;;
     esac
 }
 
-# ssp_prepare_data_home <image> <container prefix> <stop function> — makes each
-# missing folder, or moves it from the app data, after calling the stop function
-# once, so the app, the worker and the feed hold nothing open. Status 1 on any
-# failure, with nothing removed, so the caller can start the release before.
+ssp_data_home_unmarked() {
+    local name="$1" root="$2"
+    warn "the $name folder $root is there without the mark a deploy leaves in a folder it made whole (.ssp-whole): it was made by hand or by a copy that did not finish, and may be empty or partial. Nothing moves into a folder that is there."
+    warn "to have it made again from ${P[data_app]}/$name, set it aside as $(id -un) and deploy again: mv -T $root $root.aside-$(date +%Y%m%dT%H%M%S)"
+}
+
+# ssp_data_home_newer <image> <container> <name> <root> <files> — the files a
+# release wrote to an old copy after its move, which the folder on the drive
+# lacks, and the operator's two ways on.
+ssp_data_home_newer() {
+    local image="$1" container="$2" name="$3" root="$4" files="$5" count
+    count="$(wc -l <<<"$files")"
+    warn "the old copy ${P[data_app]}/$name holds $count file(s) written after it was moved to $root, by a release that ran on the app data since (a rollback, or a deploy that failed part-way); $root lacks them:"
+    head -n 20 <<<"$files" | sed "s#^#       ${P[data_app]}/$name/#" >&2
+    (( count <= 20 )) || warn "and $(( count - 20 )) more"
+    warn "to keep them, set $root aside as $(id -un) and deploy again, which moves the old copy anew: mv -T $root $root.aside-$(date +%Y%m%dT%H%M%S)"
+    warn "to let them go (registry_check makes the ids and market rows again from the archive), mark the old copy again and deploy again: $(docker_bin) run --rm --pull never --name $container --network none --user ${P[data_uid]}:${P[data_uid]} --read-only --cap-drop ALL --security-opt no-new-privileges:true --entrypoint touch --mount type=bind,src=${P[data_app]},dst=/old $image /old/$name/.ssp-moved"
+}
+
+# ssp_prepare_data_home <image> <container prefix> <stop function> — asks each
+# folder what it is first, everything read-only. A folder there but not marked
+# whole, or an old copy written after its move, is said and the status is 2,
+# with nothing stopped or changed. Otherwise each missing folder is made, or
+# moved from the app data, after calling the stop function once, so the app, the
+# worker and the feed hold nothing open; status 1 on a failure there, with
+# nothing removed, so the caller can start the release before.
 ssp_prepare_data_home() {
-    local image="$1" prefix="$2" stop="$3" name root missing=()
+    local image="$1" prefix="$2" stop="$3" name root out missing=() stops=false
     while IFS=$'\t' read -r name root; do
-        [[ -e "$root" ]] || missing+=("$name")
+        out="$(ssp_data_home_run "$image" "$prefix-check-$name" ro "$name" "$root" "$SSP_DATA_HOME_CHECK")" || {
+            warn "the $name folder could not be checked: ${out:-the container failed}"
+            return 1
+        }
+        case "${out%%$'\n'*}" in
+            missing)  missing+=("$name") ;;
+            whole)    ;;
+            unmarked) ssp_data_home_unmarked "$name" "$root"; stops=true ;;
+            newer)    ssp_data_home_newer "$image" "$prefix-mark-$name" "$name" "$root" "$(sed 1d <<<"$out")"
+                      stops=true ;;
+            *) warn "the $name folder: the check said $out"; return 1 ;;
+        esac
     done < <(ssp_data_home_roots)
+    [[ "$stops" == false ]] || return 2
     if (( ${#missing[@]} > 0 )); then
         "$stop" || return 1
         for name in "${missing[@]}"; do
