@@ -318,3 +318,14 @@ fn the_straddle_jump_rule_type_checks_as_written() {
     let moved = compile(&moved, &env).unwrap();
     assert_eq!(moved.result_type(), ValueType::Price);
 }
+
+#[test]
+fn a_condition_held_within_a_window_is_remembered_by_a_constant() {
+    let mut run = evaluator("spot > 1 and last_when(vix > 15, 1, 10s) > 0");
+    let samples = [
+        (100, Some(200), Some(16.0)),
+        (105, Some(200), Some(14.0)),
+        (111, Some(200), Some(14.0)),
+    ];
+    assert_eq!(walk(&mut run, &samples), [U, Value::Bool(true), U]);
+}

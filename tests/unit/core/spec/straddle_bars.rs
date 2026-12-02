@@ -174,3 +174,39 @@ fn a_straddle_bar_s_volume_is_unknown_where_its_leg_s_is_known() {
     let call = read_in_a_run(&day, call, &seconds);
     assert_eq!(call[60], Value::Number(0.0));
 }
+
+fn jump_day(date: time::Date) -> Arc<DayColumns> {
+    use crate::archive::chain::columns::WIRE_ORDER;
+    use crate::archive::support::{fixtures, named};
+    let root = fixtures().join("examples/jump");
+    Arc::new(DayColumns::open(&root, named("NIFTY"), date, &WIRE_ORDER).unwrap())
+}
+
+#[test]
+fn the_jump_rule_s_move_is_the_spot_at_the_jump_candle_less_the_spot_at_the_low_candle() {
+    use time::macros::date;
+    let c = r#"bar(straddle("atm"), "1m").close"#;
+    let v = r#"straddle_vwap("atm")"#;
+    let p = r#"bar(spot, "1m").close"#;
+    let jump = format!("{c} > {v} and {c} >= 1.05 * lowest({c}, 30m)");
+    let moved = format!("last_when({jump}, {p} - at_lowest({c}, {p}, 30m), 30m)");
+    let below = format!("{c} < {v}");
+    let (jumped, closed) = (30 * 60, 31 * 60);
+    for (day, wanted) in [
+        (date!(2026 - 11 - 11), 6_000),
+        (date!(2026 - 11 - 12), -6_000),
+    ] {
+        let opened = crate::clock::unix_second(day, time!(09:15));
+        let seconds: Vec<u64> = (opened..=opened + 31 * 60).collect();
+        let day = jump_day(day);
+        let jumps = read_in_a_run(&day, &jump, &seconds);
+        assert_eq!(jumps[jumped - 1], Value::Bool(false), "{wanted}");
+        assert_eq!(jumps[jumped], Value::Bool(true), "{wanted}");
+        let below = read_in_a_run(&day, &below, &seconds);
+        assert_eq!(below[closed - 1], Value::Bool(false), "{wanted}");
+        assert_eq!(below[closed], Value::Bool(true), "{wanted}");
+        let moves = read_in_a_run(&day, &moved, &seconds);
+        assert_eq!(moves[jumped], Value::Unknown, "{wanted}");
+        assert_eq!(moves[closed], Value::Price(wanted), "{wanted}");
+    }
+}

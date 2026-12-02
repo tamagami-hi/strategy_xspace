@@ -170,3 +170,7 @@ mod clock_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/expr/evaluator_samples.rs"]
 mod sample_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/expr/evaluator_feeds.rs"]
+mod feed_tests;

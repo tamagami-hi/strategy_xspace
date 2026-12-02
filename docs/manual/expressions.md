@@ -44,7 +44,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 
 **Unknown stays unknown.** Warm-up, a gap, a price of 0 in the file, an undefined IV or a division by zero give *unknown*, never 0. `and`, `or` and `not` use three-valued logic (`false and unknown` is false, `true or unknown` is true), and an entry or an exit needs *true*.
 
-**No look-ahead.** At second *t* every series contributes its latest sample at or before *t*; a bar series contributes its last *closed* bar, so `bar(spot, "5m").close > 25000 and time > 10:00:00` changes only when a bar closes.
+**No look-ahead.** At second *t* every series contributes its latest sample at or before *t*; a bar series contributes its last *closed* bar, so `bar(spot, "5m").close > 25000 and time > 10:00:00` changes only when a bar closes. **A value worked only from bars changes when one of its bars closes.** One on a single bar series keeps that series' clock and reads its last closed bar, which at the open is the previous day's. One worked from bars of two or more series runs on the second's clock: it is unknown each day until one of its bars closes, takes a sample only at a second when one of them closes, and at that close a slower series still gives its last closed bar, which may be the previous day's. So `bar(spot, "1m").close - bar(future("current"), "5m").close` is unknown from 09:15:00, and from 09:16:00 to 09:20:00 pairs today's one-minute closes with yesterday's last five-minute close. `lowest`, `ago`, `x[n]`, the indicators, `realised_vol` and `opening_range` over such a value see only its close seconds (`spike` reads only its named series, never such a value). A crossing of it with a second read, `spot crosses_above (bar(spot, "1m").close + bar(future("current"), "1m").close) / 2`, is still judged every second, against the value held since its last close.
 
 **Levels and events.** `a > b` is a level: it holds until the next sample. `a crosses_above b` is an event: true at the second at which either side has a new sample and, against the previous second either side had one, `a` was at or below `b` and is now above it, all four values known. `crosses_below` mirrors it, and each needs at least one series.
 
@@ -62,7 +62,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `leg("id").premium`, `leg("id").pnl` | price series | an open leg's LTP, and its gross P&L, (LTP − fill) × quantity in your favour; unknown while the leg is not open |
 | `combined_premium` | price series | the open legs' LTPs per unit, sold less bought; unknown with no leg open |
 | `mtm` | price series | the strategy's MTM: the day's realised plus open gross P&L |
-| `bar(s, "5m")` | bars | derived bars of `s`, timeframe `1m` `3m` `5m` `10m` `15m` `30m` `60m` `1d`; `s` is `spot`, a `future(…)` or an `option("strike:…", …)` (a relative strike has no one contract). Fields `.open` `.high` `.low` `.close` `.volume` |
+| `bar(s, "5m")` | bars | derived bars of `s`, timeframe `1m` `3m` `5m` `10m` `15m` `30m` `60m` `1d`; `s` is `spot`, a `future(…)`, an `option("strike:…", …)` (a relative strike has no one contract) or a `straddle(ref)` with any `ref` `straddle()` takes. Fields `.open` `.high` `.low` `.close` `.volume`. A bar holds the frames after its start up to and including its end (the 09:15 one-minute bar is 09:15:01 to 09:16:00) and is seen from its end. **A straddle's bars** are of the one series `straddle(ref)` reads each second, even while its strike moves, so a bar's close at its end second is `straddle(ref)` then. Where `straddle(ref)` is unknown at the end second (an `"atm+N"` off the frame's axis, a leg unpriced), the bar closes at the last known value in its window and is flagged gapped, as every derived bar does. A straddle has no volume of its own: its `.volume` is unknown, `vwap()` of it is refused (use `straddle_vwap`), and `candles()`, `pivot()`, `oi_change()`, `iv()` and `delta()` refuse a straddle |
 | `candles(s, "5m")` | bars | broker candles: refused in a `per_second` run, the only data mode that runs, so not usable today |
 | `time` | time | the second's time of day |
 | `dte` | number | the day's DTE, calendar days to expiry |
@@ -73,7 +73,7 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 
 ## Indicators and functions
 
-*n* counts samples on the input's own clock: `ema(spot, 20)` is 20 seconds, `ema(bar(spot, "5m").close, 20)` is 20 five-minute bars. *s* is any series of prices or numbers, *b* a `bar(…)`, *w* a duration. State on seconds starts afresh each day; state on bars carries across days, and the run warms it up from earlier days. **An unknown input sample sets an indicator back:** `ema`, `rsi`, `macd` and the Wilder averages start their seeding again from nothing, and `sma`, `wma` and `bollinger` stay unknown until the gap has left their window. Either way the indicator is known again only after *n* fresh samples (*n* + 1 for `rsi`), so `ema(leg("x").premium, n)` warms up again each time the leg goes flat and re-enters. Every indicator returns a number (paise when its input is a price), except `lowest`, `highest`, `ago` and `first_known`, which keep their input's type.
+*n* counts samples on the input's own clock: `ema(spot, 20)` is 20 seconds, `ema(bar(spot, "5m").close, 20)` is 20 five-minute bars. *s* is any series of prices or numbers, *b* a `bar(…)`, *w* a duration. State on seconds starts afresh each day; state on bars carries across days, and the run warms it up from earlier days. **An unknown input sample sets an indicator back:** `ema`, `rsi`, `macd` and the Wilder averages start their seeding again from nothing, and `sma`, `wma` and `bollinger` stay unknown until the gap has left their window. Either way the indicator is known again only after *n* fresh samples (*n* + 1 for `rsi`), so `ema(leg("x").premium, n)` warms up again each time the leg goes flat and re-enters. Every indicator returns a number (paise when its input is a price), except `lowest`, `highest`, `ago` and `first_known`, which keep their input's type, and `last_when`, `at_lowest` and `at_highest`, which keep the type of the value *x* they remember.
 
 | Function | Returns | Known from |
 | --- | --- | --- |
@@ -92,6 +92,8 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 | `opening_range(s, start, end)` | `.high`, `.low` of a second series over `[start, end)`, two times | the first second at or after `end` |
 | `lowest(s, w)`, `highest(s, w)` | the least or greatest known sample in [*t* − *w*, *t*): the current second is not in it | a known sample in the window |
 | `ago(s, w)` | the sample at or before *t* − *w*; unknown when that sample is | a sample that old |
+| `last_when(cond, x, w)` | *x* as it was at the latest sample in [*t* − *w*, *t*) at which `cond` was true; unknown when `cond` was not true in that window, or when *x* was unknown at that sample. `cond` is a condition, *x* a price or a number | a true `cond` in the window |
+| `at_lowest(s, x, w)`, `at_highest(s, x, w)` | *x* as it was at the sample in [*t* − *w*, *t*) where *s* was lowest (highest), the latest on a tie; unknown when *s* has no known sample in the window, or when *x* was unknown at that one. *s* and *x* are prices or numbers | a known *s* in the window |
 | `realised_vol(s, n, every)` | the sample SD of the last *n* log returns of *s* taken every `every`, annualised on session time; *n* from 2 | the (*n* + 1)-th sample |
 | `iv(option(…))`, `delta(option(…))` | the option's Black-76 IV (a fraction) and delta | when IV is defined |
 | `iv_rank(n_days)` | 100 × (ATM IV now − min) / (max − min), min and max over the previous *n_days* days' closing ATM IV | *n_days* earlier days with a known ATM IV |
@@ -101,6 +103,8 @@ A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the
 | `first_known(a, b, …)` | the first of its 2 to 8 arguments known at the second, all prices or all numbers; unknown when none is. A number literal beside a price argument is rupees, as in a sum, so `first_known(spot, 24987.35)` falls back to ₹24,987.35. A constant argument makes it always known, and beside numbers a constant is raw paise: `first_known(ema(spot, 300), 100)` falls back to ₹1.00. A price cannot sit beside its own average, which is a number, so `first_known(spot, ema(spot, 300))` is refused. It runs on its arguments' clocks together, so a bar argument gives its last closed bar; it keeps no state of its own, and on bars the warm-up is its longest argument's | when any argument is |
 
 Every length is a whole number from 1 to 1,000,000; every duration argument is above 0.
+
+**Memory.** `last_when`, `at_lowest` and `at_highest` run on their arguments' clocks joined, as arithmetic joins them, and a sample is a second of that clock: on one bar feed a bar's close, beside a second read every second, and on two bar feeds a second at which one of the bars closes. As with `lowest`, the current sample is never in the window, so `last_when(spot > 25000, spot, 10m)` is the spot at the latest earlier second within 10 minutes at which it stood above ₹25,000. "First X, then within 10 minutes Y" is `Y and last_when(X, 1, 10m) > 0`.
 
 ## The spike score
 
@@ -131,7 +135,7 @@ It is unknown before 09:15 + `settle`, with fewer than `days` complete earlier s
 | a threshold or factor in a comparison or arithmetic | yes, a number (rupees beside a price) | `rsi(bar(spot, "5m").close, 14) > param("level")` |
 | a length: `sma` `ema` `wma` `rsi` `atr` `adx` `donchian` *n*, `macd`'s three, `bollinger` *n*, `supertrend` *n*, `stoch`'s three, `realised_vol` *n*, `iv_rank` *n_days*, `spike` `days`, `pcr` *n* | yes, a whole number | `ema(bar(future("current"), "5m").close, param("fast"))` |
 | `bollinger` *k*, `supertrend` *m* | yes, a number above 0 | |
-| a duration: `lowest` `highest` `ago` *w*, `realised_vol` `every`, `spike` `w` and `settle`, `oi_change` `since` | yes, `"15m"` | `lowest(combined_premium, param("w"))` with `"w": {"value": "30m", …}` |
+| a duration: `lowest` `highest` `ago` `last_when` `at_lowest` `at_highest` *w*, `realised_vol` `every`, `spike` `w` and `settle`, `oi_change` `since` | yes, `"15m"` | `lowest(combined_premium, param("w"))` with `"w": {"value": "30m", …}` |
 | a time: `opening_range` `start` and `end`, `time > …` | yes, `"09:30:00"` | |
 | a string argument (`option()`'s ref and side, `straddle()`'s ref, `spike`'s series, `pivot`'s kind, `pcr`'s field and scope, `leg()`'s id, `future()`'s slot) | yes, a string | `option("atm", param("side"))` with `"side": {"value": "CE", …}` |
 | `x[n]` | no: *n* is written out | |
@@ -141,7 +145,7 @@ Every swept value is checked against every expression that reads it when the str
 
 ## On the replay's charts
 
-Every comparison and crossing in an entry or exit condition is drawn on the replay's charts as its two sides. A side goes on the chart whose units it has: a read of `spot`, `vix`, `straddle("atm")`, `straddle("strike:X")`, `straddle_vwap(…)` of those, `option("strike:X", side)` and its `.iv`, `atm_iv`, `future(slot)`, `leg("id").premium` or `mtm`, and anything built from one by a constant factor or offset, a sum or difference within one chart, or an indicator in its input's units (`sma`, `ema`, `wma`, `vwap`, `lowest`, `highest`, `ago`, `x[n]`, the bands of `bollinger`, `donchian`, `supertrend`'s line, `opening_range`, `pivot`, a bar's open, high, low and close). A constant is a level. A comparison with no such chart (`rsi(spot, 14) < 30`) gets a chart of its own, and one of times, text or booleans is not drawn. So the exit condition `spot crosses_below ema(spot, 900)` is one line, "trailing line ema(spot, 900)", on the spot chart. A line is in its colour where it is in force (it alone could make the condition true then, and the condition counts: an exit while a leg is open) and muted elsewhere, so in `A or (mtm >= param("lock") and B)` the line of `B` is in force only once the MTM reaches the lock. The second a condition fired is a circle on its line. A `first_known(…)` ladder of averages draws each of its arguments as a muted rung from the second it is known, labelled by its length ("15 min" for `ema(spot, 900)`), and the trailing line in the colour of the rung it reads. Each line is off until it is ticked under Strategy lines in its chart's **Indicators** menu, and a ladder's rungs are one checkbox ("Fibonacci rungs (8 to 89 min)"); a line left off draws nothing, not even the circle. A comparison's own chart draws its lines without one.
+Every comparison and crossing in an entry or exit condition is drawn on the replay's charts as its two sides. A side goes on the chart whose units it has: a read of `spot`, `vix`, `straddle("atm")`, `straddle("strike:X")`, `straddle_vwap(…)` of those, `option("strike:X", side)` and its `.iv`, `atm_iv`, `future(slot)`, `leg("id").premium` or `mtm`, and anything built from one by a constant factor or offset, a sum or difference within one chart, or an indicator in its input's units (`sma`, `ema`, `wma`, `vwap`, `lowest`, `highest`, `ago`, `x[n]`, the bands of `bollinger`, `donchian`, `supertrend`'s line, `opening_range`, `pivot`, a bar's open, high, low and close, a straddle bar's on its straddle's chart). `last_when`, `at_lowest` and `at_highest` go on the chart of the value *x* they remember, so `spot > last_when(…, spot, 30m)` is drawn on the spot chart. A constant is a level. A comparison with no such chart (`rsi(spot, 14) < 30`) gets a chart of its own, and one of times, text or booleans is not drawn. So the exit condition `spot crosses_below ema(spot, 900)` is one line, "trailing line ema(spot, 900)", on the spot chart. A line is in its colour where it is in force (it alone could make the condition true then, and the condition counts: an exit while a leg is open) and muted elsewhere, so in `A or (mtm >= param("lock") and B)` the line of `B` is in force only once the MTM reaches the lock. The second a condition fired is a circle on its line. A `first_known(…)` ladder of averages draws each of its arguments as a muted rung from the second it is known, labelled by its length ("15 min" for `ema(spot, 900)`), and the trailing line in the colour of the rung it reads. Each line is off until it is ticked under Strategy lines in its chart's **Indicators** menu, and a ladder's rungs are one checkbox ("Fibonacci rungs (8 to 89 min)"); a line left off draws nothing, not even the circle. A comparison's own chart draws its lines without one.
 
 ## Errors
 
@@ -150,8 +154,8 @@ Each message gives the character offset, counted from 0, and what was expected.
 | Code | Examples |
 | --- | --- |
 | `E_EXPR_PARSE` | `expected ')'`, `expected a value`, a time such as `25:00:00`, an unclosed string, more than 1,024 tokens |
-| `E_EXPR_TYPE` | `nothing is named foo`; `sma takes 2 argument(s)`; `no parameter is named k`; `no leg has the id x`; `a bar series needs .open .high .low .close or .volume`; `bars need one contract: a relative strike moves every second`; `24987.355 is not rupees of at most 2 decimal places`; `these numbers do not come to rupees of at most 2 decimal places` (`spot > 100 / 3`); `these two values cannot be compared`; `first_known takes 2 to 8 arguments`; `first_known takes all prices or all numbers`; `a condition is true or false` (an entry or exit that is a number); `a level's expression is a number of paise` (an `expr_at_entry` that is a condition) |
-| `E_INDICATOR_INPUT` | `expected a whole length from 1 to 1000000`; `expected a positive duration`; `an index has no volume` (`vwap` on an index's spot); `atr reads a bar series`; `spike reads an index's per-minute market table` (a stock); `macd's fast length is below its slow one`; `a sample deviation needs 2 returns` |
+| `E_EXPR_TYPE` | `nothing is named foo`; `sma takes 2 argument(s)`; `no parameter is named k`; `no leg has the id x`; `a bar series needs .open .high .low .close or .volume`; `bars need one contract: a relative strike moves every second`; `24987.355 is not rupees of at most 2 decimal places`; `these numbers do not come to rupees of at most 2 decimal places` (`spot > 100 / 3`); `these two values cannot be compared`; `first_known takes 2 to 8 arguments`; `first_known takes all prices or all numbers`; `last_when keeps a price or a number`; `at_lowest compares prices or numbers`; `expected a duration`; `a straddle is two contracts: expected spot, future(…) or option(…)`; `a broker has no candles of a straddle: use bar(straddle(…), …)`; `a condition is true or false` (an entry or exit that is a number); `a level's expression is a number of paise` (an `expr_at_entry` that is a condition) |
+| `E_INDICATOR_INPUT` | `expected a whole length from 1 to 1000000`; `expected a positive duration`; `an index has no volume` (`vwap` on an index's spot); `atr reads a bar series`; `a straddle has no volume of its own: use straddle_vwap(…)`; `last_when reads a series` (every argument a constant or a scalar); `spike reads an index's per-minute market table` (a stock); `macd's fast length is below its slow one`; `a sample deviation needs 2 returns` |
 | `E_SERIES_FOR_MODE` | at run creation: a `bar()` or `candle_close` in an `ohlc` run, or `candles()` in a `per_second` run |
 
 ## Worked examples
@@ -251,11 +255,45 @@ An EMA on seconds starts afresh each day and is known at its *n*-th sample. With
 
 The same form trails an option: with `leg("ce_long").premium` in place of `spot`, each EMA starts when the leg enters, since the premium is unknown while the leg is flat.
 
+**F. The straddle-jump rule: a call or a put credit after the ATM straddle jumps.** Within the last 30 one-minute candles the ATM straddle closed 5% or more above its low and above its VWAP; at the first close below the VWAP after that, sell a call credit spread when the spot rose from the straddle's low candle to the jump candle, and a put credit spread when it fell. The language has no variables, so the rule is written out in full; with these names for its parts:
+
+```text
+C    = bar(straddle("atm"), "1m").close
+V    = straddle_vwap("atm")
+P    = bar(spot, "1m").close
+JUMP = C > V and C >= param("jump") * lowest(C, param("window"))
+MOVE = last_when(JUMP, P - at_lowest(C, P, param("window")), param("window"))
+```
+
+the call side is `C < V and MOVE > 0` and the put side `C < V and MOVE < 0`:
+
+```json
+"parameters": {
+  "jump": { "value": 1.05, "sweep": null },
+  "window": { "value": "30m", "sweep": null }
+},
+"timing": { "entry": { "between": ["09:20:00", "14:30:00"] }, "exit_time": "15:15:00", "no_reentry_after": null },
+"entry": { "type": "condition_sides", "max_entries": 1, "sides": [
+  { "open": ["ce_short", "ce_hedge"],
+    "expr": "bar(straddle(\"atm\"), \"1m\").close < straddle_vwap(\"atm\") and last_when(bar(straddle(\"atm\"), \"1m\").close > straddle_vwap(\"atm\") and bar(straddle(\"atm\"), \"1m\").close >= param(\"jump\") * lowest(bar(straddle(\"atm\"), \"1m\").close, param(\"window\")), bar(spot, \"1m\").close - at_lowest(bar(straddle(\"atm\"), \"1m\").close, bar(spot, \"1m\").close, param(\"window\")), param(\"window\")) > 0" },
+  { "open": ["pe_short", "pe_hedge"],
+    "expr": "the call side's text, ending in < 0 in place of > 0" }
+] }
+```
+
+The legs are `ce_short` (sell the ATM call), `ce_hedge` (buy the call 4 strikes above), `pe_short` (sell the ATM put) and `pe_hedge` (buy the put 4 strikes below).
+
+- **The jump.** `JUMP` holds at a second when the straddle's last closed candle is above its VWAP and at least `jump` times the lowest close of the candles before it within `window`. `lowest` leaves out the current candle, so it is known from 09:17:00, the second candle's close, with or without an earlier day held.
+- **The side.** `MOVE` is `P - at_lowest(C, P, window)` as it stood at the latest second within `window` at which `JUMP` held: the spot's one-minute close at the jump candle less its close at the low candle, the candle with the lowest straddle close in the window before it (the latest on a tie). Above 0 the spot rose, so the call side; below 0 it fell, so the put side; with no jump in the window it is unknown, and no side enters.
+- **The entry.** A side enters on its own rising edge, so at the candle close that first takes the straddle below its VWAP after a jump; `max_entries` 1 takes one side a day.
+- **Clocks.** `C` and `P` are bars of two feeds, so `at_lowest(C, P, …)` takes a sample only when a candle closes; `V` is read every second, so `JUMP` and `C < V` are judged every second against the last closed candle.
+- **A worked day** (`tests/fixtures/examples/jump`, 2026-11-11): the straddle falls to its low, ₹190.00, at the candle closing 09:30:00, with the spot at 24,980.00, drifts up to ₹194.20, and the candle closing 09:45:00 jumps to ₹205.00, above 1.05 × ₹190.00 = ₹199.50 and above the VWAP, with the spot at 25,040.00. The candle closing 09:46:00 closes at ₹192.50, below the VWAP. `MOVE` is 25,040.00 − 24,980.00 = +₹60.00, so the call side enters at 09:46:00: it sells the 25,050 call and buys the 25,250 call, filled at the next touch, 09:46:01. On 2026-11-12 the spot falls from 25,020.00 at the low candle to 24,960.00 at the jump candle, `MOVE` is −₹60.00, and the put side enters at the same second.
+
 ## What the language cannot express today
 
 - **No exit a fixed time after entry.** No variable says when a leg entered or how long it has been held; `exit_time` and `time` are clock times, and `timed_trailing.start_after` only delays a trail. A partial substitute: `ago(leg("ce_short").premium, 30m) > 0` is true when that leg was open 30 minutes ago, so as an exit condition it closes about 30 minutes after the entry. Check it on a replay before relying on it, and mind two cautions: a re-entry made within 30 minutes of an exit is exited at once, because the old leg was open 30 minutes earlier; and second-clock state restarts each day, so on a BTST or positional hold it fires 30 minutes into every session.
 - **No value captured at entry.** Nothing remembers, say, ATM IV or the spot at the entry second, so "exit when IV has fallen 10% from its entry value" cannot be written. What is fixed at entry is the leg's own fill (which `pct` and `points` stops, `leg().pnl` and re-entry at cost measure from) and an `expr_at_entry` distance. "Exit when the short premium halves" is a `pct` target of 50.
-- **No latched, multi-stage setups.** There is no state or memory beyond each input's own history, so "first X, then within N minutes Y" has no direct form. When X is a threshold on a number series, `highest(x, 10m) >= k` is true when *x* reached *k* at an earlier second within the last 10 minutes (the current second is not counted). So `highest(vix, 10m) >= 18 and spot crosses_below ago(spot, 5m)` comes close: VIX touched 18 in the last 10 minutes, and the spot now crosses below where it stood 5 minutes ago. Check such a substitute on a replay first.
+- **Memory only within a window.** `last_when` remembers a value at the latest earlier second a condition held, and `at_lowest` and `at_highest` a value where a series was lowest or highest, each within a window, so "first X, then within N minutes Y" is `Y and last_when(X, 1, Nm) > 0`, and example F carries the spot's move from a jump to the first close below the VWAP. What still cannot be written: a value at the *first* second a condition held (only the latest is kept), a count of how often something happened, a latch that stays set past its window, and memory on the second's clock across days (it starts afresh each day).
 - **No exit of one leg** from an expression: `exit` is only `"all"`. A single leg leaves through its own stop, target or trail.
 - **No bar that has not closed,** no broker candles, and no `x[n]` with *n* from a parameter.
 - **No user variables, functions, loops or comments,** and no stock options, second expiry, rolling adjustments, portfolios or code of your own.

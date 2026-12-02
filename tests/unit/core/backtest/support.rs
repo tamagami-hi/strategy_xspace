@@ -120,6 +120,10 @@ impl Bench {
         Self::fixture(fixtures().join("examples/sides"))
     }
 
+    pub fn jump() -> Self {
+        Self::fixture(fixtures().join("examples/jump"))
+    }
+
     pub fn holds(case: &str) -> Self {
         let mut bench = Self::fixture(fixtures().join("examples/holds").join(case));
         for charge in &mut bench.charges {

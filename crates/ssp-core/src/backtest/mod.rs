@@ -46,6 +46,10 @@ mod condition_sides;
 mod condition_sides_edges;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/jump_rule.rs"]
+mod jump_rule;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/determinism.rs"]
 mod determinism;
 
