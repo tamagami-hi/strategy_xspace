@@ -6359,12 +6359,15 @@
         {
           "id": "1",
           "track": "sharepage",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "b0331e9",
+          "also": [
+            "2b54535"
+          ],
           "brief": "The server side of ACC-7. (a) GET /api/v1/users/directory: the active users' ids and usernames, never the caller, to any signed-in user, sorted by username. (b) A notifications table (a new migration; the previous release ignores it, rule 9): id, user_id (who reads it), kind (run_shared, strategy_copied, share_stopped), actor's id and username, the subject's kind, id and name as they were, created_ts, read_ts. Written in the same transaction as POST /runs/{id}/shares (not when sharing again answers 200), POST /strategies/{id}/copy (the subject is the new copy, the receiver's), and every stopped share (to the receiver and, when the admin stops it, to the owner too). GET /api/v1/notifications (?unread, ?limit&cursor, newest first, with unread_count), POST /api/v1/notifications/{id}/read, POST /api/v1/notifications/read_all, each the caller's own only (404 otherwise). (c) GET /api/v1/shares/given: the caller's run shares and strategy copies given, each with the subject, the receiver and when. (d) The admin: GET /api/v1/admin/shares (?user= filters by owner or receiver): every run share and copy given between all users; DELETE /api/v1/admin/shares/{run_id}/{user_id} stops any run's share. (e) Every share, copy and stop, the admin's included, goes in the audit log. Isolation and CSRF tests over every new route, as B9's tests do for every route.",
           "paths": [
             "crates/ssp-app/src/",
-            "crates/ssp-app/migrations/",
+            "migrations/",
             "tests/integration/",
             "tests/unit/"
           ],
@@ -6384,12 +6387,14 @@
             "The admin lists every share and copy and stops any run's share; anyone else gets 404 on the admin routes",
             "Each share, copy and stop is in the audit log",
             "Isolation and CSRF tests cover every new route; cargo fmt, clippy -D warnings and the tests pass"
-          ]
+          ],
+          "landedAt": "2026-12-02T06:55:31.128Z"
         },
         {
           "id": "2",
           "track": "sharepage",
-          "status": "planned",
+          "status": "landed",
+          "commit": "69996dd",
           "also": [],
           "brief": "The dashboard side of ACC-7, in UI-2's look, desktop at 1280 (UI-4). A Share page (/share, in the side menu's Activity group beside Shared with me): choose what to share (a run of yours, or a strategy of yours and its version), pick users from the directory (a searchable checklist, several at once, no typing of ids), then Share read-only (a run) or Give a copy (a strategy); each receiver's result is shown, a refusal by name. Below: what you shared and copies you gave, with whom and when, and Stop sharing for a run. For the admin, a third section: every share and copy between all users, filtered by user, with Stop on any run's share and a confirmation that names both users. The results page's Share panel uses the same picker instead of the username box. A bell in the shell with the unread count; it opens a list of notifications (who shared what, when, linking to the run or the copied strategy), marks one read when opened, and has Mark all read; it reads on the shell's polls without moving anything (dashboard §10). Vitest for the parts, Playwright journeys for picking two users and sharing a run, a copy notifying its receiver and opening it from the bell, and the admin stopping a share.",
           "paths": [
@@ -6412,19 +6417,22 @@
             "The admin filters every share by user and stops one, naming both users",
             "The results page's Share panel uses the picker",
             "Vitest and the journeys pass in both themes at 1280; no px (UI-1)"
-          ]
+          ],
+          "landedAt": "2026-12-02T07:51:14.555Z"
         },
         {
           "id": "3",
           "track": "sharepage",
-          "status": "planned",
+          "status": "landed",
+          "commit": "02cbb21",
           "also": [],
-          "brief": "The close: http-api (the new routes), data-model (the notifications table), dashboard (the Share page, the bell, who sees what), accounts-and-access (ACC-7) describe what was built.",
+          "brief": "The close: http-api (the new routes), data-model (the notifications table), dashboard (the Share page, the bell, who sees what), accounts-and-access (ACC-7) describe what was built; and the user manuals the Docs page shows (docs/manual/getting-started.md and strategies.md, wherever sharing a run or copying a strategy is described) tell a user how to share from the Share page and what the bell shows.",
           "paths": [
             "docs/plans/next/http-api.md",
             "docs/plans/next/data-model.md",
             "docs/plans/next/dashboard.md",
-            "docs/completed/accounts/accounts-and-access.md"
+            "docs/completed/accounts/accounts-and-access.md",
+            "docs/manual/"
           ],
           "covers": [
             "share-docs"
@@ -6433,8 +6441,41 @@
             "ACC-7"
           ],
           "accept": [
-            "The four documents describe the routes, the table, the page and the bell as built"
-          ]
+            "The four documents describe the routes, the table, the page and the bell as built",
+            "The Docs page's manuals describe sharing from the Share page and the bell"
+          ],
+          "landedAt": "2026-12-02T07:51:36.554Z"
+        },
+        {
+          "id": "4",
+          "track": "sharefix",
+          "status": "landed",
+          "commit": "3239be9",
+          "also": [],
+          "brief": "What the independent review of D57 found. (1) GET /api/v1/shares/given and GET /api/v1/admin/shares (db/share_lists.rs, http/given.rs, admin/shares.rs) return every row with no bound; every other list in the API pages with db/page.rs's PageRequest and Page (limit 1 to 500, next_cursor, total). Page both the same way, with a cursor that is unique per row (a run share is (created_at, run, receiver); a copy is its own strategy id), the filters applied inside the query so the limit is the database's; the Share page's two tables read further pages the way the other paged lists in ui/src do. (2) useSendToEach always resolves, so ShareForm.tsx, SharePanel.tsx and StrategyActions.tsx clear every chosen user after a send even when some were refused; keep the refused usernames chosen and clear only those that succeeded. Tests first, each seen failing; update http-api.md and dashboard.md to the code.",
+          "paths": [
+            "crates/ssp-app/src/db/share_lists.rs",
+            "crates/ssp-app/src/http/given.rs",
+            "crates/ssp-app/src/admin/shares.rs",
+            "tests/integration/app/sharing/",
+            "ui/src/api/queries/sharing.ts",
+            "ui/src/pages/share/",
+            "ui/src/results/SharePanel.tsx",
+            "ui/src/pages/strategies/StrategyActions.tsx",
+            "ui/tests/",
+            "docs/plans/next/http-api.md",
+            "docs/plans/next/dashboard.md"
+          ],
+          "cites": [
+            "ACC-7"
+          ],
+          "accept": [
+            "GET /shares/given and GET /admin/shares take limit and cursor as the other lists do, refuse a limit outside 1 to 500, and return next_cursor and total; paging through gives every row once, in order",
+            "The Share page reads further pages of both tables",
+            "After sending to several users with some refused, the picker keeps exactly the refused ones chosen",
+            "The docs describe both"
+          ],
+          "landedAt": "2026-12-02T08:18:46.518Z"
         }
       ]
     },

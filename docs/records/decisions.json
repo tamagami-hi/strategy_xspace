@@ -2524,10 +2524,10 @@
       "section": "Accounts and sharing",
       "text": "Sharing gets a page of its own. A user picks whom to share with from a list of the active users by username, with no user id typed: a run shared read-only (ACC-5) or a copy of a strategy given (ACC-5), to one or several users at once. The page lists what the user has shared and with whom, and a run's share can be stopped there. Each receiver is notified in the app: a bell in the shell with an unread count and a list of notifications, each naming who shared what and linking to the run or to the copied strategy, marked read when opened. In-app only for now: accounts carry no email since the sign-in change (ACC-1), and an outside channel would need a setting per user (the coordinator's proposal of 2026-12-02, not answered).\n**The admin's controls** (shaped by the coordinator, as the operator asked): the admin shares their own runs and strategies as any user does. On the Share page the admin also sees every share and every copy given between all users (who, what, with whom, when), filtered by user, and may stop any run's share, which tells its owner and its receiver in the app. A copy given is its receiver's strategy and stays theirs (ACC-5); the admin does not share or copy another user's work on their behalf. Every share, copy and stop, the admin's included, goes in the audit log.",
       "since": "2026-12-02",
-      "status": "decided 2026-12-02, to build as D57 after D56",
-      "state": "decided, not built",
+      "status": "decided 2026-12-02, built as D57 (b0331e9, 2b54535, 69996dd, 02cbb21; the review's fixes 3239be9)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-02T04:35:27.400Z",
+      "on": "2026-12-02T08:19:57.253Z",
       "said": "\"for sharing the strategy, make the page such that i can see the users present with whom i want to share, such that i don't need to type the user id everytime, and a feature per user such that the users get notified and about the shared strategy, actually you can make a dedicated page for this purpose only.\" Then: \"and make admin controls as well for the sharing page (you decide how the admin should be able to view control or share)\"",
       "via": {
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
@@ -2551,7 +2551,13 @@
         "docs/plans/next/http-api.md",
         "docs/plans/next/dashboard.md",
         "docs/plans/next/data-model.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-02T08:19:57.253Z"
+      }
     },
     {
       "id": "SPEC-15",
@@ -2559,10 +2565,10 @@
       "section": "8. The expression language",
       "text": "spike()'s five details that SPEC-9 left open (Q-76):\n1. The profile's mean move at a minute is taken over the `days` most recent earlier sessions that count; with fewer, spike() is unknown.\n2. A completed minute of today with an unknown move is left out of both of L's sums.\n3. The window's minutes are the session minutes whose start lies in [t − w, t).\n4. An axis_untrusted (schema-1) day holds all four per-minute series null, so it never counts.\n5. A session's minutes run from 09:15 to the F&O close in force, so the closing-auction minutes count. An earlier session counts when it holds a known move at every minute it shares with today's session, whatever its own length. A minute enters the profile's fit only when every one of the `days` sessions has a move there. Minutes past the shortest of them are left out of the fit, and the curve, fitted over today's T, covers them. So the 385-minute sessions before 2026-12-07 count for the 390-minute sessions after it, and the 375-minute sessions before 2026-08-03 count for the 385-minute sessions after it.",
       "since": "2026-12-02",
-      "status": "built: 1 to 4 in D38 (review-44), 5 in D58 (3c885b9d, 2026-12-02), not yet deployed",
+      "status": "built: 1 to 4 in D38 (review-44), 5 in D58 (3c885b9d); live since 2026-12-02 as 0.1.1-dev.1172",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-02T05:46:52.229Z",
+      "on": "2026-12-02T06:31:28.769Z",
       "said": "Asked about Q-76: \"accept points 1–4 as built? And for point 5, do you want (a) accept about a week with no spike entries after the session change, or (b) let earlier sessions count over the minutes they share with today's session (a small engine change)?\", the operator: \"accept 1-4 and 82, go with b for point 5\"",
       "via": {
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
@@ -2589,7 +2595,7 @@
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
         "track": "main",
         "agent": "claude-opus-5-5",
-        "at": "2026-12-02T05:46:52.229Z"
+        "at": "2026-12-02T06:31:28.769Z"
       }
     },
     {

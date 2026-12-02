@@ -3184,6 +3184,58 @@
         "max-width 100vw broke the full-width style test; the wide drawer caps at 100% of its overlay (1b2141e).",
         "Removing the VWAP paragraph moved the Strategy lines checkbox over the chart, so the trailing-line journey left its pointer on the pane and read the pointed candle; menuClosed() takes the pointer off the charts in the four journeys that tick a menu and read the legend (bd57b79)."
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D57",
+      "title": "The Share page, the user picker and the notification bell (ACC-7)",
+      "date": "2026-12-02",
+      "markdown": "",
+      "commits": [
+        "b0331e9e",
+        "2b54535d",
+        "69996dd3",
+        "02cbb216",
+        "3239be9f"
+      ],
+      "built": "The sharing changes are built. Migration 0010 adds the notifications table. A user directory lists the other active users, id and username only. Runs can be shared, and strategy copies given, to several users picked by username. Each share, copy and stop writes its notices and an audit event in one transaction, and sharing again writes nothing. The Share page lists what the user has shared and given; for the admin it lists every share and copy, filtered by user, and the admin can stop any run's share, telling both users. The bell takes its unread count from auth/me and reads its newest 20 notifications. Both share lists page like every other list.",
+      "verified": [
+        {
+          "what": "the full local CI on main at 3239be9f (CI's steps on falcon, DEP-9)",
+          "check": ".temp/localci/all-c1202a.sh",
+          "totals": {
+            "rust_passed": 3309,
+            "rust_failed": 0,
+            "python_passed": 1065,
+            "vitest_passed": 2439,
+            "journeys_passed": 195
+          }
+        },
+        {
+          "what": "an independent review of the server (authorization, CSRF, transactions, migration 0010, SQL) and of the dashboard (hooks, CSRF, picker, admin stop, XSS, UI-1)",
+          "check": "ecc:rust-reviewer and ecc:react-reviewer over 08f9a95e..02cbb216",
+          "totals": {
+            "critical": 0,
+            "high": 0,
+            "medium_fixed": 2
+          }
+        }
+      ],
+      "decided": [
+        "Admin routes answer 403 to a non-admin, as every admin route does (http-api §1); the brief said 404",
+        "Give a copy on the strategy page uses the same user picker, so no username is typed anywhere",
+        "The bell hides below 48 rem (UI-4); it would take the 375-wide bar past the screen",
+        "Both share lists page by the existing (created_at, id) cursor, the id each row's own key (shares.id, or the copy's strategy id), so no two rows tie"
+      ],
+      "corrected": [
+        "The review found GET /shares/given and GET /admin/shares unbounded; both now page (3239be9)",
+        "After a send to several users with some refused, the picker cleared everyone; it now keeps the refused ones chosen (3239be9)",
+        "The worker's NEWEST_MIGRATION lagged migration 0010 (2b54535)"
+      ],
+      "open": [
+        "Notifications have no retention; the unread count has no partial index (the review's low notes, harmless at about 100 users)",
+        "A copy given to oneself is audited as strategy_copied with no notice (behaviour that predates D57)"
+      ]
     }
   ]
 }

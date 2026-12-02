@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "milestone": "D57",
+  "records": [
+    {
+      "id": "1bc907da-5205-4772-af24-70ff7589b9a5",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "sharing::paging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T07:59:04Z",
+      "seconds": 105,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T075904Z-758585-test.log",
+        "sha256": "b9a24ee14e9c0808b5965c341758692e079551a8d07d32269314f87206e0110d",
+        "bytes": 15535
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "red: paging tests before the fix",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "c8c34378-e4c1-487f-b900-ba9cbb417eba",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/share",
+        "tests/results/Sharing.test.tsx",
+        "tests/pages/strategies/StrategyPage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix/ui",
+      "started": "2026-12-02T08:01:05Z",
+      "seconds": 18,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080105Z-779048-test.log",
+        "sha256": "d535de62e1bb0e8b959425f0e069c95b6bcad848a576512e43038aaa352e0e41",
+        "bytes": 18461
+      },
+      "summary": {
+        "passed": 34,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "red: Vitest for paging and refused users kept chosen",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "c96ab98a-05b9-417b-9e52-c563861346ff",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "sharing::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:01:46Z",
+      "seconds": 29,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080146Z-784009-test.log",
+        "sha256": "689bc04fd68c68af95d055e694d5ca320da8dcd79642f723510286b81cbd2baf",
+        "bytes": 1814
+      },
+      "summary": {
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "green: the sharing integration tests",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "af66d972-10d2-4af3-91c7-f58462bbbea7",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "route_table",
+        "isolation",
+        "csrf"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:02:22Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080222Z-788225-test.log",
+        "sha256": "46527ca965ffc5f9ba4ddd6840fbed2b54c285a7167a4237bc729fa4cb407fdd",
+        "bytes": 137
+      },
+      "note": "route table and isolation tests",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "797fcf1e-1cb0-4f37-8ded-e9cdcf400a9b",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "route_table",
+        "isolation",
+        "csrf"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:02:26Z",
+      "seconds": 4,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080226Z-789803-test.log",
+        "sha256": "fc9b9cce050b3fc93b9e15767622c4e97f0e49c8651c51d4a251327665ad7f9d",
+        "bytes": 2038
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "route table and isolation tests",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "25f46334-f16d-4d4f-b14c-debb70f59522",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/share",
+        "tests/results/Sharing.test.tsx",
+        "tests/pages/strategies/StrategyPage.test.tsx",
+        "tests/components"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix/ui",
+      "started": "2026-12-02T08:03:39Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080339Z-795822-test.log",
+        "sha256": "177ec4904afa775fce290f413b686d2dea45c3cc06fdd8400938e017e901571e",
+        "bytes": 424
+      },
+      "summary": {
+        "passed": 111,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "green: the Share page, result share and strategy give tests",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "9c7fff0b-ccdc-478a-8a7b-a4086f6e7603",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix/ui",
+      "started": "2026-12-02T08:03:58Z",
+      "seconds": 65,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080358Z-798719-test.log",
+        "sha256": "d849c7f0a1769848fc53baf08f1a62c91de34f893e273b5c23f7f101835edea2",
+        "bytes": 518
+      },
+      "summary": {
+        "passed": 2439,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "62222519-e2fc-4c99-8f2a-e9b1420fe132",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/share.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix/ui",
+      "started": "2026-12-02T08:06:05Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080605Z-809998-e2e.log",
+        "sha256": "5d373e684e4367eff150169811389d8b0acd25696a92ecac8240d3457522fec1",
+        "bytes": 317
+      },
+      "note": "the Share page's journey",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "2dd1b67e-a7fd-480e-ad3e-f7b14a5ce6f5",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        "-c",
+        "cargo build --locked -p ssp-app 2>&1 | tail -1 && cd ui && npx playwright test tests/e2e/share.spec.ts --reporter=line 2>&1 | tail -25"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:06:31Z",
+      "seconds": 97,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080631Z-813806-e2e.log",
+        "sha256": "0b2ecfe1d9c6d8b8ef717ce56230786546fb1f8b4c9ecde2b30194ab6b6e796c",
+        "bytes": 2155
+      },
+      "note": "the Share page's journey",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "b6bf151c-349a-4d73-a3f3-bce773dfced4",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        "-c",
+        "cargo build --locked -p ssp-app 2>&1 | tail -1 && cd ui && npx playwright test tests/e2e/crawl.spec.ts tests/e2e/roles.spec.ts tests/e2e/pages.spec.ts tests/e2e/look-builder.spec.ts --reporter=line 2>&1 | grep -vE \"WebServer|^$\" | tail -30"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:08:16Z",
+      "seconds": 108,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T080816Z-826294-e2e.log",
+        "sha256": "4b9bfe8d578c08fcafe3b15d240003e228ab3898a99e4b54f2e4e8b1e5e42420",
+        "bytes": 3628
+      },
+      "note": "journeys over the share panel, give copy and the crawl",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "6f1446ae-f8e6-499b-86ed-3d3a309b5769",
+      "task": "4",
+      "track": "sharefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "sh",
+        "-c",
+        "cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings 2>&1 | tail -3"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/sharefix",
+      "started": "2026-12-02T08:10:52Z",
+      "seconds": 54,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/sharefix/20261202T081052Z-835545-lint.log",
+        "sha256": "98b112f32e6777da51008c331010a119e62675a6794a0a6076d4652e1509cb0d",
+        "bytes": 213
+      },
+      "note": "fmt and clippy",
+      "head": "02cbb2161175f7fcc3a1c0a6074fc60d92b4591e",
+      "dirty": true,
+      "label": "lint"
+    }
+  ]
+}

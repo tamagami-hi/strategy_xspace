@@ -1623,13 +1623,73 @@
         "docs/plans/next/http-api.md",
         "docs/plans/next/data-model.md",
         "docs/plans/next/dashboard.md",
-        "docs/completed/accounts/accounts-and-access.md"
+        "docs/completed/accounts/accounts-and-access.md",
+        "migrations",
+        "docs/manual"
       ],
       "openedBy": {
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-02T04:57:57.363Z"
+      "openedAt": "2026-12-02T04:57:57.363Z",
+      "closedAt": "2026-12-02T07:55:13.089Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/sharepage"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "migrations"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-12-02T06:32:09.180Z"
+        },
+        {
+          "paths": [
+            "docs/manual"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-12-02T06:32:17.559Z"
+        }
+      ]
+    },
+    {
+      "name": "sharefix",
+      "branch": "track/sharefix",
+      "worktree": ".temp/worktrees/sharefix",
+      "purpose": "D57 review fixes: page the two share lists, keep refused users picked",
+      "paths": [
+        "crates/ssp-app/src/",
+        "tests/",
+        "ui/src/",
+        "ui/tests/",
+        "ui/e2e/",
+        "docs/plans/next/",
+        "docs/manual/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-02T07:54:43.440Z",
+      "closedAt": "2026-12-02T08:19:52.831Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/sharefix"
+      ]
     }
   ]
 }
