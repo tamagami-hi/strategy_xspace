@@ -196,6 +196,18 @@ lot_sizes        id bigserial, underlying text, instrument_kind text
                                                         -- an `equity` row has no contract: this is the day it took effect, its earliest row also
                                                         -- standing for the days before it (SIM-8)
                  unique (underlying, instrument_kind, first_expiry)
+lot_files        id bigserial, source text ('nse','dhan'), day date, file_name text, file_sha256 text null,
+                 read_at timestamptz, lots int, error text null
+                 unique (source, day)                   -- one read per source and day (SIM-8, D59): NSE's contract file of a stored day,
+                                                        -- read once; Dhan's master of a market day, its latest download; a refused
+                                                        -- NSE file keeps its row with `error` and no lots, so it is not read again
+lot_days         day date, source text ('nse','dhan'), underlying text,
+                 instrument_kind text check (instrument_kind in ('index_option','index_future','stock_future','equity')),
+                 expiry date null,                      -- null only for an `equity` row, a stock's cash lot
+                 lot_size int check (lot_size >= 1), file_name text, file_sha256 text
+                 unique nulls not distinct (day, source, underlying, instrument_kind, expiry)
+                 -- each day's lot per contract of a held underlying, from each source; a later read of the same day and
+                 -- source replaces that day's rows (migration 0011)
 charge_rates     id bigserial, exchange text ('NSE','BSE'),
                  instrument_kind text check (… in ('index_option','index_future','stock_future',
                                                     'equity_intraday','equity_delivery')),
@@ -228,7 +240,7 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
 
 Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and NSE's IPFT of ₹0.01 a crore is `1`, which parts per million could not hold; no float touches a charge. A rate, session or brokerage row applies from its `effective_from` until the next row of the same key: a charge by the fill's IST date, a session by the trading date, a lot size by the **contract's expiry**, a risk-free rate by the trading date. Brokerage is a plan a run chooses (`runs.brokerage_plan_id`), or none, in which case net P&L is labelled **"excl. brokerage"** everywhere it is shown (rule 7).
 
-**The daily lot refresh** (SIM-8, [architecture](architecture.md) §3) keeps `lot_sizes` current from the broker's public instrument master: `OPTIDX` as `index_option`, `FUTIDX` as `index_future`, `FUTSTK` as `stock_future` and `EQUITY` as `equity`, each on its underlying's own exchange (the classifier), an NSE equity from series `EQ` only. A lot belongs to the contract, so a row is added only when a contract's lot differs from the row in force for its expiry, `first_expiry` being that contract's; contracts are taken in expiry order, so the later ones follow the row just added, and a row already on that exact expiry is corrected in place. A refreshed row has `verified` true with `verified_by` null, `source` `dhan api-scrip-master-detailed.csv <date>` and the date of the close it followed. A file with no column it needs, a kept row it cannot read, two lots for one contract, one stock twice, or no row at all of one of the four kinds is refused whole and changes nothing.
+**The day lots** (SIM-8 as replaced on 2026-12-02, D59, [architecture](architecture.md) §3) fill `lot_days` from two files. **NSE's contract file** of each stored day (`SSP_SPAN_DIR/nse/<date>/` before `nse/<date>.partial/`, `NSE_FO_contract_DDMMYYYY.csv.gz`) is read once, `ssp-app` looking each minute for a day with no `lot_files` row: `OPTIDX` as `index_option`, `FUTIDX` as `index_future`, `FUTSTK` as `stock_future`, `XpryDt` as seconds from 1980-01-01, the lot `MinLot`; a contract whose `NewBrdLotQty` differs has no NSE lot that day (Q-84). **Dhan's master** (`api-scrip-master-detailed.csv`) is read as before: `OPTIDX`, `FUTIDX`, `FUTSTK` and `EQUITY`, each on its underlying's own exchange (the classifier), an NSE equity from series `EQ` only. Either file keeps the rows of the underlyings the registry holds; one with no column it needs, two lots for one contract, one stock twice, or no row of a kind it must hold is refused whole and changes nothing. **`lot_sizes` is kept current from them:** each contract's lot from its newest day, NSE's row before Dhan's on the same day, and each stock's cash lot from the newest Dhan day, are planned against `lot_sizes`. A lot belongs to the contract, so a row is added only when a contract's lot differs from the row in force for its expiry, `first_expiry` being that contract's; contracts are taken in expiry order, so the later ones follow the row just added, and a row already on that exact expiry is corrected in place. A kept row has `verified` true with `verified_by` null and `source` naming its day's file, `nse NSE_FO_contract_DDMMYYYY.csv.gz <day>` or `dhan api-scrip-master-detailed.csv <day>`. **A disagreement** is a contract both files give for a day with different lots: the read that finds it writes the audit event `lot_sources_disagree`, and `GET /api/v1/admin/lot-days/{date}` lists it ([http-api](http-api.md) §9). Both readers take `lot_sizes`'s lock before they write, so the second sees the first's rows.
 
 **An equity's lot** (SIM-8) sits in `lot_sizes` under `instrument_kind` `equity`. It has no expiry, so `first_expiry` keeps its column and means the day the row took effect, and `tables::lot_size_in_force` is asked for it with the trading day, not a contract's expiry. A cash lot is not revised by contract, so the earliest row of a stock also stands for every archived day before it; a contract's row never does, and a contract expiring before its first row has no lot. No new column: `first_expiry` is `not null`, part of the key and read by the feed's role, so a second date beside it would hold the same value (rule 9).
 
@@ -265,6 +277,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   registry/                                   the security-id registry (security-id-plan §3)
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by registry_check (below)
   market/minutes/<UNDERLYING>.parquet         the per-minute market table, written beside it (below)
+  lots/dhan/<date>.csv.zst                    Dhan's master as downloaded that day, whole, zstd level 9 (SIM-8, D59); written as
+                                              <date>.csv.zst.partial in the same folder and renamed; a second download that day replaces it
   market/span/nse/<date>/nsccl.YYYYMMDD.<kind>.v1.span   what a margin analysis parsed out of one SPAN file (span-margin-plan §6);
                                               made again when missing, damaged, of another version or of another file's hash
   users/<user_id>/

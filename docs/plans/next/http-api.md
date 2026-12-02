@@ -39,7 +39,7 @@ List routes take `limit` (default 50, maximum 500) and `cursor` (opaque, from th
 { "items": [ … ], "next_cursor": "eyJ0…" | null, "total": 1234 }
 ```
 
-`total` is exact for lists under 10,000 rows and `null` above. Lists answer oldest first, but `analyses`, `notifications`, `shares/given` and `admin/shares`, which answer newest first; `trades` and `jobs` take an `order`, and the dashboard walks `runs`, `shared` and the Jobs page's `jobs` to the end and reverses them.
+`total` is exact for lists under 10,000 rows and `null` above. Lists answer oldest first, but `analyses`, `notifications`, `shares/given`, `admin/shares` and `admin/lot-days/downloads`, which answer newest first; `trades` and `jobs` take an `order`, and the dashboard walks `runs`, `shared` and the Jobs page's `jobs` to the end and reverses them.
 
 ## 2. Health and the session
 
@@ -323,7 +323,10 @@ All `admin` only; every state change writes an audit event ([accounts-and-access
 | `DELETE /api/v1/admin/shares/{run_id}/{user_id}` | stops any run's share: `204`, `404` when the run is not shared with that user; its owner and receiver are told (§4), and it is audited as `share_stopped` by the admin. A copy given stays its receiver's (ACC-5), so none is stopped |
 | `GET /api/v1/admin/audit` | the audit log, paged, newest first: `id`, `at_ts`, `actor_id`, `actor_username`, `action`, `target_kind`, `target_id`, `target_name` (the user's username, the strategy's, run's or brokerage plan's name, the sweep's run-fields name or the job's kind; null for any other kind or a target since removed), `access_email`, `address`, `detail` |
 | `GET /api/v1/admin/market` | `{"registry":{"ids","last_check","last_rebuild"},"archive":{"sources":[{"source","days","registered","first_date","last_date"}]},"store" (as `GET …/storage`),"candles":{"available"},"risk_free_rate":{"effective_from","rate_ppb","entered_ts","age_days"},"lot_refresh":{"configured","last":{"status","finished_ts","error","summary"}}}`; `registry` and `archive` are null with no archive, `risk_free_rate` with no row |
-| `POST /api/v1/admin/market/lot-refresh` | queues a `lot_refresh` now, held in the session like every job; `202 {"job_id"}`, `409` with one waiting, `422 unconfigured` with no `SSP_LOT_MASTER_URL` |
+| `POST /api/v1/admin/market/lot-refresh` | downloads Dhan's master now: queues a `lot_refresh` for today's date, held in the session like every job; `202 {"job_id"}`, `409` with one waiting, `422 unconfigured` with no `SSP_LOT_MASTER_URL`. The scheduler queues one itself from 09:00 IST on a market day and, after a failure, every 15 minutes until the F&O close (SIM-8, D59) |
+| `GET /api/v1/admin/lot-days` (`&limit&cursor`) | the coverage of days by source, oldest first: every NSE trading day from the first day read to today, and any other day a file was read on, each `{"date","market_day","nse","dhan","disagreements"}`, a source being null when none was read, else `{"file","sha256","lots","read_ts","error"}` (`error` naming why a file was refused, with no lots) |
+| `GET /api/v1/admin/lot-days/{date}` (`?underlying=&disagreeing=true&limit&cursor`) | a day's lots by underlying, kind and expiry: `{"underlying","instrument_kind","expiry_date" (null for a cash lot),"lot_size","source","nse_lot","dhan_lot","disagrees"}`, `lot_size` and `source` being NSE's where NSE gives one, else Dhan's; `disagreeing=true` keeps the contracts both give with different lots; a date or an underlying that is not one is `400` |
+| `GET /api/v1/admin/lot-days/downloads` (`&limit&cursor`) | Dhan's downloads, newest first: each `lot_refresh` job's `{"job_id","date","status","created_ts","started_ts","finished_ts","error","summary"}`, `summary` holding `file_date`, `file`, `sha256`, `kept` (`lots/dhan/<date>.csv.zst`), `lots`, `disagreements`, `added`, `corrected` and `unchanged` once done |
 | `POST /api/v1/admin/market/registry-check` | queues a `registry_check` that also runs the rebuild check, held in the session like every job; `202 {"job_id"}` |
 
 ## 10. Job progress
