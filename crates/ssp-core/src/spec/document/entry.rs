@@ -21,8 +21,24 @@ pub enum Entry {
     },
     ConditionSides {
         max_entries: ParamOr<u32>,
+        #[serde(skip_serializing_if = "Books::is_shared")]
+        books: Books,
         sides: Vec<EntrySide>,
     },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Books {
+    #[default]
+    Shared,
+    PerSide,
+}
+
+impl Books {
+    pub fn is_shared(&self) -> bool {
+        *self == Self::Shared
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -30,6 +46,10 @@ pub enum Entry {
 pub struct EntrySide {
     pub expr: String,
     pub open: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_entries: Option<ParamOr<u32>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exit_conditions: Vec<ExitCondition>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

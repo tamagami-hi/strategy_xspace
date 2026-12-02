@@ -1,5 +1,5 @@
 use super::document::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
+    Books, BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
     ExitCondition, ExitScope, FutureSlot, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 use super::issue::{Code, Pointer};
@@ -68,12 +68,14 @@ pub fn entry(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Entry> 
             })
         }
         "condition_sides" => {
-            let keys = ["type", "max_entries", "sides"];
+            let keys = ["type", "max_entries", "books", "sides"];
             let fields = reader.object(json, path, &keys, &[])?;
             let max_entries = reader.field(&fields, "max_entries", count);
+            let books = reader.optional(&fields, "books", books);
             let sides = reader.field(&fields, "sides", entry_sides);
             Some(Entry::ConditionSides {
                 max_entries: max_entries?,
+                books: books?.unwrap_or_default(),
                 sides: sides?,
             })
         }
@@ -101,13 +103,23 @@ fn entry_sides(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Vec<E
     read.into_iter().collect()
 }
 
+fn books(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Books> {
+    let options = [("shared", Books::Shared), ("per_side", Books::PerSide)];
+    reader.choice(json, path, &options)
+}
+
 fn entry_side(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<EntrySide> {
-    let fields = reader.object(json, path, &["expr", "open"], &[])?;
+    let keys = ["expr", "open", "max_entries", "exit_conditions"];
+    let fields = reader.object(json, path, &keys, &[])?;
     let expr = reader.field(&fields, "expr", Reader::string);
     let open = reader.field(&fields, "open", leg_ids);
+    let max_entries = reader.optional(&fields, "max_entries", count);
+    let exits = reader.optional(&fields, "exit_conditions", exit_conditions);
     Some(EntrySide {
         expr: expr?,
         open: open?,
+        max_entries: max_entries?,
+        exit_conditions: exits?.unwrap_or_default(),
     })
 }
 

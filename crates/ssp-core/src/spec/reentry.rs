@@ -266,7 +266,7 @@ impl Strategy<'_> {
         }
         let flat = sim.positions().is_empty()
             && (0..self.legs.len()).all(|leg| !sim.has_pending(leg as u16));
-        let Some(base) = self.cycle_realised(now.realised) else {
+        let Some((_, base)) = self.cycle_start(now.realised) else {
             return;
         };
         if !flat || from >= now.second {
@@ -275,6 +275,7 @@ impl Strategy<'_> {
         self.overall_armed = None;
         self.overall_reentries += 1;
         self.closed_all = false;
+        self.side_book.ended = false;
         self.overall.restart(base);
         for leg in &mut self.legs {
             leg.first_premium = None;

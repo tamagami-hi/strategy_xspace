@@ -36,6 +36,7 @@ impl<'a> Strategy<'a> {
         if sim.positions().is_empty()
             && (self.time_exited
                 || self.closed_all
+                || self.side_book.ended
                 || holding.expiry.is_some_and(|expiry| expiry < rules.date))
         {
             return fresh.with_holding_days(Arc::clone(&holding.dates));

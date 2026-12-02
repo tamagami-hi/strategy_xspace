@@ -24,8 +24,29 @@ pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Poin
         range_times(document, rule, &root, error);
         range_shape(document, rule, &root, error);
     }
-    if let Entry::ConditionSides { sides, .. } = &document.entry {
+    if let Entry::ConditionSides { sides, books, .. } = &document.entry {
         side_rules(document, sides, &root.key("sides"), error);
+        if books.is_shared() {
+            own_book_rules(sides, &root.key("sides"), error);
+        }
+    }
+}
+
+fn own_book_rules(
+    sides: &[EntrySide],
+    root: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    for (at, side) in sides.iter().enumerate() {
+        let path = root.index(at);
+        if side.max_entries.is_some() {
+            let message = "a side's own max_entries needs books per_side; with one shared book max_entries counts every side";
+            error(Code::PerSideOnly, path.key("max_entries"), message);
+        }
+        if !side.exit_conditions.is_empty() {
+            let message = "a side's own exit_conditions need books per_side; with one shared book use the strategy's exit_conditions";
+            error(Code::PerSideOnly, path.key("exit_conditions"), message);
+        }
     }
 }
 
@@ -158,3 +179,7 @@ fn range_shape(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_sides.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/read_books.rs"]
+mod book_tests;

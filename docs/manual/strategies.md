@@ -241,13 +241,13 @@ After an overall exit no leg re-entry and no lazy leg fires that day. **`overall
 | --- | --- | --- |
 | `at_time` | none | every leg at `timing.entry`, or as its own `momentum` allows |
 | `condition` | `expr` (an expression, [expressions.md](expressions.md)), `max_entries` (a whole number from 1) | every leg on the expression's **rising edge** inside `between`, at most `max_entries` times a day |
-| `condition_sides` | `max_entries`, `sides`: a list of `{"expr":"…","open":["id", …]}` | one side's legs on that side's rising edge: below |
+| `condition_sides` | `max_entries`, `books` (`"shared"`, the default, or `"per_side"`), `sides`: a list of `{"expr":"…","open":["id", …]}`, and with `per_side` each side's own `max_entries` and `exit_conditions` | one side's legs on that side's rising edge: below |
 | `overall_momentum` | `on`: `"combined_premium"`, `move`: `"points_up"` or `"points_down"`, `value_paise` | every leg when the legs' combined premium has moved that much from its value at the range's start |
 | `range_breakout` | below | the legs named for the side that breaks |
 
 **A condition's rising edge.** The entry fires when the expression becomes true after a second at which it was not, unknown counting as not true. A level that stays true does not enter again after an exit: it must fall and rise again. The expression is read from the day's first second and the range only says when an edge may enter, so a level already true before the range enters only after it has fallen and risen again, and an edge that comes while a leg is open is spent. An entry counts toward `max_entries` when it fires, and it clears a re-entry still waiting on a leg it opens, so that re-entry never opens the leg a second time.
 
-**`condition_sides`: one strategy, two books.** Buying the ATM call when the spot's fast average crosses above its slow one, and the ATM put when it crosses below, is one strategy with a side for each:
+**`condition_sides`: one strategy, two sides.** Buying the ATM call when the spot's fast average crosses above its slow one, and the ATM put when it crosses below, is one strategy with a side for each:
 
 ```json
 "legs": [ { "id": "ce_long", … }, { "id": "pe_long", … } ],
@@ -263,7 +263,24 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 - When two sides rise in the same second the first listed that may enter does; a side held by a waiting leg of another side gives way to the next.
 - `max_entries` counts the entries of every side together: with 2, a call stopped out may be followed by a put the same day.
 - Every leg of `legs` belongs to exactly one side: a leg no side opens is `E_LEG_NO_SIDE`, a leg named twice `E_LEG_TWO_SIDES`, and a lazy leg in `open` is `E_LEG_ID` (it still opens on another leg's stop or target). A leg's momentum beside it is `E_ENTRY_KIND`, and it needs `between`.
-- Stops, targets, re-entries, overall risk and exit conditions act on whichever legs are open. An `overall_reentry` re-enters the side that entered last.
+- With one shared book (`books` left out, or `"shared"`), stops, targets, re-entries, overall risk and exit conditions act on whichever legs are open. An `overall_reentry` re-enters the side that entered last.
+
+**`books: "per_side"`: each side its own book.** The spike put and the call that follows it are one strategy whose sides keep their own books, so it trades as the two separate strategies would:
+
+```json
+"entry": { "type": "condition_sides", "max_entries": 2, "books": "per_side", "sides": [
+  { "expr": "<put entry>", "open": ["pe_short", "pe_hedge"], "max_entries": 1,
+    "exit_conditions": [{ "expr": "<straddle ladder crossing>", "exit": "all" }] },
+  { "expr": "<call entry>", "open": ["ce_short", "ce_hedge"], "max_entries": 1 } ] },
+"overall_risk": { "stop_loss": { "type": "premium_pct", "value": 50 }, … },
+"exit_conditions": []
+```
+
+- Each side's entry starts its own overall cycle: the overall stop, target, trail, lock and hybrid stop judge only that side's legs from its entry, and a `premium_pct` reads that side's first fills. So the call's 50% is 50% of the call's premium, and the put's loss is not in it. `daily_limits` still read the whole day.
+- An overall stop or target ends only that side's book: its legs are squared off and that side does not enter again that day, but another side may enter on its own edge while `max_entries` allows. A daily limit, a `complete` square-off or `skip_day` still ends the day.
+- A side may enter in the very second another side's legs are queued to close, by an exit condition, a leg's stop or target, or an overall exit, so the call can take over from the put without losing a second; both fill at the next touch. Its own legs must be flat: an edge that comes while they close is spent.
+- A side's `max_entries` caps that side alone; the strategy's `max_entries` still counts every side. A side's `exit_conditions` act only while that side's legs are open and close only them; the strategy's `exit_conditions` close every open leg.
+- A side's `max_entries` or `exit_conditions` under a shared book is `E_PER_SIDE_ONLY`.
 
 **`range_breakout`:**
 
@@ -284,7 +301,7 @@ A day has one breakout. A BTST or positional range is drawn on the run's own ear
 
 ## What the replay draws
 
-A replay of a day with the strategy attached draws what the engine holds at each second, never ahead of it. Each position the strategy opens is a box on its instrument's chart, long or short as the leg buys or sells: its entry, its stop zone and its target zone, each edge stepping at the second the engine moved it (a trail, a lock, breakeven), closing at the exit with its reason, and its R:R from the entry, or "no risk left", "no target" or "no stop" in words. The overall risk is the book's box on the chart **Strategy MTM**, the gross MTM the overall rules judge, in rupees: the cycle's base, the overall stop and target and their trail, the hybrid stops on the MTM, and the daily limits as lines. Re-entry levels, momentum's noted price and trigger, a breakout's range and triggers and a range stop are stepped lines. The **Strategy** menu on each chart turns the boxes and these levels on and off; the condition lines ([expressions](expressions.md#on-the-replays-charts)) are each ticked in the chart's **Indicators** menu, under Strategy lines. A run stores none of this: a day opened from a run's Days tab is drawn by the replay's own one-day run, which starts the day flat, so a BTST or positional day may differ from the run's.
+A replay of a day with the strategy attached draws what the engine holds at each second, never ahead of it. Each position the strategy opens is a box on its instrument's chart, long or short as the leg buys or sells: its entry, its stop zone and its target zone, each edge stepping at the second the engine moved it (a trail, a lock, breakeven), closing at the exit with its reason, and its R:R from the entry, or "no risk left", "no target" or "no stop" in words. The overall risk is the book's box on the chart **Strategy MTM**, the gross MTM the overall rules judge, in rupees: the cycle's base, the overall stop and target and their trail, the hybrid stops on the MTM, and the daily limits as lines. With `per_side` books the box is the open side's own cycle, drawn on the day's MTM where that side's MTM is zero; a side's exit lines count only while its legs are open, and an edge a side meets after its book was ended is marked spent, "book ended". Re-entry levels, momentum's noted price and trigger, a breakout's range and triggers and a range stop are stepped lines. The **Strategy** menu on each chart turns the boxes and these levels on and off; the condition lines ([expressions](expressions.md#on-the-replays-charts)) are each ticked in the chart's **Indicators** menu, under Strategy lines. A run stores none of this: a day opened from a run's Days tab is drawn by the replay's own one-day run, which starts the day flat, so a BTST or positional day may differ from the run's.
 
 ## Run settings
 
@@ -317,6 +334,7 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_ENTRY_KIND` | a leg's momentum beside a condition (with sides or without), overall-momentum or breakout entry |
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id, or a lazy leg in a side's `open` |
 | `E_LEG_NO_SIDE`, `E_LEG_TWO_SIDES` | `condition_sides`: a leg no side opens, at `/legs/<n>`; a leg named a second time, at that name |
+| `E_PER_SIDE_ONLY` | `condition_sides`: a side's own `max_entries` or `exit_conditions` without `"books": "per_side"`, at that key |
 | `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock |
 | `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |

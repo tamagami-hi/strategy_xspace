@@ -1,7 +1,7 @@
 use super::document::{
-    Buffer, ChainPick, DailyLimits, Document, Entry, EntryTime, HybridStopLoss, Leg, LegLevel,
-    LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry, StrategyType,
-    StrikeRule, TimedTrailing, TrailStep, Trailing,
+    Buffer, ChainPick, DailyLimits, Document, Entry, EntrySide, EntryTime, HybridStopLoss, Leg,
+    LegLevel, LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry,
+    StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read::Reader;
@@ -285,9 +285,22 @@ fn resolve_entry(entry: &Entry, values: &ParamValues) -> Option<Entry> {
             expr: expr.clone(),
             max_entries: fixed(max_entries, values, count)?,
         },
-        Entry::ConditionSides { max_entries, sides } => Entry::ConditionSides {
+        Entry::ConditionSides {
+            max_entries,
+            books,
+            sides,
+        } => Entry::ConditionSides {
             max_entries: fixed(max_entries, values, count)?,
-            sides: sides.clone(),
+            books: *books,
+            sides: sides
+                .iter()
+                .map(|side| {
+                    Some(EntrySide {
+                        max_entries: optional(&side.max_entries, values, count)?,
+                        ..side.clone()
+                    })
+                })
+                .collect::<Option<_>>()?,
         },
     })
 }

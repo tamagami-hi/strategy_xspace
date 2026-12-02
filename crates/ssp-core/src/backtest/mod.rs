@@ -46,6 +46,18 @@ mod condition_sides;
 mod condition_sides_edges;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/books.rs"]
+mod books;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/books_sides.rs"]
+mod books_sides;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/book_replay.rs"]
+mod book_replay;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/jump_rule.rs"]
 mod jump_rule;
 

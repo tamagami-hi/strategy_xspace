@@ -19,8 +19,9 @@ const CHOICES: [&str; 14] = [
     "SelectionPrice",
     "SquareOff",
 ];
-pub const OPTIONAL_KEYS: [&str; 16] = [
+pub const OPTIONAL_KEYS: [&str; 17] = [
     "origin",
+    "books",
     "ruin_level",
     "scaling_factor",
     "trail_distance_paise",
@@ -45,6 +46,10 @@ pub fn schema() -> Value {
     let required = &mut schema["$defs"]["OverallRisk"]["required"];
     if let Some(keys) = required.as_array_mut() {
         keys.retain(|key| key != "target");
+    }
+    let required = &mut schema["$defs"]["EntrySide"]["required"];
+    if let Some(keys) = required.as_array_mut() {
+        keys.retain(|key| key == "expr" || key == "open");
     }
     schema
 }

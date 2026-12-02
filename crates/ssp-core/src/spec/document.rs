@@ -13,7 +13,7 @@ mod risk;
 mod strikes;
 
 pub use entry::{
-    BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
+    Books, BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
     ExitCondition, ExitScope, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
 };
 pub use overall::{

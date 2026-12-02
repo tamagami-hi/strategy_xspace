@@ -47,6 +47,7 @@ pub(super) struct Level {
 pub struct Expressions {
     pub(super) entries: Vec<Condition>,
     pub(super) exits: Vec<Condition>,
+    pub(super) exit_owners: Vec<Option<usize>>,
     pub(super) levels: Vec<Level>,
     pub(super) previous: BTreeMap<Source, DayRange>,
     pub(super) named_vix: Vec<(String, VixDay)>,
@@ -227,7 +228,10 @@ impl Expressions {
             let condition = Condition::of(program);
             match *role {
                 Role::Entry => held.entries.push(condition),
-                Role::Exit => held.exits.push(condition),
+                Role::Exit(owner) => {
+                    held.exits.push(condition);
+                    held.exit_owners.push(owner);
+                }
                 Role::Level(leg, bound) => held.levels.push(Level {
                     leg,
                     bound,

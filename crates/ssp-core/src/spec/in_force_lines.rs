@@ -130,18 +130,32 @@ impl Strategy<'_> {
             .most_entries()
             .is_some_and(|most| self.condition_day.entries < most);
         let acting = self.aside.is_none() && !self.closed_all;
-        acting && left && self.inside_entries(second) && self.flat(sim, &self.opened_by(side))
+        let room = self.side_room(side);
+        acting
+            && left
+            && room
+            && self.inside_entries(second)
+            && self.flat(sim, &self.opened_by(side))
     }
 
     fn spent_why(&self, sim: &Sim<'_>, second: u64, side: usize) -> &'static str {
-        let busy = |leg: usize| sim.position(leg as u16).is_some() || sim.has_pending(leg as u16);
+        let per_side = self.per_side();
+        let opening = self.opened_by(side);
+        let busy = |leg: usize| {
+            let id = leg as u16;
+            let held = sim.position(id).is_some() || sim.has_pending(id);
+            let handed_over = per_side && !opening.contains(&leg) && sim.is_closing(id);
+            held && !handed_over
+        };
         let legs = self.rules.document.every_leg().count();
+        let capped = self
+            .most_entries()
+            .is_none_or(|most| self.condition_day.entries >= most);
         if !self.inside_entries(second) {
             "outside_range"
-        } else if self
-            .most_entries()
-            .is_none_or(|most| self.condition_day.entries >= most)
-        {
+        } else if self.condition_day.has_ended(side) {
+            "book_ended"
+        } else if capped || !self.side_room(side) {
             "max_entries"
         } else if (0..legs).any(busy) {
             "leg_open"
@@ -165,15 +179,19 @@ impl Strategy<'_> {
             };
         };
         let holding = !sim.positions().is_empty();
+        let acts = |owner: Option<usize>| match owner {
+            None => holding,
+            Some(side) => self.condition_day.side == Some(side) && self.book_open(sim),
+        };
         let entries = expressions.entries.iter().enumerate();
+        let exits = expressions.exits.iter().enumerate();
+        let owner = |index: usize| expressions.exit_owners.get(index).copied().flatten();
         ConditionsInForce {
             entries: entries
                 .map(|(side, entry)| parts(entry, self.entry_counts(sim, second, side)))
                 .collect(),
-            exits: expressions
-                .exits
-                .iter()
-                .map(|exit| parts(exit, holding))
+            exits: exits
+                .map(|(index, exit)| parts(exit, acts(owner(index))))
                 .collect(),
             momentum,
         }

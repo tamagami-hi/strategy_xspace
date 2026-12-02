@@ -58,6 +58,19 @@ impl<'a> Sim<'a> {
         self.pending.iter().any(|pending| pending.order.leg == leg)
     }
 
+    pub fn is_closing(&self, leg: u16) -> bool {
+        let closing = |pending: &Pending| pending.order.leg == leg && !pending.opens;
+        self.pending.iter().any(closing)
+    }
+
+    pub fn next_fill_id(&self) -> u32 {
+        self.next_fill
+    }
+
+    pub fn next_trade_id(&self) -> u32 {
+        self.next_trade
+    }
+
     pub fn position(&self, leg: u16) -> Option<&Position> {
         self.open.iter().find(|position| position.leg == leg)
     }

@@ -135,11 +135,12 @@ impl Strategy<'_> {
             return empty;
         };
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
-        if self.closed_all || !traded || sim.positions().is_empty() {
+        let ended = self.closed_all || self.side_book.ended;
+        if ended || !traded || !self.book_open(sim) {
             return empty;
         }
         let premium = self.first_premium();
-        let base = paise(self.overall.base());
+        let base = paise(self.overall.base().saturating_add(self.overall.offset()));
         let limits = risk.daily_limits.as_ref();
         let limit =
             |chosen: Option<i64>, sign: i128| chosen.map(|paise| sign * i128::from(paise) * ONE);

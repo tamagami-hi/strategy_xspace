@@ -21,13 +21,37 @@ pub(super) struct ConditionDay {
     held: Vec<bool>,
     before: Vec<bool>,
     pub(super) entries: u32,
-    side: Option<usize>,
+    side_entries: Vec<u32>,
+    ended_sides: Vec<usize>,
+    pub(super) side: Option<usize>,
+    pub(super) firing: Vec<(usize, Option<usize>)>,
     pub(super) exit: Option<usize>,
     pub(super) entered_at: Option<u64>,
     pub(super) momentum: Option<(u64, i64, i64)>,
 }
 
 impl ConditionDay {
+    pub(super) fn entries_of(&self, side: usize) -> u32 {
+        self.side_entries.get(side).copied().unwrap_or(0)
+    }
+
+    fn count(&mut self, side: usize) {
+        if self.side_entries.len() <= side {
+            self.side_entries.resize(side + 1, 0);
+        }
+        self.side_entries[side] += 1;
+    }
+
+    pub(super) fn end_side(&mut self, side: usize) {
+        if !self.ended_sides.contains(&side) {
+            self.ended_sides.push(side);
+        }
+    }
+
+    pub(super) fn has_ended(&self, side: usize) -> bool {
+        self.ended_sides.contains(&side)
+    }
+
     pub(super) fn next_day(&self) -> Self {
         Self {
             side: self.side,
@@ -114,6 +138,7 @@ impl Strategy<'_> {
         let Expressions {
             entries,
             exits,
+            exit_owners,
             levels,
             previous,
             named_vix,
@@ -135,9 +160,11 @@ impl Strategy<'_> {
                 .map(|entry| reading.step(entry).is_true()),
         );
         day.exit = None;
+        day.firing.clear();
         for (index, exit) in exits.iter_mut().enumerate() {
-            if reading.step(exit).is_true() && day.exit.is_none() {
-                day.exit = Some(index);
+            if reading.step(exit).is_true() {
+                let owner = exit_owners.get(index).copied().flatten();
+                day.firing.push((index, owner));
             }
         }
         for level in levels {
@@ -150,60 +177,6 @@ impl Strategy<'_> {
         let mut day = std::mem::take(&mut self.condition_day);
         self.read(view, sim, now, &mut day);
         self.condition_day = day;
-    }
-
-    pub(super) fn exit_conditions<D: Holds>(
-        &mut self,
-        view: &View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-    ) {
-        let Some(index) = self.condition_day.exit else {
-            return;
-        };
-        if sim.positions().is_empty() {
-            return;
-        }
-        sim.square_off(view, now.second, FillReason::Signal);
-        self.event(
-            now.second,
-            "exit_condition",
-            None,
-            json!({ "index": index }),
-        );
-    }
-
-    pub(super) fn opened_by(&self, side: usize) -> Vec<usize> {
-        let document = self.rules.document;
-        match &document.entry {
-            Entry::ConditionSides { sides, .. } => sides.get(side).map_or_else(Vec::new, |side| {
-                let at = |id: &String| document.legs.iter().position(|leg| leg.id == *id);
-                side.open.iter().filter_map(at).collect()
-            }),
-            _ => (0..document.legs.len()).collect(),
-        }
-    }
-
-    pub(super) fn book_legs(&self) -> Vec<usize> {
-        match (&self.rules.document.entry, self.condition_day.side) {
-            (Entry::ConditionSides { .. }, side) => {
-                side.map_or_else(Vec::new, |side| self.opened_by(side))
-            }
-            _ => (0..self.rules.document.legs.len()).collect(),
-        }
-    }
-
-    pub(super) fn flat(&self, sim: &Sim<'_>, opening: &[usize]) -> bool {
-        let document = self.rules.document;
-        let sides = matches!(document.entry, Entry::ConditionSides { .. });
-        let legs = if sides {
-            document.every_leg().count()
-        } else {
-            document.legs.len()
-        };
-        let idle = |leg: usize| sim.position(leg as u16).is_none() && !sim.has_pending(leg as u16);
-        let waiting = |leg: usize| !opening.contains(&leg) && self.legs[leg].armed.is_some();
-        (0..legs).all(idle) && !(sides && (0..legs).any(waiting))
     }
 
     pub(super) fn condition_entry<D: Holds>(
@@ -240,6 +213,7 @@ impl Strategy<'_> {
         let rising: Vec<usize> = self.condition_day.rising().collect();
         let first = rising
             .into_iter()
+            .filter(|side| self.side_room(*side))
             .map(|side| (side, self.opened_by(side)))
             .find(|(_, opening)| self.flat(sim, opening));
         let Some((side, opening)) = first else {
@@ -250,7 +224,9 @@ impl Strategy<'_> {
             self.close_all();
             return;
         }
+        self.start_book(sim);
         self.condition_day.entries += 1;
+        self.condition_day.count(side);
         self.condition_day.side = Some(side);
         self.condition_day.entered_at = Some(t);
         for (index, found) in found {

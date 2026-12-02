@@ -26,8 +26,31 @@ impl OpenPremium {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Marked {
     pub(super) mtm: i64,
+    pub(super) cycle: i64,
     pub(super) premium: OpenPremium,
 }
+
+impl Marked {
+    pub(super) fn starting((mtm, cycle): (i64, i64)) -> Self {
+        Self {
+            mtm,
+            cycle,
+            premium: OpenPremium::default(),
+        }
+    }
+
+    pub(super) fn add(mut self, position: &Position, price: i64, in_book: bool) -> Option<Self> {
+        let pnl = position.pnl_at(price)?;
+        self.mtm = self.mtm.checked_add(pnl)?;
+        if in_book {
+            self.cycle = self.cycle.checked_add(pnl)?;
+            self.premium.add(position, price);
+        }
+        Some(self)
+    }
+}
+
+const DAILY_LIMIT: &str = "daily_limit";
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct OverallGuard {
@@ -94,6 +117,11 @@ fn scaled_cut(hybrid: &HybridStopLoss, entered: i128, now: i128) -> Option<i128>
 impl OverallGuard {
     pub(super) fn base(&self) -> i64 {
         self.base
+    }
+
+    pub(super) fn offset(&self) -> i64 {
+        self.judged
+            .map_or(0, |(_, marked)| marked.mtm.saturating_sub(marked.cycle))
     }
 
     pub(super) fn judged_at(&self, second: u64) -> Option<Marked> {
@@ -222,7 +250,7 @@ impl OverallGuard {
     fn limit(risk: &OverallRisk, mtm: i64) -> Option<OverallExit> {
         let limits = risk.daily_limits.as_ref()?;
         let reached = |limit: &'static str, reason| OverallExit {
-            kind: "daily_limit",
+            kind: DAILY_LIMIT,
             reason,
             on: None,
             detail: json!({ "limit": limit, "mtm_paise": mtm }),
@@ -247,7 +275,7 @@ impl OverallGuard {
         marked: Marked,
         premium: Option<i128>,
     ) -> Option<OverallExit> {
-        let mtm = marked.mtm.saturating_sub(self.base);
+        let mtm = marked.cycle.saturating_sub(self.base);
         let detail = json!({ "mtm_paise": mtm });
         let scaled = i128::from(mtm) * ONE;
         let hybrid = risk.hybrid_stop_loss.as_ref();
@@ -300,7 +328,7 @@ impl Strategy<'_> {
             return;
         };
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
-        if self.closed_all || !traded {
+        if self.closed_all || self.side_book.ended || !traded {
             return;
         }
         let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
@@ -311,8 +339,13 @@ impl Strategy<'_> {
         let Some(exit) = self.overall.judge(risk, marked, premium) else {
             return;
         };
-        sim.square_off(view, now.second, exit.reason);
-        self.close_all();
+        if self.per_side() && exit.kind != DAILY_LIMIT {
+            self.square_off_book(view, sim, now.second, exit.reason);
+            self.end_book();
+        } else {
+            sim.square_off(view, now.second, exit.reason);
+            self.close_all();
+        }
         self.event(now.second, exit.kind, None, exit.detail);
         if let Some(on) = exit.on {
             self.arm_overall(on, now.second);
@@ -338,17 +371,15 @@ impl Strategy<'_> {
         if let CheckOn::CandleClose { timeframe } = check_on {
             return self.closed_mtm(view, sim, now, timeframe);
         }
-        let mut mtm = self.cycle_realised(now.realised)?;
-        let mut premium = OpenPremium::default();
+        let mut marked = Marked::starting(self.cycle_start(now.realised)?);
         for index in 0..self.legs.len() {
             let Some(position) = sim.position(index as u16) else {
                 continue;
             };
             let quote = Quotes::at(view, &position.instrument, now.second)?;
             let price = watched(&quote, check_on, action_of(position.side))?;
-            mtm = mtm.checked_add(position.pnl_at(price)?)?;
-            premium.add(position, price);
+            marked = marked.add(position, price, self.in_book(position))?;
         }
-        Some(Marked { mtm, premium })
+        Some(marked)
     }
 }

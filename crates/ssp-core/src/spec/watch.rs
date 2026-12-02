@@ -1,6 +1,6 @@
 use super::document::{Action, CheckOn, Leg};
 use super::levels::watched;
-use super::overall::{Marked, OpenPremium};
+use super::overall::Marked;
 use super::series::{BarTimeframe, Series, series};
 use super::strategy::{Moment, Strategy};
 use crate::archive::chain::columns::Side as ChainSide;
@@ -168,8 +168,7 @@ impl Strategy<'_> {
         now: Moment,
         timeframe: BarTimeframe,
     ) -> Option<Marked> {
-        let mut mtm = self.cycle_realised(now.realised)?;
-        let mut premium = OpenPremium::default();
+        let mut marked = Marked::starting(self.cycle_start(now.realised)?);
         let mut ended = None;
         for position in sim.positions() {
             let filled = fill_second(position);
@@ -179,8 +178,7 @@ impl Strategy<'_> {
                 return None;
             }
             ended = Some(end);
-            mtm = mtm.checked_add(position.pnl_at(close)?)?;
-            premium.add(position, close);
+            marked = marked.add(position, close, self.in_book(position))?;
         }
         if let Some(end) = ended {
             if end <= self.bars.overall_seen {
@@ -188,7 +186,7 @@ impl Strategy<'_> {
             }
             self.bars.overall_seen = end;
         }
-        Some(Marked { mtm, premium })
+        Some(marked)
     }
 
     pub fn keep_closing_bars<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &Sim<'_>) {

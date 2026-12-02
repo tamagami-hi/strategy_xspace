@@ -1,5 +1,5 @@
 use super::decimal::{span_seconds, time_of_day};
-use super::document::{Document, Entry, LegLevel, Underlying as Traded};
+use super::document::{Document, Entry, ExitCondition, LegLevel, Underlying as Traded};
 use super::issue::{Code, Issue, Pointer};
 use super::levels::Bound;
 use super::values::ParamValue as Declared;
@@ -48,7 +48,7 @@ pub fn env_of(document: &Document) -> Env {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Role {
     Entry,
-    Exit,
+    Exit(Option<usize>),
     Level(usize, Bound),
 }
 
@@ -117,17 +117,36 @@ fn entry_texts(document: &Document) -> Vec<Text<'_>> {
     }
 }
 
+fn exit_texts<'d>(
+    exits: &'d [ExitCondition],
+    path: &Pointer,
+    owner: Option<usize>,
+) -> impl Iterator<Item = Text<'d>> {
+    exits.iter().enumerate().map(move |(index, exit)| Text {
+        path: path.index(index).key("expr"),
+        text: &exit.expr,
+        role: Role::Exit(owner),
+    })
+}
+
+fn side_exit_texts(document: &Document) -> Vec<Text<'_>> {
+    let Entry::ConditionSides { sides, .. } = &document.entry else {
+        return Vec::new();
+    };
+    let root = Pointer::root().key("entry").key("sides");
+    let each = sides.iter().enumerate().flat_map(|(at, side)| {
+        let path = root.index(at).key("exit_conditions");
+        exit_texts(&side.exit_conditions, &path, Some(at)).collect::<Vec<_>>()
+    });
+    each.collect()
+}
+
 pub(super) fn texts(document: &Document) -> Vec<Text<'_>> {
-    let root = Pointer::root();
-    let exits = root.key("exit_conditions");
-    let conditions = document.exit_conditions.iter().enumerate();
+    let exits = Pointer::root().key("exit_conditions");
     entry_texts(document)
         .into_iter()
-        .chain(conditions.map(|(index, exit)| Text {
-            path: exits.index(index).key("expr"),
-            text: &exit.expr,
-            role: Role::Exit,
-        }))
+        .chain(exit_texts(&document.exit_conditions, &exits, None))
+        .chain(side_exit_texts(document))
         .chain(level_texts(document))
         .collect()
 }

@@ -1,3 +1,4 @@
+use super::books::SideBook;
 use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
 use super::conditions::ConditionDay;
@@ -113,6 +114,7 @@ pub struct Strategy<'a> {
     pub(super) overall_reentries: u32,
     pub(super) breakout: BreakoutWatch,
     pub(super) condition_day: ConditionDay,
+    pub(super) side_book: SideBook,
 }
 
 impl<'a> Strategy<'a> {
@@ -160,6 +162,7 @@ impl<'a> Strategy<'a> {
             overall_reentries: 0,
             breakout: BreakoutWatch::default(),
             condition_day: ConditionDay::default(),
+            side_book: SideBook::default(),
         }
     }
 
@@ -279,8 +282,11 @@ impl<'a> Strategy<'a> {
     }
 
     fn note_first_fills(&mut self, sim: &Sim<'_>) {
+        self.note_book_trades(sim);
+        let from = self.book_from();
         for (index, leg) in self.legs.iter_mut().enumerate() {
-            if let Some(position) = sim.position(index as u16) {
+            let held = sim.position(index as u16);
+            if let Some(position) = held.filter(|position| position.entry.fill_id >= from) {
                 let money = i128::from(position.entry.fill_price) * i128::from(position.quantity);
                 leg.first_fill.get_or_insert(position.entry.fill_price);
                 leg.first_premium
