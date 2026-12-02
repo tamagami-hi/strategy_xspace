@@ -1,0 +1,130 @@
+# What the Fyers API offers for history
+
+**A research note for a decision the operator has not taken, not a plan.** It records what the Fyers API v3 documentation and its community forum said on 2026-12-03, read by a research agent at the operator's request ("check fyers api docs and endpoints and what does it says about historical data"). The aim was to find data before 2026-09-01, where this project's own archive begins.
+
+Nothing here was tested on an account. Each fact is tagged:
+- **[D]** the official docs;
+- **[F]** the community forum;
+- **[?]** not found.
+
+Buying a plan, the API credentials and any download are the operator's. No order is ever placed (RULES.md rule 1).
+
+## The verdict
+
+Fyers can give at least one year, and up to about eight, of NIFTY index and option history, but only at 1-minute resolution and only on the paid **FYERS Prime** plan. The free plan can't do it in practice.
+
+- **What Prime gives:**
+  - 1-minute candles for index spot and futures, 5+ years back;
+  - 1-minute candles for **expired** NIFTY and BANKNIFTY options, with open interest and Greeks, from 2018-10-10;
+  - SENSEX options from 2023-08-07.
+- **Finer than 1 minute:** nothing is confirmed for past years.
+- **Gaps:** users report gaps against NSE's bhavcopy, so a download must be audited before it is trusted.
+
+## Plans and cost [D]
+
+- **Standard (free):**
+  - daily candles 5 years back, intraday 1 year, no seconds;
+  - expired F&O: daily 2 years, intraday **10 requests a day**.
+- **Prime:** ₹499 a month or ₹4,990 a year, plus 18% GST.
+  - daily candles 25+ years, intraday 5+ years, seconds candles for the last 30 days;
+  - expired F&O intraday at the full rate limits.
+- Sources: https://fyers.in/prime and https://fyers.in/api-docs/v3/getting-started/plans-and-limits/
+
+## The history endpoint (active contracts only) [D]
+
+- `https://api-t1.fyers.in/data/history`, or `fyers.history()` in the `fyers-apiv3` Python SDK.
+- **Parameters:**
+  - `symbol` and `resolution`;
+  - `date_format`: 0 for epoch, 1 for yyyy-mm-dd;
+  - `range_from` and `range_to`;
+  - `cont_flag=1`: continuous futures and options;
+  - `oi_flag=1`: open interest with each candle.
+- **Resolutions:** 5S, 10S, 15S, 30S, 45S; 1, 2, 3, 5, 10, 15, 20, 30, 60, 120, 240 minutes (the limits text also names 45 and 180); 1D, 1W, 1M. A resolution is the length of one candle: 240 is a four-hour candle, not a limit of 240 minutes a day.
+- **Span per request:** 100 days for minute candles, 366 days for daily and longer, 30 trading days for seconds.
+- **History:** minute data from 2017-07-03. The docs don't split this by equity, index, futures or options.
+- **Contracts:** active only. Fyers staff said so in Dec 2025 and Aug 2026 [F]: https://fyers.in/community/t/nifty-historical-option-chain-data/22327
+- Docs: https://fyers.in/api-docs/v3/api/market-data/historical-data/ and the changelog https://fyers.in/api-docs/v3/changelog/
+
+## Expired F&O contracts [D]
+
+- **Endpoint:** a family of calls under `/data/history/fno/expired`, new on 2026-09-06. The docs give the root, not every sub-path.
+- **The calls:**
+  - `expiry_dates`: up to 366 days per request.
+  - `history_underlying_symbols`: lists the exact contract symbols of an expiry, so symbols need not be built by hand.
+  - `fno_historical_data`: resolutions 5S, 1 to 240 minutes, 1D, 1W, with `include_oi` and `include_greeks`.
+- **Span per request:** 100 days for minutes, 30 days for 5S.
+- **Data from:** NSE 2018-10-10, BSE 2023-08-07.
+- **Empty values:** open interest and Greeks can be null, and the API does not copy the previous candle into a gap. That agrees with this project's rule 5.
+- **Symbols** (https://fyers.in/api-docs/v3/api/appendix/symbology-format/):
+  - weekly: `NSE:NIFTY{YY}{M}{dd}{strike}{CE|PE}`, e.g. `NSE:NIFTY20D1025000CE`;
+  - monthly: `NSE:NIFTY25MAR23000CE`.
+  - In a week where the monthly contract expires, the weekly form is invalid [F].
+  - The public symbol master holds no expired contracts [F, staff].
+- **Not found:** how far back 5S data goes for expired contracts [?].
+- Docs:
+  - https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-fo-data/
+  - https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-contracts/
+  - https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expiry-dates/
+
+## Candle times
+
+A resolution is a candle's length, so a 240-minute candle covers four hours of the session, not 240 minutes a day.
+
+- **Timestamps [D]:** each candle's epoch is its **start**, in plain Unix seconds, to be converted to Asia/Kolkata.
+  - FYERS support: https://support.fyers.in/portal/en/kb/articles/does-the-timestamp-in-each-candle-from-the-history-api-indicate-its-starting-time
+  - https://fyers.in/api-docs/ai/skills/market-data/
+- **Where 120, 180 and 240-minute candles start [?]:** neither the docs nor the forum say.
+  - One user's 30-minute pull returned 09:15 and 09:45, which suggests candles anchored to the 09:15 open. Anchored that way, a 240-minute candle would be 09:15–13:15, followed by a partial 13:15–15:30 (the close in force until 2026-12-07). Not confirmed: https://fyers.in/community/t/api-historical-data-fetching-issue/22572
+  - Whether the day's last candle is partial is not documented. The docs say only that asking for the current minute returns a partial candle.
+- **1-minute coverage [?]:** whether NSE's pre-open (09:00–09:08) or the closing session is included is not documented. One user saw NIFTY history start at 09:00, and the thread was never resolved: https://fyers.in/community/questions-5gz5j8db/post/fyers-nifty50-index-data-shows-from-9-00-am-4EGJouc90JktLg1
+- **Minutes with no trades [F]:** a 2023 report of missing minutes in a stock suggests they are left out, not carried forward. Staff denied it: https://fyers.in/community/t/candle-missing/19819
+- **BSE and expired contracts:** no separate notes; the expired endpoint documents only Unix epoch seconds.
+- **To settle it:** one 240-minute and one 1-minute call for a single day on a Prime account.
+
+## Indices, VIX, seconds and ticks
+
+- **Index symbols:** `NSE:NIFTY50-INDEX` and `BSE:SENSEX-INDEX` [D]; `NSE:NIFTYBANK-INDEX` [F].
+- **India VIX:** `NSE:INDIAVIX-INDEX` answers the quotes call [F, 2023]. Whether its history is served: [?].
+- **Seconds candles:** the last 30 days only, on Prime [D].
+- **Ticks:** live only, on the tick-by-tick socket (1 symbol on Standard, 15 on Prime). There is no tick-history endpoint [D].
+
+## Rate limits [D]
+
+- Data APIs on Standard: 5 a second, 50 a minute, 5,000 a day.
+- On Prime: 10 a second, 500 a minute, 500,000 a day.
+- Going over returns -429. Going over the per-minute limit three times in a day blocks the user for the rest of the day.
+
+## Data quality [F]
+
+- **One Prime user's comparison with NSE bhavcopy (2026-11-25)** found three kinds of gap:
+  - contracts whose expiry date was moved return nothing before the move (e.g. `NIFTY23JUN18800CE`);
+  - whole days are missing, futures included (`NIFTY23SEPFUT` on 2023-09-12, 13 and 28);
+  - liquid contracts have single-day holes (`NIFTY24MAR22000CE` on 2024-03-20).
+- **The replies:** an answer without a staff badge said the data was now available (2026-11-26). Another user reported remaining gaps and wrong values for NIFTY, BANKNIFTY and stock F&O on 2026-12-01; that post is unanswered.
+- Sources:
+  - https://fyers.in/community/t/expired-f-o-data-api-nifty-history-missing-before-expiry-date-changes-whole-days-missing-prime/25531
+  - https://fyers.in/community/t/missing-option-data/25535
+- **Timestamps:** Unix epoch seconds [D].
+- **Not documented:** whether prices are adjusted, and whether minutes with no trades are left out for illiquid strikes [?].
+
+## What a download would take
+
+- **One year of NIFTY weekly expiries:** about 52 expiries at ATM ±10 strikes, calls and puts, is 42 contracts each. With one 100-day request per contract, that is about 2,200 requests.
+  - About 3,300 at ±15 strikes, enough to follow the ATM through the week.
+  - Plus about 52 contract-list calls and a dozen for spot, futures and VIX.
+- **2018 to 2026:** about 420 expiries, roughly 18,000 requests.
+- **Time on Prime,** at a safe 400 a minute: about 6 minutes for one year, under an hour for everything. One month of Prime would be enough to download and keep it all.
+- **On Standard,** at 10 intraday requests a day, one year would take about 220 days.
+
+## What it would mean here
+
+It is the only source found so far that could take the spike strategy back to 2018, through falling markets as well as the rising Sep–Nov 2026 the strategy was built on. That is what the evidence about its edge waits for.
+
+The data is 1-minute candles, not per-second.
+- **A run on it** would need OHLC mode, which waits for C1 ([candles-plan](../next/candles-plan.md)), with fills at the next candle rather than the next second.
+- **Rupee figures would differ** from the per-second runs. What it can test is whether the signal's edge over random entry times holds across years.
+
+**Before relying on it, check on a Prime account:**
+- how far back 5S data goes for expired contracts;
+- whether India VIX history is served;
+- a sample of downloads against bhavcopy for gaps.
