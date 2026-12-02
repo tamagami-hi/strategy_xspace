@@ -62,7 +62,7 @@ async fn a_failed_refresh_is_tried_again_after_a_quarter_hour_and_a_success_ends
     after(&app, Duration::minutes(2)).await;
     let (_, status, error) = once_ended(&app, 2).await;
     assert_eq!((status.as_str(), error), ("done", None));
-    assert_eq!(dhan_lots(&app).await, 2);
+    assert_eq!(dhan_lots(&app).await, 8);
     let kinds = reminders(&app).await;
     assert!(!kinds.to_string().contains("lot_refresh_failed"), "{kinds}");
     no_file_left(&app);
@@ -70,16 +70,36 @@ async fn a_failed_refresh_is_tried_again_after_a_quarter_hour_and_a_success_ends
 }
 
 #[tokio::test]
-async fn a_failing_day_is_tried_every_quarter_hour_until_the_session_closes() {
+async fn a_failing_day_is_tried_every_quarter_hour_after_the_close_too() {
     static ANSWERS: [(StatusCode, &str); 1] = [(StatusCode::SERVICE_UNAVAILABLE, "try later")];
     let url = scripted(&ANSWERS).await;
-    let app = app_at(datetime!(2026-10-30 13:30:00 +05:30), &url).await;
-    for tries in 1..=9 {
+    let app = app_at(datetime!(2026-10-30 15:00:00 +05:30), &url).await;
+    for tries in 1..=6 {
         once_ended(&app, tries).await;
         after(&app, Duration::minutes(16)).await;
     }
-    after(&app, Duration::minutes(16)).await;
-    assert_eq!(jobs_of(&app).await.len(), 9);
+    once_ended(&app, 7).await;
+    let days: Vec<_> = jobs_of(&app).await.into_iter().map(|job| job.0).collect();
+    assert!(
+        days.iter()
+            .all(|day| day == &json!({"after_close": "2026-10-30"})),
+        "{days:?}"
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_cancelled_day_is_not_tried_again() {
+    static ANSWERS: [(StatusCode, &str); 1] = [(StatusCode::SERVICE_UNAVAILABLE, "try later")];
+    let url = scripted(&ANSWERS).await;
+    let app = app_at(FRIDAY_EVENING, &url).await;
+    once_ended(&app, 1).await;
+    sqlx::query("update jobs set status = 'cancelled' where kind = 'lot_refresh'")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    after(&app, Duration::minutes(31)).await;
+    assert_eq!(jobs_of(&app).await.len(), 1);
     app.stop().await;
 }
 
@@ -104,7 +124,7 @@ async fn the_admin_asks_for_a_refresh_and_it_is_audited() {
     let (target, status, _) = once_ended(&app, 1).await;
     assert_eq!(status, "done");
     assert_eq!(target, json!({"after_close": "2026-10-31"}));
-    assert_eq!(dhan_lots(&app).await, 2);
+    assert_eq!(dhan_lots(&app).await, 8);
     assert_eq!(audited(&app, "lot_refresh_requested").await.len(), 1);
     app.stop().await;
 }

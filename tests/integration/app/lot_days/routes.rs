@@ -76,7 +76,7 @@ async fn a_day_s_lots_are_paged_in_contract_order_and_narrowed_by_underlying() {
     let (app, _span) = read_days(&["2026-10-29"]).await;
     let admin = app.admin().await;
     let whole = get(&app, &admin, DAY).await;
-    assert_eq!(whole["total"], 5);
+    assert_eq!(whole["total"], 5, "only the underlyings the registry holds");
     let mut walked = Vec::new();
     let mut path = format!("{DAY}?limit=2");
     loop {
@@ -99,7 +99,7 @@ async fn a_day_s_lots_are_paged_in_contract_order_and_narrowed_by_underlying() {
 }
 
 #[tokio::test]
-async fn the_coverage_lists_each_market_day_with_what_each_source_gave() {
+async fn the_coverage_lists_each_market_day_newest_first_with_what_each_source_gave() {
     let (app, _span) = read_days(&["2026-10-28", "2026-10-30.partial"]).await;
     let admin = app.admin().await;
     let coverage = get(&app, &admin, COVERAGE).await;
@@ -118,14 +118,14 @@ async fn the_coverage_lists_each_market_day_with_what_each_source_gave() {
     assert_eq!(
         days,
         [
-            (Value::from("2026-10-28"), true, false),
-            (Value::from("2026-10-29"), false, false),
             (Value::from("2026-10-30"), true, false),
+            (Value::from("2026-10-29"), false, false),
+            (Value::from("2026-10-28"), true, false),
         ]
     );
-    let nse = &coverage["items"][0]["nse"];
+    let nse = &coverage["items"][2]["nse"];
     assert_eq!(nse["file"], "NSE_FO_contract_28102026.csv.gz");
-    assert_eq!(nse["lots"], 5);
+    assert_eq!(nse["lots"], 10);
     assert_eq!(nse["error"], Value::Null);
     let paged = get(&app, &admin, &format!("{COVERAGE}?limit=1")).await;
     let cursor = paged["next_cursor"].as_str().unwrap().to_string();
@@ -158,7 +158,7 @@ async fn the_downloads_are_listed_newest_first_with_their_results() {
     for item in items {
         assert_eq!(item["date"], "2026-10-30");
         assert_eq!(item["status"], "done");
-        assert_eq!(item["summary"]["lots"], 2);
+        assert_eq!(item["summary"]["lots"], 8);
         assert!(item["finished_ts"].is_number());
     }
     let paged = get(&app, &admin, &format!("{DOWNLOADS}?limit=1")).await;

@@ -146,7 +146,7 @@ async fn nse_stands_over_dhan_and_a_difference_is_a_listed_audited_disagreement(
     let disagreement = json!({
         "underlying": "RELIANCE", "instrument_kind": "stock_future",
         "expiry_date": "2026-12-29", "lot_size": 400, "source": "nse",
-        "nse_lot": 400, "dhan_lot": 500, "disagrees": true,
+        "nse_lot": 400, "nse_date": "2026-10-30", "dhan_lot": 500, "disagrees": true,
     });
     assert_eq!(reply.body["items"], json!([disagreement]));
     assert_eq!(reply.body["total"], 1);
@@ -177,5 +177,55 @@ async fn nse_stands_over_dhan_and_a_difference_is_a_listed_audited_disagreement(
     };
     assert!(from_dhan("SENSEX", "index_option"), "{items:?}");
     assert!(from_dhan("RELIANCE", "equity"), "{items:?}");
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn nse_stands_over_a_newer_dhan_day_and_the_difference_is_listed_and_audited() {
+    let url = served(StatusCode::OK, FILE).await;
+    let (archive, span) = (lot_archive(), TempDir::new().unwrap());
+    let rows = [
+        nifty("OPTIDX"),
+        nifty("FUTIDX"),
+        reliance(date!(2026 - 11 - 24), 500),
+        reliance(date!(2026 - 12 - 29), 400),
+    ];
+    store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
+    let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;
+    registered(&app).await;
+    looked_again(&app).await;
+    files_read(&app, "nse", 1).await;
+    once_ended(&app, 1).await;
+    let rows = tables::lot_sizes(&app.pool).await.unwrap();
+    let stock = InstrumentKind::StockFuture;
+    let in_force = |on| lot_size_in_force(&rows, "RELIANCE", stock, on).map(|row| row.lot_size);
+    assert_eq!(in_force(date!(2026 - 12 - 29)), Some(400));
+    let admin = app.admin().await;
+    let path = "/api/v1/admin/lot-days/2026-10-30?disagreeing=true";
+    let reply = app.call(Method::GET, path, &admin, None).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let disagreement = json!({
+        "underlying": "RELIANCE", "instrument_kind": "stock_future",
+        "expiry_date": "2026-12-29", "lot_size": 400, "source": "nse",
+        "nse_lot": 400, "nse_date": "2026-10-29", "dhan_lot": 500, "disagrees": true,
+    });
+    assert_eq!(reply.body["items"], json!([disagreement]));
+    let audited = audited(&app, "lot_sources_disagree").await;
+    assert_eq!(audited.len(), 1, "{audited:?}");
+    assert_eq!(audited[0]["contracts"][0]["dhan_date"], "2026-10-30");
+    assert_eq!(audited[0]["contracts"][0]["nse_lot"], 400);
+    assert_eq!(audited[0]["contracts"][0]["nse_date"], "2026-10-29");
+    assert_eq!(audited[0]["contracts"][0]["dhan_lot"], 500);
+    let coverage = app
+        .call(Method::GET, "/api/v1/admin/lot-days", &admin, None)
+        .await;
+    let today = coverage.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|day| day["date"] == "2026-10-30")
+        .cloned()
+        .unwrap();
+    assert_eq!(today["disagreements"], 1, "{today}");
     app.stop().await;
 }

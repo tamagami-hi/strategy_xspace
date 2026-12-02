@@ -12,6 +12,7 @@ use tempfile::TempDir;
 use time::macros::date;
 use time::{Date, Duration, OffsetDateTime};
 
+mod reading;
 mod routes;
 mod standing;
 
@@ -129,9 +130,9 @@ pub async fn looked_again(app: &TestApp) {
     tokio::time::sleep(Wait::from_millis(150)).await;
 }
 
-type DayRow = (String, String, Option<Date>, i32);
+pub type DayRow = (String, String, Option<Date>, i32);
 
-async fn day_rows(app: &TestApp, day: Date) -> Vec<DayRow> {
+pub async fn day_rows(app: &TestApp, day: Date) -> Vec<DayRow> {
     sqlx::query_as(
         "select underlying, instrument_kind, expiry, lot_size from lot_days \
          where day = $1 and source = 'nse' order by 1, 2, 3",
@@ -142,12 +143,12 @@ async fn day_rows(app: &TestApp, day: Date) -> Vec<DayRow> {
     .unwrap()
 }
 
-fn lot(underlying: &str, kind: &str, expiry: Date, lot: i32) -> DayRow {
+pub fn lot(underlying: &str, kind: &str, expiry: Date, lot: i32) -> DayRow {
     (underlying.to_string(), kind.to_string(), Some(expiry), lot)
 }
 
 #[tokio::test]
-async fn every_stored_day_is_read_once_keeping_the_held_underlyings_contracts() {
+async fn every_stored_day_is_read_once_keeping_every_underlying_s_contracts() {
     let span = TempDir::new().unwrap();
     let file = gzipped(NSE_FIXTURE);
     store_day(span.path(), "2026-10-29", Some(&file));
@@ -158,12 +159,18 @@ async fn every_stored_day_is_read_once_keeping_the_held_underlyings_contracts() 
     looked_again(&app).await;
     files_read(&app, "nse", 2).await;
     let (november_3, november_24) = (date!(2026 - 11 - 03), date!(2026 - 11 - 24));
+    let (december_29, january_26) = (date!(2026 - 12 - 29), date!(2027 - 01 - 26));
     let expected = [
         lot("BANKNIFTY", "index_future", november_24, 30),
         lot("BANKNIFTY", "index_option", november_24, 30),
+        lot("INFY", "stock_future", december_29, 400),
         lot("NIFTY", "index_future", november_24, 65),
         lot("NIFTY", "index_option", november_3, 65),
         lot("NIFTY", "index_option", november_24, 65),
+        lot("NIFTYFPI", "index_future", november_24, 1100),
+        lot("RELIANCE", "stock_future", november_24, 500),
+        lot("RELIANCE", "stock_future", december_29, 500),
+        lot("RELIANCE", "stock_future", january_26, 250),
     ];
     for day in [date!(2026 - 10 - 29), date!(2026 - 10 - 30)] {
         assert_eq!(day_rows(&app, day).await, expected, "{day}");

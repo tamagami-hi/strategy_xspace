@@ -5,6 +5,7 @@ use crate::jobs::lot_plan::{Change, Plan, planned};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use ssp_core::tables::LotSizeRow;
+use std::collections::BTreeSet;
 use time::OffsetDateTime;
 
 pub const NOTE: &str = "kept current from each day's lots, NSE's before Dhan's (SIM-8)";
@@ -98,10 +99,11 @@ pub async fn apply(
 
 pub async fn keep_current(
     connection: &mut PgConnection,
+    held: &BTreeSet<String>,
     now: OffsetDateTime,
 ) -> Result<Value, TablesError> {
     let rows = locked_rows(connection).await?;
-    let Some(standing) = lot_days::standing(connection).await? else {
+    let Some(standing) = lot_days::standing(connection, held).await? else {
         return Ok(json!({ "added": 0, "corrected": 0, "unchanged": 0 }));
     };
     let plan = planned(&rows, &standing.master, standing.day);

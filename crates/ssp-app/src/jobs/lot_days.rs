@@ -3,35 +3,53 @@ use crate::clock::Clock;
 use crate::db::audit;
 use crate::db::lot_days::{self, LotFile, LotRow, LotSource};
 use crate::db::lot_refresh::{keep_current, lock, system_event};
+use crate::db::tables::TablesError;
 use crate::jobs::lot_nse::{NseLots, contract_file, read_nse};
 use crate::jobs::runner::ARCHIVE_POLL;
 use aws_lc_rs::digest::{Digest, SHA256, digest};
 use flate2::read::MultiGzDecoder;
-use serde_json::json;
-use sqlx::PgPool;
+use serde_json::{Value, json};
+use sqlx::{PgConnection, PgPool};
 use ssp_core::registry::key::Key;
 use ssp_core::span::folder::SpanFolder;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 use time::{Date, OffsetDateTime};
+
+const PARTIAL: &str = ".partial";
 
 pub struct LotDays {
     pub pool: PgPool,
-    pub span: PathBuf,
+    pub span: Option<PathBuf>,
     pub catalogues: Arc<Catalogues>,
     pub sources: Sources,
     pub clock: Arc<dyn Clock>,
+}
+
+pub struct Seen {
+    len: u64,
+    modified: SystemTime,
+    sha256: String,
 }
 
 pub struct Found {
     pub day: Date,
     pub path: PathBuf,
     pub name: String,
+    pub partial: bool,
+    pub sha256: String,
 }
+
+pub struct Recorded {
+    pub disagreements: usize,
+    pub lot_sizes: Value,
+}
+
+type Seens = HashMap<PathBuf, Seen>;
 
 pub fn hex(digest: &Digest) -> String {
     digest
@@ -51,37 +69,78 @@ pub fn held_underlyings(catalogues: &Catalogues) -> Option<BTreeSet<String>> {
     (!held.is_empty()).then_some(held)
 }
 
-pub fn unread_files(span: &Path, read: &BTreeSet<Date>) -> io::Result<Vec<Found>> {
+fn sha256_of(path: &Path, seen: &mut Seens) -> io::Result<String> {
+    let found = fs::metadata(path)?;
+    let (len, modified) = (found.len(), found.modified()?);
+    if let Some(known) = seen.get(path)
+        && known.len == len
+        && known.modified == modified
+    {
+        return Ok(known.sha256.clone());
+    }
+    let sha256 = hex(&digest(&SHA256, &fs::read(path)?));
+    let known = Seen {
+        len,
+        modified,
+        sha256: sha256.clone(),
+    };
+    seen.insert(path.to_path_buf(), known);
+    Ok(sha256)
+}
+
+fn found_on(folder: &SpanFolder, day: Date, seen: &mut Seens) -> Option<Found> {
+    let place = match folder.folder(day) {
+        Ok(place) => place?,
+        Err(refused) => {
+            tracing::warn!("lot_days: the day {day} is skipped: {refused}");
+            return None;
+        }
+    };
+    let name = contract_file(day);
+    let path = place.join(&name);
+    if !path.is_file() {
+        return None;
+    }
+    let sha256 = sha256_of(&path, seen)
+        .map_err(|error| tracing::warn!("lot_days: {} is skipped: {error}", path.display()))
+        .ok()?;
+    let partial = place.to_string_lossy().ends_with(PARTIAL);
+    Some(Found {
+        day,
+        path,
+        name,
+        partial,
+        sha256,
+    })
+}
+
+pub fn files_to_read(
+    span: &Path,
+    read: &BTreeMap<Date, Option<String>>,
+    seen: &mut Seens,
+) -> io::Result<Vec<Found>> {
     let folder = SpanFolder::new(span.to_path_buf(), PathBuf::new());
     let dates = match folder.dates() {
         Ok(dates) => dates,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(error),
     };
-    let mut found = Vec::new();
-    for day in dates.into_iter().filter(|day| !read.contains(day)) {
-        let folder = folder
-            .folder(day)
-            .map_err(|refused| io::Error::other(refused.to_string()))?;
-        let name = contract_file(day);
-        let Some(path) = folder.map(|folder| folder.join(&name)) else {
-            continue;
-        };
-        if path.is_file() {
-            found.push(Found { day, path, name });
-        }
-    }
-    Ok(found)
+    let unchanged = |file: &Found| {
+        read.get(&file.day)
+            .is_some_and(|known| known.as_deref() == Some(file.sha256.as_str()))
+    };
+    let found = dates
+        .into_iter()
+        .filter_map(|day| found_on(&folder, day, seen));
+    Ok(found.filter(|file| !unchanged(file)).collect())
 }
 
-fn read_file(path: &Path, held: &BTreeSet<String>) -> (Option<String>, Result<NseLots, String>) {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) => return (None, Err(format!("{}: {error}", path.display()))),
-    };
+fn read_file(path: &Path) -> Result<(String, NseLots), String> {
+    let bytes = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let sha256 = hex(&digest(&SHA256, &bytes));
-    let lots = read_nse(MultiGzDecoder::new(bytes.as_slice()), held);
-    (Some(sha256), lots.map_err(|error| error.to_string()))
+    let lots =
+        read_nse(MultiGzDecoder::new(bytes.as_slice())).map_err(|error| error.to_string())?;
+    Ok((sha256, lots))
 }
 
 fn rows_of(lots: &NseLots) -> Vec<LotRow> {
@@ -96,7 +155,7 @@ fn rows_of(lots: &NseLots) -> Vec<LotRow> {
         .collect()
 }
 
-fn unequal_view(lots: &NseLots) -> Vec<serde_json::Value> {
+fn unequal_view(lots: &NseLots) -> Vec<Value> {
     lots.unequal
         .iter()
         .map(|contract| {
@@ -109,99 +168,26 @@ fn unequal_view(lots: &NseLots) -> Vec<serde_json::Value> {
         .collect()
 }
 
-impl LotDays {
-    pub async fn watch(self: Arc<Self>, tick: Duration) {
-        let mut looked_at: Option<OffsetDateTime> = None;
-        loop {
-            let now = self.clock.now();
-            if looked_at.is_none_or(|at| now - at >= ARCHIVE_POLL) {
-                looked_at = Some(now);
-                if let Err(error) = self.read_new().await {
-                    tracing::warn!("lot_days: NSE's contract files were not read: {error}");
-                }
-            }
-            tokio::time::sleep(tick).await;
-        }
-    }
-
-    pub async fn read_new(&self) -> anyhow::Result<usize> {
-        let read = lot_days::days_read(&self.pool, LotSource::Nse).await?;
-        let span = self.span.clone();
-        let found = tokio::task::spawn_blocking(move || unread_files(&span, &read)).await??;
-        if found.is_empty() {
-            return Ok(0);
-        }
-        let Some(held) = held_underlyings(&self.catalogues) else {
-            tracing::info!("lot_days: the registry holds no underlying yet");
-            return Ok(0);
-        };
-        let held = Arc::new(held);
-        for file in &found {
-            let (path, held) = (file.path.clone(), held.clone());
-            let (sha256, lots) =
-                tokio::task::spawn_blocking(move || read_file(&path, &held)).await?;
-            self.record(file, sha256.as_deref(), lots).await?;
-        }
-        let now = self.clock.now();
-        if let Err(error) = self
-            .catalogues
-            .rebuild(&self.pool, &self.sources, now)
-            .await
-        {
-            tracing::warn!("lot_days: the catalogue was not rebuilt: {error}");
-        }
-        Ok(found.len())
-    }
-
-    async fn record(
-        &self,
-        file: &Found,
-        sha256: Option<&str>,
-        lots: Result<NseLots, String>,
-    ) -> anyhow::Result<()> {
-        let now = self.clock.now();
-        let lot_file = LotFile {
-            source: LotSource::Nse,
-            day: file.day,
-            name: &file.name,
-            sha256,
-        };
-        let (date, name) = (file.day.to_string(), file.name.as_str());
-        let mut transaction = self.pool.begin().await?;
-        let lots = match lots {
-            Ok(lots) => lots,
-            Err(error) => {
-                tracing::warn!("lot_days: {name} is refused: {error}");
-                lot_days::refuse(&mut transaction, &lot_file, &error, now).await?;
-                let detail = json!({ "date": date, "file": name, "error": error });
-                let event = system_event("nse_lots_refused", detail);
-                audit::record(&mut transaction, &event, now).await?;
-                return Ok(transaction.commit().await?);
-            }
-        };
-        let rows = rows_of(&lots);
-        lock(&mut transaction).await?;
-        lot_days::record(&mut transaction, &lot_file, &rows, now).await?;
-        let disagreements = lot_days::disagreements(&mut transaction, file.day).await?;
-        let kept = keep_current(&mut transaction, now).await?;
-        let detail = json!({
-            "date": date, "file": name, "sha256": sha256, "lots": rows.len(),
-            "unequal": unequal_view(&lots), "disagreements": disagreements.len(),
-            "lot_sizes": kept,
-        });
-        audit::record(
-            &mut transaction,
-            &system_event("nse_lots_read", detail),
-            now,
-        )
-        .await?;
-        audit_disagreements(&mut transaction, file.day, &disagreements, now).await?;
-        Ok(transaction.commit().await?)
-    }
+pub async fn record_day(
+    connection: &mut PgConnection,
+    file: &LotFile<'_>,
+    rows: &[LotRow],
+    held: &BTreeSet<String>,
+    now: OffsetDateTime,
+) -> Result<Recorded, TablesError> {
+    lock(connection).await?;
+    lot_days::record(connection, file, rows, now).await?;
+    let disagreements = lot_days::disagreements(connection, file, held).await?;
+    let lot_sizes = keep_current(connection, held, now).await?;
+    audit_disagreements(connection, file.day, &disagreements, now).await?;
+    Ok(Recorded {
+        disagreements: disagreements.len(),
+        lot_sizes,
+    })
 }
 
 pub async fn audit_disagreements(
-    connection: &mut sqlx::PgConnection,
+    connection: &mut PgConnection,
     day: Date,
     found: &[lot_days::Disagreement],
     now: OffsetDateTime,
@@ -213,6 +199,138 @@ pub async fn audit_disagreements(
     let detail = json!({ "date": day.to_string(), "contracts": contracts });
     let event = system_event("lot_sources_disagree", detail);
     audit::record(connection, &event, now).await
+}
+
+impl LotDays {
+    pub async fn watch(self: Arc<Self>, tick: Duration) {
+        let (mut looked_at, mut planned, mut seen) = (None, BTreeSet::new(), Seens::new());
+        loop {
+            let now = self.clock.now();
+            if looked_at.is_none_or(|at| now - at >= ARCHIVE_POLL) {
+                looked_at = Some(now);
+                if let Err(error) = self.look(&mut planned, &mut seen).await {
+                    tracing::warn!("lot_days: the day lots were not kept: {error}");
+                }
+            }
+            tokio::time::sleep(tick).await;
+        }
+    }
+
+    async fn look(&self, planned: &mut BTreeSet<String>, seen: &mut Seens) -> anyhow::Result<()> {
+        let held = held_underlyings(&self.catalogues).unwrap_or_default();
+        let read = match &self.span {
+            Some(span) => self.read_new(span, &held, seen).await?,
+            None => 0,
+        };
+        let grown = !held.is_subset(planned);
+        let changed = match (read, grown) {
+            (0, true) => self.plan(&held).await?,
+            _ => read > 0,
+        };
+        *planned = held;
+        if changed {
+            let now = self.clock.now();
+            if let Err(error) = self
+                .catalogues
+                .rebuild(&self.pool, &self.sources, now)
+                .await
+            {
+                tracing::warn!("lot_days: the catalogue was not rebuilt: {error}");
+            }
+        }
+        Ok(())
+    }
+
+    async fn plan(&self, held: &BTreeSet<String>) -> anyhow::Result<bool> {
+        let now = self.clock.now();
+        let mut transaction = self.pool.begin().await?;
+        let summary = keep_current(&mut transaction, held, now).await?;
+        let changed = summary["added"] != 0 || summary["corrected"] != 0;
+        if changed {
+            let event = system_event("lot_days_planned", summary);
+            audit::record(&mut transaction, &event, now).await?;
+        }
+        transaction.commit().await?;
+        Ok(changed)
+    }
+
+    async fn read_new(
+        &self,
+        span: &Path,
+        held: &BTreeSet<String>,
+        seen: &mut Seens,
+    ) -> anyhow::Result<usize> {
+        let read = lot_days::days_read(&self.pool, LotSource::Nse).await?;
+        let (span, mut kept) = (span.to_path_buf(), std::mem::take(seen));
+        let (found, kept) = tokio::task::spawn_blocking(move || {
+            let found = files_to_read(&span, &read, &mut kept);
+            (found, kept)
+        })
+        .await?;
+        *seen = kept;
+        let mut recorded = 0;
+        for file in found? {
+            let path = file.path.clone();
+            let lots = tokio::task::spawn_blocking(move || read_file(&path)).await?;
+            recorded += usize::from(self.record(&file, lots, held).await?);
+        }
+        Ok(recorded)
+    }
+
+    async fn record(
+        &self,
+        file: &Found,
+        lots: Result<(String, NseLots), String>,
+        held: &BTreeSet<String>,
+    ) -> anyhow::Result<bool> {
+        let now = self.clock.now();
+        let (date, name) = (file.day.to_string(), file.name.as_str());
+        let (sha256, lots) = match lots {
+            Ok(read) => read,
+            Err(error) if file.partial => {
+                tracing::info!("lot_days: {name} of a partial day is not read yet: {error}");
+                return Ok(false);
+            }
+            Err(error) => {
+                tracing::warn!("lot_days: {name} is refused: {error}");
+                let lot_file = LotFile {
+                    source: LotSource::Nse,
+                    day: file.day,
+                    name,
+                    sha256: Some(&file.sha256),
+                };
+                let mut transaction = self.pool.begin().await?;
+                lot_days::refuse(&mut transaction, &lot_file, &error, now).await?;
+                let detail = json!({ "date": date, "file": name, "error": error });
+                let event = system_event("nse_lots_refused", detail);
+                audit::record(&mut transaction, &event, now).await?;
+                transaction.commit().await?;
+                return Ok(false);
+            }
+        };
+        let lot_file = LotFile {
+            source: LotSource::Nse,
+            day: file.day,
+            name,
+            sha256: Some(&sha256),
+        };
+        let rows = rows_of(&lots);
+        let mut transaction = self.pool.begin().await?;
+        let recorded = record_day(&mut transaction, &lot_file, &rows, held, now).await?;
+        let detail = json!({
+            "date": date, "file": name, "sha256": sha256, "lots": rows.len(),
+            "unequal": unequal_view(&lots), "disagreements": recorded.disagreements,
+            "lot_sizes": recorded.lot_sizes,
+        });
+        audit::record(
+            &mut transaction,
+            &system_event("nse_lots_read", detail),
+            now,
+        )
+        .await?;
+        transaction.commit().await?;
+        Ok(true)
+    }
 }
 
 #[cfg(test)]

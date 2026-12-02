@@ -20,6 +20,7 @@ export interface DayLot {
   lot_size: number | null
   source: LotSource | null
   nse_lot: number | null
+  nse_date: string | null
   dhan_lot: number | null
   disagrees: boolean
 }
@@ -30,7 +31,8 @@ export interface LotDownloadSummary {
   corrected?: number
   unchanged?: number
   disagreements?: number
-  kept?: string
+  kept?: string | null
+  kept_error?: string | null
 }
 export interface LotDownload {
   job_id: string

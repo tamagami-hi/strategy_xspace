@@ -44,7 +44,7 @@ export function LotCoverage({
               </tr>
             </thead>
             <tbody>
-              {[...days].reverse().map((day) => (
+              {days.map((day) => (
                 <tr key={day.date} aria-current={day.date === chosen ? 'date' : undefined}>
                   <td>
                     <button type="button" onClick={() => onChoose(day.date)}>

@@ -20,8 +20,10 @@ test("Lots by day shows NSE's stored day, the coverage, and downloads Dhan's fil
   const stored = coverage.getByRole('row').filter({ hasText: STORED_DAY })
   await expect(async () => {
     await page.reload()
-    await expect(stored).toContainText('2 lots', { timeout: 2_000 })
+    await expect(stored).toContainText('3 lots', { timeout: 2_000 })
   }).toPass({ timeout: NSE_READ_WITHIN_MS })
+  await coverage.getByRole('button', { name: STORED_DAY }).click()
+  await expect(page.getByLabel('Day', { exact: true })).toHaveValue(STORED_DAY)
   const lots = page.getByRole('table', { name: `Lots on ${STORED_DAY}` })
   await expect(lots.getByRole('row')).toHaveText([
     /^Underlying/,
@@ -33,16 +35,17 @@ test("Lots by day shows NSE's stored day, the coverage, and downloads Dhan's fil
   const asked = page.getByRole('alertdialog', { name: 'Confirm the change' })
   await expect(asked).toContainText("Download Dhan's instrument master now")
   await asked.getByRole('button', { name: 'Confirm' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'The lot refresh is done' })).toBeVisible({
+    timeout: DOWNLOADED_WITHIN_MS,
+  })
   const downloads = page.getByRole('table', { name: 'Dhan downloads' })
-  await expect(downloads).toContainText('2 lots recorded', { timeout: DOWNLOADED_WITHIN_MS })
   const today = istToday()
-  await expect(coverage.getByRole('row').filter({ hasText: today })).toContainText('2 lots')
+  const newest = downloads.getByRole('row').nth(1)
+  await expect(newest).toContainText(today)
+  await expect(newest).toContainText('4 lots recorded', { timeout: DOWNLOADED_WITHIN_MS })
+  await expect(coverage.getByRole('row').filter({ hasText: today })).toContainText('4 lots')
+  await page.getByRole('button', { name: 'Latest day' }).click()
   const fromDhan = page.getByRole('table', { name: `Lots on ${today}` })
   await expect(fromDhan.getByRole('row').filter({ hasText: '2027-01-26' })).toHaveCount(2)
   await expect(fromDhan).toContainText('Dhan')
-  await coverage.getByRole('button', { name: STORED_DAY }).click()
-  await expect(page.getByLabel('Day', { exact: true })).toHaveValue(STORED_DAY)
-  await expect(lots).toBeVisible()
-  await page.getByRole('button', { name: 'Latest day' }).click()
-  await expect(fromDhan).toBeVisible()
 })

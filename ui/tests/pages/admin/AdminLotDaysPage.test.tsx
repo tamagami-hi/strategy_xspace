@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderAt } from '../../support/routed'
 import { AT, MARKET, overview } from './marketFixture'
-import { changes, confirmChange, json } from './serve'
+import { type Route, changes, confirmChange, json } from './serve'
 
 const COVERAGE = 'GET /api/v1/admin/lot-days?limit=500'
 const DOWNLOADS = 'GET /api/v1/admin/lot-days/downloads?limit=100'
@@ -24,10 +24,20 @@ const read = (lots: number, error: string | null = null) => ({
 })
 
 const coverage = page([
-  { date: '2026-10-27', market_day: true, nse: null, dhan: null, disagreements: 0 },
-  { date: '2026-10-28', market_day: true, nse: read(0, 'no FUTSTK row'), dhan: read(7), disagreements: 0 },
   { date: '2026-10-29', market_day: true, nse: read(812), dhan: read(1104), disagreements: 1 },
+  { date: '2026-10-28', market_day: true, nse: read(0, 'no FUTSTK row'), dhan: read(7), disagreements: 0 },
+  { date: '2026-10-27', market_day: true, nse: null, dhan: null, disagreements: 0 },
 ])
+
+const FAILED = json({ error: { code: 'internal', message: 'the service is unavailable' } }, 500)
+
+function held(): { route: Route; answer: () => void } {
+  let answer = () => {}
+  const waiting = new Promise<Response>((resolve) => {
+    answer = () => resolve(Response.json(page([])))
+  })
+  return { route: (() => waiting) as unknown as Route, answer }
+}
 
 const reliance = {
   underlying: 'RELIANCE',
@@ -36,6 +46,7 @@ const reliance = {
   lot_size: 400,
   source: 'nse',
   nse_lot: 400,
+  nse_date: '2026-10-28',
   dhan_lot: 500,
   disagrees: true,
 }
@@ -48,6 +59,7 @@ const lots = page([
     lot_size: 65,
     source: 'nse',
     nse_lot: 65,
+    nse_date: '2026-10-29',
     dhan_lot: 65,
     disagrees: false,
   },
@@ -59,6 +71,7 @@ const lots = page([
     lot_size: 1,
     source: 'dhan',
     nse_lot: null,
+    nse_date: null,
     dhan_lot: 1,
     disagrees: false,
   },
@@ -85,6 +98,16 @@ const downloads = page([
     error: 'HTTP status server error (503 Service Unavailable)',
     summary: null,
   },
+  {
+    job_id: 'j0',
+    date: '2026-10-27',
+    status: 'done',
+    created_ts: AT,
+    started_ts: AT,
+    finished_ts: AT,
+    error: null,
+    summary: { file_date: '2026-10-27', lots: 1100, kept: null, kept_error: 'lots/dhan: the disk is full' },
+  },
 ])
 
 const routes = {
@@ -109,7 +132,7 @@ describe('AdminLotDaysPage', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'UnderlyingKindExpiryLotSourceNSEDhanDisagreement',
       'NIFTYIndex option2026-11-0365NSE and Dhan6565',
-      "RELIANCEStock future2026-12-29400NSE, Dhan differs400500NSE 400, Dhan 500: NSE's stands",
+      "RELIANCEStock future2026-12-29400NSE, Dhan differs400 from 2026-10-28500NSE 400, Dhan 500: NSE's stands",
       'RELIANCECashnone1Dhan1',
     ])
     expect(screen.getByLabelText('Day')).toHaveValue('2026-10-29')
@@ -155,6 +178,9 @@ describe('AdminLotDaysPage', () => {
     expect(
       within(listed).getByText('failed: HTTP status server error (503 Service Unavailable). No lot changed.'),
     ).toHaveClass(/problem/)
+    expect(within(listed).getByText('1,100 lots recorded; the file was not kept: lots/dhan: the disk is full')).toHaveClass(
+      /problem/,
+    )
   })
 
   it("downloads Dhan's file now when asked", async () => {
@@ -165,6 +191,45 @@ describe('AdminLotDaysPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: "Download Dhan's file now" }))
     await confirmChange("Download Dhan's instrument master now")
     await waitFor(() => expect(changes(sent).map((each) => each.path)).toEqual(['/api/v1/admin/market/lot-refresh']))
+  })
+
+  it("never shows one day's rows under another day's title while it reads", async () => {
+    const pending = held()
+    renderAt('/admin/lot-days', { ...routes, [DAY_28]: pending.route })
+    const covered = await table('Coverage by source')
+    await userEvent.click(within(covered).getByRole('button', { name: '2026-10-28' }))
+    expect(await screen.findByText('Reading the lots of 2026-10-28')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Lots on 2026-10-29' })).not.toBeInTheDocument()
+    expect(screen.queryByText('NIFTY')).not.toBeInTheDocument()
+    expect(screen.queryByText(/of 3 lots/)).not.toBeInTheDocument()
+    pending.answer()
+    expect(await screen.findByText('No lot is read for this day')).toBeInTheDocument()
+  })
+
+  it('keeps the day picker, the coverage and the download when a day cannot be read', async () => {
+    renderAt('/admin/lot-days', { ...routes, [DAY_28]: FAILED })
+    const covered = await table('Coverage by source')
+    await userEvent.click(within(covered).getByRole('button', { name: '2026-10-28' }))
+    expect(await screen.findByText(/The lots of 2026-10-28 could not be read/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Day')).toHaveValue('2026-10-28')
+    expect(screen.getByRole('table', { name: 'Coverage by source' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Download Dhan's file now" })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Latest day' }))
+    expect(await table('Lots on 2026-10-29')).toBeInTheDocument()
+  })
+
+  it('draws the page when the market data cannot be read, the download alone off', async () => {
+    renderAt('/admin/lot-days', { ...routes, [MARKET]: FAILED })
+    expect(await table('Lots on 2026-10-29')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Coverage by source' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Download Dhan's file now" })).toBeDisabled()
+  })
+
+  it('opens on the latest day read even when newer days were not read', async () => {
+    const newest = { date: '2026-10-30', market_day: true, nse: null, dhan: null, disagreements: 0 }
+    const first = { ...coverage, items: [newest, ...coverage.items], next_cursor: 'older', total: 40 }
+    renderAt('/admin/lot-days', { ...routes, [COVERAGE]: json(first) })
+    expect(await table('Lots on 2026-10-29')).toBeInTheDocument()
   })
 
   it('says when no day is read yet', async () => {

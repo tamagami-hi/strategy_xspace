@@ -37,7 +37,7 @@ async fn the_downloaded_file_is_kept_whole_and_compressed_under_its_date() {
         date!(2026 - 10 - 30),
         "api-scrip-master-detailed.csv".to_string(),
         Some(sha256(FILE.as_bytes())),
-        2,
+        8,
         None,
     );
     assert_eq!(files_of(&app).await, [named]);
@@ -48,7 +48,7 @@ async fn the_downloaded_file_is_kept_whole_and_compressed_under_its_date() {
 }
 
 #[tokio::test]
-async fn only_held_underlyings_are_recorded_for_the_day() {
+async fn every_underlying_is_recorded_and_only_held_ones_reach_lot_sizes() {
     let url = served(StatusCode::OK, FILE).await;
     let app = app_at(FRIDAY_NINE, &url).await;
     once_ended(&app, 1).await;
@@ -59,15 +59,59 @@ async fn only_held_underlyings_are_recorded_for_the_day() {
     .fetch_all(&app.pool)
     .await
     .unwrap();
-    let nifty = |kind: &str| {
-        (
-            "NIFTY".to_string(),
-            kind.to_string(),
-            Some(date!(2026 - 11 - 24)),
-            65,
-        )
+    let row = |underlying: &str, kind: &str, expiry: Option<Date>, lot: i32| {
+        (underlying.to_string(), kind.to_string(), expiry, lot)
     };
-    assert_eq!(rows, [nifty("index_future"), nifty("index_option")]);
+    let november = Some(date!(2026 - 11 - 24));
+    assert_eq!(
+        rows,
+        [
+            row("NIFTY", "index_future", november, 65),
+            row("NIFTY", "index_option", november, 65),
+            row("RELIANCE", "equity", None, 1),
+            row("RELIANCE", "stock_future", november, 500),
+            row("RELIANCE", "stock_future", Some(date!(2026 - 12 - 29)), 500),
+            row("RELIANCE", "stock_future", Some(date!(2027 - 01 - 26)), 250),
+            row("SENSEX", "index_option", Some(date!(2027 - 02 - 25)), 20),
+            row("TCS", "equity", None, 1),
+        ]
+    );
+    let planned: i64 = sqlx::query_scalar(
+        "select count(*) from lot_sizes where underlying in ('RELIANCE', 'SENSEX', 'TCS') \
+         and source like 'dhan %'",
+    )
+    .fetch_one(&app.pool)
+    .await
+    .unwrap();
+    assert_eq!(planned, 0);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_file_that_cannot_be_kept_still_records_the_day_and_says_so() {
+    let url = served(StatusCode::OK, FILE).await;
+    let app = app_at(FRIDAY_NINE - Duration::minutes(1), &url).await;
+    let kept = app.data_path().join("lots/dhan/2026-10-30.csv.zst");
+    std::fs::create_dir_all(kept.join("in the way")).unwrap();
+    app.clock.advance(Duration::minutes(1));
+    let (_, status, error) = once_ended(&app, 1).await;
+    assert_eq!((status.as_str(), error), ("done", None));
+    assert_eq!(dhan_lots(&app).await, 8);
+    assert!(
+        !app.data_path()
+            .join("lots/dhan/2026-10-30.csv.zst.partial")
+            .exists()
+    );
+    let summary = &audited(&app, "lot_refresh").await[0];
+    assert_eq!(summary["kept"], serde_json::Value::Null);
+    assert!(
+        summary["kept_error"]
+            .as_str()
+            .unwrap()
+            .contains("2026-10-30.csv.zst"),
+        "{summary}"
+    );
+    assert_eq!(audited(&app, "lot_file_unkept").await.len(), 1);
     app.stop().await;
 }
 
@@ -105,7 +149,7 @@ async fn a_second_download_on_the_day_replaces_the_day_s_rows_and_file() {
         .fetch_one(&app.pool)
         .await
         .unwrap();
-    assert_eq!(rows, 2);
+    assert_eq!(rows, 8);
     assert_eq!(files_of(&app).await.len(), 1);
     app.stop().await;
 }

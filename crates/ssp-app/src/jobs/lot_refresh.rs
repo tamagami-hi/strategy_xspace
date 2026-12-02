@@ -1,10 +1,10 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::db::audit;
-use crate::db::lot_days::{self, LotFile, LotSource};
-use crate::db::lot_refresh::{keep_current, lock, system_event};
+use crate::db::lot_days::{LotFile, LotSource};
+use crate::db::lot_refresh::system_event;
 use crate::jobs::hold::{Hold, at_ist};
-use crate::jobs::lot_days::{audit_disagreements, held_underlyings};
+use crate::jobs::lot_days::{held_underlyings, record_day};
 use crate::jobs::lot_keep::{dhan_rows, read_and_keep};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome};
@@ -114,53 +114,57 @@ impl LotRefresh {
 
     async fn refreshed(&self, job: &JobRow, path: &Path) -> Result<Value, String> {
         let date = file_date(job)?;
-        let held =
-            held_underlyings(&self.catalogues).ok_or("the registry holds no underlying yet")?;
         download(&self.url, path, MAX_FILE_BYTES).await?;
         let kept = self
             .app_data
             .join(KEPT_FOLDER)
             .join(format!("{date}.csv.zst"));
         let (opened, keep_at) = (path.to_path_buf(), kept.clone());
-        let (master, sha256) =
-            tokio::task::spawn_blocking(move || read_and_keep(&opened, &keep_at))
-                .await
-                .map_err(text)??;
-        let rows = dhan_rows(&master, &held);
+        let downloaded = tokio::task::spawn_blocking(move || read_and_keep(&opened, &keep_at))
+            .await
+            .map_err(text)??;
+        let rows = dhan_rows(&downloaded.master);
+        let held = held_underlyings(&self.catalogues).unwrap_or_default();
         let now = self.clock.now();
         let file = LotFile {
             source: LotSource::Dhan,
             day: date,
             name: FILE_NAME,
-            sha256: Some(&sha256),
+            sha256: Some(&downloaded.sha256),
         };
         let mut transaction = self.pool.begin().await.map_err(text)?;
-        lock(&mut transaction).await.map_err(text)?;
-        lot_days::record(&mut transaction, &file, &rows, now)
+        let recorded = record_day(&mut transaction, &file, &rows, &held, now)
             .await
             .map_err(text)?;
-        let disagreements = lot_days::disagreements(&mut transaction, date)
-            .await
-            .map_err(text)?;
-        let kept_rows = keep_current(&mut transaction, now).await.map_err(text)?;
+        let kept_as = downloaded
+            .kept
+            .as_ref()
+            .ok()
+            .map(|()| format!("{KEPT_FOLDER}/{date}.csv.zst"));
         let mut summary = json!({
             "file_date": date.to_string(),
             "file": FILE_NAME,
-            "sha256": sha256,
-            "kept": format!("{KEPT_FOLDER}/{date}.csv.zst"),
+            "sha256": downloaded.sha256,
+            "kept": kept_as,
+            "kept_error": downloaded.kept.as_ref().err(),
             "lots": rows.len(),
-            "disagreements": disagreements.len(),
+            "disagreements": recorded.disagreements,
         });
         for name in ["added", "corrected", "unchanged"] {
-            summary[name] = kept_rows[name].clone();
+            summary[name] = recorded.lot_sizes[name].clone();
         }
         let event = system_event("lot_refresh", summary.clone());
         audit::record(&mut transaction, &event, now)
             .await
             .map_err(text)?;
-        audit_disagreements(&mut transaction, date, &disagreements, now)
-            .await
-            .map_err(text)?;
+        if let Err(error) = &downloaded.kept {
+            tracing::warn!("lot_refresh: the file was not kept: {error}");
+            let detail = json!({ "file_date": date.to_string(), "error": error });
+            let unkept = system_event("lot_file_unkept", detail);
+            audit::record(&mut transaction, &unkept, now)
+                .await
+                .map_err(text)?;
+        }
         transaction.commit().await.map_err(text)?;
         if let Err(error) = self
             .catalogues
@@ -188,9 +192,9 @@ impl Tried {
 }
 
 pub fn download_day(hold: &Hold, now: OffsetDateTime) -> Option<Date> {
-    let closes = hold.closes?;
+    hold.closes?;
     let from = at_ist(hold.hours.date, DOWNLOAD_AT);
-    (now >= from && now < closes).then_some(hold.hours.date)
+    (now >= from).then_some(hold.hours.date)
 }
 
 pub async fn queue_for_day(pool: &PgPool, date: Date, now: OffsetDateTime) -> sqlx::Result<()> {

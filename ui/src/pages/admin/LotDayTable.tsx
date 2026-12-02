@@ -2,6 +2,7 @@ import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { type Pages, rowsOf } from '../../api/queries/admin'
 import type { DayLot } from '../../api/types/lotDays'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { ReadFailure } from '../../components/ReadFailure'
 import { countText } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
 import { useKept } from '../shell/kept'
@@ -19,6 +20,11 @@ const SOURCES = { nse: 'NSE', dhan: 'Dhan' } as const
 
 function lotText(lot: number | null) {
   return lot === null ? '' : countText(lot)
+}
+
+function nseText(row: DayLot, day: string) {
+  const lot = lotText(row.nse_lot)
+  return row.nse_date === null || row.nse_date === day ? lot : `${lot} from ${row.nse_date}`
 }
 
 export function sourceText(row: DayLot) {
@@ -39,13 +45,13 @@ function disagreement(row: DayLot) {
   )
 }
 
-const COLUMNS: Column<DayLot>[] = [
+const columns = (day: string): Column<DayLot>[] => [
   { key: 'underlying', header: 'Underlying', cell: (row) => row.underlying },
   { key: 'kind', header: 'Kind', cell: (row) => KINDS[row.instrument_kind] ?? row.instrument_kind },
   { key: 'expiry', header: 'Expiry', cell: (row) => row.expiry_date ?? 'none' },
   { key: 'lot', header: 'Lot', cell: (row) => lotText(row.lot_size) },
   { key: 'source', header: 'Source', cell: sourceText },
-  { key: 'nse', header: 'NSE', cell: (row) => lotText(row.nse_lot) },
+  { key: 'nse', header: 'NSE', cell: (row) => nseText(row, day) },
   { key: 'dhan', header: 'Dhan', cell: (row) => lotText(row.dhan_lot) },
   { key: 'disagreement', header: 'Disagreement', cell: disagreement },
 ]
@@ -93,15 +99,19 @@ export function LotDayTable({
           </label>
         </div>
         <p className={styles.note}>{ABOUT}</p>
-        <VirtualTable
-          label={title}
-          columns={COLUMNS}
-          rows={rowsOf(pages.data)}
-          rowKey={rowKey}
-          empty={disagreeing ? 'NSE and Dhan agree on every lot of this day' : 'No lot is read for this day'}
-        />
+        <ReadFailure what={`The lots of ${day}`} query={pages} />
+        {!pages.isError && pages.isPlaceholderData && <p role="status">Reading the lots of {day}</p>}
+        {!pages.isError && !pages.isPlaceholderData && pages.data && (
+          <VirtualTable
+            label={title}
+            columns={columns(day)}
+            rows={rowsOf(pages.data)}
+            rowKey={rowKey}
+            empty={disagreeing ? 'NSE and Dhan agree on every lot of this day' : 'No lot is read for this day'}
+          />
+        )}
       </Panel>
-      <More pages={pages} noun="lots" />
+      {!pages.isError && !pages.isPlaceholderData && <More pages={pages} noun="lots" />}
     </>
   )
 }

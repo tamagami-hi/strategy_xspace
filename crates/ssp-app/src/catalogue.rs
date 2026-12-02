@@ -31,6 +31,7 @@ struct Read {
 #[derive(Default)]
 pub struct Catalogues {
     current: RwLock<Option<Arc<Read>>>,
+    rebuilding: tokio::sync::Mutex<()>,
 }
 
 fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay>, Registry)> {
@@ -54,6 +55,7 @@ impl Catalogues {
         sources: &Sources,
         now: OffsetDateTime,
     ) -> anyhow::Result<()> {
+        let _turn = self.rebuilding.lock().await;
         let (archive, registry) = (sources.archive.clone(), sources.registry.clone());
         let (days, registry) =
             tokio::task::spawn_blocking(move || read_sources(&archive, &registry)).await??;

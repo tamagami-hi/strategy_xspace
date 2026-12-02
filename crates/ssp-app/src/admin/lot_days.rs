@@ -9,6 +9,7 @@ use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
+use crate::jobs::lot_days::held_underlyings;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
@@ -57,6 +58,7 @@ fn lot_view(row: DayLot) -> Value {
         "lot_size": lot_size,
         "source": source,
         "nse_lot": row.nse,
+        "nse_date": row.nse_day.map(|day| day.to_string()),
         "dhan_lot": row.dhan,
         "disagrees": disagrees,
     })
@@ -83,10 +85,12 @@ pub async fn day(
     };
     let page = KeyPage::parse(&page, DAY, |key| after_of(key).is_some()).map_err(page_error)?;
     let after = page.after.as_deref().and_then(after_of);
+    let held = held_underlyings(&state.catalogues).map(|held| held.into_iter().collect());
     let filter = DayFilter {
         day,
         underlying,
         disagreeing: query.disagreeing.unwrap_or(false),
+        held,
     };
     let lots = lot_lists::day_lots(state.pool()?, filter, after.as_ref(), &page).await?;
     Ok(Json(lots.map(lot_view)))
@@ -101,13 +105,16 @@ pub async fn coverage(
         KeyPage::parse(&query, COVERAGE, |key| parse_date(key).is_some()).map_err(page_error)?;
     let pool = state.pool()?;
     let files = lot_lists::files(pool).await?;
-    let disagreeing = lot_lists::disagreeing_days(pool).await?;
+    let held: Option<Vec<String>> =
+        held_underlyings(&state.catalogues).map(|held| held.into_iter().collect());
+    let disagreeing = lot_lists::disagreeing_days(pool, held.as_deref()).await?;
     let holidays = tables::holidays(pool).await.map_err(ApiError::internal)?;
     let today = state.clock.now().to_offset(IST).date();
     let after = page.after.as_deref().and_then(parse_date);
     let days: Vec<CoveredDay> = covered_days(&files, &disagreeing, &holidays, today)
         .into_iter()
-        .filter(|day| after.is_none_or(|after| day.date > after))
+        .rev()
+        .filter(|day| after.is_none_or(|after| day.date < after))
         .collect();
     let total = i64::try_from(days.len()).unwrap_or(i64::MAX);
     let fetched = usize::try_from(page.fetch_limit()).unwrap_or(usize::MAX);

@@ -6,10 +6,6 @@ const HEADER: &str = "FinInstrmId,FinInstrmNm,TckrSymb,XpryDt,MinLot,NewBrdLotQt
 const NOV_24: &str = "1479997800";
 const DEC_29: &str = "1483021800";
 
-fn held(names: &[&str]) -> BTreeSet<String> {
-    names.iter().map(|name| name.to_string()).collect()
-}
-
 fn one_of_each() -> String {
     format!(
         "1,OPTIDX,NIFTY,{NOV_24},65,65\n2,FUTIDX,NIFTY,{NOV_24},65,65\n\
@@ -19,7 +15,7 @@ fn one_of_each() -> String {
 
 fn read(rows: &str) -> Result<NseLots, NseError> {
     let text = format!("{HEADER}\n{}{rows}", one_of_each());
-    read_nse(text.as_bytes(), &held(&["NIFTY", "INFY"]))
+    read_nse(text.as_bytes())
 }
 
 fn contract(kind: InstrumentKind, underlying: &str, expiry: Date) -> Contract {
@@ -31,12 +27,8 @@ fn contract(kind: InstrumentKind, underlying: &str, expiry: Date) -> Contract {
 }
 
 #[test]
-fn a_held_underlying_s_contracts_are_kept_once_each_with_their_lot() {
-    let read = read_nse(
-        FIXTURE.as_bytes(),
-        &held(&["NIFTY", "BANKNIFTY", "RELIANCE"]),
-    )
-    .unwrap();
+fn every_underlying_s_contracts_are_kept_once_each_with_their_lot() {
+    let read = read_nse(FIXTURE.as_bytes()).unwrap();
     let (option, future, stock) = (
         InstrumentKind::IndexOption,
         InstrumentKind::IndexFuture,
@@ -48,6 +40,8 @@ fn a_held_underlying_s_contracts_are_kept_once_each_with_their_lot() {
         (contract(option, "NIFTY", date!(2026 - 11 - 24)), 65),
         (contract(future, "BANKNIFTY", date!(2026 - 11 - 24)), 30),
         (contract(future, "NIFTY", date!(2026 - 11 - 24)), 65),
+        (contract(future, "NIFTYFPI", date!(2026 - 11 - 24)), 1100),
+        (contract(stock, "INFY", date!(2026 - 12 - 29)), 400),
         (contract(stock, "RELIANCE", date!(2026 - 11 - 24)), 500),
         (contract(stock, "RELIANCE", date!(2026 - 12 - 29)), 500),
         (contract(stock, "RELIANCE", date!(2027 - 01 - 26)), 250),
@@ -64,15 +58,12 @@ fn the_expiry_counts_seconds_from_1980() {
 }
 
 #[test]
-fn an_underlying_not_held_is_left_out() {
-    let text = format!("{HEADER}\n{}", one_of_each());
-    let read = read_nse(text.as_bytes(), &held(&["NIFTY"])).unwrap();
+fn an_underlying_that_is_not_a_name_refuses_the_file() {
+    let refused = read(&format!("4,FUTSTK,TWO WORDS,{DEC_29},400,400\n")).unwrap_err();
     assert!(
-        read.contracts
-            .keys()
-            .all(|found| found.underlying == "NIFTY")
+        matches!(&refused, NseError::BadUnderlying { line: 5, text } if text == "TWO WORDS"),
+        "{refused}"
     );
-    assert_eq!(read.contracts.len(), 2);
 }
 
 #[test]
@@ -123,14 +114,14 @@ fn an_expiry_that_is_not_a_number_of_seconds_is_refused() {
 #[test]
 fn a_file_without_a_lot_column_is_refused() {
     let text = "FinInstrmNm,TckrSymb,XpryDt,MinLot\nOPTIDX,NIFTY,1,65\n";
-    let refused = read_nse(text.as_bytes(), &held(&["NIFTY"])).unwrap_err();
+    let refused = read_nse(text.as_bytes()).unwrap_err();
     assert_eq!(refused, NseError::NoColumn("NewBrdLotQty"));
 }
 
 #[test]
 fn a_file_missing_a_kind_is_refused_before_any_row_is_kept() {
     let text = format!("{HEADER}\n1,OPTIDX,NIFTY,{NOV_24},65,65\n2,FUTIDX,NIFTY,{NOV_24},65,65\n");
-    let refused = read_nse(text.as_bytes(), &held(&["NIFTY"])).unwrap_err();
+    let refused = read_nse(text.as_bytes()).unwrap_err();
     assert_eq!(refused, NseError::NoRows("FUTSTK"));
 }
 

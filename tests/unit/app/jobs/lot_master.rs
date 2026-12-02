@@ -82,6 +82,12 @@ fn an_equity_comes_from_its_own_exchange_and_series_eq_only() {
 }
 
 #[test]
+fn a_stock_s_bse_cash_row_never_meets_its_nse_row() {
+    let master = read("BSE,E,EQUITY,TCS,A,5.0,0001-01-01,x\n");
+    assert_eq!(master.map(|master| master.equities["TCS"]), Ok(1));
+}
+
+#[test]
 fn an_index_on_the_other_exchange_is_not_its_contract() {
     let master = read("BSE,D,OPTIDX,NIFTY,NA,999.0,2026-11-24,x\n").unwrap();
     let nifty = contract(InstrumentKind::IndexOption, "NIFTY", date!(2026 - 11 - 24));

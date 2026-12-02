@@ -1,3 +1,4 @@
+use crate::admin::lots::valid_underlying;
 use crate::jobs::lot_master::{Contract, whole_lot};
 use csv::{ByteRecord, ReaderBuilder};
 use ssp_core::span::elm::stored::indian;
@@ -38,6 +39,8 @@ pub enum NseError {
     NoRows(&'static str),
     #[error("line {line}: a {column} that is not text")]
     NotText { line: u64, column: &'static str },
+    #[error("line {line}: the underlying {text:?} needs 1 to 64 characters and no space")]
+    BadUnderlying { line: u64, text: String },
     #[error("line {line}: {underlying}'s lot {text:?} is not a whole number from 1")]
     BadLot {
         line: u64,
@@ -111,7 +114,6 @@ impl Columns {
         record: &'a ByteRecord,
         line: u64,
         seen: &mut BTreeSet<&'static str>,
-        held: &BTreeSet<String>,
     ) -> Result<Option<Row<'a>>, NseError> {
         let instrument = self.text(record, 0, line)?;
         let Some((name, kind)) = KINDS.into_iter().find(|(name, _)| *name == instrument) else {
@@ -119,8 +121,9 @@ impl Columns {
         };
         seen.insert(name);
         let underlying = self.text(record, 1, line)?;
-        if !held.contains(underlying) {
-            return Ok(None);
+        if !valid_underlying(underlying) {
+            let text = underlying.to_string();
+            return Err(NseError::BadUnderlying { line, text });
         }
         let expiry = self.text(record, 2, line)?;
         let Some(expiry) = expiry_of(expiry) else {
@@ -177,7 +180,7 @@ impl NseLots {
     }
 }
 
-pub fn read_nse(source: impl Read, held: &BTreeSet<String>) -> Result<NseLots, NseError> {
+pub fn read_nse(source: impl Read) -> Result<NseLots, NseError> {
     let mut reader = ReaderBuilder::new().flexible(true).from_reader(source);
     let header = reader
         .byte_headers()
@@ -191,7 +194,7 @@ pub fn read_nse(source: impl Read, held: &BTreeSet<String>) -> Result<NseLots, N
         .map_err(|error| NseError::Unread(error.to_string()))?
     {
         let line = record.position().map_or(0, |position| position.line());
-        if let Some(row) = columns.row(&record, line, &mut seen, held)? {
+        if let Some(row) = columns.row(&record, line, &mut seen)? {
             lots.hold(row)?;
         }
     }

@@ -40,7 +40,12 @@ export function resultText(row: LotDownload) {
   if (summary.disagreements !== undefined && summary.disagreements > 0) {
     parts.push(counted(summary.disagreements, 'disagreements'))
   }
-  return parts.join(', ')
+  const said = parts.join(', ')
+  return summary.kept_error ? `${said}; the file was not kept: ${summary.kept_error}` : said
+}
+
+function isProblem(row: LotDownload) {
+  return row.status === 'failed' || Boolean(row.summary?.kept_error)
 }
 
 const COLUMNS: Column<LotDownload>[] = [
@@ -51,7 +56,7 @@ const COLUMNS: Column<LotDownload>[] = [
     key: 'result',
     header: 'Result',
     text: 'wrap',
-    cell: (row) => <span className={row.status === 'failed' ? styles.problem : undefined}>{resultText(row)}</span>,
+    cell: (row) => <span className={isProblem(row) ? styles.problem : undefined}>{resultText(row)}</span>,
   },
 ]
 
@@ -60,12 +65,21 @@ export function LotDownloads({
   refresh,
 }: {
   pages: UseInfiniteQueryResult<Pages<LotDownload>>
-  refresh: LotRefresh
+  refresh: LotRefresh | undefined
 }) {
   return (
     <>
       <Panel title="Dhan downloads">
-        <AskLotRefresh refresh={refresh} wording={DOWNLOAD} alsoRefresh={[lotDaysKey]} />
+        {refresh ? (
+          <AskLotRefresh refresh={refresh} wording={DOWNLOAD} alsoRefresh={[lotDaysKey]} />
+        ) : (
+          <div className={styles.tools}>
+            <button type="button" disabled>
+              {DOWNLOAD.button}
+            </button>
+            <p className={styles.note}>Whether a download is set up could not be read.</p>
+          </div>
+        )}
         <VirtualTable
           label="Dhan downloads"
           columns={COLUMNS}

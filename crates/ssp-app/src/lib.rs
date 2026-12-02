@@ -296,10 +296,9 @@ async fn start_jobs(
         data: Some(app_data.to_path_buf()),
         span_configured: span.is_some(),
     };
-    let Some(span) = span else {
+    if span.is_none() {
         tracing::warn!("jobs: NSE's day lots are not read, since SSP_SPAN_DIR is unset");
-        return Ok(tokio::spawn(runner.run()));
-    };
+    }
     let reader = Arc::new(LotDays {
         pool: pool.clone(),
         span,

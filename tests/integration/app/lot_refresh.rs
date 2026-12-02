@@ -165,7 +165,7 @@ async fn at_nine_only_the_held_lots_that_differ_are_added_naming_the_file_s_date
     assert_eq!(events.len(), 1);
     assert_eq!(events[0]["added"], 4);
     assert_eq!(events[0]["file_date"], "2026-10-30");
-    assert_eq!(events[0]["lots"], 7);
+    assert_eq!(events[0]["lots"], 8);
     no_file_left(&app);
     app.stop().await;
 }
@@ -252,18 +252,19 @@ async fn the_download_waits_for_nine_and_is_queued_once() {
 }
 
 #[tokio::test]
-async fn after_the_close_no_download_is_queued() {
+async fn after_the_close_a_day_not_yet_downloaded_is_downloaded() {
     let url = served(StatusCode::OK, FILE).await;
     let app = app_at(FRIDAY_EVENING, &url).await;
-    tokio::time::sleep(Wait::from_millis(200)).await;
-    assert_eq!(jobs_of(&app).await.len(), 0);
+    let (target, status, _) = once_ended(&app, 1).await;
+    assert_eq!(target, json!({"after_close": "2026-10-30"}));
+    assert_eq!(status, "done");
     app.stop().await;
 }
 
 #[tokio::test]
 async fn a_day_is_downloaded_once_even_across_a_restart() {
     let url = served(StatusCode::OK, FILE).await;
-    let app = app_at(FRIDAY_EVENING, &url).await;
+    let app = app_at(FRIDAY_NINE - Duration::hours(1), &url).await;
     for _ in 0..2 {
         lot_refresh::queue_for_day(&app.pool, date!(2026 - 10 - 29), app.clock.now())
             .await

@@ -43,7 +43,9 @@ pub struct Disagreement {
     pub instrument_kind: String,
     pub expiry: Option<Date>,
     pub nse: i32,
+    pub nse_day: Date,
     pub dhan: i32,
+    pub dhan_day: Date,
 }
 
 impl Disagreement {
@@ -53,7 +55,9 @@ impl Disagreement {
             "instrument_kind": self.instrument_kind,
             "expiry_date": self.expiry.map(|expiry| expiry.to_string()),
             "nse_lot": self.nse,
+            "nse_date": self.nse_day.to_string(),
             "dhan_lot": self.dhan,
+            "dhan_date": self.dhan_day.to_string(),
         })
     }
 }
@@ -174,43 +178,66 @@ pub async fn refuse(
     upsert_file(connection, file, 0, Some(error), now).await
 }
 
-pub async fn days_read(pool: &PgPool, source: LotSource) -> sqlx::Result<BTreeSet<Date>> {
-    let days: Vec<Date> = sqlx::query_scalar("select day from lot_files where source = $1")
-        .bind(source.name())
-        .fetch_all(pool)
-        .await?;
+pub async fn days_read(
+    pool: &PgPool,
+    source: LotSource,
+) -> sqlx::Result<BTreeMap<Date, Option<String>>> {
+    let days: Vec<(Date, Option<String>)> =
+        sqlx::query_as("select day, file_sha256 from lot_files where source = $1")
+            .bind(source.name())
+            .fetch_all(pool)
+            .await?;
     Ok(days.into_iter().collect())
 }
 
+const NEWEST: &str = "with newest as (select distinct on (source, underlying, instrument_kind, \
+    expiry) source, underlying, instrument_kind, expiry, lot_size, day from lot_days \
+    where underlying = any($3) order by source, underlying, instrument_kind, expiry, day desc) \
+    select n.underlying, n.instrument_kind, n.expiry, n.lot_size as nse, n.day as nse_day, \
+    d.lot_size as dhan, d.day as dhan_day from newest n join newest d on d.source = 'dhan' \
+    and d.underlying = n.underlying and d.instrument_kind = n.instrument_kind \
+    and d.expiry is not distinct from n.expiry \
+    where n.source = 'nse' and n.lot_size <> d.lot_size and exists (select 1 from lot_days r \
+    where r.day = $1 and r.source = $2 and r.underlying = n.underlying \
+    and r.instrument_kind = n.instrument_kind and r.expiry is not distinct from n.expiry) \
+    order by n.underlying, n.instrument_kind, n.expiry";
+
 pub async fn disagreements(
     connection: &mut PgConnection,
-    day: Date,
+    file: &LotFile<'_>,
+    held: &BTreeSet<String>,
 ) -> sqlx::Result<Vec<Disagreement>> {
-    sqlx::query_as(
-        "select n.underlying, n.instrument_kind, n.expiry, n.lot_size as nse, d.lot_size as dhan \
-         from lot_days n join lot_days d on d.day = n.day and d.source = 'dhan' \
-         and d.underlying = n.underlying and d.instrument_kind = n.instrument_kind \
-         and d.expiry is not distinct from n.expiry \
-         where n.day = $1 and n.source = 'nse' and n.lot_size <> d.lot_size \
-         order by n.underlying, n.instrument_kind, n.expiry",
-    )
-    .bind(day)
-    .fetch_all(connection)
-    .await
+    let held: Vec<&str> = held.iter().map(String::as_str).collect();
+    sqlx::query_as(NEWEST)
+        .bind(file.day)
+        .bind(file.source.name())
+        .bind(held)
+        .fetch_all(connection)
+        .await
 }
 
 const STANDING: &str = "select distinct on (underlying, instrument_kind, expiry) \
     underlying, instrument_kind, expiry, lot_size, source, file_name, day from lot_days \
-    where expiry is not null \
-    order by underlying, instrument_kind, expiry, day desc, source = 'nse' desc";
+    where expiry is not null and underlying = any($1) \
+    order by underlying, instrument_kind, expiry, source = 'nse' desc, day desc";
 
 const EQUITIES: &str = "select underlying, instrument_kind, expiry, lot_size, source, \
-    file_name, day from lot_days where instrument_kind = 'equity' \
+    file_name, day from lot_days where instrument_kind = 'equity' and underlying = any($1) \
     and day = (select max(day) from lot_days where instrument_kind = 'equity')";
 
-pub async fn standing(connection: &mut PgConnection) -> sqlx::Result<Option<Standing>> {
-    let contracts: Vec<Stood> = sqlx::query_as(STANDING).fetch_all(&mut *connection).await?;
-    let equities: Vec<Stood> = sqlx::query_as(EQUITIES).fetch_all(&mut *connection).await?;
+pub async fn standing(
+    connection: &mut PgConnection,
+    held: &BTreeSet<String>,
+) -> sqlx::Result<Option<Standing>> {
+    let held: Vec<&str> = held.iter().map(String::as_str).collect();
+    let contracts: Vec<Stood> = sqlx::query_as(STANDING)
+        .bind(&held)
+        .fetch_all(&mut *connection)
+        .await?;
+    let equities: Vec<Stood> = sqlx::query_as(EQUITIES)
+        .bind(&held)
+        .fetch_all(&mut *connection)
+        .await?;
     let newest = contracts.iter().chain(&equities).map(|row| row.day).max();
     let Some(newest) = newest else {
         return Ok(None);
