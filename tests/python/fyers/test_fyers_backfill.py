@@ -225,3 +225,15 @@ def test_a_master_symbol_that_cannot_be_kept_is_logged_and_never_asked(tmp_path)
     assert bad not in {query.get("symbol") for _, query in wide.calls}
     logged = [e for e in lines(tmp_path / "_state/errors.jsonl") if bad in e["message"]]
     assert len(logged) == 1
+
+
+def test_a_contract_listed_twice_in_an_expiry_is_asked_once(tmp_path, monkeypatch):
+    listed = Backfill.contract_list
+    monkeypatch.setattr(
+        Backfill, "contract_list", lambda self, u, e: listed(self, u, e) * 2
+    )
+    wide = world()
+    parallel(wide, tmp_path, 4)
+    expired = asked(wide, EXPIRED)
+    assert expired
+    assert len(expired) == len(set(expired))

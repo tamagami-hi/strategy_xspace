@@ -1,11 +1,13 @@
 import json
 import os
+import threading
 from pathlib import Path
 
 
 def write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(path.name + ".partial")
+    writer = f"{os.getpid()}-{threading.get_ident()}"
+    partial = path.with_name(f"{path.name}.{writer}.partial")
     partial.write_text(json.dumps(value))
     os.replace(partial, path)
 

@@ -103,7 +103,8 @@ class Backfill:
             self.stopping.set()
             raise
 
-    def each(self, jobs: list[tuple]) -> None:
+    def each(self, listed: list[tuple]) -> None:
+        jobs = list(dict.fromkeys(listed))
         if self.workers == 1:
             for job in jobs:
                 self.instrument(*job)
