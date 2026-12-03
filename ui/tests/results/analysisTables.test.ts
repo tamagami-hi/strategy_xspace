@@ -58,7 +58,7 @@ describe("an analysis's tables", () => {
       { file, days: 12 },
     ])
     expect(columns.map(({ key, rem, text }) => [key, rem, text])).toEqual([
-      ['file', Math.ceil(file.length / 2 + 1.5), 'line'],
+      ['file', Math.ceil(file.length * 0.55 + 1.5), 'line'],
       ['days', 4, undefined],
     ])
   })

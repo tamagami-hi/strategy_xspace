@@ -39,7 +39,7 @@ export function MetricCell({ metric, basis, label, toned }: CellOf): ReactNode {
   return (
     <>
       {value}
-      <span className={styles.basis}>
+      <span className={styles.basis} data-basis>
         {label && ` ${label},`} {counted(metric.n, basis)}
       </span>
     </>

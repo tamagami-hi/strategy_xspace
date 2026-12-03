@@ -68,7 +68,7 @@ const COLUMNS: Column<Sweep>[] = [
   { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (sweep) => sweep.status },
   { key: 'trials', header: 'Trials', rem: 10.5, cell: (sweep) => partOf(sweep.trials_done, sweep.trials_total, 'trials') },
   { key: 'objective', header: 'Objective', rem: 9.5, text: 'line', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
-  { key: 'best', header: 'Best trial', rem: 8, cell: bestText },
+  { key: 'best', header: 'Best trial', rem: 9, cell: bestText },
   { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
   {
     key: 'range',

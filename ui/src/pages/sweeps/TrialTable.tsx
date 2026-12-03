@@ -26,7 +26,7 @@ const HEADLINES: readonly MetricColumn[] = [
   ['win_rate', 'Win rate', 'trades'],
   ['max_drawdown', 'Maximum drawdown', 'days'],
 ]
-const PARAMETER_REM = 5
+const PARAMETER_REM = 7
 const CHAR_REM = 0.5
 const PAD_REM = 1.5
 const COUNT_REM = 5
@@ -81,7 +81,7 @@ export function sortedTrials(trials: Trial[], key: string, order: Order) {
   })
 }
 
-function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
+export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[]) {
   const walkForward: Column<Trial>[] = [
     { key: 'window', header: 'Window', rem: 5, cell: (trial) => trial.window },
     { key: 'sample', header: 'Sample', rem: 5, text: 'line', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
@@ -141,7 +141,7 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
       <ListView
         keep={`sweep:${sweep.id}:trials`}
         label="Trials"
-        columns={columnsOf(sweep, metrics)}
+        columns={trialColumns(sweep, metrics)}
         rows={sortedTrials(trials, sort, order)}
         rowKey={(trial) => trial.trial_index}
         searchText={searchTextOf}

@@ -14,7 +14,7 @@ import { measureText } from './measureText'
 import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
 
 const TIMES = ['ts', 'peak_ts']
-const CHAR_REM = 0.5
+const CHAR_REM = 0.55
 const PAD_REM = 1.5
 const LEAST_REM = 4
 const WIDEST_LINE_REM = 24

@@ -1,6 +1,7 @@
 import { measureElement, useVirtualizer } from '@tanstack/react-virtual'
-import { type Key, type PointerEvent, type ReactNode, useRef } from 'react'
+import { type Key, type ReactNode, useRef } from 'react'
 import styles from '../styles/components.module.css'
+import { useCutTitles } from './useCutTitles'
 import { useRoomBelow } from './useRoomBelow'
 
 const ROW_REM = 1.875
@@ -26,23 +27,11 @@ function pinnedLefts<Row>(columns: Column<Row>[]) {
 }
 
 function shape<Row>(column: Column<Row>, left: number) {
-  const text = column.text ? { 'data-text': column.text } : {}
+  const text = column.text ? { 'data-column': column.key, 'data-text': column.text } : { 'data-column': column.key }
   if (column.end) {
     return { ...text, 'data-pinned-end': true }
   }
   return column.pinned ? { ...text, 'data-pinned': true, style: { left: `${left}rem` } } : text
-}
-
-function titledWhenCut(event: PointerEvent<HTMLTableElement>) {
-  const cell = event.target instanceof Element ? event.target.closest('td, th') : null
-  if (!(cell instanceof HTMLElement)) {
-    return
-  }
-  if (cell.scrollWidth > cell.clientWidth) {
-    cell.title = cell.textContent ?? ''
-  } else {
-    cell.removeAttribute('title')
-  }
 }
 
 function rowEstimate() {
@@ -66,6 +55,7 @@ export function VirtualTable<Row>({
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   useRoomBelow(scroller)
+  const titles = useCutTitles(rows, rowKey)
   const estimate = rowEstimate()
   const virtual = useVirtualizer({
     count: rows.length,
@@ -92,7 +82,8 @@ export function VirtualTable<Row>({
         aria-label={label}
         aria-rowcount={rows.length + 1}
         className={styles.table}
-        onPointerOver={titledWhenCut}
+        onPointerOver={titles.reach}
+        onFocus={titles.reach}
       >
         <colgroup>
           {columns.map((column) => (
@@ -102,7 +93,7 @@ export function VirtualTable<Row>({
         <thead>
           <tr>
             {columns.map((column, at) => (
-              <th key={column.key} {...shape(column, lefts[at])}>
+              <th key={column.key} title={titles.titleOf(null, column.key)} {...shape(column, lefts[at])}>
                 {column.header}
               </th>
             ))}
@@ -122,7 +113,7 @@ export function VirtualTable<Row>({
                 onClick={onRow ? () => onRow(row) : undefined}
               >
                 {columns.map((column, at) => (
-                  <td key={column.key} {...shape(column, lefts[at])}>
+                  <td key={column.key} title={titles.titleOf(item.key, column.key)} {...shape(column, lefts[at])}>
                     {column.cell(row)}
                   </td>
                 ))}
