@@ -2,6 +2,7 @@ use super::day_refused;
 use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
+use crate::http::replays::registered::registry_holding;
 use crate::replay::day::ReplayDay;
 use crate::replay::iv::{IvOf, Pricing, iv_view};
 use crate::replay::open_day;
@@ -11,6 +12,7 @@ use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::registry::key::{Index, Key};
+use ssp_core::registry::register::source_of;
 use ssp_core::registry::table::Registry;
 use std::sync::{Arc, LazyLock};
 use time::Date;
@@ -24,6 +26,8 @@ pub(super) async fn iv_series(
     date: Date,
     of: IvOf,
 ) -> Result<Value, ApiError> {
+    let source = source_of(underlying);
+    let registry = registry_holding(state, underlying.name(), date, &source)?;
     let pool = state.pool()?;
     let rates = tables::risk_free_rates(pool)
         .await
@@ -34,7 +38,6 @@ pub(super) async fn iv_series(
         .clone()
         .ok_or_else(|| ApiError::unconfigured("the archive is not configured"))?;
     let cache = state.cache_dir.clone();
-    let registry = state.catalogues.registry().unwrap_or_default();
     read_alone(move || {
         let quotes = vec![
             Column::Price(PriceField::Bid),

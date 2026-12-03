@@ -5,15 +5,23 @@ use ssp_core::registry::register::source_of;
 use ssp_core::registry::table::Registry;
 use time::Date;
 
+pub(crate) fn registry_read(state: &AppState) -> Result<Registry, ApiError> {
+    let registry = state.catalogues.registry();
+    let read = registry.filter(|registry| registry.keys().next().is_some());
+    read.ok_or_else(ApiError::registry_unread)
+}
+
 pub(crate) fn registry_holding(
     state: &AppState,
     watched: &str,
     date: Date,
     source: &str,
 ) -> Result<Registry, ApiError> {
-    let registry = state.catalogues.registry();
-    let holding = registry.filter(|registry| registry.is_registered(date, source));
-    holding.ok_or_else(|| ApiError::awaiting_registration(watched, date))
+    let registry = registry_read(state)?;
+    if !registry.is_registered(date, source) {
+        return Err(ApiError::awaiting_registration(watched, date));
+    }
+    Ok(registry)
 }
 
 pub(crate) fn chain_registered(

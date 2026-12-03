@@ -157,7 +157,7 @@ async fn the_day_played_through_ends_at_the_days_net_of_the_same_strategys_run()
         end["summary"]["trades"]["value"].as_i64().unwrap() > 0,
         "{end}"
     );
-    let fills = heard.named("fill");
+    let fills = heard.rows("fill", "fills");
     assert!(!fills.is_empty());
     let fill = &fills[0];
     assert!(
@@ -258,7 +258,7 @@ async fn breakout_events(work: &Work, strategy: Uuid, date: &str) -> Vec<Value> 
     seek(work, &id, reply.body["grid"]["last_ts"].as_u64().unwrap()).await;
     wait_for(&heard, "end").await;
     heard.hang_up();
-    heard.named("event")
+    heard.rows("event", "events")
 }
 
 #[tokio::test]

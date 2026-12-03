@@ -160,6 +160,12 @@ impl ApiError {
         error
     }
 
+    pub fn registry_unread() -> Self {
+        let message = "the registry holds no instruments yet: it answers once a registry check \
+                       has registered the archive";
+        Self::new(StatusCode::CONFLICT, "registry_unread", message)
+    }
+
     pub fn awaiting_registration(watched: &str, date: Date) -> Self {
         let message = format!(
             "{watched} on {date} is not registered yet, so its instruments have no ids: \

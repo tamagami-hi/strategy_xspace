@@ -1,25 +1,33 @@
 use super::*;
 
 #[test]
-fn it_keeps_fills_events_and_gaps_and_a_seek_back_cuts_them_at_its_second() {
+fn it_keeps_fills_events_gaps_and_the_end_and_a_seek_back_cuts_them_at_its_second() {
     let history = SharedHistory::default();
-    noted(&history, "fill", &json!({"ts": 5_000, "leg": 0}));
-    noted(&history, "event", &json!({"ts": 9_000, "kind": "entry"}));
-    noted(&history, "gap", &json!({"from_ts": 7_000, "to_ts": 8_000}));
-    noted(&history, "state", &json!({"ts": 9_000}));
-    noted(&history, "fill", &json!({"ts": 12_000, "leg": 1}));
-    noted(
-        &history,
-        "gap",
-        &json!({"from_ts": 10_000, "to_ts": 11_000}),
-    );
-    let whole = history_of(&history, 3);
-    assert_eq!(whole["missed"], 3);
-    assert_eq!(whole["fills"].as_array().unwrap().len(), 2);
-    assert_eq!(whole["events"].as_array().unwrap().len(), 1);
-    rewound(&history, 7);
+    let mut sent = Vec::new();
+    for (event, data) in [
+        ("fill", json!({"ts": 5_000, "leg": 0})),
+        ("event", json!({"ts": 9_000, "kind": "entry"})),
+        ("gap", json!({"from_ts": 7_000, "to_ts": 8_000})),
+        ("state", json!({"ts": 9_000})),
+        ("fill", json!({"ts": 12_000, "leg": 1})),
+        ("gap", json!({"from_ts": 10_000, "to_ts": 11_000})),
+        ("end", json!({"summary": {"trades": 1}})),
+    ] {
+        sent.push(noted(&history, event, &data));
+    }
     assert_eq!(
-        history_of(&history, 0),
+        sent,
+        [Some(1), Some(2), Some(3), None, Some(4), Some(5), Some(6)]
+    );
+    let whole = kept_of(&history, 3);
+    assert_eq!(whole.history["missed"], 3);
+    assert_eq!(whole.history["fills"].as_array().unwrap().len(), 2);
+    assert_eq!(whole.end, Some(json!({"summary": {"trades": 1}})));
+    assert_eq!(whole.sent, 6);
+    rewound(&history, 7);
+    let cut = kept_of(&history, 0);
+    assert_eq!(
+        cut.history,
         json!({
             "missed": 0,
             "fills": [{"ts": 5_000, "leg": 0}],
@@ -27,4 +35,6 @@ fn it_keeps_fills_events_and_gaps_and_a_seek_back_cuts_them_at_its_second() {
             "gaps": [{"from_ts": 7_000, "to_ts": 8_000}],
         })
     );
+    assert_eq!(cut.end, None);
+    assert_eq!(cut.sent, 6);
 }

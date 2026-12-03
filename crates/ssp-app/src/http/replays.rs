@@ -11,7 +11,7 @@ use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
 use crate::replay::iv::iv_asked;
 use crate::replay::series::{asked_of, series_view};
-use crate::replay::session::{Published, held_already};
+use crate::replay::session::{Published, Through, held_already};
 use crate::replay::vwap::vwap_asked;
 use crate::replay::{Control, ControlError, Handle};
 use axum::Json;
@@ -229,46 +229,40 @@ async fn caught_up(
     sender: &Listener,
     whole: Option<Value>,
     missed: u64,
-) -> Option<()> {
+) -> Option<u64> {
     let data = handle.state().await.ok()?;
-    let state = Published {
-        event: "state",
-        data,
-        version: None,
-    };
-    let levels = whole.map(|data| Published {
-        event: "levels",
-        data,
-        version: None,
-    });
-    let history = Published {
-        event: "history",
-        data: handle.history(missed),
-        version: None,
-    };
-    for published in std::iter::once(state).chain(levels).chain([history]) {
+    let levels = whole.map(|data| Published::told("levels", data));
+    let kept = handle.history(missed);
+    let history = Published::told("history", kept.history);
+    let end = kept.end.map(|data| Published::told("end", data));
+    let told = std::iter::once(Published::told("state", data))
+        .chain(levels)
+        .chain([history])
+        .chain(end);
+    for published in told {
         if let Some(event) = sse(&published)
             && sender.send(Ok(event)).await.is_err()
         {
             return None;
         }
     }
-    Some(())
+    Some(kept.sent)
 }
 
 async fn relay(state: AppState, signed: SignedIn, handle: Arc<Handle>, sender: Listener) {
     let Ok(pool) = state.pool().cloned() else {
         return;
     };
-    let (mut heard, whole, mut held_through) = handle.listen();
-    if caught_up(&handle, &sender, whole, 0).await.is_none() {
+    let (mut heard, whole, levels) = handle.listen();
+    let Some(history) = caught_up(&handle, &sender, whole, 0).await else {
         return;
-    }
+    };
+    let mut through = Through { levels, history };
     let mut tick = tokio::time::interval(STREAM_TICK);
     loop {
         tokio::select! {
             received = heard.recv() => match received {
-                Ok(published) if held_already(&published, held_through) => {}
+                Ok(published) if held_already(&published, through) => {}
                 Ok(published) => {
                     let Some(event) = sse(&published) else { continue };
                     if sender.send(Ok(event)).await.is_err() {
@@ -278,11 +272,11 @@ async fn relay(state: AppState, signed: SignedIn, handle: Arc<Handle>, sender: L
                 Err(RecvError::Lagged(missed)) => {
                     let id = handle.id;
                     tracing::warn!("replay {id}: a listener missed {missed} events, sent again");
-                    let (whole, version) = handle.levels();
-                    if caught_up(&handle, &sender, whole, missed).await.is_none() {
+                    let (whole, levels) = handle.levels();
+                    let Some(history) = caught_up(&handle, &sender, whole, missed).await else {
                         return;
-                    }
-                    held_through = version;
+                    };
+                    through = Through { levels, history };
                 }
                 Err(RecvError::Closed) => return,
             },

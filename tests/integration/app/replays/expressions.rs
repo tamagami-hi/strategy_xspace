@@ -98,7 +98,7 @@ async fn the_archive_s_first_day_has_nothing_before_it_and_stays_unknown() {
     seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
     let end = wait_for(&heard, "end").await;
     assert_eq!(end["summary"]["trades"]["value"], 0, "{end}");
-    assert!(heard.named("fill").is_empty());
+    assert!(heard.rows("fill", "fills").is_empty());
     heard.hang_up();
     ready.work.app.stop().await;
 }
@@ -130,7 +130,7 @@ async fn a_replay_s_realised_vol_is_annualised_by_the_260_sessions_before_its_da
     let heard = listen(&work.app, &work.owner, &id).await;
     seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
     wait_for(&heard, "end").await;
-    let fills = heard.named("fill");
+    let fills = heard.rows("fill", "fills");
     let entries: Vec<&Value> = fills
         .iter()
         .filter(|fill| fill["reason"] == "entry")

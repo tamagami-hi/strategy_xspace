@@ -7,25 +7,37 @@ import { GAP_FROM, GAP_TO, T0, at, event, fill, state } from './fixtures'
 const stateEvent = (data: ReturnType<typeof state>): StreamEvent => ({ kind: 'state', data })
 
 describe('the history a connection is sent', () => {
-  it('adds the fills, events and gaps the view lacks, and each it holds only once', () => {
+  const gap = { from_ts: GAP_FROM, to_ts: GAP_TO }
+
+  it("takes the history's fills, events and gaps in place of its own, in time order", () => {
     const start = applyEvents(initialView(), [{ kind: 'fill', data: fill(1) }, { kind: 'event', data: event(0) }])
-    const gap = { from_ts: GAP_FROM, to_ts: GAP_TO }
     const history: StreamEvent = {
       kind: 'history',
-      data: { missed: 300, fills: [fill(1), fill(2, { side: 'buy' })], events: [event(0), event(3)], gaps: [gap] },
+      data: { missed: 300, fills: [fill(4, { side: 'buy' }), fill(1)], events: [event(3)], gaps: [gap] },
     }
     const view = applyEvents(start, [history, history])
-    expect(view.fills).toEqual([fill(1), fill(2, { side: 'buy' })])
-    expect(view.events).toEqual([event(0), event(3)])
+    expect(view.fills).toEqual([fill(1), fill(4, { side: 'buy' })])
+    expect(view.events).toEqual([event(3)])
     expect(view.crossed).toEqual([gap])
   })
 
-  it('keeps the same lists when it brings nothing new, so the chart keeps its marks', () => {
+  it('holds no fill past a seek back it missed, once the history comes', () => {
+    const start = applyEvents(initialView(), [1, 5, 9].map((seconds): StreamEvent => ({ kind: 'fill', data: fill(seconds) })))
+    const view = applyEvents(start, [{ kind: 'history', data: { missed: 40, fills: [fill(1)], events: [], gaps: [] } }])
+    expect(view.fills).toEqual([fill(1)])
+  })
+
+  it('keeps the same lists when it brings what the view holds, so the chart keeps its marks', () => {
     const start = applyEvents(initialView(), [{ kind: 'fill', data: fill(1) }])
     const view = applyEvents(start, [{ kind: 'history', data: { missed: 0, fills: [fill(1)], events: [], gaps: [] } }])
     expect(view.fills).toBe(start.fills)
     expect(view.events).toBe(start.events)
     expect(view.crossed).toBe(start.crossed)
+  })
+
+  it('puts a fill that comes out of order in its place, and one it holds only once', () => {
+    const view = applyEvents(initialView(), [5, 3, 5, 7].map((seconds): StreamEvent => ({ kind: 'fill', data: fill(seconds) })))
+    expect(view.fills).toEqual([fill(3), fill(5), fill(7)])
   })
 })
 

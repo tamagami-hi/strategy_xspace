@@ -4,6 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
+use crate::http::replays::registered::registry_read;
 use crate::jobs::transcode::LIMIT_BYTES;
 use axum::Json;
 use axum::extract::State;
@@ -52,7 +53,7 @@ pub(crate) fn feed_of(state: &AppState) -> Result<Feed, ApiError> {
     Ok(Feed {
         archive: sources.archive.clone(),
         store,
-        registry: Arc::new(state.catalogues.registry().unwrap_or_default()),
+        registry: Arc::new(registry_read(state)?),
     })
 }
 

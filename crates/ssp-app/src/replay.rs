@@ -22,7 +22,7 @@ use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
 use crate::replay::grid::grid_view;
-use crate::replay::history::{SharedHistory, history_of};
+use crate::replay::history::{Kept, SharedHistory, kept_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::margin::Booked;
 use crate::replay::session::{Published, Thread};
@@ -88,8 +88,8 @@ impl Handle {
         listened(&self.levels, || self.events.subscribe())
     }
 
-    pub fn history(&self, missed: u64) -> Value {
-        history_of(&self.history, missed)
+    pub fn history(&self, missed: u64) -> Kept {
+        kept_of(&self.history, missed)
     }
 
     pub fn levels(&self) -> (Option<Value>, u64) {

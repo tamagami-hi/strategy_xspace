@@ -50,13 +50,13 @@ async fn the_stream_says_each_gap_it_crosses_and_ends_on_the_last_second() {
         .filter(|pair| pair[1] > pair[0] + 1)
         .count();
     assert!(gaps > 0);
-    assert_eq!(heard.named("gap").len(), gaps);
+    assert_eq!(heard.rows("gap", "gaps").len(), gaps);
     let first = seconds
         .windows(2)
         .find(|pair| pair[1] > pair[0] + 1)
         .unwrap();
     assert_eq!(
-        heard.named("gap")[0],
+        heard.rows("gap", "gaps")[0],
         json!({"from_ts": (first[0] + 1) * 1_000, "to_ts": (first[1] - 1) * 1_000})
     );
     heard.hang_up();

@@ -81,13 +81,14 @@ async fn a_listener_left_behind_as_the_day_ends_holds_what_a_new_listener_is_sen
     let behind = Merged::of(&heard.named("levels"));
     let fresh = listen(&work.app, &work.owner, &id).await;
     until(&fresh, "history", 1).await;
+    assert_eq!(wait_for(&fresh, "end").await, end);
     for (name, listed) in [("fill", "fills"), ("event", "events"), ("gap", "gaps")] {
-        assert_eq!(heard.kept(name, listed), fresh.kept(name, listed), "{name}");
+        assert_eq!(heard.rows(name, listed), fresh.rows(name, listed), "{name}");
     }
-    assert!(!fresh.kept("fill", "fills").is_empty());
+    assert!(!fresh.rows("fill", "fills").is_empty());
     let sent = ["fill", "event", "gap"].map(|name| heard.named(name).len());
     let kept = [("fill", "fills"), ("event", "events"), ("gap", "gaps")];
-    let restored = kept.map(|(name, listed)| heard.kept(name, listed).len());
+    let restored = kept.map(|(name, listed)| heard.rows(name, listed).len());
     assert!(
         sent.iter().sum::<usize>() < restored.iter().sum(),
         "{sent:?} {restored:?}"

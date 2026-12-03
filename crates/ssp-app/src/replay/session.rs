@@ -23,12 +23,32 @@ pub struct Published {
     pub event: &'static str,
     pub data: Value,
     pub version: Option<u64>,
+    pub sent: Option<u64>,
 }
 
-pub fn held_already(published: &Published, held_through: u64) -> bool {
-    published
+impl Published {
+    pub fn told(event: &'static str, data: Value) -> Self {
+        Self {
+            event,
+            data,
+            version: None,
+            sent: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Through {
+    pub levels: u64,
+    pub history: u64,
+}
+
+pub fn held_already(published: &Published, through: Through) -> bool {
+    let levels = published
         .version
-        .is_some_and(|version| version <= held_through)
+        .is_some_and(|version| version <= through.levels);
+    let history = published.sent.is_some_and(|sent| sent <= through.history);
+    levels || history
 }
 
 pub struct Thread {
@@ -71,11 +91,10 @@ fn outside(error: ReplayError) -> ControlError {
 
 impl<D: StepDay> Session<'_, D> {
     fn send(&self, event: &'static str, data: Value) {
-        noted(&self.history, event, &data);
+        let sent = noted(&self.history, event, &data);
         self.publish_one(Published {
-            event,
-            data,
-            version: None,
+            sent,
+            ..Published::told(event, data)
         });
     }
 
@@ -146,9 +165,8 @@ impl<D: StepDay> Session<'_, D> {
         if let Some(since) = since {
             kept(&self.levels, since, rewound, |data, version| {
                 self.publish_one(Published {
-                    event: "levels",
-                    data,
                     version: Some(version),
+                    ..Published::told("levels", data)
                 });
             });
         }

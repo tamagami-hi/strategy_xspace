@@ -1,7 +1,13 @@
 use super::*;
+use crate::auth::gate::AccessGate;
+use crate::catalogue::{Catalogues, Sources};
+use crate::clock::SystemClock;
+use crate::http::limits::Limits;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
+use time::macros::date;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_whose_request_went_away_keeps_the_next_read_waiting_until_it_ends() {
@@ -28,4 +34,34 @@ async fn a_read_whose_request_went_away_keeps_the_next_read_waiting_until_it_end
         .expect("the second request runs")
         .expect("the second read runs");
     assert!(ran.load(Ordering::SeqCst));
+}
+
+fn unread_state() -> AppState {
+    AppState {
+        configured: true,
+        db: None,
+        gate: Arc::new(AccessGate::Development("dev@example.com".to_string())),
+        clock: Arc::new(SystemClock),
+        session_days: 7,
+        catalogues: Arc::new(Catalogues::default()),
+        sources: Some(Sources {
+            archive: PathBuf::from("archive"),
+            registry: PathBuf::from("registry"),
+        }),
+        app_data: None,
+        lot_refresh_configured: false,
+        span_dir: None,
+        cache_dir: None,
+        replays: Arc::default(),
+        limits: Arc::new(Limits::default()),
+    }
+}
+
+#[tokio::test]
+async fn an_iv_series_on_a_registry_not_read_is_refused_before_anything_is_read() {
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    let refused = iv_series(&unread_state(), nifty, date!(2026 - 10 - 29), IvOf::Atm).await;
+    let error = refused.unwrap_err();
+    assert_eq!(error.code, "registry_unread", "{error:?}");
+    assert_eq!(error.status.as_u16(), 409);
 }

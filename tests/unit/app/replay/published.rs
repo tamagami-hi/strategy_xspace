@@ -2,17 +2,30 @@ use super::*;
 
 fn levels(version: Option<u64>) -> Published {
     Published {
-        event: "levels",
-        data: json!({}),
         version,
+        ..Published::told("levels", json!({}))
+    }
+}
+
+fn fill(sent: Option<u64>) -> Published {
+    Published {
+        sent,
+        ..Published::told("fill", json!({}))
     }
 }
 
 #[test]
-fn a_levels_event_the_record_sent_holds_is_held_and_a_newer_or_unversioned_one_is_not() {
-    assert!(held_already(&levels(Some(3)), 3));
-    assert!(held_already(&levels(Some(1)), 3));
-    assert!(!held_already(&levels(Some(4)), 3));
-    assert!(!held_already(&levels(None), 3));
-    assert!(!held_already(&levels(Some(1)), 0));
+fn an_event_what_was_sent_holds_is_held_and_a_newer_or_untold_one_is_not() {
+    let through = Through {
+        levels: 3,
+        history: 7,
+    };
+    assert!(held_already(&levels(Some(3)), through));
+    assert!(held_already(&levels(Some(1)), through));
+    assert!(!held_already(&levels(Some(4)), through));
+    assert!(!held_already(&levels(None), through));
+    assert!(held_already(&fill(Some(7)), through));
+    assert!(!held_already(&fill(Some(8)), through));
+    assert!(!held_already(&Published::told("state", json!({})), through));
+    assert!(!held_already(&levels(Some(1)), Through::default()));
 }

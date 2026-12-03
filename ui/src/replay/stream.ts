@@ -1,6 +1,7 @@
 import type { ReplayEnd, ReplayError, ReplayEvent, ReplayFill, ReplayGapEvent, ReplayLevels, ReplayState } from '../api/types/replay'
 import type { ErrorEnvelope } from '../api/types'
 import { EMPTY_BOOK, type LevelBook, addLevels, cutBook } from './levelBook'
+import { EVENT_ROWS, FILL_ROWS, GAP_ROWS, addedInOrder, replacedInOrder } from './rows'
 
 export const LOST_GRACE_MS = 5_000
 
@@ -37,11 +38,6 @@ export function initialView(): ReplayView {
   return { state: null, fills: [], events: [], crossed: [], levels: EMPTY_BOOK, end: null, error: null, lost: false }
 }
 
-function addOnce<Row>(rows: Row[], row: Row) {
-  const text = JSON.stringify(row)
-  return rows.some((each) => JSON.stringify(each) === text) ? rows : [...rows, row]
-}
-
 function step(view: ReplayView, event: StreamEvent): ReplayView {
   switch (event.kind) {
     case 'state':
@@ -49,19 +45,19 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
     case 'seed':
       return view.state === null ? { ...view, state: event.data } : view
     case 'fill':
-      return { ...view, fills: addOnce(view.fills, event.data) }
+      return { ...view, fills: addedInOrder(view.fills, event.data, FILL_ROWS) }
     case 'event':
-      return { ...view, events: addOnce(view.events, event.data) }
+      return { ...view, events: addedInOrder(view.events, event.data, EVENT_ROWS) }
     case 'gap':
-      return { ...view, crossed: addOnce(view.crossed, event.data) }
+      return { ...view, crossed: addedInOrder(view.crossed, event.data, GAP_ROWS) }
     case 'levels':
       return { ...view, levels: addLevels(view.levels, event.data) }
     case 'history':
       return {
         ...view,
-        fills: event.data.fills.reduce(addOnce, view.fills),
-        events: event.data.events.reduce(addOnce, view.events),
-        crossed: event.data.gaps.reduce(addOnce, view.crossed),
+        fills: replacedInOrder(view.fills, event.data.fills, FILL_ROWS),
+        events: replacedInOrder(view.events, event.data.events, EVENT_ROWS),
+        crossed: replacedInOrder(view.crossed, event.data.gaps, GAP_ROWS),
       }
     case 'end':
       return { ...view, end: event.data.summary ? event.data : null }

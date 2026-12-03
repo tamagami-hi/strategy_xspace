@@ -44,22 +44,16 @@ impl Heard {
         self.events.lock().unwrap().clone()
     }
 
-    pub fn kept(&self, name: &str, listed: &str) -> Vec<Value> {
-        let mut kept: Vec<Value> = Vec::new();
+    pub fn rows(&self, name: &str, listed: &str) -> Vec<Value> {
+        let mut rows: Vec<Value> = Vec::new();
         for (event, data) in self.all() {
-            let rows = match event.as_str() {
-                "history" => data[listed].as_array().cloned().unwrap_or_default(),
-                heard if heard == name => vec![data],
-                _ => continue,
-            };
-            for row in rows {
-                if !kept.contains(&row) {
-                    kept.push(row);
-                }
+            if event == "history" {
+                rows = data[listed].as_array().cloned().unwrap_or_default();
+            } else if event == name && !rows.contains(&data) {
+                rows.push(data);
             }
         }
-        kept.sort_by_key(Value::to_string);
-        kept
+        rows
     }
 
     pub fn missed(&self) -> u64 {

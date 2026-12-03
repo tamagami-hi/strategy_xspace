@@ -130,7 +130,7 @@ pub(super) async fn ended_as_its_run(
     let heard = listen(&work.app, &work.owner, id).await;
     let state = seek(work, id, last).await;
     let end = wait_for(&heard, "end").await;
-    let fills: Vec<Value> = heard.named("fill").iter().map(fill_of).collect();
+    let fills: Vec<Value> = heard.rows("fill", "fills").iter().map(fill_of).collect();
     assert_eq!(fills, wanted);
     assert_eq!(end["summary"], metrics);
     heard.hang_up();
