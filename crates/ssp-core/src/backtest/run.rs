@@ -58,7 +58,17 @@ pub fn run_with(
     })
 }
 
-pub(super) fn applied(document: &Document) -> Document {
+pub fn run_labels(optimistic: bool, document: &Document) -> Vec<String> {
+    let optimistic = optimistic.then_some(OPTIMISTIC_FILLS);
+    let dte = dte_has_no_expiry(document).then_some(DTE_NOT_APPLIED);
+    optimistic
+        .into_iter()
+        .chain(dte)
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn applied(document: &Document) -> Document {
     let mut applied = document.clone();
     if dte_has_no_expiry(document) {
         applied.filters.dte = None;
@@ -74,11 +84,10 @@ pub(super) fn labelled_view(
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
     let mut base = base_view(input, applied, rates, simulated)?;
-    if input.fields.optimistic() {
-        base.metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
+    base.metrics
+        .labels
+        .extend(run_labels(input.fields.optimistic(), document));
     if dte_has_no_expiry(document) {
-        base.metrics.labels.push(DTE_NOT_APPLIED.to_string());
         simulated
             .events
             .insert(0, dte_event(input.fields.date_from));

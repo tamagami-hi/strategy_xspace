@@ -8,7 +8,6 @@ use ssp_core::backtest::run::{base_adjusted, base_view_settings};
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::positions::Books;
-use ssp_core::metrics::report::OPTIMISTIC_FILLS;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::results::daily::DailyRow;
 use ssp_core::results::settings::{Settings, VixAt};
@@ -122,9 +121,7 @@ fn viewed(
         mut metrics,
         ..
     } = adjusted;
-    if attached.optimistic {
-        metrics.labels.push(OPTIMISTIC_FILLS.to_string());
-    }
+    metrics.labels.extend(attached.labels.iter().cloned());
     let metrics = serde_json::to_value(metrics).map_err(text)?;
     let sources = Sources {
         days: &days,

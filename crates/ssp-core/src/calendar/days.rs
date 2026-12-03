@@ -2,10 +2,13 @@ use crate::archive::chain::header::{ChainHeader, SCHEMA_HEADER_AXIS};
 use crate::archive::chain::scan::{headers_disagree, scan_header};
 use crate::archive::error::DayError;
 use crate::archive::layout::{ChainDayFiles, list_chain_days};
+use crate::results::daily::DayStatus;
 use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
 use time::Date;
+
+pub const UNTRUSTED_AXIS: &str = "a schema-1 day's strike axis is untrusted (row 28)";
 
 #[derive(Debug, Clone)]
 pub struct IndexDay {
@@ -26,6 +29,14 @@ impl IndexDay {
     pub fn expiry_date(&self) -> Option<Date> {
         let headers = self.headers.as_ref().ok()?;
         headers.first().map(|header| header.expiry_date)
+    }
+
+    pub fn left_out(&self, allow_untrusted: bool) -> Option<(DayStatus, String)> {
+        if let Some(error) = self.error() {
+            return Some((DayStatus::NoData, error.to_string()));
+        }
+        (self.axis_untrusted() && !allow_untrusted)
+            .then(|| (DayStatus::AxisUntrusted, UNTRUSTED_AXIS.to_string()))
     }
 
     pub fn axis_untrusted(&self) -> bool {

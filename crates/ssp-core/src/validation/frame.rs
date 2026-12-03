@@ -9,11 +9,11 @@ use super::figures::{Scope, ScopeTrial, Series};
 use super::haircut::{Haircuts, T_HURDLE, haircuts};
 use super::plateau::{Cell, Plateau, plateau};
 use super::report::{AdjustedP, BacktestLength, Counts, DeflatedSharpe, Hurdle, Unknown};
-use crate::metrics::objective::Direction;
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::metrics::stats::distribution::normal_cdf;
 use crate::metrics::stats::inference::{SharpeSample, newey_west_lags, newey_west_t};
 use crate::sweep::error::SplitError;
+use crate::sweep::ranking::{Candidate, ranked_by};
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -153,30 +153,27 @@ impl<'a> Frame<'a> {
 
     pub(super) fn best(&self) -> Result<usize, Unknown> {
         let rows = self.sweep_rows()?;
-        let is_better = |value: f64, kept: f64| match self.scope.direction {
-            Direction::Maximise => value > kept,
-            Direction::Minimise => value < kept,
-        };
-        let mut chosen: Option<(usize, f64)> = None;
-        let scored = self.scope.trials.iter().zip(rows).enumerate();
-        for (place, (trial, row)) in scored {
-            let Some(value) = trial.objective else {
-                if is_flat(row) {
-                    continue;
-                }
-                return Err(Unknown::ObjectiveUnknown);
-            };
-            if chosen.is_none_or(|(_, kept)| is_better(value, kept)) {
-                chosen = Some((place, value));
-            }
+        let trials = &self.scope.trials;
+        if trials.is_empty() {
+            return Err(Unknown::TooFewTrials);
         }
-        let empty = self.scope.trials.is_empty();
-        let reason = if empty {
-            Unknown::TooFewTrials
-        } else {
-            Unknown::ObjectiveUnknown
-        };
-        chosen.map(|(place, _)| place).ok_or(reason)
+        let blocking = trials.iter().zip(rows);
+        if blocking
+            .into_iter()
+            .any(|(trial, row)| trial.objective.is_none() && !is_flat(row))
+        {
+            return Err(Unknown::ObjectiveUnknown);
+        }
+        let candidates: Vec<Candidate> = trials
+            .iter()
+            .map(|trial| Candidate {
+                index: i64::from(trial.trial_index),
+                score: trial.objective,
+                by_positions: false,
+            })
+            .collect();
+        let order = ranked_by(self.scope.direction, false, &candidates);
+        order.first().copied().ok_or(Unknown::ObjectiveUnknown)
     }
 
     pub(super) fn flat_trials(&self) -> usize {

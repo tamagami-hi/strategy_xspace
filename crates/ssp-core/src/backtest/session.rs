@@ -44,14 +44,7 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
                 DayStatus::NoData,
                 format!("INDICES/{} has no file for the day", underlying.name()),
             )),
-            Some(day) => match day.error() {
-                Some(error) => Some((DayStatus::NoData, error.to_string())),
-                None if day.axis_untrusted() && !fields.include_untrusted_days => Some((
-                    DayStatus::AxisUntrusted,
-                    "a schema-1 day's strike axis is untrusted (row 28)".to_string(),
-                )),
-                None => None,
-            },
+            Some(day) => day.left_out(fields.include_untrusted_days),
         };
         if let Some((status, detail)) = reason {
             left_out.insert(*date, LeftOut::new(*date, status, detail));

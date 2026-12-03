@@ -9,7 +9,7 @@ use ssp_app::clock::Clock;
 use ssp_app::db::analysis_rows::{self, NewAnalysis};
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::builder::run_folder;
-use ssp_app::jobs::market_read::STORED_DAYS;
+use ssp_core::margin::rows::STORED_DAYS;
 use ssp_core::results::json::read_json;
 use uuid::Uuid;
 

@@ -1,7 +1,8 @@
-use super::{STORED_DAYS, publish_margin, stored_days};
+use super::stored_days;
 use serde_json::{Value, json};
 use ssp_core::exposure::step::StepError;
-use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, RECORD_FILE};
+use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, RECORD_FILE, STORED_DAYS};
+use ssp_core::margin::stored::write_days;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::json::read_json;
 use ssp_core::results::trades::TRADES_FILE;
@@ -36,7 +37,7 @@ fn view() -> tempfile::TempDir {
 fn the_margin_is_published_with_its_stored_days_in_one_step() {
     let (view, out) = (view(), tempfile::tempdir().unwrap());
     let stored = json!({"stored_from": "2026-10-26", "stored_to": "2026-10-28"});
-    publish_margin(view.path(), out.path(), &record(), &[], &stored).unwrap();
+    write_days(view.path(), out.path(), &record(), &[], &stored).unwrap();
     let published = out.path().join(VIEW_DIR);
     let kept: Value = read_json(&published.join(STORED_DAYS)).unwrap();
     assert_eq!(kept, stored);
@@ -57,7 +58,7 @@ fn partial(out: &tempfile::TempDir) -> std::path::PathBuf {
 fn a_write_that_fails_publishes_no_margin_and_leaves_no_partial_folder() {
     let (view, out) = (view(), tempfile::tempdir().unwrap());
     fs::remove_file(view.path().join(TRADES_FILE)).unwrap();
-    let failed = publish_margin(view.path(), out.path(), &record(), &[], &stored());
+    let failed = write_days(view.path(), out.path(), &record(), &[], &stored());
     assert!(matches!(failed, Err(StepError::Io(_))), "{failed:?}");
     assert!(!out.path().join(VIEW_DIR).exists());
     assert!(!partial(&out).exists());
@@ -68,7 +69,7 @@ fn a_stale_partial_folder_is_gone_before_the_margin_is_written() {
     let (view, out) = (view(), tempfile::tempdir().unwrap());
     fs::create_dir(partial(&out)).unwrap();
     fs::write(partial(&out).join("stale.json"), "{}").unwrap();
-    publish_margin(view.path(), out.path(), &record(), &[], &stored()).unwrap();
+    write_days(view.path(), out.path(), &record(), &[], &stored()).unwrap();
     assert!(!out.path().join(VIEW_DIR).join("stale.json").exists());
     assert!(!partial(&out).exists());
 }

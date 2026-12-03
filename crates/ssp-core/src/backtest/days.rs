@@ -151,10 +151,7 @@ pub fn simulate_wave(
         Vec::new()
     };
     let mut named_vix = named_sources(input, wave.documents, origin, &run_dates);
-    let sessions_per_year = run_dates
-        .first()
-        .zip(run_dates.last())
-        .and_then(|(first, last)| sessions_per_year(run_dates.len(), *first, *last));
+    let sessions_per_year = annualised_by(&run_dates);
     let mut runners: Vec<Runner<'_>> = wave
         .documents
         .iter()
@@ -384,4 +381,9 @@ impl Runner<'_> {
         self.out.trades.extend(outcome.trades);
         Ok(())
     }
+}
+
+pub fn annualised_by(dates: &[Date]) -> Option<f64> {
+    let (first, last) = dates.first().zip(dates.last())?;
+    sessions_per_year(dates.len(), *first, *last)
 }

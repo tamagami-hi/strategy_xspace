@@ -135,5 +135,8 @@ mod resolution;
 #[path = "../../../../tests/unit/core/backtest/strikes.rs"]
 mod strikes;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/usable_days.rs"]
+mod usable_days;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/warm_report.rs"]
 mod warm_report;

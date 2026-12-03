@@ -175,10 +175,22 @@ def test_a_never_traded_trial_ranks_at_a_sharpe_of_zero_and_blocks_nothing():
     assert charts(sweep, seeded(), {}).items["sweep_charts.best"]["value"] == 1.5
 
 
-def test_a_null_on_another_objective_stays_unknown_even_for_a_flat_trial():
+def test_a_flat_trial_with_no_score_on_another_objective_is_not_ranked_and_blocks_nothing():
     rows = [noise(0, 900.0), noise(1, 300.0), never(2, "sortino")]
     rows[0] = replace(rows[0], metrics=scored("sortino", 2.0))
     rows[1] = replace(rows[1], metrics=scored("sortino", 1.0))
+    sweep = sweep_of(rows, objective="sortino")
+    found = best_item(sweep)
+    assert found["value"] is not None
+    assert found["params"]["compared"] == [0, 1]
+    assert [t.index for t in ranked(sweep.trials, "sortino")] == [0, 1]
+
+
+def test_a_trial_that_traded_with_no_score_still_leaves_the_best_unknown():
+    rows = [noise(0, 900.0), noise(1, 300.0), noise(2)]
+    rows[0] = replace(rows[0], metrics=scored("sortino", 2.0))
+    rows[1] = replace(rows[1], metrics=scored("sortino", 1.0))
+    rows[2] = replace(rows[2], metrics=scored("sortino", None))
     found = best_item(sweep_of(rows, objective="sortino"))
     assert found["value"] is None
     assert "trials [2] have no sortino" in found["params"]["reason"]

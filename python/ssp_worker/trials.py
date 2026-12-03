@@ -14,6 +14,14 @@ MINIMISED = {
     "intraday_max_drawdown",
     "ulcer_index",
 }
+COUNTS_TRADES = {
+    "net_pnl_per_lot",
+    "win_rate",
+    "payoff_ratio",
+    "profit_factor",
+    "expectancy_trade",
+    "sqn",
+}
 
 
 @dataclass(frozen=True)
@@ -76,7 +84,7 @@ def best_unknown(sweep: SweepView) -> str | None:
     unscored = [
         trial.index
         for trial in sweep.trials
-        if score_of(trial, sweep.objective) is None
+        if score_of(trial, sweep.objective) is None and not never_traded(trial)
     ]
     if unscored:
         return f"trials {unscored} have no {sweep.objective}, so any could be the best"
@@ -96,9 +104,19 @@ def score_of(trial: Trial, objective: str) -> float | None:
     return float(value) if type(value) in (int, float) else None
 
 
+def legs_after(trial: Trial, objective: str) -> bool:
+    by_unit = objective in COUNTS_TRADES
+    return by_unit and trial.metrics.get("trades_counted", "legs") != "positions"
+
+
 def ranked(trials, objective: str) -> list[Trial]:
     scored = [trial for trial in trials if score_of(trial, objective) is not None]
     sign = 1 if objective in MINIMISED else -1
     return sorted(
-        scored, key=lambda trial: (sign * score_of(trial, objective), trial.index)
+        scored,
+        key=lambda trial: (
+            legs_after(trial, objective),
+            sign * score_of(trial, objective),
+            trial.index,
+        ),
     )

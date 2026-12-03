@@ -6,7 +6,7 @@ use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
-use crate::http::run_setup::fill_of;
+use crate::http::run_setup::{capital_refused, fill_of};
 use crate::jobs::hold;
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::replay::attached::{Attached, range_of};
@@ -18,13 +18,14 @@ use ssp_core::adjust::view::base_settings;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
+use ssp_core::backtest::days::annualised_by;
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
+use ssp_core::backtest::run::{applied, run_labels};
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
-use ssp_core::calendar::days::IndexDay;
+use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
 use ssp_core::clock::ClockError;
-use ssp_core::metrics::stats::annual::sessions_per_year;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{DayRange, prior_range};
@@ -132,11 +133,8 @@ pub(crate) async fn attached_of(
     let model = FillModel::from_name(fill.model)
         .and_then(|model| model.per_second(delay).ok())
         .ok_or_else(|| refused("fill_model", "next_touch, same_touch or ltp"))?;
-    if asked.capital_paise.is_some_and(|capital| capital <= 0) {
-        return Err(refused(
-            "capital_paise",
-            "a positive number of paise, or null",
-        ));
+    if let Some((path, problem)) = capital_refused(asked.capital_paise) {
+        return Err(refused(path, problem));
     }
     let internal = |error: crate::db::tables::TablesError| ApiError::internal(error);
     let plan = match asked.brokerage_plan_id {
@@ -148,7 +146,8 @@ pub(crate) async fn attached_of(
                 .ok_or_else(|| refused("brokerage_plan_id", "no such brokerage plan"))?,
         ),
     };
-    let document = resolved(&version.spec.0)?;
+    let saved = resolved(&version.spec.0)?;
+    let document = applied(&saved);
     checked(&document, asked.strategy_version, watched)?;
     let traded = Underlying::from_name(name(&document));
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
@@ -181,11 +180,11 @@ pub(crate) async fn attached_of(
             .map_or_else(Vec::new, |(data, traded)| minute_rows(data, traded)),
         expressions: expressions.map(Mutex::new),
         named_vix: Vec::new(),
-        sessions_per_year: sessions_per_year(1, date, date),
+        sessions_per_year: annualised_by(&[date]),
         warm: None,
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
-        optimistic: model.latency() == 0,
+        labels: run_labels(model.latency() == 0, &saved),
     })
 }
 
@@ -226,9 +225,8 @@ pub(crate) fn trusted(opening: &Opening<'_>) -> Result<(), ApiError> {
     if !day_untrusted(opening.sources, opening.underlying, opening.date)? {
         return Ok(());
     }
-    let message = "a schema-1 day's strike axis is untrusted (row 28)";
-    let reason = json!({"code": "untrusted_day", "message": message});
-    Err(ApiError::not_backtestable(message, vec![reason]))
+    let reason = json!({"code": "untrusted_day", "message": UNTRUSTED_AXIS});
+    Err(ApiError::not_backtestable(UNTRUSTED_AXIS, vec![reason]))
 }
 
 pub(crate) fn archived_dates(opening: &Opening<'_>) -> Result<Arc<BTreeSet<Date>>, ApiError> {

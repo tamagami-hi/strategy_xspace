@@ -6,7 +6,7 @@ use crate::span_days::{SpanDays, elm_of, nifty_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
-use ssp_app::jobs::market_read::STORED_DAYS;
+use ssp_core::margin::rows::STORED_DAYS;
 use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
 use ssp_core::results::json::read_json;
 use ssp_core::results::table::read_table;

@@ -10,6 +10,7 @@ use ssp_core::metrics::objective::{Direction, counts_trades, direction_of};
 use ssp_core::results::json::write_json;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::view::{VIEW_DIR, ViewDay};
+use ssp_core::sweep::ranking::score_of;
 use ssp_core::validation::cscv::PAPER_GROUPS;
 use ssp_core::validation::figures::{Scope, ScopeTrial, Series, figures, series_of};
 use ssp_core::validation::report::{
@@ -88,9 +89,7 @@ fn scopes_of<'a>(sweep: &SweepRow, rows: &'a [TrialRow]) -> Vec<(Option<i32>, Ve
 
 fn objective_of(row: &TrialRow, objective: &str, unit: TradeUnit) -> Option<f64> {
     let counted = !counts_trades(objective) || row.unit() == unit;
-    row.metrics.as_ref()?.0[objective]["value"]
-        .as_f64()
-        .filter(|_| counted)
+    score_of(&row.metrics.as_ref()?.0, objective).filter(|_| counted)
 }
 
 fn planned(

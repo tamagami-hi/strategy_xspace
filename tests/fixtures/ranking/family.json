@@ -1,0 +1,62 @@
+{
+  "about": "One ranking for a sweep's or a window's best trial (D67, VAL-5, D63). Rust's sweep::ranking and the worker's trials.ranked both read this file and must give each case's ranked indices.",
+  "zero_when_never_traded": ["sharpe", "sharpe_lo"],
+  "counts_trades": ["net_pnl_per_lot", "win_rate", "payoff_ratio", "profit_factor", "expectancy_trade", "sqn"],
+  "minimised": ["max_drawdown", "max_drawdown_trading_days", "max_drawdown_calendar_days", "intraday_max_drawdown", "ulcer_index"],
+  "cases": [
+    {
+      "name": "a never-traded trial ranks at a Sharpe of 0, one with an unknown day stays out",
+      "objective": "sharpe",
+      "trials": [
+        {"index": 0, "value": -0.5},
+        {"index": 1, "value": null, "never_traded": true},
+        {"index": 2, "value": -0.2},
+        {"index": 3, "value": null},
+        {"index": 4, "value": -0.2}
+      ],
+      "ranked": [1, 2, 4, 0]
+    },
+    {
+      "name": "a never-traded trial has no score on another objective",
+      "objective": "sortino",
+      "trials": [
+        {"index": 0, "value": 1.0},
+        {"index": 1, "value": null, "never_traded": true},
+        {"index": 2, "value": 2.0}
+      ],
+      "ranked": [2, 0]
+    },
+    {
+      "name": "trials counted by positions rank before those counted by legs",
+      "objective": "win_rate",
+      "trials": [
+        {"index": 0, "value": 0.9},
+        {"index": 1, "value": 0.4, "positions": true},
+        {"index": 2, "value": 0.6, "positions": true},
+        {"index": 3, "value": 0.6, "positions": true}
+      ],
+      "ranked": [2, 3, 1, 0]
+    },
+    {
+      "name": "the unit does not order an objective that counts no trades",
+      "objective": "net_pnl",
+      "trials": [
+        {"index": 0, "value": 300},
+        {"index": 1, "value": 100, "positions": true},
+        {"index": 2, "value": 300, "positions": true}
+      ],
+      "ranked": [0, 2, 1]
+    },
+    {
+      "name": "a minimised objective ranks the lowest first",
+      "objective": "max_drawdown",
+      "trials": [
+        {"index": 0, "value": 5000},
+        {"index": 1, "value": 1200},
+        {"index": 2, "value": null, "never_traded": true},
+        {"index": 3, "value": 1200}
+      ],
+      "ranked": [1, 3, 0]
+    }
+  ]
+}

@@ -11,9 +11,10 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::IST;
+use ssp_core::costs::units::pnl_paise;
 use ssp_core::metrics::trades::{TradeMetrics, trade_metrics};
 use ssp_core::metrics::unknowns::parts::RowParts;
-use ssp_core::metrics::value::{Metric, NANO_PER_PAISA};
+use ssp_core::metrics::value::Metric;
 use ssp_core::results::trades::TRADES_FILE;
 use ssp_core::results::view::ViewTrade;
 use std::collections::BTreeMap;
@@ -93,9 +94,7 @@ fn key_of(by: By, viewed: &ViewTrade) -> (i64, String) {
 }
 
 fn paise_of(nano: i128) -> i64 {
-    let half = NANO_PER_PAISA / 2;
-    let rounded = if nano >= 0 { nano + half } else { nano - half };
-    (rounded / NANO_PER_PAISA) as i64
+    pnl_paise(nano) as i64
 }
 
 fn value_of(metric: &Metric) -> Value {

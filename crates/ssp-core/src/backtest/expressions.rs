@@ -56,7 +56,7 @@ pub fn chain_warm(
     })
 }
 
-fn chain_dates(
+pub(super) fn chain_dates(
     archive: &Path,
     underlying: Underlying,
     before: Date,
@@ -70,9 +70,10 @@ fn chain_dates(
         .filter(|day| day.underlying == underlying && day.date < before)
         .filter_map(|files| {
             let date = files.date;
-            let day = IndexDay::read(files);
-            let trusted = !day.axis_untrusted() || untrusted;
-            (day.error().is_none() && trusted).then_some(date)
+            IndexDay::read(files)
+                .left_out(untrusted)
+                .is_none()
+                .then_some(date)
         });
     Ok(usable.collect())
 }

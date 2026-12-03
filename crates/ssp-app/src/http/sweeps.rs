@@ -22,7 +22,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use ssp_core::metrics::objective::{Direction, direction_of};
+use ssp_core::metrics::objective::direction_of;
 use ssp_core::results::json::read_json;
 use ssp_core::spec::values::{ParamValue, ParamValues};
 use ssp_core::sweep::error::SweepError;
@@ -282,16 +282,11 @@ fn view(row: &SweepRow, best: Option<&TrialRow>) -> Value {
     })
 }
 
-fn maximises(row: &SweepRow) -> bool {
-    direction_of(&row.objective) != Some(Direction::Minimise)
-}
-
 pub(crate) async fn best_of(
     state: &AppState,
     row: &SweepRow,
 ) -> Result<Option<TrialRow>, ApiError> {
-    let found =
-        sweep_best::best_trial(state.pool()?, row.id, &row.objective, maximises(row)).await?;
+    let found = sweep_best::best_trial(state.pool()?, row.id, &row.objective).await?;
     Ok(found)
 }
 
@@ -307,10 +302,10 @@ pub async fn list(
     let request = page_request(&page)?;
     let owner = signed.user.id;
     let rows = sweeps::list(state.pool()?, owner, query.strategy_id, &request).await?;
-    let asked: Vec<(Uuid, String, bool)> = rows
+    let asked: Vec<(Uuid, String)> = rows
         .items
         .iter()
-        .map(|row| (row.id, row.objective.clone(), maximises(row)))
+        .map(|row| (row.id, row.objective.clone()))
         .collect();
     let found = sweep_best::best_trials(state.pool()?, &asked).await?;
     let best: HashMap<Uuid, TrialRow> = found.into_iter().collect();

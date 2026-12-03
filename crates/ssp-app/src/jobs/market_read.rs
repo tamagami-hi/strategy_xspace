@@ -10,14 +10,11 @@ use sqlx::{PgConnection, PgPool};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::exposure::attribution::{Attribution, Given, STEP_SECONDS};
 use ssp_core::exposure::day::Market;
-use ssp_core::exposure::step::{Place, StepError, published, read_market};
+use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
-use ssp_core::margin::day::MarginDay;
-use ssp_core::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
+use ssp_core::margin::rows::MarginRecord;
 use ssp_core::margin::stored as margins;
 use ssp_core::margin::walk::{self as margin, margin_days};
-use ssp_core::results::json::write_json;
-use ssp_core::results::table::write_table;
 use ssp_core::results::view::VIEW_DIR;
 use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
@@ -34,7 +31,6 @@ pub const ATTRIBUTION: &str = "attribution";
 pub const SMILE: &str = "smile";
 pub const MARGIN: &str = "margin";
 pub const NO_SPAN_FILES: &str = "the SPAN files are not configured, so no margin is worked out";
-pub const STORED_DAYS: &str = "span_days.json";
 const READS_MARKET: [&str; 3] = [ATTRIBUTION, SMILE, MARGIN];
 
 pub struct MarketRead {
@@ -130,7 +126,7 @@ fn read_margin(
     let (underlying, exchange) = (&stored.underlying, stored.exchange.name());
     let record = MarginRecord::of(&request.view_name, underlying, exchange, &walked);
     let stored = stored_days(folder);
-    publish_margin(
+    margins::write_days(
         &request.view,
         &request.output,
         &record,
@@ -149,35 +145,6 @@ fn stored_days(folder: &SpanFolder) -> Value {
         "stored_from": dates.first().map(Date::to_string),
         "stored_to": dates.last().map(Date::to_string),
     })
-}
-
-fn publish_margin(
-    view: &Path,
-    output: &Path,
-    record: &MarginRecord,
-    days: &[MarginDay],
-    stored: &Value,
-) -> Result<(), StepError> {
-    let rows: Vec<MarginRow> = days.iter().map(MarginRow::from).collect();
-    published(view, output, |folder| {
-        write_table(&folder.join(MARGIN_FILE), &rows)?;
-        write_json(&folder.join(RECORD_FILE), record)?;
-        write_json(&folder.join(STORED_DAYS), stored)
-    })
-    .inspect_err(|_| remove_partial(output))
-}
-
-fn remove_partial(output: &Path) {
-    let partial = output.join(format!(".{VIEW_DIR}.partial"));
-    if !partial.exists() {
-        return;
-    }
-    if let Err(error) = std::fs::remove_dir_all(&partial) {
-        tracing::warn!(
-            "market_read: {} was not removed: {error}",
-            partial.display()
-        );
-    }
 }
 
 fn read_smile(

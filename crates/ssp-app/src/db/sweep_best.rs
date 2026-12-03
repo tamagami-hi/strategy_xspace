@@ -1,86 +1,106 @@
 use crate::db::sweeps::TrialRow;
+use serde_json::Value;
+use sqlx::types::Json;
 use sqlx::{FromRow, PgPool};
-use ssp_core::metrics::objective::counts_trades;
+use ssp_core::sweep::ranking::{Candidate, ranked};
+use std::collections::BTreeMap;
 use uuid::Uuid;
 
 #[derive(FromRow)]
-struct BestRow {
+struct Scored {
     sweep_id: Uuid,
-    #[sqlx(flatten)]
-    trial: TrialRow,
+    id: Uuid,
+    trial_index: i32,
+    scored: Json<Value>,
+}
+
+pub fn chosen<'a, T>(
+    objective: &str,
+    trials: &'a [T],
+    scored: impl Fn(&T) -> (i32, Option<&Value>),
+) -> Option<&'a T> {
+    let candidates: Vec<Candidate> = trials
+        .iter()
+        .map(|trial| {
+            let (index, metrics) = scored(trial);
+            Candidate::of(i64::from(index), metrics, objective)
+        })
+        .collect();
+    ranked(objective, &candidates)
+        .first()
+        .map(|place| &trials[*place])
+}
+
+pub fn best_of<'a>(objective: &str, rows: &[&'a TrialRow]) -> Option<&'a TrialRow> {
+    let done: Vec<&TrialRow> = rows
+        .iter()
+        .copied()
+        .filter(|row| row.status == "done" && row.is_oos != Some(true))
+        .collect();
+    let found = chosen(objective, &done, |row| {
+        (
+            row.trial_index,
+            row.metrics.as_ref().map(|metrics| &metrics.0),
+        )
+    });
+    found.copied()
+}
+
+async fn scored(pool: &PgPool, sweeps: &[(Uuid, String)]) -> sqlx::Result<Vec<Scored>> {
+    let ids: Vec<Uuid> = sweeps.iter().map(|(id, _)| *id).collect();
+    let keys: Vec<&str> = sweeps.iter().map(|(_, key)| key.as_str()).collect();
+    sqlx::query_as(
+        "select r.sweep_id, r.id, r.trial_index, jsonb_build_object(w.objective, \
+         r.metrics->w.objective, 'days_traded', r.metrics->'days_traded', 'net_pnl', \
+         r.metrics->'net_pnl', 'trades_counted', r.metrics->'trades_counted') as scored \
+         from unnest($1::uuid[], $2::text[]) as w (id, objective) join runs r \
+         on r.sweep_id = w.id where r.status = 'done' and r.is_oos is not true \
+         order by r.sweep_id, r.trial_index",
+    )
+    .bind(&ids)
+    .bind(&keys)
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn best_trials(
+    pool: &PgPool,
+    sweeps: &[(Uuid, String)],
+) -> sqlx::Result<Vec<(Uuid, TrialRow)>> {
+    let mut by_sweep: BTreeMap<Uuid, Vec<Scored>> = BTreeMap::new();
+    for row in scored(pool, sweeps).await? {
+        by_sweep.entry(row.sweep_id).or_default().push(row);
+    }
+    let best: Vec<(Uuid, Uuid)> = sweeps
+        .iter()
+        .filter_map(|(sweep, objective)| {
+            let held = by_sweep.get(sweep)?;
+            let found = chosen(objective, held, |row| {
+                (row.trial_index, Some(&row.scored.0))
+            })?;
+            Some((*sweep, found.id))
+        })
+        .collect();
+    let ids: Vec<Uuid> = best.iter().map(|(_, id)| *id).collect();
+    let rows: Vec<TrialRow> = sqlx::query_as(
+        "select id, trial_index, parameters, metrics, is_oos, window_index, status from runs \
+         where id = any($1)",
+    )
+    .bind(&ids)
+    .fetch_all(pool)
+    .await?;
+    let mut rows: BTreeMap<Uuid, TrialRow> = rows.into_iter().map(|row| (row.id, row)).collect();
+    let paired = best
+        .into_iter()
+        .filter_map(|(sweep, id)| Some((sweep, rows.remove(&id)?)));
+    Ok(paired.collect())
 }
 
 pub async fn best_trial(
     pool: &PgPool,
     sweep: Uuid,
     objective: &str,
-    maximise: bool,
 ) -> sqlx::Result<Option<TrialRow>> {
-    sqlx::query_as(
-        "select id, trial_index, parameters, metrics, is_oos, window_index, status from runs \
-         where sweep_id = $1 and status = 'done' and is_oos is not true \
-         and metrics->$2->>'value' is not null order by \
-         case when $4 then coalesce(metrics->>'trades_counted', 'legs') = 'positions' end desc, \
-         case when $3 then (metrics->$2->>'value')::numeric end desc, \
-         case when not $3 then (metrics->$2->>'value')::numeric end asc, trial_index limit 1",
-    )
-    .bind(sweep)
-    .bind(objective)
-    .bind(maximise)
-    .bind(counts_trades(objective))
-    .fetch_optional(pool)
-    .await
-}
-
-pub async fn best_trials(
-    pool: &PgPool,
-    sweeps: &[(Uuid, String, bool)],
-) -> sqlx::Result<Vec<(Uuid, TrialRow)>> {
-    let ids: Vec<Uuid> = sweeps.iter().map(|(id, _, _)| *id).collect();
-    let keys: Vec<&str> = sweeps.iter().map(|(_, key, _)| key.as_str()).collect();
-    let most: Vec<bool> = sweeps.iter().map(|(_, _, most)| *most).collect();
-    let counts: Vec<bool> = keys.iter().map(|key| counts_trades(key)).collect();
-    let rows: Vec<BestRow> = sqlx::query_as(
-        "select w.id as sweep_id, b.id, b.trial_index, b.parameters, b.metrics, b.is_oos, \
-         b.window_index, b.status from unnest($1::uuid[], $2::text[], $3::bool[], $4::bool[]) \
-         as w (id, objective, maximise, counts) cross join lateral (select r.* from runs r \
-         where r.sweep_id = w.id and r.status = 'done' and r.is_oos is not true \
-         and r.metrics->w.objective->>'value' is not null order by \
-         case when w.counts then coalesce(r.metrics->>'trades_counted', 'legs') = 'positions' \
-         end desc, \
-         case when w.maximise then (r.metrics->w.objective->>'value')::numeric end desc, \
-         case when not w.maximise then (r.metrics->w.objective->>'value')::numeric end asc, \
-         r.trial_index limit 1) b",
-    )
-    .bind(&ids)
-    .bind(&keys)
-    .bind(&most)
-    .bind(&counts)
-    .fetch_all(pool)
-    .await?;
-    let split = |row: BestRow| (row.sweep_id, row.trial);
-    Ok(rows.into_iter().map(split).collect())
-}
-
-pub async fn best_in_window(
-    pool: &PgPool,
-    sweep: Uuid,
-    window: i32,
-    objective: &str,
-    maximise: bool,
-) -> sqlx::Result<Option<Uuid>> {
-    sqlx::query_scalar(
-        "select id from runs where sweep_id = $1 and window_index = $2 and status = 'done' \
-         and is_oos is not true and metrics->$3->>'value' is not null order by \
-         case when $5 then coalesce(metrics->>'trades_counted', 'legs') = 'positions' end desc, \
-         case when $4 then (metrics->$3->>'value')::numeric end desc, \
-         case when not $4 then (metrics->$3->>'value')::numeric end asc, trial_index limit 1",
-    )
-    .bind(sweep)
-    .bind(window)
-    .bind(objective)
-    .bind(maximise)
-    .bind(counts_trades(objective))
-    .fetch_optional(pool)
-    .await
+    let found = best_trials(pool, &[(sweep, objective.to_string())]).await?;
+    Ok(found.into_iter().next().map(|(_, row)| row))
 }

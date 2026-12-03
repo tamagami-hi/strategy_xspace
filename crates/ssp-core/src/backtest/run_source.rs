@@ -25,10 +25,7 @@ pub(super) fn readable_chain(
     untrusted: bool,
 ) -> bool {
     match chain_day_files(archive, underlying, date) {
-        Ok(Some(files)) => {
-            let day = IndexDay::read(files);
-            day.error().is_none() && (untrusted || !day.axis_untrusted())
-        }
+        Ok(Some(files)) => IndexDay::read(files).left_out(untrusted).is_none(),
         Ok(None) => false,
         Err(_) => true,
     }

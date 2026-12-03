@@ -14,6 +14,7 @@ use time::Date;
 
 pub const MARGIN_FILE: &str = "margin.parquet";
 pub const RECORD_FILE: &str = "margin.json";
+pub const STORED_DAYS: &str = "span_days.json";
 pub const DELIVERY_MARGIN: &str = "delivery_margin";
 const MS_PER_SECOND: i64 = 1000;
 const JOIN: &str = ", ";

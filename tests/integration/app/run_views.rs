@@ -78,6 +78,39 @@ async fn a_breakdown_row_adds_up_to_its_trades_net() {
 }
 
 #[tokio::test]
+async fn a_breakdown_rounds_each_figure_as_the_engine_rounds_every_net() {
+    let ready = ready().await;
+    let trades = trades_of(&ready).await;
+    let mut months: std::collections::BTreeMap<String, Vec<i128>> = Default::default();
+    for trade in &trades {
+        let month = trade["entry_date"].as_str().unwrap()[..7].to_string();
+        let nano: i128 = trade["net_pnl_nano_paise"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap();
+        months.entry(month).or_default().push(nano);
+    }
+    let paise = |nano: i128| Some(ssp_core::costs::units::pnl_paise(nano) as i64);
+    let reply = get(&ready, "adjustment=base&by=month").await;
+    for row in reply.body["rows"].as_array().unwrap() {
+        let nets = &months[row["key"].as_str().unwrap()];
+        let found = (
+            row["net_pnl_paise"].as_i64(),
+            row["max_profit_paise"].as_i64(),
+            row["max_loss_paise"].as_i64(),
+        );
+        let worked = (
+            paise(nets.iter().sum()),
+            paise(*nets.iter().max().unwrap()),
+            paise(*nets.iter().min().unwrap()),
+        );
+        assert_eq!(found, worked, "{row} of {nets:?}");
+    }
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
 async fn a_breakdown_keeps_to_its_filters_and_refuses_an_unknown_by() {
     let ready = ready().await;
     let refused = get(&ready, "by=colour").await;

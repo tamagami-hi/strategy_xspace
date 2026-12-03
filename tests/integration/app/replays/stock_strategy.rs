@@ -126,7 +126,9 @@ fn attached(strategy: Uuid, underlying: &str) -> Value {
 async fn replay_matches_run(spec: Value) {
     let stocked = stocked().await;
     let strategy = strategy(&stocked, "the M&M shares", spec).await;
-    let posted = post_run(&stocked.app, &stocked.owner, run_body(strategy, DAY, DAY)).await;
+    let mut body = run_body(strategy, DAY, DAY);
+    body["accepted_warnings"] = json!(["W_DTE_NO_EXPIRY"]);
+    let posted = post_run(&stocked.app, &stocked.owner, body).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     finished(&stocked, run).await;
@@ -172,6 +174,13 @@ async fn replay_matches_run(spec: Value) {
 #[tokio::test]
 async fn a_stock_strategy_s_replay_gives_its_run_s_fills_and_every_figure() {
     replay_matches_run(equity_of(STOCK)).await;
+}
+
+#[tokio::test]
+async fn an_equity_strategy_s_dte_filter_is_set_aside_in_its_replay_as_in_its_run() {
+    let mut spec = equity_of(STOCK);
+    spec["filters"]["dte"] = json!([0, 1]);
+    replay_matches_run(spec).await;
 }
 
 #[tokio::test]

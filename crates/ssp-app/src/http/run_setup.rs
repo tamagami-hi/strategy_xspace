@@ -127,11 +127,8 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
             "next_bar_open fills at a bar's open, which a per_second run has not",
         ));
     }
-    if body.capital_paise.is_some_and(|capital| capital <= 0) {
-        problems.push(detail(
-            "capital_paise",
-            "a positive number of paise, or null",
-        ));
+    if let Some((path, problem)) = capital_refused(body.capital_paise) {
+        problems.push(detail(path, problem));
     }
     if let Some(plan) = body.brokerage_plan_id
         && !admin_rows::plan_exists(state.pool()?, plan).await?
@@ -321,4 +318,10 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         include_untrusted_days: prepared.include_untrusted_days,
         holdout_spent: false,
     }
+}
+
+pub(crate) fn capital_refused(capital: Option<i64>) -> Option<(&'static str, &'static str)> {
+    capital
+        .is_some_and(|capital| capital <= 0)
+        .then_some(("capital_paise", "a positive number of paise, or null"))
 }

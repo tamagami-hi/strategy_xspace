@@ -1,7 +1,7 @@
 use super::{read_view, write_days};
 use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use crate::backtest::support::{Bench, example, fields, files_in};
-use crate::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE};
+use crate::margin::rows::{MARGIN_FILE, MarginRecord, MarginRow, RECORD_FILE, STORED_DAYS};
 use crate::margin::store::{Store, days, held, walked};
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::results::daily::DAILY_FILE;
@@ -58,11 +58,19 @@ fn the_days_go_beside_a_copy_of_the_view_and_the_run_stays_as_it_was() {
     let read = walked.days;
     let before = files_in(folder.path());
     let out = tempfile::tempdir().unwrap();
-    write_days(&view, out.path(), &record, &read).unwrap();
+    let stored = serde_json::json!({ "stored_from": "2026-10-26", "stored_to": null });
+    write_days(&view, out.path(), &record, &read, &stored).unwrap();
     assert_eq!(files_in(folder.path()), before);
     let mut names = files_in(&out.path().join(VIEW_DIR));
     names.sort();
-    let mut want = vec![MARGIN_FILE, RECORD_FILE, VIEW_FILE, DAILY_FILE, TRADES_FILE];
+    let mut want = vec![
+        MARGIN_FILE,
+        RECORD_FILE,
+        STORED_DAYS,
+        VIEW_FILE,
+        DAILY_FILE,
+        TRADES_FILE,
+    ];
     want.sort_unstable();
     assert_eq!(names, want);
     let written = out.path().join(VIEW_DIR);
@@ -70,11 +78,13 @@ fn the_days_go_beside_a_copy_of_the_view_and_the_run_stays_as_it_was() {
     assert_eq!(rows, [MarginRow::from(&read[0])]);
     let kept: MarginRecord = read_json(&written.join(RECORD_FILE)).unwrap();
     assert_eq!(kept, record);
+    let days: serde_json::Value = read_json(&written.join(STORED_DAYS)).unwrap();
+    assert_eq!(days, stored);
     for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE] {
         let same = |root: &PathBuf| fs::read(root.join(name)).unwrap();
         assert_eq!(same(&written), same(&view), "{name}");
     }
-    write_days(&view, out.path(), &record, &[]).unwrap();
+    write_days(&view, out.path(), &record, &[], &stored).unwrap();
     let rows: Vec<MarginRow> = read_table(&written.join(MARGIN_FILE)).unwrap();
     assert!(rows.is_empty());
 }

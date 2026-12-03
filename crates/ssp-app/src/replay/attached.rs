@@ -51,7 +51,7 @@ pub struct Attached {
     pub warm: Option<Warm>,
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,
-    pub optimistic: bool,
+    pub labels: Vec<String>,
 }
 
 pub struct Stepper<'a, D = Arc<DayColumns>> {

@@ -5,7 +5,6 @@ use crate::jobs::builder::{Tables, fields_of, text};
 use crate::jobs::queue::JobRow;
 use crate::jobs::sweep::{Pending, Sweeper, Wave};
 use serde_json::Value;
-use ssp_core::metrics::objective::{Direction, direction_of};
 use ssp_core::spec::document::Document;
 use ssp_core::spec::values::ParamValues;
 use std::collections::BTreeSet;
@@ -62,21 +61,19 @@ impl Sweeper {
         &self,
         sweep: &SweepRow,
         window: i32,
-        rows: &[&TrialRow],
         picks: &[ParamValues],
     ) -> Result<ParamValues, String> {
-        let pool = &self.builder.pool;
-        let maximise = direction_of(&sweep.objective) != Some(Direction::Minimise);
         let objective = &sweep.objective;
-        let best = sweep_best::best_in_window(pool, sweep.id, window, objective, maximise)
-            .await
-            .map_err(text)?;
-        let best = best.ok_or(format!(
+        let pool = &self.builder.pool;
+        let rows = sweeps::trials(pool, sweep.id).await.map_err(text)?;
+        let held: Vec<&TrialRow> = rows
+            .iter()
+            .filter(|row| row.window_index == Some(window))
+            .collect();
+        let best = sweep_best::best_of(objective, &held).ok_or(format!(
             "no trial of window {window} has a value for {objective}"
         ))?;
-        let chosen = rows.iter().find(|row| row.id == best);
-        let chosen = chosen.and_then(|row| pick_of(row, picks));
-        chosen.ok_or("the window's best trial has no parameters".to_string())
+        pick_of(best, picks).ok_or("the window's best trial has no parameters".to_string())
     }
 
     pub(crate) async fn walk(
@@ -110,7 +107,7 @@ impl Sweeper {
             if test.status == "done" {
                 continue;
             }
-            let values = self.frozen(sweep, window, &trained, picks).await?;
+            let values = self.frozen(sweep, window, picks).await?;
             let chosen: Value = serde_json::to_value(&values).map_err(text)?;
             sweeps::set_parameters(pool, test.id, &chosen)
                 .await
