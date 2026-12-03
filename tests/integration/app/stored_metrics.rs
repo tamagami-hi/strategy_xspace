@@ -82,7 +82,8 @@ async fn base_metrics(done: &Finished) -> Reply {
 }
 
 #[tokio::test]
-async fn a_metrics_file_from_the_stage_a_gate_serves_only_its_keys_and_takes_an_adjustment() {
+async fn a_metrics_file_from_the_stage_a_gate_serves_its_keys_by_position_and_takes_an_adjustment()
+{
     let done = finished().await;
     rewrite_metrics(&done, |stored| {
         stored.retain(|key, _| key == "ssp_schema" || GATE_KEYS.contains(&key.as_str()));
@@ -92,9 +93,11 @@ async fn a_metrics_file_from_the_stage_a_gate_serves_only_its_keys_and_takes_an_
     let served = reply.body["metrics"].as_object().unwrap();
     let mut keys: Vec<&str> = served.keys().map(String::as_str).collect();
     keys.sort_unstable();
-    let mut gate = GATE_KEYS;
+    let mut gate = GATE_KEYS.to_vec();
+    gate.extend(["legs", "trades_counted"]);
     gate.sort_unstable();
     assert_eq!(keys, gate);
+    assert_eq!(served["trades_counted"], "positions");
     let adjusted = apply(&done, json!({"weekdays": ["wed"]})).await;
     assert_eq!(adjusted.status, 201, "{}", adjusted.text);
     done.app.stop().await;

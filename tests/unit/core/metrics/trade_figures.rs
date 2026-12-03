@@ -1,7 +1,9 @@
 use super::*;
 use crate::metrics::stats::fixture::assert_near;
+use crate::metrics::support::one_leg_positions;
 use crate::metrics::value::Value;
 use crate::results::support::trade;
+use crate::results::view::ViewTrade;
 
 const NANO: i128 = 1_000_000_000;
 
@@ -36,7 +38,7 @@ fn real(metric: &Metric) -> Option<f64> {
 
 #[test]
 fn the_edge_of_four_trades_worked_by_hand() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     assert_near(real(&found.payoff_ratio), 30_250.0 / 83_500.0, 1e-12);
     assert_near(real(&found.profit_factor), 90_750.0 / 83_500.0, 1e-12);
     assert_near(real(&found.expectancy_trade), 1_812.5, 1e-9);
@@ -49,7 +51,7 @@ fn the_edge_of_four_trades_worked_by_hand() {
 
 #[test]
 fn the_edge_ratio_uses_one_unit_for_every_trade() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     let favourable = (50_000.0 + 2_000.0 + 18_000.0 + 30_000.0) / 4.0;
     let adverse = (1_000.0 + 90_000.0 + 3_000.0 + 2_000.0) / 4.0;
     assert_near(real(&found.edge_ratio), favourable / adverse, 1e-12);
@@ -57,19 +59,19 @@ fn the_edge_ratio_uses_one_unit_for_every_trade() {
 
 #[test]
 fn the_average_holding_is_in_seconds_and_one_unknown_makes_it_unknown() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     assert_near(real(&found.avg_holding_seconds), 300.0, 1e-12);
     assert_eq!(found.avg_holding_seconds.unit, Unit::Seconds);
     let mut trades = four();
     trades.push(viewed(Some(1), 0, 1, None));
-    let found = trade_figures(&trades);
+    let found = trade_figures(&one_leg_positions(&trades, 0));
     assert_eq!(found.avg_holding_seconds.value, None);
     assert_eq!(found.avg_holding_seconds.n, 5);
 }
 
 #[test]
 fn the_win_rate_interval_carries_its_rate_and_bounds() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     assert_near(real(&found.win_rate_ci), 0.75, 1e-15);
     let ci = found.win_rate_ci.ci.expect("an interval");
     assert!(ci[0] < 0.75 && 0.75 < ci[1], "{ci:?}");
@@ -78,7 +80,7 @@ fn the_win_rate_interval_carries_its_rate_and_bounds() {
 
 #[test]
 fn the_trade_sequence_says_its_seed() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     let seed = TRADE_SEQUENCE_SEED.to_string();
     assert_eq!(
         found.mc_max_drawdown_p50.seed.as_deref(),
@@ -98,7 +100,7 @@ fn the_trade_sequence_says_its_seed() {
 
 #[test]
 fn streaks_and_the_runs_test_read_the_trades_in_order() {
-    let found = trade_figures(&four());
+    let found = trade_figures(&one_leg_positions(&four(), 0));
     assert_eq!(found.streak_win_trades, Metric::count(2, 4));
     assert_eq!(found.streak_loss_trades, Metric::count(1, 4));
     assert_eq!(found.runs_test_p.n, 4);
@@ -108,7 +110,7 @@ fn streaks_and_the_runs_test_read_the_trades_in_order() {
 fn one_unknown_trade_leaves_everything_resting_on_it_unknown() {
     let mut trades = four();
     trades.push(viewed(None, 0, 0, Some(5)));
-    let found = trade_figures(&trades);
+    let found = trade_figures(&one_leg_positions(&trades, 0));
     for metric in [
         &found.payoff_ratio,
         &found.profit_factor,
@@ -131,7 +133,7 @@ fn one_unknown_trade_leaves_everything_resting_on_it_unknown() {
 
 #[test]
 fn no_trades_are_unknown_never_zero() {
-    let found = trade_figures(&[]);
+    let found = trade_figures(&one_leg_positions(&[], 0));
     assert_eq!(found.expectancy_trade.value, None);
     assert_eq!(found.largest_win_trade.value, None);
     assert_eq!(found.streak_win_trades.value, None);
@@ -142,10 +144,13 @@ fn no_trades_are_unknown_never_zero() {
 
 #[test]
 fn a_run_of_winners_has_no_largest_loss() {
-    let found = trade_figures(&[
-        viewed(Some(5), 0, 5, Some(1)),
-        viewed(Some(7), 0, 7, Some(1)),
-    ]);
+    let found = trade_figures(&one_leg_positions(
+        &[
+            viewed(Some(5), 0, 5, Some(1)),
+            viewed(Some(7), 0, 7, Some(1)),
+        ],
+        0,
+    ));
     assert_eq!(found.largest_loss_trade.value, None);
     assert_near(real(&found.largest_win_trade), 7.0, 1e-9);
 }

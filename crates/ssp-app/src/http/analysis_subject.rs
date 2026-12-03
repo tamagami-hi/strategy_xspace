@@ -5,6 +5,7 @@ use crate::db::sweeps;
 use crate::http::AppState;
 use crate::http::analyses::{AnalysisBody, refused};
 use crate::http::error::ApiError;
+use crate::http::positions::keep_positions;
 use crate::jobs::builder::run_folder;
 use crate::jobs::market_read::{folder_name, reads_market};
 use crate::jobs::sweep::sweep_relative;
@@ -66,6 +67,9 @@ async fn run_subject(
         }
         Some(_) => return Err(ApiError::not_found()),
     };
+    if let Some(data) = state.app_data.as_ref() {
+        keep_positions(&run_folder(data, found.owner_id, run), &view);
+    }
     let view = match reads_market(&body.kind) {
         true => folder_name(&view, &body.kind),
         false => view,

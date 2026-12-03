@@ -5,7 +5,8 @@ use crate::jobs::runner::StopOnDrop;
 use crate::jobs::sweep::{Sweeper, WALK_FORWARD};
 use serde_json::Value;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use ssp_core::metrics::objective::{Direction, direction_of};
+use ssp_core::metrics::counted::TradeUnit;
+use ssp_core::metrics::objective::{Direction, counts_trades, direction_of};
 use ssp_core::results::json::write_json;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::view::{VIEW_DIR, ViewDay};
@@ -85,8 +86,11 @@ fn scopes_of<'a>(sweep: &SweepRow, rows: &'a [TrialRow]) -> Vec<(Option<i32>, Ve
     windows.into_iter().map(scope).collect()
 }
 
-fn objective_of(row: &TrialRow, objective: &str) -> Option<f64> {
-    row.metrics.as_ref()?.0[objective]["value"].as_f64()
+fn objective_of(row: &TrialRow, objective: &str, unit: TradeUnit) -> Option<f64> {
+    let counted = !counts_trades(objective) || row.unit() == unit;
+    row.metrics.as_ref()?.0[objective]["value"]
+        .as_f64()
+        .filter(|_| counted)
 }
 
 fn planned(
@@ -107,10 +111,11 @@ fn planned(
         .filter_map(|row| Some((row.run_id?, row.daily_path.as_str())))
         .collect();
     let others = family.iter().filter(|row| !is_own(row));
+    let unit = held.iter().map(|row| row.unit()).max().unwrap_or_default();
     let trial = |row: &&TrialRow| PlannedTrial {
         trial_index: row.trial_index,
         daily: paths.get(&row.id).map(|path| path.to_string()),
-        objective: objective_of(row, objective),
+        objective: objective_of(row, objective, unit),
         coordinates: coordinates(declared, row),
     };
     Planned {

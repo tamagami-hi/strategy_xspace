@@ -94,8 +94,7 @@ pub(super) fn the_put_then_its_stop() -> [Row; 2] {
     ]
 }
 
-#[test]
-fn the_spike_pair_s_call_enters_in_the_second_the_put_s_own_exit_is_queued() {
+pub(super) fn spike_pair() -> Document {
     let legs = vec![
         leg("pe_short", "PE", "sell", "ATM"),
         leg("pe_hedge", "PE", "buy", "OTM4"),
@@ -110,9 +109,14 @@ fn the_spike_pair_s_call_enters_in_the_second_the_put_s_own_exit_is_queued() {
         "max_entries",
         json!(1),
     );
-    let document = per_side(legs, vec![put, call], |doc| {
+    per_side(legs, vec![put, call], |doc| {
         doc["overall_risk"] = premium_stop(50);
-    });
+    })
+}
+
+#[test]
+fn the_spike_pair_s_call_enters_in_the_second_the_put_s_own_exit_is_queued() {
+    let document = spike_pair();
     let hand_over = (time!(10:05), time!(10:00));
     assert_eq!(
         run(&document, PUT_DAY, PUT_DAY),

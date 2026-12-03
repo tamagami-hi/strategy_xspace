@@ -6,11 +6,12 @@ use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
-use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_books};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::{
     DTE_NOT_APPLIED, METRICS_FILE, OPTIMISTIC_FILLS, UNVERIFIED_RATES,
 };
@@ -20,6 +21,7 @@ use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::path::{PATH_FILE, Stretch};
+use ssp_core::results::positions::POSITIONS_FILE;
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
@@ -40,6 +42,7 @@ pub(super) struct Context {
     carried: Vec<String>,
     kind: InstrumentKind,
     intraday: bool,
+    books: Books,
 }
 
 pub(super) struct Written {
@@ -87,6 +90,7 @@ pub(super) async fn context_of(
     let carried: Vec<String> = base.labels.iter().filter(carries).cloned().collect();
     let kind = charged::run_kind(&record.document).map_err(ApiError::internal)?;
     let intraday = charged::is_intraday(&record.document).map_err(ApiError::internal)?;
+    let books = charged::run_books(&record.document).map_err(ApiError::internal)?;
     Ok(Context {
         record,
         rates: viewed.risk_free_rates,
@@ -96,6 +100,7 @@ pub(super) async fn context_of(
         carried,
         kind,
         intraday,
+        books,
     })
 }
 
@@ -163,7 +168,7 @@ pub(super) fn computed(
         ..settings.clone()
     };
     let applied = if no_expiry { &without_dte } else { settings };
-    let mut adjusted = adjust(&stored, applied, &run);
+    let mut adjusted = adjust_books(&stored, applied, &run, &context.books);
     adjusted
         .metrics
         .labels
@@ -180,7 +185,8 @@ pub(super) fn computed(
     write_json(&view.join(VIEW_FILE), &written.adjusted.record).map_err(|e| text(&e))?;
     write_table(&view.join(DAILY_FILE), &written.adjusted.days).map_err(|e| text(&e))?;
     write_table(&view.join(TRADES_FILE), &written.adjusted.trades).map_err(|e| text(&e))?;
-    for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE] {
+    write_table(&view.join(POSITIONS_FILE), &written.adjusted.positions).map_err(|e| text(&e))?;
+    for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE, POSITIONS_FILE] {
         let bytes = fs::metadata(view.join(name)).map_err(|e| text(&e))?.len();
         let bytes = i64::try_from(bytes).map_err(|e| text(&e))?;
         written.bytes = written

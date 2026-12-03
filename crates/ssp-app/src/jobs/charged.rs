@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::exchange::Exchange;
+use ssp_core::metrics::positions::Books;
 use ssp_core::results::settings::iso_date;
 use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::validate::validate;
@@ -25,6 +26,10 @@ fn validated(document: &Value) -> Result<Document, String> {
 
 pub fn run_kind(document: &Value) -> Result<InstrumentKind, String> {
     kind(&validated(document)?).map_err(|error| error.to_string())
+}
+
+pub fn run_books(document: &Value) -> Result<Books, String> {
+    Ok(Books::of(&validated(document)?))
 }
 
 pub fn is_intraday(document: &Value) -> Result<bool, String> {

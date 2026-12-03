@@ -113,9 +113,11 @@ const ONE_EACH: [(&str, Basis); 7] = [
     ("slippage_measured", Basis::Slippage),
 ];
 
-pub const UNATTRIBUTED: [&str; 9] = [
+pub const UNATTRIBUTED: [&str; 11] = [
     "slippage_pct",
     "trades",
+    "legs",
+    "trades_counted",
     "days_total",
     "days_traded",
     "pi",

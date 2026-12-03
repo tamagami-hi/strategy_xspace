@@ -50,6 +50,8 @@ pub struct Metric {
     pub needs: Option<Needs>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cause: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -91,6 +93,7 @@ impl Metric {
             ci: None,
             needs: None,
             seed: None,
+            cause: None,
         }
     }
 
@@ -112,6 +115,13 @@ impl Metric {
         let mut metric = Self::new(None, n, unit);
         metric.needs = Some(Needs::Benchmark);
         metric
+    }
+
+    pub fn because(mut self, cause: Option<String>) -> Self {
+        if self.value.is_none() {
+            self.cause = cause;
+        }
+        self
     }
 
     pub fn paise(value: Option<i64>, n: usize) -> Self {

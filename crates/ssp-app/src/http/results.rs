@@ -10,6 +10,7 @@ use crate::http::extract::{Ids, Params};
 use crate::http::filters::{
     self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradeAsked, TradesQuery, ViewQuery,
 };
+use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
 use crate::http::rows;
 use crate::http::unknowns::{fills_of, marked, unknowns_of};
 use crate::jobs::builder::run_folder;
@@ -19,7 +20,6 @@ use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::METRICS_FILE;
-use ssp_core::metrics::trades::trade_metrics;
 use ssp_core::metrics::unknowns::parts::RowParts;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::events::{EVENTS_FILE, Event};
@@ -122,12 +122,13 @@ pub(crate) async fn opened(
 }
 
 pub(crate) async fn metrics_of(state: &AppState, opened: &Opened) -> Result<Value, ApiError> {
-    match opened.view {
-        None => read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal),
+    let stored = match opened.view {
+        None => read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal)?,
         Some(adjustment) => runs::adjustment_metrics(state.pool()?, adjustment)
             .await?
-            .ok_or_else(ApiError::not_found),
-    }
+            .ok_or_else(ApiError::not_found)?,
+    };
+    Ok(by_position(opened, stored))
 }
 
 pub async fn metrics(
@@ -206,11 +207,12 @@ pub async fn trades(
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
     let viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
+    let positions = positions_of(&opened, &viewed);
     let mut kept: Vec<ViewTrade> = viewed
         .into_iter()
         .filter(|trade| filter.holds(trade))
         .collect();
-    let metrics = trade_metrics(&kept);
+    let metrics = shown_figures(&kept, positions.as_ref());
     let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
     let unpriced = kept
@@ -221,21 +223,23 @@ pub async fn trades(
     filters::sorted(&mut kept, by, descending);
     let total = kept.len();
     let (items, next_cursor) = paged.take(kept);
+    let position = |viewed: &ViewTrade| {
+        let numbers = positions.as_ref()?;
+        numbers.get(&viewed.trade.trade_id).copied()
+    };
     let items: Vec<Value> = items
         .iter()
-        .map(|viewed| marked(rows::trade(viewed), parts.trade(&viewed.trade)))
+        .map(|viewed| {
+            let row = marked(rows::trade(viewed), parts.trade(&viewed.trade));
+            with_position(row, position(viewed))
+        })
         .collect();
     Ok(Json(json!({
         "view": opened.name(),
         "items": items,
         "next_cursor": next_cursor,
         "total": total,
-        "metrics": {
-            "trades": metrics.trades,
-            "win_rate": metrics.win_rate,
-            "avg_win": metrics.avg_win,
-            "avg_loss": metrics.avg_loss,
-        },
+        "metrics": metrics,
         "unknown": unknown,
     })))
 }

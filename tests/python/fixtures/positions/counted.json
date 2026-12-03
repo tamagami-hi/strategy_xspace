@@ -1,0 +1,122 @@
+{
+  "trades": {
+    "value": 70,
+    "n": 70,
+    "unit": "count"
+  },
+  "legs": {
+    "value": 140,
+    "n": 140,
+    "unit": "count"
+  },
+  "trades_counted": "positions",
+  "win_rate": {
+    "value": 0.5857142857142857,
+    "n": 70,
+    "unit": "ratio"
+  },
+  "avg_win": {
+    "value": 195600.3218785683,
+    "n": 41,
+    "unit": "paise"
+  },
+  "avg_loss": {
+    "value": -97703.7778062569,
+    "n": 29,
+    "unit": "paise"
+  },
+  "payoff_ratio": {
+    "value": 2.00197296635179,
+    "n": 70,
+    "unit": "ratio"
+  },
+  "profit_factor": {
+    "value": 2.8303755731180478,
+    "n": 70,
+    "unit": "ratio"
+  },
+  "expectancy_trade": {
+    "value": 74088.62343771214,
+    "n": 70,
+    "unit": "paise"
+  },
+  "largest_win_trade": {
+    "value": 455295.02358465,
+    "n": 70,
+    "unit": "paise"
+  },
+  "largest_loss_trade": {
+    "value": -268660.5402683,
+    "n": 70,
+    "unit": "paise"
+  },
+  "sqn": {
+    "value": 3.5826772951279056,
+    "n": 70,
+    "unit": "number"
+  },
+  "win_rate_ci": {
+    "value": 0.5857142857142857,
+    "n": 70,
+    "unit": "ratio",
+    "ci": [
+      0.46166163321854237,
+      0.7022790387650923
+    ]
+  },
+  "mc_max_drawdown_p50": {
+    "value": 528662.0864002,
+    "n": 70,
+    "unit": "paise",
+    "seed": "20261104"
+  },
+  "mc_max_drawdown_p95": {
+    "value": 860242.8309210024,
+    "n": 70,
+    "unit": "paise",
+    "seed": "20261104"
+  },
+  "mc_loss_streak_p95": {
+    "value": 7.0,
+    "n": 70,
+    "unit": "count",
+    "seed": "20261104"
+  },
+  "streak_win_trades": {
+    "value": 8,
+    "n": 70,
+    "unit": "count"
+  },
+  "streak_loss_trades": {
+    "value": 3,
+    "n": 70,
+    "unit": "count"
+  },
+  "runs_test_p": {
+    "value": 0.4522397894919552,
+    "n": 70,
+    "unit": "number"
+  },
+  "edge_ratio": {
+    "value": null,
+    "n": 70,
+    "unit": "number",
+    "cause": "the legs' joint open P&L is unknown for 70 positions: the strategy holds overnight, and the run keeps its open P&L by the day, not by the position"
+  },
+  "avg_holding_seconds": {
+    "value": 8889.885714285714,
+    "n": 70,
+    "unit": "seconds"
+  },
+  "cost_per_trade": {
+    "value": 0.0,
+    "n": 70,
+    "unit": "paise"
+  },
+  "net_pnl_per_lot": {
+    "value": null,
+    "n": 0,
+    "unit": "paise",
+    "cause": "a position's legs opened different lots, and how many lots such a position counts is open"
+  }
+}

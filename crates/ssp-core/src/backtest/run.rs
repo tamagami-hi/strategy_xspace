@@ -4,10 +4,11 @@ use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust_books, base_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
+use crate::metrics::positions::Books;
 use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
@@ -208,7 +209,8 @@ fn base_view(
 }
 
 pub fn base_adjusted(stored: &Stored<'_>, document: &Document, run: &Run<'_>) -> Adjusted {
-    adjust(stored, &base_view_settings(document), run)
+    let books = Books::of(document);
+    adjust_books(stored, &base_view_settings(document), run, &books)
 }
 
 pub fn base_view_settings(document: &Document) -> Settings {

@@ -5,7 +5,10 @@ use arrow::datatypes::{
     Schema, UInt16Type, UInt32Type,
 };
 use serde_json::{Map, Value};
+use ssp_core::metrics::joint::RunFiles;
+use ssp_core::metrics::positions::{Books, positions};
 use ssp_core::results::json::write_json;
+use ssp_core::results::positions::Position;
 use ssp_core::results::table::{Table, days_date, write_table};
 use ssp_core::validation::cpcv::path_sharpes;
 use ssp_core::validation::cscv::cscv;
@@ -124,6 +127,17 @@ fn write_attribution_view(root: &Path, values: &mut Map<String, Value>) {
     copy_view(&folder);
 }
 
+fn view_positions() -> Vec<Position> {
+    let (fills, kept) = (worker_rows::fills(), worker_rows::run_trades());
+    let files = RunFiles {
+        fills: &fills,
+        trades: &kept,
+        path: &[],
+        intraday: true,
+    };
+    positions(&worker_rows::view_trades(), &Books::one(), &files).rows
+}
+
 fn copy_view(folder: &Path) {
     write_json(&folder.join("view.json"), &worker_rows::view_record()).unwrap();
     write_table(&folder.join("daily.parquet"), &worker_rows::view_days()).unwrap();
@@ -174,6 +188,8 @@ fn write_fixtures(root: &Path) {
     table(root, &mut values, &view, &worker_rows::view_days());
     let trades = format!("{VIEW}/trades.parquet");
     table(root, &mut values, &trades, &worker_rows::view_trades());
+    let positions = format!("{VIEW}/positions.parquet");
+    table(root, &mut values, &positions, &view_positions());
     let market = "market/daily/NIFTY.parquet";
     table(root, &mut values, market, &worker_rows::market());
     let series = trials();
@@ -213,7 +229,7 @@ fn the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today() {
     let mut files = Vec::new();
     files_under(fresh.path(), fresh.path(), &mut files);
     files.sort();
-    assert_eq!(files.len(), 23, "{files:?}");
+    assert_eq!(files.len(), 24, "{files:?}");
     if std::env::var_os(REWRITE).is_some() {
         for file in &files {
             let target = committed().join(file);

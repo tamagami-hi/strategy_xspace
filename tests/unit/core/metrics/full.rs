@@ -3,12 +3,15 @@ use crate::metrics::stats::fixture::{
     assert_reference, capital, close, days as fixture_days, expected, floats_named, series,
     trade_nets,
 };
-use crate::metrics::support::{traded, view_day, without_psr_benchmark};
+use crate::metrics::support::{
+    one_leg_positions, traded, view_day, without_position_keys, without_psr_benchmark,
+};
 use crate::metrics::trade_figures::{TRADE_SEQUENCE_PATHS, TRADE_SEQUENCE_SEED};
 use crate::metrics::value::Value;
 use crate::results::daily::DayStatus;
 use crate::results::json::write_json;
 use crate::results::support::trade;
+use crate::results::view::ViewTrade;
 use serde_json::Value as Json;
 use time::macros::date;
 
@@ -82,10 +85,9 @@ fn computed() -> Metrics {
     let rows = rows();
     compute(
         &days,
-        &view_trades(),
+        &one_leg_positions(&view_trades(), 97),
         ViewFacts {
             fills: 194,
-            lots: 97,
             brokerage_plan: true,
             unverified_rates: false,
             slippage_pct_set: false,
@@ -104,13 +106,16 @@ fn computed() -> Metrics {
 
 const KEPT_METRICS: &str = include_str!("../../../fixtures/examples/metrics/kept-metrics.json");
 #[test]
-fn with_no_benchmark_metrics_json_is_the_kept_file_byte_for_byte_but_for_the_new_key() {
+fn with_no_benchmark_metrics_json_is_the_kept_file_byte_for_byte_but_for_the_new_keys() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join(METRICS_FILE);
     write_json(&path, &computed()).unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
     assert!(!KEPT_METRICS.contains("psr_benchmark"));
-    assert_eq!(without_psr_benchmark(&written), KEPT_METRICS);
+    assert!(!KEPT_METRICS.contains("trades_counted"));
+    let kept = without_position_keys(&without_psr_benchmark(&written));
+    assert_eq!(kept, KEPT_METRICS);
+    assert!(written.contains("\"trades_counted\": \"positions\""));
 }
 
 fn real(metric: &Metric) -> Option<f64> {

@@ -1,9 +1,10 @@
 use crate::check_run::Given;
 use crate::check_run_report::Refused;
-use ssp_core::adjust::view::{Run, Stored, adjust};
+use ssp_core::adjust::view::{Run, Stored, adjust_books};
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::costs::charges::Tables;
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::{Metrics, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
@@ -64,5 +65,6 @@ pub(crate) fn adjusted(
         days: &stored.days,
         path: &stored.path,
     };
-    Ok(adjust(&stored, settings, &run).metrics)
+    let books = Books::of(&given.document);
+    Ok(adjust_books(&stored, settings, &run, &books).metrics)
 }

@@ -153,14 +153,14 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
             "mae_paise": 0, "mfe_paise": 65_000, "holding_seconds": 1_800,
             "exit_reason": "target", "re_entry_count": 0, "entry_fill_id": 1, "exit_fill_id": 2,
             "vix_entry_x100": 1_235, "pct_slippage_nano_paise": nano(viewed.pct_slippage),
-            "unknown": COMPONENTS,
+            "unknown": COMPONENTS, "position": null,
         })
     );
     let want = trade_metrics(&base.trades);
     assert_eq!(
         trades.body["metrics"],
-        json!({"trades": want.trades, "win_rate": want.win_rate,
-               "avg_win": want.avg_win, "avg_loss": want.avg_loss})
+        json!({"trades": want.trades, "legs": 2, "trades_counted": "legs",
+               "win_rate": want.win_rate, "avg_win": want.avg_win, "avg_loss": want.avg_loss})
     );
     let fills = get(&done, owner, "fills?trade_id=2").await;
     let ids: Vec<&Value> = fills.body["items"]

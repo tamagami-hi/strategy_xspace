@@ -1,4 +1,5 @@
 use super::value::{Metric, Unit, Value, nano_to_paise};
+use crate::results::positions::Position;
 use crate::results::view::ViewTrade;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -10,8 +11,16 @@ pub struct TradeMetrics {
 }
 
 pub fn trade_metrics(trades: &[ViewTrade]) -> TradeMetrics {
-    let count = trades.len();
-    let nets: Option<Vec<i128>> = trades.iter().map(|view| view.trade.net_pnl).collect();
+    net_metrics(trades.iter().map(|view| view.trade.net_pnl).collect())
+}
+
+pub fn position_metrics(positions: &[Position]) -> TradeMetrics {
+    net_metrics(positions.iter().map(|position| position.net_pnl).collect())
+}
+
+pub fn net_metrics(nets: Vec<Option<i128>>) -> TradeMetrics {
+    let count = nets.len();
+    let nets: Option<Vec<i128>> = nets.into_iter().collect();
     let Some(nets) = nets else {
         return TradeMetrics {
             trades: Metric::count(count, count),

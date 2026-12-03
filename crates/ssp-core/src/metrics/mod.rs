@@ -1,16 +1,20 @@
 pub mod benchmark;
 pub mod cost_figures;
+pub mod counted;
 pub mod day_figures;
 pub mod days;
 pub mod drawdown;
 pub mod intraday;
+pub mod joint;
 pub mod objective;
 pub mod on_capital;
+pub mod positions;
 pub mod report;
 pub mod slippage;
 pub mod slippage_rows;
 pub mod slippage_split;
 pub mod stats;
+pub mod stored;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/metrics/support.rs"]
 pub(crate) mod support;

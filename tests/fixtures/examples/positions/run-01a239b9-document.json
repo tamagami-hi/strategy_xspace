@@ -1,0 +1,223 @@
+{
+ "capital": {
+  "source": "run"
+ },
+ "description": "One strategy, two books (SPEC-17). The put side: the spike entry (an ATM IV spike, k = 2 over 5 minutes, in the last 15 minutes; ATM IV 2% below its 10-minute high; the spot below its level 15 minutes ago), sell the ATM PE, buy the PE 4 strikes lower, out on the Fibonacci ladder (the ATM straddle crossing back above 1.02 x the longest Fibonacci EMA known) or its own 50% premium stop. The call side: at a ladder crossing within 2 minutes of the put's first crossing after its entry, only when the spot is below its level at the put's entry (the put is exiting at a loss), sell the ATM CE, buy the CE 4 strikes higher, held to 15:10 or its own 50% stop; after a put stop it waits for the next crossing. One entry per side, no IV filter, no re-entry, no target. Test stack 1 Sep to 2 Dec 2026, as two strategies: put Rs 31,509 + call Rs 20,353. Unproven until new days confirm it. Made by Claude for the operator, 2026-12-03.",
+ "entry": {
+  "type": "condition_sides",
+  "max_entries": 2,
+  "books": "per_side",
+  "sides": [
+   {
+    "expr": "highest(spike(\"atm_iv\", 5m, 10, 5m).up, 15m) >= param(\"k\") and atm_iv <= 0.98 * highest(atm_iv, 10m) and spot < ago(spot, 15m)",
+    "open": [
+     "pe_short",
+     "pe_hedge"
+    ],
+    "max_entries": 1,
+    "exit_conditions": [
+     {
+      "expr": "straddle(\"atm\") crosses_above 1.02 * first_known(ema(straddle(\"atm\"), 5340), ema(straddle(\"atm\"), 3300), ema(straddle(\"atm\"), 2040), ema(straddle(\"atm\"), 1260), ema(straddle(\"atm\"), 780), ema(straddle(\"atm\"), 480))",
+      "exit": "all"
+     }
+    ]
+   },
+   {
+    "expr": "last_when(highest(spike(\"atm_iv\", 5m, 10, 5m).up, 15m) >= param(\"k\") and atm_iv <= 0.98 * highest(atm_iv, 10m) and spot < ago(spot, 15m), 1, 375m) > 0 and straddle(\"atm\") crosses_above 1.02 * first_known(ema(straddle(\"atm\"), 5340), ema(straddle(\"atm\"), 3300), ema(straddle(\"atm\"), 2040), ema(straddle(\"atm\"), 1260), ema(straddle(\"atm\"), 780), ema(straddle(\"atm\"), 480)) and first_known(ago(last_when(last_when(highest(spike(\"atm_iv\", 5m, 10, 5m).up, 15m) >= param(\"k\") and atm_iv <= 0.98 * highest(atm_iv, 10m) and spot < ago(spot, 15m), 1, 375m) > 0 and straddle(\"atm\") crosses_above 1.02 * first_known(ema(straddle(\"atm\"), 5340), ema(straddle(\"atm\"), 3300), ema(straddle(\"atm\"), 2040), ema(straddle(\"atm\"), 1260), ema(straddle(\"atm\"), 780), ema(straddle(\"atm\"), 480)), 1, 375m), 2m), 0) < 1 and spot < last_when((highest(spike(\"atm_iv\", 5m, 10, 5m).up, 15m) >= param(\"k\") and atm_iv <= 0.98 * highest(atm_iv, 10m) and spot < ago(spot, 15m)) and first_known(last_when(highest(spike(\"atm_iv\", 5m, 10, 5m).up, 15m) >= param(\"k\") and atm_iv <= 0.98 * highest(atm_iv, 10m) and spot < ago(spot, 15m), 1, 375m), 0) < 1, spot, 375m)",
+    "open": [
+     "ce_short",
+     "ce_hedge"
+    ],
+    "max_entries": 1
+   }
+  ]
+ },
+ "exit_conditions": [],
+ "filters": {
+  "dte": null,
+  "excluded_dates": null,
+  "regimes": null,
+  "vix": null,
+  "weekdays": null
+ },
+ "kind": "builder",
+ "lazy_legs": [],
+ "leg_settings": {
+  "square_off": "partial",
+  "trail_to_breakeven": null
+ },
+ "legs": [
+  {
+   "action": "sell",
+   "id": "pe_short",
+   "instrument": {
+    "side": "PE",
+    "type": "option"
+   },
+   "lots": 1,
+   "momentum": null,
+   "on_stop_loss": {
+    "open_lazy": []
+   },
+   "on_target": {
+    "open_lazy": []
+   },
+   "reentry": null,
+   "risk": {
+    "check_on": {
+     "type": "ltp"
+    },
+    "lock_and_trail": null,
+    "stop_loss": null,
+    "target": null,
+    "timed_trailing": null,
+    "trailing": null
+   },
+   "strike": {
+    "selection": "ATM",
+    "type": "strike_type"
+   }
+  },
+  {
+   "action": "buy",
+   "id": "pe_hedge",
+   "instrument": {
+    "side": "PE",
+    "type": "option"
+   },
+   "lots": 1,
+   "momentum": null,
+   "on_stop_loss": {
+    "open_lazy": []
+   },
+   "on_target": {
+    "open_lazy": []
+   },
+   "reentry": null,
+   "risk": {
+    "check_on": {
+     "type": "ltp"
+    },
+    "lock_and_trail": null,
+    "stop_loss": null,
+    "target": null,
+    "timed_trailing": null,
+    "trailing": null
+   },
+   "strike": {
+    "selection": "OTM4",
+    "type": "strike_type"
+   }
+  },
+  {
+   "action": "sell",
+   "id": "ce_short",
+   "instrument": {
+    "side": "CE",
+    "type": "option"
+   },
+   "lots": 1,
+   "momentum": null,
+   "on_stop_loss": {
+    "open_lazy": []
+   },
+   "on_target": {
+    "open_lazy": []
+   },
+   "reentry": null,
+   "risk": {
+    "check_on": {
+     "type": "ltp"
+    },
+    "lock_and_trail": null,
+    "stop_loss": null,
+    "target": null,
+    "timed_trailing": null,
+    "trailing": null
+   },
+   "strike": {
+    "selection": "ATM",
+    "type": "strike_type"
+   }
+  },
+  {
+   "action": "buy",
+   "id": "ce_hedge",
+   "instrument": {
+    "side": "CE",
+    "type": "option"
+   },
+   "lots": 1,
+   "momentum": null,
+   "on_stop_loss": {
+    "open_lazy": []
+   },
+   "on_target": {
+    "open_lazy": []
+   },
+   "reentry": null,
+   "risk": {
+    "check_on": {
+     "type": "ltp"
+    },
+    "lock_and_trail": null,
+    "stop_loss": null,
+    "target": null,
+    "timed_trailing": null,
+    "trailing": null
+   },
+   "strike": {
+    "selection": "OTM4",
+    "type": "strike_type"
+   }
+  }
+ ],
+ "name": "Spike NIFTY put credit, then its call credit after a losing exit \u00b7 each side its own book, ladder on the put, 50% premium stop, exit 15:10",
+ "on_unresolved_leg": "skip_day",
+ "overall_reentry": null,
+ "overall_risk": {
+  "check_on": {
+   "type": "ltp"
+  },
+  "daily_limits": null,
+  "hybrid_stop_loss": null,
+  "lock_and_trail": null,
+  "stop_loss": {
+   "type": "premium_pct",
+   "value": 50
+  },
+  "target": null,
+  "trailing": null
+ },
+ "parameters": {
+  "k": {
+   "value": 2
+  }
+ },
+ "schema_version": 1,
+ "selection_price": "ltp",
+ "session": {
+  "end": "15:30:00",
+  "start": "09:15:00"
+ },
+ "slippage": {
+  "pct_of_premium": null
+ },
+ "strategy_type": {
+  "type": "intraday"
+ },
+ "timing": {
+  "entry": {
+   "between": [
+    "09:20:00",
+    "15:00:00"
+   ]
+  },
+  "exit_time": "15:10:00",
+  "no_reentry_after": "15:00:00"
+ },
+ "underlying": {
+  "name": "NIFTY",
+  "type": "index"
+ }
+}

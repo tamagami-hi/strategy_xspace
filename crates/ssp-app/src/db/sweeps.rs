@@ -4,6 +4,7 @@ use crate::db::runs::{Cancelled, NewRun};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
+use ssp_core::metrics::counted::{TradeUnit, unit_of};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -41,6 +42,14 @@ pub struct TrialRow {
     pub is_oos: Option<bool>,
     pub window_index: Option<i32>,
     pub status: String,
+}
+
+impl TrialRow {
+    pub fn unit(&self) -> TradeUnit {
+        self.metrics
+            .as_ref()
+            .map_or(TradeUnit::Legs, |metrics| unit_of(&metrics.0))
+    }
 }
 
 pub struct NewSweep<'a> {

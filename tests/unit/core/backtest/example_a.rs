@@ -324,7 +324,8 @@ fn example_a_s_base_view_keeps_both_days_and_books_half_a_percent_against_it() {
     let metrics = &summary.metrics;
     assert_eq!(metrics.net_pnl, Metric::paise(Some(-1_064_447), 2));
     assert_eq!(metrics.gross_pnl, Metric::paise(Some(-949_000), 2));
-    assert_eq!(metrics.trades, Metric::count(5, 5));
+    assert_eq!(metrics.trades, Metric::count(2, 2));
+    assert_eq!(metrics.legs, Metric::count(5, 5));
     let unverified = "charges from unverified rates";
     assert!(metrics.labels.iter().any(|label| label == unverified));
 }

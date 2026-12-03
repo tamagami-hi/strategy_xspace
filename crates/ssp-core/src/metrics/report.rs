@@ -1,13 +1,13 @@
 use super::benchmark::benchmark_figures;
 use super::cost_figures::{ComponentTotals, CostFacts, cost_figures};
+use super::counted::{TradeUnit, counted};
 use super::day_figures::{DrawdownRow, Periods, day_figures};
 use super::days::{days_traded, extreme_day, series, total};
 use super::drawdown::max_drawdown;
 use super::on_capital::capital_figures;
-use super::trade_figures::trade_figures;
-use super::trades::trade_metrics;
+use super::positions::Positions;
 use super::value::{Measured, Metric, Unit};
-use crate::results::view::{RateUsed, ViewDay, ViewTrade};
+use crate::results::view::{RateUsed, ViewDay};
 use serde::{Deserialize, Serialize};
 
 pub const METRICS_FILE: &str = "metrics.json";
@@ -22,7 +22,6 @@ pub const SHARPE_OF_PNL: &str = "Sharpe of P&L";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewFacts {
     pub fills: usize,
-    pub lots: i64,
     pub brokerage_plan: bool,
     pub unverified_rates: bool,
     pub slippage_pct_set: bool,
@@ -119,15 +118,23 @@ pub struct Metrics {
     pub labels: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trades_dropped: Option<usize>,
+    #[serde(default = "legs_before_positions")]
+    pub legs: Metric,
+    #[serde(default)]
+    pub trades_counted: TradeUnit,
 }
 
 fn kept_before_the_benchmark() -> Metric {
     Metric::needs_benchmark(0, Unit::Ratio)
 }
 
+fn legs_before_positions() -> Metric {
+    Metric::new(None, 0, Unit::Count)
+}
+
 pub fn compute(
     days: &[ViewDay],
-    trades: &[ViewTrade],
+    positions: &Positions,
     facts: ViewFacts,
     basis: ViewBasis<'_>,
 ) -> Metrics {
@@ -135,8 +142,7 @@ pub fn compute(
     let n = series.len();
     let traded = days_traded(&series);
     let drawdown = max_drawdown(&series);
-    let by_trade = trade_metrics(trades);
-    let edge = trade_figures(trades);
+    let edge = counted(&series, positions, facts.slippage_pct_set);
     let daily = day_figures(&series, days, basis.sessions_per_year);
     let capital = capital_figures(
         &series,
@@ -147,8 +153,8 @@ pub fn compute(
     );
     let cost_facts = CostFacts {
         fills: facts.fills,
-        trades: trades.len(),
-        lots: facts.lots,
+        trades: positions.rows.len(),
+        lots: positions.lots,
         slippage_pct_set: facts.slippage_pct_set,
     };
     let costs = cost_figures(&series, cost_facts, basis.charges_by_component);
@@ -169,16 +175,16 @@ pub fn compute(
         slippage_pct,
         charges: total(&series, |day| day.charges, facts.fills),
         charges_by_component: costs.charges_by_component,
-        net_pnl_per_lot: costs.net_pnl_per_lot,
+        net_pnl_per_lot: edge.net_pnl_per_lot,
         pnl_by_week: daily.pnl_by_week,
         pnl_by_month: daily.pnl_by_month,
-        trades: by_trade.trades,
+        trades: edge.trades,
         days_total: Metric::count(n, n),
         days_traded: Metric::count(traded, n),
         pi: Metric::ratio(traded, n),
-        win_rate: by_trade.win_rate,
-        avg_win: by_trade.avg_win,
-        avg_loss: by_trade.avg_loss,
+        win_rate: edge.win_rate,
+        avg_win: edge.avg_win,
+        avg_loss: edge.avg_loss,
         payoff_ratio: edge.payoff_ratio,
         profit_factor: edge.profit_factor,
         expectancy_trade: edge.expectancy_trade,
@@ -233,12 +239,14 @@ pub fn compute(
         edge_ratio: edge.edge_ratio,
         avg_holding_seconds: edge.avg_holding_seconds,
         cost_share_of_gross: costs.cost_share_of_gross,
-        cost_per_trade: costs.cost_per_trade,
+        cost_per_trade: edge.cost_per_trade,
         corr_index_oc: benchmark.corr_index_oc,
         corr_vix_change: benchmark.corr_vix_change,
         beta_index: benchmark.beta_index,
         labels,
         trades_dropped: None,
+        legs: edge.legs,
+        trades_counted: edge.trades_counted,
     }
 }
 

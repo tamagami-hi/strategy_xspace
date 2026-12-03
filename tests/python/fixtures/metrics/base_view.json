@@ -413,5 +413,11 @@
   "labels": [
     "excl. brokerage",
     "risk limits acted on P&L before the slippage percentage"
-  ]
+  ],
+  "legs": {
+    "value": 6,
+    "n": 6,
+    "unit": "count"
+  },
+  "trades_counted": "positions"
 }

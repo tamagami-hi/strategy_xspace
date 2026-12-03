@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::time::Duration as Wait;
 use uuid::Uuid;
 
-async fn finished(app: &crate::app::TestApp, id: &str) {
+pub(crate) async fn finished(app: &crate::app::TestApp, id: &str) {
     let id: Uuid = id.parse().unwrap();
     let status = || async {
         let status: String = sqlx::query_scalar("select status from sweeps where id = $1")

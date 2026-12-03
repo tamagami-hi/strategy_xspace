@@ -1,10 +1,11 @@
+use super::positions::Positions;
 use super::stats::excursions::{Excursion, edge_ratio};
 use super::stats::inference::clopper_pearson;
 use super::stats::monte_carlo::{Sampling, TradeSequencePlan, trade_sequence};
 use super::stats::streaks::{longest_streaks, runs_test_p};
 use super::stats::trade_edge::{expectancy, payoff_ratio, profit_factor, system_quality_number};
 use super::value::{Metric, NANO_PER_PAISA, Unit, Value, nano_to_paise};
-use crate::results::view::ViewTrade;
+use crate::results::positions::Position;
 
 pub const TRADE_SEQUENCE_PATHS: usize = 10_000;
 pub const TRADE_SEQUENCE_SEED: u64 = 20_261_104;
@@ -30,9 +31,10 @@ pub struct TradeFigures {
     pub avg_holding_seconds: Metric,
 }
 
-pub fn trade_figures(trades: &[ViewTrade]) -> TradeFigures {
+pub fn trade_figures(positions: &Positions) -> TradeFigures {
+    let trades = positions.rows.as_slice();
     let n = trades.len();
-    let known: Option<Vec<i128>> = trades.iter().map(|view| view.trade.net_pnl).collect();
+    let known: Option<Vec<i128>> = trades.iter().map(|position| position.net_pnl).collect();
     let nets = known.as_deref();
     let plan = TradeSequencePlan {
         paths: TRADE_SEQUENCE_PATHS,
@@ -71,7 +73,7 @@ pub fn trade_figures(trades: &[ViewTrade]) -> TradeFigures {
         streak_win_trades: count(streaks.map(|found| found.wins)),
         streak_loss_trades: count(streaks.map(|found| found.losses)),
         runs_test_p: Metric::number(nets.and_then(runs_test_p), n),
-        edge_ratio: Metric::number(edge_of(trades), n),
+        edge_ratio: Metric::number(edge_of(trades), n).because(unjoined(positions)),
         avg_holding_seconds: holding(trades),
     }
 }
@@ -94,22 +96,34 @@ fn win_rate_interval(nets: Option<&[i128]>, n: usize) -> Metric {
     metric
 }
 
-fn edge_of(trades: &[ViewTrade]) -> Option<f64> {
-    let excursions: Vec<Excursion> = trades
+fn edge_of(trades: &[Position]) -> Option<f64> {
+    let excursions: Option<Vec<Excursion>> = trades
         .iter()
-        .map(|view| Excursion {
-            mae: view.trade.mae,
-            mfe: view.trade.mfe,
-            scale: ONE_UNIT,
+        .map(|position| {
+            Some(Excursion {
+                mae: position.mae?,
+                mfe: position.mfe?,
+                scale: ONE_UNIT,
+            })
         })
         .collect();
-    edge_ratio(&excursions)
+    edge_ratio(&excursions?)
 }
 
-fn holding(trades: &[ViewTrade]) -> Metric {
+fn unjoined(positions: &Positions) -> Option<String> {
+    let found = positions.unjoined?;
+    let count = found.positions;
+    let noun = if count == 1 { "position" } else { "positions" };
+    Some(format!(
+        "the legs' joint open P&L is unknown for {count} {noun}: {}",
+        found.reason
+    ))
+}
+
+fn holding(trades: &[Position]) -> Metric {
     let held: Option<Vec<i64>> = trades
         .iter()
-        .map(|view| view.trade.holding_seconds.map(i64::from))
+        .map(|position| position.holding_seconds.map(i64::from))
         .collect();
     let average = held
         .filter(|held| !held.is_empty())

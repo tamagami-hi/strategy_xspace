@@ -21,6 +21,7 @@ pub mod market;
 pub mod market_data;
 pub mod market_series;
 pub mod notices;
+mod positions;
 mod removal;
 pub mod replays;
 pub mod results;

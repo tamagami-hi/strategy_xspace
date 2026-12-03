@@ -246,6 +246,7 @@ pub async fn create(
 pub(crate) fn trial_view(row: &TrialRow) -> Value {
     json!({
         "trial_index": row.trial_index,
+        "trades_counted": row.unit(),
         "parameters": row.parameters.as_ref().map(|parameters| &parameters.0),
         "metrics": row.metrics.as_ref().map(|metrics| &metrics.0),
         "run_id": row.id,

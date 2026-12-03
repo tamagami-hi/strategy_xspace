@@ -10,6 +10,7 @@ const DAY: &str = "2026-10-26";
 const DAY_DTE: i64 = 1;
 pub(super) const VIX_ABOVE: i64 = 9_000;
 const OPTIMISTIC: &str = "optimistic fill model";
+const DAY_FIGURES: [&str; 3] = ["net_pnl_paise", "gross_pnl_paise", "charges_paise"];
 const FIGURES: [(&str, &str); 4] = [
     ("net_pnl_paise", "net_pnl"),
     ("gross_pnl_paise", "gross_pnl"),
@@ -40,6 +41,20 @@ pub(super) async fn day_row(ready: &Ready, run: Uuid, date: &str) -> Value {
     let days = days.unwrap_or_else(|| panic!("{}", reply.text));
     let day = days.iter().find(|day| day["date"] == date);
     day.unwrap_or_else(|| panic!("{}", reply.text)).clone()
+}
+
+async fn positions_on(ready: &Ready, run: Uuid, date: &str) -> Value {
+    let work = &ready.work;
+    let path = format!(
+        "/api/v1/runs/{run}/trades?adjustment=base&date_from={date}&date_to={date}&limit=500"
+    );
+    let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
+    assert_eq!(
+        reply.body["metrics"]["trades_counted"], "positions",
+        "{}",
+        reply.text
+    );
+    reply.body["metrics"]["trades"]["value"].clone()
 }
 
 async fn left_out(ready: &Ready) -> Uuid {
@@ -77,12 +92,14 @@ async fn a_day_its_filters_leave_out_counts_nothing_and_its_end_says_what_was_tr
     assert_eq!(day["dte_nearest"], json!(DAY_DTE), "{day}");
     assert!(day["vix_entry_x100"].is_i64(), "{day}");
     let traded = &end["traded"];
-    for (field, _) in FIGURES {
+    for field in DAY_FIGURES {
         assert_eq!(traded[field], day[field], "{field}: {end}");
     }
-    let (gross, trades) = closed_gross(state);
+    let positions = positions_on(&ready, ready.run, DAY).await;
+    assert_eq!(traded["trades"], positions, "{end}");
+    let (gross, legs) = closed_gross(state);
     assert_eq!(traded["gross_pnl_paise"], json!(gross), "{end}");
-    assert_eq!(traded["trades"], json!(trades), "{end}");
+    assert_eq!(day["trades"], json!(legs), "{day}");
     let vix = json!({"op": "above", "value_x100": VIX_ABOVE, "at": "entry", "origin": null});
     let left_out_by = json!([
         {"filter": "dte", "day": DAY_DTE, "setting": [0]},
@@ -107,12 +124,14 @@ async fn a_day_its_filters_keep_ends_as_its_run_s_day_and_names_no_filter() {
     let end = &ended.end;
     let day = day_row(&ready, ready.run, DAY).await;
     assert!(day["trades"].as_i64().unwrap() > 0, "{day}");
-    for (field, _) in FIGURES {
+    for field in DAY_FIGURES {
         assert_eq!(end["traded"][field], day[field], "{field}: {end}");
     }
-    let (gross, trades) = closed_gross(&ended.state);
+    let positions = positions_on(&ready, ready.run, DAY).await;
+    assert_eq!(end["traded"]["trades"], positions, "{end}");
+    let (gross, legs) = closed_gross(&ended.state);
     assert_eq!(end["traded"]["gross_pnl_paise"], json!(gross), "{end}");
-    assert_eq!(end["traded"]["trades"], json!(trades), "{end}");
+    assert_eq!(day["trades"], json!(legs), "{day}");
     assert_eq!(day["removed_by"], Value::Null, "{day}");
     assert_eq!(end["left_out_by"], json!([]), "{end}");
     ready.work.app.stop().await;

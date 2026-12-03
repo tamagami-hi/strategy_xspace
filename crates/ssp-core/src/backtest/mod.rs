@@ -54,6 +54,10 @@ mod books;
 mod books_sides;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/positions.rs"]
+mod positions;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/book_replay.rs"]
 mod book_replay;
 

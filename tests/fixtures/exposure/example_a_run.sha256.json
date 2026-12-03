@@ -1,14 +1,15 @@
 {
- "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib",
+ "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs)",
  "files": {
   "analysis/base/view/daily.parquet": "10d4ab4ecb3a4e49aa9939d07bd5cab0532005efc03c9d72acbd4ad6ca3d8879",
+  "analysis/base/view/positions.parquet": "fc2f1aa9bb60d4922f43d9a8ac5501612c4b1a8c1721105679364c935dabd118",
   "analysis/base/view/trades.parquet": "b1ce2e06abc31b564ff64ff1d6f4c951f037e016bae5e7002ba0bcf30151e9aa",
   "analysis/base/view/view.json": "b70149c740c0d1d3fb1390034f4a1c0239de769f0566013aacf40d3c4d641ac0",
   "daily.parquet": "09bc15cd87febeca5c8aae6daff0d46cde71863ef061fb3ae64235d1fac7f5e3",
   "equity.parquet": "7be7943241536c17a7a9a2eb21b4a373c46f93217b58a9c023a788ad60f0b1ee",
   "events.parquet": "e0da58ac5e151e8aed72dc1ec2dba15aa7fb5cd295037d851b3092bdffd56da0",
   "fills.parquet": "ac1922754aefa3740c95cd4d4b2696b289b0f5e287f4bcd6585800c6e7063ffd",
-  "metrics.json": "5aa03320e645ac8d8dd060058c57ed5e0ed023a89021e0f3fa3548c8e011afb8",
+  "metrics.json": "684c01b89276bd3847aa12aa9a73a69a1b0c4043f0f8d5e54ab73d7e07f6e89c",
   "path.parquet": "2a760b10ca78df6bb4f5039187360b427fa33048e81403959ec562aa5369b73f",
   "run.json": "38ea2ccc8a3105093e6d7c0006c5d3a3f6be0b12f769260599929297cc9251d2",
   "trades.parquet": "57e2d2d429017f59dab45e07eb290b4527e4f1685a417d1ac4ae1f8c84d28c27"

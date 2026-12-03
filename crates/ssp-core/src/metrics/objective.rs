@@ -34,6 +34,19 @@ pub const OBJECTIVES: [(&str, Direction); 25] = [
     ("psr_0", Maximise),
 ];
 
+pub const COUNTS_TRADES: [&str; 6] = [
+    "net_pnl_per_lot",
+    "win_rate",
+    "payoff_ratio",
+    "profit_factor",
+    "expectancy_trade",
+    "sqn",
+];
+
+pub fn counts_trades(key: &str) -> bool {
+    COUNTS_TRADES.contains(&key)
+}
+
 pub fn direction_of(key: &str) -> Option<Direction> {
     let found = OBJECTIVES.iter().find(|(name, _)| *name == key);
     found.map(|(_, direction)| *direction)

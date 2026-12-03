@@ -1,6 +1,7 @@
 use super::*;
 use crate::metrics::cost_figures::ComponentTotals;
 use crate::metrics::report::{ViewBasis, ViewFacts, compute};
+use crate::metrics::support::one_leg_positions;
 use crate::metrics::unknowns::{Cause, EXIT_PRICE, GROSS_PNL, MEASURED_SLIPPAGE};
 use crate::metrics::value::{Metric, Unit};
 use serde_json::{Value, json};
@@ -10,10 +11,9 @@ use time::macros::date;
 fn every_key() -> Vec<String> {
     let metrics = compute(
         &[],
-        &[],
+        &one_leg_positions(&[], 0),
         ViewFacts {
             fills: 0,
-            lots: 0,
             brokerage_plan: true,
             unverified_rates: false,
             slippage_pct_set: false,

@@ -6,6 +6,7 @@ pub mod folder;
 pub mod json;
 pub mod path;
 pub mod plain;
+pub mod positions;
 pub mod settings;
 pub mod summary;
 #[cfg(test)]

@@ -1,8 +1,36 @@
+use crate::metrics::joint::RunFiles;
+use crate::metrics::positions::{Books, Positions, positions};
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::settings::DayOfWeek;
-use crate::results::view::ViewDay;
+use crate::results::view::{ViewDay, ViewTrade};
 use std::collections::BTreeMap;
 use time::Date;
+
+const HOUR_MS: i64 = 3_600_000;
+const MINUTE_MS: i64 = 60_000;
+
+pub fn apart(trades: &[ViewTrade]) -> Vec<ViewTrade> {
+    trades
+        .iter()
+        .enumerate()
+        .map(|(place, viewed)| {
+            let mut kept = viewed.clone();
+            let entry = viewed.trade.entry_ts + place as i64 * HOUR_MS;
+            kept.trade.entry_ts = entry;
+            kept.trade.exit_ts = viewed.trade.exit_ts.map(|_| entry + MINUTE_MS);
+            kept
+        })
+        .collect()
+}
+
+pub fn one_leg_positions(trades: &[ViewTrade], lots: i64) -> Positions {
+    let found = positions(&apart(trades), &Books::one(), &RunFiles::none());
+    assert_eq!(found.rows.len(), trades.len());
+    Positions {
+        lots: Some(lots),
+        ..found
+    }
+}
 
 const PSR_BENCHMARK_START: &str = "  \"psr_benchmark\": {";
 const PSR_BENCHMARK_END: &str = "\n  },\n";
@@ -12,6 +40,24 @@ pub fn without_psr_benchmark(text: &str) -> String {
     let length = text[start..].find(PSR_BENCHMARK_END).expect("its end");
     let end = start + length + PSR_BENCHMARK_END.len();
     [&text[..start], &text[end..]].concat()
+}
+
+pub fn without_key(text: &str, key: &str) -> String {
+    let start = text.find(&format!("\n  \"{key}\": ")).expect("the key");
+    let rest = &text[start + 1..];
+    let next = match rest.find("\n  \"") {
+        Some(at) => start + 1 + at,
+        None => text.rfind("\n}").expect("the object's end"),
+    };
+    if text[next..].starts_with("\n}") {
+        [&text[..start - 1], &text[next..]].concat()
+    } else {
+        [&text[..start], &text[next..]].concat()
+    }
+}
+
+pub fn without_position_keys(text: &str) -> String {
+    without_key(&without_key(text, "legs"), "trades_counted")
 }
 
 pub struct Booked {

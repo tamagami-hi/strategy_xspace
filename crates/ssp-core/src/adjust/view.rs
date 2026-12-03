@@ -8,11 +8,14 @@ use crate::exchange::Exchange;
 use crate::metrics::benchmark::trades_the_index;
 use crate::metrics::cost_figures::component_totals;
 use crate::metrics::intraday::{FillCost, intraday_max_drawdown};
+use crate::metrics::joint::RunFiles;
+use crate::metrics::positions::{Books, positions};
 use crate::metrics::report::{Metrics, ViewBasis, ViewFacts, compute};
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
 use crate::results::path::Stretch;
+use crate::results::positions::Position;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use crate::results::view::{RateUsed, StrategyVersion, ViewDay, ViewRecord, ViewTrade};
@@ -49,6 +52,7 @@ pub struct Adjusted {
     pub trades: Vec<ViewTrade>,
     pub record: ViewRecord,
     pub metrics: Metrics,
+    pub positions: Vec<Position>,
 }
 
 pub fn base_settings(document: &Document) -> Settings {
@@ -76,6 +80,15 @@ fn sum<I: IntoIterator<Item = Option<i128>>>(parts: I) -> Option<i128> {
 }
 
 pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjusted {
+    adjust_books(stored, settings, run, &Books::one())
+}
+
+pub fn adjust_books(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    books: &Books,
+) -> Adjusted {
     let removed: BTreeMap<Date, Option<&'static str>> = stored
         .days
         .iter()
@@ -159,16 +172,18 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .values()
         .map(|booked| booked.charged.as_ref().map(|charged| &charged.components))
         .collect();
+    let files = RunFiles {
+        fills: stored.fills,
+        trades: stored.trades,
+        path: stored.path,
+        intraday: run.intraday,
+    };
+    let counted = positions(&trades, books, &files);
     let metrics = compute(
         &days,
-        &trades,
+        &counted,
         ViewFacts {
             fills: fills.len(),
-            lots: fills
-                .iter()
-                .filter(|fill| fill.opens)
-                .map(|fill| i64::from(fill.lots))
-                .sum(),
             brokerage_plan: run.tables.plan.is_some(),
             unverified_rates: unverified,
             slippage_pct_set: percentage.is_some(),
@@ -188,6 +203,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         trades,
         record,
         metrics,
+        positions: counted.rows,
     }
 }
 

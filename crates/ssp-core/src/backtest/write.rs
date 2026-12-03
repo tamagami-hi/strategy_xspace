@@ -9,6 +9,7 @@ use crate::results::events::EVENTS_FILE;
 use crate::results::fills::FILLS_FILE;
 use crate::results::json::write_json;
 use crate::results::path::PATH_FILE;
+use crate::results::positions::POSITIONS_FILE;
 use crate::results::table::write_table;
 use crate::results::trades::TRADES_FILE;
 use crate::results::view::{VIEW_DIR, VIEW_FILE};
@@ -37,6 +38,7 @@ fn write_base_view(folder: &Path, base: &Adjusted) -> Result<(), ResultsError> {
     write_json(&view.join(VIEW_FILE), &base.record)?;
     write_table(&view.join(DAILY_FILE), &base.days)?;
     write_table(&view.join(TRADES_FILE), &base.trades)?;
+    write_table(&view.join(POSITIONS_FILE), &base.positions)?;
     Ok(())
 }
 

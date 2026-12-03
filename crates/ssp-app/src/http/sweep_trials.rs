@@ -11,8 +11,10 @@ use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use ssp_core::metrics::objective::OBJECTIVES;
+use ssp_core::metrics::counted::TradeUnit;
+use ssp_core::metrics::objective::{OBJECTIVES, counts_trades};
 use std::cmp::Ordering;
+use std::collections::BTreeSet;
 use uuid::Uuid;
 
 const TRIAL_INDEX: &str = "trial_index";
@@ -51,6 +53,14 @@ fn by_metric(one: &TrialRow, other: &TrialRow, metric: &str, descending: bool) -
     }
 }
 
+fn by_unit(one: &TrialRow, other: &TrialRow, metric: &str) -> Ordering {
+    let positions_first = |row: &TrialRow| row.unit() != TradeUnit::Positions;
+    match counts_trades(metric) {
+        true => positions_first(one).cmp(&positions_first(other)),
+        false => Ordering::Equal,
+    }
+}
+
 fn sorted(mut rows: Vec<TrialRow>, sort: &str, descending: bool) -> Vec<TrialRow> {
     rows.sort_by(|one, other| {
         let by_index = one.trial_index.cmp(&other.trial_index);
@@ -61,7 +71,9 @@ fn sorted(mut rows: Vec<TrialRow>, sort: &str, descending: bool) -> Vec<TrialRow
         };
         match sort {
             TRIAL_INDEX => index,
-            metric => by_metric(one, other, metric, descending).then(by_index),
+            metric => by_unit(one, other, metric)
+                .then(by_metric(one, other, metric, descending))
+                .then(by_index),
         }
     });
     rows
@@ -95,12 +107,14 @@ pub async fn trials(
     let rows = sweeps::trials(state.pool()?, row.id).await?;
     let rows = sorted(rows, sort, descending);
     let total = rows.len();
+    let units: BTreeSet<TradeUnit> = rows.iter().map(TrialRow::unit).collect();
     let (kept, next_cursor) = paged.take(rows);
     let items: Vec<Value> = kept.iter().map(trial_view).collect();
     Ok(Json(json!({
         "items": items,
         "next_cursor": next_cursor,
         "total": total,
+        "trades_counted": units,
     })))
 }
 

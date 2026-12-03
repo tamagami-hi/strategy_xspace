@@ -87,6 +87,7 @@ mod market_series;
 mod migrations;
 mod open;
 mod owner_named;
+mod positions;
 mod queue;
 mod register;
 mod register_market;
