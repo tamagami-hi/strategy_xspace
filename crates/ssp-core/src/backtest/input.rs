@@ -1,4 +1,5 @@
 use crate::catalogue::object::{Catalogue, Reason};
+use crate::clock::ClockError;
 use crate::costs::brokerage::Plan;
 use crate::metrics::report::Metrics;
 use crate::registry::market::MarketRow;
@@ -160,6 +161,21 @@ impl LeftOut {
             detail: detail.into(),
         }
     }
+
+    pub fn of_failed_open(date: Date, error: ClockError) -> Result<Self, RunError> {
+        match error {
+            ClockError::OverBudget { bytes, budget } => Err(RunError::OverBudget {
+                date,
+                bytes,
+                budget,
+            }),
+            error if error.is_failure() => Err(RunError::DayFailed {
+                date,
+                cause: error.to_string(),
+            }),
+            error => Ok(Self::new(date, DayStatus::NoData, error.to_string())),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -200,6 +216,8 @@ pub enum RunError {
     },
     #[error("the archive could not be listed: {0}")]
     Archive(String),
+    #[error("{date} could not be opened: {cause}")]
+    DayFailed { date: Date, cause: String },
     #[error(transparent)]
     Results(#[from] ResultsError),
     #[error("the run was stopped")]

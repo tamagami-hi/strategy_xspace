@@ -38,3 +38,28 @@ fn a_leftover_partial_folder_is_not_reused() {
     let refused = PartialFolder::create(root.path(), "r1").unwrap_err();
     assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
 }
+
+#[test]
+fn a_retried_job_replaces_what_a_crash_left_finished_or_partial() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir_all(root.path().join("r1")).unwrap();
+    fs::write(
+        root.path().join("r1/fills.parquet"),
+        b"renamed before the crash",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".r1.partial")).unwrap();
+    fs::write(
+        root.path().join(".r1.partial/fills.parquet"),
+        b"half written",
+    )
+    .unwrap();
+    let folder = PartialFolder::replace(root.path(), "r1").unwrap();
+    assert!(!root.path().join("r1").exists());
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
+    fs::create_dir_all(folder.path().join("analysis")).unwrap();
+    fs::write(folder.path().join("analysis/view.json"), b"{}").unwrap();
+    let done = folder.finish().unwrap();
+    assert_eq!(fs::read(done.join("analysis/view.json")).unwrap(), b"{}");
+    assert!(!root.path().join(".r1.partial").exists());
+}

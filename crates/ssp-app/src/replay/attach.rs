@@ -5,6 +5,7 @@ use crate::db::caller::{self, Caller};
 use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
+use crate::http::replays::day_refused;
 use crate::http::run_setup::fill_of;
 use crate::jobs::hold;
 use crate::jobs::market::{market_rows, minute_rows};
@@ -22,6 +23,7 @@ use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::IndexDay;
+use ssp_core::clock::ClockError;
 use ssp_core::metrics::stats::annual::sessions_per_year;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
@@ -252,10 +254,22 @@ pub(crate) struct Opening<'a> {
     pub(crate) registry: &'a Registry,
 }
 
-fn opened_day(opening: &Opening<'_>, date: Date, columns: Vec<Column>) -> Option<DayColumns> {
+fn absent_or_failed<T>(opened: Result<Option<T>, ClockError>) -> Result<Option<T>, ApiError> {
+    match opened {
+        Ok(day) => Ok(day),
+        Err(error) if error.is_failure() => Err(day_refused(&error)),
+        Err(_) => Ok(None),
+    }
+}
+
+fn opened_day(
+    opening: &Opening<'_>,
+    date: Date,
+    columns: Vec<Column>,
+) -> Result<Option<DayColumns>, ApiError> {
     let cache = opening.cache.clone();
     let day = open_day(opening.sources, cache, opening.underlying, date, columns);
-    day.ok().flatten().filter(|day| !day.is_empty())
+    Ok(absent_or_failed(day)?.filter(|day| !day.is_empty()))
 }
 
 pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<DayRange, ApiError> {
@@ -267,7 +281,7 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
     for date in dates {
         let columns = columns_of(&attached.document);
         let untrusted = day_untrusted(opening.sources, opening.underlying, date)?;
-        let day = opened_day(opening, date, columns).filter(|_| !untrusted);
+        let day = opened_day(opening, date, columns)?.filter(|_| !untrusted);
         let range = match day {
             None => None,
             Some(day) => {
@@ -280,11 +294,14 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
     Ok(prior_range(&attached.document, &past))
 }
 
-pub(crate) fn vix_day(opening: &Opening<'_>, source: Underlying) -> Option<Arc<DayColumns>> {
+pub(crate) fn vix_day(
+    opening: &Opening<'_>,
+    source: Underlying,
+) -> Result<Option<Arc<DayColumns>>, ApiError> {
     let cache = opening.cache.clone();
     let ltp = vec![Column::Price(PriceField::Ltp)];
     let day = open_day(opening.sources, cache, source, opening.date, ltp);
-    day.ok().flatten().map(Arc::new)
+    Ok(absent_or_failed(day)?.map(Arc::new))
 }
 
 pub(crate) fn own_vix(document: &Document) -> &str {
@@ -293,15 +310,20 @@ pub(crate) fn own_vix(document: &Document) -> &str {
     origin.unwrap_or(CANONICAL_SOURCE)
 }
 
-pub(crate) fn vix_of(opening: &Opening<'_>, document: &Document) -> Option<Arc<DayColumns>> {
-    let source = Underlying::from_name(own_vix(document))?;
-    if opening.underlying == source {
-        return None;
+pub(crate) fn vix_of(
+    opening: &Opening<'_>,
+    document: &Document,
+) -> Result<Option<Arc<DayColumns>>, ApiError> {
+    match Underlying::from_name(own_vix(document)) {
+        Some(source) if opening.underlying != source => vix_day(opening, source),
+        _ => Ok(None),
     }
-    vix_day(opening, source)
 }
 
-pub(crate) fn named_vix_of(opening: &Opening<'_>, document: &Document) -> Vec<(String, VixDay)> {
+pub(crate) fn named_vix_of(
+    opening: &Opening<'_>,
+    document: &Document,
+) -> Result<Vec<(String, VixDay)>, ApiError> {
     let every = programs(document);
     let origins = every.iter().flat_map(|program| program.vix_origins());
     let named = origins.map(|origin| origin.as_deref().unwrap_or(CANONICAL_SOURCE));
@@ -309,9 +331,11 @@ pub(crate) fn named_vix_of(opening: &Opening<'_>, document: &Document) -> Vec<(S
     names
         .into_iter()
         .map(|name| {
-            let source = Underlying::from_name(name);
-            let day = source.and_then(|source| vix_day(opening, source));
-            (name.to_string(), VixDay::of(day))
+            let day = match Underlying::from_name(name) {
+                Some(source) => vix_day(opening, source)?,
+                None => None,
+            };
+            Ok((name.to_string(), VixDay::of(day)))
         })
         .collect()
 }

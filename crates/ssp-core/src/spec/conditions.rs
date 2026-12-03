@@ -10,6 +10,7 @@ use crate::expr::{DayRange, Source, Value};
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::view::series::PriceSeries;
+use crate::view::warmup::WarmUp;
 use crate::view::{Holds, View};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -120,13 +121,13 @@ impl Strategy<'_> {
         dates: Vec<Date>,
         view: &mut View<'_, Arc<S::Day>>,
         close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
-    ) where
+    ) -> Option<WarmUp>
+    where
         Arc<S::Day>: Holds,
     {
         let (document, today) = (self.rules.document, self.rules.session_close);
-        if let Some(mut expressions) = self.expressions() {
-            expressions.warm(source, dates, view, document, today, close);
-        }
+        let mut expressions = self.expressions()?;
+        Some(expressions.warm(source, dates, view, document, today, close))
     }
 
     fn read<D: Holds>(

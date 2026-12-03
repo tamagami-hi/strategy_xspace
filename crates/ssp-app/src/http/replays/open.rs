@@ -52,8 +52,8 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
     };
     attached.archived_dates = archived_dates(opening)?;
     attached.prior_range = prior_of(opening, &attached)?;
-    attached.vix = vix_of(opening, &attached.document);
-    attached.named_vix = named_vix_of(opening, &attached.document);
+    attached.vix = vix_of(opening, &attached.document)?;
+    attached.named_vix = named_vix_of(opening, &attached.document)?;
     attached.warm = warm_of(opening, &attached)?.map(Warm::Chain);
     Ok((day, Some(attached)))
 }

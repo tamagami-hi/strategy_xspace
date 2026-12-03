@@ -46,6 +46,7 @@ mod analysis_delete_races;
 mod binary;
 mod brokerage_plans;
 mod builder;
+mod builder_retry;
 mod check;
 mod check_attribution;
 mod check_run;

@@ -1,4 +1,4 @@
-use super::input::DAY_BUDGET_BYTES;
+use super::input::{DAY_BUDGET_BYTES, LeftOut, RunError};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::clock::sources::SourceDays;
@@ -38,15 +38,19 @@ impl VixSource {
         }))
     }
 
-    pub fn next_sources(&mut self, own: Option<&Arc<SourceDays>>) -> VixDay {
-        match self {
-            Self::Own => own.map_or(VixDay::Missing, |day| VixDay::Sources(Arc::clone(day))),
-            Self::Other(clock) => VixDay::of(
-                clock
-                    .as_mut()
-                    .and_then(Clock::next_day)
-                    .and_then(|(_, opened)| opened.ok()),
-            ),
+    pub fn next_sources(&mut self, own: Option<&Arc<SourceDays>>) -> Result<VixDay, RunError> {
+        let opened = match self {
+            Self::Own => {
+                return Ok(own.map_or(VixDay::Missing, |day| VixDay::Sources(Arc::clone(day))));
+            }
+            Self::Other(clock) => clock.as_mut().and_then(Clock::next_day),
+        };
+        match opened {
+            None => Ok(VixDay::Missing),
+            Some((_, Ok(day))) => Ok(VixDay::Chain(day)),
+            Some((date, Err(error))) => {
+                LeftOut::of_failed_open(date, error).map(|_| VixDay::Missing)
+            }
         }
     }
 }

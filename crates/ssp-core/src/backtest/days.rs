@@ -9,8 +9,8 @@ use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
 use crate::calendar::days::IndexDay;
+use crate::clock::Clock;
 use crate::clock::sources::SourceDays;
-use crate::clock::{Clock, ClockError};
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
@@ -207,25 +207,21 @@ pub fn simulate_wave(
                 let (_, opened) = clock
                     .next_day()
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
-                let vix_day = vix.next_sources(opened.as_ref().ok());
-                let named: Vec<(String, VixDay)> = named_vix
+                let vix_day = vix.next_sources(opened.as_ref().ok())?;
+                let named = named_vix
                     .iter_mut()
-                    .map(|(name, source)| (name.clone(), source.next_sources(opened.as_ref().ok())))
-                    .collect();
+                    .map(|(name, source)| {
+                        let day = source.next_sources(opened.as_ref().ok())?;
+                        Ok((name.clone(), day))
+                    })
+                    .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;
                 match opened {
                     Ok(day) => each(&mut runners, wave.threads, |runner| {
                         runner.note_named_vix(&named);
                         runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
                     })?,
-                    Err(ClockError::OverBudget { bytes, budget }) => {
-                        return Err(RunError::OverBudget {
-                            date: *date,
-                            bytes,
-                            budget,
-                        });
-                    }
                     Err(error) => {
-                        let out = LeftOut::new(*date, DayStatus::NoData, error.to_string());
+                        let out = LeftOut::of_failed_open(*date, error)?;
                         for runner in &mut runners {
                             runner.left_out(out.clone(), None, final_day);
                         }
@@ -357,7 +353,9 @@ impl Runner<'_> {
             self.held.take(),
         )?;
         if let Some(warm) = self.warm.take() {
-            warm_day(&mut run, &setup, warm.source, warm.dates);
+            self.out
+                .events
+                .extend(warm_day(&mut run, &setup, warm.source, warm.dates));
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
         self.held = held;

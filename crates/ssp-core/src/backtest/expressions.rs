@@ -7,13 +7,16 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::layout::{Underlying, list_chain_days, list_matrix_days};
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
-use crate::clock::{DaySource, Opens};
+use crate::clock::{DaySource, Opens, unix_second};
 use crate::expr::Source;
+use crate::results::events::Event;
 use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::expressions::Expressions;
 use crate::view::Holds;
 use crate::view::series::PriceSeries;
+use crate::view::warmup::WarmUp;
+use serde_json::json;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -147,12 +150,39 @@ pub fn warm_day<'a, S: Opens>(
     setup: &DaySetup<'a>,
     source: &S,
     dates: &[Date],
-) where
+) -> Option<Event>
+where
     Arc<S::Day>: Holds + Clone,
 {
     let closes = |date: Date, _: &PriceSeries| session_close(setup, date);
+    let date = run.day.date();
     let (view, strategy) = run.warm_view();
-    strategy.warm_expressions(source, dates.to_vec(), view, closes);
+    let report = strategy.warm_expressions(source, dates.to_vec(), view, closes)?;
+    (!report.shortages().is_empty()).then(|| shortfall(&report, date))
+}
+
+fn shortfall(report: &WarmUp, date: Date) -> Event {
+    let short = report
+        .shortages()
+        .iter()
+        .map(|(track, missing)| json!({ "track": track, "bars_missing": missing }));
+    let refused = report
+        .refused()
+        .iter()
+        .map(|(day, why)| json!({ "date": day.to_string(), "why": why }));
+    Event {
+        ts: (unix_second(date, Time::MIDNIGHT) * 1000) as i64,
+        date,
+        kind: "warm_up_short".to_string(),
+        leg: None,
+        security_id: None,
+        detail: json!({
+            "days_read": report.read_days().len(),
+            "short": short.collect::<Vec<_>>(),
+            "refused": refused.collect::<Vec<_>>(),
+        })
+        .to_string(),
+    }
 }
 
 fn session_close(setup: &DaySetup<'_>, date: Date) -> Option<Time> {

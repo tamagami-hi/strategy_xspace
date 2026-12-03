@@ -14,7 +14,7 @@ use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
 use crate::view::straddle::StraddlePick;
 use crate::view::straddle_vwap::StraddleOf;
-use crate::view::warmup::warm_up;
+use crate::view::warmup::{WarmUp, warm_up};
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 use std::num::NonZeroU16;
@@ -324,7 +324,8 @@ impl Expressions {
         document: &Document,
         today: Time,
         close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
-    ) where
+    ) -> WarmUp
+    where
         Arc<S::Day>: Holds,
     {
         let track = Track {
@@ -345,7 +346,7 @@ impl Expressions {
             .iter()
             .map(|source| (*source, track.session(view, source, 1)))
             .collect();
-        warm_up(source, dates, view, close);
+        let report = warm_up(source, dates, view, close);
         for (condition, tracks) in self.every_mut().zip(conditions) {
             for (feed, track) in tracks.into_iter().enumerate() {
                 let bars = track.map_or(&[][..], |track| view.warm_bars(track));
@@ -359,5 +360,6 @@ impl Expressions {
                 self.previous.insert(source, range_of(bar));
             }
         }
+        report
     }
 }

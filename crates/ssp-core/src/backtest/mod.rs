@@ -84,6 +84,9 @@ mod candle_close;
 #[path = "../../../../tests/unit/core/backtest/condition_series.rs"]
 mod condition_series;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/day_failures.rs"]
+mod day_failures;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/entry.rs"]
 mod entry;
 #[cfg(test)]
@@ -131,3 +134,6 @@ mod resolution;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/strikes.rs"]
 mod strikes;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/warm_report.rs"]
+mod warm_report;

@@ -57,6 +57,7 @@ impl Refused {
             RunError::CatalogueRange { .. } => ("catalogue_range", Vec::new(), Vec::new()),
             RunError::OverBudget { .. } => ("over_budget", Vec::new(), Vec::new()),
             RunError::Archive(_) => ("archive", Vec::new(), Vec::new()),
+            RunError::DayFailed { .. } => ("day_failed", Vec::new(), Vec::new()),
             RunError::Results(_) => ("results", Vec::new(), Vec::new()),
             RunError::Stopped => ("stopped", Vec::new(), Vec::new()),
         };

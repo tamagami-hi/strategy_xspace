@@ -79,15 +79,7 @@ pub fn handler(sweeper: Arc<Sweeper>) -> Handler {
 }
 
 fn cleared(parent: &Path, id: Uuid) -> Result<PartialFolder, String> {
-    for leftover in [
-        parent.join(format!(".{id}.partial")),
-        parent.join(id.to_string()),
-    ] {
-        if leftover.exists() {
-            fs::remove_dir_all(&leftover).map_err(text)?;
-        }
-    }
-    PartialFolder::create(parent, &id.to_string()).map_err(text)
+    PartialFolder::replace(parent, &id.to_string()).map_err(text)
 }
 
 impl Sweeper {

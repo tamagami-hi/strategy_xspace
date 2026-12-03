@@ -263,11 +263,7 @@ impl Builder {
         } = self.tables(&run, &document).await?;
         let store = self.store_of(&fields);
         let parent = runs_folder(&self.app_data, run.owner_id);
-        let leftover = parent.join(format!(".{id}.partial"));
-        if leftover.exists() {
-            fs::remove_dir_all(&leftover).map_err(text)?;
-        }
-        let partial = PartialFolder::create(&parent, &id.to_string()).map_err(text)?;
+        let partial = PartialFolder::replace(&parent, &id.to_string()).map_err(text)?;
         let charged = Charged {
             charges: charges.clone(),
             brokerage: plan

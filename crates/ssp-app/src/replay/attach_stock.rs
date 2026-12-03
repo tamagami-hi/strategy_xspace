@@ -122,8 +122,11 @@ pub(crate) fn stock_day_with(
     attached.prior_range = prior_of(opening, &attached, &sources)?;
     if let Some(chains) = chain_opening(opening) {
         let own = Underlying::from_name(own_vix(&attached.document));
-        attached.vix = own.and_then(|source| vix_day(&chains, source));
-        attached.named_vix = named_vix_of(&chains, &attached.document);
+        attached.vix = match own {
+            Some(source) => vix_day(&chains, source)?,
+            None => None,
+        };
+        attached.named_vix = named_vix_of(&chains, &attached.document)?;
     }
     attached.warm = warm_of(opening, &attached)?;
     Ok((day, Some(attached)))

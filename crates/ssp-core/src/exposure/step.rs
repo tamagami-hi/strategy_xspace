@@ -66,15 +66,7 @@ pub fn published(
     output: &Path,
     write: impl FnOnce(&Path) -> Result<(), ResultsError>,
 ) -> Result<(), StepError> {
-    let leftover = output.join(format!(".{VIEW_DIR}.partial"));
-    if leftover.exists() {
-        fs::remove_dir_all(&leftover)?;
-    }
-    let done = output.join(VIEW_DIR);
-    if done.exists() {
-        fs::remove_dir_all(&done)?;
-    }
-    let partial = PartialFolder::create(output, VIEW_DIR)?;
+    let partial = PartialFolder::replace(output, VIEW_DIR)?;
     for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE] {
         fs::copy(from.join(name), partial.path().join(name))?;
     }

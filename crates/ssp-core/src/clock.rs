@@ -5,7 +5,7 @@ use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::header::IST;
 use crate::archive::chain::plan::{files_of_day, plan_day};
-use crate::archive::error::DayError;
+use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
 use std::collections::VecDeque;
 use std::ops::Range;
@@ -32,6 +32,20 @@ pub enum ClockError {
     OverBudget { bytes: usize, budget: usize },
     #[error("the day's prefetch stopped before it finished")]
     Prefetch,
+}
+
+impl ClockError {
+    pub fn is_failure(&self) -> bool {
+        matches!(
+            self,
+            Self::Prefetch
+                | Self::Day(DayError::Listing(_))
+                | Self::Day(DayError::FileRefused {
+                    error: FileError::Read(_),
+                    ..
+                })
+        )
+    }
 }
 
 pub trait Opens: Send + Sync + 'static {

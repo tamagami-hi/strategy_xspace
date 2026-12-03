@@ -35,7 +35,7 @@ fn named(expressions: &[&str]) -> Vec<(String, Option<i64>)> {
         date: SHARED_DAY,
         registry: &registry,
     };
-    let days = named_vix_of(&opening, &reading(expressions));
+    let days = named_vix_of(&opening, &reading(expressions)).unwrap();
     let read = |(name, day): (String, VixDay)| {
         let value = day.at_or_before(LATE);
         (name, value)
