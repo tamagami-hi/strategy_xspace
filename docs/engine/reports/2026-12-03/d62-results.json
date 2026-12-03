@@ -1,0 +1,542 @@
+{
+ "test_stack_onebook": {
+  "seconds": 23100,
+  "open_s": 0.7613236904144287,
+  "step_3600": [
+   {
+    "s": 0.3864743709564209,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.42626118659973145,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.38298964500427246,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 1.2003223896026611,
+  "seek_back_to_1500_s": 2.1438934803009033,
+  "seek_whole_day_s": 2.35030198097229,
+  "play": {
+   "wall_s": 30.008831024169922,
+   "replayed_s": 1800.0
+  },
+  "levels_first": {
+   "bytes": 15410,
+   "seconds": 1,
+   "lines": 12,
+   "changes": 14,
+   "defs": 55,
+   "roles": {
+    "mtm": 1,
+    "stop": 5,
+    "target": 4,
+    "base": 1,
+    "line": 3,
+    "level": 3,
+    "holds": 8,
+    "live": 8,
+    "entry_line": 4,
+    "rung": 14,
+    "chosen": 3,
+    "trailing_line": 1
+   },
+   "change_points": 0,
+   "steps": 10,
+   "from_start": true
+  },
+  "levels_after_seek_end": {
+   "bytes": 1747202,
+   "seconds": 11699,
+   "lines": 12,
+   "changes": 14,
+   "defs": 0,
+   "roles": {},
+   "change_points": 50704,
+   "steps": 362,
+   "from_start": false
+  },
+  "levels_in_play": {
+   "sends": 89,
+   "mean_bytes": 2678.2921348314608,
+   "max_bytes": 3815,
+   "mean_seconds": 20.224719101123597
+  },
+  "events_in_play": {
+   "state": {
+    "count": 90,
+    "bytes": 21871,
+    "max_bytes": 244
+   },
+   "levels": {
+    "count": 89,
+    "bytes": 238368,
+    "max_bytes": 3815
+   }
+  }
+ },
+ "test_stack_onebook_first_bench": {
+  "open_s": 0.9205162525177002,
+  "step_3600": [
+   {
+    "s": 0.4609034061431885,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.5105001926422119,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.43106889724731445,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 1.4530589580535889,
+  "play": {
+   "wall_s": 30.007994413375854,
+   "replayed_s": 1800.0
+  },
+  "marks": {
+   "open_start": 1796266693.2061005,
+   "open_end": 1796266694.1266167,
+   "step_start": 1796266696.1271095,
+   "step_end": 1796266697.5296032,
+   "seek_start": 1796266698.5297894,
+   "seek_end": 1796266699.982855,
+   "play_start": 1796266703.9961522,
+   "play_end": 1796266734.0041466
+  }
+ },
+ "browser_onebook": {
+  "strategy": "onebook",
+  "day": "2026-11-27",
+  "lines_on": false,
+  "play": {
+   "frames": 1803,
+   "fps": 60.016776736211426,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.700000000000728,
+   "gap_p99_ms": 16.799999999999272,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0,
+   "replayed_s": 1801
+  },
+  "play_late": {
+   "frames": 1802,
+   "fps": 59.99507254685611,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.70000000001164,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  },
+  "seek_end_server_ms": 213,
+  "seek_end": {
+   "frames": 195,
+   "fps": 60.14434643055089,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.80000000000291,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  }
+ },
+ "browser_lines_onebook": {
+  "strategy": "onebook",
+  "day": "2026-11-27",
+  "lines_on": true,
+  "lines_checked": 2,
+  "play": {
+   "frames": 1802,
+   "fps": 60.006660006660006,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.799999999999272,
+   "gap_p99_ms": 16.80000000000109,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0,
+   "replayed_s": 1801
+  },
+  "play_late": {
+   "frames": 1802,
+   "fps": 59.986884110846916,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.79999999998836,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  },
+  "seek_end_server_ms": 222,
+  "seek_end": {
+   "frames": 196,
+   "fps": 58.69142087138793,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.79999999998836,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 83.29999999998836,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 90,
+   "long_max_ms": 90
+  }
+ },
+ "browser_t6_onebook": {
+  "strategy": "onebook",
+  "day": "2026-11-27",
+  "lines_on": true,
+  "throttle": "6",
+  "lines_checked": [
+   2
+  ],
+  "play": {
+   "frames": 1788,
+   "fps": 59.53589968143762,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.700000000004366,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 66.69999999999982,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 61,
+   "long_max_ms": 61,
+   "replayed_s": 1800
+  },
+  "play_late": {
+   "frames": 1708,
+   "fps": 56.88517055564143,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.80000000000291,
+   "gap_p99_ms": 33.400000000001455,
+   "gap_max_ms": 50.10000000000582,
+   "gaps_over_50ms": 5,
+   "long_tasks": 9,
+   "long_total_ms": 482,
+   "long_max_ms": 56
+  },
+  "seek_end_server_ms": 139,
+  "seek_end": {
+   "frames": 191,
+   "fps": 57.113808981901975,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.80000000000291,
+   "gap_p99_ms": 33.30000000000291,
+   "gap_max_ms": 166.6999999999971,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 169,
+   "long_max_ms": 169
+  }
+ },
+ "falcon_check_onebook": {
+  "date_from": "2026-11-27",
+  "date_to": "2026-11-27",
+  "days_total": 1,
+  "days_traded": 1,
+  "timing": {
+   "run_ms": 2064.97,
+   "adjust_ms": null,
+   "measure_ms": 518.316,
+   "wall_ms": 2603.462
+  },
+  "peak_rss_kib": 170680
+ },
+ "falcon_run63_base_onebook": {
+  "date_from": "2026-09-01",
+  "date_to": "2026-12-02",
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 125750.053,
+   "adjust_ms": null,
+   "measure_ms": 67501.032,
+   "wall_ms": 193298.221
+  },
+  "peak_rss_kib": 305480
+ },
+ "test_stack_put": {
+  "seconds": 23100,
+  "open_s": 0.762660026550293,
+  "step_3600": [
+   {
+    "s": 0.09748959541320801,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.09591245651245117,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.10168695449829102,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 0.254840612411499,
+  "seek_back_to_1500_s": 0.46555042266845703,
+  "seek_whole_day_s": 0.5055937767028809,
+  "play": {
+   "wall_s": 30.008408546447754,
+   "replayed_s": 1800.0
+  },
+  "levels_first": {
+   "bytes": 5881,
+   "seconds": 1,
+   "lines": 6,
+   "changes": 6,
+   "defs": 27,
+   "roles": {
+    "mtm": 1,
+    "stop": 3,
+    "target": 2,
+    "base": 1,
+    "line": 1,
+    "level": 1,
+    "holds": 4,
+    "live": 4,
+    "entry_line": 2,
+    "trailing_line": 1,
+    "rung": 6,
+    "chosen": 1
+   },
+   "change_points": 0,
+   "steps": 4,
+   "from_start": true
+  },
+  "levels_after_seek_end": {
+   "bytes": 958806,
+   "seconds": 11699,
+   "lines": 6,
+   "changes": 6,
+   "defs": 0,
+   "roles": {},
+   "change_points": 25352,
+   "steps": 360,
+   "from_start": false
+  },
+  "levels_in_play": {
+   "sends": 89,
+   "mean_bytes": 1460.2359550561798,
+   "max_bytes": 2341,
+   "mean_seconds": 20.224719101123597
+  },
+  "events_in_play": {
+   "state": {
+    "count": 90,
+    "bytes": 21871,
+    "max_bytes": 244
+   },
+   "levels": {
+    "count": 89,
+    "bytes": 129961,
+    "max_bytes": 2341
+   }
+  }
+ },
+ "test_stack_put_first_bench": {
+  "open_s": 0.8276596069335938,
+  "step_3600": [
+   {
+    "s": 0.09302663803100586,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.09101700782775879,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.09406232833862305,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 0.2992548942565918,
+  "play": {
+   "wall_s": 30.00409173965454,
+   "replayed_s": 1799.0
+  },
+  "marks": {
+   "open_start": 1796266748.155587,
+   "open_end": 1796266748.9832466,
+   "step_start": 1796266750.9838881,
+   "step_end": 1796266751.262017,
+   "seek_start": 1796266752.2621126,
+   "seek_end": 1796266752.5613754,
+   "play_start": 1796266756.575386,
+   "play_end": 1796266786.5794778
+  }
+ },
+ "browser_put": {
+  "strategy": "put",
+  "day": "2026-11-27",
+  "lines_on": false,
+  "play": {
+   "frames": 1802,
+   "fps": 59.976102751607065,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.700000000004366,
+   "gap_p99_ms": 16.80000000000109,
+   "gap_max_ms": 33.29999999999927,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0,
+   "replayed_s": 1801
+  },
+  "play_late": {
+   "frames": 1795,
+   "fps": 59.74292237751617,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.70000000001164,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 66.60000000000582,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 64,
+   "long_max_ms": 64
+  },
+  "seek_end_server_ms": 74,
+  "seek_end": {
+   "frames": 188,
+   "fps": 59.97384119601245,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.70000000001164,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  }
+ },
+ "browser_lines_put": {
+  "strategy": "put",
+  "day": "2026-11-27",
+  "lines_on": true,
+  "lines_checked": 1,
+  "play": {
+   "frames": 1803,
+   "fps": 60.00059900778682,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.700000000004366,
+   "gap_p99_ms": 16.800000000000182,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0,
+   "replayed_s": 1801
+  },
+  "play_late": {
+   "frames": 1802,
+   "fps": 59.996470795787914,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.799999999995634,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 16.80000000000291,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  },
+  "seek_end_server_ms": 36,
+  "seek_end": {
+   "frames": 184,
+   "fps": 59.61831318917013,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.70000000001164,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 33.29999999998836,
+   "gaps_over_50ms": 0,
+   "long_tasks": 0,
+   "long_total_ms": 0,
+   "long_max_ms": 0
+  }
+ },
+ "browser_t6_put": {
+  "strategy": "put",
+  "day": "2026-11-27",
+  "lines_on": true,
+  "throttle": "6",
+  "lines_checked": [
+   1
+  ],
+  "play": {
+   "frames": 1782,
+   "fps": 59.34639042726687,
+   "gap_p50_ms": 16.69999999999891,
+   "gap_p95_ms": 16.700000000004366,
+   "gap_p99_ms": 16.80000000000291,
+   "gap_max_ms": 83.30000000000018,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 77,
+   "long_max_ms": 77,
+   "replayed_s": 1800
+  },
+  "play_late": {
+   "frames": 1738,
+   "fps": 57.85522877448777,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.80000000000291,
+   "gap_p99_ms": 33.400000000001455,
+   "gap_max_ms": 83.29999999999563,
+   "gaps_over_50ms": 4,
+   "long_tasks": 8,
+   "long_total_ms": 500,
+   "long_max_ms": 83
+  },
+  "seek_end_server_ms": 36,
+  "seek_end": {
+   "frames": 185,
+   "fps": 57.91566227212771,
+   "gap_p50_ms": 16.69999999999709,
+   "gap_p95_ms": 16.70000000001164,
+   "gap_p99_ms": 33.19999999999709,
+   "gap_max_ms": 116.70000000001164,
+   "gaps_over_50ms": 1,
+   "long_tasks": 1,
+   "long_total_ms": 111,
+   "long_max_ms": 111
+  }
+ },
+ "falcon_check_put": {
+  "date_from": "2026-11-27",
+  "date_to": "2026-11-27",
+  "days_total": 1,
+  "days_traded": 1,
+  "timing": {
+   "run_ms": 817.093,
+   "adjust_ms": null,
+   "measure_ms": 496.557,
+   "wall_ms": 1334.686
+  },
+  "peak_rss_kib": 172752
+ },
+ "falcon_run63_base_put": {
+  "date_from": "2026-09-01",
+  "date_to": "2026-12-02",
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 44356.268,
+   "adjust_ms": null,
+   "measure_ms": 34967.673,
+   "wall_ms": 79366.841
+  },
+  "peak_rss_kib": 251976
+ }
+}

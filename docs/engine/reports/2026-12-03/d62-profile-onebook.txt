@@ -1,0 +1,103 @@
+busy stacks 96
+-- leaf
+ 20.8% price
+  8.3% ??
+  7.3% cell
+  7.3% price_slot
+  7.3% mid_of
+  4.2% then_some
+  4.2% {closure#0}
+  3.1% ZSTD_buildFSETable_body
+  3.1% ok
+  3.1% index
+  2.1% min_by
+  2.1% ZSTD_decodeSequence
+  2.1% erf_impl
+  1.0% crc_u64_append
+  1.0% ZSTD_wildcopy
+  1.0% BIT_reloadDStream_internal
+  1.0% rational_cubic_interpolation
+  1.0% normalised_black_call
+  1.0% is_le
+  1.0% BIT_skipBits
+  1.0% BIT_getMiddleBits
+  1.0% exp@plt
+  1.0% shift_u64
+  1.0% _mm_storeu_si128
+  1.0% strikes
+  1.0% calc_npdf
+  1.0% fold<core::ops::range::Range,
+  1.0% select_unpredictable
+  1.0% frame_pricing
+  1.0% lt
+-- inclusive
+100.0% {closure#0}
+ 92.7% read
+ 91.7% run
+ 79.2% {closure#8}
+ 79.2% sample
+ 79.2% extend_trusted<bool, alloc::alloc::Global, core::iter::adapters::map::Map<core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0}>>
+ 79.2% spec_extend<bool, core::iter::adapters::map::Map<core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0}>, alloc::alloc::Global>
+ 79.2% step
+ 79.2% fold<bool, core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0},
+ 79.2% fold<ssp_core::spec::expressions::Condition,
+ 79.2% for_each<core::iter::adapters::map::Map<core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0}>, alloc::vec::{impl#21}::extend_trusted::{closure_env#0}<bool, alloc::alloc::Global, core::iter::adapters::map::Map<core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0}>>>
+ 79.2% map_or
+ 79.2% {closure#0}<&mut ssp_core::spec::expressions::Condition, bool,
+ 78.1% evaluate
+ 78.1% extend<bool, alloc::alloc::Global, core::iter::adapters::map::Map<core::slice::iter::IterMut, ssp_core::spec::conditions::{impl#2}::read::{closure_env#0}>>
+ 76.0% atm_iv
+ 76.0% greek
+ 75.0% finish_session
+ 75.0% day
+ 75.0% step_to
+ 57.3% frame_pricing
+ 56.2% forward_paise
+ 55.2% reduce<core::iter::adapters::filter_map::FilterMap, core::iter::traits::iterator::Iterator::min_by::fold::{closure_env#0}>
+ 55.2% min_by<core::iter::adapters::filter_map::FilterMap, ssp_core::greeks::forward_paise::{closure_env#1}>
+ 55.2% fold<core::ops::range::Range,
+ 55.2% fold<(usize, f64), core::ops::range::Range, ssp_core::greeks::forward_paise::{closure_env#0},
+ 55.2% try_fold<core::slice::iter::IterMut,
+ 54.2% {closure#0}<usize,
+ 49.0% usable_mid
+ 49.0% quote_mid
+ 44.8% price
+ 43.8% try_for_each
+ 28.1% each
+ 27.1% simulate_wave
+ 22.9% simulate
+ 20.8% open
+ 20.8% __rust_begin_short_backtrace
+ 20.8% fill_payload<ssp_core::archive::segment::Fingerprinted<zstd::stream::read::Decoder>>
+ 20.8% call_once<core::result::Result, std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}>
+ 20.8% next_step<ssp_core::archive::segment::Fingerprinted<zstd::stream::read::Decoder>>
+ 20.8% ??
+ 19.8% fill<ssp_core::archive::segment::Fingerprinted<zstd::stream::read::Decoder>>
+ 19.8% read<zstd::stream::read::Decoder>
+ 19.8% do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}>, core::result::Result>
+ 18.8% run_with
+ 17.7% catch_unwind<core::result::Result, core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}>>
+ 16.7% catch_unwind<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}>, core::result::Result>
+ 16.7% {closure#1}
+ 16.7% greeks
+ 16.7% ran
+ 15.6% alloc::boxed::{impl#31}::call_once<(),
+ 15.6% std::sys::thread::unix::{impl#2}::new::thread_start
+ 15.6% call_once<std::thread::lifecycle::spawn_unchecked::{closure_env#1},
+ 13.5% checked
+ 12.5% cell
+ 12.5% decompress_stream
+ 12.5% ZSTD_decompressStream
+ 11.5% for_each<core::iter::adapters::map::Map, core::iter::traits::collect::default_extend::unchecked_extender::{closure_env#0}<(alloc::vec::Vec, alloc::vec::Vec),
+ 11.5% scan_segment_axes
+ 11.5% unzip<core::iter::adapters::map::Map, ssp_core::archive::segment::SegmentScan, ssp_core::archive::chain::axes::SegmentAxes, alloc::vec::Vec, alloc::vec::Vec>
+ 11.5% plan_day
+ 11.5% {closure#0}<&ssp_core::archive::layout::SegmentFile,
+ 11.5% fold<(ssp_core::archive::segment::SegmentScan, ssp_core::archive::chain::axes::SegmentAxes), core::slice::iter::Iter, ssp_core::archive::chain::axes::scan_day_axes::{closure_env#0},
+ 11.5% extend<(alloc::vec::Vec, alloc::vec::Vec), core::iter::adapters::map::Map,
+ 11.5% scan_segment_with
+ 11.5% scan_day_axes
+ 11.5% scan_stream_with<ssp_core::archive::chain::scan::ChainFormat, zstd::stream::read::Decoder, ssp_core::archive::chain::axes::scan_segment_axes::{closure_env#0}>
+ 11.5% extend<ssp_core::archive::segment::SegmentScan, ssp_core::archive::chain::axes::SegmentAxes, alloc::vec::Vec, alloc::vec::Vec, core::iter::adapters::map::Map>
+ 11.5% default_extend<(alloc::vec::Vec, alloc::vec::Vec), core::iter::adapters::map::Map,
+ 11.5% fold<ssp_core::archive::layout::SegmentFile,
