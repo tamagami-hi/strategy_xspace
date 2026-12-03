@@ -190,6 +190,22 @@ pub struct RowsUsed {
     pub risk_free_rates: BTreeSet<i64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HeldDay {
+    #[serde(with = "iso_date")]
+    pub date: Date,
+    pub bytes: usize,
+}
+
+impl HeldDay {
+    pub fn larger(found: Option<Self>, date: Date, bytes: usize) -> Option<Self> {
+        match found {
+            Some(found) if found.bytes >= bytes => Some(found),
+            _ => Some(Self { date, bytes }),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunSummary {
     pub days_total: u32,
@@ -198,6 +214,7 @@ pub struct RunSummary {
     pub metrics: Metrics,
     pub rows: RowsUsed,
     pub unknown_charges: BTreeSet<String>,
+    pub largest_day: Option<HeldDay>,
 }
 
 #[derive(Debug, thiserror::Error)]

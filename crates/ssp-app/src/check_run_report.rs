@@ -2,7 +2,7 @@ use crate::check_attribution::AttributionCheck;
 use serde::Serialize;
 use serde_json::{Value, json};
 use ssp_core::backtest::RunError;
-use ssp_core::backtest::input::{LeftOut, RowsUsed};
+use ssp_core::backtest::input::{HeldDay, LeftOut, RowsUsed};
 use ssp_core::catalogue::object::Reason;
 use ssp_core::metrics::report::Metrics;
 use ssp_core::results::settings::Settings;
@@ -26,7 +26,7 @@ pub struct Report {
     pub attribution: Option<AttributionCheck>,
     pub rows: Option<RowsUsed>,
     pub unknown_charges: BTreeSet<String>,
-    pub largest_day: Option<LargestDay>,
+    pub largest_day: Option<HeldDay>,
     pub day_budget_bytes: usize,
     pub timing: Timing,
     pub peak_rss_kib: Option<u64>,
@@ -90,17 +90,9 @@ pub struct Adjustment {
     pub metrics: Metrics,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct LargestDay {
-    #[serde(with = "ssp_core::results::settings::iso_date")]
-    pub date: time::Date,
-    pub bytes: usize,
-}
-
 #[derive(Debug, Default, Serialize)]
 pub struct Timing {
     pub run_ms: Option<f64>,
     pub adjust_ms: Option<f64>,
-    pub measure_ms: Option<f64>,
     pub wall_ms: f64,
 }

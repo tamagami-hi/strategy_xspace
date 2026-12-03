@@ -101,6 +101,9 @@ mod example_a;
 #[path = "../../../../tests/unit/core/backtest/filters.rs"]
 mod filters;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/held.rs"]
+mod held;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/holds.rs"]
 mod holds;
 #[cfg(test)]

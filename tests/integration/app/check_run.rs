@@ -185,7 +185,7 @@ async fn check_run_reports_what_the_builder_job_and_an_adjustment_computed_over_
     let bytes = largest["bytes"].as_u64().unwrap();
     assert!(bytes > 0 && bytes < report["day_budget_bytes"].as_u64().unwrap());
     assert!(report["peak_rss_kib"].as_u64().unwrap() * 1024 > bytes);
-    for phase in ["run_ms", "adjust_ms", "measure_ms", "wall_ms"] {
+    for phase in ["run_ms", "adjust_ms", "wall_ms"] {
         assert!(report["timing"][phase].as_f64().is_some(), "{phase}");
     }
     assert!(files.out().join("run").join("metrics.json").is_file());

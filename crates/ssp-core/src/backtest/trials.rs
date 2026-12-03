@@ -143,6 +143,7 @@ pub fn run_trials(
                 metrics: base.metrics,
                 rows: simulated.rows,
                 unknown_charges: simulated.unknown_charges,
+                largest_day: simulated.largest_day,
             };
             done(finished + index, &summary);
         }

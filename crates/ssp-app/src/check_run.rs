@@ -2,12 +2,11 @@ use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
 use crate::check_attribution::read_steps;
 use crate::check_run_files::{Files, adjusted};
-use crate::check_run_report::{Adjustment, LargestDay, Refused, Report, Timing, Viewed};
+use crate::check_run_report::{Adjustment, Refused, Report, Timing, Viewed};
 use crate::cli::{RunArgs, USAGE};
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::jobs::transcode::LIMIT_BYTES;
 use crate::register::peak_rss_kib;
-use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::backtest::input::{
     AdminRows as RunTables, DAY_BUDGET_BYTES, FillModel, Progress, RunFields,
@@ -22,14 +21,12 @@ use ssp_core::metrics::report::Metrics;
 use ssp_core::metrics::value::Value as MetricValue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
-use ssp_core::results::daily::DailyRow;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::read_json;
 use ssp_core::results::settings::Settings;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::spec::document::Document;
-use ssp_core::spec::series::column_of;
-use ssp_core::spec::series::{DataMode, columns};
+use ssp_core::spec::series::DataMode;
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
@@ -189,12 +186,10 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
             metrics,
         });
     }
+    report.largest_day = summary.largest_day;
     report.base = Some(Viewed {
         metrics: summary.metrics,
     });
-    let measuring = Instant::now();
-    report.largest_day = largest_day(&args.archive, underlying, &given.document, &stored.days)?;
-    report.timing.measure_ms = Some(millis(measuring.elapsed()));
     if args.attribution {
         let store = args.cache.as_ref().map(|cache| StoreAccess {
             cache: cache.clone(),
@@ -284,28 +279,6 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
     let summary = run_with(&input, &extras, &mut progress, &AtomicBool::new(false))
         .map_err(|error| Refused::of(&error))?;
     Ok((summary, partial.finish().map_err(written)?))
-}
-
-fn largest_day(
-    archive: &Path,
-    underlying: Underlying,
-    document: &Document,
-    days: &[DailyRow],
-) -> Result<Option<LargestDay>, Refused> {
-    let wanted: Vec<_> = columns(document).into_iter().map(column_of).collect();
-    let mut largest: Option<LargestDay> = None;
-    for day in days.iter().filter(|day| !day.status.is_gap()) {
-        let opened = DayColumns::open(archive, underlying, day.date, &wanted)
-            .map_err(|error| Refused::other("archive", format!("{}: {error}", day.date)))?;
-        let bytes = opened.heap_bytes();
-        if largest.is_none_or(|found| bytes > found.bytes) {
-            largest = Some(LargestDay {
-                date: day.date,
-                bytes,
-            });
-        }
-    }
-    Ok(largest)
 }
 
 fn write_report(report: &Report, out: &mut impl Write) -> io::Result<()> {

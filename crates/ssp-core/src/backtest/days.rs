@@ -1,5 +1,5 @@
 use super::expressions::{Warm, expression_states, named_sources, warm_dates, warm_sources};
-use super::input::{Extras, LeftOut, Progress, RowsUsed, RunError, RunInput};
+use super::input::{Extras, HeldDay, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::prior::opened_before;
 use super::runner::Runner;
 use super::session::{RunDays, run_days, traded_underlying};
@@ -40,6 +40,7 @@ pub struct Simulated {
     pub rows: RowsUsed,
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,
+    pub largest_day: Option<HeldDay>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -182,6 +183,7 @@ pub fn simulate_wave(
         }
     }
     let total = dates.len() as u32;
+    let mut largest = None;
     let mut reported: Option<Instant> = None;
     for (done, date) in dates.iter().enumerate() {
         if stop.load(Ordering::Relaxed) {
@@ -210,6 +212,9 @@ pub fn simulate_wave(
                         Ok((name.clone(), day))
                     })
                     .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;
+                if let Ok(day) = &opened {
+                    largest = HeldDay::larger(largest, *date, day.heap_bytes());
+                }
                 match opened {
                     Ok(day) => each(&mut runners, wave.threads, |runner| {
                         runner.note_named_vix(&named);
@@ -242,7 +247,11 @@ pub fn simulate_wave(
             });
         }
     }
-    Ok(runners.into_iter().map(|runner| runner.out).collect())
+    let simulated = runners.into_iter().map(|runner| Simulated {
+        largest_day: largest,
+        ..runner.out
+    });
+    Ok(simulated.collect())
 }
 
 pub fn annualised_on(input: &RunInput<'_>, document: &Document, date: Date) -> Option<f64> {
