@@ -1,11 +1,10 @@
-import hashlib
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import pyarrow as pa
 
-from ssp_worker.inputs import InputRefused, Margin, View, parse_json, read_bytes
+from ssp_worker.inputs import InputRefused, Margin, View, parse_json, read_hashed
 from ssp_worker.market_part import read_part
 
 MARGIN_ROWS = (
@@ -54,9 +53,7 @@ def read_stored(folder: Path, hashes: dict) -> dict | None:
     path = folder / STORED_FILE
     if not path.is_file():
         return None
-    data = read_bytes(path)
-    hashes[STORED_FILE] = hashlib.sha256(data).hexdigest()
-    found = parse_json(path, data)
+    found = parse_json(path, read_hashed(path, hashes, STORED_FILE))
     if sorted(found) != sorted(STORED):
         names = ", ".join(sorted(set(found) ^ set(STORED)))
         raise InputRefused(f"{path} differs from its shape in: {names}")

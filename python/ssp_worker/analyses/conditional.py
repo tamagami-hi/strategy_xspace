@@ -13,12 +13,11 @@ from ssp_worker.figures.bars import bars
 from ssp_worker.headline import frame_of
 from ssp_worker.inputs import View
 from ssp_worker.report import item
-from ssp_worker.series import Days, days_of
+from ssp_worker.series import Days, days_of, rupees
 
 NAME = "conditional"
 TRANSITIONS = f"{NAME}_transitions"
 REGIMES = f"{NAME}.regimes"
-PAISE_PER_RUPEE = 100.0
 NAMES = {
     "vix_bucket": "India VIX band",
     "realised_vol_tercile": "realised volatility third",
@@ -30,10 +29,6 @@ UNREAD = (
     "days of unknown P&L: {} of {}; a label that holds one shows no P&L, and no "
     "label's share of the total is known"
 )
-
-
-def rupees(value: float | None) -> float | None:
-    return None if value is None else value / PAISE_PER_RUPEE
 
 
 def regime_name(regime: str) -> str:

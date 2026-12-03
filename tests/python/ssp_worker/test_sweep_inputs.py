@@ -9,7 +9,8 @@ import pytest
 from builders import scored, session_dates, sweep_of, trial_of, write_sweep
 from conftest import RESULTS
 
-from ssp_worker.inputs import SUMMARY, InputRefused, Trial, parse_table, read_sweep
+from ssp_worker.inputs import SUMMARY, InputRefused, Trial, parse_table
+from ssp_worker.sweep_inputs import read_sweep
 from ssp_worker.trials import matrix_of, ranked, score_of
 
 WRITTEN = RESULTS.parent / "metrics" / "summary.parquet"

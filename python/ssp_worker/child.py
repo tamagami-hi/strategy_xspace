@@ -22,14 +22,14 @@ from ssp_worker.inputs import (
     InputRefused,
     SweepView,
     View,
-    read_bytes,
+    read_hashed,
     read_json,
-    read_sweep,
 )
 from ssp_worker.margin_inputs import read_margin
 from ssp_worker.position_inputs import read_positions
 from ssp_worker.report import failed, write_figure, write_json, write_table
 from ssp_worker.smile_inputs import read_smile
+from ssp_worker.sweep_inputs import read_sweep
 
 JOB = "job.json"
 REPORT_SECONDS = 5
@@ -185,7 +185,9 @@ def stop(job: dict, name: str, analysis, written: Written) -> None:
 def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     seed = check(job, registry)
     view = subject_of(folder, job)
-    hashes = {JOB: hashlib.sha256(read_bytes(folder / JOB)).hexdigest(), **view.hashes}
+    hashes = {}
+    read_hashed(folder / JOB, hashes, JOB)
+    hashes |= view.hashes
     for name in ("tables", "figures"):
         (folder / name).mkdir(exist_ok=True)
     written = Written()

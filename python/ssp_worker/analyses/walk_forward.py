@@ -12,7 +12,7 @@ from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused, SweepView, Trial
 from ssp_worker.report import explained, item
-from ssp_worker.series import Days, days_from
+from ssp_worker.series import PAISE_PER_RUPEE, Days, days_from
 from ssp_worker.trials import ranked, score_of
 
 NAME = "walk_forward"
@@ -22,7 +22,6 @@ EFFICIENCY = f"{NAME}.efficiency"
 EQUITY = f"{NAME}_equity"
 PARAMETERS = f"{NAME}_parameters"
 SCATTER = f"{NAME}_scatter"
-PAISE_PER_RUPEE = 100.0
 NET_METHOD = "net P&L of the out-of-sample windows, stitched in order"
 DRAWDOWN_METHOD = "maximum drawdown of the stitched out-of-sample equity"
 EFFICIENCY_METHOD = (

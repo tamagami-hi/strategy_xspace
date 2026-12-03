@@ -5,6 +5,7 @@ from ssp_worker.figures.attribution import stack
 from ssp_worker.figures.lines import drawn, lines
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import explained, item
+from ssp_worker.series import PAISE_PER_RUPEE, rupees
 
 NAME = "attribution"
 STACK = f"{NAME}_stack"
@@ -17,7 +18,6 @@ PCT_SLIPPAGE = f"{NAME}.pct_slippage"
 RESIDUAL_SHARE = f"{NAME}.residual_share"
 COVERAGE = f"{NAME}.coverage"
 ITEMS = tuple(f"{NAME}.{part}" for part in TOTALS) + (RESIDUAL_SHARE, COVERAGE)
-PAISE_PER_RUPEE = 100
 ONE_PERCENT = 0.01
 METHOD = {
     "delta": "Σ s·q·Δ·ΔF over each step, the Greeks those of its start",
@@ -118,10 +118,6 @@ def coverage_item(rows: list[dict], params: dict) -> dict:
     value = sum(row["reads"] for row in rows) / made if made else None
     said = explained(params, value, NO_READS)
     return item(value, made, "ratio", COVERAGE_METHOD, said)
-
-
-def rupees(value):
-    return None if value is None else value / PAISE_PER_RUPEE
 
 
 def stack_of(rows: list[dict]):

@@ -4,6 +4,7 @@ import numpy as np
 import pyarrow as pa
 
 from ssp_worker.headline import Frame, measures
+from ssp_worker.report import known
 
 MEASURED = (
     "net_pnl",
@@ -42,10 +43,6 @@ TRANSITIONS = pa.schema(
         ("share", pa.float64()),
     ]
 )
-
-
-def known(value: float) -> float | None:
-    return float(value) if np.isfinite(value) else None
 
 
 def label_row(

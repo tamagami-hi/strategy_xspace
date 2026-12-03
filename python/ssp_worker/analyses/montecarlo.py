@@ -10,7 +10,7 @@ from ssp_worker.figures.fan import fan_chart
 from ssp_worker.headline import drawdowns, underwater
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import item
-from ssp_worker.series import trades_of, with_counted
+from ssp_worker.series import PAISE_PER_RUPEE, trades_of, with_counted
 
 NAME = "montecarlo"
 FAN = f"{NAME}_fan"
@@ -22,7 +22,6 @@ BANDS = (5, 25, 50, 75, 95)
 QUANTILES = (5, 25, 50, 75, 95, 99)
 LEVEL = 0.95
 TOTAL_LOSS = 1.0
-PAISE_PER_RUPEE = 100.0
 RESAMPLED = "resampled"
 SAMPLING = "the trades drawn with replacement"
 SPREAD = "the 5th to the 95th percentile across the paths, a 90% range"

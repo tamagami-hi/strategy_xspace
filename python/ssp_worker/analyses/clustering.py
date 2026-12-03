@@ -6,8 +6,8 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.dependence import box_lags
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
-from ssp_worker.report import item
-from ssp_worker.series import days_of, market_of
+from ssp_worker.report import item, known_list
+from ssp_worker.series import NEEDS_MARKET, days_of, market_of
 from ssp_worker.volatility import (
     MODELS,
     REFIT_SESSIONS,
@@ -42,7 +42,6 @@ UNSETTLED = (
     "the fit sits at its boundary (persistence {:.4g}), so its volatility never settles"
 )
 TESTS = ("arch_lm", "mcleod_li")
-NEEDS_MARKET = "market table"
 
 
 def demeaned(values: np.ndarray) -> np.ndarray:
@@ -124,10 +123,6 @@ def model_item(name: str, forecast: Forecast, size: int) -> dict:
     return item(persistent, size, "persistence", method, params)
 
 
-def optional(values: np.ndarray) -> list:
-    return [None if np.isnan(value) else float(value) for value in values]
-
-
 def settled_variance(forecast: Forecast) -> np.ndarray:
     return np.where(forecast.bounded, np.nan, forecast.variance)
 
@@ -149,11 +144,13 @@ def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None
     kept = [day for day, chosen in zip(returns.dates, known) if chosen]
     table = {"date": kept, "return_pct": returns.values[known].tolist()}
     table |= {
-        name: pa.array(optional(values[known]), pa.float64())
+        name: pa.array(known_list(values[known]), pa.float64())
         for name, values in columns.items()
     }
-    series = {LEGEND[name]: optional(values[known]) for name, values in columns.items()}
-    series |= {REALISED: optional(realised_vol[known])}
+    series = {
+        LEGEND[name]: known_list(values[known]) for name, values in columns.items()
+    }
+    series |= {REALISED: known_list(realised_vol[known])}
     unit = "% a day" if sessions is None else "% annualised"
     figure = lines(
         [day.isoformat() for day in kept],

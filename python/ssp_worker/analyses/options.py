@@ -5,8 +5,8 @@ import pyarrow as pa
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.lines import any_known, drawn, lines
 from ssp_worker.inputs import View
-from ssp_worker.report import explained, item
-from ssp_worker.series import Market, market_of
+from ssp_worker.report import explained, item, known_list
+from ssp_worker.series import NEEDS_MARKET, Market, market_of
 
 NAME = "options"
 SPREAD = f"{NAME}.iv_minus_realised"
@@ -20,7 +20,6 @@ RANK = f"{NAME}_rank"
 LOOKBACK = 5
 RANK_WINDOW = 252
 FEWEST_HISTORY = 20
-NEEDS_MARKET = "market table"
 CONVENTION = "√(A × the day's realised variance), A the run's sessions per year"
 SPREAD_METHOD = (
     f"mean ATM IV at the open less the realised volatility of the {LOOKBACK} "
@@ -90,10 +89,6 @@ def realised_before(realised: np.ndarray, sessions: float) -> np.ndarray:
     for place in range(LOOKBACK, len(realised)):
         found[place] = np.sqrt(sessions * realised[place - LOOKBACK : place].mean())
     return found
-
-
-def optional(values: np.ndarray) -> list:
-    return [None if np.isnan(value) else float(value) for value in values]
 
 
 def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
@@ -167,7 +162,7 @@ def needs_market() -> Output:
 
 
 def rank_figure(dates: list[str], columns: dict) -> go.Figure:
-    series = {LEGEND[name]: optional(values) for name, values in columns.items()}
+    series = {LEGEND[name]: known_list(values) for name, values in columns.items()}
     return lines(dates, series, RANK_TITLE, "session", RATIO)
 
 
@@ -188,7 +183,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         RANK: pa.table(
             {"date": list(market.dates)}
             | {
-                name: pa.array(optional(values), pa.float64())
+                name: pa.array(known_list(values), pa.float64())
                 for name, values in columns.items()
             }
         )
@@ -205,13 +200,13 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     tables[REALISED] = pa.table(
         {
             "date": list(market.dates),
-            "iv_open": pa.array(optional(market.iv_open), pa.float64()),
-            "realised": pa.array(optional(realised), pa.float64()),
-            "realised_before": pa.array(optional(lagged), pa.float64()),
+            "iv_open": pa.array(known_list(market.iv_open), pa.float64()),
+            "realised": pa.array(known_list(realised), pa.float64()),
+            "realised_before": pa.array(known_list(lagged), pa.float64()),
         }
     )
     figures[REALISED] = realised_figure(
-        dates, optional(market.iv_open), optional(realised)
+        dates, known_list(market.iv_open), known_list(realised)
     )
     return Output(items=items | found, tables=tables, figures=drawn(figures))
 

@@ -12,6 +12,7 @@ POSITIONS = "positions"
 NANO_PER_PAISA = 1e9
 PPB = 1e9
 PAISE_PER_RUPEE = 100.0
+NEEDS_MARKET = "market table"
 VIX_SCALE = 100.0
 
 
@@ -147,6 +148,10 @@ def legs_of(view: View) -> Trades:
         entry_ts=column("entry_ts"),
         leg=column("leg"),
     )
+
+
+def rupees(value: float | None) -> float | None:
+    return None if value is None else value / PAISE_PER_RUPEE
 
 
 def with_counted(items: dict, counted: str) -> dict:

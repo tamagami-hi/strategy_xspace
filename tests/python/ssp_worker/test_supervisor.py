@@ -38,7 +38,6 @@ COMPLETE = {
     "figures": [
         "charts_calendar",
         "charts_costs",
-        "charts_dte",
         "charts_dte_weekday",
         "charts_equity",
         "charts_equity_percent",
@@ -47,7 +46,6 @@ COMPLETE = {
         "charts_monthly",
         "charts_time_of_day",
         "charts_underwater",
-        "charts_weekday",
         "conditional_trend",
         "conditional_vix_bucket",
         "montecarlo_drawdown",

@@ -19,8 +19,15 @@ from ssp_worker.regimes import (
     hmm_path,
     markov_path,
 )
-from ssp_worker.report import explained, item
-from ssp_worker.series import Days, Market, days_of, market_of
+from ssp_worker.report import explained, item, known_list
+from ssp_worker.series import (
+    NEEDS_MARKET,
+    PAISE_PER_RUPEE,
+    Days,
+    Market,
+    days_of,
+    market_of,
+)
 from ssp_worker.volatility import (
     REFIT_SESSIONS,
     Returns,
@@ -30,8 +37,6 @@ from ssp_worker.volatility import (
 )
 
 MARKOV, HMM = "regimes_markov", "regimes_hmm"
-PAISE_PER_RUPEE = 100.0
-NEEDS_MARKET = "market table"
 CAUSAL = (
     "predicted from the day before, with parameters fitted before each window of "
     f"{REFIT_SESSIONS} sessions"
@@ -52,19 +57,17 @@ NO_LABEL = "no day of the run has a label"
 UNIT = "share of the run's labelled days that were turbulent"
 
 
-def optional(values: np.ndarray) -> list:
-    return [None if np.isnan(value) else float(value) for value in values]
-
-
 def path_table(path: Path) -> pa.Table:
     labels = path.labels()
     return pa.table(
         {
             "date": list(path.dates),
             "predicted_turbulent": pa.array(
-                optional(path.predicted[:, 1]), pa.float64()
+                known_list(path.predicted[:, 1]), pa.float64()
             ),
-            "filtered_turbulent": pa.array(optional(path.filtered[:, 1]), pa.float64()),
+            "filtered_turbulent": pa.array(
+                known_list(path.filtered[:, 1]), pa.float64()
+            ),
             "label": pa.array([labels.get(day) for day in path.dates], pa.string()),
         }
     )

@@ -7,15 +7,21 @@ import pyarrow as pa
 
 from ssp_worker.analyses.attribution import held_reading
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.analyses.margin_known import has_capital, known_items
+from ssp_worker.analyses.margin_known import (
+    NAME,
+    NEEDS_CAPITAL,
+    NEEDS_NET,
+    NO_MARGIN,
+    has_capital,
+    known_items,
+)
 from ssp_worker.figures.lines import drawn
 from ssp_worker.figures.margin import stacked
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused, Margin, View
 from ssp_worker.report import explained, item
-from ssp_worker.series import days_of
+from ssp_worker.series import PAISE_PER_RUPEE, days_of, rupees
 
-NAME = "margin"
 DAYS = f"{NAME}_days"
 FILES = f"{NAME}_files"
 STACK = f"{NAME}_stack"
@@ -40,7 +46,6 @@ FIGURES = (
     ABOVE_CAPITAL,
 )
 ITEMS = FIGURES + (HELD, UNKNOWN)
-PAISE_PER_RUPEE = 100
 MS_PER_SECOND = 1000
 BSE = "BSE"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -49,10 +54,7 @@ LABEL = "exchange margin, latest published parameters, no broker add-ons"
 OF_NSE_CLEARING = "NSE Clearing's figure for a BSE index"
 NO_ROWS = "the book held nothing on a kept day"
 NO_SESSIONS = "the run has no sessions per year"
-NO_MARGIN = "no margin was blocked on a held day"
 NEEDS_MARGIN = "every held day's margin"
-NEEDS_NET = "every day's net P&L"
-NEEDS_CAPITAL = "capital"
 PRIOR = "the previous session's end-of-day file stood in until the day's first file"
 FLOOR = "a floor: the delivery margin is not in it"
 PARTIAL = "the files were stored only in part"
@@ -351,10 +353,6 @@ def files_table(record: dict) -> pa.Table:
         file | {"note": PARTIAL if file["partial"] else ""} for file in record["files"]
     ]
     return pa.Table.from_pylist(rows, schema=FILE_COLUMNS)
-
-
-def rupees(value):
-    return None if value is None else value / PAISE_PER_RUPEE
 
 
 def stack_of(held: Held):

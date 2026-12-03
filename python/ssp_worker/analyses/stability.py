@@ -11,8 +11,8 @@ from statsmodels.tsa.stattools import adfuller, kpss
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.lines import level, lines
 from ssp_worker.inputs import View
-from ssp_worker.report import item
-from ssp_worker.series import Days, days_of, excess_returns
+from ssp_worker.report import item, known_list
+from ssp_worker.series import PAISE_PER_RUPEE, Days, days_of, excess_returns
 
 NAME = "stability"
 ADF = f"{NAME}.adf"
@@ -22,7 +22,6 @@ ROLLING = f"{NAME}_rolling"
 PATH = f"{NAME}_cusum"
 WINDOW = 20
 FEWEST_DAYS = WINDOW
-PAISE_PER_RUPEE = 100.0
 CUSUM_BAND = 1.36
 ADF_METHOD = "augmented Dickey–Fuller test of the daily net P&L, lags by AIC"
 KPSS_METHOD = "KPSS test of level stationarity of the daily net P&L"
@@ -71,10 +70,8 @@ def cusum_path(values: np.ndarray) -> np.ndarray:
     return np.cumsum(residuals) / scale
 
 
-def optional(values: np.ndarray | None, size: int) -> list:
-    if values is None:
-        return [None] * size
-    return [None if np.isnan(value) else float(value) for value in values]
+def sharpes_of(sharpe: np.ndarray | None, size: int) -> list:
+    return [None] * size if sharpe is None else known_list(sharpe)
 
 
 def table_of(days: Days, mean, deviation, sharpe) -> pa.Table:
@@ -83,7 +80,7 @@ def table_of(days: Days, mean, deviation, sharpe) -> pa.Table:
             "date": list(days.dates[WINDOW - 1 :]),
             "mean": mean.tolist(),
             "volatility": deviation.tolist(),
-            "sharpe": pa.array(optional(sharpe, len(mean)), pa.float64()),
+            "sharpe": pa.array(sharpes_of(sharpe, len(mean)), pa.float64()),
         }
     )
 
@@ -110,7 +107,7 @@ def figures_of(days: Days, mean, deviation, sharpe, values) -> dict:
     if sharpe is not None:
         figures[f"{NAME}_sharpe"] = lines(
             ends,
-            {"Sharpe": optional(sharpe, len(sharpe))},
+            {"Sharpe": known_list(sharpe)},
             f"Rolling {WINDOW}-session Sharpe ratio",
             "session",
             "annualised",

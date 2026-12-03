@@ -1,11 +1,11 @@
 from ssp_worker.report import item
+from ssp_worker.series import PAISE_PER_RUPEE
 
 NAME = "margin"
 KNOWN_PEAK = f"{NAME}.peak_margin_known_days"
 KNOWN_SHARE = f"{NAME}.peak_margin_share_of_capital_known_days"
 KNOWN_RETURN = f"{NAME}.return_on_peak_margin_known_days"
 KNOWN = (KNOWN_PEAK, KNOWN_SHARE, KNOWN_RETURN)
-PAISE_PER_RUPEE = 100
 NAMED_AT_MOST = 10
 NO_KNOWN_DAY = "no held day has a margin"
 NO_MARGIN = "no margin was blocked on a held day"

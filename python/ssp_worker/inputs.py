@@ -263,155 +263,40 @@ def parse_table(path: Path, data: bytes, columns) -> pa.Table:
     return file.read(use_threads=False)
 
 
-def read_market(market: dict) -> tuple[str, Path, bytes]:
+def read_market(market: dict) -> tuple[str, Path]:
     name, path = market.get("name"), market.get("path")
     if not (isinstance(name, str) and isinstance(path, str)):
         raise InputRefused(f"job.json's market names no table: {market}")
-    return name, Path(path), read_bytes(Path(path))
+    return name, Path(path)
+
+
+def read_hashed(path: Path, hashes: dict, key: str) -> bytes:
+    data = read_bytes(path)
+    hashes[key] = hashlib.sha256(data).hexdigest()
+    return data
+
+
+def checked_record(path: Path, data: bytes) -> dict:
+    record = parse_json(path, data)
+    if sorted(record) != sorted(VIEW_RECORD):
+        names = ", ".join(sorted(set(record) ^ set(VIEW_RECORD)))
+        raise InputRefused(f"{path} differs from {SCHEMA_KEY} 1 in: {names}")
+    return record
 
 
 def read_view(folder: Path, market: dict | None = None) -> View:
     hashes = {}
 
     def read(name: str) -> tuple[Path, bytes]:
-        path = folder / name
-        data = read_bytes(path)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-        return path, data
+        return folder / name, read_hashed(folder / name, hashes, name)
 
-    record = parse_json(*read("view/view.json"))
-    if sorted(record) != sorted(VIEW_RECORD):
-        names = ", ".join(sorted(set(record) ^ set(VIEW_RECORD)))
-        raise InputRefused(
-            f"{folder / 'view' / 'view.json'} differs from {SCHEMA_KEY} 1 in: {names}"
-        )
+    record = checked_record(*read("view/view.json"))
     daily = parse_table(*read("view/daily.parquet"), VIEW_DAILY)
     trades = parse_table(*read("view/trades.parquet"), VIEW_TRADES)
     if market is None:
         return View(record, daily, trades, hashes)
     if not isinstance(market, dict):
         raise InputRefused(f"job.json's market names no table: {market}")
-    name, path, data = read_market(market)
-    hashes[f"market/daily/{name}.parquet"] = hashlib.sha256(data).hexdigest()
+    name, path = read_market(market)
+    data = read_hashed(path, hashes, f"market/daily/{name}.parquet")
     return View(record, daily, trades, hashes, parse_table(path, data, MARKET), name)
-
-
-def parsed(text: str, run_id: str, name: str) -> dict:
-    try:
-        found = json.loads(text)
-    except ValueError as error:
-        raise InputRefused(f"summary.parquet: {run_id}'s {name}: {error}") from None
-    return found or {}
-
-
-def trial_of(row: dict, paths: dict, hashes: dict) -> Trial:
-    run_id = row["run_id"]
-    if run_id not in paths:
-        raise InputRefused(f"job.json lists no series for the trial {run_id}")
-    path, view = Path(paths[run_id]["daily"]), Path(paths[run_id]["view"])
-    data, written = read_bytes(path), read_bytes(view)
-    hashes[f"trials/{run_id}/daily.parquet"] = hashlib.sha256(data).hexdigest()
-    hashes[f"trials/{run_id}/view.json"] = hashlib.sha256(written).hexdigest()
-    return Trial(
-        run_id=run_id,
-        index=row["trial_index"],
-        is_oos=row["is_oos"],
-        window=row["window_index"],
-        parameters=parsed(row["parameters"], run_id, "parameters"),
-        metrics=parsed(row["metrics"], run_id, "metrics"),
-        daily=parse_table(path, data, VIEW_DAILY),
-        record=parse_json(view, written),
-    )
-
-
-def checked_figure(path: Path, scope: dict, stored: Stored) -> None:
-    figure = scope.get(stored.figure)
-    if not isinstance(figure, dict) or not FIGURE_KEYS <= set(figure):
-        raise InputRefused(f"{path}: a scope has no {stored.figure} figure")
-    value = figure["value"]
-    if figure["unknown"] is None and not (
-        isinstance(value, dict) and stored.value_keys <= set(value)
-    ):
-        raise InputRefused(
-            f"{path}: a scope's {stored.figure} has neither its figure nor a reason"
-        )
-
-
-def checked_scope(path: Path, scope) -> dict:
-    if not isinstance(scope, dict):
-        raise InputRefused(f"{path}: a scope is not an object")
-    window = scope.get("window")
-    if window is not None and type(window) is not int:
-        raise InputRefused(f"{path}: a scope's window is {window!r}")
-    checked_figure(path, scope, PBO)
-    if PATHS.figure in scope:
-        checked_figure(path, scope, PATHS)
-    return scope
-
-
-def stored_file(stored: Stored, window: int | None) -> str:
-    end = "" if window is None else f".{window}"
-    return f"{stored.stem}{end}.parquet"
-
-
-def is_known(scope: dict, stored: Stored) -> bool:
-    figure = scope.get(stored.figure)
-    return figure is not None and figure["unknown"] is None
-
-
-def read_validation(folder: Path, hashes: dict) -> Validation | None:
-    view = folder / "view"
-    path = view / VALIDATION
-    if not path.is_file():
-        return None
-    data = read_bytes(path)
-    hashes[f"view/{VALIDATION}"] = hashlib.sha256(data).hexdigest()
-    record = parse_json(path, data)
-    scopes = record.get("scopes")
-    if not isinstance(scopes, list):
-        raise InputRefused(f"{path} lists no scopes")
-    checked = tuple(checked_scope(path, scope) for scope in scopes)
-    drawn = [
-        stored_file(stored, scope.get("window"))
-        for scope in checked
-        for stored in (PBO, PATHS)
-        if is_known(scope, stored)
-    ]
-    for name in drawn:
-        hashes[f"view/{name}"] = hashlib.sha256(read_bytes(view / name)).hexdigest()
-    return Validation(view, record.get("sharpe_basis"), checked)
-
-
-def read_stored(validation: Validation, scope: dict, stored: Stored) -> pa.Table:
-    path = validation.view / stored_file(stored, scope.get("window"))
-    table = read_table(path, stored.columns)
-    expected = scope[stored.figure]["value"][stored.rows]
-    if table.num_rows != expected:
-        raise InputRefused(
-            f"{path} holds {table.num_rows} {stored.rows}, not {expected}"
-        )
-    return table
-
-
-def read_sweep(folder: Path, sweep: dict | None) -> SweepView:
-    if not isinstance(sweep, dict) or not isinstance(sweep.get("trials"), list):
-        raise InputRefused(f"job.json's sweep names no trials: {sweep}")
-    if type(sweep.get("trials_total")) is not int:
-        raise InputRefused(f"job.json's sweep has no trials_total: {sweep}")
-    path = folder / "view" / "summary.parquet"
-    data = read_bytes(path)
-    hashes = {"view/summary.parquet": hashlib.sha256(data).hexdigest()}
-    rows = parse_table(path, data, SUMMARY).to_pylist()
-    paths = {trial["run_id"]: trial for trial in sweep["trials"]}
-    trials = tuple(trial_of(row, paths, hashes) for row in rows)
-    total = sweep["trials_total"]
-    validation = read_validation(folder, hashes)
-    return SweepView(
-        sweep["kind"],
-        sweep["objective"],
-        trials,
-        hashes,
-        total,
-        validation,
-        sweep.get("embargo_sessions"),
-    )

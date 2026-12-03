@@ -24,6 +24,10 @@ def known(value):
     return value
 
 
+def known_list(values) -> list:
+    return [known(float(value)) for value in values]
+
+
 def item(value, n, unit, method, params=None, ci=None, seed=None, needs=None) -> dict:
     found = {
         "value": known(value),

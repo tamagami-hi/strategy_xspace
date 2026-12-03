@@ -6,7 +6,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.diagnostics import normal_histogram, qq_plot
 from ssp_worker.inputs import View
 from ssp_worker.report import item
-from ssp_worker.series import days_of
+from ssp_worker.series import PAISE_PER_RUPEE, days_of
 
 NAME = "distribution"
 SHAPIRO = f"{NAME}.shapiro_wilk"
@@ -14,7 +14,6 @@ ANDERSON = f"{NAME}.anderson_darling"
 HISTOGRAM = f"{NAME}_histogram"
 QQ = f"{NAME}_qq"
 FEWEST_DAYS = 8
-PAISE_PER_RUPEE = 100.0
 BASIS = "active days"
 SHAPIRO_METHOD = f"Shapiro–Wilk test of normality on the {BASIS}"
 ANDERSON_METHOD = f"Anderson–Darling test of normality on the {BASIS}"

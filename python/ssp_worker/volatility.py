@@ -1,6 +1,7 @@
 import math
 from dataclasses import dataclass
 from datetime import date
+from functools import cache
 
 import numpy as np
 import statsmodels.api as sm
@@ -70,13 +71,24 @@ def admissible(result, model: str) -> bool:
 
 
 def forecast_variance(returns: Returns, model: str) -> Forecast:
-    size = len(returns.values)
+    return fitted_once(model, returns.dates, returns.values.tobytes(), fit)
+
+
+def read_only(values: np.ndarray) -> np.ndarray:
+    values.setflags(write=False)
+    return values
+
+
+@cache
+def fitted_once(model: str, dates: tuple, raw: bytes, fitter) -> Forecast:
+    values = np.frombuffer(raw, dtype=np.float64).copy()
+    size = len(values)
     variance = np.full(size, np.nan)
     bounded = np.zeros(size, dtype=bool)
     fits = failed = unconverged = at_boundary = 0
     fitted, through = None, None
     for split in range(FEWEST_RETURNS, size, REFIT_SESSIONS):
-        result = fit(returns.values, split, model)
+        result = fitter(values, split, model)
         fits += 1
         if not admissible(result, model):
             failed += 1
@@ -88,9 +100,16 @@ def forecast_variance(returns: Returns, model: str) -> Forecast:
         fitted = {name: float(value) for name, value in result.params.items()}
         bounded[split:stop] = never_settles(persistence(model, fitted))
         at_boundary += int(bounded[split])
-        through = returns.dates[split - 1]
+        through = dates[split - 1]
     return Forecast(
-        variance, bounded, fits, failed, unconverged, at_boundary, fitted, through
+        read_only(variance),
+        read_only(bounded),
+        fits,
+        failed,
+        unconverged,
+        at_boundary,
+        fitted,
+        through,
     )
 
 

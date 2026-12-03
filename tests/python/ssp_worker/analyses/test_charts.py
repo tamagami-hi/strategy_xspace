@@ -33,8 +33,6 @@ def test_every_figure_of_the_fixture_view_validates(folder):
         "charts_monthly",
         "charts_costs",
         "charts_mae_mfe",
-        "charts_dte",
-        "charts_weekday",
         "charts_time_of_day",
         "charts_leg",
         "charts_dte_weekday",
@@ -124,23 +122,27 @@ def trades_view():
 def test_each_breakdown_counts_its_trades_and_days_and_sums_its_p_and_l():
     rows = compute(trades_view(), NONE, {}).tables["charts_breakdowns"].to_pylist()
     found = {(row["breakdown"], row["bucket"]): row for row in rows}
-    assert found[("dte", "0")]["trades"] == 2
-    assert found[("dte", "0")]["days"] == 1
-    assert found[("dte", "0")]["net_pnl"] == 60
-    assert found[("dte", "7+")]["net_pnl"] == 60
     assert found[("leg", "2")]["net_pnl"] == 160
+    assert found[("leg", "2")]["trades"] == 2
+    assert found[("leg", "2")]["days"] == 2
     assert found[("leg", "3")]["net_pnl"] == -40
-    assert found[("weekday", "Mon")]["trades"] == 2
     assert found[("time_of_day", "09:15")]["trades"] == 3
-    for name in ("dte", "weekday", "leg", "time_of_day"):
+    for name in ("leg", "time_of_day"):
         total = sum(row["net_pnl"] for row in rows if row["breakdown"] == name)
         assert total == 120
 
 
+def test_the_dte_and_weekday_breakdowns_are_left_to_the_breakdown_route():
+    output = compute(trades_view(), NONE, {})
+    kinds = {row["breakdown"] for row in output.tables["charts_breakdowns"].to_pylist()}
+    assert kinds == {"leg", "time_of_day"}
+    assert not {"charts_dte", "charts_weekday"} & set(output.figures)
+
+
 def test_a_bar_says_how_many_trades_and_days_it_rests_on():
-    spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_dte"])
-    assert spec["data"][0]["text"][0] == "2 trades, 1 days"
-    assert spec["data"][0]["y"][0] == 0.6
+    spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_leg"])
+    assert spec["data"][0]["text"][0] == "2 trades, 2 days"
+    assert spec["data"][0]["y"][0] == 1.6
 
 
 def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
@@ -197,7 +199,7 @@ def test_no_days_or_an_unknown_day_draws_nothing_and_says_why():
 
 def test_every_bucket_axis_prints_its_buckets_as_labels_never_as_numbers():
     figures = compute(trades_view(), NONE, {}).figures
-    for name in ("charts_dte", "charts_leg", "charts_weekday", "charts_time_of_day"):
+    for name in ("charts_leg", "charts_time_of_day"):
         assert figure_spec(figures[name])["layout"]["xaxis"].get("type") == "category"
     layout = figure_spec(figures["charts_dte_weekday"])["layout"]
     assert layout["yaxis"].get("type") == "category"
@@ -218,20 +220,15 @@ def equity_legs_view():
     return view_of(rows, trades)
 
 
-def test_a_leg_with_no_expiry_is_drawn_under_an_unknown_dte():
+def test_a_leg_with_no_expiry_still_gets_every_chart():
     output = compute(equity_legs_view(), NONE, {})
-    rows = output.tables["charts_breakdowns"].to_pylist()
-    found = {(row["breakdown"], row["bucket"]): row for row in rows}
-    assert found[("dte", "unknown")]["trades"] == 2
-    assert found[("dte", "unknown")]["net_pnl"] == 20
-    assert found[("dte", "2")]["net_pnl"] == 100
     assert set(specs(output)) >= {
         "charts_equity",
         "charts_underwater",
         "charts_calendar",
         "charts_monthly",
         "charts_costs",
-        "charts_dte",
+        "charts_leg",
         "charts_dte_weekday",
     }
 

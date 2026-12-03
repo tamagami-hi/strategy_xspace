@@ -1,4 +1,3 @@
-import hashlib
 from pathlib import Path
 
 import pyarrow as pa
@@ -9,7 +8,7 @@ from ssp_worker.inputs import (
     View,
     parse_json,
     parse_table,
-    read_bytes,
+    read_hashed,
 )
 
 
@@ -19,10 +18,7 @@ def read_part(
     hashes = dict(view.hashes)
 
     def read(name: str) -> tuple[Path, bytes]:
-        path = folder / name
-        data = read_bytes(path)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-        return path, data
+        return folder / name, read_hashed(folder / name, hashes, name)
 
     name, keys = record
     found = parse_json(*read(name))

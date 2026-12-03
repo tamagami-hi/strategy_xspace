@@ -16,7 +16,7 @@ from ssp_worker.analyses import cpcv_paths
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.pbo import HISTOGRAM, PROBABILITY, SCATTER, compute
 from ssp_worker.child import run
-from ssp_worker.inputs import read_sweep
+from ssp_worker.sweep_inputs import read_sweep
 from ssp_worker.report import checked, figure_spec
 
 NOTE = (

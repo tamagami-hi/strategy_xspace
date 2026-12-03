@@ -17,7 +17,7 @@ from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.report import item
-from ssp_worker.series import GAPS, Days, Trades, days_of, legs_of
+from ssp_worker.series import GAPS, PAISE_PER_RUPEE, Days, Trades, days_of, legs_of
 
 NAME = "charts"
 DAYS = f"{NAME}.days"
@@ -30,7 +30,6 @@ MONTHLY = f"{NAME}_monthly"
 MAE_MFE = f"{NAME}_mae_mfe"
 COSTS = f"{NAME}_costs"
 DTE_WEEKDAY = f"{NAME}_dte_weekday"
-PAISE_PER_RUPEE = 100.0
 LAST_DTE = 7
 UNKNOWN_DTE = "unknown"
 DTE_LABELS = (*(str(value) for value in range(LAST_DTE)), f"{LAST_DTE}+")
@@ -72,8 +71,6 @@ def breakdown_rows(name: str, buckets: list, trades: Trades) -> list[dict]:
 
 def breakdowns(trades: Trades) -> dict[str, list[dict]]:
     buckets = {
-        "dte": [dte_bucket(value) for value in trades.dte],
-        "weekday": [weekday_of(day) for day in trades.dates],
         "time_of_day": [time_bucket(value) for value in trades.entry_ts],
         "leg": [str(int(value) + 1) for value in trades.leg],
     }
@@ -84,8 +81,6 @@ def breakdowns(trades: Trades) -> dict[str, list[dict]]:
 
 def breakdown_figures(found: dict[str, list[dict]]) -> dict:
     titles = {
-        "dte": "days to expiry at entry",
-        "weekday": "weekday (weekday and DTE are confounded)",
         "time_of_day": "time of entry, 15 minutes",
         "leg": "leg",
     }

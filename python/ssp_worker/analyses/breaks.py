@@ -18,7 +18,7 @@ from ssp_worker.figures.diagnostics import labelled, plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item
-from ssp_worker.series import Days, days_of, market_of
+from ssp_worker.series import NEEDS_MARKET, PAISE_PER_RUPEE, Days, days_of, market_of
 from ssp_worker.volatility import market_returns
 
 NAME = "breaks"
@@ -34,7 +34,6 @@ SHOWN_RUNS = 120
 SMALLEST_SEGMENT = 5
 FEWEST_DAYS = 2 * SMALLEST_SEGMENT + 1
 PENALTY_SCALE = 2.0
-PAISE_PER_RUPEE = 100.0
 BOCPD_METHOD = (
     "Bayesian online changepoint detection, Normal–Gamma prior from the first "
     f"{BURN_IN} sessions: causal, each day sees only itself and the days before"
@@ -43,7 +42,6 @@ HINDSIGHT_METHOD = "{} of the daily net P&L, l2 cost: hindsight"
 HINDSIGHT_LABELS = {PELT: "PELT", BINSEG: "binary segmentation"}
 READING = "hindsight: an annotation, never a label used for selection"
 UNIT = "sessions since the likeliest break"
-NEEDS_MARKET = "market table"
 
 
 def segments(values: np.ndarray, model) -> list[int]:

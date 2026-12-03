@@ -17,7 +17,8 @@ from ssp_worker.analyses import SWEEP_FULL, WALK_FORWARD_FULL
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.pbo import PROBABILITY, compute
 from ssp_worker.child import run
-from ssp_worker.inputs import InputRefused, read_sweep
+from ssp_worker.inputs import InputRefused
+from ssp_worker.sweep_inputs import read_sweep
 from ssp_worker.report import checked, figure_spec
 
 HISTOGRAM = "pbo_logit_histogram"

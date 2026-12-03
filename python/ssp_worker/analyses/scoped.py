@@ -5,8 +5,9 @@ import plotly.graph_objects as go
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Output
-from ssp_worker.inputs import VALIDATION, Stored, SweepView, Validation, read_stored
+from ssp_worker.inputs import VALIDATION, Stored, SweepView, Validation
 from ssp_worker.report import item
+from ssp_worker.sweep_inputs import read_stored
 
 BINS = "numpy's auto rule"
 NO_FILE = "the sweep ended before validation.json existed"

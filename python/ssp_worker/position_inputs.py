@@ -1,10 +1,9 @@
-import hashlib
 from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
 
-from ssp_worker.inputs import NANO, View, parse_table, read_bytes
+from ssp_worker.inputs import NANO, View, parse_table, read_hashed
 
 POSITIONS_FILE = "view/positions.parquet"
 POSITIONS = (
@@ -30,6 +29,6 @@ def read_positions(folder: Path, view: View) -> View:
     path = folder / POSITIONS_FILE
     if not path.is_file():
         return view
-    data = read_bytes(path)
-    hashes = dict(view.hashes) | {POSITIONS_FILE: hashlib.sha256(data).hexdigest()}
+    hashes = dict(view.hashes)
+    data = read_hashed(path, hashes, POSITIONS_FILE)
     return replace(view, hashes=hashes, positions=parse_table(path, data, POSITIONS))

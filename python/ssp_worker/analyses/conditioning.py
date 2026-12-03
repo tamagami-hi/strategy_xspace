@@ -7,7 +7,14 @@ from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item
-from ssp_worker.series import Days, Market, days_of, market_of
+from ssp_worker.series import (
+    NEEDS_MARKET,
+    PAISE_PER_RUPEE,
+    Days,
+    Market,
+    days_of,
+    market_of,
+)
 from ssp_worker.volatility import (
     FEWEST_HISTORY,
     PERCENT,
@@ -24,8 +31,6 @@ TERCILES = f"{NAME}_terciles"
 TARGET = f"{NAME}_target"
 HAR = f"{NAME}_har"
 LABELS = ("low", "mid", "high")
-PAISE_PER_RUPEE = 100.0
-NEEDS_MARKET = "market table"
 FORECAST_RULE = (
     "the underlying's GARCH(1,1) forecast for the day, from returns before it, "
     f"refitted every {REFIT_SESSIONS} sessions"
