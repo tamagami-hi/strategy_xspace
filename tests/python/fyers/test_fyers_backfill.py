@@ -1,0 +1,147 @@
+import json
+
+from fyers_wide import GAPPY, MASTERS, NIFTY_GAP, SBIN_GAP, SBIN_HOLE, TODAY, world
+from tools.fyers.backfill import Backfill
+from tools.fyers.client import FyersClient
+from tools.fyers.credentials import Token
+from tools.fyers.ladder import STEPS
+from tools.fyers.rawstore import Raw
+
+TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
+EXPIRED = "/data/history/fno/expired/historical-data"
+
+
+class Plain:
+    suffix = ""
+
+    def compress(self, data):
+        return data
+
+    def decompress(self, data):
+        return data
+
+
+class Direct:
+    def run(self, call):
+        return call()
+
+
+def backfill(wide, out, stages=(1,), steps=STEPS[:1]):
+    client = FyersClient(wide.send, TOKEN, Direct())
+    job = Backfill(client, Raw(out, Plain()), out, MASTERS, lambda line: None)
+    return job.run(stages, steps, TODAY)
+
+
+def lines(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def asked(wide, path):
+    return [query["symbol"] for p, query in wide.calls if p == path]
+
+
+def test_the_first_stage_asks_every_listed_contract_newest_expiry_first(tmp_path):
+    wide = world()
+    backfill(wide, tmp_path)
+    expired = asked(wide, EXPIRED)
+    assert expired[:4] == [
+        "NSE:NIFTY26D0125000CE",
+        "NSE:NIFTY26D0125000PE",
+        "NSE:NIFTY26D0125100CE",
+        "NSE:NIFTY26D0125100PE",
+    ]
+    assert expired[4:] == [
+        "NSE:NIFTY26NOVFUT",
+        "NSE:NIFTY26N2425000CE",
+        "NSE:NIFTY26N2425000PE",
+    ]
+    active = [
+        q for p, q in wide.calls if p == "/data/history" and q.get("oi_flag") == "1"
+    ]
+    assert [q["symbol"] for q in active] == [
+        "NSE:NIFTY2612925000CE",
+        "NSE:NIFTY2612925000PE",
+        "NSE:NIFTY26DECFUT",
+        "BSE:SENSEX2612482000CE",
+    ]
+
+
+def test_answers_are_kept_raw_with_coverage_per_instrument(tmp_path):
+    wide = world()
+    backfill(wide, tmp_path)
+    nifty = json.loads(
+        (tmp_path / "_coverage/index/NSE_NIFTY50-INDEX.json").read_text()
+    )
+    assert nifty["steps"][0]["step"] == "1MIN"
+    assert nifty["steps"][0]["stopped"] == "empty"
+    contracts = list((tmp_path / "_raw/1MIN/expired").glob("*/*/*"))
+    assert len(contracts) == 7
+    assert {p.parent.name for p in contracts} == {"2026-11-24", "2026-12-01"}
+    assert {p.parent.parent.name for p in contracts} == {"NSE_NIFTY50-INDEX"}
+    option = (
+        tmp_path
+        / "_coverage/option/NSE_NIFTY50-INDEX/2026-12-01/NSE_NIFTY26D0125000CE.json"
+    )
+    assert json.loads(option.read_text())["steps"][0]["stopped"] == "started"
+
+
+def test_a_restart_resumes_from_the_checkpoints_without_asking_fyers_again(tmp_path):
+    first = world()
+    summary = backfill(first, tmp_path)
+    again = world()
+    resumed = backfill(again, tmp_path)
+    assert [q["symbol"] for _, q in again.calls] == ["NSE:INDIAVIX-INDEX"]
+    assert resumed.fetched == 0
+    assert resumed.reused == summary.fetched + summary.reused
+
+
+def test_a_gap_inside_covered_time_is_logged_and_never_filled(tmp_path):
+    wide = world()
+    backfill(wide, tmp_path, stages=(1, 3))
+    gaps = {entry["key"]: entry for entry in lines(tmp_path / "_state/gaps.jsonl")}
+    assert gaps["1MIN/NSE:NIFTY50-INDEX"]["missing"] == {"2026-10-14": ["10:00"]}
+    sbin = gaps["1MIN/NSE:SBIN-EQ"]
+    assert sbin["missing"] == {"2026-10-15": ["11:00"]}
+    assert sbin["missing_days"] == [SBIN_HOLE.isoformat()]
+    assert gaps[f"1MIN/{GAPPY}"]["missing"] == {"2026-11-26": 1}
+    texts = [
+        p.read_text() for p in (tmp_path / "_raw/1MIN/history/NSE_SBIN-EQ").iterdir()
+    ]
+    assert not any(str(SBIN_GAP) in text for text in texts)
+    assert NIFTY_GAP not in {
+        r[0]
+        for p in (tmp_path / "_raw/1MIN/history/NSE_NIFTY50-INDEX").iterdir()
+        for r in json.loads(p.read_text())["candles"]
+    }
+
+
+def test_india_vix_refused_is_logged_and_asked_again_on_the_next_run(tmp_path):
+    backfill(world(), tmp_path)
+    (error,) = lines(tmp_path / "_state/errors.jsonl")
+    assert error["code"] == -300 and "INDIAVIX" in error["key"]
+
+
+def test_coarser_steps_are_asked_only_before_each_instruments_one_minute_start(
+    tmp_path,
+):
+    wide = world()
+    backfill(wide, tmp_path, stages=(1, 2, 3))
+    later = world()
+    backfill(later, tmp_path, stages=(1, 2, 3), steps=STEPS)
+    starts = {s: min(t) for (s, r), t in later.history.items() if r == "1"}
+    coarse = [
+        q for p, q in later.calls if p == "/data/history" and q["resolution"] != "1"
+    ]
+    assert coarse
+    assert all(int(q["range_to"]) < starts[q["symbol"]] for q in coarse)
+    assert not [q for p, q in later.calls if p == EXPIRED and q["resolution"] != "1"]
+
+
+def test_extending_down_the_ladder_does_not_log_the_one_minute_gaps_again(tmp_path):
+    backfill(world(), tmp_path, stages=(1,))
+    before = lines(tmp_path / "_state/gaps.jsonl")
+    backfill(world(), tmp_path, stages=(1,), steps=STEPS)
+    after = lines(tmp_path / "_state/gaps.jsonl")
+    one_minute = [e for e in after if e["step"] == "1MIN"]
+    assert one_minute == [e for e in before if e["step"] == "1MIN"]
+    assert len(after) >= len(before)

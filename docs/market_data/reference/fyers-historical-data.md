@@ -53,14 +53,17 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **The data:** `/srv/data/DATA_DOWNLOADER/OHLC` on the 1.8 TB data drive, 1.7 TB free on 2026-12-03.
 - **Nothing is downloaded to `falcon`.** Only the tool's fixture tests run there.
 - **One download at a time:** FYERS' limits are per app.
-- **The daily login, over a forwarded port** (the operator, 2026-12-03: "the redirect is set to localhost:45896 … port forward it to this pc over ssh, i will sign in from here using browser … login should be a script in this laptop which does this and does port forwarding and when its done, it should close port forwarding as well"). This is still to be built:
+- **The daily login, over a forwarded port** (the operator, 2026-12-03: "the redirect is set to localhost:45896 … port forward it to this pc over ssh, i will sign in from here using browser … login should be a script in this laptop which does this and does port forwarding and when its done, it should close port forwarding as well"). Built in D69 task 3 (`fb17110`):
   - **The laptop script** (`tools/fyers/login.sh`) runs one `ssh -L 45896:127.0.0.1:45896 -o ExitOnForwardFailure=yes beonedge` that starts the VPS's `python3 -m tools.fyers login --listen 45896`. It opens the printed FYERS login address in the laptop's browser.
   - **The operator signs in** on FYERS' own page. FYERS redirects the browser to `localhost:45896`, which the forward carries to the VPS.
   - **The listener on the VPS** binds 127.0.0.1 only. It takes `auth_code` and `state` from the redirect and checks the state. It then exchanges the code with `appIdHash` from the API keys kept on the VPS, as FYERS documents, and saves the token there. The browser is told the login was received.
   - **When it ends:** once the token is saved, or after a 5-minute timeout, the remote command exits, which ends ssh and closes the forward.
-  - The redirect URI in the VPS's credentials file (`redirect_uri`) must match the app's registration exactly.
+  - The redirect URI in the VPS's credentials file (`redirect_uri`) must match the app's registration exactly, and be `http://localhost:45896/…` (or `127.0.0.1`): the listener refuses any other before it binds, an `https` one included.
   - Port 45896 was free on both machines on 2026-12-03.
   - No password, PIN or TOTP passes through the tool.
+  - **Once, on `beonedge`:** the credentials file (JSON with `app_id`, `app_secret` and `redirect_uri`) and the token file live outside `/srv/dev_stack/HISTORICAL_DATA`, which the tool refuses for both. `login.sh` starts the VPS side under `bash -lc`, so `~/.profile` there exports `FYERS_CREDENTIALS`, `FYERS_TOKEN` and `FYERS_OUT=/srv/data/DATA_DOWNLOADER/OHLC`.
+  - **Each day, on the laptop:** `bash tools/fyers/login.sh`. It exits with ssh's status: 255 when the laptop's port is taken, 1 when the VPS's is, 124 after 330 seconds.
+- **The copy on the VPS** (D69 task 5): `bash tools/fyers/ship.sh` sends `main`'s `tools/fyers` with `git archive`, checks every file's sha256 on both sides, deletes nothing there, and runs `plan --dry-run` with Python 3.14 as the smoke test.
 
 **The timeframe ladder.** For each instrument, 1 minute covers everything FYERS serves at 1 minute. A coarser timeframe is kept only for the time before the finer one's first candle, never for time a finer one covers. The steps are 1, 3, 5, 10, 15, 30, 60, 120 and 240 minutes, then 1 day, then 1 month. The week is left out, as the operator's order goes from the day to the month.
 - **Expected:** FYERS' docs date all minute data from 2017-07-03 [D] and expired options from 2018-10-10. If so, the 3- to 240-minute folders stay empty, and the ladder is 1 minute, then the day before it, then the month before the day. The tool asks rather than assumes: it probes each step only for the span before the finer one starts.
@@ -106,8 +109,27 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **Altogether:** several days at 400 a minute, under the 500,000-a-day cap. The download stops each morning when the token expires at 06:30 and resumes after the operator's login. One month of Prime should be enough.
 
 **Known limits:**
-- **Survivorship:** FYERS' symbol master lists today's instruments, so stocks delisted or renamed before today may be missing.
+- **Survivorship:** FYERS' symbol master lists today's instruments, so stocks delisted or renamed before today may be missing. The same holds for F&O: expired contracts are found only for underlyings with a contract in today's master.
 - **Stock F&O:** whether the expired endpoint serves stock F&O, and from when, is checked in step 1's probe.
+
+**Running it (D69 task 4).** On `beonedge`, in `/srv/dev_stack/HISTORICAL_DATA`, with the day's token:
+- `python3 -m tools.fyers masters` fetches the four public symbol masters (`NSE_CM`, `BSE_CM`, `NSE_FO`, `BSE_FO`) into `_raw/masters/<date>/`. No login is needed, and a download refuses to start without them.
+- `python3 -m tools.fyers plan --dry-run` counts the requests per stage at 1 minute and, for stage 5, per coarser step, calling nothing. Contracts are counted exactly once their expiry and contract lists are kept, and estimated from today's master before that.
+- `python3 -m tools.fyers download [--stage N]` runs stages 1 to 4 at 1 minute, then stage 5, the coarser steps, over the same instruments. It resumes from `_state/checkpoints.jsonl`, and stops cleanly on a rejected token, at the second rate-limit answer of a day, or on a network error.
+- `python3 -m tools.fyers status` shows the token, the masters' date, what is kept by step and kind, the requests still failing, the gaps and the day's rate-limit count.
+
+**How the ladder walks, as built:**
+- **Index and cash series** are walked back from yesterday in 100-day windows (366 for the day and the month) until an empty window. Each coarser step is then probed once for the time before the finest start, as the operator asked.
+- **Contracts** are walked back from their expiry, every listed strike. A walk stops where the series starts inside a window, without an empty probe, because the expired endpoint serves nothing before NSE's 2018-10-10 or BSE's 2023-08-07 at any resolution. Coarser steps are asked for a contract only when its 1-minute series ran into an empty window.
+- **The cut:** an intraday step is asked up to the second before the finer step's first candle, a day step up to the end of the day before it, and a month step up to the end of the month before it. So no step is ever asked for covered time.
+- **Gaps** are checked at 1 minute (session minutes on the exchange's trading days, as NIFTY's or SENSEX's own candles give them) and at 1 day. The 3- to 240-minute steps are marked unchecked, because FYERS documents neither where their candles start nor whether a session's last one is partial.
+
+**The files, as built:**
+- `_raw/<STEP>/<endpoint>/<symbol>/<from>-<to>.json.zst`: each answer as received, zstd from Python 3.14's `compression.zstd`. The window is in epoch seconds and the endpoint is `history`, `history-oi` (live contracts) or `expired`. A contract's answers sit under `<underlying>/<expiry>/` before its symbol, so no folder holds more than one expiry's strikes.
+- `_raw/lists/expiries/…` and `_raw/lists/contracts/…`: the expiry and contract lists.
+- `_coverage/<kind>/<symbol>.json` (a contract's under `<underlying>/<expiry>/`): each step's first and last candle, its windows and why its walk stopped, with the gap counts.
+- `_state/`: `checkpoints.jsonl`, `gaps.jsonl`, `errors.jsonl`, `limits.json` and `runs/<start>.jsonl`.
+- The `<TF>/` folders of `.bin` files wait for D69 task 2 and the operator's format answers.
 
 ## The research
 

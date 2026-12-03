@@ -1,0 +1,161 @@
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from tools.fyers.backfill import Backfill
+from tools.fyers.client import FyersClient
+from tools.fyers.credentials import load_credentials, load_token, save_token
+from tools.fyers.estimate import dry_run
+from tools.fyers.files import append_line
+from tools.fyers.ist import IST
+from tools.fyers.ladder import STEPS
+from tools.fyers.limiter import Breaches, Limiter
+from tools.fyers.listen import listen
+from tools.fyers.login import (
+    auth_code_from_redirect,
+    authorize_url,
+    exchange,
+    new_state,
+)
+from tools.fyers.rawstore import Codec, Raw, prepare
+from tools.fyers.report import status
+from tools.fyers.sources import fetch_masters, load_masters
+
+STAGES = (1, 2, 3, 4, 5)
+TIMEFRAMES = tuple(step.name for step in STEPS)
+COARSER = 5
+
+
+class Usage(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class World:
+    environ: Mapping[str, str]
+    now: Callable[[], datetime]
+    send: Callable
+    read: Callable[[str], str]
+    write: Callable[[str], None]
+    sleep: Callable[[float], None]
+    repository: Path
+    codec: Callable[[], Codec]
+
+    def path(self, given: str | None, name: str, option: str) -> Path:
+        chosen = given or self.environ.get(name)
+        if not chosen:
+            raise Usage(f"set {name} or pass --{option}")
+        return Path(chosen)
+
+    def optional(self, given: str | None, name: str) -> Path | None:
+        chosen = given or self.environ.get(name)
+        return Path(chosen) if chosen else None
+
+    def today(self):
+        return self.now().astimezone(IST).date()
+
+
+def saved_line(saved: Path, token) -> str:
+    return (
+        f"Token saved to {saved}; it expires at {token.expires_at:%Y-%m-%d %H:%M} IST."
+    )
+
+
+def do_login(options, world: World) -> int:
+    credentials_path = world.path(
+        options.credentials, "FYERS_CREDENTIALS", "credentials"
+    )
+    credentials = load_credentials(credentials_path, world.repository)
+    token_path = world.path(options.token, "FYERS_TOKEN", "token")
+    if options.listen is not None:
+        saved, token = listen(
+            credentials,
+            token_path,
+            options.listen,
+            now=world.now,
+            send=world.send,
+            write=world.write,
+            repository=world.repository,
+        )
+        world.write(saved_line(saved, token))
+        return 0
+    state = new_state()
+    world.write(
+        "Open this address, log in on FYERS' own page, then paste the whole address:"
+    )
+    world.write(authorize_url(credentials, state))
+    code = auth_code_from_redirect(world.read("Address: "), state)
+    token = exchange(world.send, credentials, code, world.now())
+    world.write(saved_line(save_token(token_path, token, world.repository), token))
+    return 0
+
+
+def do_masters(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    prepare(out, TIMEFRAMES)
+    found = fetch_masters(world.send, Raw(out, world.codec()), world.today())
+    for name, master in found.items():
+        world.write(
+            f"{name}: {len(master.listings)} listings, {master.skipped} rows unread"
+        )
+    return 0
+
+
+def do_plan(options, world: World) -> int:
+    out = world.optional(options.out, "FYERS_OUT")
+    raw = Raw(out, world.codec()) if out is not None and out.is_dir() else None
+    masters = load_masters(raw)[1] if raw is not None else {}
+    world.write(dry_run(masters, raw, world.today()))
+    return 0
+
+
+def run_log(out: Path, world: World) -> Callable[[str], None]:
+    path = out / "_state" / "runs" / f"{world.now():%Y%m%dT%H%M%S}.jsonl"
+
+    def say(line: str) -> None:
+        world.write(line)
+        append_line(path, {"at": world.now().isoformat(), "line": line})
+
+    return say
+
+
+def do_download(options, world: World) -> int:
+    token = load_token(
+        world.path(options.token, "FYERS_TOKEN", "token"), world.now(), world.repository
+    )
+    out = world.path(options.out, "FYERS_OUT", "out")
+    prepare(out, TIMEFRAMES)
+    raw = Raw(out, world.codec())
+    day, masters = load_masters(raw)
+    if not masters:
+        raise Usage(
+            f"no symbol masters under {out}/_raw/masters: run python -m tools.fyers masters"
+        )
+    limiter = Limiter(
+        Breaches(out / "_state" / "limits.json"), world.today, sleep=world.sleep
+    )
+    limiter.check()
+    say = run_log(out, world)
+    say(f"Masters of {day}; FYERS_OUT {out}")
+    backfill = Backfill(FyersClient(world.send, token, limiter), raw, out, masters, say)
+    chosen = sorted(set(options.stage or STAGES))
+    finest = tuple(n for n in chosen if n != COARSER)
+    if finest:
+        backfill.run(finest, STEPS[:1], world.today())
+    if COARSER in chosen:
+        backfill.run(tuple(n for n in STAGES if n != COARSER), STEPS, world.today())
+    done = backfill.summary
+    say(
+        f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, {done.failed} failed."
+    )
+    return 0
+
+
+def do_status(options, world: World) -> int:
+    out = world.optional(options.out, "FYERS_OUT")
+    raw = Raw(out, world.codec()) if out is not None and out.is_dir() else None
+    day = load_masters(raw)[0] if raw is not None else None
+    token = world.optional(options.token, "FYERS_TOKEN")
+    world.write(status(token, out, raw, world.now(), world.repository, day))
+    return 0

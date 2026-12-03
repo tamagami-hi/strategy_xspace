@@ -42,3 +42,16 @@ def token_expiry(issued: datetime) -> datetime:
     local = issued.astimezone(IST)
     same_day = datetime.combine(local.date(), TOKEN_EXPIRY, IST)
     return same_day if local < same_day else same_day + timedelta(days=1)
+
+
+def seconds_of_day(moment: time) -> int:
+    return moment.hour * 3600 + moment.minute * 60
+
+
+OFFSET_SECONDS = 5 * 3600 + 30 * 60
+DAY_SECONDS = 86400
+
+
+def in_session(epoch: int) -> bool:
+    second = (epoch + OFFSET_SECONDS) % DAY_SECONDS
+    return seconds_of_day(SESSION_OPEN) <= second < seconds_of_day(SESSION_CLOSE)

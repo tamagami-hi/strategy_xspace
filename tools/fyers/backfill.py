@@ -1,0 +1,231 @@
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from pathlib import Path
+
+from tools.fyers.answers import ApiError, candle_times, contract_lists, expiry_lists
+from tools.fyers.client import Answer, FyersClient
+from tools.fyers.coverage import coverage_record, gap_entry
+from tools.fyers.files import write_json
+from tools.fyers.gaps import GapLog
+from tools.fyers.ist import day_start, in_session, ist_day, windows
+from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
+from tools.fyers.masters import Master
+from tools.fyers.rawstore import ErrorLog, Raw, relative
+from tools.fyers.universe import (
+    EXPIRED_FROM,
+    REFERENCE,
+    active_contracts,
+    exchange_of,
+    is_symbol,
+    stages,
+)
+
+PROGRESS_EVERY = 100
+CONTRACT_KINDS = frozenset({"future", "option"})
+ONE_DAY = timedelta(days=1)
+GAP_STEPS = ("1MIN", "1DAY")
+
+
+@dataclass(frozen=True)
+class Summary:
+    fetched: int = 0
+    reused: int = 0
+    failed: int = 0
+
+
+class Backfill:
+    def __init__(
+        self,
+        client: FyersClient,
+        raw: Raw,
+        out: Path,
+        masters: dict[str, Master],
+        say: Callable[[str], None],
+    ) -> None:
+        self.client = client
+        self.raw = raw
+        self.masters = masters
+        self.say = say
+        self.gaps = GapLog(out / "_state" / "gaps.jsonl")
+        self.errors = ErrorLog(out / "_state" / "errors.jsonl")
+        self.coverage = out / "_coverage"
+        self.references: dict[tuple[str, str], frozenset[date]] = {}
+        self.summary = Summary()
+        self.today = date.min
+
+    def tally(self, **change: int) -> None:
+        added = {name: getattr(self.summary, name) + n for name, n in change.items()}
+        self.summary = replace(self.summary, **added)
+        if change.get("fetched") and self.summary.fetched % PROGRESS_EVERY == 0:
+            self.say(f"{self.summary.fetched} requests fetched")
+
+    def ask(
+        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
+    ) -> dict | None:
+        text = self.raw.text(key)
+        if text is not None:
+            self.tally(reused=1)
+            return json.loads(text)
+        try:
+            got = call()
+            counted = count(got.body)
+        except ApiError as error:
+            self.errors.record(key, error.code, error.message)
+            self.tally(failed=1)
+            return None
+        self.raw.keep(key, got.text, got.body.get("s"), counted)
+        self.tally(fetched=1)
+        return got.body
+
+    def fetcher(
+        self,
+        symbol: str,
+        endpoint: str,
+        collected: dict[str, list[int]],
+        fresh: set[str] | None = None,
+        place: str = "",
+    ) -> Fetch:
+        def call(step: Step, start: int, end: int) -> Answer:
+            if endpoint == "expired":
+                return self.client.expired_history(symbol, step.resolution, start, end)
+            return self.client.history(
+                symbol, step.resolution, start, end, endpoint == "history-oi"
+            )
+
+        def fetch(step: Step, start: int, end: int) -> list[int] | None:
+            parts = (step.name, endpoint, place, symbol, f"{start}-{end}")
+            key = "/".join(part for part in parts if part)
+            before = self.summary.fetched
+            body = self.ask(
+                key, lambda: call(step, start, end), lambda b: len(candle_times(b))
+            )
+            if fresh is not None and self.summary.fetched > before:
+                fresh.add(step.name)
+            if body is None:
+                return None
+            times = candle_times(body)
+            collected.setdefault(step.name, []).extend(times)
+            return times
+
+        return fetch
+
+    def reference_days(self, exchange: str, step: str) -> frozenset[date]:
+        if (exchange, step) not in self.references:
+            symbol = REFERENCE.get(exchange)
+            collected: dict[str, list[int]] = {}
+            if symbol is not None:
+                steps = STEPS[:1] if step == "1MIN" else STEPS
+                climb(
+                    steps,
+                    day_start(self.today),
+                    self.fetcher(symbol, "history", collected),
+                    False,
+                )
+            times = collected.get(step, [])
+            days = {ist_day(t) for t in times if step != "1MIN" or in_session(t)}
+            self.references[(exchange, step)] = frozenset(days)
+        return self.references[(exchange, step)]
+
+    def instrument(
+        self,
+        symbol: str,
+        kind: str,
+        endpoint: str,
+        boundary: int,
+        steps: tuple[Step, ...],
+        place: str = "",
+    ) -> list[Cover]:
+        collected: dict[str, list[int]] = {}
+        fresh: set[str] = set()
+        fetch = self.fetcher(symbol, endpoint, collected, fresh, place)
+        covers = climb(steps, boundary, fetch, contract=kind in CONTRACT_KINDS)
+        exchange = exchange_of(symbol)
+        own = REFERENCE.get(exchange) == symbol
+        entries = [
+            gap_entry(
+                symbol,
+                kind,
+                step,
+                collected[step],
+                None if own else self.reference_days(exchange, step),
+            )
+            for step in GAP_STEPS
+            if collected.get(step)
+        ]
+        for entry in entries:
+            missing = entry["missing_days"] or entry.get("missing_minutes")
+            if entry["step"] in fresh and missing:
+                self.gaps.record(entry)
+        where = "/".join(part for part in (kind, place, symbol) if part)
+        path = self.coverage / relative(where, ".json")
+        write_json(path, coverage_record(symbol, kind, endpoint, covers, entries))
+        return covers
+
+    def expiries(self, underlying: str, floor: date) -> list[date]:
+        found: set[date] = set()
+        for first, last in windows(floor, self.today - ONE_DAY, 366):
+            body = self.ask(
+                f"lists/expiries/{underlying}/{first}_{last}",
+                lambda a=first, b=last: self.client.expiry_dates(underlying, a, b),
+                lambda answer: sum(map(len, expiry_lists(answer))),
+            )
+            if body is not None:
+                options, futures = expiry_lists(body)
+                found |= set(options) | set(futures)
+        return sorted((d for d in found if d < self.today), reverse=True)
+
+    def contract_list(self, underlying: str, expiry: date) -> list[tuple[str, str]]:
+        body = self.ask(
+            f"lists/contracts/{underlying}/{expiry}",
+            lambda: self.client.contracts(underlying, expiry),
+            lambda answer: sum(map(len, contract_lists(answer))),
+        )
+        if body is None:
+            return []
+        options, futures = contract_lists(body)
+        return [(s, "future") for s in futures] + [(s, "option") for s in options]
+
+    def derivatives(self, underlying: str, steps: tuple[Step, ...]) -> None:
+        self.say(f"{underlying}: contracts")
+        floor = EXPIRED_FROM.get(exchange_of(underlying))
+        for expiry in self.expiries(underlying, floor) if floor else []:
+            boundary = day_start(expiry + ONE_DAY)
+            for symbol, kind in self.contract_list(underlying, expiry):
+                if not is_symbol(symbol):
+                    self.errors.record(
+                        f"lists/contracts/{underlying}/{expiry}",
+                        None,
+                        f"unreadable symbol {symbol[:40]!r}",
+                    )
+                    continue
+                place = f"{underlying}/{expiry}"
+                self.instrument(symbol, kind, "expired", boundary, steps, place)
+        for contract in active_contracts(self.masters, underlying, self.today):
+            self.instrument(
+                contract.symbol,
+                contract.kind,
+                "history-oi",
+                day_start(self.today),
+                steps,
+                f"{underlying}/{contract.expiry}",
+            )
+
+    def run(
+        self, numbers: tuple[int, ...], steps: tuple[Step, ...], today: date
+    ) -> Summary:
+        self.today = today
+        for stage in stages(self.masters):
+            if stage.number not in numbers:
+                continue
+            self.say(
+                f"Stage {stage.number}: {stage.name}, {', '.join(s.name for s in steps)}"
+            )
+            for symbol in stage.spots:
+                self.instrument(
+                    symbol, stage.spot_kind, "history", day_start(today), steps
+                )
+            for underlying in stage.underlyings:
+                self.derivatives(underlying, steps)
+        return self.summary

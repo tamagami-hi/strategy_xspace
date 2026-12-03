@@ -48,3 +48,10 @@ def test_the_gap_log_keeps_one_json_line_per_entry(tmp_path):
     log.record({"key": "b", "missing_minutes": 2})
     lines = (tmp_path / "gaps.jsonl").read_text().splitlines()
     assert [json.loads(line)["key"] for line in lines] == ["a", "b"]
+
+
+def test_a_candle_is_in_the_session_from_its_open_to_the_last_minute_before_the_close():
+    from tools.fyers.ist import in_session
+
+    assert in_session(at(DAY, 9, 15)) and in_session(at(DAY, 15, 29))
+    assert not in_session(at(DAY, 9, 14)) and not in_session(at(DAY, 15, 30))

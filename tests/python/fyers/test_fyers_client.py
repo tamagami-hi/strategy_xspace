@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
@@ -41,7 +42,13 @@ def client_and_requests(body):
 
 def test_history_asks_for_one_minute_candles_over_whole_days_in_india():
     client, requests, _ = client_and_requests(fixture("history_curl_ok.json"))
-    client.history("NSE:NIFTY50-INDEX", date(2026, 9, 1), date(2026, 12, 9), oi=False)
+    got = client.history(
+        "NSE:NIFTY50-INDEX",
+        "1",
+        day_start(date(2026, 9, 1)),
+        day_end(date(2026, 12, 9)),
+        oi=False,
+    )
     method, url, headers, query, payload = requests[0]
     assert (method, url, payload) == (
         "GET",
@@ -56,6 +63,14 @@ def test_history_asks_for_one_minute_candles_over_whole_days_in_india():
         "range_from": str(day_start(date(2026, 9, 1))),
         "range_to": str(day_end(date(2026, 12, 9))),
     }
+    assert got.body["candles"][0][0] == 1621814400
+    assert got.text == json.dumps(fixture("history_curl_ok.json"))
+
+
+def test_a_coarser_step_asks_its_own_resolution():
+    client, requests, _ = client_and_requests(fixture("history_curl_ok.json"))
+    client.history("NSE:SBIN-EQ", "1D", 315513000, 1499020199, oi=False)
+    assert requests[0][3]["resolution"] == "1D"
 
 
 def test_day_bounds_are_midnight_to_the_last_second_in_india():
@@ -65,13 +80,18 @@ def test_day_bounds_are_midnight_to_the_last_second_in_india():
 
 def test_history_of_a_future_asks_for_open_interest():
     client, requests, _ = client_and_requests(fixture("history_curl_ok.json"))
-    client.history("NSE:NIFTY26DECFUT", date(2026, 11, 25), date(2026, 11, 30), oi=True)
+    client.history("NSE:NIFTY26DECFUT", "1", 1795545000, 1796063399, oi=True)
     assert requests[0][3]["oi_flag"] == "1"
 
 
 def test_expired_history_asks_for_open_interest_and_no_greeks():
     client, requests, _ = client_and_requests(fixture("expired_ok.json"))
-    client.expired_history("NSE:NIFTY2690125000CE", date(2026, 8, 25), date(2026, 9, 1))
+    client.expired_history(
+        "NSE:NIFTY2690125000CE",
+        "1",
+        day_start(date(2026, 8, 25)),
+        day_end(date(2026, 9, 1)),
+    )
     _, url, headers, query, _ = requests[0]
     assert url == "https://api-t1.fyers.in/data/history/fno/expired/historical-data"
     assert headers == {"Authorization": "SPXXXXE7-100:eyJ.access"}

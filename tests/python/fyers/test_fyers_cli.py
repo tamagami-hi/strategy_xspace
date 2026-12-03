@@ -1,27 +1,33 @@
 import json
+import socket
+import threading
+import urllib.request
 from datetime import datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
-from fyers_world import fixture, reply
+from fyers_wide import TODAY, world
+from fyers_world import FIXTURES, fixture, reply
 from tools.fyers.cli import main
 from tools.fyers.credentials import REDIRECT_URI, Token, save_token
 from tools.fyers.ist import IST, token_expiry
-from world_nifty import nifty_world
+from tools.fyers.masters import NAMES, url_of
+from tools.fyers.rawstore import Raw
+from tools.fyers.transport import Reply
 
 NOW = datetime(2026, 12, 3, 9, 5, tzinfo=IST)
 APP_ID = "SPXXXXE7-100"
 SECRET = "K1T2S3"
-SMALL = [
-    "--from",
-    "2026-09-01",
-    "--to",
-    "2026-09-04",
-    "--underlying",
-    "NIFTY",
-    "--strikes",
-    "2",
-]
+
+
+class Plain:
+    suffix = ""
+
+    def compress(self, data):
+        return data
+
+    def decompress(self, data):
+        return data
 
 
 class Run:
@@ -54,6 +60,7 @@ class Run:
             write=self.lines.append,
             sleep=lambda seconds: None,
             repository=self.checkout,
+            codec=Plain,
         )
 
     @property
@@ -69,23 +76,47 @@ class Run:
         token = Token(APP_ID, "eyJ.access", issued, token_expiry(issued))
         save_token(self.home / "token.json", token, repository=self.checkout)
 
+    def masters(self):
+        raw = Raw(self.out, Plain())
+        for name in NAMES:
+            data = (FIXTURES / f"master_{name}.csv").read_bytes()
+            raw.keep_file(f"masters/{TODAY}/{name}", ".csv", data)
 
-def test_the_dry_run_counts_the_first_slice_and_calls_nothing(tmp_path):
+
+def test_the_dry_run_without_masters_counts_the_first_stage_and_calls_nothing(tmp_path):
     run = Run(tmp_path)
     assert run("plan", "--dry-run") == 0
-    assert "NIFTY 2026-09-01 to 2026-11-30: 888 requests" in run.text
-    assert "SENSEX 2026-09-01 to 2026-11-30: 888 requests" in run.text
-    assert "India VIX 2026-09-01 to 2026-11-30: 1 request" in run.text
-    assert "Total: 1777 requests, 4.4 minutes at 400 a minute" in run.text
-    assert "Nothing was called." in run.text
+    assert "Stage 1 NIFTY and SENSEX: 1MIN ~" in run.text
+    assert "Stages 2 to 4 need the symbol masters" in run.text
+    assert "Total: ~" in run.text and "Nothing was called." in run.text
 
 
-def test_the_dry_run_back_to_the_first_dates(tmp_path):
+def test_the_dry_run_counts_each_stage_and_each_step(tmp_path):
     run = Run(tmp_path)
-    assert run("plan", "--dry-run", "--from", "first") == 0
-    assert "NIFTY 2018-10-10 to 2026-11-30:" in run.text
-    assert "SENSEX 2023-08-07 to 2026-11-30:" in run.text
-    assert "India VIX 2018-10-10 to 2026-11-30:" in run.text
+    run.masters()
+    assert run("plan", "--dry-run") == 0
+    for stage in (
+        "Stage 1 NIFTY and SENSEX",
+        "Stage 2 other indices",
+        "Stage 3 NSE cash",
+        "Stage 4 stock F&O",
+    ):
+        assert f"{stage}: 1MIN" in run.text
+    coarser = next(line for line in run.text.splitlines() if line.startswith("Stage 5"))
+    for step in (
+        "3MIN",
+        "5MIN",
+        "10MIN",
+        "15MIN",
+        "30MIN",
+        "60MIN",
+        "120MIN",
+        "240MIN",
+        "1DAY",
+        "1MONTH",
+    ):
+        assert f"{step} >=" in coarser
+    assert "need the symbol masters" not in run.text
 
 
 def test_plan_only_runs_dry(tmp_path):
@@ -93,24 +124,74 @@ def test_plan_only_runs_dry(tmp_path):
         Run(tmp_path)("plan")
 
 
+def test_masters_are_fetched_from_fyers_public_files_and_kept_raw(tmp_path):
+    asked = []
+
+    def send(method, url, headers, body):
+        asked.append((url, headers))
+        name = url.rsplit("/", 1)[1].removesuffix(".csv")
+        return Reply(200, (FIXTURES / f"master_{name}.csv").read_bytes().decode())
+
+    run = Run(tmp_path, send=send)
+    assert run("masters") == 0
+    assert [url for url, _ in asked] == [url_of(name) for name in NAMES]
+    assert all(headers == {} for _, headers in asked)
+    assert (run.out / f"_raw/masters/{TODAY}/NSE_FO.csv").read_bytes() == (
+        FIXTURES / "master_NSE_FO.csv"
+    ).read_bytes()
+    assert "NSE_CM: 6 listings, 1 rows unread" in run.text
+    folders = sorted(p.name for p in run.out.iterdir())
+    assert folders == sorted(
+        [
+            "1MIN",
+            "3MIN",
+            "5MIN",
+            "10MIN",
+            "15MIN",
+            "30MIN",
+            "60MIN",
+            "120MIN",
+            "240MIN",
+            "1DAY",
+            "1MONTH",
+            "_raw",
+            "_coverage",
+            "_state",
+        ]
+    )
+
+
+def test_a_master_that_does_not_answer_200_stops_the_fetch(tmp_path):
+    run = Run(tmp_path, send=lambda *_: Reply(503, "busy"))
+    assert run("masters") == 1
+    assert "503" in run.text
+
+
 def test_download_without_a_token_asks_for_a_login_and_calls_nothing(tmp_path):
     run = Run(tmp_path)
-    assert run("download", *SMALL) == 3
+    assert run("download") == 3
     assert "log in" in run.text
 
 
 def test_download_with_an_expired_token_asks_for_a_new_login(tmp_path):
     run = Run(tmp_path, now=datetime(2026, 12, 4, 6, 31, tzinfo=IST))
     run.token(issued=NOW)
-    assert run("download", *SMALL) == 3
+    assert run("download") == 3
     assert "log in again" in run.text
+
+
+def test_download_without_masters_says_to_fetch_them_first(tmp_path):
+    run = Run(tmp_path)
+    run.token()
+    assert run("download") == 1
+    assert "run python -m tools.fyers masters" in run.text
 
 
 def test_download_needs_a_folder_for_the_data(tmp_path):
     run = Run(tmp_path)
     run.token()
     del run.environ["FYERS_OUT"]
-    assert run("download", *SMALL) == 1
+    assert run("download") == 1
     assert "FYERS_OUT" in run.text
 
 
@@ -148,31 +229,31 @@ def test_a_login_needs_the_credentials_file(tmp_path):
     assert "no credentials file" in run.text
 
 
-def test_download_then_status(tmp_path):
-    world = nifty_world()
-    run = Run(tmp_path, send=world.send)
+def test_download_the_first_stage_then_status(tmp_path):
+    wide = world()
+    run = Run(tmp_path, send=wide.send)
     run.token()
-    assert run("download", *SMALL) == 0
+    run.masters()
+    assert run("download", "--stage", "1") == 0
     assert SECRET not in run.text and "eyJ.access" not in run.text
+    assert list((run.out / "_state/runs").iterdir())
     run.lines.clear()
     assert run("status") == 0
     assert "Token: valid until 2026-12-04 06:30 IST" in run.text
-    assert "Answers kept: 26 (26 ok, 0 no data)" in run.text
+    assert f"Masters: {TODAY}" in run.text
+    assert "By step: 1MIN" in run.text
     assert "Failing: 1 request, asked again on the next download" in run.text
-    assert "Gaps: 2 minutes missing in 2 windows" in run.text
-    assert (
-        "Weekdays without any spot candle: 1, a holiday or missing (unknown)"
-        in run.text
-    )
     assert "Rate-limit answers today: 0" in run.text
 
 
 def test_a_token_rejected_mid_run_stops_with_log_in_again(tmp_path):
-    world = nifty_world()
-    world.token_dies_after = 3
-    run = Run(tmp_path, send=world.send)
+    def send(*_):
+        return reply({"s": "error", "code": -8, "message": "expired"}, 401)
+
+    run = Run(tmp_path, send=send)
     run.token()
-    assert run("download", *SMALL) == 3
+    run.masters()
+    assert run("download", "--stage", "1") == 3
     assert "log in again" in run.text
 
 
@@ -182,15 +263,12 @@ def test_a_second_rate_limit_answer_stops_the_day(tmp_path):
 
     run = Run(tmp_path, send=send)
     run.token()
-    assert run("download", *SMALL) == 4
+    run.masters()
+    assert run("download") == 4
     assert "tomorrow" in run.text
 
 
 def test_a_login_over_the_forwarded_port_saves_the_token(tmp_path):
-    import socket
-    import threading
-    import urllib.request
-
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]

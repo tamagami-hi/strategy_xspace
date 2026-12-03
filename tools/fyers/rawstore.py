@@ -1,0 +1,125 @@
+import re
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Protocol
+
+from tools.fyers.files import append_line, read_lines
+
+SEGMENT = re.compile(r"^[A-Za-z0-9:&._-]+$")
+
+
+class RawError(Exception):
+    pass
+
+
+class Codec(Protocol):
+    suffix: str
+
+    def compress(self, data: bytes) -> bytes: ...
+
+    def decompress(self, data: bytes) -> bytes: ...
+
+
+class Zstd:
+    suffix = ".zst"
+
+    def __init__(self) -> None:
+        try:
+            from compression import zstd
+        except ImportError:
+            raise RawError(
+                "keeping _raw needs Python 3.14's compression.zstd"
+            ) from None
+        self.module = zstd
+
+    def compress(self, data: bytes) -> bytes:
+        return self.module.compress(data)
+
+    def decompress(self, data: bytes) -> bytes:
+        return self.module.decompress(data)
+
+
+def relative(key: str, extension: str) -> PurePosixPath:
+    segments = key.split("/")
+    for segment in segments:
+        if not SEGMENT.fullmatch(segment) or set(segment) == {"."}:
+            raise ValueError(f"unsafe key {key!r}")
+    *folders, name = [segment.replace(":", "_") for segment in segments]
+    return PurePosixPath(*folders, f"{name}{extension}")
+
+
+@dataclass(frozen=True)
+class Kept:
+    key: str
+    file: str
+    s: str | None
+    candles: int
+
+
+class Raw:
+    def __init__(self, out: Path, codec: Codec) -> None:
+        self.root = out / "_raw"
+        self.log = out / "_state" / "checkpoints.jsonl"
+        self.codec = codec
+        self.done = {
+            e["key"]: e for e in read_lines(self.log) if "key" in e and "file" in e
+        }
+
+    def path(self, key: str, extension: str = ".json") -> Path:
+        return self.root / relative(key, extension + self.codec.suffix)
+
+    def write(self, path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(path.name + ".partial")
+        partial.write_bytes(self.codec.compress(data))
+        partial.replace(path)
+
+    def text(self, key: str) -> str | None:
+        entry = self.done.get(key)
+        if entry is None:
+            return None
+        try:
+            data = (self.root / entry["file"]).read_bytes()
+        except FileNotFoundError:
+            return None
+        return self.codec.decompress(data).decode("utf-8")
+
+    def keep(self, key: str, text: str, s: str | None, candles: int) -> Kept:
+        path = self.path(key)
+        self.write(path, text.encode("utf-8"))
+        kept = Kept(key, str(path.relative_to(self.root)), s, candles)
+        append_line(self.log, kept.__dict__)
+        self.done[key] = kept.__dict__
+        return kept
+
+    def keep_file(self, key: str, extension: str, data: bytes) -> Path:
+        path = self.path(key, extension)
+        self.write(path, data)
+        return path
+
+    def read_file(self, path: Path) -> bytes:
+        return self.codec.decompress(path.read_bytes())
+
+    def entries(self) -> list[dict]:
+        return list(self.done.values())
+
+
+@dataclass(frozen=True)
+class ErrorLog:
+    path: Path
+
+    def record(self, key: str, code: int | None, message: str) -> None:
+        append_line(self.path, {"key": key, "code": code, "message": message})
+
+    def entries(self) -> list[dict]:
+        return read_lines(self.path)
+
+
+STORE_FOLDERS = ("_raw", "_coverage", "_state")
+
+
+def prepare(out: Path, timeframes: tuple[str, ...]) -> list[Path]:
+    made = [out / name for name in (*timeframes, *STORE_FOLDERS)]
+    for folder in made:
+        folder.mkdir(parents=True, exist_ok=True)
+    return made
