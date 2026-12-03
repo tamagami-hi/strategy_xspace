@@ -134,6 +134,9 @@ mod overall_reentry;
 #[path = "../../../../tests/unit/core/backtest/prior_range.rs"]
 mod prior_range;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/progress.rs"]
+mod progress;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/reentries.rs"]
 mod reentries;
 #[cfg(test)]

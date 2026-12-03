@@ -4,7 +4,7 @@ import { type ListFilter, ListView } from '../../components/ListView'
 import { Menu } from '../../components/Menu'
 import type { Column } from '../../components/VirtualTable'
 import { MoreIcon } from '../../components/icons'
-import { partOf } from '../../format/counts'
+import { countText, partOf } from '../../format/counts'
 import { spanText } from '../../format/duration'
 import { istDateTime, istTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
@@ -39,7 +39,12 @@ export function kindName(kind: string) {
 export function progressText(job: JobRow) {
   const progress = job.progress
   if (progress?.trials_total !== undefined) {
-    return partOf(progress.trials_done ?? 0, progress.trials_total, 'trials')
+    const trials = partOf(progress.trials_done ?? 0, progress.trials_total, 'trials')
+    const running = progress.trials_running ?? 0
+    if (running === 0 || progress.days_total === undefined) {
+      return trials
+    }
+    return `${trials}; ${countText(running)} running, ${partOf(progress.days_done ?? 0, progress.days_total, 'days')}`
   }
   if (!progress || progress.days_total === undefined) {
     return ''

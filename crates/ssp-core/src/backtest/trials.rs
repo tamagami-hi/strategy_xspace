@@ -24,6 +24,7 @@ pub struct Trial<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TrialProgress {
     pub trials_done: usize,
+    pub trials_running: usize,
     pub trials_total: usize,
     pub days_done: u32,
     pub days_total: u32,
@@ -100,9 +101,12 @@ pub fn run_trials(
             keep_equity: false,
             entries_end: &[],
         };
+        let mut days = (0, 0);
         let mut report = |day: &Progress| {
+            days = (day.days_done, day.days_total);
             progress(&TrialProgress {
                 trials_done: finished,
+                trials_running: wave_documents.len(),
                 trials_total: total,
                 days_done: day.days_done,
                 days_total: day.days_total,
@@ -143,6 +147,13 @@ pub fn run_trials(
             done(finished + index, &summary);
         }
         finished += wave_documents.len();
+        progress(&TrialProgress {
+            trials_done: finished,
+            trials_running: 0,
+            trials_total: total,
+            days_done: days.0,
+            days_total: days.1,
+        });
     }
     Ok(())
 }

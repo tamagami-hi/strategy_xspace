@@ -224,7 +224,7 @@ pub fn simulate_wave(
                 }
             }
         }
-        if reported.is_none_or(|last| last.elapsed() >= PROGRESS_EVERY) {
+        if final_day || reported.is_none_or(|last| last.elapsed() >= PROGRESS_EVERY) {
             reported = Some(Instant::now());
             let pnl_paise = match runners.as_slice() {
                 [runner] => runner

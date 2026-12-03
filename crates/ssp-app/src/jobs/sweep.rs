@@ -106,6 +106,7 @@ impl Sweeper {
     async fn report(&self, job: &JobRow, sweep: &SweepRow, before: usize, step: &TrialProgress) {
         let progress = json!({
             "trials_done": before + step.trials_done,
+            "trials_running": step.trials_running,
             "trials_total": sweep.trials_total,
             "days_done": step.days_done,
             "days_total": step.days_total,

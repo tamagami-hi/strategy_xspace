@@ -220,6 +220,13 @@ describe('the jobs list', () => {
     expect(progressText(job('11', { status: 'running', progress: { trials_done: 12, trials_total: 40 } }))).toBe('12 of 40 trials')
   })
 
+  it('names the trials a sweep is running and their day', () => {
+    const running = { trials_done: 0, trials_running: 8, trials_total: 8, days_done: 30, days_total: 63 }
+    expect(progressText(job('18', { status: 'running', progress: running }))).toBe('0 of 8 trials; 8 running, 30 of 63 days')
+    const between = { trials_done: 8, trials_running: 0, trials_total: 16, days_done: 63, days_total: 63 }
+    expect(progressText(job('19', { status: 'running', progress: between }))).toBe('8 of 16 trials')
+  })
+
   it('says one day and one trial in the singular', () => {
     expect(progressText(job('15', { status: 'running', progress: { days_done: 0, days_total: 1 } }))).toBe('0 of 1 day')
     expect(progressText(job('16', { status: 'done', progress: { days_total: 1, days_traded: 1 } }))).toBe('1 of 1 day traded')

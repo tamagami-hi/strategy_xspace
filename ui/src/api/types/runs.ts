@@ -11,6 +11,7 @@ export interface JobProgress {
   days_total?: number
   days_traded?: number
   trials_done?: number
+  trials_running?: number
   trials_total?: number
 }
 export type JobAnalysis = Pick<AnalysisListItem, 'subject_kind' | 'subjects'>
