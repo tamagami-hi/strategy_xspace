@@ -84,3 +84,31 @@ describe("a side's own book on Strategy MTM, the spike pair of 23 Nov", () => {
     expect(sideBook(SPIKE_PAIR, 1).defs.map((def) => def.key)).toEqual(['book:mtm', 'book:base', 'book:stop'])
   })
 })
+
+describe("each side's own stop on its book (SPEC-19)", () => {
+  const OWN_STOPS = addLevels(EMPTY_BOOK, {
+    from_start: true,
+    defs: DEFS,
+    from_ts: SECONDS[0],
+    after: SECONDS.slice(1).map((second, index) => (second - SECONDS[index]) / 1000),
+    lines: { 'book:mtm': DAY_MTM },
+    steps: [
+      step('09:30:01', 'book:side', 0),
+      step('09:30:01', 'book:base', 0),
+      step('09:30:01', 'book:stop', -200_000),
+      step('09:33:20', 'book:side', 1),
+      step('09:33:20', 'book:base', -200_000),
+      step('09:33:20', 'book:stop', -200_000 - 225_000),
+      step('09:38:07', 'book:side', null),
+      step('09:38:07', 'book:base', null),
+      step('09:38:07', 'book:stop', null),
+    ],
+    marks: [],
+  })
+
+  it("draws the put's stop at half its ₹4,000 premium and the call's at three quarters of its own ₹3,000", () => {
+    const stops = (side: number) => bookBoxes([], sideBook(OWN_STOPS, side), at('09:38:07')).flatMap((box) => box.stops.map(({ price }) => price))
+    expect(stops(0)).toEqual([-2_000])
+    expect(stops(1)).toEqual([-2_250])
+  })
+})

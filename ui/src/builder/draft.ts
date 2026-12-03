@@ -101,6 +101,8 @@ export interface SideDraft {
   open: string[]
   maxEntries: string
   exits: ExitDraft[]
+  stopKind: 'none' | OverallKind
+  stop: string
 }
 
 export interface ExitDraft {

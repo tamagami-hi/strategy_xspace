@@ -1,6 +1,6 @@
 import type { BreakoutDraft, Draft, SideDraft } from './draft'
 import { legWords } from './plainLeg'
-import { amount, checkWords, isUnset, listed, plain, rupees, said, sentence, time } from './plainParts'
+import { amount, checkWords, isUnset, listed, percent, plain, rupees, said, sentence, time } from './plainParts'
 
 const OWN_BOOK =
   'each side keeps its own book: at its entry the overall stop, target, trail and lock start afresh, and an overall stop or target ends only that book'
@@ -60,13 +60,21 @@ function sidesWords({ sides, maxEntries }: Draft) {
   return capped(`opening ${each.join(', or ')}`, maxEntries)
 }
 
-function sideWords({ maxEntries, exits }: SideDraft, index: number) {
-  const exprs = exits.map(({ expr }) => expr.trim()).filter((expr) => expr !== '')
+function ownStop({ stopKind, stop }: SideDraft) {
+  if (stopKind === 'none' || isUnset(stop)) {
+    return null
+  }
+  return stopKind === 'mtm' ? `stops at ${rupees(stop)} of its own MTM loss` : `stops at ${percent(stop)} of its own combined premium`
+}
+
+function sideWords(side: SideDraft, index: number) {
+  const exprs = side.exits.map(({ expr }) => expr.trim()).filter((expr) => expr !== '')
   const own = said([
-    isUnset(maxEntries) ? null : `enters ${aDay(maxEntries)}`,
+    isUnset(side.maxEntries) ? null : `enters ${aDay(side.maxEntries)}`,
     exprs.length === 0 ? null : `closes its legs when ${listed(exprs, 'or')} holds`,
+    ownStop(side),
   ])
-  return `side ${index + 1} ${own.length === 0 ? 'has no cap or exit condition of its own' : own.join(' and ')}`
+  return `side ${index + 1} ${own.length === 0 ? 'has no cap or exit condition of its own' : listed(own)}`
 }
 
 export function bookSentences(draft: Draft): string[] {

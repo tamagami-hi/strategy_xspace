@@ -30,8 +30,8 @@ function sided(): Draft {
     entryKind: 'condition_sides',
     maxEntries: '2',
     sides: [
-      { id: 'side-1', expr: FALLING, open: ['pe_short'], maxEntries: '', exits: [] },
-      { id: 'side-2', expr: RISING, open: ['ce_short'], maxEntries: '', exits: [] },
+      { id: 'side-1', expr: FALLING, open: ['pe_short'], maxEntries: '', exits: [], stopKind: 'none', stop: '' },
+      { id: 'side-2', expr: RISING, open: ['ce_short'], maxEntries: '', exits: [], stopKind: 'none', stop: '' },
     ],
   }
 }
@@ -163,7 +163,7 @@ describe('a condition entry with sides', () => {
   })
 
   it('says a side that opens no leg and an empty expression as such', () => {
-    const empty = { ...sided(), maxEntries: '', sides: [{ id: 'side-1', expr: ' ', open: [], maxEntries: '', exits: [] }] }
+    const empty = { ...sided(), maxEntries: '', sides: [{ id: 'side-1', expr: ' ', open: [], maxEntries: '', exits: [], stopKind: 'none' as const, stop: '' }] }
     expect(inPlainWords(empty)[0]).toBe(
       'Sell 1 lot ATM CE and sell 1 lot ATM PE on NIFTY between 09:20 and 09:30, opening no leg when its expression turns true.',
     )

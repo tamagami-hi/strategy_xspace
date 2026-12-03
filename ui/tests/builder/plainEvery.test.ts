@@ -66,7 +66,7 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000' }, 'when spot > 25000 turns true'],
   [{ entryKind: 'condition', entry: 'between', expr: 'spot > 25000', maxEntries: '3' }, 'at most 3 times a day'],
   [
-    { entryKind: 'condition_sides', entry: 'between', sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '', exits: [] }] },
+    { entryKind: 'condition_sides', entry: 'between', sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '', exits: [], stopKind: 'none', stop: '' }] },
     'opening pe_short when spot < 25000 turns true',
   ],
   [
@@ -74,7 +74,7 @@ const WHOLE: readonly Row<Draft>[] = [
       entryKind: 'condition_sides',
       entry: 'between',
       books: 'per_side',
-      sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '1', exits: [{ expr: 'mtm < 0', exit: 'all' }] }],
+      sides: [{ id: 'side-1', expr: 'spot < 25000', open: ['pe_short'], maxEntries: '1', exits: [{ expr: 'mtm < 0', exit: 'all' }], stopKind: 'none', stop: '' }],
     },
     'Side 1 enters at most once a day and closes its legs when mtm < 0 holds',
   ],

@@ -5,7 +5,7 @@ import { HelpLine } from './Disclosure'
 import { type Books, type Draft, type SideDraft, nextSideId } from './draft'
 import { ExitConditions } from './ExitConditions'
 import { ExpressionField } from './ExpressionField'
-import { Chips, FieldContext, Numeric } from './fields'
+import { Chips, Choose, FieldContext, Numeric } from './fields'
 import { listed, sentence } from './plainParts'
 import { isBlank } from './values'
 
@@ -29,15 +29,24 @@ const FIRES =
 const BOOK_NOTES = [
   "One shared book: the overall stop, target, trail and lock and the strategy's exit conditions act on whichever side's legs are open.",
   "Each side its own book: a side's entry starts the overall stop, target, trail and lock afresh, and an overall stop or target ends only that side's book, so " +
-    'another side may still enter that day; a side may have its own cap and exit conditions, which act only while its legs are open. The daily limits read the whole day either way.',
+    'another side may still enter that day; a side may have its own cap and exit conditions, which act only while its legs are open, and its own stop-loss in place of the overall one. ' +
+    'The daily limits read the whole day either way.',
 ]
+
+const OWN_STOPS = [
+  ['none', 'the overall stop'],
+  ['mtm', '₹ of its own MTM'],
+  ['premium_pct', '% of its own combined premium'],
+] as const
+
+const OWN_STOP_IN = { mtm: '₹ of its own MTM loss', premium_pct: '% of its own combined premium' }
 
 export function ExpressionHelp() {
   return <HelpLine about="what an expression reads" short={READS.short} rest={READS.rest} />
 }
 
 export function blankSide(id: string): SideDraft {
-  return { id, expr: '', open: [], maxEntries: '', exits: [] }
+  return { id, expr: '', open: [], maxEntries: '', exits: [], stopKind: 'none', stop: '' }
 }
 
 interface SidesProps {
@@ -62,11 +71,12 @@ function unopened(draft: Draft) {
 }
 
 function keptWords({ books, sides }: Draft) {
-  const kept = sides.flatMap((each, index) => (isBlank(each.maxEntries) && each.exits.length === 0 ? [] : [`side ${index + 1}`]))
+  const holds = (each: SideDraft) => !isBlank(each.maxEntries) || each.exits.length > 0 || (each.stopKind !== 'none' && !isBlank(each.stop))
+  const kept = sides.flatMap((each, index) => (holds(each) ? [`side ${index + 1}`] : []))
   if (books === 'per_side' || kept.length === 0) {
     return null
   }
-  return sentence(`${listed(kept)} ${kept.length === 1 ? 'keeps' : 'keep'} a cap or exit conditions here that one shared book does not save`)
+  return sentence(`${listed(kept)} ${kept.length === 1 ? 'keeps' : 'keep'} a cap, a stop or exit conditions here that one shared book does not save`)
 }
 
 function BooksChoice({ draft, onChange }: { draft: Draft; onChange: (books: Books) => void }) {
@@ -92,6 +102,24 @@ function BooksChoice({ draft, onChange }: { draft: Draft; onChange: (books: Book
   )
 }
 
+interface OwnStopProps {
+  name: string
+  side: SideDraft
+  path: string
+  change: (patch: Partial<SideDraft>) => void
+}
+
+function OwnStop({ name, side, path, change }: OwnStopProps) {
+  return (
+    <div className={styles.row}>
+      <Choose label={`${name} stop-loss in`} value={side.stopKind} options={OWN_STOPS} onChange={(stopKind) => change({ stopKind })} path={path} />
+      {side.stopKind !== 'none' && (
+        <Numeric label={`${name} stop-loss, ${OWN_STOP_IN[side.stopKind]}`} value={side.stop} onChange={(stop) => change({ stop })} path={path} />
+      )}
+    </div>
+  )
+}
+
 function SideFields({ side, index, ids, isOwnBook, isOnly, spec, change, remove }: SideProps) {
   const name = `Side ${index + 1}`
   const path = `/entry/sides/${index}`
@@ -109,6 +137,7 @@ function SideFields({ side, index, ids, isOwnBook, isOnly, spec, change, remove 
           />
         )}
       </div>
+      {isOwnBook && <OwnStop name={name} side={side} path={`${path}/stop_loss`} change={change} />}
       {isOwnBook && (
         <ExitConditions owner={name} exits={side.exits} onChange={(exits) => change({ exits })} spec={spec} path={`${path}/exit_conditions`} />
       )}

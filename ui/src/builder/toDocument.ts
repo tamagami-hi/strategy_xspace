@@ -78,12 +78,16 @@ function breakoutOf(breakout: BreakoutDraft) {
 }
 
 function sideOf(perSide: boolean) {
-  return ({ expr, open, maxEntries, exits }: SideDraft) => ({
-    expr,
-    open,
-    ...(perSide && !isBlank(maxEntries) ? { max_entries: numberOr(maxEntries) } : {}),
-    ...(perSide && exits.length > 0 ? { exit_conditions: exits } : {}),
-  })
+  return ({ expr, open, maxEntries, exits, stopKind, stop }: SideDraft) => {
+    const ownStop = stopOf(stopKind, stop)
+    return {
+      expr,
+      open,
+      ...(perSide && !isBlank(maxEntries) ? { max_entries: numberOr(maxEntries) } : {}),
+      ...(perSide && exits.length > 0 ? { exit_conditions: exits } : {}),
+      ...(perSide && ownStop !== null ? { stop_loss: ownStop } : {}),
+    }
+  }
 }
 
 function sidesOf(draft: Draft) {
@@ -116,14 +120,14 @@ function entryOf(draft: Draft) {
   }
 }
 
-function overallStopOf(draft: Draft) {
-  if (draft.overallStopKind === 'none' || isBlank(draft.overallStop)) {
+function stopOf(kind: Draft['overallStopKind'], text: string) {
+  if (kind === 'none' || isBlank(text)) {
     return null
   }
-  if (draft.overallStopKind === 'premium_pct') {
-    return { type: 'premium_pct', value: numberOr(draft.overallStop) }
+  if (kind === 'premium_pct') {
+    return { type: 'premium_pct', value: numberOr(text) }
   }
-  const stop = paiseOr(draft.overallStop)
+  const stop = paiseOr(text)
   return { type: 'mtm', value_paise: typeof stop === 'number' ? -stop : stop }
 }
 
@@ -155,7 +159,7 @@ function hybridOf(draft: Draft) {
 function overallRiskOf(draft: Draft) {
   const { overallTrailX: x, overallTrailY: y, dailyMaxLoss: loss, dailyMaxProfit: profit } = draft
   return {
-    stop_loss: overallStopOf(draft),
+    stop_loss: stopOf(draft.overallStopKind, draft.overallStop),
     target: overallTargetOf(draft),
     trailing: isBlank(x, y) ? null : { x_paise: paiseOr(x), y_paise: paiseOr(y) },
     lock_and_trail: lockOf(draft.overallLockAt, draft.overallLockProfit, draft.overallTrailEvery, draft.overallTrailBy),

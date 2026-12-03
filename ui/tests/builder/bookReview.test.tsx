@@ -92,11 +92,11 @@ describe('the review of the books in the builder', () => {
     await type(side(1).getByLabelText('Side 1 entries a day, at most'), '1')
     expect(section('Entry').queryByText(/does not save/)).not.toBeInTheDocument()
     await book('One shared book')
-    expect(section('Entry').getByText('Side 1 keeps a cap or exit conditions here that one shared book does not save.')).toBeInTheDocument()
+    expect(section('Entry').getByText('Side 1 keeps a cap, a stop or exit conditions here that one shared book does not save.')).toBeInTheDocument()
     await book('Each side its own book')
     await userEvent.click(side(2).getByRole('button', { name: 'Add an exit condition to side 2' }))
     await book('One shared book')
-    expect(section('Entry').getByText('Side 1 and side 2 keep a cap or exit conditions here that one shared book does not save.')).toBeInTheDocument()
+    expect(section('Entry').getByText('Side 1 and side 2 keep a cap, a stop or exit conditions here that one shared book does not save.')).toBeInTheDocument()
   })
 
   it('drops a removed leg from its side, and keeps that side its cap and exits', async () => {

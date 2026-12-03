@@ -275,7 +275,8 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 "entry": { "type": "condition_sides", "max_entries": 2, "books": "per_side", "sides": [
   { "expr": "<put entry>", "open": ["pe_short", "pe_hedge"], "max_entries": 1,
     "exit_conditions": [{ "expr": "<straddle ladder crossing>", "exit": "all" }] },
-  { "expr": "<call entry>", "open": ["ce_short", "ce_hedge"], "max_entries": 1 } ] },
+  { "expr": "<call entry>", "open": ["ce_short", "ce_hedge"], "max_entries": 1,
+    "stop_loss": { "type": "premium_pct", "value": 75 } } ] },
 "overall_risk": { "stop_loss": { "type": "premium_pct", "value": 50 }, … },
 "exit_conditions": []
 ```
@@ -284,9 +285,10 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 - An overall stop or target ends only that side's book: its legs are squared off and that side does not enter again that day, but another side may enter on its own edge while `max_entries` allows. A daily limit, a `complete` square-off or `skip_day` still ends the day.
 - A side may enter in the very second another side's legs are queued to close, by an exit condition, a leg's stop or target, or an overall exit, so the call can take over from the put without losing a second; both fill at the next touch. Its own legs must be flat: an edge that comes while they close is spent.
 - A side's `max_entries` caps that side alone; the strategy's `max_entries` still counts every side. A side's `exit_conditions` act only while that side's legs are open and close only them; the strategy's `exit_conditions` close every open leg.
-- A side's `max_entries` or `exit_conditions` under a shared book is `E_PER_SIDE_ONLY`.
-- **In the builder:** under the entry choose *Sides, each its own expression*, then *Each side its own book*. Each side then shows *Side N entries a day, at most* and its own exit conditions. Switched back to *One shared book*, a side's cap and exits stay in the form but are not saved, and a note names the sides that hold them.
-- **On the replay:** the chart **Strategy MTM** draws each book's base and stop from its own entry, and a side's own exit lines are in force only while that side's legs are open.
+- A side may carry its own `stop_loss`, written as `overall_risk.stop_loss` is. It takes the overall stop's place for that side's book only, judged on that side's own premium and MTM and ending only its book: above, the put stops at 50% of its premium and the call at 75% of its own. A side without one keeps the overall stop. The overall trail and lock move from the side's stop; the target, the hybrid stop, the daily limits and how the MTM is checked stay the strategy's.
+- A side's `max_entries`, `exit_conditions` or `stop_loss` under a shared book is `E_PER_SIDE_ONLY`, and so is a side's `stop_loss` when the entry has one side. A side's `stop_loss` needs an `overall_risk` (`E_TYPE`).
+- **In the builder:** under the entry choose *Sides, each its own expression*, then *Each side its own book*. Each side then shows *Side N entries a day, at most*, *Side N stop-loss in* (*the overall stop*, *₹ of its own MTM* or *% of its own combined premium*) and its own exit conditions. Switched back to *One shared book*, a side's cap, stop and exits stay in the form but are not saved, and a note names the sides that hold them.
+- **On the replay:** the chart **Strategy MTM** draws each book's base and stop from its own entry, a side's own stop where it has one, and a side's own exit lines are in force only while that side's legs are open.
 
 **`range_breakout`:**
 
@@ -340,7 +342,7 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_ENTRY_KIND` | a leg's momentum beside a condition (with sides or without), overall-momentum or breakout entry |
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id, or a lazy leg in a side's `open` |
 | `E_LEG_NO_SIDE`, `E_LEG_TWO_SIDES` | `condition_sides`: a leg no side opens, at `/legs/<n>`; a leg named a second time, at that name |
-| `E_PER_SIDE_ONLY` | `condition_sides`: a side's own `max_entries` or `exit_conditions` without `"books": "per_side"`, at that key |
+| `E_PER_SIDE_ONLY` | `condition_sides`: a side's own `max_entries`, `exit_conditions` or `stop_loss` without `"books": "per_side"`, or a side's `stop_loss` on an entry with one side, at that key |
 | `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock |
 | `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |

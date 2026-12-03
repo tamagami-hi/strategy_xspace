@@ -123,12 +123,15 @@ function breakoutFrom(entry: Json, base: BreakoutDraft): BreakoutDraft {
 
 function sideFrom(value: unknown, index: number): SideDraft {
   const side = record(value)
+  const { kind, text: stop } = stopFrom(side.stop_loss)
   return {
     id: `side-${index + 1}`,
     expr: text(side.expr),
     open: strings(side.open),
     maxEntries: text(side.max_entries),
     exits: exitsFrom(side.exit_conditions),
+    stopKind: kind,
+    stop,
   }
 }
 
@@ -157,16 +160,21 @@ function entryFrom(value: unknown, base: Draft, legs: Draft['legs']): Partial<Dr
   }
 }
 
-function overallStopFrom(value: unknown): Partial<Draft> {
+function stopFrom(value: unknown): { kind: Draft['overallStopKind']; text: string } {
   const stop = record(value)
   if (stop.type === 'premium_pct') {
-    return { overallStopKind: 'premium_pct', overallStop: text(stop.value) }
+    return { kind: 'premium_pct', text: text(stop.value) }
   }
   if (stop.type === undefined) {
-    return { overallStopKind: 'none', overallStop: '' }
+    return { kind: 'none', text: '' }
   }
   const amount = stop.value_paise
-  return { overallStopKind: 'mtm', overallStop: typeof amount === 'number' ? rupeesText(-amount) : text(amount) }
+  return { kind: 'mtm', text: typeof amount === 'number' ? rupeesText(-amount) : text(amount) }
+}
+
+function overallStopFrom(value: unknown): Partial<Draft> {
+  const { kind, text: stop } = stopFrom(value)
+  return { overallStopKind: kind, overallStop: stop }
 }
 
 function overallTargetFrom(value: unknown): Partial<Draft> {
