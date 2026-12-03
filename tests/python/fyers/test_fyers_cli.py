@@ -380,3 +380,37 @@ def test_frames_and_the_check_run_from_the_command_line(tmp_path):
     assert report["options"]["2500000CE"]["equal"] == 3
     assert report["options"]["2510000CE"]["apart"] == 3
     assert "Spot: 3 minutes compared, 3 equal" in run.text
+
+
+def test_eight_workers_through_the_command_line_keep_what_one_keeps(tmp_path):
+    def download(folder, workers):
+        folder.mkdir()
+        wide = world()
+        run = Run(folder, send=wide.send)
+        run.token()
+        run.masters()
+        assert run("download", "--stage", "1", "--workers", str(workers)) == 0
+        return run.out, wide
+
+    def kept(out):
+        files = {
+            str(p.relative_to(out)): p.read_bytes()
+            for p in sorted(out.rglob("*"))
+            if p.is_file() and "_state" not in p.parts
+        }
+        logs = {
+            name: sorted((out / "_state" / name).read_text().splitlines())
+            for name in (
+                "checkpoints.jsonl",
+                "gaps.jsonl",
+                "errors.jsonl",
+                "run.json",
+                "requests.json",
+            )
+        }
+        return files, logs
+
+    one, alone = download(tmp_path / "one", 1)
+    eight, pooled = download(tmp_path / "eight", 8)
+    assert kept(eight) == kept(one)
+    assert sorted(map(repr, pooled.calls)) == sorted(map(repr, alone.calls))
