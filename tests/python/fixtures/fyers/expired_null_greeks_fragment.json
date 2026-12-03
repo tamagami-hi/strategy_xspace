@@ -1,0 +1,10 @@
+{
+"columns": [
+  "timestamp", "open", "high", "low", "close", "volume",
+  "implied_volatility", "delta", "gamma", "theta", "vega"
+],
+"candles": [
+  [1681357500, 1080.45, 1080.50, 1080.45, 1080.50, 76,
+   null, null, null, null, null]
+]
+}

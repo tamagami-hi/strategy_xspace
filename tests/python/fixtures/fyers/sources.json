@@ -1,0 +1,24 @@
+{
+  "read": "2026-12-03",
+  "fixtures": {
+    "history_curl_ok.json": "https://fyers.in/api-docs/v3/api/market-data/historical-data/ (cURL sample success response, verbatim)",
+    "history_sdk_ok.json": "https://fyers.in/api-docs/v3/api/market-data/historical-data/ (Python SDK sample success response, verbatim)",
+    "expired_ok.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-fo-data/ (cURL sample success response, verbatim)",
+    "expired_no_data.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-fo-data/ (no_data example, verbatim)",
+    "expired_null_greeks_fragment.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-fo-data/ (null Greeks example; the page shows only columns and candles, kept as shown)",
+    "expired_invalid_input.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-fo-data/ (validation error, HTTP 422, verbatim)",
+    "expiry_dates_ok.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expiry-dates/ (cURL sample success response, verbatim)",
+    "underlying_symbols_ok.json": "https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-contracts/ (cURL sample success response, verbatim)",
+    "validate_authcode_ok.json": "https://fyers.in/api-docs/v3/api/authentication/individual-app/validate-auth-code/ (sample success response; the page prints it with single quotes, kept field for field as JSON)"
+  },
+  "requests": {
+    "generate-authcode": "GET https://api-t1.fyers.in/api/v3/generate-authcode?client_id=&redirect_uri=&response_type=code&state=",
+    "validate-authcode": "POST https://api-t1.fyers.in/api/v3/validate-authcode, Content-Type: application/json, body {grant_type: authorization_code, appIdHash, code}",
+    "history": "GET https://api-t1.fyers.in/data/history?symbol=&resolution=&date_format=&range_from=&range_to=&cont_flag=&oi_flag=, Authorization: app_id:access_token",
+    "expiry-dates": "GET https://api-t1.fyers.in/data/history/fno/expired/expiry-dates?symbol=&range_from=&range_to=&date_format=, Authorization: app_id:access_token",
+    "underlying-symbols": "GET https://api-t1.fyers.in/data/history/fno/expired/underlying-symbols?symbol=&expiry_date=, Authorization: app_id:access_token",
+    "historical-data": "GET https://api-t1.fyers.in/data/history/fno/expired/historical-data?symbol=&resolution=&date_format=&range_from=&range_to=&include_oi=&include_greeks=, Authorization: app_id:access_token"
+  },
+  "error_codes": "https://fyers.in/api-docs/v3/api/appendix/common-api-error-codes/: -8 expired token, -15 invalid token, -16 token not authenticated, -17 invalid or expired token, -50 invalid input, -300 invalid symbol, -360 Standard plan rate limit, -429 rate limit; HTTP 401 and 429",
+  "symbols": "https://fyers.in/api-docs/v3/api/appendix/symbology-format/ and /symbology-possible-values/: weekly {Ex}:{Ex_UnderlyingSymbol}{YY}{M}{dd}{Strike}{Opt_Type}, M is 1-9 for Jan-Sep and O, N, D; monthly {Ex}:{Ex_UnderlyingSymbol}{YY}{MMM}{Strike}{Opt_Type}; futures {Ex}:{Ex_UnderlyingSymbol}{YY}{MMM}FUT"
+}

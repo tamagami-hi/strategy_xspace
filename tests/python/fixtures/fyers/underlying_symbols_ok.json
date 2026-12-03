@@ -1,0 +1,13 @@
+{
+    "code": 200,
+    "data": {
+        "symbol": "SBIN",
+        "expiry_date": "2025-03-27",
+        "contracts": {
+            "futures": ["NSE:SBIN25MARFUT"],
+            "options": ["NSE:SBIN25MAR320PE", "NSE:SBIN25MAR320CE", "NSE:SBIN25MAR340PE", "NSE:SBIN25MAR340CE"]
+        }
+    },
+    "message": "",
+    "s": "ok"
+}

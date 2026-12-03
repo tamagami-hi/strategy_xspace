@@ -1,0 +1,13 @@
+{
+  "s": "no_data",
+  "schema_version": 1,
+  "symbol": "NSE:BANKNIFTY2342042600PE",
+  "resolution": "1",
+  "greeks_at": "candle_close",
+  "columns": [
+    "timestamp", "open", "high", "low", "close", "volume",
+    "open_interest", "implied_volatility", "delta", "gamma",
+    "theta", "vega"
+  ],
+  "candles": []
+}
