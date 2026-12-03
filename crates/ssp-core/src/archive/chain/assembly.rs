@@ -4,6 +4,7 @@ use crate::archive::chain::day::{
 };
 use crate::archive::layout::Underlying;
 use std::mem::size_of;
+use std::ops::Range;
 use time::Date;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,10 +101,7 @@ impl DayAssembly {
         position: usize,
         value: Option<i64>,
     ) {
-        let column = self.day.layout.price_slots[price_slot(field, side)]
-            .expect("the assembly holds the price column it is given");
-        let at = self.day.cell(usize::from(column), frame, position);
-        self.day.put_price(at, value.unwrap_or(0));
+        self.fill_prices((field, side, position), frame..frame + 1, |_| value);
     }
 
     pub fn set_quantity(
@@ -114,10 +112,35 @@ impl DayAssembly {
         position: usize,
         value: u64,
     ) {
+        self.fill_quantities((field, side, position), frame..frame + 1, |_| value);
+    }
+
+    pub fn fill_prices(
+        &mut self,
+        (field, side, position): (PriceField, Side, usize),
+        frames: Range<usize>,
+        mut value: impl FnMut(usize) -> Option<i64>,
+    ) {
+        let column = self.day.layout.price_slots[price_slot(field, side)]
+            .expect("the assembly holds the price column it is given");
+        for frame in frames {
+            let at = self.day.cell(usize::from(column), frame, position);
+            self.day.put_price(at, value(frame).unwrap_or(0));
+        }
+    }
+
+    pub fn fill_quantities(
+        &mut self,
+        (field, side, position): (QuantityField, Side, usize),
+        frames: Range<usize>,
+        mut value: impl FnMut(usize) -> u64,
+    ) {
         let column = self.day.layout.quantity_slots[quantity_slot(field, side)]
             .expect("the assembly holds the quantity column it is given");
-        let at = self.day.cell(usize::from(column), frame, position);
-        self.day.put_quantity(at, value);
+        for frame in frames {
+            let at = self.day.cell(usize::from(column), frame, position);
+            self.day.put_quantity(at, value(frame));
+        }
     }
 
     pub fn finish(mut self) -> DayColumns {

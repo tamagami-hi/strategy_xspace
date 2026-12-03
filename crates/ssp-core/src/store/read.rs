@@ -1,8 +1,8 @@
 use super::Error;
-use super::block::{Block, Kind};
+use super::block::{Kind, Lane};
 use super::budget::Pin;
 use super::column::{ColumnFile, Shape};
-use super::grid::{GridError, SourceGrid};
+use super::grid::{Capture, GridError, SourceGrid};
 use super::manifest::ManifestError;
 use super::publication::LocatedSource;
 use super::publication_files::metadata_bytes;
@@ -14,6 +14,7 @@ use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::header::MAX_FUTURES;
 use std::fs::File;
+use std::ops::Range;
 use time::Date;
 
 #[derive(Debug, thiserror::Error)]
@@ -162,11 +163,12 @@ impl StoredSource {
             .map(|capture| (capture.timestamp_ms, capture.axis))
     }
 
-    pub(super) fn each_frame(
+    pub(super) fn each_strip<T: Copy>(
         &self,
         field: &str,
         kind: Kind,
-        mut visit: impl FnMut(&Block, usize, u32) -> Result<(), ReadError>,
+        lanes: &[Vec<(u32, T)>],
+        mut visit: impl FnMut(Strip<'_, T>) -> Result<(), ReadError>,
     ) -> Result<(), ReadError> {
         let column = self.column(field)?;
         if column.kind() != kind {
@@ -180,12 +182,48 @@ impl StoredSource {
             let start = shape.first + index * capacity;
             let end = start + block.layout().seconds();
             while frame < captures.len() && captures[frame].second < end {
-                visit(&block, frame, captures[frame].second - start)?;
-                frame += 1;
+                let axis = captures[frame].axis;
+                let run = captures[frame..]
+                    .iter()
+                    .position(|capture| capture.second >= end || capture.axis != axis)
+                    .map_or(captures.len(), |count| frame + count);
+                for &(security, target) in lanes.get(axis as usize).ok_or(GridError::Grid)? {
+                    visit(Strip {
+                        target,
+                        frames: frame..run,
+                        lane: block.lane(kind, security)?,
+                        captures,
+                        start,
+                    })?;
+                }
+                frame = run;
             }
         }
         Ok(())
     }
+}
+
+pub(super) struct Strip<'a, T> {
+    pub(super) target: T,
+    pub(super) frames: Range<usize>,
+    lane: Lane<'a>,
+    captures: &'a [Capture],
+    start: u32,
+}
+
+impl<T> Strip<'_, T> {
+    pub(super) fn price(&self, frame: usize) -> Option<i64> {
+        self.lane.price(self.captures[frame].second - self.start)
+    }
+
+    pub(super) fn quantity(&self, frame: usize) -> Option<u64> {
+        self.lane.quantity(self.captures[frame].second - self.start)
+    }
+}
+
+pub(super) fn sorted<T>(mut lanes: Vec<(u32, T)>) -> Vec<(u32, T)> {
+    lanes.sort_by_key(|(security, _)| *security);
+    lanes
 }
 
 pub(super) fn kind_of(column: Column) -> Kind {
@@ -227,33 +265,39 @@ impl StoredMatrixPlan<'_> {
             .iter()
             .map(|axis| rows_of(grid, axis))
             .collect::<Result<_, _>>()?;
-        assembly.allocate();
-        for column in columns {
-            stored.each_frame(column.name(), kind_of(column), |block, frame, second| {
-                let axis = grid.captures[frame].axis as usize;
-                for row in 0..symbols {
-                    let Some(at) = places[axis * symbols + row] else {
+        let lanes: Vec<Vec<(u32, (usize, Leg))>> = rows
+            .iter()
+            .enumerate()
+            .map(|(axis, listed)| {
+                let mut lanes = Vec::new();
+                for (row, at) in places[axis * symbols..(axis + 1) * symbols]
+                    .iter()
+                    .enumerate()
+                {
+                    let Some(at) = at else {
                         continue;
                     };
                     for leg in Leg::ALL {
-                        let Some(security) = rows[axis][at][leg.wire_index()] else {
-                            continue;
-                        };
-                        match column {
-                            Column::Price(field) => assembly.set_price(
-                                frame,
-                                row,
-                                leg,
-                                field,
-                                block.price(security, second)?,
-                            ),
-                            Column::Quantity(field) => assembly.set_quantity(
-                                frame,
-                                row,
-                                leg,
-                                field,
-                                known(block.quantity(security, second)?, column)?,
-                            ),
+                        if let Some(security) = listed[*at][leg.wire_index()] {
+                            lanes.push((security, (row, leg)));
+                        }
+                    }
+                }
+                sorted(lanes)
+            })
+            .collect();
+        assembly.allocate();
+        for column in columns {
+            stored.each_strip(column.name(), kind_of(column), &lanes, |strip| {
+                let (row, leg) = strip.target;
+                for frame in strip.frames.clone() {
+                    match column {
+                        Column::Price(field) => {
+                            assembly.set_price(frame, row, leg, field, strip.price(frame));
+                        }
+                        Column::Quantity(field) => {
+                            let quantity = known(strip.quantity(frame), column)?;
+                            assembly.set_quantity(frame, row, leg, field, quantity);
                         }
                     }
                 }
@@ -266,4 +310,4 @@ impl StoredMatrixPlan<'_> {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/store/read.rs"]
-mod tests;
+pub(crate) mod tests;

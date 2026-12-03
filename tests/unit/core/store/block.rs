@@ -117,3 +117,33 @@ fn explicit_limits_bound_raw_and_compressed_buffers() {
         assert!(Block::decode(&bytes, bytes.len() + 48).is_err());
     }
 }
+
+#[test]
+fn a_lane_reads_each_second_as_the_cell_reader_does_in_either_orientation() {
+    for orientation in [Orientation::SecurityMajor, Orientation::SecondMajor] {
+        let prices = Block::prices(layout(orientation), &PRICES).unwrap();
+        let quantities = Block::quantities(layout(orientation), &QUANTITIES).unwrap();
+        for security in 0..2u32 {
+            let priced = prices.lane(Kind::Price, security).unwrap();
+            let counted = quantities.lane(Kind::Quantity, security).unwrap();
+            for second in 0..3u32 {
+                let index = (security * 3 + second) as usize;
+                let price = PRICES[index].filter(|price| *price != 0);
+                assert_eq!(priced.price(second), price);
+                assert_eq!(counted.quantity(second), QUANTITIES[index]);
+                assert!(priced.check(second).is_ok());
+            }
+            assert!(priced.check(3).is_err());
+        }
+        assert!(prices.lane(Kind::Quantity, 0).is_err());
+        assert!(quantities.lane(Kind::Price, 0).is_err());
+        assert!(prices.lane(Kind::Price, 2).is_err());
+    }
+}
+
+#[test]
+#[should_panic(expected = "outside a block of 3 seconds")]
+fn a_lane_never_reads_past_its_security_into_the_next() {
+    let prices = Block::prices(layout(Orientation::SecurityMajor), &PRICES).unwrap();
+    prices.lane(Kind::Price, 0).unwrap().price(3);
+}

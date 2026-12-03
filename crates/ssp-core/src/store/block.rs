@@ -37,14 +37,28 @@ impl Block {
     }
 
     pub fn price(&self, security: u32, second: u32) -> Result<Option<i64>, Error> {
-        Ok(self
-            .word(Kind::Price, security, second)?
-            .map(i64::from_le_bytes))
+        let lane = self.lane(Kind::Price, security)?;
+        lane.check(second)?;
+        Ok(lane.price(second))
     }
     pub fn quantity(&self, security: u32, second: u32) -> Result<Option<u64>, Error> {
-        Ok(self
-            .word(Kind::Quantity, security, second)?
-            .map(u64::from_le_bytes))
+        let lane = self.lane(Kind::Quantity, security)?;
+        lane.check(second)?;
+        Ok(lane.quantity(second))
+    }
+    pub(super) fn lane(&self, kind: Kind, security: u32) -> Result<Lane<'_>, Error> {
+        if self.kind != kind {
+            return Err(Error::Kind);
+        }
+        let (first, stride) = self.layout.strip(security)?;
+        Ok(Lane {
+            raw: &self.raw,
+            kind,
+            mask_len: self.layout.mask_len(),
+            first,
+            stride,
+            seconds: self.layout.seconds(),
+        })
     }
     pub fn raw(&self) -> &[u8] {
         &self.raw
@@ -119,29 +133,72 @@ impl Block {
         if raw.len() != layout.raw_len() {
             return Err(Error::Length);
         }
+        let (mask, words) = raw.split_at(layout.mask_len());
         let used = layout.cells() % 8;
-        if used != 0 && raw[layout.mask_len() - 1] & !((1u8 << used) - 1) != 0 {
+        if used != 0 && mask[mask.len() - 1] & !((1u8 << used) - 1) != 0 {
             return Err(Error::NonCanonical);
         }
-        for physical in 0..layout.cells() {
-            let known = raw[physical / 8] & (1 << (physical % 8)) != 0;
-            let offset = layout.mask_len() + physical * 8;
-            let zero = raw[offset..offset + 8].iter().all(|byte| *byte == 0);
-            if (!known && !zero) || (known && kind == Kind::Price && zero) {
+        for (known, group) in mask.iter().zip(words.chunks(64)) {
+            let filled = group
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .enumerate()
+                .fold(0u8, |filled, (at, word)| {
+                    filled | (u8::from(u64::from_le_bytes(*word) != 0) << at)
+                });
+            let known_zero = kind == Kind::Price && known & !filled != 0;
+            if filled & !known != 0 || known_zero {
                 return Err(Error::NonCanonical);
             }
         }
         Ok(Self { layout, kind, raw })
     }
+}
 
-    fn word(&self, kind: Kind, security: u32, second: u32) -> Result<Option<[u8; 8]>, Error> {
-        if self.kind != kind {
-            return Err(Error::Kind);
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Lane<'a> {
+    raw: &'a [u8],
+    kind: Kind,
+    mask_len: usize,
+    first: usize,
+    stride: usize,
+    seconds: u32,
+}
+
+impl Lane<'_> {
+    pub(super) fn check(&self, second: u32) -> Result<(), Error> {
+        if second < self.seconds {
+            Ok(())
+        } else {
+            Err(Error::Index)
         }
-        let offset = self.layout.value_offset(security, second)?;
-        let physical = (offset - self.layout.mask_len()) / 8;
-        Ok((self.raw[physical / 8] & (1 << (physical % 8)) != 0)
-            .then(|| array(&self.raw[offset..offset + 8])))
+    }
+
+    pub(super) fn price(&self, second: u32) -> Option<i64> {
+        assert_eq!(self.kind, Kind::Price, "a price read from a quantity lane");
+        self.word(second).map(i64::from_le_bytes)
+    }
+
+    pub(super) fn quantity(&self, second: u32) -> Option<u64> {
+        assert_eq!(
+            self.kind,
+            Kind::Quantity,
+            "a quantity read from a price lane"
+        );
+        self.word(second).map(u64::from_le_bytes)
+    }
+
+    fn word(&self, second: u32) -> Option<[u8; 8]> {
+        assert!(
+            second < self.seconds,
+            "second {second} is outside a block of {} seconds",
+            self.seconds
+        );
+        let physical = self.first + second as usize * self.stride;
+        let offset = self.mask_len + physical * 8;
+        (self.raw[physical / 8] & (1 << (physical % 8)) != 0)
+            .then(|| array(&self.raw[offset..offset + 8]))
     }
 }
 

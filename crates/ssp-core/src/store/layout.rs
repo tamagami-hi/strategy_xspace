@@ -64,18 +64,21 @@ impl Layout {
     }
 
     pub fn value_offset(self, security: u32, second: u32) -> Result<usize, Error> {
-        if security >= self.securities || second >= self.seconds {
+        if second >= self.seconds {
             return Err(Error::Index);
         }
-        let position = match self.orientation {
-            Orientation::SecurityMajor => {
-                security as usize * self.seconds as usize + second as usize
-            }
-            Orientation::SecondMajor => {
-                second as usize * self.securities as usize + security as usize
-            }
-        };
-        Ok(self.mask_len() + position * 8)
+        let (first, stride) = self.strip(security)?;
+        Ok(self.mask_len() + (first + second as usize * stride) * 8)
+    }
+
+    pub(super) fn strip(self, security: u32) -> Result<(usize, usize), Error> {
+        if security >= self.securities {
+            return Err(Error::Index);
+        }
+        Ok(match self.orientation {
+            Orientation::SecurityMajor => (security as usize * self.seconds as usize, 1),
+            Orientation::SecondMajor => (security as usize, self.securities as usize),
+        })
     }
 
     pub(super) fn cells(self) -> usize {

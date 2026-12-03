@@ -1,7 +1,7 @@
 use super::block::{Block, Kind};
 use super::column::ColumnFile;
 use super::grid::GridError;
-use super::read::{ReadError, StoredSource, kind_of, known};
+use super::read::{ReadError, StoredSource, Strip, kind_of, known, sorted};
 use super::transcode::securities_of;
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, Side};
@@ -155,28 +155,87 @@ impl StoredChainPlan<'_> {
             .iter()
             .map(|axis| securities_of(grid, axis.ids()))
             .collect::<Result<_, _>>()?;
-        let axis_of = |frame: usize| grid.captures[frame].axis as usize;
         assembly.allocate();
         let spot = Column::Price(PriceField::Ltp);
-        stored.each_frame(spot.name(), Kind::Price, |block, frame, row| {
-            let held = &securities[axis_of(frame)];
-            assembly.set_spot(frame, block.price(held[0], row)?);
-            assembly.set_vix(frame, block.price(held[1], row)?);
-            Ok(())
+        let index = lanes_of(&securities, true, columns.contains(&spot));
+        stored.each_strip(spot.name(), Kind::Price, &index, |strip| {
+            put(&mut assembly, &strip, spot)
         })?;
-        for column in columns {
-            stored.each_frame(column.name(), kind_of(column), |block, frame, row| {
-                fill_chain_frame(
-                    &mut assembly,
-                    &securities[axis_of(frame)],
-                    (frame, row),
-                    block,
-                    column,
-                )
+        let legs = lanes_of(&securities, false, true);
+        for column in columns.into_iter().filter(|column| *column != spot) {
+            stored.each_strip(column.name(), kind_of(column), &legs, |strip| {
+                put(&mut assembly, &strip, column)
             })?;
         }
         Ok(assembly.finish())
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Slot {
+    Spot,
+    Vix,
+    Leg(usize, Side),
+}
+
+fn lanes_of(securities: &[Vec<u32>], index: bool, legs: bool) -> Vec<Vec<(u32, Slot)>> {
+    securities
+        .iter()
+        .map(|held| {
+            let mut lanes = Vec::with_capacity(held.len());
+            if index {
+                lanes.extend([(held[0], Slot::Spot), (held[1], Slot::Vix)]);
+            }
+            if legs {
+                lanes.extend(leg_lanes(held));
+            }
+            sorted(lanes)
+        })
+        .collect()
+}
+
+fn leg_lanes(held: &[u32]) -> impl Iterator<Item = (u32, Slot)> + '_ {
+    (0..(held.len() - CHAIN_LEADING_IDS) / 2).flat_map(move |position| {
+        SIDES.into_iter().enumerate().map(move |(slot, side)| {
+            let security = held[CHAIN_LEADING_IDS + 2 * position + slot];
+            (security, Slot::Leg(position, side))
+        })
+    })
+}
+
+fn put(
+    assembly: &mut DayAssembly,
+    strip: &Strip<'_, Slot>,
+    column: Column,
+) -> Result<(), ReadError> {
+    let frames = strip.frames.clone();
+    match (strip.target, column) {
+        (Slot::Spot, _) => {
+            for frame in frames {
+                assembly.set_spot(frame, strip.price(frame));
+            }
+        }
+        (Slot::Vix, _) => {
+            for frame in frames {
+                assembly.set_vix(frame, strip.price(frame));
+            }
+        }
+        (Slot::Leg(position, side), Column::Price(field)) => {
+            assembly.fill_prices((field, side, position), frames, |frame| strip.price(frame));
+        }
+        (Slot::Leg(position, side), Column::Quantity(field)) => {
+            let mut unknown = false;
+            assembly.fill_quantities((field, side, position), frames, |frame| {
+                let quantity = strip.quantity(frame);
+                unknown |= quantity.is_none();
+                quantity.unwrap_or(0)
+            });
+            if unknown {
+                return Err(ReadError::Quantity(column.name().to_string()));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn fill_chain_frame(
@@ -203,3 +262,7 @@ fn fill_chain_frame(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/store/read_chain.rs"]
+mod tests;

@@ -64,7 +64,7 @@ fn stored(cache: &Path, archive: &Path, date: Date, source: &str, untrusted: boo
     StoredSource::open(place, source, date, BIG).unwrap()
 }
 
-fn assert_same_chain(store: &DayColumns, archive: &DayColumns, columns: &[Column]) {
+pub(crate) fn assert_same_chain(store: &DayColumns, archive: &DayColumns, columns: &[Column]) {
     assert_eq!(store.date(), archive.date());
     assert_eq!(store.expiry_date(), archive.expiry_date());
     assert_eq!(store.axis_untrusted(), archive.axis_untrusted());
@@ -153,6 +153,11 @@ fn a_subset_of_columns_holds_only_those_and_a_repeat_is_counted_once() {
 
 #[test]
 fn a_stored_matrix_day_answers_every_accessor_as_the_archive_does() {
+    matrix_reads_as_the_archive(Orientation::SecurityMajor);
+    matrix_reads_as_the_archive(Orientation::SecondMajor);
+}
+
+fn matrix_reads_as_the_archive(orientation: Orientation) {
     let archive = copied(&[
         ("archive", "INDICES/NIFTY/2026-10-29.bin.zst"),
         ("matrix", "INDICES_FnO/2026-10-29.bin.zst"),
@@ -160,7 +165,7 @@ fn a_stored_matrix_day_answers_every_accessor_as_the_archive_does() {
         ("matrix", "STOCKS/2026-10-29.p2.bin.zst"),
     ]);
     let (cache, date) = (tempfile::tempdir().unwrap(), date!(2026 - 10 - 29));
-    built(cache.path(), archive.path(), date, Orientation::SecondMajor);
+    built(cache.path(), archive.path(), date, orientation);
     for kind in [MatrixKind::Stocks, MatrixKind::IndexFno] {
         let source = stored(cache.path(), archive.path(), date, kind.folder(), false);
         let mut symbols: Vec<String> = source
