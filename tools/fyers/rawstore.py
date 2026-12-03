@@ -38,7 +38,10 @@ class Zstd:
         return self.module.compress(data)
 
     def decompress(self, data: bytes) -> bytes:
-        return self.module.decompress(data)
+        try:
+            return self.module.decompress(data)
+        except self.module.ZstdError as error:
+            raise ValueError(f"unreadable zstd data: {error}") from None
 
 
 def relative(key: str, extension: str) -> PurePosixPath:

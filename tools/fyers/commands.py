@@ -4,10 +4,12 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.fyers.backfill import Backfill
+from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import load_credentials, load_token, save_token
 from tools.fyers.estimate import dry_run
-from tools.fyers.files import append_line
+from tools.fyers.files import append_line, write_json
+from tools.fyers.frames import write_frames
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import Breaches, Daily, Limiter
@@ -23,6 +25,7 @@ from tools.fyers.report import status
 from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, run_date
 
 STAGES = (1, 2, 3, 4, 5)
+FINEST_STAGES = (1, 2, 3, 4)
 RUN_DATE = "run.json"
 TIMEFRAMES = tuple(step.name for step in STEPS)
 COARSER = 5
@@ -45,6 +48,7 @@ class World:
     sleep: Callable[[float], None]
     repository: Path
     codec: Callable[[], Codec]
+    candles: Callable[[], Codec]
 
     def path(self, given: str | None, name: str, option: str) -> Path:
         chosen = given or self.environ.get(name)
@@ -178,4 +182,53 @@ def do_status(options, world: World) -> int:
     run = pinned(out / "_state" / RUN_DATE) if raw is not None else None
     token = world.optional(options.token, "FYERS_TOKEN")
     world.write(status(token, out, raw, world.now(), world.repository, day, run))
+    return 0
+
+
+def masters_for(raw: Raw, out: Path) -> dict:
+    day = pinned(out / "_state" / RUN_DATE)
+    masters = (load_masters(raw, day)[1] if day else {}) or load_masters(raw)[1]
+    if not masters:
+        raise Usage(
+            f"no symbol masters under {out}/_raw/masters: run python -m tools.fyers masters"
+        )
+    return masters
+
+
+def do_frames(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    if options.start > options.end:
+        raise Usage("--from must not be after --to")
+    raw = Raw(out, world.codec())
+    step = next(s for s in STEPS if s.name == options.step)
+    chosen = tuple(sorted(set(options.stage or FINEST_STAGES)))
+    written = write_frames(
+        raw,
+        out,
+        masters_for(raw, out),
+        chosen,
+        step,
+        options.start,
+        options.end,
+        world.candles(),
+        world.write,
+    )
+    world.write(f"{written} day files written under {out / step.name}")
+    return 0
+
+
+def do_check(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    report = check_day(
+        out,
+        Path(options.archive),
+        options.underlying,
+        options.day,
+        world.codec(),
+        world.candles(),
+    )
+    path = out / "_state" / "checks" / f"{options.day}-{options.underlying}.json"
+    write_json(path, report)
+    world.write(summary(report))
+    world.write(f"Report: {path}")
     return 0

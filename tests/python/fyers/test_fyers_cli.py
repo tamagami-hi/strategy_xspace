@@ -61,6 +61,7 @@ class Run:
             sleep=lambda seconds: None,
             repository=self.checkout,
             codec=Plain,
+            candles=Plain,
         )
 
     @property
@@ -333,3 +334,49 @@ def test_a_run_begun_before_the_date_was_pinned_keeps_its_own_date(tmp_path):
     assert json.loads((run.out / "_state/run.json").read_text()) == {
         "date": "2026-12-03"
     }
+
+
+def test_frames_and_the_check_run_from_the_command_line(tmp_path):
+    from tickvault_days import TICKVAULT, archive_day
+
+    if not TICKVAULT.is_dir():
+        pytest.skip("tickvault's repository is not here")
+    from datetime import date
+
+    from fyers_world import at
+
+    wide = world()
+    run = Run(tmp_path, send=wide.send)
+    run.token()
+    run.masters()
+    assert run("download", "--stage", "1") == 0
+    run.lines.clear()
+    assert (
+        run("frames", "--stage", "1", "--from", "2026-11-26", "--to", "2026-11-26") == 0
+    )
+    assert (run.out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin").is_file()
+    assert "day files written" in run.text
+    day = date(2026, 11, 26)
+    seconds = [(at(day, 9, 15 + n) + 30, 1050, 1050, 1050) for n in range(3)]
+    archive = tmp_path / "ARCHIVE"
+    archive_day(
+        archive / "INDICES/NIFTY/2026-11-26.bin", seconds, day, date(2026, 12, 1)
+    )
+    run.lines.clear()
+    assert (
+        run(
+            "check",
+            "--day",
+            "2026-11-26",
+            "--underlying",
+            "NIFTY",
+            "--archive",
+            str(archive),
+        )
+        == 0
+    )
+    report = json.loads((run.out / "_state/checks/2026-11-26-NIFTY.json").read_text())
+    assert report["spot"]["equal"] == 3
+    assert report["options"]["2500000CE"]["equal"] == 3
+    assert report["options"]["2510000CE"]["apart"] == 3
+    assert "Spot: 3 minutes compared, 3 equal" in run.text

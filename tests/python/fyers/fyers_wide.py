@@ -17,6 +17,15 @@ NIFTY_GAP = at(date(2026, 10, 14), 10, 0)
 SBIN_GAP = at(date(2026, 10, 15), 11, 0)
 SBIN_HOLE = date(2026, 11, 5)
 GAPPY = "NSE:NIFTY26D0125100CE"
+EXPIRED_COLUMNS = [
+    "timestamp",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "open_interest",
+]
 
 
 def chain(code: str, strikes=(25000, 25100)) -> list[str]:
@@ -64,15 +73,18 @@ class Wide:
             return reply(
                 {"code": 200, "data": {"contracts": found}, "message": "", "s": "ok"}
             )
-        held = self.expired if parts.path.endswith("historical-data") else self.history
+        expired = parts.path.endswith("historical-data")
+        held = self.expired if expired else self.history
         first, last = int(query["range_from"]), int(query["range_to"])
-        times = [
-            t for t in held.get((symbol, query["resolution"]), []) if first <= t <= last
-        ]
-        rows = [[t, 10.0, 11.0, 9.0, 10.5, 75] for t in times]
-        return Reply(
-            200, json.dumps({"s": "ok" if rows else "no_data", "candles": rows})
-        )
+        resolution = query["resolution"]
+        times = [t for t in held.get((symbol, resolution), []) if first <= t <= last]
+        with_oi = query.get("include_oi") == "1" or query.get("oi_flag") == "1"
+        width = 7 if with_oi else 6
+        rows = [[t, 10.0, 11.0, 9.0, 10.5, 75, 1500][:width] for t in times]
+        body = {"s": "ok" if rows else "no_data", "candles": rows}
+        if expired:
+            body["columns"] = EXPIRED_COLUMNS[:width]
+        return Reply(200, json.dumps(body))
 
 
 def world() -> Wide:

@@ -2,17 +2,21 @@ import argparse
 import os
 import time
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from tools.fyers import transport
 from tools.fyers.answers import FyersError, TokenRejected
+from tools.fyers.archive import ArchiveError
+from tools.fyers.candles import CandleError, ZstdChecked
 from tools.fyers.commands import (
     STAGES,
     WORKERS,
     Usage,
     World,
+    do_check,
     do_download,
+    do_frames,
     do_login,
     do_masters,
     do_plan,
@@ -20,6 +24,7 @@ from tools.fyers.commands import (
 )
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.ist import IST
+from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
@@ -36,7 +41,10 @@ COMMANDS = {
     "plan": do_plan,
     "download": do_download,
     "status": do_status,
+    "frames": do_frames,
+    "check": do_check,
 }
+ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
 
 
 def parser() -> argparse.ArgumentParser:
@@ -76,7 +84,22 @@ def parser() -> argparse.ArgumentParser:
     )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
-    for command in (masters, plan, download, state):
+    frames = commands.add_parser(
+        "frames", help="write BAR-5 day files from the kept answers"
+    )
+    frames.add_argument("--stage", type=int, choices=(1, 2, 3, 4), action="append")
+    frames.add_argument("--step", choices=[s.name for s in STEPS[:9]], default="1MIN")
+    frames.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
+    frames.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
+    check = commands.add_parser(
+        "check", help="compare a FYERS day with the per-second archive"
+    )
+    check.add_argument("--day", type=date.fromisoformat, required=True)
+    check.add_argument(
+        "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
+    )
+    check.add_argument("--archive", default=ARCHIVE)
+    for command in (masters, plan, download, state, frames, check):
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )
@@ -94,9 +117,10 @@ def main(
     sleep: Callable[[float], None] = time.sleep,
     repository: Path = REPOSITORY,
     codec: Callable[[], Codec] = Zstd,
+    candles: Callable[[], Codec] = ZstdChecked,
 ) -> int:
     options = parser().parse_args(argv)
-    world = World(environ, now, send, read, write, sleep, repository, codec)
+    world = World(environ, now, send, read, write, sleep, repository, codec, candles)
     try:
         return COMMANDS[options.command](options, world)
     except (LoginNeeded, TokenRejected) as error:
@@ -116,6 +140,8 @@ def main(
         RawError,
         MasterError,
         RunDateError,
+        ArchiveError,
+        CandleError,
     ) as error:
         write(str(error))
         return FAILED

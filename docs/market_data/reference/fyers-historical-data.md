@@ -35,12 +35,11 @@ The operator: "i think today i will be able to get fyers subscription then we ne
 
 ### Open: the operator's to decide
 
-- **How a missing value is stored.** Candles have no bid, ask or depth. tickvault's design writes `0`, which rule 5 forbids reading as a price, so the format needs an unknown mark.
-- **Where a candle's own OHLC goes.** The live schema's `ohlc_*` columns mean the exchange's day OHLC (the candles plan, §1).
-- **Where the timeframe is written:** the header or the path.
 - **The daily job's source** (later, in tickvault): Fyers, if the subscription is kept, or the broker tickvault records live from.
-- ~~The timeframe~~: settled below, in the path (and also in the header, so a file explains itself).
-- ~~The strike window~~: settled below, every listed strike.
+- ~~How a missing value is stored~~: settled by BAR-5. The candle schema has no bid, ask or depth, and each candle carries flags that say whether it, its volume and its open interest are known (below).
+- ~~Where a candle's own OHLC goes~~: settled by BAR-5, the schema's own open, high, low and close, with no `ohlc_*` day fields.
+- ~~Where the timeframe is written~~: settled by SRC-11 and BAR-5, in the path and in the header.
+- ~~The strike window~~: settled by SRC-11, every listed strike.
 
 ## The widened backfill (the operator, 2026-12-03 evening; SRC-11)
 
@@ -135,7 +134,16 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - `_raw/lists/expiries/…` and `_raw/lists/contracts/…`: the expiry and contract lists.
 - `_coverage/<kind>/<symbol>.json` (a contract's under `<underlying>/<expiry>/`): each step's first and last candle, its windows and why its walk stopped, with the gap counts.
 - `_state/`: `checkpoints.jsonl`, `gaps.jsonl`, `errors.jsonl`, `limits.json` and `runs/<start>.jsonl`.
-- The `<TF>/` folders of `.bin` files wait for D69 task 2 and the operator's format answers.
+- `<TF>/…/<date>.bin.zst`: the candle files (D69 task 2, BAR-5), written by `frames` from `_raw`.
+
+**The candle files (BAR-5, D69 task 2).** tickvault's framing exactly: a header, then `[u32 length][payload]` frames, in a zstd stream at level 17 with zstd's content checksum on, so any zstd reader detects a corrupt file. tickvault's primitives throughout: little-endian integers, a `String` is a `u64` length and UTF-8, a `Vec<T>` is a `u64` count and the elements, prices are `i64` paise.
+- **Header** (tag 0): `schema_version` 1; `"candles"`; the timeframe (`1MIN`, …); the period (the day, `2026-11-24`); the segment (`INDEX`, `FNO`, `EQUITY`); the exchange; the folder name (`NIFTY`, empty for `EQUITY`); the source (`fyers`); then each instrument: its FYERS symbol, kind (`index`, `equity`, `future`, `option`), expiry, strike in paise and side (`CE`, `PE`, or empty when not an option).
+- **Frame** (tag 1), one per candle period in which any instrument traded: `timestamp_unix_ms` (the candle's start), `sequence`, then seven vectors in header order: `flags` (`u8`: 1 the candle exists, 2 its volume is known, 4 its open interest is known), `open`, `high`, `low`, `close` (`i64` paise), `volume` and `oi` (`u64`). A value whose flag is off is written as 0 and means nothing.
+- **Written in the standard library.** The VPS's Python has neither numpy nor zstandard and tickvault's code is not on it, so `tools/fyers/candles.py` writes tickvault's bytes itself. The tests read the files back with tickvault's own `scan_frames` and `layout.Cursor`, imported read-only.
+- **A price** is kept only as an exact number of paise: a candle with a missing or fractional-paise price is left out of its frame, not repaired.
+- `python3 -m tools.fyers frames --from <day> --to <day> [--stage N] [--step 1MIN]` writes the day files of the chosen stages (minute steps only). It reads each kept answer once, spills its candles by day under `_state/spill/`, writes each day, and removes the spill.
+- `python3 -m tools.fyers check --day <day> --underlying NIFTY [--archive /srv/data/DATA_DOWNLOADER/ARCHIVE]` compares that day's FYERS minutes with tickvault's per-second archive, which it only reads. Each minute's archive close is its last known value (a price of 0 is unknown). It reports, for the spot and every strike and side of the archive's expiry: minutes compared, equal, within a tick (5 paise), apart, the worst gap, and the minutes found on one side only. A schema 1 day is not compared (row 28), and a frame that does not decode is refused and counted. The report is kept in `_state/checks/<day>-<underlying>.json`.
+- **Who runs the check:** the archive's files belong to tickvault's uid 10001 with mode 0600 ([tickvault-archive](tickvault-archive.md)), so the check needs a user who can read them. That is the operator's to arrange; the agent may not read the archive.
 
 ## The research
 
