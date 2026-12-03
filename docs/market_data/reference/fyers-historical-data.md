@@ -2,21 +2,21 @@
 
 **Everything about Fyers is kept in this one file** (the operator, 2026-12-03: "keep all the fyers plan at one place"): the plan the operator decided first, then what was found, then the operator's note on saving.
 
-## The plan (decided 2026-12-03, SRC-10)
+## The plan (decided 2026-12-03, SRC-10, its downloader moved to tools/fyers the same day)
 
 The operator: "i think today i will be able to get fyers subscription then we need to make a data downloading software and after it we can test on it", and "fyers download is a one time thing, we will do it once and then we will make tickvaults to download ohlc 1min data at end of day and save it per day, so that we never miss anything on data."
 
-1. **Two pieces, both in tickvault** (`~/PROJECTS/market_data_dwndr`, its own repository and records):
-   - **a one-time backfill from FYERS Prime** of everything before the archive, at 1 minute;
-   - **a daily end-of-day job** that saves each market day's 1-minute OHLC, one file per day, so no day is missed again.
+1. **Two pieces, in this order** (the operator, the same day: "Leave tick vault for now it comes later after strategy space and data is downloaded from fyers"; "tools fyers is the folder"):
+   - **a one-time backfill from FYERS Prime** of everything before the archive, at 1 minute, by a downloader in this repository's `tools/fyers`;
+   - **later, a daily end-of-day job in tickvault** (`~/PROJECTS/market_data_dwndr`) that saves each market day's 1-minute OHLC, one file per day, so no day is missed again.
 
-   tickvault owns the `.bin` writer and codec, and its historical design ([tickvault's `docs/40-historical/historical-data.md`](../../../../market_data_dwndr/docs/40-historical/historical-data.md)) already stores candles as `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin`, one file per day (BAR-4), with resumable per-contract checkpoints. Both pieces write through that codec, so the backfill and the daily files are one format, as the operator's note below asks.
-2. **What the backfill takes first:** for NIFTY, at 1 minute:
-   - the spot, `NSE:NIFTY50-INDEX`;
+   tickvault owns the `.bin` writer and codec, and its historical design ([tickvault's `docs/40-historical/historical-data.md`](../../../../market_data_dwndr/docs/40-historical/historical-data.md)) already stores candles as `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin`, one file per day (BAR-4). The downloader writes through that codec, used read-only as a library and tickvault left unchanged, so the backfill and tickvault's later daily files are one format, as the operator's note below asks.
+2. **What the backfill takes first:** for NIFTY and SENSEX (the operator: "i only care about nifty and sensex"), at 1 minute:
+   - the spot, `NSE:NIFTY50-INDEX` and `BSE:SENSEX-INDEX`;
    - India VIX, if Fyers serves its history;
    - the current-month future;
    - expired weekly options, calls and puts, ATM ±15 strikes, with open interest.
-3. **The order:** 1 Sep to 30 Nov 2026 first, because it overlaps this project's own per-second archive and so can be checked. Then back, a year at a time, to 2018-10-10.
+3. **The order:** 1 Sep to 30 Nov 2026 first, because it overlaps this project's own per-second archive and so can be checked. Then back, a year at a time, to NIFTY's 2018-10-10 and SENSEX's 2023-08-07.
 4. **Checked before it is trusted:**
    - minute by minute against the archive on the overlap (the spot and each option's close);
    - a sample against NSE's bhavcopy for the gaps the forum reports (below).
@@ -26,7 +26,11 @@ The operator: "i think today i will be able to get fyers subscription then we ne
    - at most 400 requests a minute, under Prime's 500; three breaches of the per-minute limit block the day;
    - about 2,200 requests a year of history, under an hour for 2018 to 2026;
    - it resumes where it stopped.
-6. **Credentials are the operator's:** the Fyers app id, the secret and the daily access token (Fyers needs a login each day). The tools read a token file the operator provides. Nothing goes in git, and the login is never automated.
+6. **Credentials are the operator's, and the login is theirs each day** (from FYERS' authentication docs, read 2026-12-03: https://fyers.in/api-docs/v3/api/authentication/individual-app/authentication-flow/):
+   - **Once:** create an individual **non-trading** app in the API dashboard (https://fyers.in/web/api-dashboard/user-apps). It is data only, needs no static IP and gets historical data and quotes. Use the redirect URL `https://trade.fyers.in/api-login/redirect-uri/index.html`. The operator places the App ID and secret in a file outside git; the tool reads it and never prints it.
+   - **Each day:** the tool prints the login URL, `GET https://api-t1.fyers.in/api/v3/generate-authcode?client_id=<app id>&redirect_uri=<url>&response_type=code&state=<random>`. The operator logs in on FYERS' own page and copies the `auth_code` from the redirect. The tool checks `state`, then posts `/api/v3/validate-authcode` with `grant_type=authorization_code`, `appIdHash` = SHA-256 of `app_id:app_secret`, and `code`. It keeps the `access_token` in a token file outside git and sends `Authorization: app_id:access_token`.
+   - **The token** expires at 6:30 AM each day; errors -8, -15, -16 and -17 mean expired or invalid. The docs show a `refresh_token` but give neither its lifetime nor how to use it.
+   - **The login is never automated:** no password, PIN or TOTP passes through the tool or Claude.
 7. **Testing a strategy on it** needs C1 in this project: the candle reader and the OHLC mode ([candles-plan](../next/candles-plan.md)). With no bid or ask, a fill comes at the next candle, not the next second's touch, so rupee figures differ from the per-second runs. What it tests is whether an edge holds across years and markets.
 
 ### Open: the operator's to decide
@@ -34,8 +38,7 @@ The operator: "i think today i will be able to get fyers subscription then we ne
 - **How a missing value is stored.** Candles have no bid, ask or depth. tickvault's design writes `0`, which rule 5 forbids reading as a price, so the format needs an unknown mark.
 - **Where a candle's own OHLC goes.** The live schema's `ohlc_*` columns mean the exchange's day OHLC (the candles plan, §1).
 - **Where the timeframe is written:** the header or the path.
-- **The daily job's source:** Fyers, if the subscription is kept, or the broker tickvault records live from.
-- **Underlyings beyond NIFTY in the backfill:** BANKNIFTY, and SENSEX from 2023-08-07. Data is cheapest to take once.
+- **The daily job's source** (later, in tickvault): Fyers, if the subscription is kept, or the broker tickvault records live from.
 - **The strike window:** ±15, or wider for expiry-day moves.
 
 ## The research
