@@ -1,6 +1,7 @@
 from tools.fyers.rawstore import Raw
 
 GREEKS = "expired-greeks"
+REFUSED = "refused"
 EXPIRED_ENDPOINTS = frozenset({"expired", GREEKS})
 GREEK_NAMES = {
     "implied_volatility": "iv",
@@ -24,3 +25,8 @@ def greekless(raw: Raw) -> frozenset[tuple[str, str]]:
     plain = {s for k in keys if (s := series_of(k, "expired")) is not None}
     asked = {s for k in keys if (s := series_of(k, GREEKS)) is not None}
     return frozenset(plain - asked)
+
+
+def re_ask_windows(raw: Raw) -> int:
+    waiting = greekless(raw)
+    return sum(1 for e in raw.entries() if series_of(e["key"], "expired") in waiting)

@@ -43,6 +43,8 @@ class Wide:
     contracts: dict[tuple[str, str], dict] = field(default_factory=dict)
     refuse: dict[str, dict] = field(default_factory=dict)
     greekless: set[int] = field(default_factory=set)
+    refuse_greeks: set[str] = field(default_factory=set)
+    failing_greeks: set[str] = field(default_factory=set)
     calls: list[tuple[str, dict]] = field(default_factory=list)
 
     def send(self, method: str, url: str, headers: dict, body: bytes | None) -> Reply:
@@ -84,7 +86,9 @@ class Wide:
         times = [t for t in held.get((symbol, resolution), []) if first <= t <= last]
         with_oi = query.get("include_oi") == "1" or query.get("oi_flag") == "1"
         greeks = expired and query.get("include_greeks") == "1"
-        if greeks and symbol.endswith("FUT"):
+        if greeks and symbol in self.failing_greeks:
+            return reply({"s": "error", "code": 500, "message": "down"}, 502)
+        if greeks and (symbol.endswith("FUT") or symbol in self.refuse_greeks):
             refused = {"include_greeks": "include_greeks is only for CE and PE"}
             return reply(
                 {

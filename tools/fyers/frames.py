@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from tools.fyers.answers import columns, rows
+from tools.fyers.answers import FIXED_COLUMNS, ApiError, columns, rows
 from tools.fyers.candles import (
     FLAG_DELTA,
     FLAG_GAMMA,
@@ -23,7 +23,7 @@ from tools.fyers.candles import (
     encode,
     paise,
 )
-from tools.fyers.greeks import GREEK_NAMES, GREEKS
+from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
@@ -166,10 +166,10 @@ def count(value: object) -> int | None:
 
 def candle_rows(body: dict) -> list[list]:
     named = columns(body)
-    at = {
-        name: named.index(name)
-        for name in ("timestamp", "open", "high", "low", "close", "volume")
-    }
+    missing = [name for name in FIXED_COLUMNS if name not in named]
+    if missing:
+        raise ApiError(None, f"the answer's columns lack {', '.join(missing)}")
+    at = {name: named.index(name) for name in FIXED_COLUMNS}
     oi = named.index("open_interest") if "open_interest" in named else len(named)
     greek_at = {GREEK_NAMES[n]: i for i, n in enumerate(named) if n in GREEK_NAMES}
     found = []
@@ -204,16 +204,35 @@ def frames_of(
     return tuple(built)
 
 
+def readable_rows(
+    raw: Raw, item: Kept, say: Callable[[str], None]
+) -> list[list] | None:
+    text = raw.text(item.key)
+    if text is None:
+        return None
+    try:
+        return candle_rows(json.loads(text))
+    except (ApiError, ValueError) as error:
+        say(f"refused {item.key}: {error}; its candles are not written")
+        return None
+
+
 def spill_group(
-    raw: Raw, group: Group, kept: list[Kept], first: date, last: date, spill: Path
+    raw: Raw,
+    group: Group,
+    kept: list[Kept],
+    window: tuple[date, date],
+    spill: Path,
+    say: Callable[[str], None],
 ) -> dict[str, Instrument]:
+    first, last = window
     instruments: dict[str, Instrument] = {}
     for item in kept:
-        text = raw.text(item.key)
-        if text is None:
+        found_rows = readable_rows(raw, item, say)
+        if found_rows is None:
             continue
         by_day: dict[date, list] = {}
-        for candle in candle_rows(json.loads(text)):
+        for candle in found_rows:
             day = ist_day(candle[0])
             if first <= day <= last:
                 by_day.setdefault(day, []).append([item.symbol, *candle])
@@ -250,7 +269,11 @@ def write_frames(
     codec: Codec,
     say: Callable[[str], None],
 ) -> int:
-    index = [k for e in raw.entries() if (k := parse_key(e["key"], step)) is not None]
+    index = [
+        k
+        for e in raw.entries()
+        if e.get("s") != REFUSED and (k := parse_key(e["key"], step)) is not None
+    ]
     written = 0
     for group in groups(masters, numbers):
         kept = [
@@ -260,8 +283,12 @@ def write_frames(
             and k.start <= day_end(last)
             and k.end >= day_start(first)
         ]
-        asked = {k.symbol for k in kept if k.endpoint == GREEKS}
-        kept = [k for k in kept if k.endpoint != "expired" or k.symbol not in asked]
+        answered = {(k.symbol, k.start, k.end) for k in kept if k.endpoint == GREEKS}
+        kept = [
+            k
+            for k in kept
+            if k.endpoint != "expired" or (k.symbol, k.start, k.end) not in answered
+        ]
         spill = (
             out
             / "_state"
@@ -272,7 +299,7 @@ def write_frames(
             )
         )
         shutil.rmtree(spill, ignore_errors=True)
-        instruments = spill_group(raw, group, kept, first, last, spill)
+        instruments = spill_group(raw, group, kept, (first, last), spill, say)
         for spilled in sorted(spill.glob("*.jsonl")) if spill.is_dir() else []:
             day = date.fromisoformat(spilled.stem)
             names = {json.loads(line)[0] for line in spilled.read_text().splitlines()}

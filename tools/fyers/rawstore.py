@@ -90,6 +90,10 @@ class Raw:
             return None
         return self.codec.decompress(data).decode("utf-8")
 
+    def status(self, key: str) -> str | None:
+        entry = self.done.get(key)
+        return entry.get("s") if entry is not None else None
+
     def keep(self, key: str, text: str, s: str | None, candles: int) -> Kept:
         path = self.path(key)
         self.write(path, text.encode("utf-8"))

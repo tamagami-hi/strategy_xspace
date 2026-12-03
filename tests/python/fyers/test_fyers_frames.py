@@ -21,7 +21,7 @@ from tools.fyers.candles import (
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
 from tools.fyers.frames import write_frames
-from tools.fyers.ladder import STEPS
+from tools.fyers.ladder import SAFETY_FLOOR, STEPS, window_start
 from tools.fyers.rawstore import Raw
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
@@ -228,3 +228,55 @@ def test_an_answer_with_greeks_is_preferred_to_one_without(out, tmp_path_factory
     column = [i.symbol for i in header.instruments].index(GAPPY)
     assert frames[0].iv[column] == 17.84
     assert [i.symbol for i in header.instruments].count(GAPPY) == 1
+
+
+def greeks_entry(raw):
+    return next(
+        e
+        for e in raw.entries()
+        if f"/{GAPPY}/" in e["key"] and "expired-greeks" in e["key"]
+    )
+
+
+def test_a_symbol_with_greeks_in_one_window_and_plain_in_another_writes_both(
+    out, tmp_path_factory
+):
+    source = Raw(out, Plain())
+    greek = greeks_entry(source)
+    head, window = greek["key"].rsplit("/", 1)
+    start = int(window.split("-")[0])
+    earlier = f"{window_start(STEPS[0], start - 1, SAFETY_FLOOR)}-{start - 1}"
+    august = at(date(2026, 8, 20), 10, 0)
+    plain = {
+        "s": "ok",
+        "columns": ["timestamp", "open", "high", "low", "close", "volume"],
+        "candles": [[august, 10.0, 11.0, 9.0, 10.5, 75]],
+    }
+    refusal = {"s": "refused", "code": -50, "message": "Invalid input"}
+    fresh = tmp_path_factory.mktemp("greeks_in_one_window")
+    raw = Raw(fresh, Plain())
+    raw.keep(greek["key"], source.text(greek["key"]), "ok", greek["candles"])
+    raw.keep(f"{head}/{earlier}", json.dumps(refusal), "refused", 0)
+    plain_key = f"{head.replace('expired-greeks', 'expired')}/{earlier}"
+    raw.keep(plain_key, json.dumps(plain), "ok", 1)
+    frames_of(fresh, date(2026, 8, 20), date(2026, 11, 26))
+    for day, iv in ((date(2026, 8, 20), 0.0), (date(2026, 11, 26), 17.84)):
+        header, frames = read(fresh / f"1MIN/FNO/NSE/NIFTY/2026/{day}.bin")
+        column = [i.symbol for i in header.instruments].index(GAPPY)
+        assert frames[0].flags[column] & FLAG_PRESENT and frames[0].iv[column] == iv
+
+
+def test_an_answer_the_frames_cannot_read_is_refused_with_a_message(out):
+    raw = Raw(out, Plain())
+    entry = greeks_entry(raw)
+    body = json.loads(raw.text(entry["key"]))
+    body["candles"][0] = body["candles"][0][:3]
+    raw.keep(entry["key"], json.dumps(body), "ok", len(body["candles"]))
+    said = []
+    day = date(2026, 11, 26)
+    args = (out, MASTERS, (1,), STEPS[0], day, day, Plain(), said.append)
+    write_frames(raw, *args)
+    assert any(entry["key"] in line and "refused" in line for line in said)
+    header, _ = read(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
+    assert GAPPY not in [i.symbol for i in header.instruments]
+    assert "NSE:NIFTY26D0125000CE" in [i.symbol for i in header.instruments]

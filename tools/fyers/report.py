@@ -4,7 +4,7 @@ from pathlib import Path
 
 from tools.fyers.credentials import CredentialError, load_token
 from tools.fyers.gaps import GapLog
-from tools.fyers.greeks import greekless
+from tools.fyers.greeks import REFUSED, greekless, re_ask_windows
 from tools.fyers.ist import IST
 from tools.fyers.limiter import DAILY_STOP, STOP_AT_BREACHES, Breaches, Daily
 from tools.fyers.rawstore import ErrorLog, Raw
@@ -55,7 +55,8 @@ def download_lines(
     return [
         f"Masters: {masters_day or 'none yet; run masters'}",
         (
-            f"Answers kept: {len(kept)} ({states['ok']} ok, {states['no_data']} no data), "
+            f"Answers kept: {len(kept)} ({states['ok']} ok, {states['no_data']} no data, "
+            f"{states[REFUSED]} Greeks refused), "
             f"{candles} candles"
         ),
         "By step: " + ", ".join(f"{name} {n}" for name, n in sorted(steps.items())),
@@ -67,7 +68,10 @@ def download_lines(
             f"in {len(gaps)} series (_state/gaps.jsonl)"
         ),
         f"Skipped: {plural(skipped, 'unreadable symbol')}, never asked",
-        f"Greeks: {len(greekless(raw))} option series kept without Greeks, each asked again once",
+        (
+            f"Greeks: {len(greekless(raw))} option series kept without Greeks, "
+            f"{re_ask_windows(raw)} windows asked again with them"
+        ),
         f"Requests today: {spent} (a run stops at {DAILY_STOP}; FYERS allows 500000)",
         f"Rate-limit answers today: {breaches} (a run stops at {STOP_AT_BREACHES})",
     ]

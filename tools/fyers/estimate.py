@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from statistics import mean, median
 
 from tools.fyers.answers import contract_lists, expiry_lists
-from tools.fyers.greeks import greekless
+from tools.fyers.greeks import re_ask_windows
 from tools.fyers.ist import days, windows
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE
@@ -179,4 +179,4 @@ def dry_run(masters: dict[str, Master], raw: Raw | None, today: date) -> str:
 
 
 def greek_re_asks(raw: Raw | None) -> int:
-    return len(greekless(raw)) if raw is not None else 0
+    return re_ask_windows(raw) if raw is not None else 0

@@ -6,12 +6,18 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 
-from tools.fyers.answers import ApiError, candle_times, contract_lists, expiry_lists
+from tools.fyers.answers import (
+    ApiError,
+    ServerError,
+    candle_times,
+    contract_lists,
+    expiry_lists,
+)
 from tools.fyers.client import Answer, FyersClient
 from tools.fyers.coverage import coverage_record, covered, gap_entry
 from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
-from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, greekless
+from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, REFUSED, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
 from tools.fyers.masters import Master
@@ -30,6 +36,14 @@ CONTRACT_KINDS = frozenset({"future", "option"})
 SKIPPED = "skipped"
 ONE_DAY = timedelta(days=1)
 GAP_STEPS = ("1MIN", "1DAY")
+
+
+def key_of(*parts: str) -> str:
+    return "/".join(part for part in parts if part)
+
+
+def candles_in(body: dict) -> int:
+    return len(candle_times(body))
 
 
 @dataclass(frozen=True)
@@ -72,25 +86,52 @@ class Backfill:
             if change.get("fetched") and self.summary.fetched % PROGRESS_EVERY == 0:
                 self.say(f"{self.summary.fetched} requests fetched")
 
-    def asked(
+    def answer_of(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> tuple[dict | None, bool]:
+    ) -> tuple[dict, bool]:
         text = self.raw.text(key)
         if text is not None:
             self.tally(reused=1)
             return json.loads(text), False
-        try:
-            got = call()
-            counted = count(got.body)
-        except ApiError as error:
-            with self.lock:
-                self.errors.record(key, error.code, error.message)
-            self.tally(failed=1)
-            return None, False
+        got = call()
+        counted = count(got.body)
         with self.lock:
             self.raw.keep(key, got.text, got.body.get("s"), counted)
         self.tally(fetched=1)
         return got.body, True
+
+    def asked(
+        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
+    ) -> tuple[dict | None, bool]:
+        try:
+            return self.answer_of(key, call, count)
+        except ApiError as error:
+            self.failed_on(key, error)
+            return None, False
+
+    def failed_on(self, key: str, error: ApiError) -> None:
+        with self.lock:
+            self.errors.record(key, error.code, error.message)
+        self.tally(failed=1)
+
+    def with_greeks(
+        self, key: str, plain: str, call: Callable[[bool], Answer]
+    ) -> tuple[dict | None, bool]:
+        if self.raw.status(key) != REFUSED:
+            try:
+                return self.answer_of(key, lambda: call(True), candles_in)
+            except ServerError as error:
+                self.failed_on(key, error)
+                return None, False
+            except ApiError as error:
+                self.refused(key, error)
+        return self.asked(plain, lambda: call(False), candles_in)
+
+    def refused(self, key: str, error: ApiError) -> None:
+        marker = {"s": REFUSED, "code": error.code, "message": error.message}
+        with self.lock:
+            self.errors.record(key, error.code, error.message)
+            self.raw.keep(key, json.dumps(marker), REFUSED, 0)
 
     def ask(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
@@ -127,21 +168,27 @@ class Backfill:
         fresh: set[str] | None = None,
         place: str = "",
     ) -> Fetch:
-        def call(step: Step, start: int, end: int) -> Answer:
+        def call(step: Step, start: int, end: int, greeks: bool = False) -> Answer:
             if endpoint in EXPIRED_ENDPOINTS:
                 return self.client.expired_history(
-                    symbol, step.resolution, start, end, endpoint == GREEKS
+                    symbol, step.resolution, start, end, greeks
                 )
             return self.client.history(
                 symbol, step.resolution, start, end, endpoint == "history-oi"
             )
 
         def fetch(step: Step, start: int, end: int) -> list[int] | None:
-            parts = (step.name, endpoint, place, symbol, f"{start}-{end}")
-            key = "/".join(part for part in parts if part)
-            body, fetched = self.asked(
-                key, lambda: call(step, start, end), lambda b: len(candle_times(b))
-            )
+            window = f"{start}-{end}"
+            key = key_of(step.name, endpoint, place, symbol, window)
+            if endpoint == GREEKS:
+                plain = key_of(step.name, "expired", place, symbol, window)
+                body, fetched = self.with_greeks(
+                    key, plain, lambda greeks: call(step, start, end, greeks)
+                )
+            else:
+                body, fetched = self.asked(
+                    key, lambda: call(step, start, end), candles_in
+                )
             if fresh is not None and fetched:
                 fresh.add(step.name)
             if body is None:

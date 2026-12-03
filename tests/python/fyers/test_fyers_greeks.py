@@ -1,14 +1,18 @@
 import json
+import shutil
 from datetime import date, timedelta
-from urllib.parse import urlencode
 
 from fyers_wide import GREEK_COLUMNS, MASTERS, TODAY, world
+from fyers_world import minutes, weekdays
+from tools.fyers.answers import candle_times
 from tools.fyers.backfill import Backfill
 from tools.fyers.client import FyersClient
+from tools.fyers.coverage import coverage_record
 from tools.fyers.credentials import Token
+from tools.fyers.estimate import greek_re_asks
 from tools.fyers.files import write_json
 from tools.fyers.ist import day_start
-from tools.fyers.ladder import SAFETY_FLOOR, STEPS, window_start
+from tools.fyers.ladder import STEPS, climb
 from tools.fyers.rawstore import Raw, relative
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
@@ -42,29 +46,38 @@ def asked(wide):
     return [q for path, q in wide.calls if path == EXPIRED]
 
 
-def kept_without_greeks(out, symbols):
-    raw, fake = Raw(out, Plain()), world()
-    end = day_start(NOVEMBER + timedelta(days=1)) - 1
-    start = window_start(STEPS[0], end, SAFETY_FLOOR)
+def kept_without_greeks(out, symbols, wide=None):
+    raw = Raw(out, Plain())
+    client = FyersClient((wide or world()).send, TOKEN, Direct())
+    place = f"NSE:NIFTY50-INDEX/{NOVEMBER}"
     for symbol in symbols:
-        query = {"symbol": symbol, "resolution": "1", "date_format": "0"}
-        query |= {"range_from": str(start), "range_to": str(end), "include_oi": "1"}
-        text = fake.send(
-            "GET", f"https://api-t1.fyers.in{EXPIRED}?{urlencode(query)}", {}, None
-        ).text
-        key = f"1MIN/expired/NSE:NIFTY50-INDEX/{NOVEMBER}/{symbol}/{start}-{end}"
-        candles = json.loads(text)["candles"]
-        raw.keep(key, text, "ok", len(candles))
-        first = candles[0][0]
+
+        def fetch(step, start, end, symbol=symbol):
+            got = client.expired_history(symbol, step.resolution, start, end)
+            times = candle_times(got.body)
+            key = f"{step.name}/expired/{place}/{symbol}/{start}-{end}"
+            raw.keep(key, got.text, got.body["s"], len(times))
+            return times
+
         kind = "future" if symbol.endswith("FUT") else "option"
-        window = [start, end, len(candles), first, 0]
-        cover = {"step": "1MIN", "first": first, "last": candles[-1][0]}
-        cover |= {"stopped": "started", "windows": [window]}
-        record = {"symbol": symbol, "kind": kind, "endpoint": "expired"}
-        where = f"{kind}/NSE:NIFTY50-INDEX/{NOVEMBER}/{symbol}"
+        covers = climb(STEPS[:1], day_start(NOVEMBER + timedelta(days=1)), fetch, True)
+        record = coverage_record(symbol, kind, "expired", covers, [])
         write_json(
-            out / "_coverage" / relative(where, ".json"), record | {"steps": [cover]}
+            out / "_coverage" / relative(f"{kind}/{place}/{symbol}", ".json"), record
         )
+
+
+def refusing(*symbols):
+    wide = world()
+    wide.refuse_greeks |= set(symbols)
+    return wide
+
+
+def long_lived():
+    wide = world()
+    life = weekdays(NOVEMBER - timedelta(days=130), NOVEMBER)
+    wide.expired[(OLD[0], "1")] = minutes(life)
+    return wide
 
 
 def test_every_expired_option_request_asks_for_greeks_and_keeps_them_by_name(tmp_path):
@@ -105,8 +118,6 @@ def test_a_contract_kept_without_greeks_is_asked_again_once_after_the_new_work(
 
 
 def test_status_and_the_dry_run_count_the_greek_re_asks(tmp_path):
-    from tools.fyers.estimate import greek_re_asks
-
     kept_without_greeks(tmp_path, OLD)
     assert greek_re_asks(Raw(tmp_path, Plain())) == 2
     backfill(world(), tmp_path)
@@ -124,5 +135,61 @@ def test_the_status_and_dry_run_lines_name_the_greek_re_asks(tmp_path):
     raw = Raw(tmp_path, Plain())
     now = datetime(2026, 12, 3, 21, 0, tzinfo=IST)
     shown = status(None, tmp_path, raw, now, tmp_path / "checkout")
-    assert "Greeks: 2 option series kept without Greeks, each asked again once" in shown
+    assert (
+        "Greeks: 2 option series kept without Greeks, 2 windows asked again with them"
+        in shown
+    )
     assert "Greek re-asks: ~2 requests" in dry_run(MASTERS, raw, TODAY)
+
+
+def test_a_refused_greeks_window_is_asked_plain_once_and_kept(tmp_path):
+    symbol = "NSE:NIFTY26D0125000CE"
+    wide = refusing(symbol)
+    backfill(wide, tmp_path)
+    mine = [q.get("include_greeks") for q in asked(wide) if q["symbol"] == symbol]
+    assert mine == ["1", None]
+    kept = [e for e in Raw(tmp_path, Plain()).entries() if f"/{symbol}/" in e["key"]]
+    plain = [e for e in kept if e["key"].startswith("1MIN/expired/")]
+    refused = [e for e in kept if e["key"].startswith("1MIN/expired-greeks/")]
+    assert len(plain) == 1 and plain[0]["candles"] > 0
+    assert [e["s"] for e in refused] == ["refused"]
+    shutil.rmtree(tmp_path / "_coverage")
+    again = refusing(symbol)
+    backfill(again, tmp_path)
+    assert [q for q in asked(again) if q["symbol"] == symbol] == []
+
+
+def test_a_kept_plain_option_whose_greeks_are_refused_is_not_asked_again(tmp_path):
+    kept_without_greeks(tmp_path, OLD[:1])
+    wide = refusing(OLD[0])
+    backfill(wide, tmp_path)
+    mine = [q.get("include_greeks") for q in asked(wide) if q["symbol"] == OLD[0]]
+    assert mine == ["1"]
+    again = refusing(OLD[0])
+    backfill(again, tmp_path)
+    assert [q for q in asked(again) if q["symbol"] == OLD[0]] == []
+
+
+def test_the_dry_run_counts_the_requests_the_re_asks_make(tmp_path):
+    kept_without_greeks(tmp_path, OLD, long_lived())
+    counted = greek_re_asks(Raw(tmp_path, Plain()))
+    wide = long_lived()
+    backfill(wide, tmp_path)
+    made = [q for q in asked(wide) if q["symbol"] in OLD[:2]]
+    assert counted == len(made) == 3
+
+
+def test_a_server_error_on_greeks_is_asked_again_and_never_kept_as_refused(tmp_path):
+    symbol = "NSE:NIFTY26D0125000CE"
+    wide = world()
+    wide.failing_greeks.add(symbol)
+    client = FyersClient(wide.send, TOKEN, Direct(), sleep=lambda seconds: None)
+    Backfill(client, Raw(tmp_path, Plain()), tmp_path, MASTERS, lambda line: None).run(
+        (1,), STEPS[:1], TODAY
+    )
+    kept = [e for e in Raw(tmp_path, Plain()).entries() if f"/{symbol}/" in e["key"]]
+    assert kept == []
+    again = world()
+    backfill(again, tmp_path)
+    mine = [q.get("include_greeks") for q in asked(again) if q["symbol"] == symbol]
+    assert mine == ["1"]
