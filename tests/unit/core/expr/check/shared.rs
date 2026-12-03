@@ -1,4 +1,4 @@
-use crate::expr::op::Op;
+use crate::expr::op::{Clock, Op};
 use crate::expr::support::{Tape, compiled, evaluator};
 use crate::expr::{Compared, Value};
 
@@ -89,5 +89,37 @@ fn every_value_a_level_reads_is_its_own_words_evaluated_alone() {
         let own = alone(words, seconds);
         let kept: Vec<Value> = seen.iter().map(|row| row[column].clone()).collect();
         assert_eq!(kept, own, "{words}");
+    }
+}
+
+#[test]
+fn the_same_field_of_two_bar_feeds_stays_two_slots() {
+    let program = compiled(r#"bar(spot, "1m").close < bar(spot, "5m").close"#);
+    let clocks: Vec<Clock> = program
+        .slots
+        .iter()
+        .filter(|slot| matches!(slot.op, Op::BarField(..)))
+        .map(|slot| slot.clock)
+        .collect();
+    assert_eq!(clocks, vec![Clock::Feed(0), Clock::Feed(1)]);
+}
+
+#[test]
+fn lookbacks_of_different_spans_stay_apart_and_read_as_alone() {
+    let text = "spot < ago(spot, 3s) and spot < ago(spot, 4s)";
+    assert_eq!(counted(text, |op| matches!(op, Op::Lookback(..))), 2);
+    let program = compiled(text);
+    let parts = program.comparisons().to_vec();
+    let mut shared = program.evaluator();
+    let seconds = 2 * SPOTS.len() as u64;
+    let mut seen: Vec<Vec<Value>> = vec![Vec::new(); parts.len()];
+    for second in 1..=seconds {
+        shared.step(&tape(second), second);
+        for (at, part) in parts.iter().enumerate() {
+            seen[at].push(shared.value(part.slot).clone());
+        }
+    }
+    for (at, part) in parts.iter().enumerate() {
+        assert_eq!(seen[at], alone(&part.text, seconds), "{}", part.text);
     }
 }
