@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+host="${FYERS_SSH_HOST:-beonedge}"
+port="${FYERS_PROGRESS_PORT:-45897}"
+folder="${FYERS_VPS_FOLDER:-/srv/dev_stack/HISTORICAL_DATA}"
+out="${FYERS_VPS_OUT:-/srv/data/DATA_DOWNLOADER/OHLC}"
+address="http://localhost:${port}"
+remote="cd ${folder} && exec python3 -B -u -m tools.fyers.progress --listen ${port} --out ${out}"
+
+open_page() {
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$1" >/dev/null 2>&1 &
+  else
+    printf 'Open this address in the browser: %s\n' "$1" >&2
+  fi
+}
+
+relay() {
+  while IFS= read -r line; do
+    printf '%s\n' "$line"
+    case "$line" in
+      "Serving "*) open_page "$address" ;;
+    esac
+  done
+}
+
+echo "Type stop and press Enter to end."
+exec {to_server}> >(ssh -L "${port}:127.0.0.1:${port}" -o ExitOnForwardFailure=yes "$host" "$remote" | relay)
+server=$!
+
+finish() {
+  exec {to_server}>&-
+  wait "$server"
+  local status=$?
+  exit "${1:-$status}"
+}
+trap 'finish 130' INT
+trap 'finish 143' TERM
+
+while kill -0 "$server" 2>/dev/null; do
+  if IFS= read -r -t 1 typed; then
+    [ "$typed" = "stop" ] && break
+  elif [ $? -le 128 ]; then
+    break
+  fi
+done
+finish
