@@ -267,6 +267,10 @@ impl<'a> Strategy<'a> {
         }
     }
 
+    pub fn note(&mut self, second: u64, kind: &str, detail: serde_json::Value) {
+        self.event(second, kind, None, detail);
+    }
+
     pub(super) fn event(
         &mut self,
         second: u64,

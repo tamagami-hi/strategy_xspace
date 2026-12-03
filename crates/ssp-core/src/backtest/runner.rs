@@ -3,7 +3,7 @@ use super::day::{DayRun, DaySetup, Start};
 use super::days::{Simulated, annualised_on};
 use super::expressions::{Warm, warm_day};
 use super::input::{LeftOut, RunError, RunInput};
-use super::prior::day_range;
+use super::prior::Past;
 use super::vix::VixDay;
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::SourceDays;
@@ -31,7 +31,7 @@ pub(super) struct Runner<'a> {
     pub(super) realised_before: Option<i64>,
     pub(super) held: Option<Holding<'a>>,
     pub(super) archived_dates: Arc<BTreeSet<Date>>,
-    pub(super) day_ranges: Vec<DayRange>,
+    pub(super) past: Past,
     pub(super) expressions: Option<ExpressionDay<'a>>,
     pub(super) market_rows: &'a [MarketRow],
     pub(super) minute_rows: &'a [MinuteRow],
@@ -60,30 +60,13 @@ impl<'a> Runner<'a> {
         prior_dates(self.document, &self.archived_dates, first)
     }
 
-    pub(super) fn warm_range(
-        &mut self,
-        date: Date,
-        first: Option<Date>,
-        day: Option<&Arc<SourceDays>>,
-    ) -> Result<(), RunError> {
-        if !first.is_some_and(|first| self.window(first).contains(&date)) {
-            return Ok(());
-        }
-        let range = match day {
-            None => None,
-            Some(day) => {
-                let setup = self.setup(None, None)?;
-                let dates = Arc::clone(&self.archived_dates);
-                day_range(&setup, Arc::clone(day), VixDay::Missing, dates)?
-            }
-        };
-        self.day_ranges.push(range);
-        Ok(())
+    pub(super) fn window_setup(&self) -> Result<DaySetup<'a>, RunError> {
+        self.setup(None, None)
     }
 
     pub(super) fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>, final_day: bool) {
         let date = out.date;
-        self.day_ranges.push(None);
+        self.past.ranges.push(None);
         self.warmed = false;
         let fresh = self.fresh.clone();
         self.with_state(|state| *state = fresh.unwrap_or_default());
@@ -117,12 +100,13 @@ impl<'a> Runner<'a> {
         stop: &AtomicBool,
         final_day: bool,
     ) -> Result<(), RunError> {
-        let sessions_per_year = annualised_on(self.input, self.document, day.date());
+        let date = day.date();
+        let sessions_per_year = annualised_on(self.input, self.document, date);
         let expressions = self.expressions.map(|expressions| ExpressionDay {
             sessions_per_year,
             ..expressions
         });
-        let prior = prior_range(self.document, &self.day_ranges);
+        let prior = prior_range(self.document, &self.past.ranges);
         let setup = self.setup(expressions, prior)?;
         let start = Start {
             first_fill: self.out.fills.len() as u32 + 1,
@@ -137,6 +121,7 @@ impl<'a> Runner<'a> {
             Arc::clone(&self.archived_dates),
             self.held.take(),
         )?;
+        run.note_refused(&self.past.refused_within(&self.window(date)));
         if !self.warmed {
             self.warmed = true;
             if let Some(warm) = self.warm {
@@ -147,7 +132,7 @@ impl<'a> Runner<'a> {
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
         self.held = held;
-        self.day_ranges.push(outcome.day_range);
+        self.past.ranges.push(outcome.day_range);
         let rows = &mut self.out.rows;
         rows.sessions.extend(outcome.rows.sessions);
         rows.charges.extend(outcome.rows.charges);

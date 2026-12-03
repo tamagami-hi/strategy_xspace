@@ -61,6 +61,7 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
       fill_delay_seconds: delay,
       capital_paise: capital,
       ...planOf(runPlan(run)),
+      include_untrusted_days: run.include_untrusted_days,
     },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,

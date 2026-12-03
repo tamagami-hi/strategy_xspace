@@ -1,7 +1,7 @@
 use crate::catalogue::Sources;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
-use crate::replay::attach::{Opening, named_vix_of, own_vix, vix_day};
+use crate::replay::attach::{Opening, named_vix_of, own_vix, vix_day, with_past};
 use crate::replay::attached::{Attached, range_of};
 use crate::replay::step_day::Warm;
 use crate::replay::stock::{STOCKS, StockDay};
@@ -9,10 +9,11 @@ use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::expressions::{warm_dates_before, warm_sources_at};
 use ssp_core::backtest::matrix::{archived_dates, day_sources};
+use ssp_core::backtest::prior::{Past, WindowDay};
 use ssp_core::backtest::vix::CANONICAL_SOURCE;
 use ssp_core::clock::sources::Sources as DaySources;
 use ssp_core::registry::table::Registry;
-use ssp_core::spec::breakout::{DayRange, prior_dates, prior_range};
+use ssp_core::spec::breakout::prior_dates;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
 use time::Date;
@@ -51,19 +52,19 @@ fn prior_of(
     opening: &StockOpening<'_>,
     attached: &Attached,
     sources: &DaySources,
-) -> Result<DayRange, ApiError> {
+) -> Result<Past, ApiError> {
     let document = &attached.document;
-    let mut past = Vec::new();
+    let mut past = Past::default();
     for date in prior_dates(document, &attached.archived_dates, opening.date) {
-        let range = match opened(opening, sources.clone(), date)? {
-            None => None,
+        let read = match opened(opening, sources.clone(), date)? {
+            None => WindowDay::Read(None),
             Some(day) => {
                 range_of(attached, opening.registry, &day.days()).map_err(ApiError::internal)?
             }
         };
-        past.push(range);
+        past.read(date, read);
     }
-    Ok(prior_range(document, &past))
+    Ok(past)
 }
 
 fn warm_of(opening: &StockOpening<'_>, attached: &Attached) -> Result<Option<Warm>, ApiError> {
@@ -106,7 +107,8 @@ pub(crate) fn stock_day_with(
     let day = opened(opening, sources.clone(), opening.date)?;
     attached.archived_dates =
         Arc::new(archived_dates(archive, STOCKS).map_err(ApiError::internal)?);
-    attached.prior_range = prior_of(opening, &attached, &sources)?;
+    let past = prior_of(opening, &attached, &sources)?;
+    let mut attached = with_past(attached, past);
     if let Some(chains) = chain_opening(opening) {
         let own = Underlying::from_name(own_vix(&attached.document));
         attached.vix = match own {

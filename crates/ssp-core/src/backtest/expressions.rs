@@ -44,6 +44,7 @@ pub fn chain_warm(
     underlying: Underlying,
     document: &Document,
     before: Date,
+    untrusted: bool,
 ) -> Result<ChainWarm, RunError> {
     Ok(ChainWarm {
         source: DaySource {
@@ -52,7 +53,7 @@ pub fn chain_warm(
             columns: warm_chain_columns(std::slice::from_ref(document)),
             day_budget_bytes: DAY_BUDGET_BYTES,
         },
-        dates: chain_dates(archive, underlying, before, false)?,
+        dates: chain_dates(archive, underlying, before, untrusted)?,
     })
 }
 

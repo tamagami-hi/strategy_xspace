@@ -21,6 +21,7 @@ use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
+use ssp_core::backtest::prior::{Past, WindowDay};
 use ssp_core::backtest::run::{applied, run_labels};
 use ssp_core::backtest::run_source::readable_chain;
 use ssp_core::backtest::session::exchange;
@@ -30,7 +31,7 @@ use ssp_core::calendar::market::{Unannualised, sessions_before};
 use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
-use ssp_core::spec::breakout::{DayRange, prior_dates, prior_range};
+use ssp_core::spec::breakout::{prior_dates, prior_range};
 use ssp_core::spec::document::{Document, Underlying as Traded};
 use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::expressions::Expressions;
@@ -56,6 +57,8 @@ pub struct AttachBody {
     pub capital_paise: Option<i64>,
     #[serde(default)]
     pub brokerage_plan_id: Option<i64>,
+    #[serde(default)]
+    pub include_untrusted_days: bool,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -167,6 +170,7 @@ pub(crate) async fn attached_of(
         model,
         vix: None,
         prior_range: None,
+        prior_refused: Vec::new(),
         sessions: tables::sessions(pool).await.map_err(internal)?,
         holidays,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
@@ -186,6 +190,7 @@ pub(crate) async fn attached_of(
         expressions: expressions.map(Mutex::new),
         named_vix: Vec::new(),
         sessions_per_year,
+        include_untrusted_days: asked.include_untrusted_days,
         warm: None,
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
@@ -253,30 +258,36 @@ fn opened_day(
 
 fn usable_day(
     opening: &Opening<'_>,
-    document: &Document,
+    attached: &Attached,
     date: Date,
 ) -> Result<Option<DayColumns>, ApiError> {
-    let archive = &opening.sources.archive;
-    if !readable_chain(archive, opening.underlying, date, false) {
+    let (archive, untrusted) = (&opening.sources.archive, attached.include_untrusted_days);
+    if !readable_chain(archive, opening.underlying, date, untrusted) {
         return Ok(None);
     }
-    opened_day(opening, date, columns_of(document))
+    opened_day(opening, date, columns_of(&attached.document))
 }
 
-pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<DayRange, ApiError> {
+pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Past, ApiError> {
     let document = &attached.document;
-    let mut past = Vec::new();
+    let mut past = Past::default();
     for date in prior_dates(document, &attached.archived_dates, opening.date) {
-        let range = match usable_day(opening, document, date)? {
-            None => None,
+        let read = match usable_day(opening, attached, date)? {
+            None => WindowDay::Read(None),
             Some(day) => {
                 let day = Arc::new(day);
                 range_of(attached, opening.registry, &day).map_err(ApiError::internal)?
             }
         };
-        past.push(range);
+        past.read(date, read);
     }
-    Ok(prior_range(document, &past))
+    Ok(past)
+}
+
+pub(crate) fn with_past(mut attached: Attached, past: Past) -> Attached {
+    attached.prior_range = prior_range(&attached.document, &past.ranges);
+    attached.prior_refused = past.refused;
+    attached
 }
 
 pub(crate) fn vix_day(
@@ -338,7 +349,8 @@ pub(crate) fn warm_of(
     }
     let archive = &opening.sources.archive;
     let (underlying, before) = (opening.underlying, opening.date);
-    let warm = chain_warm(archive, underlying, &attached.document, before);
+    let untrusted = attached.include_untrusted_days;
+    let warm = chain_warm(archive, underlying, &attached.document, before, untrusted);
     warm.map(Some).map_err(ApiError::internal)
 }
 

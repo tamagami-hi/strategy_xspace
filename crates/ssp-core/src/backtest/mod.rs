@@ -23,6 +23,7 @@ pub(crate) mod support;
 mod threads;
 pub mod trials;
 pub mod vix;
+mod window;
 pub mod write;
 
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};

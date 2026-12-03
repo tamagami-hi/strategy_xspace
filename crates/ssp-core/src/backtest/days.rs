@@ -1,10 +1,11 @@
 use super::expressions::{Warm, expression_states, named_sources, warm_dates, warm_sources};
 use super::input::{Extras, HeldDay, LeftOut, Progress, RowsUsed, RunError, RunInput};
-use super::prior::opened_before;
+use super::prior::Past;
 use super::runner::Runner;
 use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
+use super::window::warm_windows;
 use crate::adjust::view::base_settings;
 use crate::calendar::market::{Unannualised, sessions_before};
 use crate::clock::Clock;
@@ -152,7 +153,7 @@ pub fn simulate_wave(
             realised_before: Some(0),
             held: None,
             archived_dates: Arc::clone(&archived_dates),
-            day_ranges: Vec::new(),
+            past: Past::default(),
             expressions: state.as_ref().map(|state| ExpressionDay {
                 state,
                 sessions_per_year: Err(Unannualised::NoSessions),
@@ -172,20 +173,7 @@ pub fn simulate_wave(
             pricing: pricing.as_ref(),
         })
         .collect();
-    let first = dates.first().copied();
-    let wanted: BTreeSet<Date> = first.map_or_else(BTreeSet::new, |first| {
-        let windows = runners.iter().map(|runner| runner.window(first));
-        windows.flatten().collect()
-    });
-    if !wanted.is_empty() {
-        let prior_source = super::run_source::run_source(input, wave.documents)?;
-        for date in wanted {
-            let day = opened_before(input, document, &prior_source, date)?;
-            each(&mut runners, wave.threads, |runner| {
-                runner.warm_range(date, first, day.as_ref())
-            })?;
-        }
-    }
+    warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
     let total = dates.len() as u32;
     let mut largest = None;
     let mut reported: Option<Instant> = None;

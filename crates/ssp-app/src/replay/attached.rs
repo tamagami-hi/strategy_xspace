@@ -7,10 +7,11 @@ use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::level_book::LevelsSince;
-use ssp_core::backtest::prior::day_range;
+use ssp_core::backtest::prior::{WindowDay, day_range};
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::calendar::market::Unannualised;
+use ssp_core::catalogue::object::Reason;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
@@ -39,6 +40,7 @@ pub struct Attached {
     pub model: Model,
     pub vix: Option<Arc<DayColumns>>,
     pub prior_range: DayRange,
+    pub prior_refused: Vec<(Date, Vec<Reason>)>,
     pub sessions: Vec<SessionRow>,
     pub holidays: Vec<HolidayRow>,
     pub lot_sizes: Vec<LotSizeRow>,
@@ -50,6 +52,7 @@ pub struct Attached {
     pub expressions: Option<Mutex<Expressions>>,
     pub named_vix: Vec<(String, VixDay)>,
     pub sessions_per_year: Result<f64, Unannualised>,
+    pub include_untrusted_days: bool,
     pub warm: Option<Warm>,
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,
@@ -163,7 +166,7 @@ pub fn range_of<D: StepDay>(
     attached: &Attached,
     registry: &Registry,
     day: &D,
-) -> Result<DayRange, String> {
+) -> Result<WindowDay, String> {
     let setup = setup_of(attached, registry, None);
     let dates = Arc::clone(&attached.archived_dates);
     let vix = vix_for(attached, day);
@@ -237,6 +240,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
     ) -> Result<DayRun<'a, D>, String> {
         let setup = setup_of(attached, registry, fresh_expressions(attached)?);
         let mut run = run_of(&setup, attached, day)?;
+        run.note_refused(&attached.prior_refused);
         if let Some(warm) = &attached.warm {
             D::warm(&mut run, &setup, warm, &attached.archived_dates);
         }

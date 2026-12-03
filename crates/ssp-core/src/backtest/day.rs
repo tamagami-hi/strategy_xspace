@@ -1,4 +1,5 @@
 use super::input::{AdminRows, RowsUsed, RunError};
+use super::prior::NOT_BACKTESTABLE;
 use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
@@ -6,6 +7,7 @@ use crate::adjust::slippage::{Percentage, pct_cost_paise};
 use crate::adjust::view::base_settings;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
+use crate::catalogue::object::Reason;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::lots::{Lot, lot_size};
@@ -30,9 +32,11 @@ use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{InstrumentKind, RiskFreeRateRow};
 use crate::view::wave_pricing::WavePricing;
 use crate::view::{Holds, View};
+use serde_json::json;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DaySetup<'a> {
@@ -329,6 +333,14 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             scope: settings.slippage_scope,
         };
         pct_cost_paise(self.sim.fills(), percentage)
+    }
+
+    pub fn note_refused(&mut self, refused: &[(Date, Vec<Reason>)]) {
+        for (date, reasons) in refused {
+            let detail = json!({ "date": date.to_string(), "reasons": reasons });
+            self.strategy
+                .note(self.window.open, NOT_BACKTESTABLE, detail);
+        }
     }
 
     pub fn take_new(&mut self) -> NewSince {

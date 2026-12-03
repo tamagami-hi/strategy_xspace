@@ -1,12 +1,14 @@
 use super::conditions::condition;
 use super::leg_risk::{Row, bare};
-use crate::backtest::support::{Bench, fields};
+use crate::backtest::prior::same_range;
+use crate::backtest::support::{Bench, fields, sessions};
 use crate::clock::unix_second;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
 use crate::spec::document::Document;
-use serde_json::json;
+use crate::tables::SessionRow;
+use serde_json::{Value, json};
 use std::path::Path;
 use time::macros::{date, time};
 use time::{Date, Time};
@@ -17,6 +19,10 @@ const TUESDAY: Date = date!(2026 - 10 - 27);
 const WINDOW: [&str; 2] = ["09:20:00", "14:20:00"];
 
 fn drawn_earlier(kind: &str, days: Option<i64>) -> Document {
+    drawn_with(kind, days, |_| {})
+}
+
+fn drawn_with(kind: &str, days: Option<i64>, edit: impl FnOnce(&mut Value)) -> Document {
     bare(|doc| {
         doc["timing"]["entry"] = json!({ "between": ["09:20:00", "12:00:00"] });
         let mut entry = json!({
@@ -29,6 +35,7 @@ fn drawn_earlier(kind: &str, days: Option<i64>) -> Document {
         if let Some(days) = days {
             entry["range_days"] = json!(days);
         }
+        edit(&mut entry);
         doc["entry"] = entry;
     })
 }
@@ -119,4 +126,51 @@ fn bars_restart_warmed_after_a_no_data_day_as_a_run_starting_there_would() {
     assert_eq!(on(TUESDAY, &rows), alone_rows);
     let (_, steady) = ran(&Bench::holds("steady"), &document, FRIDAY, TUESDAY);
     assert_eq!(dates_of(&steady, "warm_up_short"), [FRIDAY]);
+}
+
+#[test]
+fn a_window_day_that_cannot_be_backtested_names_its_cause_in_an_event() {
+    let mut bench = Bench::examples();
+    let from_tuesday = sessions()
+        .into_iter()
+        .filter(|row| row.effective_from.year() == 2026);
+    let from_tuesday = from_tuesday.map(|row| SessionRow {
+        effective_from: TUESDAY,
+        ..row
+    });
+    bench.sessions = from_tuesday.collect();
+    let (_, events) = ran(&bench, &drawn_earlier("btst", None), WEDNESDAY, WEDNESDAY);
+    let refused: Vec<(Date, Value)> = events
+        .iter()
+        .filter(|event| event.kind == "range_day_not_backtestable")
+        .map(|event| (event.date, serde_json::from_str(&event.detail).unwrap()))
+        .collect();
+    assert_eq!(refused.len(), 1, "{events:?}");
+    assert_eq!(refused[0].0, WEDNESDAY);
+    assert_eq!(refused[0].1["date"], "2026-10-26");
+    assert_eq!(refused[0].1["reasons"][0]["code"], "no_session");
+    assert_eq!(dates_of(&events, "range_unknown"), [WEDNESDAY]);
+}
+
+#[test]
+fn trials_share_a_window_day_only_when_their_ranges_are_drawn_alike() {
+    let base = drawn_earlier("positional", Some(2));
+    let buffered = drawn_with("positional", Some(2), |entry| {
+        entry["buffer"]["value_paise"] = json!(4_000);
+    });
+    let longer = drawn_with("positional", Some(2), |entry| {
+        entry["range_end"] = json!("09:45:00");
+    });
+    let by_leg = |room: i64| {
+        drawn_with("positional", Some(2), |entry| {
+            entry["source"] = json!({ "leg": "ce_short" });
+            entry["buffer"]["value_paise"] = json!(room);
+        })
+    };
+    assert!(same_range(&base, &buffered));
+    assert!(!same_range(&base, &longer));
+    assert!(same_range(&by_leg(2_250), &by_leg(2_250)));
+    assert!(!same_range(&by_leg(2_250), &by_leg(4_000)));
+    let condition = condition(WINDOW, "spot > 0", 1, &[], |_| {});
+    assert!(!same_range(&condition, &condition));
 }

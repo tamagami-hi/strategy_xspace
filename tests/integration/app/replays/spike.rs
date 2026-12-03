@@ -1,9 +1,12 @@
 use super::as_a_run::{Setup, ended_as_its_run};
+use super::registered;
 use crate::app::TestApp;
 use crate::archive::write_day;
 use crate::limits::support::{Work, finished, work};
-use crate::runs::run_body;
+use crate::runs::{post_run, run_body};
 use crate::strategy::{create, edited};
+use crate::walk_forward_held::finished_run;
+use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::clock::unix_second;
 use tempfile::TempDir;
@@ -13,6 +16,8 @@ use uuid::Uuid;
 
 const EARLIER: Date = date!(2026 - 10 - 19);
 const DAY: Date = date!(2026 - 10 - 20);
+const THURSDAY: Date = date!(2026 - 10 - 15);
+const LEFT_OUT: Date = date!(2026 - 10 - 16);
 const EXPIRY: &str = "2026-10-27";
 const EVERY: u64 = 30;
 const SESSION_SECONDS: u64 = 23_100;
@@ -76,6 +81,10 @@ fn frame(timestamp_ms: u64, spot: i64, traded: u64) -> Vec<u8> {
 }
 
 fn write_session(root: &std::path::Path, date: Date, jumps: bool) {
+    write_index(root, "NIFTY", date, jumps);
+}
+
+fn write_index(root: &std::path::Path, index: &str, date: Date, jumps: bool) {
     let open = unix_second(date, time!(09:15));
     let frames: Vec<Vec<u8>> = (0..SESSION_SECONDS / EVERY)
         .map(|step| {
@@ -84,7 +93,7 @@ fn write_session(root: &std::path::Path, date: Date, jumps: bool) {
         })
         .collect();
     let frames: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
-    write_day(root, "NIFTY", &date.to_string(), EXPIRY, &frames);
+    write_day(root, index, &date.to_string(), EXPIRY, &frames);
 }
 
 async fn spiking() -> (crate::limits::support::Ready, TempDir) {
@@ -130,4 +139,47 @@ async fn a_spike_entry_gives_its_run_s_fills_in_a_replay_of_the_day() {
         "{entry}"
     );
     ready.work.app.stop().await;
+}
+
+async fn fills_on(work: &Work, strategy: Uuid, from: Date) -> Vec<Value> {
+    let (from, day) = (from.to_string(), DAY.to_string());
+    let posted = post_run(&work.app, &work.owner, run_body(strategy, &from, &day)).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    finished_run(work, run).await;
+    let path = format!("/api/v1/runs/{run}/fills?limit=500");
+    let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
+    let items = reply.body["items"].as_array().cloned();
+    let opened = unix_second(DAY, time!(00:00)) as i64 * 1_000;
+    let on_day = items
+        .unwrap_or_else(|| panic!("{}", reply.text))
+        .into_iter();
+    let on_day = on_day.filter(|fill| fill["ts"].as_i64().is_some_and(|ts| ts >= opened));
+    on_day
+        .map(|fill| {
+            json!([
+                fill["ts"],
+                fill["leg"],
+                fill["side"],
+                fill["fill_price_paise"]
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn spike_starts_afresh_after_a_left_out_day_as_a_run_starting_there_does() {
+    let archive = tempfile::tempdir().unwrap();
+    write_session(archive.path(), THURSDAY, false);
+    write_index(archive.path(), "BANKNIFTY", LEFT_OUT, false);
+    write_session(archive.path(), DAY, true);
+    let root = archive.path().to_str().unwrap();
+    let work = work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await).await;
+    registered(&work.app).await;
+    let strategy = on_a_spike(&work, r#"spike("spot", 10m, 1, 15m).up > 8"#).await;
+    let across = fills_on(&work, strategy, THURSDAY).await;
+    let alone = fills_on(&work, strategy, DAY).await;
+    assert!(!alone.is_empty());
+    assert_eq!(across, alone);
+    work.app.stop().await;
 }

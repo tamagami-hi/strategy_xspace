@@ -17,6 +17,7 @@ export interface ReplayStrategy {
   fill_delay_seconds: number | null
   capital_paise: number | null
   brokerage_plan_id?: number
+  include_untrusted_days?: boolean
 }
 export interface NewReplay {
   date: string
@@ -167,6 +168,7 @@ export interface RunToAttach extends RunDetail {
   fill_delay_seconds: number
   capital_paise: number | null
   brokerage_plan_id?: number | null
+  include_untrusted_days: boolean
 }
 export type LevelChartRef =
   | { type: 'leg'; leg: number }

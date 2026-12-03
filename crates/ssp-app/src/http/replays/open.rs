@@ -8,7 +8,7 @@ use crate::http::replays::registered::{chain_registered, registry_holding};
 use crate::jobs::transcode::{LIMIT_BYTES, parse_date};
 use crate::replay::attach::{
     AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
-    vix_of, warm_of,
+    vix_of, warm_of, with_past,
 };
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
@@ -53,7 +53,8 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
         return Ok((day, None));
     };
     attached.archived_dates = archived_dates(opening)?;
-    attached.prior_range = prior_of(opening, &attached)?;
+    let past = prior_of(opening, &attached)?;
+    let mut attached = with_past(attached, past);
     attached.vix = vix_of(opening, &attached.document)?;
     attached.named_vix = named_vix_of(opening, &attached.document)?;
     attached.warm = warm_of(opening, &attached)?.map(Warm::Chain);

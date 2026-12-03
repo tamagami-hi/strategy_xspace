@@ -17,6 +17,7 @@ const RUN = {
   fill_model: 'next_touch',
   fill_delay_seconds: 5,
   capital_paise: 50_000_000,
+  include_untrusted_days: true,
   status: 'done',
   current_adjustment_id: null,
   days_done: 7,
@@ -200,7 +201,7 @@ describe('a strategy in the replay', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
   })
 
-  it("attaches a run's strategy, version and fill delay outside the session, so the replay is its run's", async () => {
+  it("attaches a run's strategy, version, fill delay and untrusted days outside the session, so the replay is its run's", async () => {
     const { sent } = renderAt(RUN_PATH, replayRoutes(WITH_RUN))
     await screen.findByText("Attaches the run's strategy: straddle, version 2")
     await pressWatch()
@@ -214,6 +215,7 @@ describe('a strategy in the replay', () => {
         fill_model: 'next_touch',
         fill_delay_seconds: 5,
         capital_paise: 50_000_000,
+        include_untrusted_days: true,
       },
     })
     expect(await screen.findByText(`Watching ${DAY}, NIFTY, with straddle, version 2, excl. brokerage`)).toBeInTheDocument()
