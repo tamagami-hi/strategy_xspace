@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -5,6 +6,8 @@ from fyers_world import fixture, reply
 from tools.fyers.answers import (
     ApiError,
     RateLimited,
+    Refusal,
+    ServerError,
     TokenRejected,
     answer,
     candle_closes,
@@ -100,9 +103,29 @@ def test_a_429_status_without_json_is_a_rate_limit():
         answer(Reply(429, "Too Many Requests"))
 
 
-def test_an_answer_that_is_not_json_is_refused():
-    with pytest.raises(ApiError, match="not a JSON object"):
-        answer(Reply(200, "<html></html>"))
+CLOUDFLARE = "<!DOCTYPE html><html><body>Error code 1010</body></html>"
+
+
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (403, CLOUDFLARE),
+        (403, json.dumps({"success": False, "errors": [{"code": 1010}]})),
+        (408, json.dumps({"s": "error", "code": -1, "message": "timeout"})),
+        (400, "Bad Request"),
+        (200, "<html></html>"),
+    ],
+)
+def test_an_answer_that_is_no_fyers_refusal_is_a_server_error_asked_again(status, text):
+    with pytest.raises(ServerError):
+        answer(Reply(status, text))
+
+
+@pytest.mark.parametrize("status", [200, 400, 403, 422])
+def test_a_fyers_json_error_is_a_refusal(status):
+    with pytest.raises(Refusal) as refused:
+        answer(reply({"s": "error", "code": -50, "message": "Invalid input"}, status))
+    assert refused.value.code == -50
 
 
 def test_a_malformed_candle_refuses_the_whole_answer():

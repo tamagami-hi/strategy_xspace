@@ -44,7 +44,8 @@ class Wide:
     refuse: dict[str, dict] = field(default_factory=dict)
     greekless: set[int] = field(default_factory=set)
     refuse_greeks: set[str] = field(default_factory=set)
-    failing_greeks: set[str] = field(default_factory=set)
+    greeks_replies: dict[str, Reply] = field(default_factory=dict)
+    blocked: dict[str, Reply] = field(default_factory=dict)
     calls: list[tuple[str, dict]] = field(default_factory=list)
 
     def send(self, method: str, url: str, headers: dict, body: bytes | None) -> Reply:
@@ -52,6 +53,8 @@ class Wide:
         query = {k: v[0] for k, v in parse_qs(parts.query).items()}
         self.calls.append((parts.path, query))
         symbol = query.get("symbol", "")
+        if symbol in self.blocked:
+            return self.blocked[symbol]
         if symbol in self.refuse:
             return reply(self.refuse[symbol], 400)
         if parts.path.endswith("expiry-dates"):
@@ -86,8 +89,8 @@ class Wide:
         times = [t for t in held.get((symbol, resolution), []) if first <= t <= last]
         with_oi = query.get("include_oi") == "1" or query.get("oi_flag") == "1"
         greeks = expired and query.get("include_greeks") == "1"
-        if greeks and symbol in self.failing_greeks:
-            return reply({"s": "error", "code": 500, "message": "down"}, 502)
+        if greeks and symbol in self.greeks_replies:
+            return self.greeks_replies[symbol]
         if greeks and (symbol.endswith("FUT") or symbol in self.refuse_greeks):
             refused = {"include_greeks": "include_greeks is only for CE and PE"}
             return reply(
@@ -168,3 +171,10 @@ def world() -> Wide:
     ):
         wide.history[(symbol, "1")] = listed
     return wide
+
+
+CLOUDFLARE_1010 = Reply(
+    403,
+    "<!DOCTYPE html><html><head><title>Access denied | api-t1.fyers.in used "
+    "Cloudflare to restrict access</title></head><body>Error code 1010</body></html>",
+)

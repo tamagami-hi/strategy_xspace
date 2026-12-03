@@ -8,7 +8,7 @@ from pathlib import Path
 
 from tools.fyers.answers import (
     ApiError,
-    ServerError,
+    Refusal,
     candle_times,
     contract_lists,
     expiry_lists,
@@ -120,11 +120,11 @@ class Backfill:
         if self.raw.status(key) != REFUSED:
             try:
                 return self.answer_of(key, lambda: call(True), candles_in)
-            except ServerError as error:
+            except Refusal as error:
+                self.refused(key, error)
+            except ApiError as error:
                 self.failed_on(key, error)
                 return None, False
-            except ApiError as error:
-                self.refused(key, error)
         return self.asked(plain, lambda: call(False), candles_in)
 
     def refused(self, key: str, error: ApiError) -> None:

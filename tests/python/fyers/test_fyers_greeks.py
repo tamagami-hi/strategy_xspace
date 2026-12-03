@@ -2,9 +2,10 @@ import json
 import shutil
 from datetime import date, timedelta
 
-from fyers_wide import GREEK_COLUMNS, MASTERS, TODAY, world
+import pytest
+from fyers_wide import CLOUDFLARE_1010, GREEK_COLUMNS, MASTERS, TODAY, world
 from fyers_world import minutes, weekdays
-from tools.fyers.answers import candle_times
+from tools.fyers.answers import RateLimited, TokenRejected, candle_times
 from tools.fyers.backfill import Backfill
 from tools.fyers.client import FyersClient
 from tools.fyers.coverage import coverage_record
@@ -14,6 +15,7 @@ from tools.fyers.files import write_json
 from tools.fyers.ist import day_start
 from tools.fyers.ladder import STEPS, climb
 from tools.fyers.rawstore import Raw, relative
+from tools.fyers.transport import Reply
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
 EXPIRED = "/data/history/fno/expired/historical-data"
@@ -37,7 +39,7 @@ class Direct:
 
 
 def backfill(wide, out):
-    client = FyersClient(wide.send, TOKEN, Direct())
+    client = FyersClient(wide.send, TOKEN, Direct(), sleep=lambda seconds: None)
     job = Backfill(client, Raw(out, Plain()), out, MASTERS, lambda line: None)
     return job.run((1,), STEPS[:1], TODAY)
 
@@ -182,14 +184,68 @@ def test_the_dry_run_counts_the_requests_the_re_asks_make(tmp_path):
 def test_a_server_error_on_greeks_is_asked_again_and_never_kept_as_refused(tmp_path):
     symbol = "NSE:NIFTY26D0125000CE"
     wide = world()
-    wide.failing_greeks.add(symbol)
-    client = FyersClient(wide.send, TOKEN, Direct(), sleep=lambda seconds: None)
-    Backfill(client, Raw(tmp_path, Plain()), tmp_path, MASTERS, lambda line: None).run(
-        (1,), STEPS[:1], TODAY
-    )
+    wide.greeks_replies[symbol] = Reply(502, json.dumps({"s": "error", "code": 500}))
+    backfill(wide, tmp_path)
     kept = [e for e in Raw(tmp_path, Plain()).entries() if f"/{symbol}/" in e["key"]]
     assert kept == []
     again = world()
     backfill(again, tmp_path)
     mine = [q.get("include_greeks") for q in asked(again) if q["symbol"] == symbol]
     assert mine == ["1"]
+
+
+NEW = "NSE:NIFTY26D0125000CE"
+
+
+def kept_of(out, symbol):
+    return [e for e in Raw(out, Plain()).entries() if f"/{symbol}/" in e["key"]]
+
+
+def test_a_cloudflare_block_on_greeks_is_never_kept_and_asked_again_with_greeks(
+    tmp_path,
+):
+    wide = world()
+    wide.greeks_replies[NEW] = CLOUDFLARE_1010
+    backfill(wide, tmp_path)
+    assert kept_of(tmp_path, NEW) == []
+    again = world()
+    backfill(again, tmp_path)
+    mine = [q.get("include_greeks") for q in asked(again) if q["symbol"] == NEW]
+    assert mine == ["1"]
+    assert {e["s"] for e in kept_of(tmp_path, NEW)} == {"ok"}
+
+
+def test_a_fyers_json_400_with_minus_50_is_still_refused(tmp_path):
+    wide = world()
+    refusal = {"s": "error", "code": -50, "message": "Invalid input"}
+    wide.greeks_replies[NEW] = Reply(400, json.dumps(refusal))
+    backfill(wide, tmp_path)
+    states = {e["key"].split("/")[1]: e["s"] for e in kept_of(tmp_path, NEW)}
+    assert states == {"expired-greeks": "refused", "expired": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("stopped", "stops"),
+    [
+        (Reply(401, "<html>Unauthorized</html>"), TokenRejected),
+        (Reply(429, "Too Many Requests"), RateLimited),
+    ],
+)
+def test_a_token_or_rate_limit_answer_to_greeks_is_never_kept(tmp_path, stopped, stops):
+    wide = world()
+    wide.greeks_replies[NEW] = stopped
+    with pytest.raises(stops):
+        backfill(wide, tmp_path)
+    assert kept_of(tmp_path, NEW) == []
+
+
+def test_a_cloudflare_block_on_a_plain_ask_is_asked_again_on_the_next_run(tmp_path):
+    future = "NSE:NIFTY26NOVFUT"
+    wide = world()
+    wide.blocked[future] = CLOUDFLARE_1010
+    backfill(wide, tmp_path)
+    assert kept_of(tmp_path, future) == []
+    again = world()
+    backfill(again, tmp_path)
+    assert future in [q["symbol"] for q in asked(again)]
+    assert {e["s"] for e in kept_of(tmp_path, future)} == {"ok"}

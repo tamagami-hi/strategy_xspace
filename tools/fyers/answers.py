@@ -7,6 +7,7 @@ TOKEN_CODES = frozenset({-8, -15, -16, -17})
 RATE_CODES = frozenset({-429, -360})
 UNAUTHORISED = 401
 TOO_MANY = 429
+REQUEST_TIMEOUT = 408
 OK = 200
 SERVER_ERROR = 500
 GOOD = frozenset({"ok", "no_data"})
@@ -38,12 +39,23 @@ class ServerError(ApiError):
     pass
 
 
+class Refusal(ApiError):
+    pass
+
+
 def parsed(text: str) -> dict | None:
     try:
         body = json.loads(text)
     except json.JSONDecodeError:
         return None
     return body if isinstance(body, dict) else None
+
+
+def from_fyers(body: dict | None) -> bool:
+    if body is None:
+        return False
+    code = body.get("code")
+    return body.get("s") == "error" or (isinstance(code, int) and code < 0)
 
 
 def answer(reply: Reply) -> dict:
@@ -54,13 +66,14 @@ def answer(reply: Reply) -> dict:
         raise TokenRejected(code if code is not None else reply.status, message)
     if code in RATE_CODES or reply.status == TOO_MANY:
         raise RateLimited(code if code is not None else reply.status, message)
-    if reply.status >= SERVER_ERROR:
-        raise ServerError(code if code is not None else reply.status, message)
     if body is None:
-        raise ApiError(reply.status, "the answer is not a JSON object")
+        raise ServerError(reply.status, f"the answer is not a JSON object: {message}")
     if reply.status == OK and body.get("s") in GOOD:
         return body
-    raise ApiError(code if code is not None else reply.status, message)
+    lasting = reply.status >= SERVER_ERROR or reply.status == REQUEST_TIMEOUT
+    if lasting or not from_fyers(body):
+        raise ServerError(code if code is not None else reply.status, message)
+    raise Refusal(code if code is not None else reply.status, message)
 
 
 def columns(body: dict) -> tuple[str, ...]:
