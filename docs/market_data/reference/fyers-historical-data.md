@@ -53,6 +53,14 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **The data:** `/srv/data/DATA_DOWNLOADER/OHLC` on the 1.8 TB data drive, 1.7 TB free on 2026-12-03.
 - **Nothing is downloaded to `falcon`.** Only the tool's fixture tests run there.
 - **One download at a time:** FYERS' limits are per app.
+- **The daily login, over a forwarded port** (the operator, 2026-12-03: "the redirect is set to localhost:45896 … port forward it to this pc over ssh, i will sign in from here using browser … login should be a script in this laptop which does this and does port forwarding and when its done, it should close port forwarding as well"). This is still to be built:
+  - **The laptop script** (`tools/fyers/login.sh`) runs one `ssh -L 45896:127.0.0.1:45896 -o ExitOnForwardFailure=yes beonedge` that starts the VPS's `python3 -m tools.fyers login --listen 45896`. It opens the printed FYERS login address in the laptop's browser.
+  - **The operator signs in** on FYERS' own page. FYERS redirects the browser to `localhost:45896`, which the forward carries to the VPS.
+  - **The listener on the VPS** binds 127.0.0.1 only. It takes `auth_code` and `state` from the redirect and checks the state. It then exchanges the code with `appIdHash` from the API keys kept on the VPS, as FYERS documents, and saves the token there. The browser is told the login was received.
+  - **When it ends:** once the token is saved, or after a 5-minute timeout, the remote command exits, which ends ssh and closes the forward.
+  - The redirect URI in the VPS's credentials file (`redirect_uri`) must match the app's registration exactly.
+  - Port 45896 was free on both machines on 2026-12-03.
+  - No password, PIN or TOTP passes through the tool.
 
 **The timeframe ladder.** For each instrument, 1 minute covers everything FYERS serves at 1 minute. A coarser timeframe is kept only for the time before the finer one's first candle, never for time a finer one covers. The steps are 1, 3, 5, 10, 15, 30, 60, 120 and 240 minutes, then 1 day, then 1 month. The week is left out, as the operator's order goes from the day to the month.
 - **Expected:** FYERS' docs date all minute data from 2017-07-03 [D] and expired options from 2018-10-10. If so, the 3- to 240-minute folders stay empty, and the ladder is 1 minute, then the day before it, then the month before the day. The tool asks rather than assumes: it probes each step only for the span before the finer one starts.
