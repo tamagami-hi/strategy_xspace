@@ -184,3 +184,38 @@ def test_a_second_rate_limit_answer_stops_the_day(tmp_path):
     run.token()
     assert run("download", *SMALL) == 4
     assert "tomorrow" in run.text
+
+
+def test_a_login_over_the_forwarded_port_saves_the_token(tmp_path):
+    import socket
+    import threading
+    import urllib.request
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    run = Run(tmp_path, send=lambda *_: reply(fixture("validate_authcode_ok.json")))
+    redirect = f"http://localhost:{port}/"
+    (run.home / "fyers.json").write_text(
+        json.dumps({"app_id": APP_ID, "app_secret": SECRET, "redirect_uri": redirect})
+    )
+    codes = []
+    worker = threading.Thread(
+        target=lambda: codes.append(run("login", "--listen", str(port)))
+    )
+    worker.start()
+    for _ in range(100):
+        if any("generate-authcode" in line for line in run.lines):
+            break
+        threading.Event().wait(0.05)
+    address = next(line for line in run.lines if "generate-authcode" in line)
+    state = parse_qs(urlsplit(address.strip()).query)["state"][0]
+    query = urlencode({"s": "ok", "auth_code": "eyJ.a", "state": state})
+    with urllib.request.urlopen(
+        f"http://127.0.0.1:{port}/?{query}", timeout=10
+    ) as page:
+        assert page.status == 200
+    worker.join(15)
+    assert codes == [0]
+    assert "2026-12-04 06:30 IST" in run.text
+    assert SECRET not in run.text

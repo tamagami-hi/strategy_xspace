@@ -19,6 +19,7 @@ from tools.fyers.credentials import (
 from tools.fyers.download import Job, Span, open_download
 from tools.fyers.ist import IST
 from tools.fyers.limiter import Breaches, DayBlocked, Limiter
+from tools.fyers.listen import listen
 from tools.fyers.login import (
     LoginError,
     auth_code_from_redirect,
@@ -59,6 +60,12 @@ def parser() -> argparse.ArgumentParser:
         "--credentials", help="JSON file with app_id and app_secret, outside git"
     )
     login.add_argument("--token", help="where the day's token is kept, outside git")
+    login.add_argument(
+        "--listen",
+        type=int,
+        metavar="PORT",
+        help="take FYERS' redirect on 127.0.0.1:PORT (the redirect_uri's port)",
+    )
     plan = commands.add_parser(
         "plan", help="count the requests a download makes, calling nothing"
     )
@@ -131,6 +138,20 @@ def do_login(options, environ, now, send, read, write, repository) -> int:
         repository,
     )
     token_path = path_of(options.token, environ, "FYERS_TOKEN", "token")
+    if options.listen is not None:
+        saved, token = listen(
+            credentials,
+            token_path,
+            options.listen,
+            now=now,
+            send=send,
+            write=write,
+            repository=repository,
+        )
+        write(
+            f"Token saved to {saved}; it expires at {token.expires_at:%Y-%m-%d %H:%M} IST."
+        )
+        return 0
     state = new_state()
     write(
         "Open this address, log in on FYERS' own page, then paste the whole address it sends you to:"
