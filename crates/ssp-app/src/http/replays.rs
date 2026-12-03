@@ -33,6 +33,7 @@ use uuid::Uuid;
 mod iv;
 mod margin;
 mod open;
+pub(crate) mod registered;
 mod vwap;
 
 pub use margin::margin;

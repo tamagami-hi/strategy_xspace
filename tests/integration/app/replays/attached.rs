@@ -1,4 +1,4 @@
-use super::{Heard, REPLAYS, control, listen, state_after};
+use super::{Heard, REPLAYS, control, listen, registered, state_after};
 use crate::app::{Auth, Reply, TestApp};
 use crate::limits::support::{Ready, Work, ready};
 use crate::strategy::{create, edited};
@@ -56,6 +56,9 @@ async fn day_net(ready: &Ready) -> i64 {
 #[tokio::test]
 async fn with_the_hold_on_a_replay_with_a_strategy_is_refused_while_the_market_is_open() {
     let held = held().await;
+    crate::hold::switch_hold(&held.app.pool, false).await;
+    registered(&held.app).await;
+    crate::hold::switch_hold(&held.app.pool, true).await;
     let reply = post(&held.app, &held.ann, attached(held.strategy)).await;
     assert_eq!(reply.status, 409, "{}", reply.text);
     assert_eq!(reply.body["error"]["code"], "market_open", "{}", reply.text);

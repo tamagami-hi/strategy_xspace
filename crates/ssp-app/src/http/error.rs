@@ -160,6 +160,14 @@ impl ApiError {
         error
     }
 
+    pub fn awaiting_registration(watched: &str, date: Date) -> Self {
+        let message = format!(
+            "{watched} on {date} is not registered yet, so its instruments have no ids: \
+             it opens once a registry check has registered the day"
+        );
+        Self::new(StatusCode::CONFLICT, "awaiting_registration", message)
+    }
+
     pub fn holdout_locked(from_date: Date, to_date: Date) -> Self {
         let message = format!("the strategy's hold-out from {from_date} to {to_date} is locked");
         let mut error = Self::new(StatusCode::CONFLICT, "holdout_locked", message);

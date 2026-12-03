@@ -1,4 +1,4 @@
-use super::{REPLAYS, control};
+use super::{REPLAYS, control, registered};
 use crate::app::TestApp;
 use crate::runs::strategy_of;
 use crate::store_jobs::settled;
@@ -55,6 +55,7 @@ async fn a_replay_with_no_strategy_seeks_while_the_market_is_open() {
     let root = archive();
     let in_the_session = datetime!(2026-11-02 10:00:00 +05:30);
     let app = TestApp::start_at(in_the_session, &[("SSP_ARCHIVE_DIR", Some(&root))]).await;
+    registered(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let body = json!({"date": "2026-10-26", "underlying": "NIFTY"});

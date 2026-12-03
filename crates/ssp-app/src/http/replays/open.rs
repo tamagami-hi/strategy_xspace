@@ -4,6 +4,7 @@ use crate::db::settings;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
+use crate::http::replays::registered::{chain_registered, registry_holding};
 use crate::jobs::transcode::{LIMIT_BYTES, parse_date};
 use crate::replay::attach::{
     AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
@@ -21,7 +22,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::archive::layout::{INDICES, Underlying};
+use ssp_core::archive::layout::{INDICES, MatrixKind, Underlying, matrix_day_files};
+use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
 
@@ -67,7 +69,7 @@ async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     Ok(most as usize)
 }
 
-type Watching = (Watched, ReplayDay, Option<Attached>);
+type Watching = (Watched, ReplayDay, Option<Attached>, Registry);
 
 async fn index_day(
     state: &AppState,
@@ -84,17 +86,15 @@ async fn index_day(
         }
         None => None,
     };
-    let (cache, registry) = (
-        state.cache_dir.clone(),
-        state.catalogues.registry().unwrap_or_default(),
-    );
+    let registry = chain_registered(state, underlying, date)?.ok_or_else(ApiError::not_found)?;
+    let (cache, held) = (state.cache_dir.clone(), registry.clone());
     let opened = tokio::task::spawn_blocking(move || {
         let opening = Opening {
             sources: &sources,
             cache,
             underlying,
             date,
-            registry: &registry,
+            registry: &held,
         };
         day_with(&opening, attached)
     });
@@ -104,6 +104,7 @@ async fn index_day(
         Watched::Index(underlying),
         ReplayDay::Chain(Arc::new(day)),
         attached,
+        registry,
     ))
 }
 
@@ -119,18 +120,21 @@ async fn stock_day(
         Some(asked) => Some(attached_of(state, signed, asked, &watched, date).await?),
         None => None,
     };
+    let listed = matrix_day_files(&sources.archive, MatrixKind::Stocks, date);
+    if !matches!(listed, Ok(Some(_))) {
+        return Err(ApiError::not_found());
+    }
+    let stocks = MatrixKind::Stocks.folder();
+    let registry = registry_holding(state, &body.underlying, date, stocks)?;
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
-    let (cache, registry) = (
-        state.cache_dir.clone(),
-        state.catalogues.registry().unwrap_or_default(),
-    );
+    let (cache, held) = (state.cache_dir.clone(), registry.clone());
     let symbol = body.underlying.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let opening = StockOpening {
             sources: &sources,
             store,
             cache,
-            registry: &registry,
+            registry: &held,
             symbol: &symbol,
             date,
         };
@@ -139,7 +143,7 @@ async fn stock_day(
     let (day, attached) = opened.await.map_err(ApiError::internal)??;
     let day = day.ok_or_else(ApiError::not_found)?;
     let watched = Watched::Stock(day.symbol().to_string());
-    Ok((watched, ReplayDay::Stock(Arc::new(day)), attached))
+    Ok((watched, ReplayDay::Stock(Arc::new(day)), attached, registry))
 }
 
 fn unconfigured() -> ApiError {
@@ -161,7 +165,7 @@ pub async fn open(
     let most = most_replays(&state).await?;
     let index = Underlying::from_name(&body.underlying)
         .filter(|underlying| indices.join(underlying.name()).is_dir());
-    let (watched, day, attached) = match index {
+    let (watched, day, attached, registry) = match index {
         Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
         None => stock_day(&state, &signed, &body, date).await?,
     };
@@ -170,7 +174,7 @@ pub async fn open(
         most,
         watched,
         day,
-        registry: state.catalogues.registry().unwrap_or_default(),
+        registry,
         clock: state.clock.clone(),
         attached,
     });

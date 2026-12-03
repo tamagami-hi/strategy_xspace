@@ -5,6 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::market_data::feed_of;
+use crate::http::replays::registered::chain_registered;
 use crate::jobs::transcode::parse_date;
 use axum::Json;
 use axum::extract::State;
@@ -140,7 +141,7 @@ pub(crate) async fn chain_at(
     underlying: Underlying,
     ts_ms: u64,
 ) -> Result<Value, ApiError> {
-    date_of_ms(ts_ms)?;
+    chain_registered(state, underlying, date_of_ms(ts_ms)?)?;
     let pool = state.pool()?;
     let rates = tables::risk_free_rates(pool)
         .await
