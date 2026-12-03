@@ -7,6 +7,7 @@ use crate::archive::chain::header::IST;
 use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
+use std::any::Any;
 use std::collections::VecDeque;
 use std::ops::Range;
 use std::path::PathBuf;
@@ -30,15 +31,15 @@ pub enum ClockError {
     Day(#[from] DayError),
     #[error("the day needs {bytes} bytes open, more than the {budget} a day may hold")]
     OverBudget { bytes: usize, budget: usize },
-    #[error("the day's prefetch stopped before it finished")]
-    Prefetch,
+    #[error("the day's prefetch panicked: {0}")]
+    Prefetch(String),
 }
 
 impl ClockError {
     pub fn is_failure(&self) -> bool {
         matches!(
             self,
-            Self::Prefetch
+            Self::Prefetch(_)
                 | Self::Day(DayError::Listing(_))
                 | Self::Day(DayError::FileRefused {
                     error: FileError::Read(_),
@@ -83,9 +84,10 @@ impl<S: Opens> Clock<S> {
     pub fn next_day(&mut self) -> Option<(Date, Opened<S::Day>)> {
         let date = self.days.pop_front()?;
         let opened = match self.prefetch.take() {
-            Some(prefetch) if prefetch.date == date => {
-                prefetch.opening.join().unwrap_or(Err(ClockError::Prefetch))
-            }
+            Some(prefetch) if prefetch.date == date => prefetch
+                .opening
+                .join()
+                .unwrap_or_else(|payload| Err(ClockError::Prefetch(panic_text(payload.as_ref())))),
             _ => self.source.open(date),
         }
         .map(Arc::new);
@@ -117,6 +119,14 @@ impl Opens for DaySource {
         within_budget(plan.heap_bytes(), self.day_budget_bytes)?;
         Ok(plan.build()?)
     }
+}
+
+pub fn panic_text(payload: &(dyn Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|text| (*text).to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "a panic without a message".to_string())
 }
 
 pub(crate) fn within_budget(bytes: usize, budget: usize) -> Result<(), ClockError> {

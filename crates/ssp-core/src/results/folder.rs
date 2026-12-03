@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 pub struct PartialFolder {
     partial: PathBuf,
     done: PathBuf,
+    renamed: bool,
 }
 
 impl PartialFolder {
@@ -15,7 +16,11 @@ impl PartialFolder {
         refuse_finished(&done)?;
         fs::create_dir_all(parent)?;
         fs::create_dir(&partial)?;
-        Ok(Self { partial, done })
+        Ok(Self {
+            partial,
+            done,
+            renamed: false,
+        })
     }
 
     pub fn replace(parent: &Path, name: &str) -> io::Result<Self> {
@@ -31,14 +36,29 @@ impl PartialFolder {
         &self.partial
     }
 
-    pub fn finish(self) -> io::Result<PathBuf> {
+    pub fn finish(mut self) -> io::Result<PathBuf> {
         refuse_finished(&self.done)?;
         synced(&self.partial)?;
         fs::rename(&self.partial, &self.done)?;
+        self.renamed = true;
         if let Some(parent) = self.done.parent() {
             File::open(parent)?.sync_all()?;
         }
-        Ok(self.done)
+        Ok(std::mem::take(&mut self.done))
+    }
+}
+
+impl Drop for PartialFolder {
+    fn drop(&mut self) {
+        if self.renamed {
+            return;
+        }
+        match fs::remove_dir_all(&self.partial) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                tracing::warn!("results: {} stayed: {error}", self.partial.display());
+            }
+            _ => {}
+        }
     }
 }
 

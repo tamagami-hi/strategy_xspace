@@ -281,18 +281,9 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         minute_rows: &minute_rows,
         ..Extras::default()
     };
-    match run_with(&input, &extras, &mut progress, &AtomicBool::new(false)) {
-        Ok(summary) => {
-            let folder = partial.finish().map_err(written)?;
-            Ok((summary, folder))
-        }
-        Err(error) => {
-            if let Err(removed) = fs::remove_dir_all(partial.path()) {
-                tracing::warn!("check run: the partial folder stayed: {removed}");
-            }
-            Err(Refused::of(&error))
-        }
-    }
+    let summary = run_with(&input, &extras, &mut progress, &AtomicBool::new(false))
+        .map_err(|error| Refused::of(&error))?;
+    Ok((summary, partial.finish().map_err(written)?))
 }
 
 fn largest_day(

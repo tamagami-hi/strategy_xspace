@@ -23,7 +23,6 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamValues;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -222,11 +221,6 @@ impl Sweeper {
                 &mut done,
                 &stop,
             );
-            for left in paths.iter().filter(|path| path.exists()) {
-                if let Err(error) = fs::remove_dir_all(left) {
-                    tracing::warn!("sweep: {} stayed: {error}", left.display());
-                }
-            }
             ran.map_err(text)
         });
         let mut listening = true;

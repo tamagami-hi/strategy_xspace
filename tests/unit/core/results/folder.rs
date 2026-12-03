@@ -28,7 +28,7 @@ fn a_finished_folder_is_never_written_over() {
     let refused = folder.finish().unwrap_err();
     assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
     assert_eq!(fs::read(root.path().join("r2/kept")).unwrap(), b"finished");
-    assert!(root.path().join(".r2.partial").is_dir());
+    assert!(!root.path().join(".r2.partial").exists());
 }
 
 #[test]
@@ -62,4 +62,30 @@ fn a_retried_job_replaces_what_a_crash_left_finished_or_partial() {
     let done = folder.finish().unwrap();
     assert_eq!(fs::read(done.join("analysis/view.json")).unwrap(), b"{}");
     assert!(!root.path().join(".r1.partial").exists());
+}
+
+#[test]
+fn a_partial_folder_is_removed_when_its_run_panics() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = PartialFolder::create(root.path(), "r1").unwrap();
+    fs::write(folder.path().join("fills.parquet"), b"half written").unwrap();
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _held = folder;
+        panic!("an engine bug");
+    }));
+    assert!(unwound.is_err());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn a_partial_folder_dropped_unfinished_is_removed_and_a_finished_one_stays() {
+    let root = tempfile::tempdir().unwrap();
+    drop(PartialFolder::create(root.path(), "r1").unwrap());
+    assert!(!root.path().join(".r1.partial").exists());
+    let done = PartialFolder::create(root.path(), "r2")
+        .unwrap()
+        .finish()
+        .unwrap();
+    assert!(done.is_dir());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
 }

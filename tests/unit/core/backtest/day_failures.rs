@@ -46,6 +46,7 @@ fn a_day_whose_open_panics_fails_the_run_naming_the_day() {
     let (failed, cause) = failed_on(LeftOut::of_failed_open(date, opened.unwrap_err()));
     assert_eq!(failed, SECOND);
     assert!(cause.contains("prefetch"), "{cause}");
+    assert!(cause.contains("a decoder bug on 2026-10-20"), "{cause}");
     assert!(
         RunError::DayFailed {
             date: failed,

@@ -1,5 +1,9 @@
 use super::*;
+use ssp_core::backtest::input::LeftOut;
+use ssp_core::clock::{Clock, ClockError, Opens, panic_text};
 use std::fs;
+use time::Date;
+use time::macros::date;
 
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -40,4 +44,42 @@ fn an_output_folder_leaves_out_only_its_own_view() {
     write(&folder.path().join("report.json"), "12345");
     write(&folder.path().join("tables/view/kept.parquet"), "123");
     assert_eq!(output_bytes(folder.path()), Some(8));
+}
+
+const DAY: Date = date!(2026 - 10 - 20);
+
+#[derive(Debug)]
+struct PanicsOnOpen;
+
+impl Opens for PanicsOnOpen {
+    type Day = ();
+
+    fn open(&self, date: Date) -> Result<(), ClockError> {
+        panic!("a decoder bug on {date}")
+    }
+}
+
+fn engine_opening_its_first_day() -> Result<RunSummary, RunError> {
+    let mut clock = Clock::new(PanicsOnOpen, [DAY]);
+    let (date, opened) = clock.next_day().ok_or(RunError::Stopped)?;
+    let error = opened.err().ok_or(RunError::Stopped)?;
+    Err(LeftOut::of_failed_open(date, error)
+        .err()
+        .unwrap_or(RunError::Stopped))
+}
+
+#[tokio::test]
+async fn a_job_whose_day_open_panics_fails_naming_it_and_leaves_no_partial_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let partial = PartialFolder::replace(root.path(), "r1").unwrap();
+    fs::write(partial.path().join("fills.parquet"), b"half written").unwrap();
+    let ended =
+        tokio::task::spawn_blocking(move || run_into(partial, engine_opening_its_first_day)).await;
+    let reason = match ended {
+        Err(joined) => panic_text(joined.into_panic().as_ref()),
+        Ok(Err(reason)) => reason,
+        Ok(Ok(_)) => panic!("the job completed"),
+    };
+    assert!(reason.contains("a decoder bug on 2026-10-20"), "{reason}");
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
 }

@@ -32,7 +32,6 @@ use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
 };
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -286,6 +285,7 @@ impl Builder {
             strategy_id: run.strategy_id.to_string(),
             version: run.strategy_version as u32,
         };
+        let folder = partial.path().to_path_buf();
         let mut task = tokio::task::spawn_blocking(move || {
             let brokerage = plan.as_ref().map(|(name, rows)| Plan { name, rows });
             let input = RunInput {
@@ -302,7 +302,7 @@ impl Builder {
                     holidays: &holidays,
                 },
                 catalogue: &catalogue,
-                folder: partial.path(),
+                folder: &folder,
                 store: store.as_ref(),
             };
             let mut report = |step: &Progress| {
@@ -315,18 +315,9 @@ impl Builder {
                 minute_rows: &minute_rows,
                 ..Extras::default()
             };
-            match backtest::run_with(&input, &extras, &mut report, &stop) {
-                Ok(summary) => partial
-                    .finish()
-                    .map(|folder| (summary, folder))
-                    .map_err(text),
-                Err(error) => {
-                    if let Err(removed) = fs::remove_dir_all(partial.path()) {
-                        tracing::warn!("builder_run: the partial folder stayed: {removed}");
-                    }
-                    Err(error.to_string())
-                }
-            }
+            storage::run_into(partial, || {
+                backtest::run_with(&input, &extras, &mut report, &stop)
+            })
         });
         let mut listening = true;
         let ran = loop {

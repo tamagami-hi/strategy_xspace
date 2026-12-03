@@ -1,6 +1,8 @@
+use ssp_core::backtest::{RunError, RunSummary};
+use ssp_core::results::folder::PartialFolder;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const VIEW_FOLDER: &str = "view";
 
@@ -34,6 +36,15 @@ pub fn output_bytes(folder: &Path) -> Option<i64> {
             None
         }
     }
+}
+
+pub(crate) fn run_into(
+    partial: PartialFolder,
+    run: impl FnOnce() -> Result<RunSummary, RunError>,
+) -> Result<(RunSummary, PathBuf), String> {
+    let summary = run().map_err(|error| error.to_string())?;
+    let folder = partial.finish().map_err(|error| error.to_string())?;
+    Ok((summary, folder))
 }
 
 #[cfg(test)]

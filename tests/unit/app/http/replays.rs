@@ -13,6 +13,6 @@ fn a_day_over_the_replays_budget_is_too_large_not_a_failure() {
 
 #[test]
 fn any_other_day_error_stays_a_failure() {
-    let refused = day_refused(&ClockError::Prefetch);
+    let refused = day_refused(&ClockError::Prefetch("a decoder bug".to_string()));
     assert_eq!(refused.status, Status::INTERNAL_SERVER_ERROR);
 }
