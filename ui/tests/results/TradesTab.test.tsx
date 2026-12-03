@@ -115,6 +115,28 @@ describe('the trades tab', () => {
     expect(within(region).getByText('Showing 1 of 1 trade')).toBeInTheDocument()
   })
 
+  it('never reads the legs of a page counted by position from its count of positions', async () => {
+    const page = json({
+      view: 'base',
+      items: [TRADE],
+      next_cursor: null,
+      total: 1,
+      metrics: {
+        trades: { value: 1, n: 1, unit: 'count' },
+        win_rate: { value: 1, n: 1, unit: 'ratio' },
+        avg_win: { value: 131686, n: 1, unit: 'paise' },
+        avg_loss: { value: null, n: 0, unit: 'paise' },
+        trades_counted: 'positions',
+      },
+    })
+    const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&result=win&limit=500`]: page })
+    await userEvent.selectOptions(within(region).getByLabelText('Win or loss'), 'win')
+    const tiles = await within(region).findByLabelText('Metrics of the filtered trades')
+    const trades = within(tiles).getByRole('group', { name: 'Trades' })
+    expect(await within(trades).findByText('unknown legs')).toBeInTheDocument()
+    expect(within(trades).getByText('1 position')).toBeInTheDocument()
+  })
+
   it('shows every column of the trade, unknown where the value is absent', async () => {
     const open = {
       ...TRADE,

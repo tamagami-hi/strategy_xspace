@@ -7,6 +7,7 @@ use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::support::{plans, seeded_charges};
 use crate::exchange::Exchange;
+use crate::metrics::positions::Books;
 use crate::registry::market::MarketRow;
 use crate::results::daily::DayStatus;
 use crate::results::fills::{Fill, FillReason};
@@ -37,6 +38,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         risk_free_rates: Vec::new(),
         strategy: strategy().clone(),
         intraday: true,
+        books: Books::one(),
     };
     let stored = Stored {
         fills: &simulated.fills,

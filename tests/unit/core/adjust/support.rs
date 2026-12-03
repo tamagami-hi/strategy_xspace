@@ -1,6 +1,7 @@
 use crate::adjust::view::Run;
 use crate::costs::support::tables;
 use crate::exchange::Exchange;
+use crate::metrics::positions::Books;
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::fills::{FillReason, Side};
 use crate::results::settings::DayOfWeek;
@@ -126,5 +127,6 @@ pub fn run(plan: bool) -> Run<'static> {
             version: 1,
         },
         intraday: true,
+        books: Books::one(),
     }
 }

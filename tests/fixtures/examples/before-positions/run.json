@@ -1,0 +1,200 @@
+{
+  "bar_timeframe": null,
+  "brokerage_plan": "flat 20",
+  "capital_paise": 50000000,
+  "data_mode": "per_second",
+  "date_from": "2026-10-26",
+  "date_to": "2026-10-28",
+  "days_total": 2,
+  "days_traded": 2,
+  "document": {
+    "capital": {
+      "source": "run"
+    },
+    "description": "Sell the ATM call and put at 09:20; each leg stops at +25%; a stopped leg re-enters once if its price comes back to its entry; everything exits at 15:15.",
+    "entry": {
+      "type": "at_time"
+    },
+    "exit_conditions": [],
+    "filters": {
+      "dte": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "excluded_dates": null,
+      "regimes": null,
+      "vix": null,
+      "weekdays": null
+    },
+    "kind": "builder",
+    "lazy_legs": [],
+    "leg_settings": {
+      "square_off": "partial",
+      "trail_to_breakeven": null
+    },
+    "legs": [
+      {
+        "action": "sell",
+        "id": "ce_short",
+        "instrument": {
+          "side": "CE",
+          "type": "option"
+        },
+        "lots": 1,
+        "momentum": null,
+        "on_stop_loss": {
+          "open_lazy": []
+        },
+        "on_target": {
+          "open_lazy": []
+        },
+        "reentry": {
+          "max_count": 1,
+          "on": "stop_loss",
+          "type": "re_cost"
+        },
+        "risk": {
+          "check_on": {
+            "type": "ltp"
+          },
+          "lock_and_trail": null,
+          "stop_loss": {
+            "type": "pct",
+            "value": 25
+          },
+          "target": null,
+          "timed_trailing": null,
+          "trailing": null
+        },
+        "strike": {
+          "selection": "ATM",
+          "type": "strike_type"
+        }
+      },
+      {
+        "action": "sell",
+        "id": "pe_short",
+        "instrument": {
+          "side": "PE",
+          "type": "option"
+        },
+        "lots": 1,
+        "momentum": null,
+        "on_stop_loss": {
+          "open_lazy": []
+        },
+        "on_target": {
+          "open_lazy": []
+        },
+        "reentry": {
+          "max_count": 1,
+          "on": "stop_loss",
+          "type": "re_cost"
+        },
+        "risk": {
+          "check_on": {
+            "type": "ltp"
+          },
+          "lock_and_trail": null,
+          "stop_loss": {
+            "type": "pct",
+            "value": 25
+          },
+          "target": null,
+          "timed_trailing": null,
+          "trailing": null
+        },
+        "strike": {
+          "selection": "ATM",
+          "type": "strike_type"
+        }
+      }
+    ],
+    "name": "NIFTY 09:20 short straddle, SL 25%, re-entry at cost once",
+    "on_unresolved_leg": "skip_day",
+    "overall_reentry": null,
+    "overall_risk": {
+      "check_on": {
+        "type": "ltp"
+      },
+      "daily_limits": null,
+      "hybrid_stop_loss": null,
+      "lock_and_trail": null,
+      "stop_loss": {
+        "type": "mtm",
+        "value_paise": -600000
+      },
+      "target": null,
+      "trailing": null
+    },
+    "parameters": {
+      "sl_pct": {
+        "sweep": {
+          "from": 15,
+          "step": 5,
+          "to": 40
+        },
+        "value": 25
+      }
+    },
+    "schema_version": 1,
+    "selection_price": "ltp",
+    "session": {
+      "end": "15:30:00",
+      "start": "09:15:00"
+    },
+    "slippage": {
+      "pct_of_premium": 0.5
+    },
+    "strategy_type": {
+      "type": "intraday"
+    },
+    "timing": {
+      "entry": {
+        "at": "09:20:00"
+      },
+      "exit_time": "15:15:00",
+      "no_reentry_after": "14:30:00"
+    },
+    "underlying": {
+      "name": "NIFTY",
+      "type": "index"
+    }
+  },
+  "exchange": "NSE",
+  "fill_model": "next_touch",
+  "include_untrusted_days": false,
+  "left_out": [],
+  "rows": {
+    "brokerage": [
+      7
+    ],
+    "charges": [
+      2,
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "lot_sizes": [
+      2
+    ],
+    "sessions": [
+      21
+    ]
+  },
+  "ssp_core_version": "0.1.0",
+  "ssp_schema": 1,
+  "strategy": {
+    "strategy_id": "6f1c0c1e-5b0a-4c1e-9a43-000000000a05",
+    "version": 3
+  },
+  "underlying": "NIFTY",
+  "unknown_charges": []
+}

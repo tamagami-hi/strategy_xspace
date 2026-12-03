@@ -21,14 +21,15 @@ function tileOf(trial: Trial, [key, label, basis]: MetricColumn, objective: stri
   const metric = trial.metrics?.[key]
   const brokerage = key === 'net_pnl' && trial.metrics?.labels.includes(EXCL_BROKERAGE)
   const more = [key === objective ? OBJECTIVE_LINE : null, brokerage ? EXCL_BROKERAGE : null]
-  const tip = tipOf(key, trial.metrics?.labels)
+  const unit = trial.trades_counted ?? 'legs'
+  const tip = tipOf(key, trial.metrics?.labels, unit)
   if (metric === undefined) {
     return { label, value: NOT_YET, sample: '', more, tip }
   }
   return {
     label,
-    value: valueText(metric),
-    sample: basis === '' ? '' : counted(metric.n, basis),
+    value: key === 'trades' ? counted(metric.value, unit) : valueText(metric),
+    sample: basis === '' ? '' : counted(metric.n, basis === 'trades' ? unit : basis),
     more,
     tip,
     tone: toneOf(key, metric.value),

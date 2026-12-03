@@ -12,6 +12,7 @@ use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::{METRICS_FILE, Metrics, OPTIMISTIC_FILLS, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
@@ -117,6 +118,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         risk_free_rates: Vec::new(),
         strategy: record.strategy.clone(),
         intraday: true,
+        books: Books::one(),
     };
     let stored = Stored {
         fills: &fills,

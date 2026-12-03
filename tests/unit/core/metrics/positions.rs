@@ -1,14 +1,13 @@
 use super::*;
 use crate::archive::support::fixtures;
-use crate::backtest::support::read_only;
 use crate::metrics::joint::RunFiles;
+use crate::metrics::support::{per_side, side};
 use crate::metrics::trade_figures::trade_figures;
 use crate::metrics::trades::{position_metrics, trade_metrics};
 use crate::metrics::value::{NANO_PER_PAISA, Value, nano_to_paise};
 use crate::results::support::trade;
 use crate::results::trades::Trade;
 use crate::results::view::ViewTrade;
-use crate::spec::support::example_a;
 use serde_json::{Value as Json, json};
 use time::Date;
 use time::macros::date;
@@ -43,41 +42,6 @@ fn leg_trade(trade_id: u32, leg: u16, entry: i64, exit: Option<i64>, net: i128) 
 
 fn counted(trades: &[ViewTrade], books: &Books) -> Positions {
     positions(trades, books, &RunFiles::none())
-}
-
-fn side(expr: &str, open: &[&str]) -> Json {
-    json!({ "expr": expr, "open": open })
-}
-
-fn per_side(legs: &[(&str, &str, &str)], sides: Vec<Json>, edit: impl FnOnce(&mut Json)) -> Books {
-    let mut doc = example_a();
-    let template = doc["legs"][0].clone();
-    let legs: Vec<Json> = legs
-        .iter()
-        .map(|(id, option, action)| {
-            let mut leg = template.clone();
-            leg["id"] = json!(id);
-            leg["instrument"]["side"] = json!(option);
-            leg["action"] = json!(action);
-            leg["reentry"] = Json::Null;
-            leg["risk"]["stop_loss"] = Json::Null;
-            leg
-        })
-        .collect();
-    doc["legs"] = Json::Array(legs);
-    doc["parameters"] = json!({});
-    doc["overall_risk"] = Json::Null;
-    doc["filters"]["dte"] = Json::Null;
-    doc["timing"] = json!({
-        "entry": { "between": ["09:20:00", "15:00:00"] },
-        "exit_time": "15:10:00",
-        "no_reentry_after": null
-    });
-    doc["entry"] = json!({
-        "type": "condition_sides", "max_entries": 2, "books": "per_side", "sides": sides
-    });
-    edit(&mut doc);
-    Books::of(&read_only(&doc))
 }
 
 fn put_and_call() -> Books {
@@ -294,4 +258,36 @@ fn the_operator_s_spike_pair_counts_70_positions_41_won_where_its_legs_count_140
     assert!((real(&figures.largest_loss_trade) + 268_660.540_268_3).abs() < 1e-3);
     let p50 = real(&figures.mc_max_drawdown_p50);
     assert!((p50 - 528_662.086_400_2).abs() < 1e-6, "{p50}");
+}
+
+#[test]
+fn a_position_s_lots_are_its_legs_and_a_missing_fill_or_differing_lots_each_say_why() {
+    let trades = [
+        leg_trade(1, 0, at(5), Some(at(60)), 100),
+        leg_trade(2, 1, at(5), Some(at(60)), 50),
+    ];
+    let opening = |fill_id: u32, lots: i32| Fill {
+        lots,
+        ..crate::results::support::fill(fill_id)
+    };
+    let lots_with = |fills: &[Fill]| {
+        let files = RunFiles {
+            fills,
+            ..RunFiles::none()
+        };
+        positions(&trades, &Books::one(), &files).lots
+    };
+    assert_eq!(lots_with(&[opening(2, 1), opening(4, 1)]), Ok(1));
+    assert_eq!(lots_with(&[opening(2, 1), opening(4, 2)]), Err(LOTS_DIFFER));
+    assert_eq!(lots_with(&[opening(2, 1)]), Err(LOTS_UNFILLED));
+    let files = RunFiles {
+        fills: &[opening(2, 1)],
+        ..RunFiles::none()
+    };
+    let unfilled = positions(&trades, &Books::one(), &files);
+    let figures = crate::metrics::counted::counted(&[], &unfilled, false);
+    assert_eq!(
+        figures.net_pnl_per_lot.cause.as_deref(),
+        Some(LOTS_UNFILLED)
+    );
 }

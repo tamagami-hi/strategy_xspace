@@ -12,6 +12,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 mod as_a_run;
 mod attached;
+mod books_end;
 mod chain;
 mod closed;
 mod day_end;

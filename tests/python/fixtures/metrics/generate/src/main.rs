@@ -23,7 +23,7 @@ fn metrics_of(folder: &Path) -> Metrics {
     let trades: Vec<ViewTrade> = read_table(&folder.join("trades.parquet")).unwrap();
     let record: ViewRecord = read_json(&folder.join("view.json")).unwrap();
     let counted = Positions {
-        lots: Some(trades.len() as i64),
+        lots: Ok(trades.len() as i64),
         ..positions(&trades, &Books::one(), &RunFiles::none())
     };
     let facts = ViewFacts {

@@ -104,11 +104,34 @@ export const TIPS: Record<string, string> = {
   beta_index: "How much the daily P&L moved, in rupees, for each 1% of NIFTY's open to close.",
 }
 
+const BY_LEG_TIPS: Record<string, string> = {
+  trades: 'Round trips: each leg entered and exited counts once.',
+  win_rate: 'The share of trades that made money.',
+  avg_win: 'The mean net P&L of the winning trades.',
+  avg_loss: 'The mean net P&L of the losing trades.',
+  expectancy_trade: 'What a trade made on average, after costs.',
+  largest_win_trade: 'The single trade that made the most.',
+  largest_loss_trade: 'The single trade that lost the most.',
+  streak_win_trades: 'The most winning trades in a row.',
+  streak_loss_trades: 'The most losing trades in a row.',
+  net_pnl_per_lot: 'Net P&L for each lot traded.',
+  sqn: "Van Tharp's System Quality Number: expectancy over its spread, scaled by trades.",
+  mc_max_drawdown_p50: 'The median deepest drawdown of the trades drawn again in random order.',
+  mc_loss_streak_p95: 'The 95th percentile of the longest losing streak, trades drawn again.',
+  edge_ratio: 'Favourable over adverse excursion: above 1 means trades move your way first.',
+  avg_holding_seconds: 'How long a trade stayed open, on average.',
+  cost_per_trade: 'Charges and slippage per trade.',
+}
+
 const CHARGES_EXCL_BROKERAGE = 'Taxes and exchange charges paid on every fill; this view charged no brokerage.'
 
 export function tipOf(key: string, labels: readonly string[] = [], unit: TradeUnit = 'positions') {
   if (key === 'charges' && labels.includes(EXCL_BROKERAGE)) {
     return CHARGES_EXCL_BROKERAGE
   }
-  return TRADE_FIGURES.has(key) ? `${TIPS[key]} ${countedNote(unit)}` : TIPS[key]
+  if (!TRADE_FIGURES.has(key)) {
+    return TIPS[key]
+  }
+  const base = unit === 'legs' ? (BY_LEG_TIPS[key] ?? TIPS[key]) : TIPS[key]
+  return `${base} ${countedNote(unit)}`
 }

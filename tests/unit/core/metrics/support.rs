@@ -1,8 +1,11 @@
+use crate::backtest::support::read_only;
 use crate::metrics::joint::RunFiles;
 use crate::metrics::positions::{Books, Positions, positions};
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::settings::DayOfWeek;
 use crate::results::view::{ViewDay, ViewTrade};
+use crate::spec::support::example_a;
+use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -27,7 +30,7 @@ pub fn one_leg_positions(trades: &[ViewTrade], lots: i64) -> Positions {
     let found = positions(&apart(trades), &Books::one(), &RunFiles::none());
     assert_eq!(found.rows.len(), trades.len());
     Positions {
-        lots: Some(lots),
+        lots: Ok(lots),
         ..found
     }
 }
@@ -122,4 +125,43 @@ pub fn traded(date: Date, gross: i64, spread: i64, pct: i64, charges: i64) -> Vi
 
 pub fn net_day(date: Date, net: i64) -> ViewDay {
     traded(date, net, 0, 0, 0)
+}
+
+pub fn side(expr: &str, open: &[&str]) -> Json {
+    json!({ "expr": expr, "open": open })
+}
+
+pub fn per_side(
+    legs: &[(&str, &str, &str)],
+    sides: Vec<Json>,
+    edit: impl FnOnce(&mut Json),
+) -> Books {
+    let mut doc = example_a();
+    let template = doc["legs"][0].clone();
+    let legs: Vec<Json> = legs
+        .iter()
+        .map(|(id, option, action)| {
+            let mut leg = template.clone();
+            leg["id"] = json!(id);
+            leg["instrument"]["side"] = json!(option);
+            leg["action"] = json!(action);
+            leg["reentry"] = Json::Null;
+            leg["risk"]["stop_loss"] = Json::Null;
+            leg
+        })
+        .collect();
+    doc["legs"] = Json::Array(legs);
+    doc["parameters"] = json!({});
+    doc["overall_risk"] = Json::Null;
+    doc["filters"]["dte"] = Json::Null;
+    doc["timing"] = json!({
+        "entry": { "between": ["09:20:00", "15:00:00"] },
+        "exit_time": "15:10:00",
+        "no_reentry_after": null
+    });
+    doc["entry"] = json!({
+        "type": "condition_sides", "max_entries": 2, "books": "per_side", "sides": sides
+    });
+    edit(&mut doc);
+    Books::of(&read_only(&doc))
 }

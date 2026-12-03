@@ -60,7 +60,10 @@ fn the_legs_together_go_from_the_equity_before_the_first_entry_to_each_stretch_s
     ];
     let path = path();
     let legs: Vec<&Trade> = trades.iter().collect();
-    assert_eq!(joint(&legs, &files(&trades, &path)), Ok((-200, 500)));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &path))),
+        Ok((-200, 500))
+    );
 }
 
 #[test]
@@ -78,7 +81,10 @@ fn a_trade_closed_before_the_entry_moves_the_base_by_its_gross() {
         stretch(at(90), 1_350, 1_350, 1_350),
     ];
     let legs: Vec<&Trade> = trades[1..].iter().collect();
-    assert_eq!(joint(&legs, &files(&trades, &path)), Ok((-200, 500)));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &path))),
+        Ok((-200, 500))
+    );
 }
 
 #[test]
@@ -90,7 +96,10 @@ fn another_book_holding_at_the_same_time_leaves_it_unknown() {
     ];
     let path = path();
     let legs: Vec<&Trade> = trades[..2].iter().collect();
-    assert_eq!(joint(&legs, &files(&trades, &path)), Err(BOOKS_TOGETHER));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &path))),
+        Err(BOOKS_TOGETHER)
+    );
 }
 
 #[test]
@@ -108,7 +117,10 @@ fn a_hand_over_in_the_entry_second_is_not_holding_together() {
         stretch(at(90), 1_350, 1_350, 1_350),
     ];
     let legs: Vec<&Trade> = trades[1..].iter().collect();
-    assert_eq!(joint(&legs, &files(&trades, &path)), Ok((-100, 500)));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &path))),
+        Ok((-100, 500))
+    );
 }
 
 #[test]
@@ -123,21 +135,33 @@ fn what_the_path_cannot_give_is_unknown_with_its_reason() {
         intraday: false,
         ..files(&trades, &path)
     };
-    assert_eq!(joint(&legs, &overnight), Err(HELD_OVERNIGHT));
+    assert_eq!(joint(&legs, &Joined::of(&overnight)), Err(HELD_OVERNIGHT));
     let unfilled = path[..2].to_vec();
-    assert_eq!(joint(&legs, &files(&trades, &unfilled)), Err(NO_PATH));
-    assert_eq!(joint(&legs, &files(&trades, &[])), Err(NO_PATH));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &unfilled))),
+        Err(NO_PATH)
+    );
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&trades, &[]))),
+        Err(NO_PATH)
+    );
     let open = [
         leg(1, at(5), None, None),
         leg(2, at(5), Some(at(90)), Some(550)),
     ];
     let legs: Vec<&Trade> = open.iter().collect();
-    assert_eq!(joint(&legs, &files(&open, &path)), Err(STILL_OPEN));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&open, &path))),
+        Err(STILL_OPEN)
+    );
     let earlier = [
         leg(1, at(1), Some(at(3)), None),
         leg(2, at(5), Some(at(45)), Some(-300)),
         leg(3, at(5), Some(at(90)), Some(550)),
     ];
     let legs: Vec<&Trade> = earlier[1..].iter().collect();
-    assert_eq!(joint(&legs, &files(&earlier, &path)), Err(UNPRICED_BEFORE));
+    assert_eq!(
+        joint(&legs, &Joined::of(&files(&earlier, &path))),
+        Err(UNPRICED_BEFORE)
+    );
 }

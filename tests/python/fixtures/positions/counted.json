@@ -117,6 +117,6 @@
     "value": null,
     "n": 0,
     "unit": "paise",
-    "cause": "a position's legs opened different lots, and how many lots such a position counts is open"
+    "cause": "a position's opening fill is not among the run's fills, so its lots are not known"
   }
 }

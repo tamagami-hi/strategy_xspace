@@ -1,7 +1,8 @@
 use crate::results::fills::Fill;
 use crate::results::path::Stretch;
 use crate::results::trades::Trade;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use time::Date;
 
 pub const HELD_OVERNIGHT: &str =
     "the strategy holds overnight, and the run keeps its open P&L by the day, not by the position";
@@ -29,8 +30,36 @@ impl RunFiles<'_> {
     }
 }
 
-pub fn joint(legs: &[&Trade], files: &RunFiles<'_>) -> Result<(i64, i64), &'static str> {
-    if !files.intraday {
+#[derive(Debug, Default)]
+struct Day<'a> {
+    path: Vec<&'a Stretch>,
+    trades: Vec<&'a Trade>,
+}
+
+#[derive(Debug)]
+pub struct Joined<'a> {
+    days: BTreeMap<Date, Day<'a>>,
+    intraday: bool,
+}
+
+impl<'a> Joined<'a> {
+    pub fn of(files: &RunFiles<'a>) -> Self {
+        let mut days: BTreeMap<Date, Day<'a>> = BTreeMap::new();
+        for stretch in files.path {
+            days.entry(stretch.date).or_default().path.push(stretch);
+        }
+        for trade in files.trades {
+            days.entry(trade.entry_date).or_default().trades.push(trade);
+        }
+        Self {
+            days,
+            intraday: files.intraday,
+        }
+    }
+}
+
+pub fn joint(legs: &[&Trade], joined: &Joined<'_>) -> Result<(i64, i64), &'static str> {
+    if !joined.intraday {
         return Err(HELD_OVERNIGHT);
     }
     let entry = legs
@@ -42,17 +71,8 @@ pub fn joint(legs: &[&Trade], files: &RunFiles<'_>) -> Result<(i64, i64), &'stat
     let exit = exits
         .and_then(|exits| exits.into_iter().max())
         .ok_or(STILL_OPEN)?;
-    let date = legs[0].entry_date;
-    let day: Vec<&Stretch> = files
-        .path
-        .iter()
-        .filter(|stretch| stretch.date == date)
-        .collect();
-    let same_day: Vec<&Trade> = files
-        .trades
-        .iter()
-        .filter(|trade| trade.entry_date == date)
-        .collect();
+    let found = joined.days.get(&legs[0].entry_date).ok_or(NO_PATH)?;
+    let (day, same_day) = (&found.path, &found.trades);
     let opened = same_day.iter().map(|trade| trade.entry_ts).min();
     let first = day.first().ok_or(NO_PATH)?;
     let flat = first.low == first.high && opened.is_some_and(|opened| first.from_ts < opened);

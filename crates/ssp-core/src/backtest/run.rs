@@ -4,7 +4,7 @@ use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust_books, base_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -198,6 +198,7 @@ fn base_view(
             .collect(),
         strategy: input.strategy.clone(),
         intraday: document.strategy_type == StrategyType::Intraday,
+        books: Books::of(document),
     };
     let stored = Stored {
         fills: &simulated.fills,
@@ -209,8 +210,7 @@ fn base_view(
 }
 
 pub fn base_adjusted(stored: &Stored<'_>, document: &Document, run: &Run<'_>) -> Adjusted {
-    let books = Books::of(document);
-    adjust_books(stored, &base_view_settings(document), run, &books)
+    adjust(stored, &base_view_settings(document), run)
 }
 
 pub fn base_view_settings(document: &Document) -> Settings {

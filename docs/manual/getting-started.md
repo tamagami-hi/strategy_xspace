@@ -72,7 +72,7 @@ A run's result opens on **Overview**: the headline tiles (net P&L, win rate, pro
 | --- | --- |
 | Performance | returns, trade statistics, risk-adjusted ratios, and costs, with the slippage the fills met |
 | Risk | drawdowns, tail risk, simulated drawdowns and the link to the market |
-| Trades | every leg's round trip, with filters and the position it belongs to; the tiles above recount the positions of the filtered legs |
+| Trades | every leg's round trip in entry order (the list has no sort), with filters and the position it belongs to; the tiles above recount the positions of the filtered legs |
 | Days | one row per day, with its legs; click a day to replay it with the strategy |
 | Breakdowns | net P&L by DTE, weekday, month, hour of entry, exit reason, leg or VIX band, counted by leg |
 | Statistics | whether the edge is real (the t-statistic, the probabilistic Sharpe), then the Python analysis |

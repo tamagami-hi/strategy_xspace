@@ -71,11 +71,11 @@ function ColumnPicker({
 function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; unknown: TradesPage['unknown'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
   const unit = tradeUnit(metrics)
-  const legs = metrics.legs ?? trades.n
+  const legs = unit === 'positions' ? (metrics.legs ?? null) : trades.n
   const named = cellParts(unknown?.parts ?? [], 'net')
   const lacking =
     unknown && unknown.trades > 0 && named.length > 0
-      ? `${partsText(named)} unknown on ${partOf(unknown.trades, legs, 'legs')}`
+      ? `${partsText(named)} unknown on ${legs === null ? counted(unknown.trades, 'legs') : partOf(unknown.trades, legs, 'legs')}`
       : null
   const cause = (shown: boolean) => (shown ? [lacking] : [])
   const wins = winRate.value === null ? null : avgWin.n

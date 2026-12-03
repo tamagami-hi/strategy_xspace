@@ -7,6 +7,7 @@ use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::{base_adjusted, base_view_settings};
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::OPTIMISTIC_FILLS;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::results::daily::DailyRow;
@@ -44,6 +45,7 @@ fn run_of<'a>(attached: &'a Attached, outcome: &DayOutcome) -> Result<Run<'a>, S
         risk_free_rates: attached.risk_free_rates.iter().map(rate).collect(),
         strategy: attached.strategy.clone(),
         intraday: document.strategy_type == StrategyType::Intraday,
+        books: Books::of(document),
     })
 }
 

@@ -1,6 +1,7 @@
 use super::*;
-use crate::backtest::support::{Bench, example, fields};
-use crate::metrics::counted::{TRADES_COUNTED, is_counted, recounted};
+use crate::archive::support::fixtures;
+use crate::backtest::support::{Bench, example, fields, files_in};
+use crate::metrics::counted::{is_counted, recounted};
 use crate::metrics::report::METRICS_FILE;
 use crate::results::positions::{POSITIONS_FILE, Position};
 use serde_json::Value;
@@ -55,28 +56,46 @@ fn a_stored_view_reads_back_the_positions_its_run_wrote() {
     assert_eq!(found.days.len(), 2);
 }
 
-#[test]
-fn metrics_kept_by_legs_take_the_figures_a_new_run_writes_without_a_rerun() {
-    let folder = example_run();
-    let run = folder.path();
+fn metrics_of(run: &Path) -> serde_json::Map<String, Value> {
     let text = std::fs::read_to_string(run.join(METRICS_FILE)).unwrap();
-    let mut written: Value = serde_json::from_str(&text).unwrap();
-    written.as_object_mut().unwrap().remove("ssp_schema");
-    let mut kept = written.clone();
-    let object = kept.as_object_mut().unwrap();
-    object.remove(TRADES_COUNTED);
-    object.remove("legs");
-    object.insert(
-        "trades".to_string(),
-        serde_json::json!({ "value": 5, "n": 5, "unit": "count" }),
-    );
+    let mut kept: serde_json::Map<String, Value> = serde_json::from_str(&text).unwrap();
+    kept.remove("ssp_schema");
+    kept
+}
+
+fn kept_before_positions() -> tempfile::TempDir {
+    let source = fixtures().join("examples/before-positions");
+    let folder = tempfile::tempdir().unwrap();
+    for name in files_in(&source) {
+        let target = folder.path().join(&name);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(source.join(&name), target).unwrap();
+    }
+    folder
+}
+
+#[test]
+fn a_run_the_release_before_positions_kept_reads_by_position_as_a_run_made_now_writes() {
+    let old = kept_before_positions();
+    let run = old.path();
+    assert!(!view_of(run).join(POSITIONS_FILE).exists());
+    let kept = Value::Object(metrics_of(run));
     assert!(!is_counted(&kept));
+    assert_eq!(kept["trades"]["value"], 5);
     let counted = counted_view(&stored_view(run, &view_of(run)).unwrap());
     let read = recounted(&kept, &counted).unwrap();
+    let fresh = example_run();
+    let written = metrics_of(fresh.path());
     for key in COUNTED_KEYS {
         assert_eq!(read[key], written[key], "{key}");
     }
-    assert_eq!(read, written);
+    for (key, value) in kept.as_object().unwrap() {
+        if !COUNTED_KEYS.contains(&key.as_str()) {
+            assert_eq!(&read[key], value, "{key}");
+        }
+    }
+    assert_eq!(read["trades"]["value"], 2);
+    assert_eq!(read["legs"]["value"], 5);
 }
 
 #[test]

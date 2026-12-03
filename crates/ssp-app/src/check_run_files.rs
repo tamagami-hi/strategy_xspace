@@ -1,6 +1,6 @@
 use crate::check_run::Given;
 use crate::check_run_report::Refused;
-use ssp_core::adjust::view::{Run, Stored, adjust_books};
+use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::costs::charges::Tables;
@@ -58,6 +58,7 @@ pub(crate) fn adjusted(
         risk_free_rates: rates.to_vec(),
         strategy: given.strategy.clone(),
         intraday: given.document.strategy_type == StrategyType::Intraday,
+        books: Books::of(&given.document),
     };
     let stored = Stored {
         fills: &stored.fills,
@@ -65,6 +66,5 @@ pub(crate) fn adjusted(
         days: &stored.days,
         path: &stored.path,
     };
-    let books = Books::of(&given.document);
-    Ok(adjust_books(&stored, settings, &run, &books).metrics)
+    Ok(adjust(&stored, settings, &run).metrics)
 }

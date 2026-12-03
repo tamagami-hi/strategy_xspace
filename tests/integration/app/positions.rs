@@ -5,10 +5,11 @@ use reqwest::Method;
 use serde_json::{Map, Value, json};
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::metrics::report::METRICS_FILE;
+use ssp_core::metrics::stored::{counted_view, stored_view};
 use ssp_core::results::positions::{POSITIONS_FILE, Position};
 use ssp_core::results::table::read_table;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 async fn read(ready: &Ready, path: &str) -> crate::app::Reply {
@@ -60,31 +61,71 @@ async fn a_run_s_trade_list_names_each_leg_s_position_and_its_figures_count_posi
     ready.work.app.stop().await;
 }
 
+fn kept_before_positions() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples/before-positions")
+}
+
+fn files_under(root: &Path, folder: &Path, found: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files_under(root, &path, found);
+        } else {
+            found.push(path.strip_prefix(root).unwrap().to_path_buf());
+        }
+    }
+}
+
+fn run_kept_before_positions(ready: &Ready) -> PathBuf {
+    let work = &ready.work;
+    let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
+    std::fs::remove_dir_all(&folder).unwrap();
+    let source = kept_before_positions();
+    let mut names = Vec::new();
+    files_under(&source, &source, &mut names);
+    for name in names {
+        let target = folder.join(&name);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(source.join(&name), target).unwrap();
+    }
+    folder
+}
+
 #[tokio::test]
-async fn an_old_run_s_metrics_kept_by_legs_are_read_by_position_without_a_rerun() {
+async fn a_run_the_release_before_positions_kept_is_read_by_position_without_a_rerun() {
     let ready = ready().await;
-    let written = base_metrics(&ready).await;
-    let legs = written["legs"]["value"].clone();
-    let path = metrics_path(&ready);
-    let mut kept: Map<String, Value> =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    kept.remove("trades_counted");
-    kept.remove("legs");
-    kept.insert(
-        "trades".into(),
-        json!({ "value": legs, "n": legs, "unit": "count" }),
-    );
-    kept.insert(
-        "win_rate".into(),
-        json!({ "value": 0.123, "n": legs, "unit": "ratio" }),
-    );
-    std::fs::write(&path, serde_json::to_vec(&kept).unwrap()).unwrap();
+    let folder = run_kept_before_positions(&ready);
+    let view = folder.join("analysis/base/view");
+    assert!(!view.join(POSITIONS_FILE).exists());
+    let kept: Map<String, Value> =
+        serde_json::from_slice(&std::fs::read(metrics_path(&ready)).unwrap()).unwrap();
+    assert!(kept.get("trades_counted").is_none());
+    let counted = counted_view(&stored_view(&folder, &view).unwrap());
+    let wanted = serde_json::to_value(&counted).unwrap();
     let read = base_metrics(&ready).await;
     assert_eq!(read["trades_counted"], "positions");
-    assert_eq!(read["trades"], written["trades"]);
-    assert_eq!(read["legs"], written["legs"]);
-    assert_eq!(read["win_rate"], written["win_rate"]);
-    assert_eq!(read["net_pnl"], written["net_pnl"]);
+    assert_eq!(
+        (&read["trades"]["value"], &read["legs"]["value"]),
+        (&json!(2), &json!(5))
+    );
+    for key in [
+        "win_rate",
+        "profit_factor",
+        "expectancy_trade",
+        "edge_ratio",
+        "net_pnl_per_lot",
+    ] {
+        assert_eq!(read[key], wanted[key], "{key}");
+    }
+    assert_eq!(read["net_pnl"], kept["net_pnl"]);
+    let trades = base_trades(&ready).await;
+    let positions: BTreeSet<u64> = trades.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["position"].as_u64().unwrap())
+        .collect();
+    assert_eq!(positions, BTreeSet::from([1, 2]));
     ready.work.app.stop().await;
 }
 

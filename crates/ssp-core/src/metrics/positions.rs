@@ -1,4 +1,4 @@
-use super::joint::{RunFiles, joint};
+use super::joint::{Joined, RunFiles, joint};
 use crate::results::fills::Fill;
 use crate::results::positions::Position;
 use crate::results::trades::Trade;
@@ -7,6 +7,10 @@ use crate::spec::document::{Books as BookKind, Document, Entry, Leg};
 use std::collections::BTreeMap;
 
 const MS_PER_SECOND: i64 = 1_000;
+pub const LOTS_DIFFER: &str =
+    "a position's legs opened different lots, and how many lots such a position counts is open";
+pub const LOTS_UNFILLED: &str =
+    "a position's opening fill is not among the run's fills, so its lots are not known";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Books {
@@ -80,7 +84,7 @@ pub struct Unjoined {
 pub struct Positions {
     pub rows: Vec<Position>,
     pub legs: usize,
-    pub lots: Option<i64>,
+    pub lots: Result<i64, &'static str>,
     pub unjoined: Option<Unjoined>,
 }
 
@@ -155,11 +159,12 @@ pub fn positions(trades: &[ViewTrade], books: &Books, files: &RunFiles<'_>) -> P
         .iter()
         .map(|fill| (fill.fill_id, fill))
         .collect();
+    let joined = Joined::of(files);
     let mut unjoined: Option<Unjoined> = None;
     let mut rows = Vec::with_capacity(groups.len());
     for (place, group) in groups.iter().enumerate() {
         let legs: Vec<&ViewTrade> = group.iter().map(|index| &trades[*index]).collect();
-        let (row, gap) = position_of(place as u32 + 1, books, &legs, files);
+        let (row, gap) = position_of(place as u32 + 1, books, &legs, &joined);
         if let Some(reason) = gap {
             let seen = unjoined.map_or(0, |found| found.positions);
             let first = unjoined.map_or(reason, |found| found.reason);
@@ -173,7 +178,7 @@ pub fn positions(trades: &[ViewTrade], books: &Books, files: &RunFiles<'_>) -> P
     let lots = groups
         .iter()
         .map(|group| lots_of(group.iter().map(|index| &trades[*index].trade), &fills))
-        .try_fold(0i64, |total, lots| total.checked_add(lots?));
+        .try_fold(0i64, |total, lots| Ok(total.saturating_add(lots?)));
     Positions {
         rows,
         legs: trades.len(),
@@ -182,16 +187,17 @@ pub fn positions(trades: &[ViewTrade], books: &Books, files: &RunFiles<'_>) -> P
     }
 }
 
-fn lots_of<'a>(legs: impl Iterator<Item = &'a Trade>, fills: &BTreeMap<u32, &Fill>) -> Option<i64> {
+fn lots_of<'a>(
+    legs: impl Iterator<Item = &'a Trade>,
+    fills: &BTreeMap<u32, &Fill>,
+) -> Result<i64, &'static str> {
     let opened: Option<Vec<i32>> = legs
         .map(|trade| fills.get(&trade.entry_fill_id).map(|fill| fill.lots))
         .collect();
-    let opened = opened?;
-    let first = *opened.first()?;
-    opened
-        .iter()
-        .all(|lots| *lots == first)
-        .then_some(i64::from(first))
+    let opened = opened.ok_or(LOTS_UNFILLED)?;
+    let first = *opened.first().ok_or(LOTS_UNFILLED)?;
+    let same = opened.iter().all(|lots| *lots == first);
+    same.then_some(i64::from(first)).ok_or(LOTS_DIFFER)
 }
 
 fn sum<T: Copy + Default, I: Iterator<Item = Option<T>>>(
@@ -207,7 +213,7 @@ fn position_of(
     position: u32,
     books: &Books,
     legs: &[&ViewTrade],
-    files: &RunFiles<'_>,
+    joined: &Joined<'_>,
 ) -> (Position, Option<&'static str>) {
     let mut trades: Vec<&Trade> = legs.iter().map(|viewed| &viewed.trade).collect();
     trades.sort_by_key(|trade| (trade.entry_ts, trade.trade_id));
@@ -218,7 +224,7 @@ fn position_of(
         .try_fold(i64::MIN, |last, exit| Some(last.max(exit?)));
     let (excursion, gap) = match trades.as_slice() {
         [only] => (Some((only.mae, only.mfe)), None),
-        _ => match joint(&trades, files) {
+        _ => match joint(&trades, joined) {
             Ok(found) => (Some(found), None),
             Err(reason) => (None, Some(reason)),
         },

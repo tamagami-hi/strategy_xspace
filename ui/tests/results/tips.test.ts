@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { PERFORMANCE } from '../../src/results/categories'
 import { EXCL_BROKERAGE } from '../../src/results/Tiles'
 import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
-import { TRADE_FIGURES } from '../../src/results/tips'
+import { BY_LEG_NOTE, BY_POSITION_NOTE } from '../../src/format/positions'
+import { TIPS, TRADE_FIGURES } from '../../src/results/tips'
 import { metricTiles } from '../../src/results/tileViews'
 import type { SlippageAnalysis } from '../../src/api/types/slippage'
 import { SLIPPAGE, metrics } from './fixtures'
@@ -59,15 +60,30 @@ describe('the tooltips, each on its number’s own basis', () => {
 })
 
 describe('the tips of the trade figures', () => {
-  it('say each figure counts positions, and a view kept by leg says it was counted by leg', () => {
-    const lines = [...TRADE_FIGURES].map((key) => [key, key, 'trades'] as const)
+  const lines = [...TRADE_FIGURES].map((key) => [key, key, 'trades'] as const)
+  const kept = { ...metrics(0, 1), trades_counted: undefined, legs: undefined }
+
+  it('say in full that a view by position counts positions', () => {
     const shown = metricTiles(lines, metrics(0, 1))
+    expect(shown.find((tile) => tile.label === 'win_rate')?.tip).toBe(
+      "The share of positions that made money. Counted by position: a book's legs from flat to flat count once.",
+    )
     for (const tile of shown) {
-      expect(tile.tip, tile.label).toMatch(/Counted by position: a book's legs from flat to flat count once\.$/)
+      expect(tile.tip, tile.label).toBe(`${TIPS[tile.label]} ${BY_POSITION_NOTE}`)
     }
-    const kept = { ...metrics(0, 1), trades_counted: undefined, legs: undefined }
-    for (const tile of metricTiles(lines, kept)) {
-      expect(tile.tip, tile.label).toMatch(/Counted by leg: /)
+  })
+
+  it('say in full that a view kept by leg counts trades, never positions', () => {
+    const shown = metricTiles(lines, kept)
+    expect(shown.find((tile) => tile.label === 'win_rate')?.tip).toBe(
+      'The share of trades that made money. Counted by leg: these figures were kept before positions, each leg counted once.',
+    )
+    expect(shown.find((tile) => tile.label === 'trades')?.tip).toBe(
+      'Round trips: each leg entered and exited counts once. Counted by leg: these figures were kept before positions, each leg counted once.',
+    )
+    for (const tile of shown) {
+      expect(tile.tip, tile.label).toMatch(new RegExp(`${BY_LEG_NOTE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
+      expect(tile.tip?.replace(BY_LEG_NOTE, ''), tile.label).not.toMatch(/position/)
     }
     expect(TRADE_FIGURES.has('net_pnl')).toBe(false)
   })

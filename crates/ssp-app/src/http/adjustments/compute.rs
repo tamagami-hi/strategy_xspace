@@ -6,7 +6,7 @@ use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
-use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_books};
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
@@ -155,6 +155,7 @@ pub(super) fn computed(
         risk_free_rates: context.rates.clone(),
         strategy: record.strategy.clone(),
         intraday: context.intraday,
+        books: context.books.clone(),
     };
     let stored = Stored {
         fills: &fills,
@@ -168,7 +169,7 @@ pub(super) fn computed(
         ..settings.clone()
     };
     let applied = if no_expiry { &without_dte } else { settings };
-    let mut adjusted = adjust_books(&stored, applied, &run, &context.books);
+    let mut adjusted = adjust(&stored, applied, &run);
     adjusted
         .metrics
         .labels

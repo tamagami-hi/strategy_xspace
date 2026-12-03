@@ -23,7 +23,7 @@ fn facts(pct: bool) -> CostFacts {
     CostFacts {
         fills: 8,
         trades: 4,
-        lots: Some(8),
+        lots: Ok(8),
         slippage_pct_set: pct,
     }
 }
@@ -64,7 +64,7 @@ fn a_share_of_a_gross_at_or_below_zero_is_unknown() {
 #[test]
 fn no_lots_or_no_trades_are_unknown() {
     let none = CostFacts {
-        lots: Some(0),
+        lots: Ok(0),
         trades: 0,
         ..facts(false)
     };

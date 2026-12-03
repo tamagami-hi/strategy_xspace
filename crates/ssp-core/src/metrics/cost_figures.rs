@@ -6,14 +6,11 @@ use std::collections::BTreeMap;
 
 pub type ComponentTotals = BTreeMap<String, Option<i64>>;
 
-pub const LOTS_DIFFER: &str =
-    "a position's legs opened different lots, and how many lots such a position counts is open";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CostFacts {
     pub fills: usize,
     pub trades: usize,
-    pub lots: Option<i64>,
+    pub lots: Result<i64, &'static str>,
     pub slippage_pct_set: bool,
 }
 
@@ -49,6 +46,7 @@ pub fn cost_figures(
     let lots = facts
         .lots
         .map_or(0, |lots| usize::try_from(lots).unwrap_or(0));
+    let unknown_lots = facts.lots.err().map(str::to_string);
     let total = |value: fn(&SeriesDay) -> Option<i64>| sum(series.iter().map(value));
     let net = total(|day| day.net_pnl).filter(|_| lots > 0);
     let gross = total(|day| day.gross_pnl).filter(|gross| *gross > 0);
@@ -65,7 +63,7 @@ pub fn cost_figures(
     let per_trade = cost.filter(|_| facts.trades > 0);
     CostFigures {
         net_pnl_per_lot: Metric::real(net.map(|net| net as f64 / lots as f64), lots, Unit::Paise)
-            .because(facts.lots.is_none().then(|| LOTS_DIFFER.to_string())),
+            .because(unknown_lots),
         cost_share_of_gross: Metric::real(
             cost.zip(gross)
                 .map(|(cost, gross)| cost as f64 / gross as f64),

@@ -1,5 +1,6 @@
 use super::support::*;
 use crate::backtest::support::read_only;
+use crate::metrics::positions::Books;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FillReason, Side};
 use crate::results::table::read_table;
@@ -179,6 +180,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
             version: 1,
         },
         intraday: false,
+        books: Books::one(),
     };
     let stored = Stored {
         fills: &out.fills,

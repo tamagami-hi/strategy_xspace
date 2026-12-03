@@ -44,6 +44,7 @@ pub struct Run<'a> {
     pub risk_free_rates: Vec<RateUsed>,
     pub strategy: StrategyVersion,
     pub intraday: bool,
+    pub books: Books,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,15 +81,6 @@ fn sum<I: IntoIterator<Item = Option<i128>>>(parts: I) -> Option<i128> {
 }
 
 pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjusted {
-    adjust_books(stored, settings, run, &Books::one())
-}
-
-pub fn adjust_books(
-    stored: &Stored<'_>,
-    settings: &Settings,
-    run: &Run<'_>,
-    books: &Books,
-) -> Adjusted {
     let removed: BTreeMap<Date, Option<&'static str>> = stored
         .days
         .iter()
@@ -178,7 +170,7 @@ pub fn adjust_books(
         path: stored.path,
         intraday: run.intraday,
     };
-    let counted = positions(&trades, books, &files);
+    let counted = positions(&trades, &run.books, &files);
     let metrics = compute(
         &days,
         &counted,
@@ -371,3 +363,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/view_path.rs"]
 mod path_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/adjust/books.rs"]
+mod books_tests;

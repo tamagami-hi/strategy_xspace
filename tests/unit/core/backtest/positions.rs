@@ -1,7 +1,7 @@
 use super::books::spike_pair;
 use super::condition_sides::PUT_DAY;
 use crate::backtest::support::{Bench, edited, example, fields};
-use crate::metrics::joint::{RunFiles, joint};
+use crate::metrics::joint::{Joined, RunFiles, joint};
 use crate::metrics::report::METRICS_FILE;
 use crate::metrics::support::without_position_keys;
 use crate::metrics::value::Metric;
@@ -68,9 +68,10 @@ fn a_single_leg_s_open_p_and_l_read_from_the_second_path_is_its_own_excursion() 
         intraday: true,
     };
     assert_eq!(trades.len(), 7);
+    let joined = Joined::of(&files);
     for trade in &trades {
         assert_eq!(
-            joint(&[trade], &files),
+            joint(&[trade], &joined),
             Ok((trade.mae, trade.mfe)),
             "{trade:?}"
         );

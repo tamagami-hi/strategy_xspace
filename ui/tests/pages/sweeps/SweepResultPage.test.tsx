@@ -52,6 +52,21 @@ describe('the sweep result', () => {
     expect(within(net).getByText('excl. brokerage')).toBeInTheDocument()
   })
 
+  it("names the best trial's unit in its trade tiles and their tips, by leg or by position", async () => {
+    const { view } = renderAt(PATH, routes({ best_trial: trial(2, 90000, { trades_counted: 'positions' }) }))
+    const positions = await screen.findByRole('region', { name: 'Best trial' })
+    expect(within(within(positions).getByRole('group', { name: 'Trades' })).getByText('12 positions')).toBeInTheDocument()
+    expect(within(within(positions).getByRole('group', { name: 'Win rate' })).getByText('13 positions')).toBeInTheDocument()
+    view.unmount()
+    renderAt(PATH, routes({ best_trial: trial(2, 90000) }))
+    const legs = await screen.findByRole('region', { name: 'Best trial' })
+    const rate = within(legs).getByRole('group', { name: 'Win rate' })
+    expect(within(rate).getByText('13 legs')).toBeInTheDocument()
+    expect(within(within(legs).getByRole('group', { name: 'Trades' })).getByText('12 legs')).toBeInTheDocument()
+    await userEvent.hover(within(rate).getByRole('button'))
+    expect(await screen.findByText(/^The share of trades that made money\. Counted by leg: /)).toBeInTheDocument()
+  })
+
   it('puts the walk-forward tab only on a walk-forward', async () => {
     const { view } = renderAt(PATH, routes())
     const tabs = await screen.findAllByRole('tab')

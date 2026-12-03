@@ -2,6 +2,7 @@ use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DataSource, DayStatus};
 use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
@@ -190,6 +191,7 @@ fn adjusted(
             version: 1,
         },
         intraday: true,
+        books: Books::one(),
     };
     adjust(
         &Stored {
