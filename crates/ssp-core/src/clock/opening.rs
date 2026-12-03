@@ -60,8 +60,12 @@ impl<D: Send + 'static> Opening<D> {
 impl<D> Drop for Opening<D> {
     fn drop(&mut self) {
         self.halt.store(true, Ordering::Relaxed);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+        if let Some(Err(payload)) = self.thread.take().map(JoinHandle::join) {
+            tracing::warn!(
+                "the open of {}, no longer wanted, panicked: {}",
+                self.date,
+                panic_text(payload.as_ref())
+            );
         }
     }
 }

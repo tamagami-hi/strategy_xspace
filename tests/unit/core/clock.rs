@@ -264,3 +264,19 @@ fn a_halted_day_open_reads_no_further() {
     assert!(open(true).is_err());
     assert!(open(false).is_ok());
 }
+
+#[test]
+fn a_halt_between_a_real_days_two_reads_stops_the_second() {
+    let source = source("archive", "NIFTY", SHARE);
+    let flag = Arc::new(AtomicBool::new(false));
+    let opened = halt::within(Arc::clone(&flag), || {
+        let files = files_of_day(&source.archive, source.underlying, NIFTY_DAYS[0])?;
+        let plan = plan_day(files, &source.columns)?;
+        flag.store(true, Ordering::Relaxed);
+        plan.build()
+    });
+    match opened {
+        Err(refused) => assert!(refused.to_string().contains(halt::HALTED), "{refused}"),
+        Ok(_) => panic!("the second read went on past the halt"),
+    }
+}

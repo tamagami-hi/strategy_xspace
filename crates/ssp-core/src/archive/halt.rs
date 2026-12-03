@@ -9,11 +9,18 @@ thread_local! {
     static HALT: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
 }
 
+struct Restored(Option<Arc<AtomicBool>>);
+
+impl Drop for Restored {
+    fn drop(&mut self) {
+        let before = self.0.take();
+        HALT.with(|held| held.replace(before));
+    }
+}
+
 pub fn within<T>(halt: Arc<AtomicBool>, work: impl FnOnce() -> T) -> T {
-    let before = HALT.with(|held| held.replace(Some(halt)));
-    let worked = work();
-    HALT.with(|held| held.replace(before));
-    worked
+    let _restored = Restored(HALT.with(|held| held.replace(Some(halt))));
+    work()
 }
 
 pub fn halted() -> bool {

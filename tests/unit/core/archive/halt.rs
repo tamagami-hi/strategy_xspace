@@ -21,3 +21,15 @@ fn a_reader_reads_until_its_threads_halt_is_set_and_only_on_that_thread() {
     reader.read_to_end(&mut rest).unwrap();
     assert_eq!(rest, b"cdef");
 }
+
+#[test]
+fn a_panic_inside_within_still_gives_the_thread_back_its_halt() {
+    within(Arc::new(AtomicBool::new(true)), || {
+        let unwound = std::panic::catch_unwind(|| {
+            within(Arc::new(AtomicBool::new(false)), || panic!("a decoder bug"))
+        });
+        assert!(unwound.is_err());
+        assert!(halted());
+    });
+    assert!(!halted());
+}

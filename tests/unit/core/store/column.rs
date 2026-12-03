@@ -132,12 +132,17 @@ fn a_block_of_the_wrong_kind_or_place_is_refused_by_the_writer() {
 }
 
 #[test]
-fn a_halted_read_takes_no_block() {
+fn a_column_read_halted_after_its_first_block_takes_no_further_block() {
     let cache = tempfile::tempdir().unwrap();
     let bytes = written(cache.path(), &[Some(7), None]);
     let column = ColumnFile::parse(&bytes[..]).unwrap();
-    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
-    let halted = crate::archive::halt::within(flag, || column.block(0, LIMIT));
-    assert!(matches!(halted, Err(Error::Read(_))), "{halted:?}");
-    assert!(column.block(0, LIMIT).is_ok());
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (first, second) = crate::archive::halt::within(std::sync::Arc::clone(&flag), || {
+        let first = column.block(0, LIMIT);
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+        (first, column.block(1, LIMIT))
+    });
+    assert_eq!(first.unwrap().price(1, 2).unwrap(), Some(7));
+    assert!(matches!(second, Err(Error::Read(_))), "{second:?}");
+    assert!(column.block(1, LIMIT).is_ok());
 }
