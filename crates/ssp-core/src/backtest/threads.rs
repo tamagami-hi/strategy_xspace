@@ -19,11 +19,15 @@ pub(super) fn each<T: Send>(
             .chunks_mut(size)
             .map(|chunk| scope.spawn(move || chunk.iter_mut().try_for_each(work)))
             .collect();
-        handles.into_iter().try_for_each(|handle| {
-            handle
-                .join()
-                .unwrap_or_else(|payload| Err(panicked(payload.as_ref())))
-        })
+        let joined: Vec<Result<(), RunError>> = handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|payload| Err(panicked(payload.as_ref())))
+            })
+            .collect();
+        joined.into_iter().collect()
     })
 }
 

@@ -68,18 +68,41 @@ fn engine_opening_its_first_day() -> Result<RunSummary, RunError> {
         .unwrap_or(RunError::Stopped))
 }
 
-#[tokio::test]
-async fn a_job_whose_day_open_panics_fails_naming_it_and_leaves_no_partial_folder() {
-    let root = tempfile::tempdir().unwrap();
-    let partial = PartialFolder::replace(root.path(), "r1").unwrap();
+fn half_written(root: &Path) -> PartialFolder {
+    let partial = PartialFolder::replace(root, "r1").unwrap();
     fs::write(partial.path().join("fills.parquet"), b"half written").unwrap();
+    partial
+}
+
+#[tokio::test]
+async fn a_job_whose_engine_panics_on_its_thread_fails_with_the_panic_and_leaves_no_partial_folder()
+{
+    let root = tempfile::tempdir().unwrap();
+    let partial = half_written(root.path());
+    let ended = tokio::task::spawn_blocking(move || {
+        run_into(partial, || panic!("an engine bug on the job's thread"))
+    })
+    .await;
+    let joined = ended.err().unwrap();
+    assert!(joined.is_panic());
+    assert_eq!(
+        panic_text(joined.into_panic().as_ref()),
+        "an engine bug on the job's thread"
+    );
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+}
+
+#[tokio::test]
+async fn a_job_whose_day_open_panics_fails_naming_the_day_and_leaves_no_partial_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let partial = half_written(root.path());
     let ended =
         tokio::task::spawn_blocking(move || run_into(partial, engine_opening_its_first_day)).await;
-    let reason = match ended {
-        Err(joined) => panic_text(joined.into_panic().as_ref()),
-        Ok(Err(reason)) => reason,
-        Ok(Ok(_)) => panic!("the job completed"),
-    };
-    assert!(reason.contains("a decoder bug on 2026-10-20"), "{reason}");
+    assert_eq!(
+        ended.unwrap().err().as_deref(),
+        Some(
+            "2026-10-20 could not be opened: the day's prefetch panicked: a decoder bug on 2026-10-20"
+        )
+    );
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
 }

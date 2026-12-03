@@ -33,3 +33,16 @@ fn every_item_is_worked_once_when_none_panics() {
         assert_eq!(items, vec![11, 12, 14, 15], "{threads} threads");
     }
 }
+
+#[test]
+fn every_thread_is_joined_and_the_first_panic_named_when_more_than_one_panics() {
+    let mut items = vec![3, 1, 3, 1];
+    let ended = catch_unwind(AssertUnwindSafe(|| each(&mut items, 2, work)));
+    match ended {
+        Ok(Err(RunError::Unsupported(reason))) => {
+            assert!(reason.contains("a trial bug on item 3"), "{reason}")
+        }
+        Ok(other) => panic!("{other:?}"),
+        Err(_) => panic!("a second panic escaped the scope"),
+    }
+}
