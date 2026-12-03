@@ -98,13 +98,16 @@ def test_the_spread_and_the_premium_are_their_means_worked_by_hand():
     assert spread["value"] == pytest.approx((iv[6:] - lagged).mean(), rel=1e-12)
     assert spread["n"] == len(MARKET) - 6
     premium = items["options.variance_premium"]
-    expected = (iv[1:] ** 2 - SESSIONS * returns**2).mean()
+    opens = np.array([row["spot_open"] for row in MARKET], dtype=float)
+    after = np.log(opens[1:] / opens[:-1])
+    expected = (iv[:-1] ** 2 - SESSIONS * after**2).mean()
     assert premium["value"] == pytest.approx(expected, rel=1e-12)
     assert premium["n"] == len(MARKET) - 1
     assert "ex post" in premium["method"]
-    assert "close-to-close" in premium["method"]
-    assert "overnight" in premium["params"]["annualised"]
+    assert "the next session's open" in premium["method"]
+    assert "night after" in premium["params"]["annualised"]
     assert "sessions per year" in premium["params"]["annualised"]
+    assert "close-to-close" in spread["params"]["annualised"]
 
 
 def test_a_null_day_is_left_out_of_the_means_and_never_filled():
@@ -113,11 +116,11 @@ def test_a_null_day_is_left_out_of_the_means_and_never_filled():
         market_row(when[0], 2_400_000, atm_iv_open=0.1),
         market_row(when[1], 2_424_000, atm_iv_open=None),
         market_row(when[2], 2_448_240, atm_iv_open=0.2),
-        market_row(when[3], None, atm_iv_open=0.3),
+        market_row(when[3], 2_472_722, atm_iv_open=0.3, spot_open=None),
     ]
     found = compute(view_over(rows), NONE, {}).items["options.variance_premium"]
     assert found["n"] == 1
-    assert found["value"] == pytest.approx(0.04 - SESSIONS * math.log(1.01) ** 2)
+    assert found["value"] == pytest.approx(0.01 - SESSIONS * math.log(1.01) ** 2)
 
 
 def test_the_latest_ranks_are_reported_and_atm_iv_carries_its_warning():
@@ -214,9 +217,9 @@ def test_a_few_ivs_with_no_lag_say_both_what_is_short_and_what_is_known():
 
 
 def test_ivs_with_no_close_do_not_blame_the_rate():
-    rows = [row | {"spot_close": None} for row in MARKET]
+    rows = [row | {"spot_open": None} for row in MARKET]
     assert reason_over(rows, PREMIUM) == (
-        "no day has both the ATM IV and a close-to-close return"
+        "no day has both the ATM IV and the return to the next session's open"
     )
 
 
@@ -276,7 +279,7 @@ def test_the_legends_are_names_a_reader_knows():
     ]
     assert names_in(output, "options_iv_realised") == [
         "ATM IV at the open",
-        "Realised, close to close",
+        "Realised, open to the next open",
     ]
     assert output.tables["options_rank"].column_names == [
         "date",
@@ -294,9 +297,11 @@ def test_a_series_with_no_known_value_is_not_drawn_nor_named_in_the_title():
         "India VIX rank",
         "India VIX percentile",
     ]
-    assert names_in(output, "options_iv_realised") == ["Realised, close to close"]
+    assert names_in(output, "options_iv_realised") == [
+        "Realised, open to the next open"
+    ]
     assert "ATM IV" not in title_of(output, "options_iv_realised")
-    unread = [row | {"spot_close": None} for row in MARKET]
+    unread = [row | {"spot_open": None} for row in MARKET]
     output = compute(view_over(unread), NONE, {})
     assert names_in(output, "options_iv_realised") == ["ATM IV at the open"]
     assert "realised" not in title_of(output, "options_iv_realised")
@@ -304,7 +309,7 @@ def test_a_series_with_no_known_value_is_not_drawn_nor_named_in_the_title():
 
 def test_a_figure_with_nothing_known_is_not_drawn():
     nothing = {name: None for name in ("vix_close", "atm_iv_open", "atm_iv_close")}
-    rows = [row | nothing | {"spot_close": None} for row in MARKET]
+    rows = [row | nothing | {"spot_open": None} for row in MARKET]
     output = compute(view_over(rows), NONE, {})
     assert output.figures == {}
     assert set(output.tables) == {"options_rank", "options_iv_realised"}

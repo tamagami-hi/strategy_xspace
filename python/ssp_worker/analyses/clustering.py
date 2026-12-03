@@ -36,7 +36,7 @@ MODEL_METHOD = (
 )
 LABELS = {"garch": "GARCH(1,1)", "gjr": "GJR-GARCH(1,1)", "egarch": "EGARCH(1,1)"}
 LEGEND = {"garch": "GARCH", "gjr": "GJR-GARCH", "egarch": "EGARCH"}
-REALISED = "Realised"
+REALISED = "Realised, close to close"
 REVERSED = "had a negative size effect"
 UNSETTLED = (
     "the fit sits at its boundary (persistence {:.4g}), so its volatility never settles"
@@ -127,7 +127,7 @@ def settled_variance(forecast: Forecast) -> np.ndarray:
     return np.where(forecast.bounded, np.nan, forecast.variance)
 
 
-def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None):
+def outputs_of(returns: Returns, forecasts: dict, sessions: float | None):
     scale = 1.0 if sessions is None else sessions
     columns = {
         name: annualised(settled_variance(forecast), scale)
@@ -137,10 +137,7 @@ def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None
         return {}, {}
     fitted = np.column_stack([forecast.variance for forecast in forecasts.values()])
     known = np.isfinite(fitted).any(axis=1)
-    realised = dict(zip(market.dates, market.realised_var))
-    realised_vol = PERCENT_SCALE * annualised(
-        np.array([realised[day] for day in returns.dates]), scale
-    )
+    realised_vol = annualised(returns.values**2, scale)
     kept = [day for day, chosen in zip(returns.dates, known) if chosen]
     table = {"date": kept, "return_pct": returns.values[known].tolist()}
     table |= {
@@ -160,9 +157,6 @@ def outputs_of(returns: Returns, forecasts: dict, market, sessions: float | None
         unit,
     )
     return {FORECAST: pa.table(table)}, {FORECAST: figure}
-
-
-PERCENT_SCALE = 100.0
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -190,9 +184,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         f"{NAME}.{name}": model_item(name, forecast, size)
         for name, forecast in forecasts.items()
     }
-    tables, figures = outputs_of(
-        returns, forecasts, market, view.record["sessions_per_year"]
-    )
+    tables, figures = outputs_of(returns, forecasts, view.record["sessions_per_year"])
     return Output(items=items, tables=tables, figures=figures)
 
 

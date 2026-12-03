@@ -28,6 +28,17 @@ LEFT_OUT = {
     "min_trl": "days that do not vary",
 }
 SIGNS = {math.inf: "+∞", -math.inf: "−∞"}
+LEANING = {
+    "psr_0": (
+        "such a resample's limit rests on a kurtosis it does not have, so none is "
+        "kept, and the interval leans low where its mean is above zero (the most "
+        "favourable resample) and high where it is below"
+    ),
+    "min_trl": (
+        "one whose mean is above zero, the most favourable, has a limit resting on a "
+        "kurtosis it does not have, so none is kept, and the interval leans high"
+    ),
+}
 
 
 def at_limits(drawn: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
@@ -87,6 +98,7 @@ def resamples_said(metric: str) -> str | None:
     parts = [
         AT_LIMIT.get(metric),
         None if left is None else f"one with {left} has no value and is left out",
+        LEANING.get(metric),
     ]
     said = "; ".join(part for part in parts if part)
     return said or None

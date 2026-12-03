@@ -89,7 +89,10 @@ def test_a_fit_at_its_boundary_has_no_forecast_and_no_line(monkeypatch):
     assert table.column("egarch").to_pylist() == [None, None]
     assert None not in table.column("garch").to_pylist()
     spec = figure_spec(output.figures["clustering_forecast"])
-    assert [trace["name"] for trace in spec["data"]] == ["GARCH", "Realised"]
+    assert [trace["name"] for trace in spec["data"]] == [
+        "GARCH",
+        "Realised, close to close",
+    ]
 
 
 @pytest.mark.parametrize("name", ["garch", "gjr", "egarch"])

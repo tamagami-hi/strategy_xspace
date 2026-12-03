@@ -114,4 +114,6 @@ def test_its_item_says_what_it_assumes_and_how_far_its_size_strays():
     assert "symmetric about zero" in reading and "independent" in reading
     assert "Bahadur–Savage" in reading
     assert "12.2% of the time at a nominal 5%" in reading
+    assert "Monte Carlo estimate" in reading and "2^n" in reading
+    assert "is exact under that null;" not in reading
     assert "p = 1" in reading

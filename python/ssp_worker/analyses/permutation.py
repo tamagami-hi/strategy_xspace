@@ -21,7 +21,9 @@ METHOD = (
 )
 READING = (
     "it tests that each kept day's P&L is symmetric about zero and the days "
-    "independent, and is exact under that null; no test of a zero mean alone holds "
+    "independent; under that null it is exact when it counts all 2^n sign flips "
+    "(params.exact), and above reps it is a Monte Carlo estimate from reps random "
+    "flips, the observed series counted among them; no test of a zero mean alone holds "
     "its size for every distribution (Bahadur–Savage), and on a skewed P&L with a "
     "zero mean, +1 on 90% of days and −9 on 10% (a premium seller's shape), it "
     "rejects 12.2% of the time at a nominal 5% over 63 days (8,000 simulated runs, "

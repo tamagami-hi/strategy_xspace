@@ -50,6 +50,14 @@ def close_to_close(market: Market) -> np.ndarray:
     return found
 
 
+def open_to_next_open(market: Market) -> np.ndarray:
+    opens = market.spot_open
+    found = np.full(len(opens), np.nan)
+    with np.errstate(invalid="ignore"):
+        found[:-1] = np.log(opens[1:] / opens[:-1])
+    return found
+
+
 def market_returns(market: Market) -> Returns:
     logs = close_to_close(market)[1:]
     known = np.isfinite(logs)

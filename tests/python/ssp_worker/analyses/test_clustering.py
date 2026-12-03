@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from arch import arch_model
-from builders import daily_view
-from clustering_views import MARKET, NETS, NONE, view_over
+from builders import daily_view, typed_values
+from clustering_views import MARKET, NETS, NONE, SESSIONS, view_over
 from scipy import stats
 
 from ssp_worker.analyses.clustering import compute
@@ -235,7 +235,7 @@ def test_its_table_holds_forecasts_only_and_its_figure_validates():
         "GARCH",
         "GJR-GARCH",
         "EGARCH",
-        "Realised",
+        "Realised, close to close",
     ]
 
 
@@ -259,3 +259,14 @@ def test_a_short_flat_series_is_null_with_its_reason():
     assert found["params"]["reason"] == "fewer than 10 observations"
     flat = compute(daily_view([0] * 20), NONE, {}).items["clustering.pnl.mcleod_li"]
     assert flat["params"]["reason"] == "the series does not vary"
+
+
+def test_the_realised_line_is_each_session_s_close_to_close_move_annualised():
+    output = compute(view_over(), NONE, {})
+    spec = figure_spec(output.figures["clustering_forecast"])
+    realised = next(t for t in spec["data"] if t["name"].startswith("Realised"))
+    returns = output.tables["clustering_forecast"].column("return_pct").to_pylist()
+    expected = [abs(value) * math.sqrt(SESSIONS) for value in returns]
+    drawn = realised["y"]
+    drawn = drawn if isinstance(drawn, list) else typed_values(drawn)
+    assert drawn == pytest.approx(expected, rel=1e-12)

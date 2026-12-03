@@ -111,3 +111,10 @@ def test_a_bounded_interval_keeps_its_ci_and_counts_no_infinite_resample():
     assert found["params"]["infinite"] == 0
     assert found["params"]["undefined"] == 0
     assert "bounds" not in found["params"]
+
+
+@pytest.mark.parametrize(("metric", "leans"), [("psr_0", "low"), ("min_trl", "high")])
+def test_a_constant_resample_left_out_of_a_sharpe_figure_names_its_bias(metric, leans):
+    said = items_of().items[f"bootstrap.{metric}"]["params"]["resamples"]
+    assert "kurtosis" in said
+    assert f"leans {leans}" in said
