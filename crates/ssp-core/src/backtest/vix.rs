@@ -5,6 +5,7 @@ use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, DaySource};
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use time::Date;
 
 pub const CANONICAL_SOURCE: &str = "NIFTY";
@@ -38,12 +39,18 @@ impl VixSource {
         }))
     }
 
-    pub fn next_sources(&mut self, own: Option<&Arc<SourceDays>>) -> Result<VixDay, RunError> {
+    pub fn next_sources(
+        &mut self,
+        own: Option<&Arc<SourceDays>>,
+        stop: &AtomicBool,
+    ) -> Result<VixDay, RunError> {
         let opened = match self {
             Self::Own => {
                 return Ok(own.map_or(VixDay::Missing, |day| VixDay::Sources(Arc::clone(day))));
             }
-            Self::Other(clock) => clock.as_mut().and_then(Clock::next_day),
+            Self::Other(clock) => clock
+                .as_mut()
+                .and_then(|clock| clock.next_day_or_stop(stop)),
         };
         match opened {
             None => Ok(VixDay::Missing),

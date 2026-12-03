@@ -197,13 +197,16 @@ pub fn simulate_wave(
             }
             None => {
                 let (_, opened) = clock
-                    .next_day()
+                    .next_day_or_stop(stop)
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
-                let vix_day = vix.next_sources(opened.as_ref().ok())?;
+                if stop.load(Ordering::Relaxed) {
+                    return Err(RunError::Stopped);
+                }
+                let vix_day = vix.next_sources(opened.as_ref().ok(), stop)?;
                 let named = named_vix
                     .iter_mut()
                     .map(|(name, source)| {
-                        let day = source.next_sources(opened.as_ref().ok())?;
+                        let day = source.next_sources(opened.as_ref().ok(), stop)?;
                         Ok((name.clone(), day))
                     })
                     .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;

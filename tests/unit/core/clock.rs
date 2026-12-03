@@ -1,6 +1,9 @@
 use super::*;
 use crate::archive::chain::columns::{PriceField, QuantityField};
+use crate::archive::halt;
 use crate::archive::support::{day, fixtures, named};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 use time::macros::{date, time};
 
 const FIRST_09_01: u64 = 1_788_234_300;
@@ -179,4 +182,85 @@ fn the_sensex_day_comes_from_its_own_root_with_its_own_chain() {
         assert_eq!(atm, 8_200_000);
     }
     assert_eq!(day.expiry_date(), date!(2026 - 10 - 29));
+}
+
+const LONG_OPEN: Duration = Duration::from_secs(3);
+const PROMPT: Duration = Duration::from_millis(1500);
+
+#[derive(Debug)]
+struct SlowOpens {
+    slow: Date,
+    running: Arc<AtomicUsize>,
+}
+
+impl Opens for SlowOpens {
+    type Day = Date;
+
+    fn open(&self, date: Date) -> Result<Date, ClockError> {
+        self.running.fetch_add(1, Ordering::SeqCst);
+        let began = Instant::now();
+        while date == self.slow && !halt::halted() && began.elapsed() < LONG_OPEN {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        self.running.fetch_sub(1, Ordering::SeqCst);
+        Ok(date)
+    }
+}
+
+fn slow_on(slow: Date) -> (Clock<SlowOpens>, Arc<AtomicUsize>) {
+    let running = Arc::new(AtomicUsize::new(0));
+    let source = SlowOpens {
+        slow,
+        running: Arc::clone(&running),
+    };
+    (Clock::new(source, NIFTY_DAYS), running)
+}
+
+#[test]
+fn a_stop_while_a_day_opens_ends_the_wait_and_the_open_with_it() {
+    let (mut clock, running) = slow_on(NIFTY_DAYS[0]);
+    let stop = AtomicBool::new(false);
+    let began = Instant::now();
+    let opened = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(Duration::from_millis(100));
+            stop.store(true, Ordering::Relaxed);
+        });
+        clock.next_day_or_stop(&stop)
+    });
+    let opened = opened.map(|(date, day)| (date, day.err()));
+    assert_eq!(opened, Some((NIFTY_DAYS[0], Some(ClockError::Stopped))));
+    assert!(began.elapsed() < PROMPT, "{:?}", began.elapsed());
+    drop(clock);
+    assert_eq!(running.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_clock_dropped_while_it_prefetches_ends_that_open() {
+    let (mut clock, running) = slow_on(NIFTY_DAYS[1]);
+    let (date, first) = clock.next_day().unwrap();
+    assert_eq!(
+        (date, first.map(|day| *day)),
+        (NIFTY_DAYS[0], Ok(NIFTY_DAYS[0]))
+    );
+    let began = Instant::now();
+    while running.load(Ordering::SeqCst) == 0 && began.elapsed() < LONG_OPEN {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let dropping = Instant::now();
+    drop(clock);
+    assert!(dropping.elapsed() < PROMPT, "{:?}", dropping.elapsed());
+    assert_eq!(running.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_halted_day_open_reads_no_further() {
+    let open = |halted: bool| {
+        let flag = Arc::new(AtomicBool::new(halted));
+        halt::within(flag, || {
+            source("archive", "NIFTY", SHARE).open(NIFTY_DAYS[0])
+        })
+    };
+    assert!(open(true).is_err());
+    assert!(open(false).is_ok());
 }

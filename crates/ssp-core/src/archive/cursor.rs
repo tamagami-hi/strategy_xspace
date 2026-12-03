@@ -3,12 +3,7 @@ use crate::archive::error::DayError;
 use crate::archive::framing::{Framer, Step};
 use crate::archive::layout::SegmentFile;
 use crate::archive::segment::{Format, FrameEntry, SegmentScan};
-use crate::archive::source;
-use std::fs::File;
-use std::io::BufReader;
-use zstd::stream::read::Decoder;
-
-type Reader = Decoder<'static, BufReader<File>>;
+use crate::archive::source::{self, Reader};
 
 pub struct Cursor<'a, F: Format> {
     file: &'a SegmentFile,

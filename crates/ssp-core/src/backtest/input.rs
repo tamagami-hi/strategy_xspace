@@ -165,6 +165,7 @@ impl LeftOut {
 
     pub fn of_failed_open(date: Date, error: ClockError) -> Result<Self, RunError> {
         match error {
+            ClockError::Stopped => Err(RunError::Stopped),
             ClockError::OverBudget { bytes, budget } => Err(RunError::OverBudget {
                 date,
                 bytes,

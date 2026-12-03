@@ -1,3 +1,4 @@
+mod opening;
 pub mod replay;
 pub mod sources;
 
@@ -7,12 +8,13 @@ use crate::archive::chain::header::IST;
 use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
+use opening::Opening;
 use std::any::Any;
 use std::collections::VecDeque;
 use std::ops::Range;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Weak};
-use std::thread::{self, JoinHandle};
 use time::{Date, PrimitiveDateTime, Time};
 
 pub const OPENING_SECONDS: u64 = 300;
@@ -33,6 +35,8 @@ pub enum ClockError {
     OverBudget { bytes: usize, budget: usize },
     #[error("the day's prefetch panicked: {0}")]
     Prefetch(String),
+    #[error("the run was stopped while the day opened")]
+    Stopped,
 }
 
 impl ClockError {
@@ -58,17 +62,11 @@ pub trait Opens: Send + Sync + 'static {
 pub type Opened<D = DayColumns> = Result<Arc<D>, ClockError>;
 
 #[derive(Debug)]
-struct Prefetch<D> {
-    date: Date,
-    opening: JoinHandle<Result<D, ClockError>>,
-}
-
-#[derive(Debug)]
 pub struct Clock<S: Opens = DaySource> {
     source: Arc<S>,
     days: VecDeque<Date>,
     current: Weak<S::Day>,
-    prefetch: Option<Prefetch<S::Day>>,
+    prefetch: Option<Opening<S::Day>>,
 }
 
 impl<S: Opens> Clock<S> {
@@ -82,23 +80,24 @@ impl<S: Opens> Clock<S> {
     }
 
     pub fn next_day(&mut self) -> Option<(Date, Opened<S::Day>)> {
+        self.next_day_or_stop(&AtomicBool::new(false))
+    }
+
+    pub fn next_day_or_stop(&mut self, stop: &AtomicBool) -> Option<(Date, Opened<S::Day>)> {
         let date = self.days.pop_front()?;
-        let opened = match self.prefetch.take() {
-            Some(prefetch) if prefetch.date == date => prefetch
-                .opening
-                .join()
-                .unwrap_or_else(|payload| Err(ClockError::Prefetch(panic_text(payload.as_ref())))),
-            _ => self.source.open(date),
-        }
-        .map(Arc::new);
+        let opening = match self.prefetch.take() {
+            Some(prefetch) if prefetch.date == date => prefetch,
+            _ => Opening::start(&self.source, date),
+        };
+        let opened = opening.wait(stop).map(Arc::new);
+        let stopped = matches!(opened, Err(ClockError::Stopped));
         let previous_released = self.current.strong_count() == 0;
         self.current = opened.as_ref().map(Arc::downgrade).unwrap_or_default();
-        if previous_released && let Some(&next) = self.days.front() {
-            let source = Arc::clone(&self.source);
-            self.prefetch = Some(Prefetch {
-                date: next,
-                opening: thread::spawn(move || source.open(next)),
-            });
+        if previous_released
+            && !stopped
+            && let Some(&next) = self.days.front()
+        {
+            self.prefetch = Some(Opening::start(&self.source, next));
         }
         Some((date, opened))
     }

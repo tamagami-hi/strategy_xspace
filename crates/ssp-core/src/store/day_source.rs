@@ -6,6 +6,7 @@ use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::plan::{DayPlan, files_of_day, plan_day};
 use crate::archive::error::DayError;
+use crate::archive::halt;
 use crate::archive::layout::Underlying;
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{MatrixPlan, matrix_files_of_day, plan_matrix_day};
@@ -41,6 +42,9 @@ impl StoreAccess {
 }
 
 fn refused(source: &str, date: Date, error: &dyn std::fmt::Display) {
+    if halt::halted() {
+        return;
+    }
     tracing::warn!(%source, %date, %error, "the stored day is refused; reading the archive");
 }
 

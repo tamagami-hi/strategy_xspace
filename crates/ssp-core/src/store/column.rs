@@ -5,6 +5,7 @@ use super::grid::SourceGrid;
 use super::layout::{Layout, Orientation, check_buffers};
 use super::manifest::{Artifact, ManifestError};
 use super::publication::{ArtifactFile, Build};
+use crate::archive::halt::{self, HALTED};
 use crate::archive::wire::array;
 use std::fs::File;
 use std::io;
@@ -259,6 +260,9 @@ impl<B: Bytes> ColumnFile<B> {
     }
 
     pub fn block(&self, index: u32, limit: usize) -> Result<Block, Error> {
+        if halt::halted() {
+            return Err(Error::Read(HALTED.to_string()));
+        }
         let layout = self.shape.layout(self.encoding, index, limit)?;
         let from = self.offsets[index as usize];
         let length = (self.offsets[index as usize + 1] - from) as usize;

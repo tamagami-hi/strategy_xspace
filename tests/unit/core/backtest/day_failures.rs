@@ -6,6 +6,7 @@ use crate::backtest::vix::VixSource;
 use crate::clock::{Clock, ClockError, DaySource, Opens};
 use crate::results::daily::DayStatus;
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use time::Date;
 use time::macros::date;
 
@@ -110,16 +111,16 @@ fn a_vix_day_that_cannot_be_read_fails_the_run_and_a_missing_one_stays_unknown()
     let dates = [FIRST, SECOND, date!(2026 - 10 - 21)];
     let mut vix = VixSource::new(archive.path(), "BANKNIFTY", None, &dates, true);
     assert!(
-        vix.next_sources(None)
+        vix.next_sources(None, &AtomicBool::new(false))
             .unwrap()
             .at_or_before(u64::MAX)
             .is_some()
     );
-    match vix.next_sources(None) {
+    match vix.next_sources(None, &AtomicBool::new(false)) {
         Err(RunError::DayFailed { date, .. }) => assert_eq!(date, SECOND),
         other => panic!("expected the VIX day to fail the run, got {other:?}"),
     }
-    let missing = vix.next_sources(None).unwrap();
+    let missing = vix.next_sources(None, &AtomicBool::new(false)).unwrap();
     assert_eq!(missing.at_or_before(u64::MAX), None);
     let source = DaySource {
         archive: archive.path().to_path_buf(),
@@ -128,4 +129,10 @@ fn a_vix_day_that_cannot_be_read_fails_the_run_and_a_missing_one_stays_unknown()
         day_budget_bytes: usize::MAX,
     };
     assert!(source.open(SECOND).unwrap_err().is_failure());
+}
+
+#[test]
+fn a_day_whose_open_was_stopped_stops_the_run() {
+    let stopped = LeftOut::of_failed_open(SECOND, ClockError::Stopped);
+    assert!(matches!(stopped, Err(RunError::Stopped)), "{stopped:?}");
 }

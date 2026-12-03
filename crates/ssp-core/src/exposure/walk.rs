@@ -41,7 +41,7 @@ where
     let total = dates.len();
     let mut clock = Clock::new(source, dates);
     let mut done = 0;
-    while let Some((date, opened)) = clock.next_day() {
+    while let Some((date, opened)) = clock.next_day_or_stop(stop) {
         if stop.load(Ordering::Relaxed) {
             return Err(Stopped);
         }

@@ -130,3 +130,14 @@ fn a_block_of_the_wrong_kind_or_place_is_refused_by_the_writer() {
     ok(writer.push(&Block::blank(first, Kind::Quantity), LIMIT));
     assert!(writer.finish().is_err());
 }
+
+#[test]
+fn a_halted_read_takes_no_block() {
+    let cache = tempfile::tempdir().unwrap();
+    let bytes = written(cache.path(), &[Some(7), None]);
+    let column = ColumnFile::parse(&bytes[..]).unwrap();
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let halted = crate::archive::halt::within(flag, || column.block(0, LIMIT));
+    assert!(matches!(halted, Err(Error::Read(_))), "{halted:?}");
+    assert!(column.block(0, LIMIT).is_ok());
+}

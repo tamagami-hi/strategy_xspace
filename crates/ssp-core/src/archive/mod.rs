@@ -3,6 +3,7 @@ pub mod check;
 pub mod cursor;
 pub mod error;
 pub mod framing;
+pub mod halt;
 pub mod layout;
 pub mod matrix;
 pub mod order;
