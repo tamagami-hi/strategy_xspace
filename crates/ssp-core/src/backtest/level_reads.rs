@@ -82,7 +82,7 @@ impl StepRead {
             Self::Chosen(condition, part, left) => {
                 let rungs = rungs_of(part_of(found, condition, part)?, left);
                 let chosen = rungs.iter().position(|rung| rung.value.is_some())?;
-                i128::try_from(chosen).ok()
+                i128::try_from(chosen).ok().map(|chosen| chosen * ONE)
             }
             Self::Trigger => found
                 .conditions

@@ -19,7 +19,9 @@ fn points(value: i64) -> Value {
     json!({ "type": "points", "value_paise": value })
 }
 
-async fn trailed(work: &Work) -> Uuid {
+const LADDER: &str = r#"straddle("atm") crosses_above 1.02 * first_known(ema(straddle("atm"), 5), ema(straddle("atm"), 3))"#;
+
+async fn bare(work: &Work, name: &str, edit: impl FnOnce(&mut Value)) -> Uuid {
     let spec = edited(|spec| {
         for leg in 0..2 {
             spec["legs"][leg]["risk"]["stop_loss"] = Value::Null;
@@ -27,14 +29,21 @@ async fn trailed(work: &Work) -> Uuid {
         }
         spec["overall_risk"] = Value::Null;
         spec["parameters"] = json!({});
+        edit(spec);
+    });
+    let made = create(&work.app, &work.owner, name, spec).await;
+    assert_eq!(made.status, 201, "{}", made.text);
+    made.body["id"].as_str().unwrap().parse().unwrap()
+}
+
+async fn trailed(work: &Work) -> Uuid {
+    bare(work, "trailed", |spec| {
         let risk = &mut spec["legs"][0]["risk"];
         risk["stop_loss"] = points(3_000);
         risk["target"] = points(2_000);
         risk["trailing"] = json!({ "x": points(900), "y": points(500) });
-    });
-    let made = create(&work.app, &work.owner, "trailed", spec).await;
-    assert_eq!(made.status, 201, "{}", made.text);
-    made.body["id"].as_str().unwrap().parse().unwrap()
+    })
+    .await
 }
 
 async fn opened(work: &Work, strategy: Uuid) -> (String, Value) {
@@ -139,6 +148,30 @@ async fn a_trailed_leg_s_levels_are_its_one_day_run_s_figures() {
         .map(|def| def["key"].as_str().unwrap())
         .collect();
     assert_eq!(keys[..3], ["book:mtm", "leg:0:stop", "leg:0:target"]);
+    heard.hang_up();
+    work.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_trailing_line_s_rung_streams_as_its_index() {
+    let work = archived().await;
+    let strategy = bare(&work, "laddered", |spec| {
+        spec["exit_conditions"] = json!([{ "expr": LADDER, "exit": "all" }]);
+    })
+    .await;
+    let (id, grid) = opened(&work, strategy).await;
+    let heard = listen(&work.app, &work.owner, &id).await;
+    until(&heard, "levels", 1).await;
+    seek(&work, &id, grid["last_ts"].as_u64().unwrap()).await;
+    until(&heard, "end", 1).await;
+    let merged = Merged::of(&heard.named("levels"));
+    assert_eq!(
+        merged.steps_of("exit:0:0:right:chosen")[..2],
+        [
+            (ms(datetime!(2026-10-26 09:20:01 +05:30)), json!(1.0)),
+            (ms(datetime!(2026-10-26 09:24:13 +05:30)), json!(0.0)),
+        ]
+    );
     heard.hang_up();
     work.app.stop().await;
 }

@@ -1,6 +1,7 @@
 use super::tests::{at, bare, recorded};
 use super::{LevelChart, LevelRole};
 use crate::expr::Anchor;
+use crate::spec::levels::ONE;
 use serde_json::json;
 use time::macros::time;
 
@@ -40,7 +41,7 @@ fn each_rung_is_drawn_from_the_second_it_is_known_and_the_trailing_line_steps_on
     assert_eq!(
         found.steps("exit:0:0:right:chosen")[..2],
         [
-            (at(time!(09:20:01)), Some(1)),
+            (at(time!(09:20:01)), Some(ONE)),
             (at(time!(09:24:13)), Some(0))
         ]
     );
@@ -74,7 +75,7 @@ fn a_rung_is_recorded_only_when_its_value_changes() {
         found.steps("exit:0:0:right:chosen"),
         [
             (at(time!(09:20:00)), Some(0)),
-            (at(time!(11:42:16)), Some(1)),
+            (at(time!(11:42:16)), Some(ONE)),
             (at(time!(11:42:17)), Some(0)),
         ]
     );
