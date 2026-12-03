@@ -8,8 +8,8 @@ from pathlib import Path
 
 from tools.fyers.answers import ApiError, candle_times, contract_lists, expiry_lists
 from tools.fyers.client import Answer, FyersClient
-from tools.fyers.coverage import coverage_record, gap_entry
-from tools.fyers.files import write_json
+from tools.fyers.coverage import coverage_record, covered, gap_entry
+from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
 from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
@@ -37,6 +37,7 @@ class Summary:
     fetched: int = 0
     reused: int = 0
     failed: int = 0
+    covered: int = 0
 
 
 class Backfill:
@@ -197,10 +198,17 @@ class Backfill:
     ) -> list[Cover]:
         if not self.readable(symbol, place):
             return []
+        where = "/".join(part for part in (kind, place, symbol) if part)
+        path = self.coverage / relative(where, ".json")
+        contract = kind in CONTRACT_KINDS
+        held = covered(read_json(path), endpoint, boundary, steps, contract)
+        if held is not None:
+            self.tally(covered=1)
+            return held
         collected: dict[str, list[int]] = {}
         fresh: set[str] = set()
         fetch = self.fetcher(symbol, endpoint, collected, fresh, place)
-        covers = climb(steps, boundary, fetch, contract=kind in CONTRACT_KINDS)
+        covers = climb(steps, boundary, fetch, contract=contract)
         exchange = exchange_of(symbol)
         own = REFERENCE.get(exchange) == symbol
         entries = [
@@ -219,8 +227,6 @@ class Backfill:
             if entry["step"] in fresh and missing:
                 with self.lock:
                     self.gaps.record(entry)
-        where = "/".join(part for part in (kind, place, symbol) if part)
-        path = self.coverage / relative(where, ".json")
         write_json(path, coverage_record(symbol, kind, endpoint, covers, entries))
         return covers
 

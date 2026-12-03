@@ -87,12 +87,15 @@ def test_answers_are_kept_raw_with_coverage_per_instrument(tmp_path):
 
 def test_a_restart_resumes_from_the_checkpoints_without_asking_fyers_again(tmp_path):
     first = world()
-    summary = backfill(first, tmp_path)
+    backfill(first, tmp_path)
     again = world()
     resumed = backfill(again, tmp_path)
     assert [q["symbol"] for _, q in again.calls] == ["NSE:INDIAVIX-INDEX"]
     assert resumed.fetched == 0
-    assert resumed.reused == summary.fetched + summary.reused
+    kept = Raw(tmp_path, Plain()).entries()
+    assert resumed.reused == len([e for e in kept if e["key"].startswith("lists/")])
+    records = list((tmp_path / "_coverage").rglob("*.json"))
+    assert resumed.covered + resumed.failed == len(records)
 
 
 def test_a_gap_inside_covered_time_is_logged_and_never_filled(tmp_path):

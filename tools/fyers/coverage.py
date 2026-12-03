@@ -2,7 +2,7 @@ from datetime import date
 
 from tools.fyers.gaps import missing_by_day, runs, weekdays_without
 from tools.fyers.ist import in_session, ist_day
-from tools.fyers.ladder import Cover
+from tools.fyers.ladder import Cover, Step, Window, cutoff, wants_coarser
 
 
 def gap_entry(
@@ -63,3 +63,37 @@ def coverage_record(
         },
         "gaps_unchecked": [c.step for c in covers if c.step not in ("1MIN", "1DAY")],
     }
+
+
+def cover_of(record: dict) -> Cover:
+    return Cover(
+        record["step"],
+        record["first"],
+        record["last"],
+        tuple(Window(*window) for window in record["windows"]),
+        record["stopped"],
+    )
+
+
+def covered(
+    record: dict | None,
+    endpoint: str,
+    boundary: int,
+    steps: tuple[Step, ...],
+    contract: bool,
+) -> list[Cover] | None:
+    if record is None or record.get("endpoint") != endpoint:
+        return None
+    try:
+        covers = [cover_of(cover) for cover in record["steps"]]
+    except (KeyError, TypeError):
+        return None
+    if not covers or not covers[0].windows:
+        return None
+    if covers[0].windows[0].end != cutoff(steps[0], boundary):
+        return None
+    wanted = steps if wants_coarser(covers[0], contract) else steps[:1]
+    held = covers[: len(wanted)]
+    if [cover.step for cover in held] != [step.name for step in wanted]:
+        return None
+    return None if any(cover.stopped == "refused" for cover in held) else held

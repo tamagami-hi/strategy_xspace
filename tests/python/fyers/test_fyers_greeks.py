@@ -6,9 +6,10 @@ from fyers_wide import GREEK_COLUMNS, MASTERS, TODAY, world
 from tools.fyers.backfill import Backfill
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
+from tools.fyers.files import write_json
 from tools.fyers.ist import day_start
 from tools.fyers.ladder import SAFETY_FLOOR, STEPS, window_start
-from tools.fyers.rawstore import Raw
+from tools.fyers.rawstore import Raw, relative
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
 EXPIRED = "/data/history/fno/expired/historical-data"
@@ -52,7 +53,18 @@ def kept_without_greeks(out, symbols):
             "GET", f"https://api-t1.fyers.in{EXPIRED}?{urlencode(query)}", {}, None
         ).text
         key = f"1MIN/expired/NSE:NIFTY50-INDEX/{NOVEMBER}/{symbol}/{start}-{end}"
-        raw.keep(key, text, "ok", len(json.loads(text)["candles"]))
+        candles = json.loads(text)["candles"]
+        raw.keep(key, text, "ok", len(candles))
+        first = candles[0][0]
+        kind = "future" if symbol.endswith("FUT") else "option"
+        window = [start, end, len(candles), first, 0]
+        cover = {"step": "1MIN", "first": first, "last": candles[-1][0]}
+        cover |= {"stopped": "started", "windows": [window]}
+        record = {"symbol": symbol, "kind": kind, "endpoint": "expired"}
+        where = f"{kind}/NSE:NIFTY50-INDEX/{NOVEMBER}/{symbol}"
+        write_json(
+            out / "_coverage" / relative(where, ".json"), record | {"steps": [cover]}
+        )
 
 
 def test_every_expired_option_request_asks_for_greeks_and_keeps_them_by_name(tmp_path):

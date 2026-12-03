@@ -170,7 +170,8 @@ def do_download(options, world: World) -> int:
         backfill.run(tuple(n for n in STAGES if n != COARSER), STEPS, day)
     done = backfill.summary
     say(
-        f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, {done.failed} failed."
+        f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, "
+        f"{done.covered} instruments covered before and not read, {done.failed} failed."
     )
     return 0
 
