@@ -7,8 +7,6 @@ use crate::spec::document::{Books as BookKind, Document, Entry, Leg};
 use std::collections::BTreeMap;
 
 const MS_PER_SECOND: i64 = 1_000;
-pub const LOTS_DIFFER: &str =
-    "a position's legs opened different lots, and how many lots such a position counts is open";
 pub const LOTS_UNFILLED: &str =
     "a position's opening fill is not among the run's fills, so its lots are not known";
 
@@ -194,10 +192,15 @@ fn lots_of<'a>(
     let opened: Option<Vec<i32>> = legs
         .map(|trade| fills.get(&trade.entry_fill_id).map(|fill| fill.lots))
         .collect();
-    let opened = opened.ok_or(LOTS_UNFILLED)?;
-    let first = *opened.first().ok_or(LOTS_UNFILLED)?;
-    let same = opened.iter().all(|lots| *lots == first);
-    same.then_some(i64::from(first)).ok_or(LOTS_DIFFER)
+    let opened = opened.ok_or(LOTS_UNFILLED)?.into_iter().map(i64::from);
+    opened.reduce(whole_copies).ok_or(LOTS_UNFILLED)
+}
+
+fn whole_copies(first: i64, second: i64) -> i64 {
+    match second {
+        0 => first.abs(),
+        _ => whole_copies(second, first % second),
+    }
 }
 
 fn sum<T: Copy + Default, I: Iterator<Item = Option<T>>>(

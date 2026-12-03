@@ -55,7 +55,7 @@ export const TIPS: Record<string, string> = {
   sortino: 'Like Sharpe, counting only the spread of losing days.',
   calmar: 'The yearly return over the maximum drawdown.',
   family_trials: 'Every run, adjustment and sweep trial of this strategy, range and mode.',
-  net_pnl_per_lot: "Net P&L for each lot traded, a position's lots counted once.",
+  net_pnl_per_lot: "Net P&L for each lot traded, a position's lots counted as its whole copies: the largest number that divides every leg's lots.",
   charges_by_component: 'The charges split by what they were for.',
   pnl_by_week: 'Net P&L summed by ISO week.',
   pnl_by_month: 'Net P&L summed by month.',

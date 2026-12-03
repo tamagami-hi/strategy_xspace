@@ -261,7 +261,7 @@ fn the_operator_s_spike_pair_counts_70_positions_41_won_where_its_legs_count_140
 }
 
 #[test]
-fn a_position_s_lots_are_its_legs_and_a_missing_fill_or_differing_lots_each_say_why() {
+fn a_position_s_lots_are_its_legs_and_a_missing_fill_says_why() {
     let trades = [
         leg_trade(1, 0, at(5), Some(at(60)), 100),
         leg_trade(2, 1, at(5), Some(at(60)), 50),
@@ -278,7 +278,6 @@ fn a_position_s_lots_are_its_legs_and_a_missing_fill_or_differing_lots_each_say_
         positions(&trades, &Books::one(), &files).lots
     };
     assert_eq!(lots_with(&[opening(2, 1), opening(4, 1)]), Ok(1));
-    assert_eq!(lots_with(&[opening(2, 1), opening(4, 2)]), Err(LOTS_DIFFER));
     assert_eq!(lots_with(&[opening(2, 1)]), Err(LOTS_UNFILLED));
     let files = RunFiles {
         fills: &[opening(2, 1)],
@@ -290,4 +289,31 @@ fn a_position_s_lots_are_its_legs_and_a_missing_fill_or_differing_lots_each_say_
         figures.net_pnl_per_lot.cause.as_deref(),
         Some(LOTS_UNFILLED)
     );
+}
+
+#[test]
+fn a_mixed_lot_position_counts_its_whole_copies_and_its_per_lot_figure_is_known() {
+    let trades = [
+        leg_trade(1, 0, at(5), Some(at(60)), 100),
+        leg_trade(2, 1, at(5), Some(at(60)), 50),
+    ];
+    let opening = |fill_id: u32, lots: i32| Fill {
+        lots,
+        ..crate::results::support::fill(fill_id)
+    };
+    let counted_with = |first: i32, second: i32| {
+        let fills = [opening(2, first), opening(4, second)];
+        let files = RunFiles {
+            fills: &fills,
+            ..RunFiles::none()
+        };
+        positions(&trades, &Books::one(), &files)
+    };
+    for (first, second, copies) in [(1, 2, 1), (2, 4, 2), (2, 3, 1), (1, 1, 1), (3, 3, 3)] {
+        let found = counted_with(first, second);
+        assert_eq!(found.lots, Ok(copies), "{first}:{second}");
+        let figures = crate::metrics::counted::counted(&[], &found, false);
+        assert_eq!(figures.net_pnl_per_lot.cause, None, "{first}:{second}");
+        assert_eq!(figures.net_pnl_per_lot.n, copies as u64, "{first}:{second}");
+    }
 }
