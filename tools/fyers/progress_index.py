@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 from tools.fyers.answers import FyersError, expiry_lists
+from tools.fyers.greeks import REFUSED
 from tools.fyers.ist import ist_day
 from tools.fyers.rawstore import relative
 
@@ -99,6 +100,8 @@ class Index:
             self.gap(entry)
 
     def keep(self, entry: dict) -> None:
+        if entry.get("s") == REFUSED:
+            return
         key = entry["key"]
         parts = key.split("/")
         if len(parts) == 4 and parts[0] == "lists":

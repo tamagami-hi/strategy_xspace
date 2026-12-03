@@ -38,8 +38,9 @@ class Direct:
         return call()
 
 
-def downloaded(out, stages=(1,), refuse_vix=False):
+def downloaded(out, stages=(1,), refuse_vix=False, refuse_greeks=()):
     wide = world()
+    wide.refuse_greeks |= set(refuse_greeks)
     nifty = ("NSE:NIFTY50-INDEX", "1")
     wide.history[nifty] = [t for t in wide.history[nifty] if ist_day(t) != HOLIDAY]
     if not refuse_vix:
@@ -84,6 +85,15 @@ def test_a_day_is_complete_when_every_planned_request_covering_it_is_kept(tmp_pa
     assert on(snap, "1", DAY) == "c"
     assert on(snap, "1", DAY, "done") > 0
     assert on(snap, "1", DAY, "pending") == 0
+
+
+def test_a_refused_greeks_window_counts_once_by_its_plain_answer(tmp_path):
+    answered = snapshot(downloaded(tmp_path / "answered"))
+    refusing = ("NSE:NIFTY26D0125000CE",)
+    refused = snapshot(downloaded(tmp_path / "refused", refuse_greeks=refusing))
+    assert stage(refused, 1)["done"] == stage(answered, 1)["done"]
+    assert on(refused, "1", DAY, "done") == on(answered, "1", DAY, "done")
+    assert on(refused, "1", DAY) == "c"
 
 
 def test_one_missing_checkpoint_makes_the_day_partial(tmp_path):
