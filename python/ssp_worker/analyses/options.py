@@ -7,6 +7,7 @@ from ssp_worker.figures.lines import any_known, drawn, lines
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item, known_list
 from ssp_worker.series import NEEDS_MARKET, Market, market_of
+from ssp_worker.volatility import close_to_close
 
 NAME = "options"
 SPREAD = f"{NAME}.iv_minus_realised"
@@ -20,14 +21,19 @@ RANK = f"{NAME}_rank"
 LOOKBACK = 5
 RANK_WINDOW = 252
 FEWEST_HISTORY = 20
-CONVENTION = "√(A × the day's realised variance), A the run's sessions per year"
+CONVENTION = (
+    "√(A × r²), r a session's close-to-close log return, from the previous "
+    "session's close to its own, so the overnight move is in it (ANA-34); A the "
+    "run's sessions per year"
+)
 SPREAD_METHOD = (
-    f"mean ATM IV at the open less the realised volatility of the {LOOKBACK} "
-    "sessions before: ex ante"
+    f"mean ATM IV at the open less the close-to-close realised volatility of the "
+    f"{LOOKBACK} sessions before, overnight moves included: ex ante"
 )
 PREMIUM_METHOD = (
-    "mean of ATM IV squared at the open less the same day's annualised realised "
-    "variance: ex post, for evaluation only, never a signal"
+    "mean of ATM IV squared at the open less A × the same session's squared "
+    "close-to-close log return, overnight move included: ex post, for evaluation "
+    "only, never a signal"
 )
 RANK_METHOD = (
     f"where the close stands in its range over up to {RANK_WINDOW} sessions, at "
@@ -56,17 +62,18 @@ LEGEND = {
     "atm_iv_rank": "ATM IV rank",
     "atm_iv_percentile": "ATM IV percentile",
 }
-IV_LINE, REALISED_LINE = "ATM IV at the open", "Realised"
+IV_LINE, REALISED_LINE = "ATM IV at the open", "Realised, close to close"
 RANK_TITLE = "IV rank and percentile, each from the sessions before"
 REALISED_TITLES = {
     (True, True): (
-        "ATM IV against the day's realised volatility, the realised leg ex post"
+        "ATM IV against the day's close-to-close realised volatility, the realised "
+        "leg ex post"
     ),
     (True, False): IV_LINE,
-    (False, True): "The day's realised volatility, ex post",
+    (False, True): "The day's close-to-close realised volatility, ex post",
 }
-NO_PAIR = "no day has both the ATM IV and the realised variance"
-NO_LAG = f"no day has the ATM IV and {LOOKBACK} sessions of realised variance before it"
+NO_PAIR = "no day has both the ATM IV and a close-to-close return"
+NO_LAG = f"no day has the ATM IV and {LOOKBACK} close-to-close returns before it"
 
 
 def ranks(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -103,9 +110,10 @@ def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
 
 
 def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
-    lagged = realised_before(market.realised_var, sessions)
+    squared = close_to_close(market) ** 2
+    lagged = realised_before(squared, sessions)
     spread = market.iv_open - lagged
-    premium = market.iv_open**2 - sessions * market.realised_var
+    premium = market.iv_open**2 - sessions * squared
     params = {"annualised": CONVENTION, "sessions_per_year": sessions}
     found = {}
     for key, values, reason in ((SPREAD, spread, NO_LAG), (PREMIUM, premium, NO_PAIR)):
@@ -196,7 +204,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         items[PREMIUM] = item(None, 0, ANNUALISED, PREMIUM_METHOD, params)
         return Output(items=items, tables=tables, figures=drawn(figures))
     found, lagged = premium_items(market, sessions)
-    realised = np.sqrt(sessions * market.realised_var)
+    realised = np.sqrt(sessions * close_to_close(market) ** 2)
     tables[REALISED] = pa.table(
         {
             "date": list(market.dates),

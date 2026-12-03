@@ -42,13 +42,19 @@ class Forecast:
     fitted_through: date | None
 
 
-def market_returns(market: Market) -> Returns:
+def close_to_close(market: Market) -> np.ndarray:
     closes = market.spot_close
-    known = np.isfinite(closes[1:]) & np.isfinite(closes[:-1])
+    found = np.full(len(closes), np.nan)
     with np.errstate(invalid="ignore"):
-        values = PERCENT * np.log(closes[1:] / closes[:-1])
+        found[1:] = np.log(closes[1:] / closes[:-1])
+    return found
+
+
+def market_returns(market: Market) -> Returns:
+    logs = close_to_close(market)[1:]
+    known = np.isfinite(logs)
     dates = tuple(day for day, kept in zip(market.dates[1:], known) if kept)
-    return Returns(dates, values[known])
+    return Returns(dates, PERCENT * logs[known])
 
 
 def fit(values: np.ndarray, split: int, model: str):
