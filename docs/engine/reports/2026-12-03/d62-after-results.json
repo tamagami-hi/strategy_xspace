@@ -1,0 +1,264 @@
+{
+ "falcon_replay_head_onebook": {
+  "seconds": 23100,
+  "open_s": 0.6236851215362549,
+  "step_3600": [
+   {
+    "s": 0.2760906219482422,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.2903125286102295,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.27824878692626953,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 1.020756483078003,
+  "seek_back_to_1500_s": 1.7881321907043457,
+  "seek_whole_day_s": 1.5707011222839355,
+  "play": {
+   "wall_s": 10.00643539428711,
+   "replayed_s": 600.0
+  },
+  "levels_after_seek_end": {
+   "bytes": 1747310,
+   "seconds": 11699,
+   "lines": 12,
+   "changes": 14,
+   "defs": 0,
+   "roles": {},
+   "change_points": 50704,
+   "steps": 363,
+   "from_start": false
+  }
+ },
+ "falcon_run63_head_onebook": {
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 80704.975,
+   "adjust_ms": null,
+   "measure_ms": 26941.396,
+   "wall_ms": 107666.521
+  }
+ },
+ "falcon_check_2026_11_27_head_onebook": {
+  "run_ms": 1982.327,
+  "adjust_ms": null,
+  "measure_ms": 529.189,
+  "wall_ms": 2541.447
+ },
+ "falcon_replay_head_put": {
+  "seconds": 23100,
+  "open_s": 0.5240867137908936,
+  "step_3600": [
+   {
+    "s": 0.05458378791809082,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.052179813385009766,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.05290555953979492,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 0.15498828887939453,
+  "seek_back_to_1500_s": 0.273085355758667,
+  "seek_whole_day_s": 0.29289722442626953,
+  "play": {
+   "wall_s": 10.005349159240723,
+   "replayed_s": 600.0
+  },
+  "levels_after_seek_end": {
+   "bytes": 958806,
+   "seconds": 11699,
+   "lines": 6,
+   "changes": 6,
+   "defs": 0,
+   "roles": {},
+   "change_points": 25352,
+   "steps": 360,
+   "from_start": false
+  }
+ },
+ "falcon_run63_head_put": {
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 28154.272,
+   "adjust_ms": null,
+   "measure_ms": 26099.53,
+   "wall_ms": 54272.049
+  }
+ },
+ "falcon_check_2026_11_27_head_put": {
+  "run_ms": 810.486,
+  "adjust_ms": null,
+  "measure_ms": 505.098,
+  "wall_ms": 1333.235
+ },
+ "falcon_replay_fix_onebook": {
+  "seconds": 23100,
+  "open_s": 0.48053669929504395,
+  "step_3600": [
+   {
+    "s": 0.033545494079589844,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.02752518653869629,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.026875019073486328,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 0.0748903751373291,
+  "seek_back_to_1500_s": 0.12982630729675293,
+  "seek_whole_day_s": 0.14404034614562988,
+  "play": {
+   "wall_s": 10.004083633422852,
+   "replayed_s": 600.0
+  },
+  "levels_after_seek_end": {
+   "bytes": 1747310,
+   "seconds": 11699,
+   "lines": 12,
+   "changes": 14,
+   "defs": 0,
+   "roles": {},
+   "change_points": 50704,
+   "steps": 363,
+   "from_start": false
+  }
+ },
+ "falcon_run63_fix_onebook": {
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 27264.733,
+   "adjust_ms": null,
+   "measure_ms": 27274.375,
+   "wall_ms": 54557.444
+  }
+ },
+ "falcon_check_2026_11_27_fix_onebook": {
+  "run_ms": 719.504,
+  "adjust_ms": null,
+  "measure_ms": 776.088,
+  "wall_ms": 1514.652
+ },
+ "falcon_replay_fix_put": {
+  "seconds": 23100,
+  "open_s": 0.49429845809936523,
+  "step_3600": [
+   {
+    "s": 0.01641535758972168,
+    "ts": 1795754700000
+   },
+   {
+    "s": 0.02129650115966797,
+    "ts": 1795758300000
+   },
+   {
+    "s": 0.019152402877807617,
+    "ts": 1795761900000
+   }
+  ],
+  "seek_to_end_s": 0.04513239860534668,
+  "seek_back_to_1500_s": 0.08527112007141113,
+  "seek_whole_day_s": 0.0903937816619873,
+  "play": {
+   "wall_s": 10.006468534469604,
+   "replayed_s": 599.0
+  },
+  "levels_after_seek_end": {
+   "bytes": 958806,
+   "seconds": 11699,
+   "lines": 6,
+   "changes": 6,
+   "defs": 0,
+   "roles": {},
+   "change_points": 25352,
+   "steps": 360,
+   "from_start": false
+  }
+ },
+ "falcon_run63_fix_put": {
+  "days_total": 63,
+  "days_traded": 50,
+  "timing": {
+   "run_ms": 27500.455,
+   "adjust_ms": null,
+   "measure_ms": 27503.09,
+   "wall_ms": 55027.097
+  }
+ },
+ "falcon_check_2026_11_27_fix_put": {
+  "run_ms": 621.718,
+  "adjust_ms": null,
+  "measure_ms": 502.834,
+  "wall_ms": 1141.238
+ },
+ "run63_sha256": {
+  "head_onebook": {
+   "run/analysis/base/view/daily.parquet": "bc8a25b25d40ac000d9839a959403347bc054354ec6674f6ecd724b90e3fa88e",
+   "run/analysis/base/view/trades.parquet": "cedc580c23b0909247fe9f433c78416e1be841c41b964cdcc2dcbc69336f96c6",
+   "run/analysis/base/view/view.json": "87edc541ef9198295f8540010a3bb4d4d2f10d1bc404d0f4830988ce5ada5dfe",
+   "run/daily.parquet": "76c51ab2569006fc857e78c224800db40e2a11e4c4e2d0da4e7fd49edc8d0398",
+   "run/equity.parquet": "9cc56b8fda1023f81adcff1c759c62f094f3b1ff747b82df7ecbfebdde25dbc0",
+   "run/events.parquet": "73f788eaa9f37043418a2816d3a03290379a0bc8f55ca42b50016d119fadaf0e",
+   "run/fills.parquet": "45a295ea6346b1cbaf04065797fa6e86926f38fd64766a5f0076f1eb2d3b8362",
+   "run/metrics.json": "bc6d5d79894f943a6dd0a4154a46d4325d5e2ddc4fbcea0cc4343ff2874890da",
+   "run/path.parquet": "8081cb5c8b0895dba8d6e7a3127de28e96359f678e17fc1277e5416ef5ae39b1",
+   "run/run.json": "f51818f07c702f82c10d48f2808d9a4f3327eeecc07f235ff7a26c9bb3d478cf",
+   "run/trades.parquet": "93da7e7c86df66940c783b0f776648c8af664c9f64ab9e1e5ecbc4c85b77415f"
+  },
+  "head_put": {
+   "run/analysis/base/view/daily.parquet": "d02fb7a801ef055e87dcf865b63c8468dbd5c50e0bb1379c8721924523f54626",
+   "run/analysis/base/view/trades.parquet": "07633274e847c1a59208505109a8462900c99fcdecd02f1ecd3e71822a8ebc23",
+   "run/analysis/base/view/view.json": "474ed5689ca7d4f4887d8ce3c05e02497f1cd9aa42e9e415c7c14ccf4c3587e3",
+   "run/daily.parquet": "9ad9ae8ec093651afdc22b86e844345525e87cf48a279802b0993ff50418515b",
+   "run/equity.parquet": "924de14d400a550317753be2f6bf07379d9e5bc4b55401c5fcd81464df094cc9",
+   "run/events.parquet": "98d377710df3b6aac43998c1dd6c12d3c3503e4de35d18c607074ae299baac35",
+   "run/fills.parquet": "9a46e434bc144002544f6d87226df3bb4c0a0748067485f657d4659e469a0674",
+   "run/metrics.json": "0bb7b44addbfaf3b5709b23f35208a8560257372a78ceb9aefb2031759216f81",
+   "run/path.parquet": "21ea4725e0ebc1a402a042cc703dfbfd0fbd3f1e948079343000af5865aa7a39",
+   "run/run.json": "6786545f0c8199bad6b83d6acfacd9faf06e9595b5711e6a220efd2ab5c3dbcf",
+   "run/trades.parquet": "4cd0e3e1a4fe753ba234208ab3d2bb466f5c675661385cc38e65e3e16157c1f2"
+  },
+  "fix_onebook": {
+   "run/analysis/base/view/daily.parquet": "bc8a25b25d40ac000d9839a959403347bc054354ec6674f6ecd724b90e3fa88e",
+   "run/analysis/base/view/trades.parquet": "cedc580c23b0909247fe9f433c78416e1be841c41b964cdcc2dcbc69336f96c6",
+   "run/analysis/base/view/view.json": "87edc541ef9198295f8540010a3bb4d4d2f10d1bc404d0f4830988ce5ada5dfe",
+   "run/daily.parquet": "76c51ab2569006fc857e78c224800db40e2a11e4c4e2d0da4e7fd49edc8d0398",
+   "run/equity.parquet": "9cc56b8fda1023f81adcff1c759c62f094f3b1ff747b82df7ecbfebdde25dbc0",
+   "run/events.parquet": "73f788eaa9f37043418a2816d3a03290379a0bc8f55ca42b50016d119fadaf0e",
+   "run/fills.parquet": "45a295ea6346b1cbaf04065797fa6e86926f38fd64766a5f0076f1eb2d3b8362",
+   "run/metrics.json": "bc6d5d79894f943a6dd0a4154a46d4325d5e2ddc4fbcea0cc4343ff2874890da",
+   "run/path.parquet": "8081cb5c8b0895dba8d6e7a3127de28e96359f678e17fc1277e5416ef5ae39b1",
+   "run/run.json": "f51818f07c702f82c10d48f2808d9a4f3327eeecc07f235ff7a26c9bb3d478cf",
+   "run/trades.parquet": "93da7e7c86df66940c783b0f776648c8af664c9f64ab9e1e5ecbc4c85b77415f"
+  },
+  "fix_put": {
+   "run/analysis/base/view/daily.parquet": "d02fb7a801ef055e87dcf865b63c8468dbd5c50e0bb1379c8721924523f54626",
+   "run/analysis/base/view/trades.parquet": "07633274e847c1a59208505109a8462900c99fcdecd02f1ecd3e71822a8ebc23",
+   "run/analysis/base/view/view.json": "474ed5689ca7d4f4887d8ce3c05e02497f1cd9aa42e9e415c7c14ccf4c3587e3",
+   "run/daily.parquet": "9ad9ae8ec093651afdc22b86e844345525e87cf48a279802b0993ff50418515b",
+   "run/equity.parquet": "924de14d400a550317753be2f6bf07379d9e5bc4b55401c5fcd81464df094cc9",
+   "run/events.parquet": "98d377710df3b6aac43998c1dd6c12d3c3503e4de35d18c607074ae299baac35",
+   "run/fills.parquet": "9a46e434bc144002544f6d87226df3bb4c0a0748067485f657d4659e469a0674",
+   "run/metrics.json": "0bb7b44addbfaf3b5709b23f35208a8560257372a78ceb9aefb2031759216f81",
+   "run/path.parquet": "21ea4725e0ebc1a402a042cc703dfbfd0fbd3f1e948079343000af5865aa7a39",
+   "run/run.json": "6786545f0c8199bad6b83d6acfacd9faf06e9595b5711e6a220efd2ab5c3dbcf",
+   "run/trades.parquet": "4cd0e3e1a4fe753ba234208ab3d2bb466f5c675661385cc38e65e3e16157c1f2"
+  }
+ }
+}

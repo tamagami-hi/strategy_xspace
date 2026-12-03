@@ -7,7 +7,7 @@ use crate::expr::{
     Bar, DayRange, Greek, IvRange, LegField, Market, MinuteSeries, OptionRef, PriceField,
     QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
-use crate::greeks::frame_pricing;
+use crate::greeks::{FramePricing, Unknown, frame_pricing};
 use crate::registry::minutes::{Pricing, earlier_days, minute_value, session_minutes};
 use crate::results::settings::DayOfWeek;
 use crate::sim::book::Sim;
@@ -90,6 +90,18 @@ impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
         }
     }
 
+    fn priced(&self, snapshot: &Snapshot<'_>) -> Result<FramePricing, Unknown> {
+        let stamp = snapshot.timestamp_ms();
+        let held = self.strategy.frame_pricing.get();
+        if let Some((_, pricing)) = held.filter(|(at, _)| *at == stamp) {
+            return pricing;
+        }
+        let rules = &self.strategy.rules;
+        let pricing = frame_pricing(snapshot, rules.risk_free_rates, rules.sessions);
+        self.strategy.frame_pricing.set(Some((stamp, pricing)));
+        pricing
+    }
+
     fn signed_price(&self, index: u16) -> Option<i64> {
         let position = self.sim.position(index)?;
         let (_, ltp) = position.last_ltp?;
@@ -133,10 +145,9 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
     }
 
     fn greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
-        let rules = &self.strategy.rules;
         let snapshot = self.view.latest()?;
         let at = position(&snapshot, option)?;
-        let pricing = frame_pricing(&snapshot, rules.risk_free_rates, rules.sessions).ok()?;
+        let pricing = self.priced(&snapshot).ok()?;
         self.strategy
             .risk_free_rate
             .set(Some(pricing.risk_free_rate_id));

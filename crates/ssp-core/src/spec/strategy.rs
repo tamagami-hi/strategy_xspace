@@ -12,6 +12,7 @@ use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
+use crate::greeks::{FramePricing, Unknown};
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
@@ -109,6 +110,7 @@ pub struct Strategy<'a> {
     pub(super) holding: Option<Holding>,
     pub(super) bars: BarWatch,
     pub(super) risk_free_rate: Cell<Option<i64>>,
+    pub(super) frame_pricing: Cell<Option<(u64, Result<FramePricing, Unknown>)>>,
     pub(super) overall: OverallGuard,
     pub(super) overall_armed: Option<(ReentryKind, u64)>,
     pub(super) overall_reentries: u32,
@@ -157,6 +159,7 @@ impl<'a> Strategy<'a> {
             holding: None,
             bars: BarWatch::default(),
             risk_free_rate: Cell::new(None),
+            frame_pricing: Cell::new(None),
             overall: OverallGuard::default(),
             overall_armed: None,
             overall_reentries: 0,

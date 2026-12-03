@@ -271,6 +271,55 @@ impl Op {
         }
     }
 
+    pub(super) fn moved(self, to: &[usize]) -> Self {
+        let at = |slot: usize| to[slot];
+        match self {
+            Self::Negate(input) => Self::Negate(at(input)),
+            Self::Not(input) => Self::Not(at(input)),
+            Self::Arith(op, left, right) => Self::Arith(op, at(left), at(right)),
+            Self::Compare(op, left, right) => Self::Compare(op, at(left), at(right)),
+            Self::Logic(op, left, right) => Self::Logic(op, at(left), at(right)),
+            Self::Memory(first, kept, state) => Self::Memory(at(first), at(kept), state),
+            Self::Lookback(input, state) => Self::Lookback(at(input), state),
+            Self::Indicator(input, state) => Self::Indicator(at(input), state),
+            Self::OpeningRange(input, state) => Self::OpeningRange(at(input), state),
+            Self::RealisedVol(input, every, state) => Self::RealisedVol(at(input), every, state),
+            Self::Spike(input, state) => Self::Spike(at(input), state),
+            Self::FirstKnown(inputs) => Self::FirstKnown(inputs.into_iter().map(at).collect()),
+            Self::Crosses(cross) => Self::Crosses(Cross {
+                left: at(cross.left),
+                right: at(cross.right),
+                ..cross
+            }),
+            Self::Lag(lag) => Self::Lag(Lag {
+                input: at(lag.input),
+                ..lag
+            }),
+            Self::Constant(_)
+            | Self::Time
+            | Self::Dte
+            | Self::Weekday
+            | Self::Price(..)
+            | Self::Mid(_)
+            | Self::Quantity(..)
+            | Self::Greek(..)
+            | Self::Straddle(_)
+            | Self::StraddleVwap(_)
+            | Self::AtmIv
+            | Self::Vix(_)
+            | Self::Leg(..)
+            | Self::CombinedPremium
+            | Self::Mtm
+            | Self::BarField(_)
+            | Self::BarIndicator(_)
+            | Self::Vwap(_)
+            | Self::Pivot(..)
+            | Self::OiChange(..)
+            | Self::PutCallRatio(..)
+            | Self::IvRank(_) => self,
+        }
+    }
+
     pub(super) fn run(&mut self, frame: &Frame) -> Value {
         let values = frame.values;
         match self {

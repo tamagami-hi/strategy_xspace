@@ -7,6 +7,7 @@ mod named;
 mod relations;
 mod rungs;
 mod series;
+mod shared;
 
 use super::ast::{Arith, Expr, Kind, Logic};
 use super::env::Env;
@@ -18,6 +19,7 @@ use super::value::{Value, ValueType};
 use anchor::Part;
 use composite::Composite;
 use literals::{Literal, paise_of};
+use shared::{Shared, shared};
 use std::collections::{BTreeSet, VecDeque};
 
 const NOT_RUPEES: &str = "these numbers do not come to rupees of at most 2 decimal places";
@@ -88,10 +90,15 @@ pub(super) fn check(expr: &Expr, env: &Env, text: &str) -> Result<Program, Vec<E
         (&checker.parts, &checker.ladders),
         root.slot,
     );
+    let Shared {
+        slots,
+        root: shared_root,
+        compared,
+    } = shared(checker.slots, root.slot, compared);
     Ok(Program {
         compared,
-        slots: checker.slots,
-        root: root.slot,
+        slots,
+        root: shared_root,
         result: root.ty,
         uses: checker.uses.into_iter().collect(),
         columns: checker.columns.into_iter().collect(),
