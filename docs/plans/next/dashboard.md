@@ -296,7 +296,19 @@ Beyond the run result: compare's equity curves (Plotly); the sweep's parameter h
 
 **Layout:** the desktop only for now (UI-4): D9 designed and checked every page at 1280 wide, and no phone layout is designed; a page takes the whole of the window (D14, looked at from 1280 to 2400 wide): no rule caps a page, card, table or form, tiles, cards and fields share the width by `repeat(auto-fit, minmax(…rem, 1fr))`, and only a line of running text keeps its `ch` measure (`tests/styles/fullWidth.test.ts`). What scrolls sideways (a row of tabs, a wide table) never scrolls down too, and a row of tabs shows no scrollbar (`tests/styles/strayScroll.test.ts`); what worked at phone width before is restyled only by the tokens. The side menu becomes a drawer below 48 rem; the builder's summary is a right column from 96 rem and a sticky bar at the foot below it, as at 1280 beside the menu; tables keep their pinned columns on a phone and tab lists scroll sideways. Measured at 375 px wide by a journey (§12): Home, Runs, Sweeps, Shared with me, Jobs and Compare with the menu drawer; the run result's eight tabs, the eleven former admin paths and the run's delete question; the sweep result's five tabs; the builder's index; run and sweep setup; the replay; and the builder's instrument list. `steady.spec.ts` measures every menu page and the run, strategy, sweep and analysis pages at that width too.
 
-**A list fills the window** (D44): a list page's table (every `ListView`, a sweep's trials among them, the Strategies list, and the admin audit, events and jobs lists) takes the room from its top to the window's bottom, less the padding and margins below it and whatever follows it in the page's flow, such as a load-more control (never a menu, dialog or drawer laid over the page, nor anything hidden), as its maximum height (`components/useRoomBelow.ts`), in `rem`, measured on load, in the frame after a resize, and when what holds it or the root font size changes, then once more 100 ms after it settles, never every frame, and never less than 15 rem; more rows scroll inside it under its sticky header, fewer leave it only as tall as its rows, and the page itself does not scroll; every other table keeps the 32 rem cap (`listFill.spec.ts`).
+**Every table fills the window and keeps its columns still** (UI-14, D65; it replaces D44's list-only rule).
+- **The room:** every `VirtualTable`, its empty state, the Strategies list and the admin wide tables take the room from their top to the window's bottom. That room excludes the padding and margins below and whatever follows in the page's flow, such as a load-more control, but never a menu, dialog or drawer laid over the page, nor anything hidden (`components/useRoomBelow.ts`).
+- **The least height** is that room in the first window, so a short table's panel stretches to the window's bottom and its blank space sits inside the panel.
+- **The most height** is the same room when it is at least half the window (`LEAST_WINDOW_SHARE`). Otherwise it is one window under the sticky top bar, `calc(100dvh - var(--bar-height) - var(--hairline) - var(--page-end))`, and the page scrolls to the table.
+- **More rows** scroll inside the panel under its sticky header.
+- **When it is measured:** in `rem`, on load, in the frame after a resize, and when what holds it or the root font size changes. It is measured again 100 ms after it settles, never every frame.
+- **Columns:** every column declares its width in `rem` (`Column.rem`, required by the type), drawn as a `<colgroup>` under `table-layout: fixed`, so no width moves on scroll or refetch. A wider panel stretches the columns in proportion.
+  - A one-line cell that is cut ends in an ellipsis. Its full text becomes its title, kept in React state and set on pointer and on focus.
+  - Wrapping columns wrap inside their width.
+  - Rows stay measured (D2).
+  - Money columns fit a seven-figure value.
+  - A column a table can show is always shown, so Jobs always has its actions column.
+- **The journeys:** `columns.spec.ts`, `resultColumns.spec.ts`, `tableFill.spec.ts` and `listFill.spec.ts`.
 
 ## 11. Admin pages
 
