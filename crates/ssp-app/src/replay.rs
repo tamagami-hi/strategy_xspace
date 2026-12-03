@@ -21,7 +21,7 @@ use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
 use crate::replay::grid::grid_view;
-use crate::replay::levels::{SharedLevels, whole_of};
+use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::margin::Booked;
 use crate::replay::session::{Published, Thread};
 use serde_json::Value;
@@ -81,8 +81,13 @@ pub struct Handle {
 }
 
 impl Handle {
-    pub fn levels(&self) -> Option<Value> {
-        whole_of(&self.levels)
+    pub fn listen(&self) -> Copied<broadcast::Receiver<Published>> {
+        listened(&self.levels, || self.events.subscribe())
+    }
+
+    pub fn levels(&self) -> (Option<Value>, u64) {
+        let ((), whole, version) = listened(&self.levels, || ());
+        (whole, version)
     }
 
     pub async fn state(&self) -> Result<Value, ControlError> {
@@ -95,10 +100,6 @@ impl Handle {
 
     pub fn is_closed(&self) -> bool {
         self.state.has_changed().is_err()
-    }
-
-    pub fn subscribe(&self) -> broadcast::Receiver<Published> {
-        self.events.subscribe()
     }
 
     pub fn touch(&self, at: OffsetDateTime) {

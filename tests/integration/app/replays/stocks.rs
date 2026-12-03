@@ -1,4 +1,4 @@
-use super::{REPLAYS, control};
+use super::{REPLAYS, control, registered};
 use crate::app::{Auth, Reply, TestApp};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -46,6 +46,7 @@ fn matrix_spot() -> (Vec<u64>, Vec<Option<i64>>) {
 }
 
 async fn open(app: &TestApp, auth: &Auth, body: Value) -> Reply {
+    registered(app).await;
     app.call(Method::POST, REPLAYS, auth, Some(body)).await
 }
 

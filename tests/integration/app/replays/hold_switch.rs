@@ -1,11 +1,10 @@
 use super::attached::{attached_on, post, wait_for};
-use super::{control, listen, run_clock};
+use super::{control, listen, run_clock, until_state};
 use crate::app::Reply;
 use crate::limits::support::{Ready, ready};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
-use std::time::Duration as Wait;
 use time::macros::datetime;
 use time::{Duration, OffsetDateTime};
 
@@ -13,6 +12,7 @@ const DAY: &str = "2026-10-26";
 const MONDAY_11: OffsetDateTime = datetime!(2026-11-02 11:00:00 +05:30);
 const MONDAY_BEFORE_THE_OPEN: OffsetDateTime = datetime!(2026-11-02 09:14:50 +05:30);
 const HOLD: &str = "/api/v1/admin/settings/market_hours_hold";
+const PLAYED_PAST_THE_OPEN_MS: u64 = 15_000;
 
 fn moved_to(ready: &Ready, at: OffsetDateTime) {
     let app = &ready.work.app;
@@ -68,7 +68,8 @@ async fn with_the_hold_off_a_replay_playing_at_the_open_plays_on() {
     let played = answered(&ready, &id, json!({"action": "play"})).await;
     assert_eq!(played.status, 200, "{}", played.text);
     run_clock(&work.app, 20, Duration::seconds(1)).await;
-    tokio::time::sleep(Wait::from_millis(300)).await;
+    let past_the_open = first + PLAYED_PAST_THE_OPEN_MS;
+    until_state(&heard, |state| state["ts"].as_u64() >= Some(past_the_open)).await;
     assert_eq!(heard.named("error"), Vec::<Value>::new());
     let seek = json!({"action": "seek", "ts": first});
     let sought = answered(&ready, &id, seek).await;

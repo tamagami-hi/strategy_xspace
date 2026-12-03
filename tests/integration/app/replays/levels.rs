@@ -1,5 +1,5 @@
 use super::attached::{attached_on, post, seek};
-use super::{Heard, control, listen, run_clock, until};
+use super::{Heard, control, listen, registered, run_clock, until, until_at};
 use crate::limits::support::{Work, archived};
 use crate::strategy::{create, edited};
 use serde_json::{Value, json};
@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 const DAY: &str = "2026-10-26";
 
-fn ms(at: OffsetDateTime) -> u64 {
+pub(super) fn ms(at: OffsetDateTime) -> u64 {
     (at.unix_timestamp() * 1_000) as u64
 }
 
@@ -36,7 +36,7 @@ async fn bare(work: &Work, name: &str, edit: impl FnOnce(&mut Value)) -> Uuid {
     made.body["id"].as_str().unwrap().parse().unwrap()
 }
 
-async fn trailed(work: &Work) -> Uuid {
+pub(super) async fn trailed(work: &Work) -> Uuid {
     bare(work, "trailed", |spec| {
         let risk = &mut spec["legs"][0]["risk"];
         risk["stop_loss"] = points(3_000);
@@ -46,7 +46,8 @@ async fn trailed(work: &Work) -> Uuid {
     .await
 }
 
-async fn opened(work: &Work, strategy: Uuid) -> (String, Value) {
+pub(super) async fn opened(work: &Work, strategy: Uuid) -> (String, Value) {
+    registered(&work.app).await;
     let reply = post(&work.app, &work.owner, attached_on(strategy, DAY)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
     let id = reply.body["replay_id"].as_str().unwrap().to_string();
@@ -54,7 +55,7 @@ async fn opened(work: &Work, strategy: Uuid) -> (String, Value) {
 }
 
 #[derive(Debug, Default, PartialEq)]
-struct Merged {
+pub(super) struct Merged {
     defs: Value,
     seconds: Vec<u64>,
     lines: BTreeMap<String, Vec<Value>>,
@@ -88,13 +89,13 @@ impl Merged {
             .extend(event["marks"].as_array().unwrap().iter().cloned());
     }
 
-    fn of(events: &[Value]) -> Self {
+    pub(super) fn of(events: &[Value]) -> Self {
         let mut merged = Self::default();
         events.iter().for_each(|event| merged.add(event));
         merged
     }
 
-    fn steps_of(&self, key: &str) -> Vec<(u64, Value)> {
+    pub(super) fn steps_of(&self, key: &str) -> Vec<(u64, Value)> {
         let found = self.steps.iter().filter(|step| step["key"] == key);
         let row = |step: &Value| (step["ts"].as_u64().unwrap(), step["value"].clone());
         found.map(row).collect()
@@ -215,14 +216,13 @@ async fn nothing_sent_is_past_the_replay_s_second_in_play_step_or_seek() {
     let step = json!({"action": "step", "seconds": 2});
     control(&work.app, &work.owner, &id, step).await;
     seek(&work, &id, ms(datetime!(2026-10-26 11:42:16 +05:30))).await;
-    seek(&work, &id, ms(datetime!(2026-10-26 09:24:13 +05:30))).await;
+    let back = ms(datetime!(2026-10-26 09:24:13 +05:30));
+    seek(&work, &id, back).await;
+    until_at(&heard, back).await;
     let rewound = heard.named("levels");
     let last = rewound.last().unwrap();
     assert_eq!(last["from_start"], true);
-    assert_eq!(
-        last["rewound_to_ts"],
-        ms(datetime!(2026-10-26 09:24:13 +05:30))
-    );
+    assert_eq!(last["rewound_to_ts"], back);
     checked(&heard);
     heard.hang_up();
     work.app.stop().await;

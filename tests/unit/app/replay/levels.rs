@@ -39,6 +39,12 @@ fn defs() -> Vec<LevelDef> {
     ]
 }
 
+fn sent(levels: &SharedLevels, since: LevelsSince, rewound_to: Option<u64>) -> Option<Value> {
+    let mut sent = None;
+    kept(levels, since, rewound_to, |data, _| sent = Some(data));
+    sent
+}
+
 fn first() -> LevelsSince {
     LevelsSince {
         defs: Some(defs()),
@@ -77,7 +83,7 @@ fn later() -> LevelsSince {
 #[test]
 fn the_first_event_is_the_whole_record_with_its_definitions() {
     let shared = SharedLevels::default();
-    let data = kept(&shared, first(), None).unwrap();
+    let data = sent(&shared, first(), None).unwrap();
     assert_eq!(data["from_start"], true);
     assert_eq!(data["from_ts"], 100_000);
     assert_eq!(data["after"], json!([1]));
@@ -101,8 +107,8 @@ fn the_first_event_is_the_whole_record_with_its_definitions() {
 #[test]
 fn a_later_event_carries_only_what_came_since_and_the_whole_grows() {
     let shared = SharedLevels::default();
-    kept(&shared, first(), None);
-    let data = kept(&shared, later(), None).unwrap();
+    sent(&shared, first(), None);
+    let data = sent(&shared, later(), None).unwrap();
     assert_eq!(data["from_start"], false);
     assert!(data.get("defs").is_none());
     assert_eq!(data["from_ts"], 103_000);
@@ -113,7 +119,8 @@ fn a_later_event_carries_only_what_came_since_and_the_whole_grows() {
         data["marks"],
         json!([{"ts": 106_000, "kind": "exit", "index": 0}])
     );
-    let whole = whole_of(&shared).unwrap();
+    let ((), whole, _) = listened(&shared, || ());
+    let whole = whole.unwrap();
     assert_eq!(whole["after"], json!([1, 2, 3]));
     assert_eq!(
         whole["lines"]["book:mtm"],
@@ -121,15 +128,15 @@ fn a_later_event_carries_only_what_came_since_and_the_whole_grows() {
     );
     assert_eq!(whole["steps"].as_array().unwrap().len(), 3);
     let quiet = LevelsSince::default();
-    assert_eq!(kept(&shared, quiet, None), None);
+    assert_eq!(sent(&shared, quiet, None), None);
 }
 
 #[test]
 fn a_restart_replaces_the_record_and_names_the_second_it_rewound_to() {
     let shared = SharedLevels::default();
-    kept(&shared, first(), None);
-    kept(&shared, later(), None);
-    let data = kept(&shared, first(), Some(101)).unwrap();
+    sent(&shared, first(), None);
+    sent(&shared, later(), None);
+    let data = sent(&shared, first(), Some(101)).unwrap();
     assert_eq!(data["from_start"], true);
     assert_eq!(data["rewound_to_ts"], 101_000);
     assert_eq!(data["after"], json!([1]));
@@ -195,7 +202,7 @@ fn a_line_kept_only_where_it_changed_is_sent_as_its_changes() {
         steps: Vec::new(),
         marks: Vec::new(),
     };
-    let data = kept(&SharedLevels::default(), since, None).unwrap();
+    let data = sent(&SharedLevels::default(), since, None).unwrap();
     assert_eq!(
         data["changes"],
         json!({"exit:0:0:right:rung:0": [[1, 20_322]]})
@@ -203,4 +210,69 @@ fn a_line_kept_only_where_it_changed_is_sent_as_its_changes() {
     assert!(data["lines"].get("exit:0:0:right:rung:0").is_none());
     assert_eq!(data["defs"][3]["role"], "rung");
     assert_eq!(data["defs"][3]["clock"], "changes");
+}
+
+const SECONDS_GROWN: u64 = 20_000;
+
+fn one_second(second: u64) -> LevelsSince {
+    LevelsSince {
+        defs: None,
+        seconds: vec![second],
+        lines: vec![(0, vec![Some(second as f64)])],
+        steps: Vec::new(),
+        marks: Vec::new(),
+    }
+}
+
+fn last_ts(data: &Value) -> u64 {
+    let gaps = data["after"].as_array().unwrap().iter();
+    let after: u64 = gaps.map(|gap| gap.as_u64().unwrap()).sum();
+    data["from_ts"].as_u64().unwrap() + after * MILLIS
+}
+
+#[test]
+fn a_listener_hears_each_event_after_its_copy_and_none_in_it() {
+    let shared = SharedLevels::default();
+    sent(&shared, first(), None);
+    let (events, base) = tokio::sync::broadcast::channel::<Value>(1_024);
+    let growing = Arc::clone(&shared);
+    let writer = std::thread::spawn(move || {
+        for second in 102..102 + SECONDS_GROWN {
+            kept(&growing, one_second(second), None, |data, _| {
+                events.send(data).expect("a receiver is held");
+            });
+        }
+    });
+    let mut heard_next = 0;
+    while !writer.is_finished() {
+        let (mut heard, whole, _) = listened(&shared, || base.resubscribe());
+        let copied = last_ts(&whole.unwrap());
+        if let Ok(next) = heard.blocking_recv() {
+            assert_eq!(next["from_ts"], copied + MILLIS, "copied to {copied}");
+            heard_next += 1;
+        }
+    }
+    writer.join().unwrap();
+    assert!(heard_next > 0);
+}
+
+#[test]
+fn each_event_carries_the_record_s_version_and_a_copy_names_the_one_it_holds() {
+    let shared = SharedLevels::default();
+    let mut versions = Vec::new();
+    let quiet = LevelsSince::default();
+    for (since, rewound_to) in [
+        (first(), None),
+        (later(), None),
+        (quiet, None),
+        (first(), Some(101)),
+    ] {
+        kept(&shared, since, rewound_to, |_, version| {
+            versions.push(version)
+        });
+    }
+    assert_eq!(versions, [1, 2, 3]);
+    let ((), whole, version) = listened(&shared, || ());
+    assert_eq!(version, 3);
+    assert_eq!(whole.unwrap()["after"], json!([1]));
 }

@@ -18,6 +18,7 @@ pub struct LevelRecord {
     lines: Vec<(usize, Vec<Option<f64>>)>,
     steps: Vec<LevelStep>,
     marks: Vec<(u64, LevelMark)>,
+    version: u64,
 }
 
 fn role_name(role: LevelRole) -> &'static str {
@@ -212,13 +213,14 @@ fn data_of(defs: &[LevelDef], part: &Part<'_>, from_start: bool) -> Map<String, 
 }
 
 impl LevelRecord {
-    pub fn of(since: LevelsSince) -> Option<Self> {
+    pub fn of(since: LevelsSince, version: u64) -> Option<Self> {
         Some(Self {
             defs: since.defs?,
             seconds: since.seconds,
             lines: since.lines,
             steps: since.steps,
             marks: since.marks,
+            version,
         })
     }
 
@@ -270,28 +272,40 @@ pub fn held(levels: &SharedLevels) -> std::sync::MutexGuard<'_, Option<LevelReco
     levels.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub fn whole_of(levels: &SharedLevels) -> Option<Value> {
-    let copied = held(levels).clone();
-    copied.map(|record| record.whole(None))
+pub type Copied<T> = (T, Option<Value>, u64);
+
+pub fn listened<T>(levels: &SharedLevels, subscribe: impl FnOnce() -> T) -> Copied<T> {
+    let (heard, copied) = {
+        let record = held(levels);
+        (subscribe(), record.clone())
+    };
+    let version = copied.as_ref().map_or(0, |record| record.version);
+    (heard, copied.map(|record| record.whole(None)), version)
 }
 
-pub fn kept(levels: &SharedLevels, since: LevelsSince, rewound_to: Option<u64>) -> Option<Value> {
+pub fn kept(
+    levels: &SharedLevels,
+    since: LevelsSince,
+    rewound_to: Option<u64>,
+    send: impl FnOnce(Value, u64),
+) {
     let mut record = held(levels);
+    let version = record.as_ref().map_or(0, |held| held.version) + 1;
     let restarted = since.defs.is_some();
-    match record.as_mut() {
-        Some(held) if !restarted => {
-            if !has_news(&since) {
-                return None;
-            }
+    let data = match record.as_mut() {
+        Some(held) if !restarted => has_news(&since).then(|| {
             held.append(&since);
-            Some(held.since(&since))
-        }
-        _ => {
-            let fresh = LevelRecord::of(since)?;
+            held.version = version;
+            held.since(&since)
+        }),
+        _ => LevelRecord::of(since, version).map(|fresh| {
             let data = fresh.whole(rewound_to);
             *record = Some(fresh);
-            Some(data)
-        }
+            data
+        }),
+    };
+    if let Some(data) = data {
+        send(data, version);
     }
 }
 

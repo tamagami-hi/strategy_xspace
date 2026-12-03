@@ -1,5 +1,6 @@
 use crate::app::{Auth, Reply, START, TestApp};
 use crate::archive::fixtures;
+use crate::builder::registry_checks_done;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::WIRE_ORDER;
@@ -19,6 +20,7 @@ mod day_end;
 mod expressions;
 mod hold_switch;
 mod iv;
+mod lagging;
 mod left_out_by;
 mod leg_rows;
 mod levels;
@@ -92,6 +94,21 @@ impl Heard {
             .unwrap();
     }
 
+    async fn opened(&self) {
+        let ended = || {
+            self.listening
+                .as_ref()
+                .is_some_and(|task| task.is_finished())
+        };
+        tokio::time::timeout(Wait::from_secs(10), async {
+            while self.events.lock().unwrap().is_empty() && !ended() {
+                tokio::time::sleep(Wait::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the stream sent nothing and stayed open");
+    }
+
     pub fn all(&self) -> Vec<(String, Value)> {
         self.events.lock().unwrap().clone()
     }
@@ -132,10 +149,12 @@ pub async fn listen(app: &TestApp, auth: &Auth, id: &str) -> Heard {
             }
         }
     });
-    Heard {
+    let heard = Heard {
         events,
         listening: Some(listening),
-    }
+    };
+    heard.opened().await;
+    heard
 }
 
 pub async fn until(heard: &Heard, name: &str, count: usize) {
@@ -146,6 +165,60 @@ pub async fn until(heard: &Heard, name: &str, count: usize) {
     })
     .await
     .unwrap_or_else(|_| panic!("no {count} {name} events"));
+}
+
+pub async fn until_state(heard: &Heard, wanted: impl Fn(&Value) -> bool) -> Value {
+    tokio::time::timeout(Wait::from_secs(10), async {
+        loop {
+            if let Some(state) = heard.named("state").into_iter().rfind(&wanted) {
+                return state;
+            }
+            tokio::time::sleep(Wait::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("no such state was heard")
+}
+
+pub async fn state_after(heard: &Heard, name: &str) -> Value {
+    let after = |heard: &Heard| {
+        let all = heard.all();
+        let mut later = all.into_iter().skip_while(|(event, _)| event != name);
+        later
+            .find(|(event, _)| event == "state")
+            .map(|(_, state)| state)
+    };
+    tokio::time::timeout(Wait::from_secs(10), async {
+        loop {
+            if let Some(state) = after(heard) {
+                return state;
+            }
+            tokio::time::sleep(Wait::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("no state after {name}"))
+}
+
+pub async fn until_at(heard: &Heard, ts: u64) {
+    let at = |heard: &Heard| heard.named("state").last().map(|state| state["ts"].clone());
+    tokio::time::timeout(Wait::from_secs(10), async {
+        while at(heard) != Some(json!(ts)) {
+            tokio::time::sleep(Wait::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("no state at {ts}"));
+}
+
+pub async fn registered(app: &TestApp) {
+    tokio::time::timeout(Wait::from_secs(30), async {
+        while registry_checks_done(app).await == 0 {
+            tokio::time::sleep(Wait::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the archive was never registered");
 }
 
 pub async fn run_clock(app: &TestApp, steps: usize, step: Duration) {

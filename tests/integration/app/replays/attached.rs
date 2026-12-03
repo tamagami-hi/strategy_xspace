@@ -1,4 +1,4 @@
-use super::{Heard, REPLAYS, control, listen};
+use super::{Heard, REPLAYS, control, listen, state_after};
 use crate::app::{Auth, Reply, TestApp};
 use crate::limits::support::{Ready, Work, ready};
 use crate::strategy::{create, edited};
@@ -225,10 +225,8 @@ async fn with_the_hold_on_the_market_opening_stops_a_playing_replay_with_a_strat
     work.app.clock.advance(by);
     let error = wait_for(&heard, "error").await;
     assert_eq!(error["error"]["code"], "market_open", "{error}");
-    tokio::time::sleep(Wait::from_millis(100)).await;
-    let states = heard.named("state");
-    let last = states.last().unwrap();
-    assert_eq!(last["playing"], false, "{last}");
+    let after = state_after(&heard, "error").await;
+    assert_eq!(after["playing"], false, "{after}");
     heard.hang_up();
     ready.work.app.stop().await;
 }

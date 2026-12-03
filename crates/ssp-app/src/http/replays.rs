@@ -221,41 +221,49 @@ fn sse(published: &Published) -> Option<Event> {
     event.json_data(&published.data).ok()
 }
 
-async fn relay(
-    state: AppState,
-    signed: SignedIn,
-    handle: Arc<Handle>,
-    sender: mpsc::Sender<Result<Event, Infallible>>,
-) {
+type Listener = mpsc::Sender<Result<Event, Infallible>>;
+
+async fn caught_up(handle: &Handle, sender: &Listener, whole: Option<Value>) -> Option<()> {
+    let data = handle.state().await.ok()?;
+    let state = Published {
+        event: "state",
+        data,
+        version: None,
+    };
+    let levels = whole.map(|data| Published {
+        event: "levels",
+        data,
+        version: None,
+    });
+    for published in std::iter::once(state).chain(levels) {
+        if let Some(event) = sse(&published)
+            && sender.send(Ok(event)).await.is_err()
+        {
+            return None;
+        }
+    }
+    Some(())
+}
+
+fn held_already(published: &Published, held_through: u64) -> bool {
+    published
+        .version
+        .is_some_and(|version| version <= held_through)
+}
+
+async fn relay(state: AppState, signed: SignedIn, handle: Arc<Handle>, sender: Listener) {
     let Ok(pool) = state.pool().cloned() else {
         return;
     };
-    let mut heard = handle.subscribe();
-    let Ok(data) = handle.state().await else {
-        return;
-    };
-    let first = Published {
-        event: "state",
-        data,
-    };
-    if let Some(event) = sse(&first)
-        && sender.send(Ok(event)).await.is_err()
-    {
-        return;
-    }
-    let whole = handle.levels().map(|data| Published {
-        event: "levels",
-        data,
-    });
-    if let Some(event) = whole.as_ref().and_then(sse)
-        && sender.send(Ok(event)).await.is_err()
-    {
+    let (mut heard, whole, mut held_through) = handle.listen();
+    if caught_up(&handle, &sender, whole).await.is_none() {
         return;
     }
     let mut tick = tokio::time::interval(STREAM_TICK);
     loop {
         tokio::select! {
             received = heard.recv() => match received {
+                Ok(published) if held_already(&published, held_through) => {}
                 Ok(published) => {
                     let Some(event) = sse(&published) else { continue };
                     if sender.send(Ok(event)).await.is_err() {
@@ -263,7 +271,13 @@ async fn relay(
                     }
                 }
                 Err(RecvError::Lagged(missed)) => {
-                    tracing::warn!("replay {}: a listener missed {missed} events", handle.id);
+                    let id = handle.id;
+                    tracing::warn!("replay {id}: a listener missed {missed} events, sent again");
+                    let (whole, version) = handle.levels();
+                    if caught_up(&handle, &sender, whole).await.is_none() {
+                        return;
+                    }
+                    held_through = version;
                 }
                 Err(RecvError::Closed) => return,
             },

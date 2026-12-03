@@ -21,6 +21,7 @@ pub(super) const PUBLISH_EVERY: Duration = Duration::milliseconds(334);
 pub struct Published {
     pub event: &'static str,
     pub data: Value,
+    pub version: Option<u64>,
 }
 
 pub struct Thread {
@@ -61,7 +62,16 @@ fn outside(error: ReplayError) -> ControlError {
 
 impl<D: StepDay> Session<'_, D> {
     fn send(&self, event: &'static str, data: Value) {
-        if self.events.send(Published { event, data }).is_err() {
+        self.publish_one(Published {
+            event,
+            data,
+            version: None,
+        });
+    }
+
+    fn publish_one(&self, published: Published) {
+        let event = published.event;
+        if self.events.send(published).is_err() {
             tracing::trace!("replay: no listener for {event}");
         }
     }
@@ -123,8 +133,14 @@ impl<D: StepDay> Session<'_, D> {
             self.send("event", event);
         }
         let rewound = self.rewound.take();
-        if let Some(data) = since.and_then(|since| kept(&self.levels, since, rewound)) {
-            self.send("levels", data);
+        if let Some(since) = since {
+            kept(&self.levels, since, rewound, |data, version| {
+                self.publish_one(Published {
+                    event: "levels",
+                    data,
+                    version: Some(version),
+                });
+            });
         }
     }
 
