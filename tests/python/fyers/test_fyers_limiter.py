@@ -160,3 +160,40 @@ def test_rate_limit_answers_met_together_count_as_one_breach(tmp_path):
     assert results == ["candles", "candles"]
     saved = json.loads((tmp_path / "limits.json").read_text())
     assert saved == {"date": "2026-12-03", "count": 1}
+
+
+def daily_limiter(tmp_path, time, count, day=DAY):
+    from tools.fyers.limiter import Daily
+
+    (tmp_path / "requests.json").write_text(
+        json.dumps({"date": day.isoformat(), "count": count})
+    )
+    return Limiter(
+        Breaches(tmp_path / "limits.json"),
+        lambda: DAY,
+        time.clock,
+        time.sleep,
+        daily=Daily(tmp_path / "requests.json"),
+    )
+
+
+def test_the_run_stops_cleanly_before_fyers_daily_cap(tmp_path):
+    from tools.fyers.limiter import DAILY_STOP
+
+    pace = daily_limiter(tmp_path, FakeTime(), DAILY_STOP - 1)
+    assert pace.run(lambda: "ok") == "ok"
+    calls = []
+    with pytest.raises(DayBlocked, match="490000 requests today"):
+        pace.run(lambda: calls.append(1))
+    assert calls == []
+    saved = json.loads((tmp_path / "requests.json").read_text())
+    assert saved == {"date": "2026-12-03", "count": DAILY_STOP}
+    assert DAILY_STOP < 500_000
+
+
+def test_every_request_is_counted_for_the_day_and_a_new_day_starts_at_zero(tmp_path):
+    pace = daily_limiter(tmp_path, FakeTime(), 7, day=date(2026, 12, 2))
+    pace.run(lambda: "ok")
+    pace.run(lambda: "ok")
+    saved = json.loads((tmp_path / "requests.json").read_text())
+    assert saved == {"date": "2026-12-03", "count": 2}

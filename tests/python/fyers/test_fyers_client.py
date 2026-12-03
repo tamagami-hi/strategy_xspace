@@ -131,3 +131,59 @@ def test_every_call_goes_through_the_limiter():
     client.contracts("BSE:SENSEX-INDEX", date(2026, 9, 4))
     client.expiry_dates("BSE:SENSEX-INDEX", date(2026, 9, 1), date(2026, 9, 30))
     assert limiter.runs == 2
+
+
+def retrying(replies):
+    from tools.fyers.transport import NetworkError
+
+    slept = []
+    script = iter(replies)
+
+    def send(method, url, headers, payload):
+        item = next(script)
+        if isinstance(item, NetworkError):
+            raise item
+        return item
+
+    return FyersClient(send, TOKEN, Direct(), sleep=slept.append), slept
+
+
+def test_a_server_error_is_asked_again_after_a_pause_and_then_answers():
+    from tools.fyers.transport import Reply
+
+    good = reply(fixture("underlying_symbols_ok.json"))
+    client, slept = retrying([Reply(503, "busy"), Reply(502, "{}"), good])
+    assert client.contracts("NSE:SBIN-EQ", date(2025, 3, 27)).body["s"] == "ok"
+    assert len(slept) == 2 and all(pause > 0 for pause in slept)
+
+
+def test_a_server_error_that_lasts_is_an_api_error_after_the_retries():
+    import pytest
+    from tools.fyers.answers import ApiError
+    from tools.fyers.client import RETRIES
+    from tools.fyers.transport import Reply
+
+    client, slept = retrying([Reply(500, "down")] * (RETRIES + 1))
+    with pytest.raises(ApiError):
+        client.contracts("NSE:SBIN-EQ", date(2025, 3, 27))
+    assert len(slept) == RETRIES
+
+
+def test_a_network_error_is_retried_inside_the_run():
+    from tools.fyers.transport import NetworkError
+
+    good = reply(fixture("underlying_symbols_ok.json"))
+    client, slept = retrying([NetworkError("reset"), NetworkError("timeout"), good])
+    assert client.contracts("NSE:SBIN-EQ", date(2025, 3, 27)).body["s"] == "ok"
+    assert len(slept) == 2
+
+
+def test_a_lasting_network_error_ends_the_run_after_the_retries():
+    import pytest
+    from tools.fyers.client import RETRIES
+    from tools.fyers.transport import NetworkError
+
+    client, slept = retrying([NetworkError("down")] * (RETRIES + 1))
+    with pytest.raises(NetworkError):
+        client.contracts("NSE:SBIN-EQ", date(2025, 3, 27))
+    assert len(slept) == RETRIES

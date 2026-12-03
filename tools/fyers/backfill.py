@@ -26,6 +26,7 @@ from tools.fyers.universe import (
 
 PROGRESS_EVERY = 100
 CONTRACT_KINDS = frozenset({"future", "option"})
+SKIPPED = "skipped"
 ONE_DAY = timedelta(days=1)
 GAP_STEPS = ("1MIN", "1DAY")
 
@@ -166,6 +167,20 @@ class Backfill:
             self.references[(exchange, step)] = frozenset(days)
         return self.references[(exchange, step)]
 
+    def readable(self, symbol: str, place: str = "") -> bool:
+        try:
+            ok = is_symbol(symbol) and bool(
+                relative(f"{place}/{symbol}".strip("/"), "")
+            )
+        except ValueError:
+            ok = False
+        if not ok:
+            with self.lock:
+                self.errors.record(
+                    SKIPPED, None, f"unreadable symbol {symbol[:60]!r}, not asked"
+                )
+        return ok
+
     def instrument(
         self,
         symbol: str,
@@ -175,6 +190,8 @@ class Backfill:
         steps: tuple[Step, ...],
         place: str = "",
     ) -> list[Cover]:
+        if not self.readable(symbol, place):
+            return []
         collected: dict[str, list[int]] = {}
         fresh: set[str] = set()
         fetch = self.fetcher(symbol, endpoint, collected, fresh, place)
@@ -228,19 +245,13 @@ class Backfill:
 
     def derivatives(self, underlying: str, steps: tuple[Step, ...]) -> None:
         self.say(f"{underlying}: contracts")
+        if not self.readable(underlying):
+            return
         floor = EXPIRED_FROM.get(exchange_of(underlying))
         for expiry in self.expiries(underlying, floor) if floor else []:
             boundary = day_start(expiry + ONE_DAY)
             jobs = []
             for symbol, kind in self.contract_list(underlying, expiry):
-                if not is_symbol(symbol):
-                    with self.lock:
-                        self.errors.record(
-                            f"lists/contracts/{underlying}/{expiry}",
-                            None,
-                            f"unreadable symbol {symbol[:40]!r}",
-                        )
-                    continue
                 place = f"{underlying}/{expiry}"
                 jobs.append((symbol, kind, "expired", boundary, steps, place))
             self.each(jobs)

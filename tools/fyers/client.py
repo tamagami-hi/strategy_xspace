@@ -1,12 +1,13 @@
+import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Protocol
 from urllib.parse import urlencode
 
-from tools.fyers.answers import answer
+from tools.fyers.answers import ServerError, answer
 from tools.fyers.credentials import Token
-from tools.fyers.transport import Reply
+from tools.fyers.transport import NetworkError, Reply
 
 DATA_HOST = "https://api-t1.fyers.in"
 HISTORY = "/data/history"
@@ -16,6 +17,8 @@ EXPIRED = "/data/history/fno/expired/historical-data"
 EPOCH = "0"
 CALENDAR = "1"
 YES = "1"
+RETRIES = 3
+PAUSES_SECONDS = (30, 60, 120)
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,7 @@ class FyersClient:
     send: Callable[[str, str, dict, bytes | None], Reply]
     token: Token
     limiter: Pacer
+    sleep: Callable[[float], None] = field(default=time.sleep)
 
     def get(self, path: str, params: dict[str, str]) -> Answer:
         url = f"{DATA_HOST}{path}?{urlencode(params)}"
@@ -46,7 +50,15 @@ class FyersClient:
             reply = self.send("GET", url, headers, None)
             return Answer(answer(reply), reply.text)
 
-        return self.limiter.run(call)
+        attempt = 0
+        while True:
+            try:
+                return self.limiter.run(call)
+            except (ServerError, NetworkError):
+                if attempt == RETRIES:
+                    raise
+                self.sleep(PAUSES_SECONDS[attempt])
+                attempt += 1
 
     def history(
         self, symbol: str, resolution: str, start: int, end: int, oi: bool

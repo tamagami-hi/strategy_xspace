@@ -5,7 +5,7 @@ from pathlib import Path
 from tools.fyers.credentials import CredentialError, load_token
 from tools.fyers.gaps import GapLog
 from tools.fyers.ist import IST
-from tools.fyers.limiter import STOP_AT_BREACHES, Breaches
+from tools.fyers.limiter import DAILY_STOP, STOP_AT_BREACHES, Breaches, Daily
 from tools.fyers.rawstore import ErrorLog, Raw
 
 
@@ -36,15 +36,21 @@ def download_lines(
     candles = sum(entry.get("candles", 0) for entry in kept)
     done = {entry["key"] for entry in kept}
     state = out / "_state"
-    failing = [
-        k for k in latest(ErrorLog(state / "errors.jsonl").entries()) if k not in done
-    ]
+    errors = latest(ErrorLog(state / "errors.jsonl").entries())
+    failing = [k for k in errors if k not in done and k != "skipped"]
     gaps = [e for e in latest(GapLog(state / "gaps.jsonl").entries()).values()]
     minutes = sum(e.get("missing_minutes", 0) for e in gaps)
     whole = sum(len(e.get("missing_days", [])) for e in gaps)
     root = out / "_coverage"
     covered = Counter(p.relative_to(root).parts[0] for p in root.rglob("*.json"))
-    breaches = Breaches(state / "limits.json").today(now.astimezone(IST).date())
+    today = now.astimezone(IST).date()
+    breaches = Breaches(state / "limits.json").today(today)
+    spent = Daily(state / "requests.json").today(today)
+    skipped = sum(
+        1
+        for e in ErrorLog(state / "errors.jsonl").entries()
+        if e.get("key") == "skipped"
+    )
     return [
         f"Masters: {masters_day or 'none yet; run masters'}",
         (
@@ -59,6 +65,8 @@ def download_lines(
             f"Gaps: {minutes} minutes and {plural(whole, 'whole day')} missing "
             f"in {len(gaps)} series (_state/gaps.jsonl)"
         ),
+        f"Skipped: {plural(skipped, 'unreadable symbol')}, never asked",
+        f"Requests today: {spent} (a run stops at {DAILY_STOP}; FYERS allows 500000)",
         f"Rate-limit answers today: {breaches} (a run stops at {STOP_AT_BREACHES})",
     ]
 
@@ -70,6 +78,7 @@ def status(
     now: datetime,
     repository: Path,
     masters_day: object = None,
+    run_day: object = None,
 ) -> str:
     lines = [token_line(token, now, repository)]
     if out is None or raw is None:
@@ -77,5 +86,8 @@ def status(
     elif not out.is_dir():
         lines.append(f"Downloads: nothing at {out} yet")
     else:
+        lines.append(
+            f"Run date: {run_day or 'not pinned yet; the first download pins today'}"
+        )
         lines.extend(download_lines(out, raw, now, masters_day))
     return "\n".join(lines)

@@ -298,3 +298,38 @@ def test_a_login_over_the_forwarded_port_saves_the_token(tmp_path):
     assert codes == [0]
     assert "2026-12-04 06:30 IST" in run.text
     assert SECRET not in run.text
+
+
+def test_a_resume_on_a_later_day_asks_fyers_nothing_new(tmp_path):
+    first = world()
+    run = Run(tmp_path, send=first.send)
+    run.token()
+    run.masters()
+    assert run("download", "--stage", "1") == 0
+    later = world()
+    run.send = later.send
+    run.now = datetime(2026, 12, 4, 9, 5, tzinfo=IST)
+    run.token(issued=run.now)
+    assert run("download", "--stage", "1") == 0
+    assert [q["symbol"] for _, q in later.calls] == ["NSE:INDIAVIX-INDEX"]
+    run.lines.clear()
+    assert run("status") == 0
+    assert "Run date: 2026-12-03" in run.text
+
+
+def test_a_run_begun_before_the_date_was_pinned_keeps_its_own_date(tmp_path):
+    first = world()
+    run = Run(tmp_path, send=first.send)
+    run.token()
+    run.masters()
+    assert run("download", "--stage", "1") == 0
+    (run.out / "_state/run.json").unlink()
+    later = world()
+    run.send = later.send
+    run.now = datetime(2026, 12, 5, 9, 5, tzinfo=IST)
+    run.token(issued=run.now)
+    assert run("download", "--stage", "1") == 0
+    assert [q["symbol"] for _, q in later.calls] == ["NSE:INDIAVIX-INDEX"]
+    assert json.loads((run.out / "_state/run.json").read_text()) == {
+        "date": "2026-12-03"
+    }

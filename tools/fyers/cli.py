@@ -23,7 +23,7 @@ from tools.fyers.ist import IST
 from tools.fyers.limiter import DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
-from tools.fyers.sources import MasterError
+from tools.fyers.sources import MasterError, RunDateError
 from tools.fyers.transport import NetworkError
 
 FAILED = 1
@@ -115,6 +115,7 @@ def main(
         FyersError,
         RawError,
         MasterError,
+        RunDateError,
     ) as error:
         write(str(error))
         return FAILED

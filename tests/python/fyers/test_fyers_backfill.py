@@ -202,3 +202,26 @@ def test_a_fatal_answer_in_one_worker_stops_the_others_starting_new_work(tmp_pat
     with pytest.raises(Stops):
         parallel(world(), tmp_path, 4, stopping)
     assert stopping.after <= 4
+
+
+def test_a_master_symbol_that_cannot_be_kept_is_logged_and_never_asked(tmp_path):
+    from fyers_wide import FIXTURES
+    from tools.fyers.masters import parse
+
+    bad = "NSE:NIFTY26DEC 25100CE"
+    row = (FIXTURES / "master_NSE_FO.csv").read_text().splitlines()[0]
+    extra = row.replace("NSE:NIFTY2612925000CE", bad).replace(
+        "101126120935000", "101126120935099"
+    )
+    masters = {
+        **MASTERS,
+        "NSE_FO": parse((FIXTURES / "master_NSE_FO.csv").read_text() + extra + "\n"),
+    }
+    wide = world()
+    client = FyersClient(wide.send, TOKEN, Direct())
+    Backfill(client, Raw(tmp_path, Plain()), tmp_path, masters, lambda line: None).run(
+        (1,), STEPS[:1], TODAY
+    )
+    assert bad not in {query.get("symbol") for _, query in wide.calls}
+    logged = [e for e in lines(tmp_path / "_state/errors.jsonl") if bad in e["message"]]
+    assert len(logged) == 1

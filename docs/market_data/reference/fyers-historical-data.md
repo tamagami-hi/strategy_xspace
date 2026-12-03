@@ -115,8 +115,14 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 **Running it (D69 task 4).** On `beonedge`, in `/srv/dev_stack/HISTORICAL_DATA`, with the day's token:
 - `python3 -m tools.fyers masters` fetches the four public symbol masters (`NSE_CM`, `BSE_CM`, `NSE_FO`, `BSE_FO`) into `_raw/masters/<date>/`. No login is needed, and a download refuses to start without them.
 - `python3 -m tools.fyers plan --dry-run` counts the requests per stage at 1 minute and, for stage 5, per coarser step, calling nothing. Contracts are counted exactly once their expiry and contract lists are kept, and estimated from today's master before that.
-- `python3 -m tools.fyers download [--stage N]` runs stages 1 to 4 at 1 minute, then stage 5, the coarser steps, over the same instruments. It resumes from `_state/checkpoints.jsonl`, and stops cleanly on a rejected token, at the second rate-limit answer of a day, or on a network error.
-- `python3 -m tools.fyers status` shows the token, the masters' date, what is kept by step and kind, the requests still failing, the gaps and the day's rate-limit count.
+- `python3 -m tools.fyers download [--stage N]` runs stages 1 to 4 at 1 minute, then stage 5, the coarser steps, over the same instruments. It resumes from `_state/checkpoints.jsonl`.
+- **A week of mornings** (D69 task 6):
+  - The first download pins its run date in `_state/run.json`, and every resume walks to the day before it with that date's masters, so a resume on a later day asks for nothing it already holds. A run begun before the date was pinned keeps the date its checkpoints show (the day after its newest window). A later backfill starts a new run date when that file is removed.
+  - Requests are counted per Indian day in `_state/requests.json`. The run stops cleanly at 490,000, under FYERS' 500,000-a-day cap (400 a minute would reach 576,000).
+  - A server error (HTTP 5xx) or a network error is asked again three times, after 30, 60 and 120 seconds. A server error that lasts is logged and asked on the next run; a network error that lasts ends the run with exit 5.
+  - A master symbol that could not be kept as a file name is logged as skipped and never asked.
+  - The run stops cleanly on a rejected token (exit 3) and at the second rate-limit answer or the daily stop (exit 4).
+- `python3 -m tools.fyers status` shows the token, the run date, the masters' date, what is kept by step and kind, the requests still failing, the skipped symbols, the gaps, and the day's request and rate-limit counts.
 
 **How the ladder walks, as built:**
 - **Index and cash series** are walked back from yesterday in 100-day windows (366 for the day and the month) until an empty window. Each coarser step is then probed once for the time before the finest start, as the operator asked.

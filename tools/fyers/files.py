@@ -12,8 +12,12 @@ def write_json(path: Path, value: object) -> None:
 
 def append_line(path: Path, value: object, sync: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as log:
-        log.write(json.dumps(value) + "\n")
+    line = (json.dumps(value) + "\n").encode()
+    with path.open("ab+") as log:
+        if os.path.getsize(path) > 0:
+            log.seek(-1, os.SEEK_END)
+            line = line if log.read(1) == b"\n" else b"\n" + line
+        log.write(line)
         log.flush()
         if sync:
             os.fsync(log.fileno())

@@ -93,3 +93,19 @@ def test_the_checkpoint_log_is_synced_to_disk_at_most_once_a_second(
     assert 1 <= len(synced) <= 2
     later = Raw(tmp_path, Plain())
     assert len(later.entries()) == 100
+
+
+def test_an_entry_written_after_a_torn_line_is_not_glued_to_it(tmp_path):
+    from tools.fyers.files import append_line, read_lines
+
+    log = tmp_path / "checkpoints.jsonl"
+    log.write_text('{"key": "a"}\n{"key": "b", "fi')
+    append_line(log, {"key": "c"})
+    assert [entry["key"] for entry in read_lines(log)] == ["a", "c"]
+
+
+def test_every_colon_in_a_key_becomes_an_underscore_in_its_path():
+    key = "1MIN/expired/NSE:NIFTY50-INDEX/2026-12-01/NSE:NIFTY26D0125000CE/1-2"
+    assert str(relative(key, ".json")) == (
+        "1MIN/expired/NSE_NIFTY50-INDEX/2026-12-01/NSE_NIFTY26D0125000CE/1-2.json"
+    )

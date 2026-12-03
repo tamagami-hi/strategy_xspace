@@ -10,7 +10,7 @@ from tools.fyers.estimate import dry_run
 from tools.fyers.files import append_line
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
-from tools.fyers.limiter import Breaches, Limiter
+from tools.fyers.limiter import Breaches, Daily, Limiter
 from tools.fyers.listen import listen
 from tools.fyers.login import (
     auth_code_from_redirect,
@@ -20,9 +20,10 @@ from tools.fyers.login import (
 )
 from tools.fyers.rawstore import Codec, Raw, prepare
 from tools.fyers.report import status
-from tools.fyers.sources import fetch_masters, load_masters
+from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, run_date
 
 STAGES = (1, 2, 3, 4, 5)
+RUN_DATE = "run.json"
 TIMEFRAMES = tuple(step.name for step in STEPS)
 COARSER = 5
 
@@ -108,8 +109,13 @@ def do_masters(options, world: World) -> int:
 def do_plan(options, world: World) -> int:
     out = world.optional(options.out, "FYERS_OUT")
     raw = Raw(out, world.codec()) if out is not None and out.is_dir() else None
-    masters = load_masters(raw)[1] if raw is not None else {}
-    world.write(dry_run(masters, raw, world.today()))
+    day = (
+        pinned(out / "_state" / RUN_DATE) if raw is not None else None
+    ) or world.today()
+    masters = (
+        (load_masters(raw, day)[1] or load_masters(raw)[1]) if raw is not None else {}
+    )
+    world.write(dry_run(masters, raw, day))
     return 0
 
 
@@ -130,27 +136,34 @@ def do_download(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
     prepare(out, TIMEFRAMES)
     raw = Raw(out, world.codec())
-    day, masters = load_masters(raw)
-    if not masters:
+    if not load_masters(raw)[1]:
         raise Usage(
             f"no symbol masters under {out}/_raw/masters: run python -m tools.fyers masters"
         )
+    state = out / "_state"
+    day = run_date(state / RUN_DATE, world.today(), begun_on(raw))
+    masters = load_masters(raw, day)[1]
+    if not masters:
+        raise Usage(
+            f"the masters of the run date {day} are not under {out}/_raw/masters"
+        )
+    daily = Daily(state / "requests.json")
     limiter = Limiter(
-        Breaches(out / "_state" / "limits.json"), world.today, sleep=world.sleep
+        Breaches(state / "limits.json"), world.today, sleep=world.sleep, daily=daily
     )
     limiter.check()
     say = run_log(out, world)
-    say(f"Masters of {day}; FYERS_OUT {out}")
+    say(f"Run date {day} (pinned in _state/{RUN_DATE}); FYERS_OUT {out}")
     if options.workers < 1:
         raise Usage("--workers must be at least 1")
-    client = FyersClient(world.send, token, limiter)
+    client = FyersClient(world.send, token, limiter, sleep=world.sleep)
     backfill = Backfill(client, raw, out, masters, say, workers=options.workers)
     chosen = sorted(set(options.stage or STAGES))
     finest = tuple(n for n in chosen if n != COARSER)
     if finest:
-        backfill.run(finest, STEPS[:1], world.today())
+        backfill.run(finest, STEPS[:1], day)
     if COARSER in chosen:
-        backfill.run(tuple(n for n in STAGES if n != COARSER), STEPS, world.today())
+        backfill.run(tuple(n for n in STAGES if n != COARSER), STEPS, day)
     done = backfill.summary
     say(
         f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, {done.failed} failed."
@@ -162,6 +175,7 @@ def do_status(options, world: World) -> int:
     out = world.optional(options.out, "FYERS_OUT")
     raw = Raw(out, world.codec()) if out is not None and out.is_dir() else None
     day = load_masters(raw)[0] if raw is not None else None
+    run = pinned(out / "_state" / RUN_DATE) if raw is not None else None
     token = world.optional(options.token, "FYERS_TOKEN")
-    world.write(status(token, out, raw, world.now(), world.repository, day))
+    world.write(status(token, out, raw, world.now(), world.repository, day, run))
     return 0

@@ -8,6 +8,7 @@ RATE_CODES = frozenset({-429, -360})
 UNAUTHORISED = 401
 TOO_MANY = 429
 OK = 200
+SERVER_ERROR = 500
 GOOD = frozenset({"ok", "no_data"})
 FIXED_COLUMNS = ("timestamp", "open", "high", "low", "close", "volume")
 
@@ -33,6 +34,10 @@ class ApiError(FyersError):
     pass
 
 
+class ServerError(ApiError):
+    pass
+
+
 def parsed(text: str) -> dict | None:
     try:
         body = json.loads(text)
@@ -49,6 +54,8 @@ def answer(reply: Reply) -> dict:
         raise TokenRejected(code if code is not None else reply.status, message)
     if code in RATE_CODES or reply.status == TOO_MANY:
         raise RateLimited(code if code is not None else reply.status, message)
+    if reply.status >= SERVER_ERROR:
+        raise ServerError(code if code is not None else reply.status, message)
     if body is None:
         raise ApiError(reply.status, "the answer is not a JSON object")
     if reply.status == OK and body.get("s") in GOOD:
