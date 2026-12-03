@@ -2,6 +2,7 @@ import secrets
 import time
 from collections.abc import Callable
 from datetime import datetime
+from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -93,7 +94,7 @@ def handler_for(login: Login) -> type[BaseHTTPRequestHandler]:
     class Redirect(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             status, text = login.answer(self.path)
-            body = f"<!doctype html><title>FYERS login</title><p>{text}</p>".encode()
+            body = f"<!doctype html><title>FYERS login</title><p>{escape(text)}</p>".encode()
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

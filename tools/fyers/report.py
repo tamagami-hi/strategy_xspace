@@ -57,7 +57,7 @@ def download_lines(
         f"Failing: {plural(len(failing), 'request')}, asked again on the next download",
         (
             f"Gaps: {minutes} minutes and {plural(whole, 'whole day')} missing "
-            f"in {plural(len(gaps), 'series')} (_state/gaps.jsonl)"
+            f"in {len(gaps)} series (_state/gaps.jsonl)"
         ),
         f"Rate-limit answers today: {breaches} (a run stops at {STOP_AT_BREACHES})",
     ]

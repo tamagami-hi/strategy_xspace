@@ -21,8 +21,20 @@ listing_there() {
   ssh "$host" "$hashes" | sort -k2
 }
 
+dropped() {
+  comm -13 <(listing_here | cut -d' ' -f3- | sort) <(listing_there | cut -d' ' -f3- | sort) |
+    grep -E '^tools/fyers/[A-Za-z0-9_./-]+[.](py|sh)$' || true
+}
+
 echo "Copying $code at $ref ($(git -C "$repo" rev-parse --short "$ref")) to $host:$folder"
 git -C "$repo" archive --format=tar "$ref" "$code" | ssh "$host" "$unpack"
+
+mapfile -t gone < <(dropped)
+if [ "${#gone[@]}" -gt 0 ]; then
+  echo "Removing code $ref no longer has: ${gone[*]}"
+  remove="${there} && rm -f --$(printf " '%s'" "${gone[@]}")"
+  ssh "$host" "$remove"
+fi
 
 if ! diff <(listing_here) <(listing_there); then
   echo "The copy on $host differs from $ref's $code (lines above); nothing was removed there." >&2

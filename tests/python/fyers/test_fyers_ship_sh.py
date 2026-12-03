@@ -102,3 +102,14 @@ def test_the_script_passes_shellcheck_at_warning_severity():
         text=True,
     )
     assert done.returncode == 0, done.stdout
+
+
+def test_code_main_has_dropped_is_removed_from_the_copy_and_named(tmp_path):
+    stale = tmp_path / "vps" / "tools" / "fyers" / "planner.py"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("print('old')\n")
+    done, _ = ship(tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert not stale.exists()
+    assert "tools/fyers/planner.py" in done.stdout
+    assert "Total:" in done.stdout

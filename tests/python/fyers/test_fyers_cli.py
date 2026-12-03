@@ -244,6 +244,7 @@ def test_download_the_first_stage_then_status(tmp_path):
     assert "By step: 1MIN" in run.text
     assert "Failing: 1 request, asked again on the next download" in run.text
     assert "Rate-limit answers today: 0" in run.text
+    assert "missing in 2 series (_state/gaps.jsonl)" in run.text
 
 
 def test_a_token_rejected_mid_run_stops_with_log_in_again(tmp_path):

@@ -236,3 +236,14 @@ def test_the_auth_code_never_reaches_a_log(tmp_path, capfd):
     out, err = capfd.readouterr()
     assert "eyJ.secret-code" not in out + err + "\n".join(login.lines)
     assert SECRET not in out + err + "\n".join(login.lines)
+
+
+def test_fyers_text_is_escaped_before_it_reaches_the_page(tmp_path):
+    login = Login(tmp_path).start()
+    status, page = login.browse(
+        s="error", code="-413", message="<script>alert(1)</script>", state=login.state
+    )
+    login.finish()
+    assert status == 400
+    assert "<script>" not in page
+    assert "&lt;script&gt;" in page
