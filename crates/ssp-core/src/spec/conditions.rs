@@ -5,6 +5,7 @@ use super::regimes::regime_labels;
 use super::run_market::RunMarket;
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::values::ParamOr;
+use crate::calendar::market::Unannualised;
 use crate::clock::{Opens, unix_second};
 use crate::expr::{DayRange, Source, Value};
 use crate::results::fills::FillReason;
@@ -16,6 +17,8 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::{Arc, MutexGuard};
 use time::{Date, Time};
+
+const REALISED_VOL_UNKNOWN: &str = "realised_vol_unknown";
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct ConditionDay {
@@ -74,6 +77,22 @@ impl ConditionDay {
     }
 }
 
+fn annualisation_cause(unknown: Unannualised) -> serde_json::Value {
+    match unknown {
+        Unannualised::Unclassified => json!({ "cause": "unclassified_underlying" }),
+        Unannualised::NoSessions => json!({ "cause": "no_sessions" }),
+        Unannualised::HolidaysMissing {
+            exchange,
+            first_year,
+            last_year,
+        } => json!({
+            "cause": "no_holiday_rows",
+            "exchange": exchange.name(),
+            "years": (first_year..=last_year).collect::<Vec<i32>>(),
+        }),
+    }
+}
+
 struct Reading<'s, 'a, 'r, 'm, D> {
     strategy: &'s Strategy<'a>,
     view: &'s View<'r, D>,
@@ -110,8 +129,17 @@ impl Strategy<'_> {
 
     pub fn open_expressions<D: Holds>(&mut self, view: &mut View<'_, D>) {
         let (document, close) = (self.rules.document, self.rules.session_close);
-        if let Some(mut expressions) = self.expressions() {
+        let annualises = self.expressions().is_some_and(|mut expressions| {
             expressions.open_day(view, document, close);
+            expressions.annualises()
+        });
+        let unknown = self
+            .rules
+            .expressions
+            .and_then(|day| day.sessions_per_year.err());
+        if let Some(unknown) = unknown.filter(|_| annualises) {
+            let cause = annualisation_cause(unknown);
+            self.event(self.rules.session_open, REALISED_VOL_UNKNOWN, None, cause);
         }
     }
 

@@ -323,7 +323,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         let rules = &self.strategy.rules;
         let close = unix_second(rules.date, rules.session_close);
         let seconds = close.checked_sub(rules.session_open)?;
-        Some(rules.expressions?.sessions_per_year? * seconds as f64)
+        Some(rules.expressions?.sessions_per_year.ok()? * seconds as f64)
     }
 }
 

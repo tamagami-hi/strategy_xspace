@@ -10,6 +10,7 @@ use ssp_core::backtest::level_book::LevelsSince;
 use ssp_core::backtest::prior::day_range;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
+use ssp_core::calendar::market::Unannualised;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
@@ -48,7 +49,7 @@ pub struct Attached {
     pub minute_rows: Vec<MinuteRow>,
     pub expressions: Option<Mutex<Expressions>>,
     pub named_vix: Vec<(String, VixDay)>,
-    pub sessions_per_year: Option<f64>,
+    pub sessions_per_year: Result<f64, Unannualised>,
     pub warm: Option<Warm>,
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,

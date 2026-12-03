@@ -30,12 +30,50 @@ pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -
     !weekend && holiday_on(holidays, exchange, date).is_none()
 }
 
-pub fn sessions_before(date: Date, exchange: Exchange, holidays: &[HolidayRow]) -> Option<f64> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unannualised {
+    Unclassified,
+    NoSessions,
+    HolidaysMissing {
+        exchange: Exchange,
+        first_year: i32,
+        last_year: i32,
+    },
+}
+
+fn unlisted_years(date: Date, exchange: Exchange, holidays: &[HolidayRow]) -> Option<(i32, i32)> {
+    let first = date.checked_sub(Duration::days(DAYS_BEFORE))?.year();
+    let last = date.previous_day()?.year();
+    let listed = |year: i32| {
+        holidays
+            .iter()
+            .any(|row| row.exchange == exchange && row.date.year() == year)
+    };
+    let mut unlisted = (first..=last).filter(|year| !listed(*year));
+    let earliest = unlisted.next()?;
+    Some((earliest, unlisted.next_back().unwrap_or(earliest)))
+}
+
+pub fn sessions_before(
+    date: Date,
+    exchange: Exchange,
+    holidays: &[HolidayRow],
+) -> Result<f64, Unannualised> {
+    if let Some((first_year, last_year)) = unlisted_years(date, exchange, holidays) {
+        return Err(Unannualised::HolidaysMissing {
+            exchange,
+            first_year,
+            last_year,
+        });
+    }
     let year = (1..=DAYS_BEFORE).filter_map(|back| date.checked_sub(Duration::days(back)));
     let sessions = year
         .filter(|day| is_trading_day(holidays, exchange, *day))
         .count();
-    (sessions > 0).then_some(sessions as f64)
+    if sessions == 0 {
+        return Err(Unannualised::NoSessions);
+    }
+    Ok(sessions as f64)
 }
 
 pub fn market_at(

@@ -6,7 +6,7 @@ use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
-use crate::calendar::market::sessions_before;
+use crate::calendar::market::{Unannualised, sessions_before};
 use crate::clock::Clock;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
@@ -153,7 +153,7 @@ pub fn simulate_wave(
             day_ranges: Vec::new(),
             expressions: state.as_ref().map(|state| ExpressionDay {
                 state,
-                sessions_per_year: None,
+                sessions_per_year: Err(Unannualised::NoSessions),
             }),
             market_rows: wave.market_rows,
             minute_rows: wave.minute_rows,
@@ -255,7 +255,11 @@ pub fn simulate_wave(
     Ok(simulated.collect())
 }
 
-pub fn annualised_on(input: &RunInput<'_>, document: &Document, date: Date) -> Option<f64> {
-    let exchange = super::session::exchange(document).ok()?;
+pub fn annualised_on(
+    input: &RunInput<'_>,
+    document: &Document,
+    date: Date,
+) -> Result<f64, Unannualised> {
+    let exchange = super::session::exchange(document).map_err(|_| Unannualised::Unclassified)?;
     sessions_before(date, exchange, input.tables.holidays)
 }

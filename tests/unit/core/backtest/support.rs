@@ -22,7 +22,7 @@ use crate::spec::read_document::document;
 use crate::spec::series::DataMode;
 use crate::spec::support::{EXAMPLE_A, example_a};
 use crate::store::day_source::StoreAccess;
-use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
+use crate::tables::{ChargeRow, HolidayRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,6 +41,7 @@ pub struct Bench {
     pub sessions: Vec<SessionRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
+    pub holidays: Vec<HolidayRow>,
     pub plan: bool,
     pub store: Option<StoreAccess>,
 }
@@ -107,6 +108,7 @@ impl Bench {
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),
+            holidays: Vec::new(),
             plan: false,
             store: None,
         }
@@ -156,6 +158,7 @@ impl Bench {
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),
+            holidays: Vec::new(),
             plan: true,
             store: None,
         }
@@ -199,7 +202,7 @@ impl Bench {
                 sessions: &self.sessions,
                 lot_sizes: &self.lot_sizes,
                 charges: &self.charges,
-                holidays: &[],
+                holidays: &self.holidays,
             },
             catalogue,
             folder,

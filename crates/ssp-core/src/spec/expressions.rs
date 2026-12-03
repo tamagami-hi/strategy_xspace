@@ -5,6 +5,7 @@ use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::backtest::vix::VixDay;
+use crate::calendar::market::Unannualised;
 use crate::clock::Opens;
 use crate::exposure::holding::date_of;
 use crate::expr::{
@@ -25,7 +26,7 @@ use time::{Date, Time};
 #[derive(Debug, Clone, Copy)]
 pub struct ExpressionDay<'a> {
     pub state: &'a Mutex<Expressions>,
-    pub sessions_per_year: Option<f64>,
+    pub sessions_per_year: Result<f64, Unannualised>,
 }
 
 #[derive(Debug, Clone)]
@@ -55,6 +56,7 @@ pub struct Expressions {
     previous_sources: Vec<Source>,
     session_tracks: Vec<(Source, usize)>,
     straddle_vwaps: Vec<StraddleOf>,
+    annualises: bool,
 }
 
 fn leg_of(slot: FutureSlot) -> Leg {
@@ -230,6 +232,7 @@ impl Expressions {
         let mut held = Self {
             previous_sources,
             straddle_vwaps,
+            annualises: compiled.iter().any(|(_, program)| program.annualises()),
             ..Self::default()
         };
         for (role, program) in &compiled {
@@ -249,6 +252,10 @@ impl Expressions {
             }
         }
         Ok(Some(held))
+    }
+
+    pub fn annualises(&self) -> bool {
+        self.annualises
     }
 
     pub fn needs_warm_up(&self) -> bool {

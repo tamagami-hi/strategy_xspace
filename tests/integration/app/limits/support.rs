@@ -120,6 +120,22 @@ pub async fn seed_jobs(work: &Work, owner: Uuid, count: usize, status: &str) {
     }
 }
 
+pub const OUTSIDE_THE_WINDOW: [&str; 2] = ["2025-02-26", "2026-12-25"];
+
+pub async fn nse_holidays(work: &Work, dates: &[&str]) {
+    for date in dates {
+        sqlx::query(
+            "insert into exchange_holidays (date, exchange, description, source, entered_by, \
+             entered_at) values ($1::date, 'NSE', 'test', 'test', $2, now())",
+        )
+        .bind(date)
+        .bind(work.owner_id)
+        .execute(&work.app.pool)
+        .await
+        .unwrap();
+    }
+}
+
 pub async fn quota(work: &Work, value: Option<i64>) {
     sqlx::query("update users set storage_quota_bytes = $2 where id = $1")
         .bind(work.owner_id)

@@ -1,6 +1,6 @@
 use super::attached::{attached_on, post, seek, wait_for};
 use super::listen;
-use crate::limits::support::{Ready, Work, ready};
+use crate::limits::support::{OUTSIDE_THE_WINDOW, Ready, Work, nse_holidays, ready};
 use crate::runs::{post_run, run_body};
 use crate::strategy::{create, edited};
 use crate::walk_forward_held::{finished_run, plain_run};
@@ -176,6 +176,7 @@ async fn an_optimistic_fill_model_carries_its_run_s_label() {
 #[tokio::test]
 async fn expressions_warmed_and_annualised_give_their_run_s_fills_and_figures() {
     let ready = ready().await;
+    nse_holidays(&ready.work, &OUTSIDE_THE_WINDOW).await;
     let strategy = made(&ready.work, |spec| {
         spec["timing"]["entry"] = json!({"between": ["09:20:00", "14:20:00"]});
         spec["timing"]["no_reentry_after"] = Value::Null;

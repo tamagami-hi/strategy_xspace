@@ -1,6 +1,6 @@
 use super::attached::{attached_on, post, seek, wait_for};
 use super::listen;
-use crate::limits::support::{Ready, Work, ready};
+use crate::limits::support::{OUTSIDE_THE_WINDOW, Ready, Work, nse_holidays, ready};
 use crate::strategy::{create, edited};
 use crate::walk_forward_held::plain_run;
 use reqwest::Method;
@@ -121,25 +121,43 @@ async fn a_seek_back_warms_again_and_reaches_the_same_state() {
     ready.work.app.stop().await;
 }
 
-#[tokio::test]
-async fn a_replay_s_realised_vol_is_annualised_by_the_260_sessions_before_its_day() {
+async fn vol_replay(holidays: &[&str]) -> (Vec<u64>, Vec<Value>) {
     let ready = ready().await;
     let work = &ready.work;
+    nse_holidays(work, holidays).await;
     let strategy = on_condition(work, VOL_IN_BAND).await;
     let (id, grid) = opened_on(work, strategy, MOVING_DAY).await;
     let heard = listen(&work.app, &work.owner, &id).await;
     seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
     wait_for(&heard, "end").await;
     let fills = heard.rows("fill", "fills");
-    let entries: Vec<&Value> = fills
+    let decided = fills
         .iter()
         .filter(|fill| fill["reason"] == "entry")
-        .collect();
-    let decided: Vec<u64> = entries
-        .iter()
         .filter_map(|fill| fill["decision_ts"].as_u64())
         .collect();
-    assert_eq!(decided, [VOL_DECIDED_MS, VOL_DECIDED_MS], "{fills:?}");
+    let unknown = heard
+        .rows("event", "events")
+        .into_iter()
+        .filter(|event| event["kind"] == "realised_vol_unknown")
+        .map(|event| serde_json::from_str(event["detail"].as_str().unwrap()).unwrap())
+        .collect();
     heard.hang_up();
     ready.work.app.stop().await;
+    (decided, unknown)
+}
+
+#[tokio::test]
+async fn a_replay_s_realised_vol_is_annualised_by_the_260_sessions_before_its_day() {
+    let (decided, unknown) = vol_replay(&OUTSIDE_THE_WINDOW).await;
+    assert_eq!(decided, [VOL_DECIDED_MS, VOL_DECIDED_MS]);
+    assert_eq!(unknown, Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn a_replay_over_a_year_without_holiday_rows_names_it_and_never_enters() {
+    let (decided, unknown) = vol_replay(&OUTSIDE_THE_WINDOW[1..]).await;
+    assert_eq!(decided, Vec::<u64>::new());
+    let cause = json!({ "cause": "no_holiday_rows", "exchange": "NSE", "years": [2025] });
+    assert_eq!(unknown, [cause]);
 }

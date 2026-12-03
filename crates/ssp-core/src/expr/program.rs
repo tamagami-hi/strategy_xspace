@@ -4,7 +4,7 @@ use super::env::Env;
 use super::error::ExprError;
 use super::evaluator::Evaluator;
 use super::market::{Source, Strike};
-use super::op::Slot;
+use super::op::{Op, Slot};
 use super::parser::parse;
 use super::value::ValueType;
 
@@ -96,6 +96,12 @@ impl Program {
 
     pub fn comparisons(&self) -> &[Compared] {
         &self.compared
+    }
+
+    pub fn annualises(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| matches!(slot.op, Op::RealisedVol(..)))
     }
 
     pub fn evaluator(&self) -> Evaluator {

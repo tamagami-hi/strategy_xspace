@@ -26,7 +26,7 @@ use ssp_core::backtest::run_source::readable_chain;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
-use ssp_core::calendar::market::sessions_before;
+use ssp_core::calendar::market::{Unannualised, sessions_before};
 use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
@@ -151,7 +151,7 @@ pub(crate) async fn attached_of(
     let document = applied(&saved);
     let holidays = tables::holidays(pool).await.map_err(internal)?;
     let sessions_per_year = exchange(&document)
-        .ok()
+        .map_err(|_| Unannualised::Unclassified)
         .and_then(|exchange| sessions_before(date, exchange, &holidays));
     checked(&document, asked.strategy_version, watched)?;
     let traded = Underlying::from_name(name(&document));

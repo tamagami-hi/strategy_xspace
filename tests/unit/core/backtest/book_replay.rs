@@ -73,7 +73,7 @@ impl Replayed {
             prior_range: None,
             expressions: state.as_ref().map(|state| ExpressionDay {
                 state,
-                sessions_per_year: None,
+                sessions_per_year: Err(crate::calendar::market::Unannualised::NoSessions),
             }),
             market_rows: &[],
             minute_rows: &[],

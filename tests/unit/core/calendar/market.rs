@@ -241,33 +241,68 @@ fn the_instant_is_read_in_ist() {
     assert!(!late.trading_day);
 }
 
+fn listed(rows: &[(Date, Exchange)]) -> Vec<HolidayRow> {
+    rows.iter()
+        .map(|(date, exchange)| HolidayRow {
+            date: *date,
+            exchange: *exchange,
+        })
+        .collect()
+}
+
 #[test]
 fn a_year_s_sessions_are_counted_from_the_calendar_before_the_date_alone() {
-    let holidays = [
-        HolidayRow {
-            date: date!(2026 - 10 - 20),
-            exchange: Exchange::Nse,
-        },
-        HolidayRow {
-            date: date!(2026 - 10 - 21),
-            exchange: Exchange::Bse,
-        },
-    ];
+    let holidays = listed(&[
+        (date!(2025 - 02 - 26), Exchange::Nse),
+        (date!(2025 - 02 - 26), Exchange::Bse),
+        (date!(2026 - 10 - 20), Exchange::Nse),
+        (date!(2026 - 10 - 21), Exchange::Bse),
+    ]);
     let on = date!(2026 - 10 - 28);
     let weekdays = (1..=365)
         .map(|back| on - time::Duration::days(back))
         .filter(|day| !matches!(day.weekday(), Weekday::Saturday | Weekday::Sunday))
         .count() as f64;
-    assert_eq!(
-        sessions_before(on, Exchange::Nse, &holidays),
-        Some(weekdays - 1.0)
-    );
-    assert_eq!(
-        sessions_before(on, Exchange::Bse, &holidays),
-        Some(weekdays - 1.0)
-    );
-    assert_eq!(sessions_before(on, Exchange::Nse, &[]), Some(weekdays));
+    assert_eq!(weekdays, 261.0);
+    assert_eq!(sessions_before(on, Exchange::Nse, &holidays), Ok(260.0));
+    assert_eq!(sessions_before(on, Exchange::Bse, &holidays), Ok(260.0));
     let monday_leaves = sessions_before(date!(2026 - 10 - 20), Exchange::Nse, &holidays);
     let holiday_enters = sessions_before(date!(2026 - 10 - 21), Exchange::Nse, &holidays);
     assert_eq!(holiday_enters, monday_leaves.map(|sessions| sessions - 1.0));
+}
+
+#[test]
+fn a_window_reaching_a_year_without_holiday_rows_is_unknown_and_names_the_year() {
+    let holidays = listed(&[
+        (date!(2026 - 10 - 20), Exchange::Nse),
+        (date!(2025 - 02 - 26), Exchange::Bse),
+    ]);
+    let missing = |exchange, first_year, last_year| {
+        Err(Unannualised::HolidaysMissing {
+            exchange,
+            first_year,
+            last_year,
+        })
+    };
+    let on = date!(2026 - 10 - 28);
+    assert_eq!(
+        sessions_before(on, Exchange::Nse, &holidays),
+        missing(Exchange::Nse, 2025, 2025)
+    );
+    assert_eq!(
+        sessions_before(on, Exchange::Bse, &holidays),
+        missing(Exchange::Bse, 2026, 2026)
+    );
+    assert_eq!(
+        sessions_before(on, Exchange::Nse, &[]),
+        missing(Exchange::Nse, 2025, 2026)
+    );
+    assert_eq!(
+        sessions_before(date!(2026 - 01 - 01), Exchange::Nse, &holidays),
+        missing(Exchange::Nse, 2025, 2025)
+    );
+    assert_eq!(
+        sessions_before(date!(2027 - 01 - 01), Exchange::Nse, &holidays),
+        Ok(260.0)
+    );
 }
