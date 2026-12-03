@@ -225,6 +225,8 @@ describe('the jobs list', () => {
     expect(progressText(job('18', { status: 'running', progress: running }))).toBe('0 of 8 trials; 8 running, 30 of 63 days')
     const between = { trials_done: 8, trials_running: 0, trials_total: 16, days_done: 63, days_total: 63 }
     expect(progressText(job('19', { status: 'running', progress: between }))).toBe('8 of 16 trials')
+    const earlier = { trials_done: 3, trials_total: 8, days_done: 5, days_total: 63 }
+    expect(progressText(job('20', { status: 'running', progress: earlier }))).toBe('3 of 8 trials')
   })
 
   it('says one day and one trial in the singular', () => {

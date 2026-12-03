@@ -192,3 +192,35 @@ fn a_hold_longer_than_the_embargo_stops_the_trials_naming_both() {
         "an embargo of 0 sessions is under the longest holding of 1"
     );
 }
+
+#[test]
+fn a_purges_reruns_never_take_the_waves_days_back() {
+    let bench = Bench::holds("steady");
+    let document = every_day();
+    let fields = fields(FIRST, NEXT);
+    let catalogue = bench.catalogue(&fields);
+    let (folder, scratch) = (tempdir().unwrap(), tempdir().unwrap());
+    let input = bench.input(&document, fields, &catalogue, scratch.path());
+    let values = ParamValues::new();
+    let trials = [Trial {
+        values: &values,
+        folder: folder.path(),
+    }];
+    let extras = Extras {
+        embargo: Some(1),
+        ..Extras::default()
+    };
+    let mut days = Vec::new();
+    run_trials(
+        &input,
+        &extras,
+        &trials,
+        1,
+        &mut |step| days.push((step.trials_done, step.days_done)),
+        &mut |_, _| {},
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert!(days.windows(2).all(|pair| pair[0] <= pair[1]), "{days:?}");
+    assert_eq!(days.last(), Some(&(1, 2)));
+}

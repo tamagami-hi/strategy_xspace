@@ -113,7 +113,7 @@ pub fn run_trials(
             });
         };
         let results = simulate_wave(input, &wave, &mut report, stop)?;
-        let results = settled(input, &wave, results, extras.embargo, &mut report, stop)?;
+        let results = settled(input, &wave, results, extras.embargo, &mut |_| {}, stop)?;
         for (index, one) in results.into_iter().enumerate() {
             let Settled {
                 mut simulated,

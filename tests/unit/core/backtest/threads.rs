@@ -36,11 +36,16 @@ fn every_item_is_worked_once_when_none_panics() {
 
 #[test]
 fn every_thread_is_joined_and_the_first_panic_named_when_more_than_one_panics() {
-    let mut items = vec![3, 1, 3, 1];
-    let ended = catch_unwind(AssertUnwindSafe(|| each(&mut items, 2, work)));
+    let failing_from_three = |item: &mut u32| {
+        assert!(*item < 3, "a trial bug on item {item}");
+        Ok(())
+    };
+    let mut items = vec![3, 1, 4, 1];
+    let ended = catch_unwind(AssertUnwindSafe(|| each(&mut items, 2, failing_from_three)));
     match ended {
         Ok(Err(RunError::Unsupported(reason))) => {
-            assert!(reason.contains("a trial bug on item 3"), "{reason}")
+            assert!(reason.contains("a trial bug on item 3"), "{reason}");
+            assert!(!reason.contains("item 4"), "{reason}");
         }
         Ok(other) => panic!("{other:?}"),
         Err(_) => panic!("a second panic escaped the scope"),
