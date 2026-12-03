@@ -35,6 +35,13 @@ describe('the history a connection is sent', () => {
     expect(view.crossed).toBe(start.crossed)
   })
 
+  it("forgets a finished day's end at a history, and keeps the end sent after it", () => {
+    const ended = applyEvents(initialView(), [{ kind: 'fill', data: fill(9) }, { kind: 'end', data: { summary: {} } }])
+    const history: StreamEvent = { kind: 'history', data: { missed: 40, fills: [fill(1)], events: [], gaps: [] } }
+    expect(applyEvents(ended, [history]).end).toBeNull()
+    expect(applyEvents(ended, [history, { kind: 'end', data: { summary: {} } }]).end).toEqual({ summary: {} })
+  })
+
   it('puts a fill that comes out of order in its place, and one it holds only once', () => {
     const view = applyEvents(initialView(), [5, 3, 5, 7].map((seconds): StreamEvent => ({ kind: 'fill', data: fill(seconds) })))
     expect(view.fills).toEqual([fill(3), fill(5), fill(7)])

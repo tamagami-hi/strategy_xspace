@@ -58,6 +58,7 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
         fills: replacedInOrder(view.fills, event.data.fills, FILL_ROWS),
         events: replacedInOrder(view.events, event.data.events, EVENT_ROWS),
         crossed: replacedInOrder(view.crossed, event.data.gaps, GAP_ROWS),
+        end: null,
       }
     case 'end':
       return { ...view, end: event.data.summary ? event.data : null }
