@@ -4,10 +4,11 @@ import { Choose } from '../../builder/fields'
 import { Card } from '../../components/Card'
 import { type ListFilter, ListView } from '../../components/ListView'
 import type { Column } from '../../components/VirtualTable'
+import { counted } from '../../format/counts'
 import styles from '../../styles/sweepResult.module.css'
 import { MetricCell } from '../runs/runColumns'
 import { useKept } from '../shell/kept'
-import { objectiveOf } from './objectives'
+import { COUNTS_TRADES, objectiveOf } from './objectives'
 import { PURGE_HEADER, purgedText } from './purgeText'
 import { parametersText } from './trialText'
 
@@ -30,7 +31,9 @@ const CHAR_REM = 0.5
 const PAD_REM = 1.5
 const COUNT_REM = 5
 const METRIC_REM = 10
+const TRADES_REM = 8
 const METRIC = 'metric:'
+const MIXED = 'Some trials were counted by leg, before positions: a trade figure ranks each trial only against those counted as it was.'
 const PARAMETER = 'param:'
 const TRIAL = 'trial'
 
@@ -55,9 +58,21 @@ function sortValue(trial: Trial, key: string) {
   return trial.metrics?.[key.slice(METRIC.length)]?.value ?? null
 }
 
+function unitOf(trial: Trial) {
+  return trial.trades_counted ?? 'legs'
+}
+
+function unitRank(trial: Trial, key: string) {
+  return COUNTS_TRADES.has(key.slice(METRIC.length)) && unitOf(trial) !== 'positions' ? 1 : 0
+}
+
 export function sortedTrials(trials: Trial[], key: string, order: Order) {
   const sign = order === 'lowest first' ? 1 : -1
   return trials.toSorted((left, right) => {
+    const ranked = unitRank(left, key) - unitRank(right, key)
+    if (ranked !== 0) {
+      return ranked
+    }
     const [a, b] = [sortValue(left, key), sortValue(right, key)]
     if (a === null || b === null) {
       return Number(a === null) - Number(b === null)
@@ -84,8 +99,13 @@ function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
     ...metrics.map(([key, header, basis]) => ({
       key,
       header,
-      rem: basis === '' ? COUNT_REM : METRIC_REM,
-      cell: (trial: Trial) => <MetricCell metric={trial.metrics?.[key]} basis={basis} toned={key} />,
+      rem: key === 'trades' ? TRADES_REM : basis === '' ? COUNT_REM : METRIC_REM,
+      cell: (trial: Trial) =>
+        key === 'trades' ? (
+          counted(trial.metrics?.trades?.value ?? null, unitOf(trial))
+        ) : (
+          <MetricCell metric={trial.metrics?.[key]} basis={basis === 'trades' ? unitOf(trial) : basis} toned={key} />
+        ),
     })),
     {
       key: 'run',
@@ -117,6 +137,7 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
   ]
   return (
     <Card title="The trials">
+      {new Set(trials.map(unitOf)).size > 1 && <p className={styles.mixed}>{MIXED}</p>}
       <ListView
         keep={`sweep:${sweep.id}:trials`}
         label="Trials"

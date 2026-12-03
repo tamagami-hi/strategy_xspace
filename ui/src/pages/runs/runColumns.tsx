@@ -4,6 +4,7 @@ import type { Metric, Metrics } from '../../api/types'
 import type { RunSummary } from '../../api/types/runs'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
+import { tradeUnit, tradesText } from '../../format/positions'
 import { valueText } from '../../results/Tiles'
 import { toneOf } from '../../results/tileViews'
 import styles from '../../styles/runs.module.css'
@@ -57,8 +58,13 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
       rem: 11,
       cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} toned="net_pnl" />,
     },
-    { key: 'trades', header: 'Trades', rem: 4.5, cell: ({ metrics }) => <MetricCell metric={metrics?.trades} basis="" /> },
-    { key: 'win', header: 'Win rate', rem: 9.5, cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis="trades" /> },
+    { key: 'trades', header: 'Trades', rem: 11, text: 'line', cell: ({ metrics }) => metrics && tradesText(metrics) },
+    {
+      key: 'win',
+      header: 'Win rate',
+      rem: 10.5,
+      cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis={tradeUnit(metrics)} />,
+    },
     {
       key: 'drawdown',
       header: 'Maximum drawdown',

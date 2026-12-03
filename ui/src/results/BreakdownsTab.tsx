@@ -25,7 +25,7 @@ const KINDS = [
 
 const WORKER_BREAKDOWNS = ['charts_dte_weekday', 'charts_time_of_day', 'charts_leg']
 
-const HEADERS = ['Trades', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
+const HEADERS = ['Legs', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
 
 function winRate(row: BreakdownRow) {
   return shownOr(row.win_rate, (rate) => `${(rate * 100).toFixed(1)}%`, row.unknown, 'net')

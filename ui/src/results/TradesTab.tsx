@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { NO_TRADE_FILTERS, type TradeFilters, useTradePages } from '../api/queries/results'
 import type { DayRow, TradeRow, TradesPage } from '../api/types'
 import { Chip } from '../components/Card'
-import { FilterIcon } from '../components/icons'
+import { ReadFailure } from '../components/ReadFailure'
 import { VirtualTable } from '../components/VirtualTable'
+import { FilterIcon } from '../components/icons'
 import { cellParts, partsText } from '../format/causes'
 import { counted, partOf } from '../format/counts'
-import { ReadFailure } from '../components/ReadFailure'
+import { tradeUnit } from '../format/positions'
 import { problemsOf } from '../pages/admin/Problems'
 import { useKept } from '../pages/shell/kept'
 import styles from '../styles/results.module.css'
 import tileStyles from '../styles/tiles.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
+import { tipOf } from './tips'
 import { PINNED, tradeColumns } from './tradeColumns'
 import { type KeptDays, dayFilters } from './tradeFilters'
 
@@ -68,22 +70,30 @@ function ColumnPicker({
 
 function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; unknown: TradesPage['unknown'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
+  const unit = tradeUnit(metrics)
+  const legs = metrics.legs ?? trades.n
   const named = cellParts(unknown?.parts ?? [], 'net')
   const lacking =
     unknown && unknown.trades > 0 && named.length > 0
-      ? `${partsText(named)} unknown on ${partOf(unknown.trades, trades.n, 'trades')}`
+      ? `${partsText(named)} unknown on ${partOf(unknown.trades, legs, 'legs')}`
       : null
   const cause = (shown: boolean) => (shown ? [lacking] : [])
   const wins = winRate.value === null ? null : avgWin.n
   const losses = winRate.value === null ? null : avgLoss.n
   return (
     <div className={tileStyles.tiles} aria-label="Metrics of the filtered trades">
-      <Tile label="Trades" value={valueText(trades)} sample={counted(trades.n, 'trades')} />
+      <Tile
+        label="Trades"
+        value={counted(trades.value, unit)}
+        sample={unit === 'positions' ? counted(legs, 'legs') : 'counted by leg'}
+        tip={tipOf('trades', [], unit)}
+      />
       <Tile
         label="Win rate"
         value={valueText(winRate)}
-        sample={counted(winRate.n, 'trades')}
+        sample={counted(winRate.n, unit)}
         more={cause(winRate.value === null)}
+        tip={tipOf('win_rate', [], unit)}
       />
       <Tile
         label="Average win"

@@ -168,7 +168,7 @@ describe('the run result', () => {
     )
     const next = await screen.findByRole('note', { name: 'What to look at next' })
     await userEvent.click(
-      await within(next).findByRole('button', { name: /^The busiest exit reason, exit time: 9 of 13 trades/ }),
+      await within(next).findByRole('button', { name: /^The busiest exit reason, exit time: 9 of 26 legs/ }),
     )
     expect(screen.getByRole('tab', { name: 'Breakdowns' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))

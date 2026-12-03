@@ -79,6 +79,18 @@ describe('the compare page', () => {
     ])
     const net = within(table).getByRole('row', { name: /^Net P&L/ })
     expect(within(net).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Net P&L', '-₹3,469.03', '₹1,200.00'])
+    const trades = within(table).getByRole('row', { name: /^Trades/ })
+    expect(within(trades).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'Trades',
+      '13 positions, 26 legs',
+      '9 positions, 18 legs',
+    ])
+    const rate = within(table).getByRole('row', { name: /^Win rate/ })
+    expect(within(rate).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'Win rate',
+      '69.2%by position',
+      '69.2%by position',
+    ])
     const sharpe = within(table).getByRole('row', { name: /^Sharpe/ })
     expect(within(sharpe).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Sharpe', '', ''])
     expect(sent.find((each) => each.method === 'POST')).toMatchObject({ csrf: 'the-csrf', body: { run_ids: ['r1', 'r2'] } })

@@ -70,10 +70,13 @@ test('build, run and read every tab of the result', async ({ page }) => {
 
   await expect(page.getByRole('group', { name: 'Net P&L' })).toContainText('excl. brokerage')
   await expect(page.getByRole('group', { name: 'Trades' }).locator('strong')).not.toHaveText('0')
+  await expect(page.getByRole('group', { name: 'Trades' }).locator('strong')).toHaveText(/^\d+ positions?$/)
+  await expect(page.getByRole('group', { name: 'Trades' })).toContainText(/\d+ legs?/)
 
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
   await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
+  await expect(trades.getByRole('columnheader', { name: 'Position' })).toBeVisible()
   await expect(trades.getByText(/^All \d+ trades? of this view/)).toBeVisible()
   await trades.getByRole('button', { name: 'Filter' }).click()
   await trades.getByRole('group', { name: 'DTE' }).getByLabel('0', { exact: true }).check()

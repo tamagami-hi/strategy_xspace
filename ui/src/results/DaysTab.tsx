@@ -50,7 +50,7 @@ const COLUMNS: Column<DayRow>[] = [
   { key: 'dte', header: 'DTE', rem: 4, cell: dteText },
   { key: 'status', header: 'Status', rem: 12, text: 'line', cell: dayStatusText },
   { key: 'view', header: 'View', rem: 9, text: 'line', cell: viewText },
-  { key: 'trades', header: 'Trades', rem: 5, cell: ofRun((day) => day.trades) },
+  { key: 'trades', header: 'Legs', rem: 5, cell: ofRun((day) => day.trades) },
   { key: 'net', header: 'Net', rem: 8, cell: ofRun((day) => shownOr(day.net_pnl_paise, formatRupees, day.unknown, 'net')) },
   { key: 'gross', header: 'Gross', rem: 7.5, cell: ofRun((day) => shownOr(day.gross_pnl_paise, formatRupees, day.unknown, 'gross')) },
   { key: 'charges', header: 'Charges', rem: 7, cell: ofRun((day) => shownOr(day.charges_paise, formatRupees, day.unknown, 'charges')) },

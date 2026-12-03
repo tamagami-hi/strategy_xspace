@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { AnalysisItem } from '../../src/api/types/analyses'
 import { ReportTable } from '../../src/results/ReportTable'
+import { countedText, methodText } from '../../src/results/analysisValues'
 
 const BOOTSTRAP = 'stationary bootstrap of the session days, Politis–White block length'
 const UNKNOWN_DAY = { reason: 'a day of unknown P&L' }
@@ -85,5 +86,17 @@ describe("the report's method and seed", () => {
 
   it('keeps the seed beside a number drawn with one', () => {
     expect(cellsOf('regimes.hmm', { unit: 'ratio', value: 0.93, seed: '15764452241539800639' })[5]).toBe('15764452241539800639')
+  })
+})
+
+describe("the report's counted unit", () => {
+  it('says a trade item counted by position, and one kept before positions counted by leg', () => {
+    expect(countedText('montecarlo.resampled.max_drawdown', 'positions')).toBe('counted by position')
+    expect(countedText('montecarlo.resampled.max_drawdown', undefined)).toMatch(/^counted by leg, before positions/)
+    expect(countedText('sign_tests.win_rate', 'legs')).toMatch(/^counted by leg/)
+    expect(countedText('sign_tests.wilcoxon', undefined)).toBe('')
+    expect(methodText({ value: 1, method: 'm', params: { counted: 'positions' } }, 'sizing.optimal_f')).toBe(
+      'm; counted by position',
+    )
   })
 })

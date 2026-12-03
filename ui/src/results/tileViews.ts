@@ -2,6 +2,7 @@ import type { DayRow, Metric, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
 import { causesLine, causesOf, undefinedWhy } from '../format/causes'
 import { counted, unitOf } from '../format/counts'
+import { legsText, tradeUnit } from '../format/positions'
 import { UNDEFINED } from '../format/undefinedFor'
 import { UNKNOWN } from '../format/unknown'
 import { longestDrawdown, sessionsOf } from './drawdown'
@@ -86,7 +87,7 @@ function sharpeLines(metrics: Metrics, metric: Metric) {
 
 function moreOf(key: string, metric: Metric, metrics: Metrics, basis: TileBasis) {
   const interval = intervalText(metric)
-  const cause = isOpen(metric) ? causesLine(basis.unknown, key) : null
+  const cause = isOpen(metric) ? (metric.cause ?? causesLine(basis.unknown, key)) : null
   const lines = [interval === null ? null : `interval ${interval}`, cause]
   if (key === 'win_rate') {
     return [counted(metric.value === null ? null : metrics.avg_win.n, 'wins'), ...lines]
@@ -98,6 +99,11 @@ function moreOf(key: string, metric: Metric, metrics: Metrics, basis: TileBasis)
 }
 
 const COUNTED_IN_WINS = new Set(['avg_win', 'avg_loss'])
+const BY_LEG = 'counted by leg'
+
+function tradesSample(metrics: Metrics) {
+  return tradeUnit(metrics) === 'positions' ? (legsText(metrics.legs) ?? '') : BY_LEG
+}
 
 function countOf(key: string, metric: Metric, metrics: Metrics) {
   return COUNTED_IN_WINS.has(key) && metrics.win_rate.value === null ? null : metric.n
@@ -111,12 +117,17 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
   const unset = key === 'slippage_pct' && metrics.labels.includes(SLIPPAGE_UNSET)
   const detail = detailOf(key, metric, metrics)
   const isUndefined = undefinedWhy(key, metric, basis.unknown) !== null
+  const units = sample === 'trades' ? tradeUnit(metrics) : sample
+  const shown = key === 'trades' ? counted(metric.value, units) : shownValue(metric)
   return {
     label,
     tone: isUndefined ? undefined : toneOf(key, metric),
     long: typeof metric.value === 'object' && metric.value !== null,
-    value: unset ? 'unset' : isUndefined ? UNDEFINED : shownValue(metric),
-    sample: `${counted(countOf(key, metric, metrics), sample)}${detail && ` · ${detail}`}`,
+    value: unset ? 'unset' : isUndefined ? UNDEFINED : shown,
+    sample:
+      key === 'trades'
+        ? tradesSample(metrics)
+        : `${counted(countOf(key, metric, metrics), units)}${detail && ` · ${detail}`}`,
     more: moreOf(key, metric, metrics, basis),
   }
 }
@@ -182,7 +193,7 @@ export function toneOf(key: string, metric: Metric) {
 
 export function metricTile(line: TileLine, metrics: Metrics, basis: TileBasis = NO_BASIS): TileView {
   const [key, label] = line
-  const tip = tipOf(key, metrics.labels)
+  const tip = tipOf(key, metrics.labels, tradeUnit(metrics))
   if (key === 'days_kept') {
     return { ...keptView(basis.days), tip }
   }

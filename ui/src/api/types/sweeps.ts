@@ -1,4 +1,5 @@
 import type { Metric } from '../types'
+import type { TradeUnit } from './positions'
 import type { ParamValue, RunFieldsBody } from './runs'
 import type { Validation } from './validation'
 
@@ -38,6 +39,7 @@ export interface Trial {
   run_id: string
   is_oos: boolean | null
   window: number | null
+  trades_counted?: TradeUnit
 }
 export interface Sweep {
   id: string

@@ -24,7 +24,7 @@ export function ReportTable({ title, items }: { title: string; items: [string, A
               <td data-figure={item.value !== null || undefined}>{valueText(name, item)}</td>
               <td data-figure>{item.n}</td>
               <td data-figure={item.ci ? true : undefined}>{intervalText(name, item)}</td>
-              <td>{methodText(item)}</td>
+              <td>{methodText(item, name)}</td>
               {seeded && <td data-figure>{item.seed}</td>}
             </tr>
           ))}

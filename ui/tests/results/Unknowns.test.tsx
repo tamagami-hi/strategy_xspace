@@ -101,7 +101,7 @@ describe('an unknown number on the run result', () => {
     expect(shown[3]).toBe(`unknown${NAMED}`)
     expect(shown).toContain(`unknown${NAMED}`)
     const rate = await tile('Win rate')
-    expect(rate.getByText(`${NAMED} unknown on 1 of 1 trade`)).toBeInTheDocument()
+    expect(rate.getByText(`${NAMED} unknown on 1 of 1 leg`)).toBeInTheDocument()
     expect((await tile('Average win')).getByText('unknown wins')).toBeInTheDocument()
   })
 

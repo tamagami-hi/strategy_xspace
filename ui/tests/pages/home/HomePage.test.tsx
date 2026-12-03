@@ -58,7 +58,7 @@ describe('the home', () => {
     const hero = await screen.findByRole('region', { name: 'Your latest result' })
     expect(within(hero).getByRole('link', { name: 'run r2' })).toHaveAttribute('href', '/runs/r2')
     const figures = within(hero).getAllByRole('group').map((group) => group.textContent)
-    expect(figures).toEqual(['Gross P&L-₹1,950.00', 'Net P&L₹349.00', 'Trades13'])
+    expect(figures).toEqual(['Gross P&L-₹1,950.00', 'Net P&L₹349.00', 'Trades13 positions'])
     expect(within(hero).getByText('7 days · excl. brokerage')).toBeInTheDocument()
     expect(within(hero).getByRole('group', { name: 'Net P&L' }).querySelector('[data-tone]')).toHaveAttribute(
       'data-tone',
@@ -94,8 +94,8 @@ describe('the home', () => {
     })
     const recent = await screen.findByRole('table', { name: 'Recent results' })
     expect(rowsOf(recent)).toEqual([
-      ['run r22026-10-19 to 2026-10-28, 2 trades', 'straddle, version 2', '-₹50.007 days'],
-      ['run r12026-10-19 to 2026-10-28, 13 trades', 'straddle, version 2', '₹349.007 days · excl. brokerage'],
+      ['run r22026-10-19 to 2026-10-28, 2 positions, 4 legs', 'straddle, version 2', '-₹50.007 days'],
+      ['run r12026-10-19 to 2026-10-28, 13 positions, 26 legs', 'straddle, version 2', '₹349.007 days · excl. brokerage'],
       [
         'strike sweep2026-10-01 to 2026-10-29, 6 of 6 trials',
         'straddle, version 2',

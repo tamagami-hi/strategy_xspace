@@ -33,6 +33,8 @@ export function metrics(net: number, trades: number, labels: string[] = ['excl. 
     max_drawdown_trading_days: { value: 2, n: 7, unit: 'count', censored: true },
     max_drawdown_calendar_days: { value: 5, n: 7, unit: 'count', censored: true },
     labels,
+    legs: { value: trades * 2, n: trades * 2, unit: 'count' },
+    trades_counted: 'positions',
   }
 }
 
@@ -60,6 +62,7 @@ export const DAY: DayRow = {
 }
 
 export const TRADE: TradeRow = {
+  position: 1,
   trade_id: 1,
   leg: 0,
   security_id: 72,

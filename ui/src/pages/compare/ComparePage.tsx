@@ -6,19 +6,21 @@ import { useRunList } from '../../api/queries/runs'
 import type { ComparedRun, Comparison } from '../../api/types/analyses'
 import { Choose } from '../../builder/fields'
 import { CompareEquity } from '../../charts/CompareEquity'
-import { correlationText, pairsOf } from '../../results/correlation'
-import { settingsText } from '../../results/panelState'
-import { causesOf, undefinedWhy } from '../../format/causes'
-import { UNDEFINED } from '../../format/undefinedFor'
-import { isOpen, metricOf, valueText } from '../../results/Tiles'
 import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
+import { ReadFailure } from '../../components/ReadFailure'
+import { causesOf, undefinedWhy } from '../../format/causes'
+import { tradeUnit, tradesText } from '../../format/positions'
+import { UNDEFINED } from '../../format/undefinedFor'
+import { isOpen, metricOf, valueText } from '../../results/Tiles'
+import { correlationText, pairsOf } from '../../results/correlation'
+import { settingsText } from '../../results/panelState'
+import { TRADE_FIGURES } from '../../results/tips'
 import styles from '../../styles/results.module.css'
 import { problemsOf } from '../admin/Problems'
-import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
+import { useKept } from '../shell/kept'
 import { CompareSharpe } from './CompareSharpe'
-import { ReadFailure } from '../../components/ReadFailure'
 
 const MAX_RUNS = 6
 const PAIR = 2
@@ -82,10 +84,13 @@ function cell(run: ComparedRun, key: string) {
     return ''
   }
   const why = undefinedWhy(key, metric, run.unknown)
-  const cause = why ?? (isOpen(metric) ? causesOf(run.unknown, key) : null)
+  const cause = why ?? (isOpen(metric) ? (metric.cause ?? causesOf(run.unknown, key)) : null)
+  const shown = key === 'trades' ? tradesText({ ...run.metrics, trades: metric }) : valueText(metric)
+  const unit = TRADE_FIGURES.has(key) && key !== 'trades' ? `by ${tradeUnit(run.metrics) === 'positions' ? 'position' : 'leg'}` : null
   return (
     <>
-      {why === null ? valueText(metric) : UNDEFINED}
+      {why === null ? shown : UNDEFINED}
+      {unit && <span className={styles.cause}>{unit}</span>}
       {cause && <span className={styles.cause}>{cause}</span>}
     </>
   )

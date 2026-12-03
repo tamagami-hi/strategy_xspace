@@ -4,7 +4,8 @@ import type { Metrics } from '../../api/types'
 import type { RunSummary, SharedRun } from '../../api/types/runs'
 import type { Sweep } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
-import { counted, partOf } from '../../format/counts'
+import { partOf } from '../../format/counts'
+import { tradesText } from '../../format/positions'
 import styles from '../../styles/home.module.css'
 import { objectiveOf } from '../sweeps/objectives'
 import { sweepName } from '../sweeps/sweepName'
@@ -28,7 +29,7 @@ function versionOf(strategy: { name: string; version: number }) {
 }
 
 function runDetail(run: RunSummary & { metrics: Metrics }) {
-  const trades = counted(run.metrics.trades.value, 'trades')
+  const trades = tradesText(run.metrics)
   return run.name.includes(run.date_from) ? trades : `${run.date_from} to ${run.date_to}, ${trades}`
 }
 

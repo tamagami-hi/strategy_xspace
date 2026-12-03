@@ -59,9 +59,10 @@ describe('the headline tiles', () => {
     render(<Tiles metrics={metrics(-346903, 13)} />)
     expect(tile('Net P&L').getByText('-₹3,469.03').tagName).toBe('STRONG')
     expect(tile('Net P&L').getByText('7 days · excl. brokerage')).toBeInTheDocument()
-    expect(tile('Trades').getByText('13')).toBeInTheDocument()
+    expect(tile('Trades').getByText('13 positions')).toBeInTheDocument()
+    expect(tile('Trades').getByText('26 legs')).toBeInTheDocument()
     expect(tile('Win rate').getByText('69.2%')).toBeInTheDocument()
-    expect(tile('Win rate').getByText('13 trades')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('13 positions')).toBeInTheDocument()
     expect(tile('Average win').getByText('9 wins')).toBeInTheDocument()
     expect(tile('Charges').getByText('26 fills')).toBeInTheDocument()
     expect(tile('Days traded').getByText('7 days · of 7 days covered')).toBeInTheDocument()
@@ -93,7 +94,7 @@ describe('the headline tiles', () => {
     )
     expect(tile('Net P&L').getByText('1 day · excl. brokerage')).toBeInTheDocument()
     expect(tile('Charges').getByText('1 fill')).toBeInTheDocument()
-    expect(tile('Win rate').getByText('1 trade')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('1 position')).toBeInTheDocument()
     expect(tile('Win rate').getByText('1 win')).toBeInTheDocument()
     expect(tile('Average loss').getByText('1 loss')).toBeInTheDocument()
     expect(tile('Days traded').getByText('7 days · of 1 day covered')).toBeInTheDocument()
@@ -350,5 +351,30 @@ describe('the tiles of every metric', () => {
         within(tile).getByRole('button', { name: `About ${tile.getAttribute('aria-label')}` }),
       ).toHaveAccessibleDescription(/\w/)
     }
+  })
+})
+
+describe('the trades tile', () => {
+  it('reads a view kept by leg as legs, says so, and names an unknown edge ratio’s cause', () => {
+    const kept = { ...metrics(-346903, 13), trades_counted: undefined, legs: undefined }
+    const joint = 'the legs’ joint open P&L is unknown for 2 positions: another book held legs at the same time'
+    const edge = { value: null, n: 13, unit: 'number', cause: joint }
+    render(
+      <TileGrid
+        label="Trades"
+        views={metricTiles(
+          [
+            ['trades', 'Trades', 'trades'],
+            ['win_rate', 'Win rate', 'trades'],
+            ['edge_ratio', 'Edge ratio', 'trades'],
+          ],
+          { ...kept, edge_ratio: edge } as unknown as Metrics,
+        )}
+      />,
+    )
+    expect(tile('Trades').getByText('13 legs')).toBeInTheDocument()
+    expect(tile('Trades').getByText('counted by leg')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('13 legs')).toBeInTheDocument()
+    expect(tile('Edge ratio').getByText(joint)).toBeInTheDocument()
   })
 })

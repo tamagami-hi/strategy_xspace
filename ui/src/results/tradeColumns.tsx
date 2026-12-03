@@ -47,6 +47,7 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
       cell: (trade) => known(trade.exit_reason, reasonName),
       pinned: true,
     },
+    { key: 'position', header: 'Position', rem: 6.5, cell: (trade) => known(trade.position ?? null, String) },
     { key: 'exit', header: 'Exit', rem: 10, cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },
     { key: 'instrument', header: 'Instrument', rem: 15.5, text: 'line', cell: instrument },
     { key: 'dte', header: 'DTE', rem: 4, cell: (trade) => known(trade.dte, String) },

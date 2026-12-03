@@ -37,7 +37,7 @@ function LookNext({
   const reasons = useBreakdown(run, view, 'exit_reason')
   const episode = metrics.max_drawdown.episode
   const busiest = (reasons.data?.rows ?? []).toSorted((left, right) => right.trades - left.trades).at(0)
-  const trades = metrics.trades.value
+  const trades = metrics.legs?.value ?? metrics.trades.value
   return (
     <div className={styles.lookNext} aria-label="What to look at next" role="note">
       <span className={styles.lookLabel}>Look at next</span>
@@ -49,7 +49,7 @@ function LookNext({
       {busiest && (
         <button type="button" data-variant="ghost" onClick={() => onJump('breakdowns')}>
           The busiest exit reason, {reasonName(busiest.key)}:{' '}
-          {typeof trades === 'number' ? partOf(busiest.trades, trades, 'trades') : counted(busiest.trades, 'trades')}
+          {typeof trades === 'number' ? partOf(busiest.trades, trades, 'legs') : counted(busiest.trades, 'legs')}
         </button>
       )}
     </div>

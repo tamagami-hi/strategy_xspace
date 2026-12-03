@@ -84,7 +84,7 @@ describe('the days tab', () => {
       'DTE',
       'Status',
       'View',
-      'Trades',
+      'Legs',
       'Net',
       'Gross',
       'Charges',

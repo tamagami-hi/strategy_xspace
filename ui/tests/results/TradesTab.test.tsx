@@ -95,6 +95,8 @@ describe('the trades tab', () => {
         win_rate: { value: 1, n: 1, unit: 'ratio' },
         avg_win: { value: 131686, n: 1, unit: 'paise' },
         avg_loss: { value: null, n: 0, unit: 'paise' },
+        legs: 2,
+        trades_counted: 'positions',
       },
     })
     const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&result=win&limit=500`]: page })
@@ -105,8 +107,9 @@ describe('the trades tab', () => {
     ).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('₹1,316.86')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('unknown')).toBeInTheDocument()
-    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 trade')).toBeInTheDocument()
-    expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 trade')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 position')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('2 legs')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 position')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('1 win')).toBeInTheDocument()
     expect(within(region).getByText('The filter keeps 1 trade')).toBeInTheDocument()
     expect(within(region).getByText('Showing 1 of 1 trade')).toBeInTheDocument()
@@ -140,6 +143,7 @@ describe('the trades tab', () => {
       'Side',
       'Net',
       'Exit reason',
+      'Position',
       'Exit',
       'Instrument',
       'DTE',
@@ -172,6 +176,7 @@ describe('the trades tab', () => {
       'sell',
       '₹1,316.86',
       'exit time',
+      '1',
       '2026-10-19 15:15',
       'NIFTY 25,000 CE 2026-10-20',
       '1',
@@ -188,11 +193,11 @@ describe('the trades tab', () => {
       'unknown',
     ])
     const absent = cells(rows[2])
-    expect(absent[5]).toBe('unknown')
-    expect(absent[6]).toBe('NIFTY')
-    expect(absent[7]).toBe('unknown')
-    expect(absent[11]).toBe('unknown')
+    expect(absent[6]).toBe('unknown')
+    expect(absent[7]).toBe('NIFTY')
+    expect(absent[8]).toBe('unknown')
     expect(absent[12]).toBe('unknown')
+    expect(absent[13]).toBe('unknown')
     expect(absent[3]).toBe('unknown')
     expect(absent[4]).toBe('unknown')
   })

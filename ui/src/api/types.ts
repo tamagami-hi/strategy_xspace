@@ -1,3 +1,4 @@
+import type { Counted, TradeUnit } from './types/positions'
 export type ServiceStatus = 'ok' | 'unconfigured'
 
 export type DatabaseStatus = 'ok' | 'unreachable' | 'unconfigured'
@@ -220,6 +221,7 @@ export interface Metric {
   date?: string
   episode?: { start: string | null; trough: string | null; recovery: string | null }
   censored?: boolean
+  cause?: string
 }
 export type MetricKey =
   | 'gross_pnl'
@@ -239,7 +241,7 @@ export type MetricKey =
   | 'max_drawdown'
   | 'max_drawdown_trading_days'
   | 'max_drawdown_calendar_days'
-export type Metrics = Record<MetricKey, Metric> & { labels: string[]; family_trials?: number }
+export type Metrics = Record<MetricKey, Metric> & { labels: string[]; family_trials?: number } & Counted
 export interface ChargeRowUsed {
   id: number
   exchange: string
@@ -333,13 +335,14 @@ export interface TradeRow {
   exit_reason: string | null
   pct_slippage_nano_paise: string | null
   unknown?: string[]
+  position?: number | null
 }
 export interface TradesPage {
   view: string
   items: TradeRow[]
   next_cursor: string | null
   total: number | null
-  metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'>
+  metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'> & { legs?: number; trades_counted?: TradeUnit }
   unknown?: { parts: string[]; trades: number }
 }
 export interface EquityPoint {
@@ -370,28 +373,4 @@ export interface EventRow {
   detail: unknown
 }
 export type { BreakdownBy, BreakdownRow } from './types/breakdown'
-export interface Settings {
-  slippage_pct_ppb: number | null
-  slippage_scope: 'every_fill' | 'entry_only' | 'exit_only'
-  vix: VixRule | null
-  dte: number[] | null
-  weekdays: string[] | null
-  excluded_dates: string[] | null
-  regimes: Record<string, string[]> | null
-}
-export interface AdjustmentRow {
-  adjustment_id: string
-  settings: Settings
-  created_ts: number
-  created_by: string
-  metrics: Metrics
-  analysis_status: string | null
-}
-export interface Applied {
-  adjustment_id: string
-  settings: Settings
-  metrics: Metrics
-  trial_recorded: boolean
-  analysis_id: string | null
-  analysis_starts_after_ts: number | null
-}
+export type { Settings, AdjustmentRow, Applied } from './types/adjustments'

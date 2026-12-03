@@ -40,7 +40,7 @@ describe('the breakdowns tab', () => {
     const table = await screen.findByRole('table', { name: 'By DTE' })
     expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'DTE',
-      'Trades',
+      'Legs',
       'Win rate',
       'Net',
       'Average win',

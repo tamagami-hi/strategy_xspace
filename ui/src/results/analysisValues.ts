@@ -132,7 +132,35 @@ function said(text: unknown) {
   return typeof text === 'string' ? text : ''
 }
 
-export function methodText({ method = '', params }: AnalysisItem) {
-  const notes = [ruinText(params?.ruin_level), pValueText(params?.p_value), said(params?.reading), said(params?.label)]
+const BY_TRADE = new Set([
+  'sign_tests.win_rate',
+  'sizing.kelly_discrete',
+  'sizing.optimal_f',
+  'bootstrap.trades',
+  'bootstrap.win_rate',
+  'bootstrap.avg_win',
+  'bootstrap.avg_loss',
+  'bootstrap.profit_factor',
+  'bootstrap.expectancy_trade',
+])
+const COUNTED_BY_POSITION = 'counted by position'
+const COUNTED_BY_LEG = 'counted by leg, before positions: ask for this analysis again to count positions'
+
+export function countedText(name: string, counted: unknown) {
+  if (counted === 'positions') {
+    return COUNTED_BY_POSITION
+  }
+  const byTrade = BY_TRADE.has(name) || name.startsWith('montecarlo.')
+  return counted === 'legs' || byTrade ? COUNTED_BY_LEG : ''
+}
+
+export function methodText({ method = '', params }: AnalysisItem, name = '') {
+  const notes = [
+    ruinText(params?.ruin_level),
+    pValueText(params?.p_value),
+    said(params?.reading),
+    said(params?.label),
+    countedText(name, params?.counted),
+  ]
   return [BARE_METHODS[method] ?? method, ...notes].filter(Boolean).join('; ')
 }

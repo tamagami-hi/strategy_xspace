@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PERFORMANCE } from '../../src/results/categories'
 import { EXCL_BROKERAGE } from '../../src/results/Tiles'
 import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
+import { TRADE_FIGURES } from '../../src/results/tips'
 import { metricTiles } from '../../src/results/tileViews'
 import type { SlippageAnalysis } from '../../src/api/types/slippage'
 import { SLIPPAGE, metrics } from './fixtures'
@@ -54,5 +55,20 @@ describe('the tooltips, each on its number’s own basis', () => {
     expect(DELAY_TIP).toBe(
       "How far the price moved while the order waited: the fill less the decision second's ask for a buy, its bid less the fill for a sale, over the fill delay and any wait for OI; 0 at a delay of 0.",
     )
+  })
+})
+
+describe('the tips of the trade figures', () => {
+  it('say each figure counts positions, and a view kept by leg says it was counted by leg', () => {
+    const lines = [...TRADE_FIGURES].map((key) => [key, key, 'trades'] as const)
+    const shown = metricTiles(lines, metrics(0, 1))
+    for (const tile of shown) {
+      expect(tile.tip, tile.label).toMatch(/Counted by position: a book's legs from flat to flat count once\.$/)
+    }
+    const kept = { ...metrics(0, 1), trades_counted: undefined, legs: undefined }
+    for (const tile of metricTiles(lines, kept)) {
+      expect(tile.tip, tile.label).toMatch(/Counted by leg: /)
+    }
+    expect(TRADE_FIGURES.has('net_pnl')).toBe(false)
   })
 })

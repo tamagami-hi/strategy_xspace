@@ -13,6 +13,8 @@ function minimise(key: string, label: string, basis = 'days'): Objective {
   return { key, label, direction: 'minimise', basis }
 }
 
+export const COUNTS_TRADES = new Set(['net_pnl_per_lot', 'win_rate', 'payoff_ratio', 'profit_factor', 'expectancy_trade', 'sqn'])
+
 export const OBJECTIVES: Objective[] = [
   maximise('net_pnl', 'Net P&L'),
   maximise('gross_pnl', 'Gross P&L'),
