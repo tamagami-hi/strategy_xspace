@@ -24,6 +24,8 @@ const MARGIN = 10
 const FRAME_MS = 16
 const FRAMES = 20
 const BAR = 60
+const SIDE = 240
+const WIDTH = 1280
 
 const layout = { windowHeight: 1000, tableTop: 200, scrolled: 0 }
 const watchers: WatchedSizes[] = []
@@ -68,23 +70,25 @@ function scroller() {
   return screen.getByRole('table', { name: 'Runs' }).parentElement as HTMLElement
 }
 
-function box(top: number, bottom: number) {
+function box(top: number, bottom: number, left = SIDE, right = WIDTH) {
   const [shownTop, shownBottom] = [top - layout.scrolled, bottom - layout.scrolled]
   const height = shownBottom - shownTop
-  return { top: shownTop, bottom: shownBottom, left: 0, right: 0, width: 0, height, x: 0, y: shownTop, toJSON: () => ({}) } as DOMRect
+  const width = right - left
+  return { top: shownTop, bottom: shownBottom, left, right, width, height, x: left, y: shownTop, toJSON: () => ({}) } as DOMRect
 }
 
 function placed(this: HTMLElement) {
   if (this.querySelector(':scope > table, :scope > p')) {
     return box(layout.tableTop, layout.tableTop + TABLE_HEIGHT)
   }
-  const { top, bottom } = this.dataset
-  return top === undefined ? box(0, 0) : box(Number(top), Number(bottom))
+  const { top, bottom, left, right } = this.dataset
+  return top === undefined ? box(0, 0) : box(Number(top), Number(bottom), Number(left ?? SIDE), Number(right ?? WIDTH))
 }
 
 function onAPage(content: ReactNode) {
   return (
     <>
+      <aside style={{ position: 'sticky' }} data-top={0} data-bottom={layout.windowHeight} data-left={0} data-right={SIDE} />
       <header style={{ position: 'sticky' }} data-top={0} data-bottom={BAR} />
       <main style={{ paddingBottom: `${PAGE_END}px` }}>
         <section style={{ paddingBottom: `${PANEL_END}px` }}>{content}</section>
@@ -158,6 +162,7 @@ describe('a wide table, which scrolls only sideways, fills the window below it',
 
 const BELOW = { 'data-top': 200 + TABLE_HEIGHT + GAP, 'data-bottom': 200 + TABLE_HEIGHT + GAP + 5 * CONTROL }
 const FULL_ROOM = rem(1000 - 200 - PANEL_END - PAGE_END)
+const MORE_ROOM = rem(1000 - 200 - GAP - CONTROL - PANEL_END - PAGE_END)
 
 describe("a ListView's table fills the window below it", () => {
   it('takes the room from its top to the window bottom, less the padding below it, as its height, however few its rows', () => {
@@ -190,7 +195,7 @@ describe("a ListView's table fills the window below it", () => {
     expect(scroller().style.maxHeight).toBe(rem(1000 - 264 - PANEL_END - PAGE_END))
   })
 
-  it('scrolls inside a window under the bar when its room is less than half the window, stretched to its room', () => {
+  it('scrolls inside a window under the bar, not under the side menu stuck beside it, when its room is less than half the window, stretched to its room', () => {
     layout.windowHeight = 300
     render(aList())
     expect(heldAt(scroller())).toEqual([rem(300 - 200 - PANEL_END - PAGE_END), rem(300 - BAR - PANEL_END - PAGE_END)])
@@ -217,6 +222,29 @@ describe('a table that fills the window leaves room for what follows it', () => 
     const below = layout.tableTop + TABLE_HEIGHT + GAP
     render(aTable(<div data-top={below} data-bottom={below + CONTROL} />))
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - GAP - CONTROL - PANEL_END - PAGE_END))
+  })
+
+  it('leaves room before the page is painted for a bar that mounts below it with its rows, such as a load-more bar', async () => {
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const below = layout.tableTop + TABLE_HEIGHT + GAP
+    const { rerender } = render(aTable(null, {}, []))
+    expect((screen.getByText('No run yet').parentElement as HTMLElement).style.maxHeight).toBe(FULL_ROOM)
+    await act(async () => {
+      rerender(aTable(<div data-top={below} data-bottom={below + CONTROL} />))
+    })
+    expect(heldAt(scroller())).toEqual([MORE_ROOM, MORE_ROOM])
+    expect(frames).toHaveLength(0)
+  })
+
+  it('takes the room again before the page is painted when its rows replace its empty text, as what holds it may change with them', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const { rerender } = render(aTable(null, { paddingBottom: `${MARGIN}px` }, []))
+    await act(async () => {
+      rerender(aTable(null, {}, ROWS))
+    })
+    expect(heldAt(scroller())).toEqual([FULL_ROOM, FULL_ROOM])
   })
 
   it('takes nothing beside it for something below it', () => {

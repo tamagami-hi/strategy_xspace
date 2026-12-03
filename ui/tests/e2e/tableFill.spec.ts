@@ -23,10 +23,13 @@ interface Measured {
   panelHeight: number
   scrollsInside: boolean
   windowHeight: number
+  panelTop: number
+  barBottom: number
 }
 
 const WINDOWS = [
   { width: 1280, height: 800 },
+  { width: 1280, height: 1200 },
   { width: 1920, height: 1080 },
   { width: 1920, height: 1200 },
 ]
@@ -130,6 +133,8 @@ function measure(page: Page, view: View): Promise<Measured> {
       panelHeight: box.getBoundingClientRect().height / rem,
       scrollsInside: box.scrollHeight > box.clientHeight + 1,
       windowHeight: window.innerHeight / rem,
+      panelTop: box.getBoundingClientRect().top / rem,
+      barBottom: (main.parentElement?.querySelector(':scope > header') as HTMLElement).getBoundingClientRect().bottom / rem,
     }
   })
 }
@@ -163,6 +168,7 @@ for (const size of WINDOWS) {
         expect(filled.scrollsInside, `${view.name}: scrolls inside only when long`).toBe(view.long)
         if (view.long) {
           expect(filled.panelHeight, `${view.name}: at least half the window`).toBeGreaterThanOrEqual(filled.windowHeight * HALF)
+          expect(filled.panelTop, `${view.name}: at the page's end the table starts below the top bar`).toBeGreaterThanOrEqual(filled.barBottom - WITHIN_REM)
         }
       }
     }

@@ -1,6 +1,7 @@
 import { type Page, expect } from '@playwright/test'
 import { type Made, test } from './steadyMade'
 import { csrfOf, fromTheMenu, signedInAsAdmin } from './support'
+import { framesSeen, heightsOnceShown, mostOverflow, watchTheFrames } from './framesSeen'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -12,7 +13,14 @@ const WINDOWS = [
   { width: 1280, height: 800 },
   { width: 1280, height: 1200 },
 ]
-const TALL = WINDOWS[1]
+const FOLLOWED_WINDOWS = [
+  { width: 1280, height: 800 },
+  { width: 1280, height: 1200 },
+  { width: 1920, height: 1080 },
+  { width: 1920, height: 1200 },
+]
+const THEMES = ['dark', 'light'] as const
+const STORED_THEME = 'ssp-theme'
 const SHORT = { width: 1280, height: 500 }
 const LEAST_WINDOW_SHARE = 0.5
 const ROUNDING_REM = 0.1
@@ -71,6 +79,8 @@ interface Measured {
   boxHeight: number
   pageHeight: number
   windowHeight: number
+  barBottom: number
+  scrolled: number
 }
 
 function copied(first: Record<string, unknown>, key: string, at: number) {
@@ -110,6 +120,8 @@ function measure(page: Page, table: string): Promise<Measured> {
       boxHeight: box.getBoundingClientRect().height / rem,
       pageHeight: (document.scrollingElement as HTMLElement).scrollHeight,
       windowHeight: window.innerHeight,
+      barBottom: (main.parentElement?.querySelector(':scope > header') as HTMLElement).getBoundingClientRect().bottom / rem,
+      scrolled: window.scrollY / rem,
     }
   })
 }
@@ -188,27 +200,59 @@ async function atThePageEnd(page: Page, table: string) {
   return measure(page, table)
 }
 
-test("at 1280 by 1200, the admin audit, events and jobs lists reach the window's bottom less what follows them, at least half a window tall", async ({
-  page,
-  made,
-}) => {
-  await page.setViewportSize(TALL)
-  await servedAs(page, FOLLOWED, MANY)
-  await signedInAsAdmin(page)
-  await anEventEntered(page)
-  for (const view of FOLLOWED) {
-    await shown(page, made, view, MANY)
-    if (view.paged) {
-      await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible()
-    }
-    await expect.poll(async () => contentShort(await atThePageEnd(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
-    const filled = await atThePageEnd(page, view.table)
-    console.log(line(view, TALL, filled))
-    expect(filled.scrollsInside).toBe(true)
-    expect(filled.boxHeight).toBeGreaterThanOrEqual(filled.windowRem * LEAST_WINDOW_SHARE)
-    await scrolledToItsEnd(page, view)
+function firstWindowRoom(measured: Measured) {
+  return measured.end - measured.boxTop - measured.scrolled - (measured.contentBottom - measured.bottom)
+}
+
+async function themed(page: Page, theme: (typeof THEMES)[number]) {
+  await page.evaluate(([key, each]) => localStorage.setItem(key, each), [STORED_THEME, theme])
+  await page.reload()
+}
+
+async function filledAsItsRoomAllows(page: Page, view: View, size: { width: number; height: number }) {
+  const arrived = await measure(page, view.table)
+  if (firstWindowRoom(arrived) >= arrived.windowRem * LEAST_WINDOW_SHARE) {
+    await expect.poll(async () => contentShort(await measure(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
+    const filled = await measure(page, view.table)
+    console.log(`${line(view, size, filled)}, fits the window`)
+    expect(filled.pageHeight, `${view.name}: the page fits the window, unscrolled`).toBeLessThanOrEqual(filled.windowHeight)
+    return { filled, fits: true }
   }
-})
+  await expect.poll(async () => contentShort(await atThePageEnd(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
+  const filled = await atThePageEnd(page, view.table)
+  console.log(`${line(view, size, filled)}, one window under the bar`)
+  expect(filled.boxTop, `${view.name}: at the page's end the table starts below the top bar`).toBeGreaterThanOrEqual(filled.barBottom - ROUNDING_REM)
+  return { filled, fits: false }
+}
+
+for (const size of FOLLOWED_WINDOWS) {
+  test(`at ${size.width} by ${size.height}, the admin audit, events and jobs lists reach the window's bottom less what follows them and keep still as their rows arrive, in each theme`, async ({
+    page,
+    made,
+  }) => {
+    await page.setViewportSize(size)
+    await servedAs(page, FOLLOWED, MANY)
+    await signedInAsAdmin(page)
+    await anEventEntered(page)
+    for (const theme of THEMES) {
+      await themed(page, theme)
+      for (const view of FOLLOWED) {
+        await watchTheFrames(page, view.table)
+        await shown(page, made, view, MANY)
+        await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible()
+        const { filled, fits } = await filledAsItsRoomAllows(page, view, size)
+        const frames = await framesSeen(page)
+        expect(filled.scrollsInside).toBe(true)
+        expect(filled.boxHeight).toBeGreaterThanOrEqual(filled.windowRem * LEAST_WINDOW_SHARE)
+        expect(heightsOnceShown(frames), `${view.name} in ${theme}: one table height from its first frame with rows`).toHaveLength(1)
+        if (fits) {
+          expect(mostOverflow(frames), `${view.name} in ${theme}: no frame is taller than the window`).toBe(0)
+        }
+        await scrolledToItsEnd(page, view)
+      }
+    }
+  })
+}
 
 test("a short list's panel stretches to the window's bottom, its blank inside it, on Analyses, Runs, Strategies and Jobs", async ({
   page,

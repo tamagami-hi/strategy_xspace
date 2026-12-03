@@ -53,10 +53,19 @@ function endBelow(element: HTMLElement) {
   return [element, ...holders].reduce((end, each) => end + heldBelow(each), padding)
 }
 
+function overColumnsOf(element: HTMLElement) {
+  const { left, right } = element.getBoundingClientRect()
+  return (each: Element) => {
+    const box = each.getBoundingClientRect()
+    return box.left < right && box.right > left
+  }
+}
+
 function stuckAbove(element: HTMLElement) {
   return ancestorsOf(element)
     .flatMap(precedingOf)
     .filter((each) => getComputedStyle(each).position === 'sticky')
+    .filter(overColumnsOf(element))
     .reduce((most, each) => Math.max(most, each.getBoundingClientRect().height), 0)
 }
 
@@ -114,11 +123,16 @@ export function useRoomBelow(target: RefObject<HTMLElement | null>, scrolls = tr
     for (const each of [...ancestorsOf(element), document.documentElement]) {
       watching?.observe(each)
     }
+    const rebuilt = typeof MutationObserver === 'function' ? new MutationObserver(fit) : null
+    for (const each of [element, ...ancestorsOf(element)]) {
+      rebuilt?.observe(each, { childList: true })
+    }
     window.addEventListener('resize', fitNextFrame)
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(settling)
       watching?.disconnect()
+      rebuilt?.disconnect()
       window.removeEventListener('resize', fitNextFrame)
       element.style.minHeight = ''
       element.style.maxHeight = ''
