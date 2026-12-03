@@ -61,7 +61,7 @@ def test_the_child_sets_the_limits_job_json_names_once_its_libraries_are_in(fold
         wait_for(lambda: proc_limits(child.pid)["Max open files"] == ["256", "256"])
         found = proc_limits(child.pid)
         assert found["Max address space"] == [str(3000 * 2**20)] * 2
-        assert found["Max cpu time"] == ["7", "8"]
+        assert found["Max cpu time"] == ["7", "12"]
         assert found["Max file size"] == [str(2 * GIB)] * 2
         assert found["Max core file size"] == ["0", "0"]
     finally:
@@ -199,9 +199,52 @@ def test_the_default_limits_carry_every_analysis_over_ten_times_the_archive(tmp_
         folder,
         analyses=FULL,
         limits=Limits().for_child(),
-        market={"name": "NIFTY", "path": str(table)},
+        market={"name": "NIFTY", "path": str(table), "closed": []},
     )
     ran = run_child(folder)
     assert ran.returncode == 0, ran.stderr[-400:]
     report = json.loads((folder / "report.json").read_text())
     assert (report["status"], report["failed"]) == ("complete", [])
+
+
+SPIN = """
+import json, math, resource, sys
+from pathlib import Path
+from ssp_worker import child
+from ssp_worker.analyses import ANALYSES, Analysis
+def spinning(view, rng, parameters):
+    while True:
+        pass
+folder = Path(sys.argv[1])
+job = json.loads((folder / "job.json").read_text())
+used = resource.getrusage(resource.RUSAGE_SELF)
+job["limits"]["cpu_seconds"] = math.ceil(used.ru_utime + used.ru_stime) + 1
+child.apply_limits(job["limits"])
+spin = Analysis("spinning", ("spinning.value",), ("spinning",), (), spinning)
+child.run(folder, job, {**ANALYSES, "spinning": spin})
+"""
+
+
+def test_an_analysis_past_the_cpu_limit_fails_alone_and_the_report_is_still_written(
+    folder,
+):
+    write_job(folder, analyses=("permutation", "spinning", "sign_tests"))
+    ran = subprocess.run(
+        [sys.executable, "-I", "-c", SPIN, str(folder)],
+        cwd=folder,
+        env=environment(folder),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    report = json.loads((folder / "report.json").read_text())
+    assert report["status"] == "partial"
+    assert report["failed"] == ["spinning", "sign_tests"]
+    assert report["items"]["permutation.p_value"]["value"] is not None
+    assert report["items"]["spinning.value"]["error"].startswith(
+        "CpuExceeded: the analysis exceeded its CPU limit, SSP_WORKER_CPU_SECONDS="
+    )
+    left = report["items"]["sign_tests.wilcoxon"]["error"]
+    assert left.startswith("CpuExceeded: not run: the job reached its CPU limit")
+    assert report["missing"]["tables"] == ["spinning"]

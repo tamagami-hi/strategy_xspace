@@ -1,9 +1,15 @@
 import numpy as np
 import pyarrow as pa
 from arch.bootstrap import StationaryBootstrap, optimal_block_length
-from scipy import stats
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
+from ssp_worker.analyses.bootstrap_interval import (
+    at_limits,
+    finite_or_none,
+    interval,
+    resamples_said,
+    unbounded_said,
+)
 from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.headline import Frame, frame_of, measures, observed
 from ssp_worker.inputs import View
@@ -13,7 +19,6 @@ from ssp_worker.series import with_counted
 NAME = "bootstrap"
 REPS = 10_000
 CHUNK = 500
-SIZE = 0.95
 FEWEST_DAYS = 11
 PAISE = "paise"
 ANNUALISED = "annualised"
@@ -109,39 +114,6 @@ def leave_one_out(frame: Frame) -> dict[str, np.ndarray]:
     return measures(frame, np.stack([np.delete(days, day) for day in days]))
 
 
-def acceleration(jackknife: np.ndarray) -> float | None:
-    if not np.isfinite(jackknife).all():
-        return None
-    gaps = jackknife.mean() - jackknife
-    numerator = float((gaps**3).sum())
-    denominator = 6 * float((gaps**2).sum()) ** 1.5
-    if denominator <= abs(numerator) * np.finfo(np.float64).eps:
-        return None
-    return numerator / denominator
-
-
-def interval(
-    values: np.ndarray, base: float, jackknife: np.ndarray
-) -> tuple[list[float] | None, str | None, int]:
-    finite = values[np.isfinite(values)]
-    if not np.isfinite(base) or len(finite) == 0 or np.ptp(finite) == 0:
-        return None, None, len(finite)
-    tail = (1 - SIZE) / 2
-    levels = np.array([tail, 1 - tail])
-    share = float((finite < base).mean())
-    accelerated = acceleration(jackknife)
-    method = "percentile"
-    if 0 < share < 1 and accelerated is not None:
-        bias = stats.norm.ppf(share)
-        normal = stats.norm.ppf(levels)
-        levels = stats.norm.cdf(
-            bias + (bias + normal) / (1 - accelerated * (bias + normal))
-        )
-        method = "bca"
-    low, high = np.percentile(finite, 100 * levels)
-    return [float(low), float(high)], method, len(finite)
-
-
 def unit_of(metric: str, pi: float) -> str:
     unit = METRICS[metric]
     return f"{unit}, π = {pi:.2f}" if unit == ANNUALISED else unit
@@ -210,10 +182,17 @@ def rupees_of(metric: str, values: np.ndarray, seen: float, ci: list[float]):
     return values / scale, seen / scale, [bound / scale for bound in ci]
 
 
+def beyond_note(values: np.ndarray) -> str | None:
+    infinite = int(np.isinf(values).sum())
+    return f"{infinite} resamples at ±∞ lie beyond the axis" if infinite else None
+
+
 def figure_of(metric: str, values: np.ndarray, seen: float, ci: list[float]):
-    drawn, base, bounds = rupees_of(metric, values[np.isfinite(values)], seen, ci)
+    finite = [bound for bound in ci if np.isfinite(bound)]
+    drawn, base, bounds = rupees_of(metric, values[np.isfinite(values)], seen, finite)
     title, axis, _ = DRAWN[metric]
-    return interval_distribution(drawn, base, bounds, title, axis)
+    note = beyond_note(values)
+    return interval_distribution(drawn, base, bounds, title, axis, note)
 
 
 def table_of(rows: list[dict]) -> pa.Table:
@@ -231,7 +210,7 @@ def table_of(rows: list[dict]) -> pa.Table:
 
 
 def row_of(metric: str, value: float, ci, method: str | None, defined: int) -> dict:
-    low, high = ci or (None, None)
+    low, high = (None, None) if ci is None else map(finite_or_none, ci)
     return {
         "metric": metric,
         "value": value if np.isfinite(value) else None,
@@ -246,6 +225,14 @@ def reading_of(metric: str, basis: str) -> dict:
     if metric in SCENARIOS:
         return {"reading": SCENARIO}
     return {"reading": FROM_GROSS} if basis == GROSS else {}
+
+
+def bounded_params(params: dict, values: np.ndarray, ci) -> tuple[list | None, dict]:
+    said = None if ci is None else unbounded_said(values, ci)
+    if said is None:
+        return ci, params
+    bounds = [finite_or_none(bound) for bound in ci]
+    return None, params | {"bounds": bounds, "unbounded": said}
 
 
 def interval_item(metric: str, frame: Frame, found: dict, ci, params, seed) -> dict:
@@ -263,10 +250,19 @@ def interval_item(metric: str, frame: Frame, found: dict, ci, params, seed) -> d
     )
 
 
+def counts_of(metric: str, values: np.ndarray) -> dict:
+    said = resamples_said(metric)
+    counts = {
+        "infinite": int(np.isinf(values).sum()),
+        "undefined": int(np.isnan(values).sum()),
+    }
+    return counts if said is None else counts | {"resamples": said}
+
+
 def intervals(
     frame: Frame, found: dict, basis: str, block: float, seeded: Seeded, reps: int
 ):
-    drawn = replicates(frame, block, reps, seeded.rng)
+    drawn = at_limits(replicates(frame, block, reps, seeded.rng))
     jackknife = leave_one_out(frame)
     items, rows, figures = {}, [], {}
     for metric in METRICS:
@@ -275,11 +271,14 @@ def intervals(
             items[f"{NAME}.{metric}"] = bare_item(metric, frame, found, unread)
             rows.append(row_of(metric, found[metric], None, None, 0))
             continue
-        ci, method, defined = interval(drawn[metric], found[metric], jackknife[metric])
+        values = drawn[metric]
+        ci, method, defined = interval(values, found[metric], jackknife[metric])
         params = {"block": block, "reps": reps, "replicates": defined}
-        params |= {"interval": method} | label_of(frame) | reading_of(metric, basis)
+        params |= counts_of(metric, values) | {"interval": method}
+        params |= label_of(frame) | reading_of(metric, basis)
+        shown, params = bounded_params(params, values, ci)
         items[f"{NAME}.{metric}"] = interval_item(
-            metric, frame, found, ci, params, seeded.seed
+            metric, frame, found, shown, params, seeded.seed
         )
         rows.append(row_of(metric, found[metric], ci, method, defined))
         if metric in DRAWN and ci is not None:

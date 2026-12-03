@@ -55,7 +55,9 @@ def test_returns_are_log_returns_in_percent_between_known_closes():
         {"date": MARKET[3]["date"], "spot_close": 2_430_000, "spot_open": 1},
         {"date": MARKET[4]["date"], "spot_close": 2_442_150, "spot_open": 1},
     ]
-    view = daily_view([0], market=rows, start=MARKET[4]["date"])
+    view = daily_view(
+        [0], market=rows, start=MARKET[4]["date"], held_from=MARKET[0]["date"]
+    )
     found = market_returns(market_of(view))
     assert found.dates == (MARKET[1]["date"], MARKET[4]["date"])
     assert found.values == pytest.approx(

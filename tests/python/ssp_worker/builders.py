@@ -131,9 +131,24 @@ def fixed_market():
     return [row | {"date": date.fromisoformat(row["date"])} for row in rows]
 
 
-def daily_view(nets, trades=None, market=None, start=START, **record):
+def gap_row(when):
+    unknown = {"gross_pnl": None, "charges": None, "net_pnl": None, "trades": 0}
+    return day_row(when, None, status="no_data", **unknown)
+
+
+def gap_days(held_from, start):
+    days, current = [], held_from
+    while current is not None and current < start:
+        if current.weekday() < 5:
+            days.append(current)
+        current += timedelta(days=1)
+    return days
+
+
+def daily_view(nets, trades=None, market=None, start=START, held_from=None, **record):
     dates = session_dates(len(nets), start)
-    rows = [day_row(when, net) for when, net in zip(dates, nets)]
+    rows = [gap_row(when) for when in gap_days(held_from, start)]
+    rows += [day_row(when, net) for when, net in zip(dates, nets)]
     if trades is None:
         trades = [
             trade_row(when, net, trade_id=index + 1)

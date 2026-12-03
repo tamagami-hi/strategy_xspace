@@ -99,6 +99,6 @@ def test_the_only_file_it_reads_beyond_its_folder_is_the_market_table_job_json_l
     table = tmp_path / "market" / "daily" / "NIFTY.parquet"
     table.parent.mkdir(parents=True)
     shutil.copy(RESULTS / "market" / "daily" / "NIFTY.parquet", table)
-    write_job(folder, market={"name": "NIFTY", "path": str(table)})
+    write_job(folder, market={"name": "NIFTY", "path": str(table), "closed": []})
     opened = audited(folder)
     assert outside_of(opened, folder) == [str(table.resolve())]

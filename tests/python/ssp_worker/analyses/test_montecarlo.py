@@ -64,7 +64,7 @@ def test_a_row_all_lost_runs_its_length_and_one_never_lost_runs_none():
 
 def test_two_trades_with_replacement_give_their_four_paths_in_equal_shares():
     nets = np.array([10.0, -10.0])
-    simulated = simulate(nets, 40_000, rng(), True)
+    simulated = simulate(nets, 40_000, rng())
     for value, expected in ((0, 0.25), (10, 0.5), (20, 0.25)):
         share = (simulated.max_drawdown == value).mean()
         assert within(share, expected, 40_000)
@@ -78,7 +78,7 @@ def test_a_streak_of_k_losses_comes_at_the_reference_s_recursion_rate():
     nets = np.array([1.0] * 6 + [-1.0] * 4)
     trades = 50
     expanded = np.tile(nets, 5)
-    simulated = simulate(expanded, 30_000, rng(4), True)
+    simulated = simulate(expanded, 30_000, rng(4))
     for length in (4, 6, 8):
         expected = at_least_a_run(length, trades, 0.4)
         share = (simulated.loss_streak >= length).mean()
@@ -89,23 +89,16 @@ def test_the_recursion_checks_out_at_k_trades():
     assert at_least_a_run(3, 3, 0.4) == pytest.approx(0.4**3)
 
 
-def test_a_reshuffle_keeps_every_trade_and_so_the_final_p_and_l():
-    nets = np.array(TRADES, dtype=float)
-    simulated = simulate(nets, PATHS, rng(), False)
-    assert set(simulated.final_pnl.tolist()) == {float(sum(TRADES))}
-    assert len(set(simulated.max_drawdown.tolist())) > 1
-
-
 def test_paths_past_a_chunk_are_all_counted():
     nets = np.ones(500)
-    simulated = simulate(nets, 9_000, rng(), True)
+    simulated = simulate(nets, 9_000, rng())
     assert len(simulated.final_pnl) == 9_000
 
 
 def traced_peak(nets, paths):
     tracemalloc.start()
     try:
-        simulate(nets, paths, rng(), True)
+        simulate(nets, paths, rng())
         return tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
@@ -121,25 +114,24 @@ def test_the_paths_hold_a_chunk_of_equity_at_a_time_never_every_path_s(monkeypat
 
 def test_each_path_s_deepest_drawdown_is_the_headline_s_from_a_peak_of_zero():
     nets = np.array(TRADES, dtype=float)
-    simulated = simulate(nets, 200, rng(5), True)
-    again = rng(5)
-    drawn = nets[montecarlo.draw_rows(len(nets), 200, again, True)]
+    simulated = simulate(nets, 200, rng(5))
+    drawn = nets[rng(5).integers(0, len(nets), (200, len(nets)))]
     assert simulated.max_drawdown.tolist() == drawdowns(drawn)[0].tolist()
 
 
 def test_all_winners_have_no_drawdown_and_no_streak():
-    simulated = simulate(np.array([5.0, 7.0, 9.0]), 100, rng(), True)
+    simulated = simulate(np.array([5.0, 7.0, 9.0]), 100, rng())
     assert simulated.max_drawdown.max() == 0
     assert simulated.loss_streak.max() == 0
 
 
 def test_a_zero_trade_is_no_loss_and_breaks_a_streak():
-    simulated = simulate(np.array([0.0, 0.0, 0.0]), 50, rng(), True)
+    simulated = simulate(np.array([0.0, 0.0, 0.0]), 50, rng())
     assert simulated.loss_streak.max() == 0
 
 
 def test_the_fan_s_bands_are_ordered_and_it_ends_at_the_last_trade():
-    simulated = simulate(np.array(TRADES, dtype=float), PATHS, rng(), True)
+    simulated = simulate(np.array(TRADES, dtype=float), PATHS, rng())
     fan = simulated.fan
     assert simulated.steps[-1] == len(TRADES)
     for low, high in ((5, 25), (25, 50), (50, 75), (75, 95)):
@@ -148,7 +140,7 @@ def test_the_fan_s_bands_are_ordered_and_it_ends_at_the_last_trade():
 
 
 def test_a_long_trade_list_samples_the_fan_at_a_hundred_steps():
-    simulated = simulate(np.ones(1000), 20, rng(), True)
+    simulated = simulate(np.ones(1000), 20, rng())
     assert len(simulated.steps) == 100
     assert simulated.steps[-1] == 1000
 
@@ -180,7 +172,11 @@ def test_its_items_are_median_and_a_five_to_ninety_five_spread():
     low, high = found["ci"]
     assert low <= found["value"] <= high
     assert set(output.items) == set(ITEMS)
-    assert "montecarlo.reshuffled.final_pnl" not in output.items
+    assert (
+        found["params"]["interval"]
+        == "the 5th to the 95th percentile across the paths, a 90% range"
+    )
+    assert not [key for key in output.items if key.startswith("montecarlo.reshuffled")]
 
 
 def test_with_capital_ruin_is_measured_at_total_loss_unless_told_a_level():
@@ -203,7 +199,7 @@ def test_without_capital_ruin_names_what_it_needs():
 def test_the_tables_and_figures_are_written_and_validate():
     output = compute(view_with_trades(), seeded(), {"reps": 200})
     rows = output.tables["montecarlo"].to_pylist()
-    assert {row["sampling"] for row in rows} == {"resampled", "reshuffled"}
+    assert {row["sampling"] for row in rows} == {"resampled"}
     assert {row["percentile"] for row in rows} == {5, 25, 50, 75, 95, 99}
     fan = output.tables["montecarlo_fan"]
     assert fan.column_names == ["trade", "p5", "p25", "p50", "p75", "p95"]

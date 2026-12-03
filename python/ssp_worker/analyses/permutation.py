@@ -19,6 +19,15 @@ METHOD = (
     "sign-flip permutation test of the mean daily net P&L over the kept days, "
     "one-sided (above 0)"
 )
+READING = (
+    "it tests that each kept day's P&L is symmetric about zero and the days "
+    "independent, and is exact under that null; no test of a zero mean alone holds "
+    "its size for every distribution (Bahadur–Savage), and on a skewed P&L with a "
+    "zero mean, +1 on 90% of days and −9 on 10% (a premium seller's shape), it "
+    "rejects 12.2% of the time at a nominal 5% over 63 days (8,000 simulated runs, "
+    "999 flips each); one-sided, so a run that loses every day reads p = 1, not "
+    "significantly negative"
+)
 
 
 def why_unknown(values) -> str | None:
@@ -51,6 +60,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     n = len(values)
     exact = None if p is None else 2**n <= reps
     params = {"reps": reps, "alternative": "greater", "exact": exact}
+    params |= {"reading": READING}
     reason = why_unknown(values)
     said = {} if reason is None else {"reason": reason}
     seed = seeded.seed if exact is False else None

@@ -87,8 +87,6 @@ export const ITEM_LABELS: Record<string, string> = {
   'montecarlo.resampled.max_drawdown': 'Maximum drawdown, trades resampled',
   'montecarlo.resampled.loss_streak': 'Longest losing streak, trades resampled',
   'montecarlo.resampled.final_pnl': 'Final P&L, trades resampled',
-  'montecarlo.reshuffled.max_drawdown': 'Maximum drawdown, trades reshuffled',
-  'montecarlo.reshuffled.loss_streak': 'Longest losing streak, trades reshuffled',
   'montecarlo.ruin': 'Risk of ruin, Monte Carlo',
   'distribution.shapiro_wilk': 'Normality of the daily P&L, Shapiro–Wilk',
   'distribution.anderson_darling': 'Normality of the daily P&L, Anderson–Darling',
@@ -226,6 +224,12 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_weekday: ['By weekday', 'Net P&L by weekday; weekday and DTE are confounded.'],
   charts_time_of_day: ['By time of entry', 'Net P&L by the time of entry, in 15-minute buckets.'],
   charts_leg: ['By leg', 'Net P&L by leg.'],
+}
+
+const SHOWN_BY_THE_ENGINE = new Set(['montecarlo.reshuffled.max_drawdown', 'montecarlo.reshuffled.loss_streak'])
+
+export function isWorkersOwn(key: string) {
+  return !SHOWN_BY_THE_ENGINE.has(key)
 }
 
 export function analysisOf(key: string) {

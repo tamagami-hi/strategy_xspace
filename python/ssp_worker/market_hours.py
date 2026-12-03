@@ -9,6 +9,10 @@ SESSIONS = (
 )
 HOLIDAYS = "select date, exchange from exchange_holidays"
 HOLD = "select value from settings where key = 'market_hours_hold'"
+CLOSED_EVERYWHERE = (
+    "select date from exchange_holidays group by date "
+    "having count(distinct exchange) = %s order by date"
+)
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,11 @@ def current(connection, now: datetime) -> Hours:
     sessions = [Session(*row) for row in connection.execute(SESSIONS).fetchall()]
     holidays = set(connection.execute(HOLIDAYS).fetchall())
     return market_at(now, sessions, holidays)
+
+
+def closed_everywhere(connection) -> list[str]:
+    rows = connection.execute(CLOSED_EVERYWHERE, (len(EXCHANGES),)).fetchall()
+    return [day.isoformat() for (day,) in rows]
 
 
 def switched_on(connection) -> bool:

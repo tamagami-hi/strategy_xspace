@@ -9,6 +9,7 @@ import pytest
 from conftest import RESULTS, RUN_ID, SEED, copy_view, run_child, write_job
 
 from ssp_worker.analyses import ANALYSES, Analysis
+from ssp_worker.analyses.permutation import READING
 from ssp_worker.child import run
 from ssp_worker.inputs import InputRefused
 from ssp_worker.supervisor import environment
@@ -54,7 +55,8 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
     mean = report["items"]["permutation.mean_daily_net_pnl"]
     assert set(p) == set(mean) == ITEM_FIELDS
     assert (p["n"], p["seed"], p["unit"], p["ci"]) == (7, None, "p-value", None)
-    assert p["params"] == {"reps": 9999, "alternative": "greater", "exact": True}
+    params = {"reps": 9999, "alternative": "greater", "exact": True}
+    assert p["params"] == params | {"reading": READING}
     assert p["value"] == 28 / 256
     assert mean["value"] == 1_067_500 / 7
     assert (mean["n"], mean["seed"]) == (7, None)
@@ -217,7 +219,7 @@ def test_a_job_the_child_cannot_do_exits_4_naming_why(folder, changed, named):
 
 def test_the_manifest_hashes_the_market_table_the_job_lists(folder):
     table = RESULTS / "market" / "daily" / "NIFTY.parquet"
-    job = write_job(folder, market={"name": "NIFTY", "path": str(table)})
+    job = write_job(folder, market={"name": "NIFTY", "path": str(table), "closed": []})
     run(folder, job)
     manifest = json.loads((folder / "manifest.json").read_text())
     digest = hashlib.sha256(table.read_bytes()).hexdigest()
@@ -228,6 +230,17 @@ def test_the_manifest_hashes_the_market_table_the_job_lists(folder):
 def test_a_market_entry_that_names_no_table_is_refused(folder, market):
     job = write_job(folder, market=market)
     with pytest.raises(InputRefused, match="market"):
+        run(folder, job)
+
+
+@pytest.mark.parametrize("closed", [None, "2026-10-20", [20261020], ["20 Oct"]])
+def test_a_market_entry_without_its_closed_days_is_refused(folder, closed):
+    table = str(RESULTS / "market" / "daily" / "NIFTY.parquet")
+    market = {"name": "NIFTY", "path": table}
+    job = write_job(
+        folder, market=market | ({} if closed is None else {"closed": closed})
+    )
+    with pytest.raises(InputRefused, match="closed"):
         run(folder, job)
 
 

@@ -5,6 +5,7 @@ import pyarrow as pa
 
 from ssp_worker.inputs import Attribution, View, read_view
 from ssp_worker.market_part import read_part
+from ssp_worker.sessions import closed_days
 
 ATTRIBUTION = (
     ("date", pa.date32()),
@@ -56,6 +57,8 @@ RECORD = (
 
 def read_attributed(folder: Path, market: dict | None = None) -> View:
     view = read_view(folder, market)
+    if market is not None:
+        view = replace(view, closed=closed_days(market))
     if not (folder / DAYS_FILE).is_file():
         return view
     record, (days, book), hashes = read_part(

@@ -4,6 +4,7 @@ from datetime import date
 import numpy as np
 
 from ssp_worker.inputs import View
+from ssp_worker.sessions import sessions_between
 
 GAPS = ("no_data", "axis_untrusted")
 LEGS = "legs"
@@ -181,20 +182,29 @@ def excess_returns(days: Days, record: dict) -> Excess | None:
     return Excess(returns - rates / sessions, True)
 
 
+def market_dates(view: View, held: dict) -> list:
+    days = view.daily.column("date").to_pylist()
+    if not days:
+        return []
+    first, last = min(days), max(days)
+    kept = {day for day in held if first <= day <= last}
+    if view.closed is not None:
+        kept |= set(sessions_between(first, last, view.closed))
+    return sorted(kept)
+
+
 def market_of(view: View) -> Market | None:
     if view.market is None:
         return None
-    rows = sorted(view.market.to_pylist(), key=lambda row: row["date"])
-    if len(view.daily):
-        last = max(view.daily.column("date").to_pylist())
-        rows = [row for row in rows if row["date"] <= last]
+    held = {row["date"]: row for row in view.market.to_pylist()}
+    dates = market_dates(view, held)
 
     def column(name: str, scale: float = 1.0) -> np.ndarray:
-        return floats((row[name] for row in rows), scale)
+        return floats((held.get(day, {}).get(name) for day in dates), scale)
 
     return Market(
         name=view.underlying,
-        dates=tuple(row["date"] for row in rows),
+        dates=tuple(dates),
         spot_open=column("spot_open", PAISE_PER_RUPEE),
         spot_close=column("spot_close", PAISE_PER_RUPEE),
         vix_open=column("vix_open", VIX_SCALE),

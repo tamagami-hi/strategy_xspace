@@ -5,6 +5,8 @@ from builders import (
     day_row,
     fixed_market,
     fixed_series,
+    gap_days,
+    gap_row,
     session_dates,
     trade_row,
     view_of,
@@ -43,8 +45,11 @@ NEEDS_NO_NET = {
 }
 
 
+HISTORY = MARKET[0]["date"]
+
+
 def known_view():
-    return daily_view(NETS, market=MARKET, start=FIRST, **HELD)
+    return daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
 
 
 def view_with_an_unknown_day():
@@ -57,15 +62,20 @@ def view_with_an_unknown_day():
     ]
     rows[TRADED] = rows[TRADED] | {"net_pnl": None, "charges": None}
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
+    rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
     return view_of(rows, trades, MARKET, **HELD)
 
 
 VIEWS = {
     "an unknown day": view_with_an_unknown_day,
     "no market table": lambda: daily_view(NETS, start=FIRST, **HELD),
-    "no capital": lambda: daily_view(NETS, market=MARKET, start=FIRST),
+    "no capital": lambda: daily_view(
+        NETS, market=MARKET, start=FIRST, held_from=HISTORY
+    ),
     "three days": lambda: daily_view(NETS[:3], market=MARKET[:40], **HELD),
-    "flat days": lambda: daily_view([0] * 30, market=MARKET, start=FIRST, **HELD),
+    "flat days": lambda: daily_view(
+        [0] * 30, market=MARKET, start=FIRST, held_from=HISTORY, **HELD
+    ),
 }
 
 

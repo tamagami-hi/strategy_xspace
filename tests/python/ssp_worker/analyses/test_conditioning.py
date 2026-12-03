@@ -8,6 +8,8 @@ from builders import (
     day_row,
     fixed_market,
     fixed_series,
+    gap_days,
+    gap_row,
     session_dates,
     view_of,
 )
@@ -39,7 +41,8 @@ REALISED = np.array([row["realised_var_1s"] for row in MARKET])
 
 def view_over(rows=MARKET, nets=NETS, offset=0):
     start = MARKET[len(MARKET) - offset - len(nets)]["date"]
-    return daily_view(nets, market=rows, start=start, sessions=SESSIONS)
+    held = rows[0]["date"]
+    return daily_view(nets, market=rows, start=start, held_from=held, sessions=SESSIONS)
 
 
 def test_terciles_are_nearest_rank_of_the_days_before_and_unknown_below_twenty():
@@ -253,7 +256,8 @@ NEED_P_AND_L = tuple(
 
 def days_ending_unknown():
     when = session_dates(len(NETS), MARKET[-len(NETS)]["date"])
-    rows = [day_row(day, net) for day, net in zip(when[:-1], NETS)]
+    rows = [gap_row(day) for day in gap_days(MARKET[0]["date"], when[0])]
+    rows += [day_row(day, net) for day, net in zip(when[:-1], NETS)]
     rows.append(day_row(when[-1], None, net_pnl=None))
     return view_of(rows, market=MARKET, sessions=SESSIONS)
 

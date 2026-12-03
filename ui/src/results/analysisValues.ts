@@ -105,11 +105,25 @@ export function valueText(name: string, item: AnalysisItem) {
   return `${before}${show(item.value)}${after?.(item.value) ?? ''}`
 }
 
+const UNBOUNDED = 'unbounded'
+
+function openBounds({ params }: AnalysisItem): (number | null)[] | null {
+  const bounds = params?.bounds
+  const readable = Array.isArray(bounds) && bounds.length === 2
+  return readable && bounds.every((bound) => bound === null || typeof bound === 'number') ? bounds : null
+}
+
+function boundsText(name: string, item: AnalysisItem, [low, high]: (number | null)[]) {
+  const { show, after } = shownAs(name, item)
+  const shown = (bound: number | null) => (bound === null ? UNBOUNDED : show(bound))
+  const unit = high === null ? '' : (after?.(high) ?? '')
+  return `${shown(low)} to ${shown(high)}${unit}`
+}
+
 export function intervalText(name: string, item: AnalysisItem) {
-  if (item.ci) {
-    const { show, after } = shownAs(name, item)
-    const [low, high] = item.ci
-    return `${show(low)} to ${show(high)}${after?.(high) ?? ''}`
+  const bounds = item.ci ?? openBounds(item)
+  if (bounds) {
+    return boundsText(name, item, bounds)
   }
   const reason = item.value === null ? null : reasonOf(item)
   return reason ?? (itemLabel(name).includes(PROMISED) ? UNKNOWN : '')
@@ -159,6 +173,7 @@ export function methodText({ method = '', params }: AnalysisItem, name = '') {
     ruinText(params?.ruin_level),
     pValueText(params?.p_value),
     said(params?.reading),
+    said(params?.unbounded),
     said(params?.label),
     countedText(name, params?.counted),
   ]

@@ -160,7 +160,8 @@ VIEWS = {
 @pytest.mark.parametrize("view", VIEWS.values(), ids=VIEWS)
 def test_no_item_lacks_both_an_interval_and_a_reason(view):
     for key, found in items_of(view()).items():
-        assert found["ci"] or found["params"].get("reason") or found.get("needs"), key
+        bounded = found["ci"] or found["params"].get("bounds")
+        assert bounded or found["params"].get("reason") or found.get("needs"), key
 
 
 def test_a_metric_the_same_in_every_resample_says_it_has_no_interval():

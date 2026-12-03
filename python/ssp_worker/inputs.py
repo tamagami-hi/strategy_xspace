@@ -151,6 +151,7 @@ class View:
     smile: Smile | None = None
     margin: Margin | None = None
     positions: pa.Table | None = None
+    closed: frozenset | None = None
 
 
 @dataclass(frozen=True)

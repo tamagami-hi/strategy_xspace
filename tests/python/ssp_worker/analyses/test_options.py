@@ -31,7 +31,8 @@ SESSIONS = 248.0
 def view_over(rows=MARKET, **record):
     start = rows[-1]["date"]
     settings = {"sessions": SESSIONS} | record
-    return daily_view([100], market=rows, start=start, **settings)
+    held = rows[0]["date"]
+    return daily_view([100], market=rows, start=start, held_from=held, **settings)
 
 
 def test_rank_and_percentile_are_the_reference_s_over_the_days_before():

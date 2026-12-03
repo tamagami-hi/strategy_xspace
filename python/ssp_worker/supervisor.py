@@ -9,6 +9,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import psycopg
@@ -71,11 +72,13 @@ def clear(folder: Path) -> None:
             entry.unlink()
 
 
-def market_table(data: Path, underlying: dict | None) -> dict | None:
+def market_table(data: Path, underlying: dict | None, closed) -> dict | None:
     if not underlying or underlying.get("type") != "index":
         return None
     path = data / "market" / "daily" / f"{underlying['name']}.parquet"
-    return {"name": underlying["name"], "path": str(path)} if path.is_file() else None
+    if not path.is_file():
+        return None
+    return {"name": underlying["name"], "path": str(path), "closed": closed()}
 
 
 def last_line(path: Path) -> tuple[str, str]:
@@ -241,7 +244,8 @@ class Supervisor:
             return
         clear(folder)
         strategy = self.strategy(row)
-        market = market_table(self.data, strategy.underlying)
+        closed = partial(market_hours.closed_everywhere, self.connection)
+        market = market_table(self.data, strategy.underlying, closed)
         sweep = None
         if row["subject_kind"] == "sweep":
             sweep = jobs.sweep_of(self.connection, row["subject_ids"][0], self.data)

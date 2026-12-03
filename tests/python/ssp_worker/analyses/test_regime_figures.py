@@ -7,6 +7,8 @@ from builders import (
     day_row,
     fixed_market,
     fixed_series,
+    gap_days,
+    gap_row,
     session_dates,
     view_of,
 )
@@ -33,13 +35,17 @@ def seeded():
 
 
 def known_view():
-    return daily_view(NETS, market=MARKET, start=FIRST, sessions=SESSIONS)
+    held = MARKET[0]["date"]
+    return daily_view(
+        NETS, market=MARKET, start=FIRST, held_from=held, sessions=SESSIONS
+    )
 
 
 def view_with_an_unknown_day():
     when = session_dates(len(NETS), FIRST)
     rows = [day_row(day, net) for day, net in zip(when, NETS)]
     rows[0] = day_row(when[0], NETS[0], net_pnl=None)
+    rows = [gap_row(day) for day in gap_days(MARKET[0]["date"], FIRST)] + rows
     return view_of(rows, market=MARKET, sessions=SESSIONS)
 
 

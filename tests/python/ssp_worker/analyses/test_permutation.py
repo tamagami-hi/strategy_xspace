@@ -89,3 +89,29 @@ def test_a_long_series_is_flipped_in_batches_not_all_at_once():
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     assert peak < 64 * 2**20
+
+
+def test_on_a_skewed_p_and_l_with_a_zero_mean_it_rejects_more_than_its_nominal_size():
+    rng = np.random.default_rng(20261203)
+    samples, rejected = 1_500, 0
+    for _ in range(samples):
+        days = np.where(rng.random(63) < 0.9, 1.0, -9.0).tolist()
+        p, _ = sign_flip(days, 199, rng)
+        rejected += p <= 0.05
+    assert rejected / samples > 0.09
+
+
+def test_its_item_says_what_it_assumes_and_how_far_its_size_strays():
+    from builders import daily_view
+
+    from ssp_worker.analyses.base import Seeded
+    from ssp_worker.analyses.permutation import compute
+
+    found = compute(
+        daily_view(TWELVE), Seeded("1", np.random.default_rng(1)), {}
+    ).items["permutation.p_value"]
+    reading = found["params"].get("reading", "")
+    assert "symmetric about zero" in reading and "independent" in reading
+    assert "Bahadur–Savage" in reading
+    assert "12.2% of the time at a nominal 5%" in reading
+    assert "p = 1" in reading

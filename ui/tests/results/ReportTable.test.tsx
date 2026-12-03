@@ -71,6 +71,18 @@ describe("the report's intervals", () => {
   it('is blank where no interval is promised', () => {
     expect(cellsOf('options.vix_rank', { unit: 'ratio', value: 0.93 })[3]).toBe('')
   })
+
+  it('reads an interval whose bound the resamples leave open as unbounded', () => {
+    const params = { bounds: [6.43, null], unbounded: 'unbounded above: 31.2% of the resamples are at +∞' }
+    const cells = cellsOf('bootstrap.profit_factor', { unit: 'ratio', value: 31, method: BOOTSTRAP, params })
+    expect(cells[3]).toBe('6.43 to unbounded')
+    expect(cells[4]).toContain('unbounded above: 31.2% of the resamples are at +∞')
+  })
+
+  it('reads an open lower bound in money as unbounded too', () => {
+    const params = { bounds: [null, 250000], unbounded: 'unbounded below' }
+    expect(cellsOf('bootstrap.net_pnl', { unit: 'paise', value: 1000, params })[3]).toBe('unbounded to ₹2,500.00')
+  })
 })
 
 describe("the report's method and seed", () => {

@@ -59,12 +59,17 @@ def null_distribution(null: np.ndarray, observed: float, title: str, axis: str):
 
 
 def interval_distribution(
-    values: np.ndarray, observed: float, ci: list[float], title: str, axis: str
+    values: np.ndarray,
+    observed: float,
+    ci: list[float],
+    title: str,
+    axis: str,
+    note: str | None = None,
 ):
     shapes = [vertical(observed, OBSERVED)]
     shapes += [vertical(bound, INTERVAL, "dash") for bound in ci]
     annotations = [observed_label(observed)]
-    return histogram(values, title, axis, "resamples", shapes, annotations)
+    return histogram(values, title, axis, "resamples", shapes, annotations, note=note)
 
 
 def split_at_zero(

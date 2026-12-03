@@ -46,13 +46,14 @@ def analysed(folder, view, market=None, names=FULL) -> dict:
     if market:
         path = folder.parent / "market" / "NIFTY.parquet"
         write_market(path, market)
-        table = {"name": "NIFTY", "path": str(path)}
+        table = {"name": "NIFTY", "path": str(path), "closed": []}
     return run(folder, write_job(folder, analyses=names, market=table))
 
 
 def small_view(nets, market, capital):
     start = market[-len(nets)]["date"] if market else DAYS[0]
-    return daily_view(nets, start=start, capital=capital, rates=RATES)
+    held = market[0]["date"] if market else None
+    return daily_view(nets, start=start, held_from=held, capital=capital, rates=RATES)
 
 
 def assert_whole(report: dict) -> None:

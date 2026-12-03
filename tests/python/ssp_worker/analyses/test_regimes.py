@@ -41,7 +41,8 @@ def seeded():
 
 def view_over(rows=MARKET, nets=NETS, offset=0):
     start = MARKET[len(MARKET) - offset - len(nets)]["date"]
-    return daily_view(nets, market=rows, start=start, sessions=SESSIONS)
+    held = rows[0]["date"]
+    return daily_view(nets, market=rows, start=start, held_from=held, sessions=SESSIONS)
 
 
 @pytest.fixture(scope="module")
@@ -232,7 +233,9 @@ def test_the_hmm_uses_a_day_s_return_and_log_realised_variance_when_both_are_kno
     rows = [dict(row) for row in MARKET[:6]]
     rows[3]["realised_var_1s"] = None
     rows[4]["spot_close"] = None
-    view = daily_view([0], market=rows, start=rows[5]["date"])
+    view = daily_view(
+        [0], market=rows, start=rows[5]["date"], held_from=rows[0]["date"]
+    )
     dates, features = hmm_features(market_of(view))
     assert dates == (rows[1]["date"], rows[2]["date"])
     expected = 100 * np.log(rows[1]["spot_close"] / rows[0]["spot_close"])

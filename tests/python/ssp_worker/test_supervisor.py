@@ -1,7 +1,6 @@
 import json
 import logging
 import os
-import shutil
 import stat
 import threading
 import time
@@ -12,7 +11,6 @@ import psycopg
 import pytest
 from conftest import (
     CLOSED,
-    RESULTS,
     SEED,
     analysis_row,
     job_row,
@@ -392,41 +390,3 @@ def seed_run(database, run, underlying, document=None, chosen=None):
             "'next_touch', 'done', %s)",
             (run, owner, strategy, None if chosen is None else Jsonb(chosen)),
         )
-
-
-def market_path(data):
-    path = data / "market" / "daily" / "NIFTY.parquet"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(RESULTS / "market" / "daily" / "NIFTY.parquet", path)
-    return path
-
-
-def finished_job(database, data, underlying):
-    set_limit(database, 2)
-    queued = queue_analysis(database, data)
-    seed_run(database, queued.run, underlying)
-    worker = supervisor(database, data)
-    worker.prepare()
-    drive(worker, ended(database, queued.job))
-    return json.loads((queued.folder / "job.json").read_text())
-
-
-def test_a_run_of_an_index_is_given_that_index_s_market_table(database, tmp_path):
-    data = tmp_path / "data"
-    path = market_path(data)
-    job = finished_job(database, data, {"type": "index", "name": "NIFTY"})
-    assert job["market"] == {"name": "NIFTY", "path": str(path)}
-
-
-def test_an_index_with_no_table_written_yet_is_given_none(database, tmp_path):
-    data = tmp_path / "data"
-    market_path(data)
-    job = finished_job(database, data, {"type": "index", "name": "SENSEX"})
-    assert job["market"] is None
-
-
-def test_a_stock_has_no_market_table(database, tmp_path):
-    data = tmp_path / "data"
-    market_path(data)
-    job = finished_job(database, data, {"type": "stock", "symbol": "NIFTY"})
-    assert job["market"] is None

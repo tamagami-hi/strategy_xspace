@@ -6,6 +6,8 @@ import pytest
 from builders import (
     daily_view,
     day_row,
+    gap_days,
+    gap_row,
     fixed_market,
     fixed_series,
     session_dates,
@@ -221,12 +223,14 @@ def last_days(count):
 
 def days_ending_unknown(market=MARKET):
     when = last_days(30)
-    rows = [day_row(day, 100 + index) for index, day in enumerate(when[:-1])]
+    rows = [gap_row(day) for day in gap_days(MARKET[0]["date"], when[0])]
+    rows += [day_row(day, 100 + index) for index, day in enumerate(when[:-1])]
     return view_of(rows + [day_row(when[-1], None, net_pnl=None)], market=market)
 
 
 def whole_days(nets):
-    return daily_view(nets, market=MARKET, start=last_days(len(nets))[0])
+    start, held = last_days(len(nets))[0], MARKET[0]["date"]
+    return daily_view(nets, market=MARKET, start=start, held_from=held)
 
 
 @pytest.mark.parametrize(

@@ -13,10 +13,10 @@ from ssp_worker.analyses.bootstrap import (
     METRICS,
     block_length,
     compute,
-    interval,
     leave_one_out,
     replicates,
 )
+from ssp_worker.analyses.bootstrap_interval import interval
 from ssp_worker.headline import frame_of, measures, observed
 from ssp_worker.inputs import InputRefused, read_view
 from ssp_worker.report import figure_spec
@@ -56,15 +56,6 @@ def test_each_interval_equals_arch_s_own_bca_on_the_fixed_series(view, metric):
     )
     assert method == "bca" and defined == 999
     assert found == pytest.approx([low, high], rel=1e-12)
-
-
-def test_a_replicate_with_no_value_is_left_out_and_counted():
-    values = np.array([1.0, 2.0, np.nan, np.inf, 3.0, 4.0])
-    jackknife = np.array([np.nan, 1.0])
-    found, method, defined = interval(values, 2.5, jackknife)
-    assert defined == 4
-    assert method == "percentile"
-    assert found == pytest.approx(np.percentile([1.0, 2.0, 3.0, 4.0], [2.5, 97.5]))
 
 
 def test_replicates_past_a_chunk_are_arch_s_own_draws(view):

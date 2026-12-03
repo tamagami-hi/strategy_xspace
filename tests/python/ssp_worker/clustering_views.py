@@ -13,7 +13,8 @@ SESSIONS = 248.0
 
 def view_over(rows=MARKET, nets=NETS):
     start = rows[-len(nets)]["date"]
-    return daily_view(nets, market=rows, start=start, sessions=SESSIONS)
+    held = rows[0]["date"]
+    return daily_view(nets, market=rows, start=start, held_from=held, sessions=SESSIONS)
 
 
 SETTLED = {

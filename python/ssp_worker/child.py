@@ -5,8 +5,10 @@ import logging
 import os
 import platform
 import resource
+import signal
 import sys
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +32,18 @@ from ssp_worker.report import failed, write_figure, write_json, write_table
 from ssp_worker.smile_inputs import read_smile
 
 JOB = "job.json"
+REPORT_SECONDS = 5
+CPU_TEXT = "the analysis exceeded its CPU limit"
 log = logging.getLogger("ssp_worker.child")
+
+
+class CpuExceeded(BaseException):
+    pass
+
+
+def over_cpu(signum, frame) -> None:
+    signal.signal(signal.SIGXCPU, signal.SIG_IGN)
+    raise CpuExceeded()
 
 
 def check(job: dict, registry: dict) -> int:
@@ -98,44 +111,90 @@ def over_its_memory(job: dict) -> MemoryError:
     )
 
 
+def over_its_cpu(job: dict, text: str) -> CpuExceeded:
+    seconds = job.get("limits", {}).get("cpu_seconds")
+    return CpuExceeded(f"{text}, SSP_WORKER_CPU_SECONDS={seconds}")
+
+
+@dataclass
+class Written:
+    items: dict = field(default_factory=dict)
+    tables: list = field(default_factory=list)
+    figures: list = field(default_factory=list)
+    failures: list = field(default_factory=list)
+    missing: dict = field(default_factory=lambda: {"figures": [], "tables": []})
+    wall: dict = field(default_factory=dict)
+    stopped: str | None = None
+
+    def fail(self, name: str, analysis, error: BaseException) -> None:
+        self.items |= {key: failed(error) for key in analysis.items}
+        self.failures.append(name)
+        self.tables = [table for table in self.tables if table not in analysis.tables]
+        self.figures = [
+            shown for shown in self.figures if shown not in analysis.figures
+        ]
+        self.missing["figures"] += analysis.figures
+        self.missing["tables"] += analysis.tables
+
+    def keep(self, folder: Path, output) -> None:
+        self.items |= output.items
+        for table, rows in output.tables.items():
+            write_table(folder / "tables" / f"{table}.parquet", rows)
+            self.tables.append(table)
+        for figure, drawn in output.figures.items():
+            write_figure(folder / "figures" / f"{figure}.json", drawn)
+            self.figures.append(figure)
+
+
+def run_one(folder: Path, job: dict, view, seed: int, name: str, analysis, written):
+    if written.stopped is not None:
+        text = f"not run: the job reached its CPU limit in {written.stopped}"
+        written.fail(name, analysis, over_its_cpu(job, text))
+        return
+    try:
+        parameters = job.get("parameters", {}).get(name, {})
+        parameters = parameters | {"ruin_level": job.get("ruin_level")}
+        output = analysis.compute(
+            view, Seeded(job["seed"], draws(seed, name)), parameters
+        )
+    except InputRefused:
+        raise
+    except CpuExceeded:
+        stop(job, name, analysis, written)
+        return
+    except Exception as error:
+        if isinstance(error, MemoryError):
+            log.warning("analysis %s exceeded its memory limit", name)
+            error = over_its_memory(job)
+        else:
+            log.exception("analysis %s failed", name)
+        written.fail(name, analysis, error)
+        return
+    try:
+        written.keep(folder, output)
+    except CpuExceeded:
+        stop(job, name, analysis, written)
+
+
+def stop(job: dict, name: str, analysis, written: Written) -> None:
+    log.warning("analysis %s exceeded the job's CPU limit", name)
+    written.fail(name, analysis, over_its_cpu(job, CPU_TEXT))
+    written.stopped = name
+
+
 def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     seed = check(job, registry)
     view = subject_of(folder, job)
     hashes = {JOB: hashlib.sha256(read_bytes(folder / JOB)).hexdigest(), **view.hashes}
     for name in ("tables", "figures"):
         (folder / name).mkdir(exist_ok=True)
-    items, tables, figures, wall = {}, [], [], {}
-    failures, missing = [], {"figures": [], "tables": []}
+    written = Written()
     for name in job["analyses"]:
-        analysis = registry[name]
         started = time.monotonic()
-        try:
-            parameters = job.get("parameters", {}).get(name, {})
-            parameters = parameters | {"ruin_level": job.get("ruin_level")}
-            output = analysis.compute(
-                view, Seeded(job["seed"], draws(seed, name)), parameters
-            )
-        except InputRefused:
-            raise
-        except Exception as error:
-            if isinstance(error, MemoryError):
-                log.warning("analysis %s exceeded its memory limit", name)
-                error = over_its_memory(job)
-            else:
-                log.exception("analysis %s failed", name)
-            items |= {key: failed(error) for key in analysis.items}
-            failures.append(name)
-            missing["figures"] += analysis.figures
-            missing["tables"] += analysis.tables
-        else:
-            items |= output.items
-            for table, rows in output.tables.items():
-                write_table(folder / "tables" / f"{table}.parquet", rows)
-                tables.append(table)
-            for figure, drawn in output.figures.items():
-                write_figure(folder / "figures" / f"{figure}.json", drawn)
-                figures.append(figure)
-        wall[name] = round(time.monotonic() - started, 3)
+        run_one(folder, job, view, seed, name, registry[name], written)
+        written.wall[name] = round(time.monotonic() - started, 3)
+    items, tables, figures = written.items, written.tables, written.figures
+    failures, missing, wall = written.failures, written.missing, written.wall
     report = {
         "status": "partial" if failures else "complete",
         "scope": scope_of(job, view),
@@ -172,7 +231,8 @@ def apply_limits(limits: dict) -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NOFILE, (limits["open_files"],) * 2)
     resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_size_bytes"],) * 2)
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
+    signal.signal(signal.SIGXCPU, over_cpu)
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + REPORT_SECONDS))
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
 
 
@@ -188,6 +248,9 @@ def main(argv: list[str]) -> int:
         return INPUT_REFUSED
     except MemoryError:
         os._exit(MEMORY_EXCEEDED)
+    except CpuExceeded:
+        signal.signal(signal.SIGXCPU, signal.SIG_DFL)
+        os.kill(os.getpid(), signal.SIGXCPU)
     return 0
 
 
