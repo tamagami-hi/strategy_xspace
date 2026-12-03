@@ -104,6 +104,7 @@ def test_a_429_status_without_json_is_a_rate_limit():
 
 
 CLOUDFLARE = "<!DOCTYPE html><html><body>Error code 1010</body></html>"
+SUPPORT = "Something went wrong. Please contact support"
 
 
 @pytest.mark.parametrize(
@@ -112,6 +113,8 @@ CLOUDFLARE = "<!DOCTYPE html><html><body>Error code 1010</body></html>"
         (403, CLOUDFLARE),
         (403, json.dumps({"success": False, "errors": [{"code": 1010}]})),
         (408, json.dumps({"s": "error", "code": -1, "message": "timeout"})),
+        (400, json.dumps({"s": "error", "code": -99, "message": SUPPORT})),
+        (200, json.dumps({"s": "error", "code": -99, "message": SUPPORT})),
         (400, "Bad Request"),
         (200, "<html></html>"),
     ],

@@ -8,6 +8,7 @@ RATE_CODES = frozenset({-429, -360})
 UNAUTHORISED = 401
 TOO_MANY = 429
 REQUEST_TIMEOUT = 408
+SERVER_CODES = frozenset({-99})
 OK = 200
 SERVER_ERROR = 500
 GOOD = frozenset({"ok", "no_data"})
@@ -71,6 +72,7 @@ def answer(reply: Reply) -> dict:
     if reply.status == OK and body.get("s") in GOOD:
         return body
     lasting = reply.status >= SERVER_ERROR or reply.status == REQUEST_TIMEOUT
+    lasting = lasting or code in SERVER_CODES
     if lasting or not from_fyers(body):
         raise ServerError(code if code is not None else reply.status, message)
     raise Refusal(code if code is not None else reply.status, message)

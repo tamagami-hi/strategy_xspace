@@ -249,3 +249,16 @@ def test_a_cloudflare_block_on_a_plain_ask_is_asked_again_on_the_next_run(tmp_pa
     backfill(again, tmp_path)
     assert future in [q["symbol"] for q in asked(again)]
     assert {e["s"] for e in kept_of(tmp_path, future)} == {"ok"}
+
+
+def test_a_minus_99_to_greeks_is_never_kept_and_asked_again_with_greeks(tmp_path):
+    wide = world()
+    support = {"s": "error", "code": -99, "message": "Something went wrong."}
+    wide.greeks_replies[NEW] = Reply(400, json.dumps(support))
+    backfill(wide, tmp_path)
+    assert kept_of(tmp_path, NEW) == []
+    again = world()
+    backfill(again, tmp_path)
+    mine = [q.get("include_greeks") for q in asked(again) if q["symbol"] == NEW]
+    assert mine == ["1"]
+    assert {e["s"] for e in kept_of(tmp_path, NEW)} == {"ok"}
