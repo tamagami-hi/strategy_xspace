@@ -144,6 +144,7 @@ impl Opened {
             market_rows: &[],
             minute_rows: &[],
             entries_end: None,
+            pricing: None,
         };
         let vix = VixDay::of(Some(Arc::clone(&self.day)));
         DayRun::open(&setup, Arc::clone(&self.day), vix, Start::DAY).unwrap()

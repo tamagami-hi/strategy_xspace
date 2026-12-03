@@ -5,6 +5,7 @@ pub mod straddle;
 pub mod straddle_vwap;
 pub mod vwap;
 pub mod warmup;
+pub mod wave_pricing;
 
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
@@ -19,6 +20,7 @@ use std::sync::Arc;
 use straddle_vwap::StraddleOf;
 use time::Date;
 use vwap::Stamp;
+use wave_pricing::DayPricing;
 
 pub trait Holds {
     fn date(&self) -> Date;
@@ -74,6 +76,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
     matrix_latest: Vec<Option<usize>>,
     tracked: Vec<TrackedBars>,
     straddle_vwaps: Vec<(Date, StraddleOf, Vec<Stamp>)>,
+    pricing: Option<Arc<DayPricing>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -100,6 +103,7 @@ impl<'r, D: Holds> View<'r, D> {
             matrix_latest,
             tracked: Vec::new(),
             straddle_vwaps: Vec::new(),
+            pricing: None,
         }
     }
 
@@ -109,6 +113,14 @@ impl<'r, D: Holds> View<'r, D> {
         for (latest, day) in self.matrix_latest.iter_mut().zip(self.days.matrices()) {
             *latest = day.at_or_before(second);
         }
+    }
+
+    pub fn share_pricing(&mut self, pricing: Option<Arc<DayPricing>>) {
+        self.pricing = pricing;
+    }
+
+    pub fn shared_pricing(&self, snapshot: &Snapshot<'_>) -> Option<&DayPricing> {
+        self.pricing.as_deref().filter(|day| day.covers(snapshot))
     }
 
     pub fn now(&self) -> Option<u64> {
@@ -237,6 +249,14 @@ impl Snapshot<'_> {
 
     pub fn age(&self) -> u64 {
         self.now - self.second()
+    }
+
+    pub fn frame(&self) -> usize {
+        self.frame
+    }
+
+    pub fn columns(&self) -> &DayColumns {
+        self.day
     }
 
     pub fn spot(&self) -> Option<i64> {

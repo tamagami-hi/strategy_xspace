@@ -28,6 +28,7 @@ use crate::spec::document::Document;
 use crate::spec::expressions::ExpressionDay;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{InstrumentKind, RiskFreeRateRow};
+use crate::view::wave_pricing::WavePricing;
 use crate::view::{Holds, View};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -47,6 +48,7 @@ pub struct DaySetup<'a> {
     pub market_rows: &'a [MarketRow],
     pub minute_rows: &'a [MinuteRow],
     pub entries_end: Option<u64>,
+    pub pricing: Option<&'a WavePricing>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,6 +176,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let seconds = super::matrix::seconds(&day, window);
         let after = seconds.len();
         let mut view = View::new(day.clone(), setup.registry);
+        view.share_pricing(setup.pricing.and_then(WavePricing::current));
         let mut strategy = Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date])));
         strategy.open_expressions(&mut view);
         Ok(Self {

@@ -20,6 +20,7 @@ use crate::results::trades::Trade;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::ExpressionDay;
 use crate::tables::RiskFreeRateRow;
+use crate::view::wave_pricing::WavePricing;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -130,6 +131,7 @@ pub fn simulate_wave(
         Vec::new()
     };
     let mut named_vix = named_sources(input, wave.documents, origin, &run_dates);
+    let pricing = (wave.documents.len() > 1).then(WavePricing::default);
     let mut runners: Vec<Runner<'_>> = wave
         .documents
         .iter()
@@ -167,6 +169,7 @@ pub fn simulate_wave(
                 held.clone()
             }),
             entries_end: wave.entries_end.get(place).copied().flatten(),
+            pricing: pricing.as_ref(),
         })
         .collect();
     let first = dates.first().copied();
@@ -217,10 +220,13 @@ pub fn simulate_wave(
                     largest = HeldDay::larger(largest, *date, day.heap_bytes());
                 }
                 match opened {
-                    Ok(day) => each(&mut runners, wave.threads, |runner| {
-                        runner.note_named_vix(&named);
-                        runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
-                    })?,
+                    Ok(day) => {
+                        let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
+                        each(&mut runners, wave.threads, |runner| {
+                            runner.note_named_vix(&named);
+                            runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
+                        })?
+                    }
                     Err(error) => {
                         let out = LeftOut::of_failed_open(*date, error)?;
                         for runner in &mut runners {

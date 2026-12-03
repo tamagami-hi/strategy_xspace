@@ -16,6 +16,7 @@ use crate::tables::rate_in_force;
 use crate::view::bars::BAR_ORIGIN;
 use crate::view::matrix::MatrixSnapshot;
 use crate::view::vwap::MINUTE;
+use crate::view::wave_pricing::DayPricing;
 use crate::view::{Holds, Snapshot, View};
 use std::collections::BTreeMap;
 use time::macros::time;
@@ -97,9 +98,24 @@ impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
             return pricing;
         }
         let rules = &self.strategy.rules;
-        let pricing = frame_pricing(snapshot, rules.risk_free_rates, rules.sessions);
+        let pricing = match self.shared(snapshot) {
+            Some(day) => day.pricing(snapshot, self.inputs()),
+            None => frame_pricing(snapshot, rules.risk_free_rates, rules.sessions),
+        };
         self.strategy.frame_pricing.set(Some((stamp, pricing)));
         pricing
+    }
+
+    fn shared(&self, snapshot: &Snapshot<'_>) -> Option<&DayPricing> {
+        self.view.shared_pricing(snapshot)
+    }
+
+    fn inputs(&self) -> Pricing<'_> {
+        let rules = &self.strategy.rules;
+        Pricing {
+            rates: rules.risk_free_rates,
+            sessions: rules.sessions,
+        }
     }
 
     fn signed_price(&self, index: u16) -> Option<i64> {
@@ -151,9 +167,12 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         self.strategy
             .risk_free_rate
             .set(Some(pricing.risk_free_rate_id));
-        let greeks = pricing
-            .greeks(&snapshot, chain_side(option.side), at)
-            .ok()?;
+        let side = chain_side(option.side);
+        let greeks = match self.shared(&snapshot) {
+            Some(day) => day.greeks(&snapshot, side, at, self.inputs()),
+            None => pricing.greeks(&snapshot, side, at),
+        };
+        let greeks = greeks.ok()?;
         Some(match greek {
             Greek::Iv => greeks.iv,
             Greek::Delta => greeks.delta,

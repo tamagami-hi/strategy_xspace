@@ -15,6 +15,7 @@ use crate::spec::breakout::{DayRange, prior_dates, prior_range};
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::{ExpressionDay, Expressions};
 use crate::tables::RiskFreeRateRow;
+use crate::view::wave_pricing::WavePricing;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -38,6 +39,7 @@ pub(super) struct Runner<'a> {
     pub(super) warmed: bool,
     pub(super) fresh: Option<Expressions>,
     pub(super) entries_end: Option<u64>,
+    pub(super) pricing: Option<&'a WavePricing>,
 }
 
 impl<'a> Runner<'a> {
@@ -191,6 +193,7 @@ impl<'a> Runner<'a> {
             market_rows: self.market_rows,
             minute_rows: self.minute_rows,
             entries_end: self.entries_end,
+            pricing: self.pricing,
         })
     }
 }

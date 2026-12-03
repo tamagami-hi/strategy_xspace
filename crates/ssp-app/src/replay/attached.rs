@@ -201,6 +201,7 @@ fn setup_of<'a>(
         market_rows: &attached.market_rows,
         minute_rows: &attached.minute_rows,
         entries_end: None,
+        pricing: None,
     }
 }
 

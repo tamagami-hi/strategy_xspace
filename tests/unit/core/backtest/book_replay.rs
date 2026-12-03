@@ -78,6 +78,7 @@ impl Replayed {
             market_rows: &[],
             minute_rows: &[],
             entries_end: None,
+            pricing: None,
         };
         let vix = VixDay::of(Some(Arc::clone(&day)));
         let mut replay = DayRun::open(&setup, Arc::clone(&day), vix, Start::DAY).unwrap();

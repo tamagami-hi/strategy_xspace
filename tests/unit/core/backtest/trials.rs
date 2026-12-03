@@ -1,9 +1,12 @@
 use super::*;
+use crate::backtest::conditions::condition;
 use crate::backtest::support::{Bench, example, fields};
 use crate::results::fills::{FILLS_FILE, Fill};
 use crate::results::table::read_table;
 use crate::results::trades::Trade;
 use crate::spec::values::ParamValue;
+use crate::tables::RiskFreeRateRow;
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs;
 use std::mem::size_of;
@@ -13,6 +16,7 @@ use time::Date;
 use time::macros::date;
 
 const DAY: Date = date!(2026 - 10 - 26);
+const WINDOW: [&str; 2] = ["09:20:00", "14:20:00"];
 
 fn sl(pct: &str) -> ParamValues {
     BTreeMap::from([("sl_pct".to_string(), ParamValue::Number(pct.to_string()))])
@@ -217,4 +221,68 @@ fn a_trial_s_enum_value_reaches_the_run() {
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     let first = fills.iter().find(|fill| fill.leg == 0).unwrap();
     assert_eq!(first.side, crate::results::fills::Side::Buy);
+}
+
+fn iv_rise(value: &str) -> ParamValues {
+    BTreeMap::from([("rise".to_string(), ParamValue::Number(value.to_string()))])
+}
+
+#[test]
+fn a_wave_that_reads_atm_iv_runs_each_trial_exactly_as_its_own_run() {
+    let bench = Bench::examples();
+    let rates = [RiskFreeRateRow {
+        id: 1,
+        effective_from: date!(2026 - 06 - 06),
+        rate_ppb: 55_000_000,
+    }];
+    let extras = Extras {
+        risk_free_rates: &rates,
+        ..Extras::default()
+    };
+    let entry = "atm_iv > param(\"rise\") * ago(atm_iv, 1m)";
+    let document = condition(WINDOW, entry, 3, &["atm_iv < ago(atm_iv, 1m)"], |doc| {
+        doc["parameters"] = json!({ "rise": { "value": 1, "sweep": null } });
+    });
+    let fields = fields(date!(2026 - 10 - 19), date!(2026 - 10 - 28));
+    let picks = ["1", "1.001", "1.003"].map(iv_rise);
+    for threads in [1, 2] {
+        let folders: Vec<_> = picks.iter().map(|_| tempdir().unwrap()).collect();
+        let trials: Vec<Trial<'_>> = picks
+            .iter()
+            .zip(&folders)
+            .map(|(values, folder)| Trial {
+                values,
+                folder: folder.path(),
+            })
+            .collect();
+        let catalogue = bench.catalogue(&fields);
+        let scratch = tempdir().unwrap();
+        let input = bench.input(&document, fields, &catalogue, scratch.path());
+        let stop = AtomicBool::new(false);
+        run_trials(
+            &input,
+            &extras,
+            &trials,
+            threads,
+            &mut |_| {},
+            &mut |_, _| {},
+            &stop,
+        )
+        .unwrap();
+        for (values, folder) in picks.iter().zip(&folders) {
+            let alone = trial_document(&document, values).unwrap();
+            let (own, _) = bench.run_with(&alone, fields, &extras);
+            let fills = fs::read(own.path().join(FILLS_FILE)).unwrap();
+            assert!(
+                !read_table::<Fill>(&own.path().join(FILLS_FILE))
+                    .unwrap()
+                    .is_empty()
+            );
+            assert_eq!(
+                fs::read(folder.path().join(FILLS_FILE)).unwrap(),
+                fills,
+                "{values:?} on {threads} threads"
+            );
+        }
+    }
 }
