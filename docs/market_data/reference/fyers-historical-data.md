@@ -1,6 +1,46 @@
-# What the Fyers API offers for history
+# Fyers history: the research and the plan
 
-**A research note for a decision the operator has not taken, not a plan.** It records what the Fyers API v3 documentation and its community forum said on 2026-12-03, read by a research agent at the operator's request ("check fyers api docs and endpoints and what does it says about historical data"). The aim was to find data before 2026-09-01, where this project's own archive begins.
+**Everything about Fyers is kept in this one file** (the operator, 2026-12-03: "keep all the fyers plan at one place"): the plan the operator decided first, then what was found, then the operator's note on saving.
+
+## The plan (decided 2026-12-03, SRC-10)
+
+The operator: "i think today i will be able to get fyers subscription then we need to make a data downloading software and after it we can test on it", and "fyers download is a one time thing, we will do it once and then we will make tickvaults to download ohlc 1min data at end of day and save it per day, so that we never miss anything on data."
+
+1. **Two pieces, both in tickvault** (`~/PROJECTS/market_data_dwndr`, its own repository and records):
+   - **a one-time backfill from FYERS Prime** of everything before the archive, at 1 minute;
+   - **a daily end-of-day job** that saves each market day's 1-minute OHLC, one file per day, so no day is missed again.
+
+   tickvault owns the `.bin` writer and codec, and its historical design ([tickvault's `docs/40-historical/historical-data.md`](../../../../market_data_dwndr/docs/40-historical/historical-data.md)) already stores candles as `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin`, one file per day (BAR-4), with resumable per-contract checkpoints. Both pieces write through that codec, so the backfill and the daily files are one format, as the operator's note below asks.
+2. **What the backfill takes first:** for NIFTY, at 1 minute:
+   - the spot, `NSE:NIFTY50-INDEX`;
+   - India VIX, if Fyers serves its history;
+   - the current-month future;
+   - expired weekly options, calls and puts, ATM ±15 strikes, with open interest.
+3. **The order:** 1 Sep to 30 Nov 2026 first, because it overlaps this project's own per-second archive and so can be checked. Then back, a year at a time, to 2018-10-10.
+4. **Checked before it is trusted:**
+   - minute by minute against the archive on the overlap (the spot and each option's close);
+   - a sample against NSE's bhavcopy for the gaps the forum reports (below).
+
+   Every gap is logged and none is filled (rule 5).
+5. **Limits and time:**
+   - at most 400 requests a minute, under Prime's 500; three breaches of the per-minute limit block the day;
+   - about 2,200 requests a year of history, under an hour for 2018 to 2026;
+   - it resumes where it stopped.
+6. **Credentials are the operator's:** the Fyers app id, the secret and the daily access token (Fyers needs a login each day). The tools read a token file the operator provides. Nothing goes in git, and the login is never automated.
+7. **Testing a strategy on it** needs C1 in this project: the candle reader and the OHLC mode ([candles-plan](../next/candles-plan.md)). With no bid or ask, a fill comes at the next candle, not the next second's touch, so rupee figures differ from the per-second runs. What it tests is whether an edge holds across years and markets.
+
+### Open: the operator's to decide
+
+- **How a missing value is stored.** Candles have no bid, ask or depth. tickvault's design writes `0`, which rule 5 forbids reading as a price, so the format needs an unknown mark.
+- **Where a candle's own OHLC goes.** The live schema's `ohlc_*` columns mean the exchange's day OHLC (the candles plan, §1).
+- **Where the timeframe is written:** the header or the path.
+- **The daily job's source:** Fyers, if the subscription is kept, or the broker tickvault records live from.
+- **Underlyings beyond NIFTY in the backfill:** BANKNIFTY, and SENSEX from 2023-08-07. Data is cheapest to take once.
+- **The strike window:** ±15, or wider for expiry-day moves.
+
+## The research
+
+What follows records what the Fyers API v3 documentation and its community forum said on 2026-12-03, read by a research agent at the operator's request ("check fyers api docs and endpoints and what does it says about historical data"). The aim was to find data before 2026-09-01, where this project's own archive begins.
 
 Nothing here was tested on an account. Each fact is tagged:
 - **[D]** the official docs;
@@ -9,7 +49,7 @@ Nothing here was tested on an account. Each fact is tagged:
 
 Buying a plan, the API credentials and any download are the operator's. No order is ever placed (RULES.md rule 1).
 
-## The verdict
+### The verdict
 
 Fyers can give at least one year, and up to about eight, of NIFTY index and option history, but only at 1-minute resolution and only on the paid **FYERS Prime** plan. The free plan can't do it in practice.
 
@@ -20,7 +60,7 @@ Fyers can give at least one year, and up to about eight, of NIFTY index and opti
 - **Finer than 1 minute:** nothing is confirmed for past years.
 - **Gaps:** users report gaps against NSE's bhavcopy, so a download must be audited before it is trusted.
 
-## Plans and cost [D]
+### Plans and cost [D]
 
 - **Standard (free):**
   - daily candles 5 years back, intraday 1 year, no seconds;
@@ -30,7 +70,7 @@ Fyers can give at least one year, and up to about eight, of NIFTY index and opti
   - expired F&O intraday at the full rate limits.
 - Sources: https://fyers.in/prime and https://fyers.in/api-docs/v3/getting-started/plans-and-limits/
 
-## The history endpoint (active contracts only) [D]
+### The history endpoint (active contracts only) [D]
 
 - `https://api-t1.fyers.in/data/history`, or `fyers.history()` in the `fyers-apiv3` Python SDK.
 - **Parameters:**
@@ -45,7 +85,7 @@ Fyers can give at least one year, and up to about eight, of NIFTY index and opti
 - **Contracts:** active only. Fyers staff said so in Dec 2025 and Aug 2026 [F]: https://fyers.in/community/t/nifty-historical-option-chain-data/22327
 - Docs: https://fyers.in/api-docs/v3/api/market-data/historical-data/ and the changelog https://fyers.in/api-docs/v3/changelog/
 
-## Expired F&O contracts [D]
+### Expired F&O contracts [D]
 
 - **Endpoint:** a family of calls under `/data/history/fno/expired`, new on 2026-09-06. The docs give the root, not every sub-path.
 - **The calls:**
@@ -66,7 +106,7 @@ Fyers can give at least one year, and up to about eight, of NIFTY index and opti
   - https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expired-contracts/
   - https://fyers.in/api-docs/v3/api/market-data/expired-fo-data/get-expiry-dates/
 
-## Candle times
+### Candle times
 
 A resolution is a candle's length, so a 240-minute candle covers four hours of the session, not 240 minutes a day.
 
@@ -81,20 +121,20 @@ A resolution is a candle's length, so a 240-minute candle covers four hours of t
 - **BSE and expired contracts:** no separate notes; the expired endpoint documents only Unix epoch seconds.
 - **To settle it:** one 240-minute and one 1-minute call for a single day on a Prime account.
 
-## Indices, VIX, seconds and ticks
+### Indices, VIX, seconds and ticks
 
 - **Index symbols:** `NSE:NIFTY50-INDEX` and `BSE:SENSEX-INDEX` [D]; `NSE:NIFTYBANK-INDEX` [F].
 - **India VIX:** `NSE:INDIAVIX-INDEX` answers the quotes call [F, 2023]. Whether its history is served: [?].
 - **Seconds candles:** the last 30 days only, on Prime [D].
 - **Ticks:** live only, on the tick-by-tick socket (1 symbol on Standard, 15 on Prime). There is no tick-history endpoint [D].
 
-## Rate limits [D]
+### Rate limits [D]
 
 - Data APIs on Standard: 5 a second, 50 a minute, 5,000 a day.
 - On Prime: 10 a second, 500 a minute, 500,000 a day.
 - Going over returns -429. Going over the per-minute limit three times in a day blocks the user for the rest of the day.
 
-## Data quality [F]
+### Data quality [F]
 
 - **One Prime user's comparison with NSE bhavcopy (2026-11-25)** found three kinds of gap:
   - contracts whose expiry date was moved return nothing before the move (e.g. `NIFTY23JUN18800CE`);
@@ -107,7 +147,7 @@ A resolution is a candle's length, so a 240-minute candle covers four hours of t
 - **Timestamps:** Unix epoch seconds [D].
 - **Not documented:** whether prices are adjusted, and whether minutes with no trades are left out for illiquid strikes [?].
 
-## What a download would take
+### What a download would take
 
 - **One year of NIFTY weekly expiries:** about 52 expiries at ATM ±10 strikes, calls and puts, is 42 contracts each. With one 100-day request per contract, that is about 2,200 requests.
   - About 3,300 at ±15 strikes, enough to follow the ATM through the week.
@@ -116,7 +156,7 @@ A resolution is a candle's length, so a 240-minute candle covers four hours of t
 - **Time on Prime,** at a safe 400 a minute: about 6 minutes for one year, under an hour for everything. One month of Prime would be enough to download and keep it all.
 - **On Standard,** at 10 intraday requests a day, one year would take about 220 days.
 
-## What it would mean here
+### What it would mean here
 
 It is the only source found so far that could take the spike strategy back to 2018, through falling markets as well as the rising Sep–Nov 2026 the strategy was built on. That is what the evidence about its edge waits for.
 
@@ -131,7 +171,7 @@ The data is 1-minute candles, not per-second.
 
 ## The operator's note on saving (2026-12-03)
 
-A note, not a decision; nothing is built from it yet:
+The rule the plan's writer follows (part of SRC-10 since the plan was decided):
 
 > "Saving format should be the same as how I have saved the bin files, our own archive. If no structure exists on api we will build it frame by frame and then save it. The saves should match exactly how our current archive is being saved, and anything else should be calculated like how we are doing now with our own archive."
 
