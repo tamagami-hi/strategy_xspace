@@ -16,6 +16,15 @@ def closed_days(market: dict) -> frozenset[date]:
         raise InputRefused(f"job.json's market closed days: {error}") from None
 
 
+def sessions_before(day: date, count: int, closed: frozenset[date]) -> list[date]:
+    found, earlier = [], day - timedelta(days=1)
+    while len(found) < count:
+        if earlier.weekday() < WEEKEND and earlier not in closed:
+            found.append(earlier)
+        earlier -= timedelta(days=1)
+    return found[::-1]
+
+
 def sessions_between(first: date, last: date, closed: frozenset[date]) -> list[date]:
     found, day = [], first
     while day <= last:

@@ -27,6 +27,7 @@ from ssp_worker.series import (
     Market,
     days_of,
     market_of,
+    with_warm_up,
 )
 from ssp_worker.volatility import (
     REFIT_SESSIONS,
@@ -57,25 +58,26 @@ NO_LABEL = "no day of the run has a label"
 UNIT = "share of the run's labelled days that were turbulent"
 
 
-def path_table(path: Path) -> pa.Table:
+def path_table(path: Path, shown: np.ndarray) -> pa.Table:
     labels = path.labels()
+    dates = [day for day, kept in zip(path.dates, shown) if kept]
     return pa.table(
         {
-            "date": list(path.dates),
+            "date": dates,
             "predicted_turbulent": pa.array(
-                known_list(path.predicted[:, 1]), pa.float64()
+                known_list(path.predicted[shown, 1]), pa.float64()
             ),
             "filtered_turbulent": pa.array(
-                known_list(path.filtered[:, 1]), pa.float64()
+                known_list(path.filtered[shown, 1]), pa.float64()
             ),
-            "label": pa.array([labels.get(day) for day in path.dates], pa.string()),
+            "label": pa.array([labels.get(day) for day in dates], pa.string()),
         }
     )
 
 
-def figures_of(name: str, path: Path, days: Days, labels: list) -> dict:
+def figures_of(name: str, path: Path, days: Days, labels: list, shown) -> dict:
     model = MODELS[name]
-    known = np.isfinite(path.predicted[:, 1])
+    known = np.isfinite(path.predicted[:, 1]) & shown
     probability = {
         f"{name}_probability": lines(
             [day.isoformat() for day, kept in zip(path.dates, known) if kept],
@@ -104,8 +106,9 @@ def why_no_fit(path: Path) -> str:
     return no_fit(path.fits, path.failed - path.singular, SINGULAR)
 
 
-def outputs_of(name: str, path: Path, view: View, seed: str | None) -> Output:
+def outputs_of(name: str, path: Path, market: Market, view: View, seed) -> Output:
     days = days_of(view)
+    shown = market.reported(path.dates)
     by_day = path.labels()
     labels = [by_day.get(day) for day in days.dates]
     marked = [label for label in labels if label is not None]
@@ -117,26 +120,29 @@ def outputs_of(name: str, path: Path, view: View, seed: str | None) -> Output:
     if path.fitted is None:
         said = params | {"reason": why_no_fit(path)}
         found = item(None, 0, UNIT, METHODS[name], said)
-        return Output(items={key_of(name): found})
+        return Output(items=with_warm_up({key_of(name): found}, market))
     params |= {
         "fitted": path.fitted,
         "fitted_through": path.fitted_through.isoformat(),
     }
     share = marked.count(TURBULENT) / len(marked) if marked else None
     said = explained(params, share, NO_LABEL)
-    found = item(share, len(marked), UNIT, METHODS[name], said, seed=seed)
-    tables = {name: path_table(path)}
+    found = with_warm_up(
+        {key_of(name): item(share, len(marked), UNIT, METHODS[name], said, seed=seed)},
+        market,
+    )
+    tables = {name: path_table(path, shown)}
     if not marked:
-        return Output(items={key_of(name): found}, tables=tables)
+        return Output(items=found, tables=tables)
     frame = frame_of(view)
     tables[f"{name}_conditional"] = conditional_table(
         conditional_rows(name, labels, frame, days.dte)
     )
     tables[f"{name}_transitions"] = transition_table(transition_rows(name, labels))
     return Output(
-        items={key_of(name): found},
+        items=found,
         tables=tables,
-        figures=figures_of(name, path, days, labels),
+        figures=figures_of(name, path, days, labels, shown),
     )
 
 
@@ -154,7 +160,7 @@ def compute_markov(view: View, seeded: Seeded, parameters: dict) -> Output:
     if market is None:
         return needs_market(MARKOV)
     returns: Returns = market_returns(market)
-    return outputs_of(MARKOV, markov_path(returns), view, None)
+    return outputs_of(MARKOV, markov_path(returns), market, view, None)
 
 
 def compute_hmm(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -163,7 +169,7 @@ def compute_hmm(view: View, seeded: Seeded, parameters: dict) -> Output:
         return needs_market(HMM)
     dates, features = hmm_features(market)
     path = hmm_path(dates, features, int(seeded.seed))
-    return outputs_of(HMM, path, view, seeded.seed)
+    return outputs_of(HMM, path, market, view, seeded.seed)
 
 
 def declared(name: str, compute) -> Analysis:

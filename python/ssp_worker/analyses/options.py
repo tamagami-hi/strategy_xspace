@@ -6,7 +6,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.lines import any_known, drawn, lines
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item, known_list
-from ssp_worker.series import NEEDS_MARKET, Market, market_of
+from ssp_worker.series import NEEDS_MARKET, Market, market_of, with_warm_up
 from ssp_worker.volatility import close_to_close, open_to_next_open
 
 NAME = "options"
@@ -114,10 +114,16 @@ def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
     return f"{reason}; {counted}" if known else counted
 
 
+def run_only(market: Market, values: np.ndarray) -> np.ndarray:
+    return np.where(market.reported(market.dates), values, np.nan)
+
+
 def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
     lagged = realised_before(close_to_close(market) ** 2, sessions)
-    spread = market.iv_open - lagged
-    premium = market.iv_open**2 - sessions * open_to_next_open(market) ** 2
+    iv_open = run_only(market, market.iv_open)
+    spread = iv_open - lagged
+    premium = iv_open**2 - sessions * open_to_next_open(market) ** 2
+    shown = market.reported(market.dates)
     pairs = (
         (SPREAD, spread, NO_LAG, CLOSE_TO_CLOSE),
         (PREMIUM, premium, NO_PAIR, NIGHT_AFTER),
@@ -127,7 +133,8 @@ def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
         params = {"annualised": convention, "sessions_per_year": sessions}
         known = values[np.isfinite(values)]
         value = float(known.mean()) if len(known) else None
-        said = explained(params, value, why_no_iv("open", market.iv_open, reason))
+        no_iv = why_no_iv("open", market.iv_open[shown], reason)
+        said = explained(params, value, no_iv)
         unit, method = MEASURES[key]
         found[key] = item(value, len(known), unit, method, said)
     return found, lagged
@@ -144,11 +151,12 @@ def latest(key: str, market: Market, values: np.ndarray, params: dict, reason: s
 
 
 def rank_items(market: Market) -> tuple[dict, dict]:
-    vix_rank, vix_percentile = ranks(market.vix_close)
-    iv_rank, iv_percentile = ranks(market.iv_close)
+    vix_rank, vix_percentile = (run_only(market, v) for v in ranks(market.vix_close))
+    iv_rank, iv_percentile = (run_only(market, v) for v in ranks(market.iv_close))
     params = {"window_sessions": RANK_WINDOW}
     iv_params = params | {"reading": DTE_PATTERN}
-    no_iv = why_no_iv("close", market.iv_close, NO_HISTORY)
+    shown = market.reported(market.dates)
+    no_iv = why_no_iv("close", market.iv_close[shown], NO_HISTORY)
     vix_flat = FLAT if np.isfinite(vix_percentile).any() else NO_HISTORY
     iv_flat = FLAT if np.isfinite(iv_percentile).any() else no_iv
     found = {
@@ -194,10 +202,13 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     if market is None:
         return needs_market()
     items, columns = rank_items(market)
-    dates = [day.isoformat() for day in market.dates]
+    shown = market.reported(market.dates)
+    days = [day for day, kept in zip(market.dates, shown) if kept]
+    dates = [day.isoformat() for day in days]
+    columns = {name: values[shown] for name, values in columns.items()}
     tables = {
         RANK: pa.table(
-            {"date": list(market.dates)}
+            {"date": days}
             | {
                 name: pa.array(known_list(values), pa.float64())
                 for name, values in columns.items()
@@ -210,21 +221,24 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         params = {"reason": "the run has no sessions per year"}
         items[SPREAD] = item(None, 0, ANNUALISED, SPREAD_METHOD, params)
         items[PREMIUM] = item(None, 0, ANNUALISED, PREMIUM_METHOD, params)
+        items = with_warm_up(items, market)
         return Output(items=items, tables=tables, figures=drawn(figures))
     found, lagged = premium_items(market, sessions)
-    realised = np.sqrt(sessions * open_to_next_open(market) ** 2)
+    realised = np.sqrt(sessions * open_to_next_open(market) ** 2)[shown]
+    iv_open = market.iv_open[shown]
     tables[REALISED] = pa.table(
         {
-            "date": list(market.dates),
-            "iv_open": pa.array(known_list(market.iv_open), pa.float64()),
+            "date": days,
+            "iv_open": pa.array(known_list(iv_open), pa.float64()),
             "realised": pa.array(known_list(realised), pa.float64()),
-            "realised_before": pa.array(known_list(lagged), pa.float64()),
+            "realised_before": pa.array(known_list(lagged[shown]), pa.float64()),
         }
     )
     figures[REALISED] = realised_figure(
-        dates, known_list(market.iv_open), known_list(realised)
+        dates, known_list(iv_open), known_list(realised)
     )
-    return Output(items=items | found, tables=tables, figures=drawn(figures))
+    items = with_warm_up(items | found, market)
+    return Output(items=items, tables=tables, figures=drawn(figures))
 
 
 ITEMS = tuple(MEASURES)

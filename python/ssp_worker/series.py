@@ -4,7 +4,7 @@ from datetime import date
 import numpy as np
 
 from ssp_worker.inputs import View
-from ssp_worker.sessions import sessions_between
+from ssp_worker.sessions import sessions_before, sessions_between
 
 GAPS = ("no_data", "axis_untrusted")
 LEGS = "legs"
@@ -13,6 +13,7 @@ NANO_PER_PAISA = 1e9
 PPB = 1e9
 PAISE_PER_RUPEE = 100.0
 NEEDS_MARKET = "market table"
+WARM_UP_SESSIONS = 120
 VIX_SCALE = 100.0
 
 
@@ -64,6 +65,15 @@ class Market:
     realised_var: np.ndarray
     iv_open: np.ndarray
     iv_close: np.ndarray
+    first_day: date | None = None
+
+    def reported(self, dates) -> np.ndarray:
+        shown = [self.first_day is not None and day >= self.first_day for day in dates]
+        return np.asarray(shown, dtype=bool)
+
+    @property
+    def warm_up(self) -> int:
+        return int((~self.reported(self.dates)).sum())
 
 
 def floats(values, scale: float = 1.0) -> np.ndarray:
@@ -192,10 +202,20 @@ def market_dates(view: View, held: dict) -> list:
     if not days:
         return []
     first, last = min(days), max(days)
-    kept = {day for day in held if first <= day <= last}
+    start = warm_up_start(first, held, view.closed)
+    kept = {day for day in held if start <= day <= last}
     if view.closed is not None:
-        kept |= set(sessions_between(first, last, view.closed))
+        kept |= set(sessions_between(start, last, view.closed))
     return sorted(kept)
+
+
+def warm_up_start(first: date, held: dict, closed: frozenset | None) -> date:
+    earlier = sorted(day for day in held if day < first)
+    if not earlier:
+        return first
+    if closed is None:
+        return earlier[-WARM_UP_SESSIONS:][0]
+    return max(sessions_before(first, WARM_UP_SESSIONS, closed)[0], earlier[0])
 
 
 def market_of(view: View) -> Market | None:
@@ -217,4 +237,12 @@ def market_of(view: View) -> Market | None:
         realised_var=column("realised_var_1s"),
         iv_open=column("atm_iv_open"),
         iv_close=column("atm_iv_close"),
+        first_day=min(view.daily.column("date").to_pylist(), default=None),
     )
+
+
+def with_warm_up(items: dict, market: Market) -> dict:
+    return {
+        key: found | {"params": found["params"] | {"warm_up_sessions": market.warm_up}}
+        for key, found in items.items()
+    }

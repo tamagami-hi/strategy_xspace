@@ -18,7 +18,14 @@ from ssp_worker.figures.diagnostics import labelled, plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item
-from ssp_worker.series import NEEDS_MARKET, PAISE_PER_RUPEE, Days, days_of, market_of
+from ssp_worker.series import (
+    NEEDS_MARKET,
+    PAISE_PER_RUPEE,
+    Days,
+    days_of,
+    market_of,
+    with_warm_up,
+)
 from ssp_worker.volatility import market_returns
 
 NAME = "breaks"
@@ -96,7 +103,10 @@ def underlying_item(view: View) -> dict:
         return item(None, 0, UNIT, BOCPD_METHOD, needs=NEEDS_MARKET)
     returns = market_returns(market).values
     posterior = causal_breaks(returns)
-    return bocpd_item(returns, posterior, too_short(returns, posterior))
+    found = {
+        BOCPD_UNDERLYING: bocpd_item(returns, posterior, too_short(returns, posterior))
+    }
+    return with_warm_up(found, market)[BOCPD_UNDERLYING]
 
 
 def why_no_breaks(days: Days) -> str | None:

@@ -186,13 +186,23 @@ def test_a_view_without_a_market_table_has_no_market():
     assert market_of(view_of([])) is None
 
 
-def test_the_market_starts_at_the_view_s_first_day_so_an_earlier_row_changes_nothing():
-    when = session_dates(6)
+def test_the_market_warms_up_on_up_to_120_sessions_before_the_first_day():
+    when = session_dates(200)
     rows = [market_row(day, 2_400_000 + place) for place, day in enumerate(when)]
-    view = view_of([day_row(day, 5) for day in when[2:5]], market=rows)
-    market = market_of(view)
-    assert market.dates == tuple(when[2:5])
-    assert market.spot_close.tolist() == [24_000.02, 24_000.03, 24_000.04]
+    view = view_of([day_row(day, 5) for day in when[-63:]], market=rows)
+    for found in (market_of(view), market_of(replace(view, closed=frozenset()))):
+        assert found.dates == tuple(when[-183:])
+        assert (found.first_day, found.warm_up) == (when[-63], 120)
+        assert found.reported(found.dates).tolist() == [False] * 120 + [True] * 63
+
+
+def test_a_table_with_fewer_earlier_sessions_warms_up_on_what_it_holds():
+    when = session_dates(50)
+    rows = [market_row(day, 2_400_000) for day in when]
+    view = view_of([day_row(day, 5) for day in when[30:]], market=rows)
+    for found in (market_of(view), market_of(replace(view, closed=frozenset()))):
+        assert found.dates == tuple(when)
+        assert found.warm_up == 30
 
 
 def test_a_view_with_no_day_reads_no_market_row():

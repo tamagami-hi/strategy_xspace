@@ -14,6 +14,7 @@ from ssp_worker.series import (
     Market,
     days_of,
     market_of,
+    with_warm_up,
 )
 from ssp_worker.volatility import (
     FEWEST_HISTORY,
@@ -85,6 +86,7 @@ def deepest(values: np.ndarray) -> float:
 def harness(market: Market, sessions: float | None):
     forecast = har_forecast(market.realised_var)
     known = np.isfinite(forecast) & np.isfinite(market.realised_var)
+    known &= market.reported(market.dates)
     if known.sum() < 3:
         return None
     scale = 1.0 if sessions is None else sessions
@@ -258,10 +260,10 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     items = {HAR_ITEM: har}
     if not days.known:
         items |= no_pnl_items(size, {"reason": UNKNOWN_DAY})
-        return Output(items=items, tables=tables, figures=figures)
+        return Output(items=with_warm_up(items, market), tables=tables, figures=figures)
     found, pnl_tables, pnl_figures = pnl_outputs(days, market)
     return Output(
-        items=items | found,
+        items=with_warm_up(items | found, market),
         tables=tables | pnl_tables,
         figures=figures | pnl_figures,
     )

@@ -7,7 +7,7 @@ from ssp_worker.analyses.dependence import box_lags
 from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item, known_list
-from ssp_worker.series import NEEDS_MARKET, days_of, market_of
+from ssp_worker.series import NEEDS_MARKET, days_of, market_of, with_warm_up
 from ssp_worker.volatility import (
     MODELS,
     REFIT_SESSIONS,
@@ -127,16 +127,16 @@ def settled_variance(forecast: Forecast) -> np.ndarray:
     return np.where(forecast.bounded, np.nan, forecast.variance)
 
 
-def outputs_of(returns: Returns, forecasts: dict, sessions: float | None):
+def outputs_of(returns: Returns, forecasts: dict, sessions: float | None, shown):
     scale = 1.0 if sessions is None else sessions
     columns = {
         name: annualised(settled_variance(forecast), scale)
         for name, forecast in forecasts.items()
     }
-    if not np.isfinite(np.column_stack(list(columns.values()))).any():
+    if not np.isfinite(np.column_stack(list(columns.values()))[shown]).any():
         return {}, {}
     fitted = np.column_stack([forecast.variance for forecast in forecasts.values()])
-    known = np.isfinite(fitted).any(axis=1)
+    known = np.isfinite(fitted).any(axis=1) & shown
     realised_vol = annualised(returns.values**2, scale)
     kept = [day for day, chosen in zip(returns.dates, known) if chosen]
     table = {"date": kept, "return_pct": returns.values[known].tolist()}
@@ -177,14 +177,17 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         }
         return Output(items=items)
     returns = market_returns(market)
+    shown = market.reported(returns.dates)
     size = len(returns.values)
-    items |= tested(UNDERLYING, *usable(returns.values, True))
+    underlying = tested(UNDERLYING, *usable(returns.values[shown], True))
     forecasts = {name: forecast_variance(returns, name) for name in MODELS}
-    items |= {
+    models = {
         f"{NAME}.{name}": model_item(name, forecast, size)
         for name, forecast in forecasts.items()
     }
-    tables, figures = outputs_of(returns, forecasts, view.record["sessions_per_year"])
+    items |= with_warm_up(underlying | models, market)
+    sessions = view.record["sessions_per_year"]
+    tables, figures = outputs_of(returns, forecasts, sessions, shown)
     return Output(items=items, tables=tables, figures=figures)
 
 
