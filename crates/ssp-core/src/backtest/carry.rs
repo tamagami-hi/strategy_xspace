@@ -22,7 +22,9 @@ pub(super) struct Holding<'a> {
 
 impl Holding<'_> {
     pub(super) fn gap(&mut self, date: Date) -> Event {
-        self.marked = None;
+        if self.book.has_positions() {
+            self.marked = None;
+        }
         Event {
             ts: (unix_second(date, Time::MIDNIGHT) * 1000) as i64,
             date,

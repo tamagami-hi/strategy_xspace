@@ -85,6 +85,19 @@ fn a_missing_session_keeps_the_position_and_marks_both_the_gap_and_next_incremen
 }
 
 #[test]
+fn a_missing_session_while_flat_keeps_the_next_day_s_pnl_known() {
+    let out = simulate("missing", &positional(4, 2, "09:25:00"), FIRST, LAST);
+    assert_eq!(out.fills.len(), 2);
+    assert!(out.fills.iter().all(|fill| fill.date == FIRST));
+    assert_eq!(out.days[1].status, DayStatus::NoData);
+    assert_eq!(gross(&out), [Some(96_200), None, Some(0)]);
+    assert_eq!(out.days[2].net_pnl, Some(0));
+    assert!(out.events.iter().any(|event| event.kind == "holding_gap"
+        && event.date == NEXT
+        && event.detail.contains(r#""positions_held":false"#)));
+}
+
+#[test]
 fn an_incomplete_holding_range_has_no_forced_close_or_fabricated_final_pnl() {
     let out = simulate("steady", &btst(), FIRST, FIRST);
     assert_eq!(out.fills.len(), 1);
