@@ -231,7 +231,14 @@ pub(super) fn named_sources(
     names
         .into_iter()
         .map(|name| {
-            let source = VixSource::new(input.archive, traded, Some(&name), dates, chain);
+            let source = VixSource::new(
+                input.archive,
+                input.store,
+                traded,
+                Some(&name),
+                dates,
+                chain,
+            );
             (name, source)
         })
         .collect()

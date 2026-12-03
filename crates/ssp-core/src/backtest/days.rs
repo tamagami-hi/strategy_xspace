@@ -110,6 +110,7 @@ pub fn simulate_wave(
         .and_then(|vix| vix.origin.as_deref());
     let mut vix = VixSource::new(
         input.archive,
+        input.store,
         super::matrix::name(document),
         origin,
         &run_dates,

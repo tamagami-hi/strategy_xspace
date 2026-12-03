@@ -2,7 +2,8 @@ use super::input::{DAY_BUDGET_BYTES, LeftOut, RunError};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::clock::sources::SourceDays;
-use crate::clock::{Clock, DaySource};
+use crate::clock::{Clock, ClockError, DaySource, Opens};
+use crate::store::day_source::{StoreAccess, StoredDaySource};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -13,12 +14,30 @@ pub const CANONICAL_SOURCE: &str = "NIFTY";
 #[derive(Debug)]
 pub enum VixSource {
     Own,
-    Other(Option<Clock>),
+    Other(Option<Clock<VixDays>>),
+}
+
+#[derive(Debug)]
+pub enum VixDays {
+    Archive(DaySource),
+    Stored(StoredDaySource),
+}
+
+impl Opens for VixDays {
+    type Day = DayColumns;
+
+    fn open(&self, date: Date) -> Result<DayColumns, ClockError> {
+        match self {
+            Self::Archive(source) => source.open(date),
+            Self::Stored(source) => source.open(date),
+        }
+    }
 }
 
 impl VixSource {
     pub fn new(
         archive: &Path,
+        store: Option<&StoreAccess>,
         traded: &str,
         origin: Option<&str>,
         dates: &[Date],
@@ -35,7 +54,14 @@ impl VixSource {
                 columns: Vec::new(),
                 day_budget_bytes: DAY_BUDGET_BYTES,
             };
-            Clock::new(source, dates.iter().copied())
+            let days = match store {
+                Some(store) => VixDays::Stored(StoredDaySource {
+                    source,
+                    store: store.clone(),
+                }),
+                None => VixDays::Archive(source),
+            };
+            Clock::new(days, dates.iter().copied())
         }))
     }
 
@@ -98,3 +124,7 @@ impl VixDay {
         day.vix(day.first_from(second).checked_sub(1)?)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/vix.rs"]
+mod tests;

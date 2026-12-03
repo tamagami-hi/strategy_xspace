@@ -109,7 +109,7 @@ fn a_vix_day_that_cannot_be_read_fails_the_run_and_a_missing_one_stays_unknown()
     let archive = tempfile::tempdir().unwrap();
     truncated_archive(archive.path());
     let dates = [FIRST, SECOND, date!(2026 - 10 - 21)];
-    let mut vix = VixSource::new(archive.path(), "BANKNIFTY", None, &dates, true);
+    let mut vix = VixSource::new(archive.path(), None, "BANKNIFTY", None, &dates, true);
     assert!(
         vix.next_sources(None, &AtomicBool::new(false))
             .unwrap()
