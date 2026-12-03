@@ -29,7 +29,9 @@ use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
-use ssp_core::tables::{BrokeragePlanRow, ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
+use ssp_core::tables::{
+    BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -104,6 +106,7 @@ pub(crate) struct Tables {
     pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
     pub(crate) market_rows: Vec<MarketRow>,
     pub(crate) minute_rows: Vec<MinuteRow>,
+    pub(crate) holidays: Vec<HolidayRow>,
 }
 
 fn summary_of(
@@ -176,6 +179,7 @@ impl Builder {
             risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
             market_rows,
             minute_rows,
+            holidays: tables::holidays(pool).await.map_err(text)?,
         })
     }
 
@@ -260,6 +264,7 @@ impl Builder {
             risk_free_rates,
             market_rows,
             minute_rows,
+            holidays,
         } = self.tables(&run, &document).await?;
         let store = self.store_of(&fields);
         let parent = runs_folder(&self.app_data, run.owner_id);
@@ -294,6 +299,7 @@ impl Builder {
                     sessions: &sessions,
                     lot_sizes: &lot_sizes,
                     charges: &charges,
+                    holidays: &holidays,
                 },
                 catalogue: &catalogue,
                 folder: partial.path(),

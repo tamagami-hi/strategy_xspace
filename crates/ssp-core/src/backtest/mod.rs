@@ -78,6 +78,9 @@ mod jump_rule;
 mod determinism;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/annualised.rs"]
+mod annualised;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_close.rs"]
 mod candle_close;
 #[cfg(test)]

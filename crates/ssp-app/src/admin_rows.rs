@@ -4,7 +4,7 @@ use serde_json::Value;
 use ssp_core::archive::layout::parse_date;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow,
+    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow, InstrumentKind, LotSizeRow,
     RiskFreeRateRow, Segment, SessionRow,
 };
 use std::path::Path;
@@ -17,6 +17,7 @@ pub struct AdminRows {
     pub rates: Vec<RiskFreeRateRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
+    pub holidays: Vec<HolidayRow>,
 }
 
 #[derive(Deserialize, Default)]
@@ -26,6 +27,7 @@ struct File {
     risk_free_rates: Vec<Rate>,
     lot_sizes: Vec<Lot>,
     charge_rates: Vec<Charge>,
+    exchange_holidays: Vec<Holiday>,
 }
 
 #[derive(Deserialize)]
@@ -39,6 +41,13 @@ struct Session {
     effective_from: String,
     #[serde(default)]
     verified: bool,
+}
+
+#[derive(Deserialize)]
+struct Holiday {
+    id: i64,
+    date: String,
+    exchange: String,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +142,11 @@ pub fn read_admin_rows(path: &Path) -> Result<AdminRows, String> {
             .iter()
             .map(charge)
             .collect::<Result<_, _>>()?,
+        holidays: file
+            .exchange_holidays
+            .iter()
+            .map(holiday)
+            .collect::<Result<_, _>>()?,
     })
 }
 
@@ -154,6 +168,17 @@ fn session(found: &Session) -> Result<SessionRow, String> {
             .transpose()?,
         effective_from: row.date(&found.effective_from)?,
         verified: found.verified,
+    })
+}
+
+fn holiday(found: &Holiday) -> Result<HolidayRow, String> {
+    let row = Row {
+        table: "exchange_holidays",
+        id: found.id,
+    };
+    Ok(HolidayRow {
+        date: row.date(&found.date)?,
+        exchange: row.named("exchange", &found.exchange, Exchange::from_name)?,
     })
 }
 

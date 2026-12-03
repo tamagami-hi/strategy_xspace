@@ -18,13 +18,14 @@ use ssp_core::adjust::view::base_settings;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
-use ssp_core::backtest::days::annualised_by;
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
 use ssp_core::backtest::run::{applied, run_labels};
+use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
+use ssp_core::calendar::market::sessions_before;
 use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
@@ -148,6 +149,10 @@ pub(crate) async fn attached_of(
     };
     let saved = resolved(&version.spec.0)?;
     let document = applied(&saved);
+    let holidays = tables::holidays(pool).await.map_err(internal)?;
+    let sessions_per_year = exchange(&document)
+        .ok()
+        .and_then(|exchange| sessions_before(date, exchange, &holidays));
     checked(&document, asked.strategy_version, watched)?;
     let traded = Underlying::from_name(name(&document));
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
@@ -163,7 +168,7 @@ pub(crate) async fn attached_of(
         vix: None,
         prior_range: None,
         sessions: tables::sessions(pool).await.map_err(internal)?,
-        holidays: tables::holidays(pool).await.map_err(internal)?,
+        holidays,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
         charges: tables::charges(pool).await.map_err(internal)?,
         plan,
@@ -180,7 +185,7 @@ pub(crate) async fn attached_of(
             .map_or_else(Vec::new, |(data, traded)| minute_rows(data, traded)),
         expressions: expressions.map(Mutex::new),
         named_vix: Vec::new(),
-        sessions_per_year: annualised_by(&[date]),
+        sessions_per_year,
         warm: None,
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),

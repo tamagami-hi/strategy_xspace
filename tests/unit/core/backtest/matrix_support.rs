@@ -170,6 +170,7 @@ impl Bench {
             sessions: &self.sessions,
             lot_sizes: &self.lots,
             charges: &self.charges,
+            holidays: &[],
         }
     }
 

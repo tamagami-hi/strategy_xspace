@@ -64,6 +64,7 @@ impl Replayed {
                 sessions: &bench.sessions,
                 lot_sizes: &bench.lot_sizes,
                 charges: &bench.charges,
+                holidays: &[],
             },
             brokerage: None,
             model,

@@ -9,9 +9,9 @@ use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use crate::adjust::view::base_settings;
 use crate::calendar::days::IndexDay;
+use crate::calendar::market::sessions_before;
 use crate::clock::Clock;
 use crate::clock::sources::SourceDays;
-use crate::metrics::stats::annual::sessions_per_year;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::results::daily::{DailyRow, DayStatus};
@@ -151,7 +151,6 @@ pub fn simulate_wave(
         Vec::new()
     };
     let mut named_vix = named_sources(input, wave.documents, origin, &run_dates);
-    let sessions_per_year = annualised_by(&run_dates);
     let mut runners: Vec<Runner<'_>> = wave
         .documents
         .iter()
@@ -175,7 +174,7 @@ pub fn simulate_wave(
             day_ranges: Vec::new(),
             expressions: state.as_ref().map(|state| ExpressionDay {
                 state,
-                sessions_per_year,
+                sessions_per_year: None,
             }),
             market_rows: wave.market_rows,
             minute_rows: wave.minute_rows,
@@ -319,6 +318,11 @@ impl Runner<'_> {
         final_day: bool,
     ) -> Result<(), RunError> {
         let input = self.input;
+        let sessions_per_year = annualised_on(input, self.document, day.date());
+        let expressions = self.expressions.map(|expressions| ExpressionDay {
+            sessions_per_year,
+            ..expressions
+        });
         let setup = DaySetup {
             document: self.document,
             registry: input.registry,
@@ -331,7 +335,7 @@ impl Runner<'_> {
             in_run: self.in_run,
             risk_free_rates: self.risk_free_rates,
             prior_range: prior_range(self.document, &self.day_ranges),
-            expressions: self.expressions,
+            expressions,
             market_rows: self.market_rows,
             minute_rows: self.minute_rows,
             entries_end: self.entries_end,
@@ -383,7 +387,7 @@ impl Runner<'_> {
     }
 }
 
-pub fn annualised_by(dates: &[Date]) -> Option<f64> {
-    let (first, last) = dates.first().zip(dates.last())?;
-    sessions_per_year(dates.len(), *first, *last)
+pub fn annualised_on(input: &RunInput<'_>, document: &Document, date: Date) -> Option<f64> {
+    let exchange = super::session::exchange(document).ok()?;
+    sessions_before(date, exchange, input.tables.holidays)
 }

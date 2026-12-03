@@ -183,6 +183,7 @@ fn setup_of<'a>(
             sessions: &attached.sessions,
             lot_sizes: &attached.lot_sizes,
             charges: &attached.charges,
+            holidays: &attached.holidays,
         },
         brokerage: plan_of(attached),
         model: attached.model,

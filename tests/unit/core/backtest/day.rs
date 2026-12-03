@@ -44,6 +44,7 @@ impl Fixture {
                 sessions: &self.bench.sessions,
                 lot_sizes: &self.bench.lot_sizes,
                 charges: &self.bench.charges,
+                holidays: &[],
             },
             brokerage: Some(Plan {
                 name: "flat 20",

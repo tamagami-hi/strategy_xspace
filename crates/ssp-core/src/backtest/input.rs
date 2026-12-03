@@ -14,7 +14,7 @@ use crate::spec::document::Document;
 use crate::spec::issue::Issue;
 use crate::spec::series::{BarTimeframe, DataMode};
 use crate::store::day_source::StoreAccess;
-use crate::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
+use crate::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -122,6 +122,7 @@ pub struct AdminRows<'a> {
     pub sessions: &'a [SessionRow],
     pub lot_sizes: &'a [LotSizeRow],
     pub charges: &'a [ChargeRow],
+    pub holidays: &'a [HolidayRow],
 }
 
 #[derive(Debug, Clone, Copy)]

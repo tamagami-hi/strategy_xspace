@@ -1,7 +1,9 @@
 use crate::archive::chain::header::IST;
 use crate::exchange::Exchange;
 use crate::tables::{HolidayRow, Segment, SessionRow, holiday_on, session_in_force};
-use time::{Date, OffsetDateTime, Time, Weekday};
+use time::{Date, Duration, OffsetDateTime, Time, Weekday};
+
+const DAYS_BEFORE: i64 = 365;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarketState {
@@ -26,6 +28,14 @@ impl MarketHours {
 pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {
     let weekend = matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday);
     !weekend && holiday_on(holidays, exchange, date).is_none()
+}
+
+pub fn sessions_before(date: Date, exchange: Exchange, holidays: &[HolidayRow]) -> Option<f64> {
+    let year = (1..=DAYS_BEFORE).filter_map(|back| date.checked_sub(Duration::days(back)));
+    let sessions = year
+        .filter(|day| is_trading_day(holidays, exchange, *day))
+        .count();
+    (sessions > 0).then_some(sessions as f64)
 }
 
 pub fn market_at(

@@ -199,6 +199,7 @@ impl Bench {
                 sessions: &self.sessions,
                 lot_sizes: &self.lot_sizes,
                 charges: &self.charges,
+                holidays: &[],
             },
             catalogue,
             folder,

@@ -240,3 +240,34 @@ fn the_instant_is_read_in_ist() {
     assert_eq!(late.date, date!(2026 - 10 - 31));
     assert!(!late.trading_day);
 }
+
+#[test]
+fn a_year_s_sessions_are_counted_from_the_calendar_before_the_date_alone() {
+    let holidays = [
+        HolidayRow {
+            date: date!(2026 - 10 - 20),
+            exchange: Exchange::Nse,
+        },
+        HolidayRow {
+            date: date!(2026 - 10 - 21),
+            exchange: Exchange::Bse,
+        },
+    ];
+    let on = date!(2026 - 10 - 28);
+    let weekdays = (1..=365)
+        .map(|back| on - time::Duration::days(back))
+        .filter(|day| !matches!(day.weekday(), Weekday::Saturday | Weekday::Sunday))
+        .count() as f64;
+    assert_eq!(
+        sessions_before(on, Exchange::Nse, &holidays),
+        Some(weekdays - 1.0)
+    );
+    assert_eq!(
+        sessions_before(on, Exchange::Bse, &holidays),
+        Some(weekdays - 1.0)
+    );
+    assert_eq!(sessions_before(on, Exchange::Nse, &[]), Some(weekdays));
+    let monday_leaves = sessions_before(date!(2026 - 10 - 20), Exchange::Nse, &holidays);
+    let holiday_enters = sessions_before(date!(2026 - 10 - 21), Exchange::Nse, &holidays);
+    assert_eq!(holiday_enters, monday_leaves.map(|sessions| sessions - 1.0));
+}

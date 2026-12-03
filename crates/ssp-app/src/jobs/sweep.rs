@@ -167,6 +167,7 @@ impl Sweeper {
                     sessions: &tables.sessions,
                     lot_sizes: &tables.lot_sizes,
                     charges: &tables.charges,
+                    holidays: &tables.holidays,
                 },
                 catalogue: &catalogue,
                 folder: &parent,
