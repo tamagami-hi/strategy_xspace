@@ -53,7 +53,7 @@ class GapLog:
     path: Path
 
     def record(self, entry: dict) -> None:
-        append_line(self.path, entry)
+        append_line(self.path, entry, sync=False)
 
     def entries(self) -> list[dict]:
         return read_lines(self.path)

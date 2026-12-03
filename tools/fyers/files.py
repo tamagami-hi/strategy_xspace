@@ -10,12 +10,13 @@ def write_json(path: Path, value: object) -> None:
     os.replace(partial, path)
 
 
-def append_line(path: Path, value: object) -> None:
+def append_line(path: Path, value: object, sync: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as log:
         log.write(json.dumps(value) + "\n")
         log.flush()
-        os.fsync(log.fileno())
+        if sync:
+            os.fsync(log.fileno())
 
 
 def read_lines(path: Path) -> list[dict]:

@@ -1,4 +1,5 @@
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
@@ -6,6 +7,7 @@ from typing import Protocol
 from tools.fyers.files import append_line, read_lines
 
 SEGMENT = re.compile(r"^[A-Za-z0-9:&._-]+$")
+SYNC_SECONDS = 1.0
 
 
 class RawError(Exception):
@@ -64,6 +66,7 @@ class Raw:
         self.done = {
             e["key"]: e for e in read_lines(self.log) if "key" in e and "file" in e
         }
+        self.synced_at = float("-inf")
 
     def path(self, key: str, extension: str = ".json") -> Path:
         return self.root / relative(key, extension + self.codec.suffix)
@@ -88,7 +91,11 @@ class Raw:
         path = self.path(key)
         self.write(path, text.encode("utf-8"))
         kept = Kept(key, str(path.relative_to(self.root)), s, candles)
-        append_line(self.log, kept.__dict__)
+        now = time.monotonic()
+        due = now - self.synced_at >= SYNC_SECONDS
+        append_line(self.log, kept.__dict__, sync=due)
+        if due:
+            self.synced_at = now
         self.done[key] = kept.__dict__
         return kept
 
@@ -109,7 +116,9 @@ class ErrorLog:
     path: Path
 
     def record(self, key: str, code: int | None, message: str) -> None:
-        append_line(self.path, {"key": key, "code": code, "message": message})
+        append_line(
+            self.path, {"key": key, "code": code, "message": message}, sync=False
+        )
 
     def entries(self) -> list[dict]:
         return read_lines(self.path)

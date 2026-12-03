@@ -77,3 +77,19 @@ def test_without_compression_zstd_keeping_raw_is_refused(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", refuse)
     with pytest.raises(RawError, match="3.14"):
         Zstd()
+
+
+def test_the_checkpoint_log_is_synced_to_disk_at_most_once_a_second(
+    tmp_path, monkeypatch
+):
+    import os
+
+    synced = []
+    real = os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: synced.append(fd) or real(fd))
+    raw = Raw(tmp_path, Plain())
+    for n in range(100):
+        raw.keep(f"{KEY[:-10]}{n:010d}", TEXT, "ok", 1)
+    assert 1 <= len(synced) <= 2
+    later = Raw(tmp_path, Plain())
+    assert len(later.entries()) == 100
