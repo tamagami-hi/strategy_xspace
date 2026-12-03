@@ -1,4 +1,5 @@
 use super::*;
+use crate::replay::history::SharedHistory;
 use serde_json::json;
 use std::time::Duration;
 
@@ -18,6 +19,7 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
         state,
         events,
         levels: SharedLevels::default(),
+        history: SharedHistory::default(),
     }
 }
 

@@ -60,6 +60,7 @@ pub fn run(thread: Thread) {
         state,
         events,
         levels,
+        history,
         replays,
     } = thread;
     let switch = replays.clone();
@@ -70,6 +71,7 @@ pub fn run(thread: Thread) {
         state,
         events,
         levels,
+        history,
     };
     let now = clock.now();
     let driver = Driver {

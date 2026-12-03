@@ -6,6 +6,29 @@ import { GAP_FROM, GAP_TO, T0, at, event, fill, state } from './fixtures'
 
 const stateEvent = (data: ReturnType<typeof state>): StreamEvent => ({ kind: 'state', data })
 
+describe('the history a connection is sent', () => {
+  it('adds the fills, events and gaps the view lacks, and each it holds only once', () => {
+    const start = applyEvents(initialView(), [{ kind: 'fill', data: fill(1) }, { kind: 'event', data: event(0) }])
+    const gap = { from_ts: GAP_FROM, to_ts: GAP_TO }
+    const history: StreamEvent = {
+      kind: 'history',
+      data: { missed: 300, fills: [fill(1), fill(2, { side: 'buy' })], events: [event(0), event(3)], gaps: [gap] },
+    }
+    const view = applyEvents(start, [history, history])
+    expect(view.fills).toEqual([fill(1), fill(2, { side: 'buy' })])
+    expect(view.events).toEqual([event(0), event(3)])
+    expect(view.crossed).toEqual([gap])
+  })
+
+  it('keeps the same lists when it brings nothing new, so the chart keeps its marks', () => {
+    const start = applyEvents(initialView(), [{ kind: 'fill', data: fill(1) }])
+    const view = applyEvents(start, [{ kind: 'history', data: { missed: 0, fills: [fill(1)], events: [], gaps: [] } }])
+    expect(view.fills).toBe(start.fills)
+    expect(view.events).toBe(start.events)
+    expect(view.crossed).toBe(start.crossed)
+  })
+})
+
 describe('the replay reducer', () => {
   it('applies only the latest state of a batch', () => {
     const events = [1, 2, 3].map((seconds) => stateEvent(state(seconds, { spot_paise: seconds })))

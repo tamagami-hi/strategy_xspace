@@ -2,6 +2,7 @@ use crate::clock::Clock;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::grid::{MILLIS, crossed};
+use crate::replay::history::{SharedHistory, noted, rewound};
 use crate::replay::levels::{SharedLevels, kept};
 use crate::replay::margin::Booked;
 use crate::replay::step_day::StepDay;
@@ -24,6 +25,12 @@ pub struct Published {
     pub version: Option<u64>,
 }
 
+pub fn held_already(published: &Published, held_through: u64) -> bool {
+    published
+        .version
+        .is_some_and(|version| version <= held_through)
+}
+
 pub struct Thread {
     pub id: Uuid,
     pub day: ReplayDay,
@@ -35,6 +42,7 @@ pub struct Thread {
     pub state: watch::Sender<Value>,
     pub events: broadcast::Sender<Published>,
     pub levels: SharedLevels,
+    pub history: SharedHistory,
     pub replays: Weak<Replays>,
 }
 
@@ -46,6 +54,7 @@ pub(super) struct Session<'r, D: StepDay> {
     state: watch::Sender<Value>,
     events: broadcast::Sender<Published>,
     levels: SharedLevels,
+    history: SharedHistory,
     rewound: Option<u64>,
     pub(super) charted: u64,
     chain_version: u64,
@@ -62,6 +71,7 @@ fn outside(error: ReplayError) -> ControlError {
 
 impl<D: StepDay> Session<'_, D> {
     fn send(&self, event: &'static str, data: Value) {
+        noted(&self.history, event, &data);
         self.publish_one(Published {
             event,
             data,
@@ -170,6 +180,7 @@ impl<D: StepDay> Session<'_, D> {
         self.chain_version += 1;
         self.stepped(Some(moved));
         if moved.backwards() {
+            rewound(&self.history, moved.to());
             self.rewound = Some(moved.to());
             self.charted = moved.to();
             self.ended = false;
@@ -246,6 +257,7 @@ pub(super) struct Outlets {
     pub(super) state: watch::Sender<Value>,
     pub(super) events: broadcast::Sender<Published>,
     pub(super) levels: SharedLevels,
+    pub(super) history: SharedHistory,
 }
 
 pub(super) type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
@@ -267,6 +279,7 @@ impl<'r, D: StepDay> Session<'r, D> {
             state,
             events,
             levels,
+            history,
         } = outlets;
         let mut session = Session {
             charted: replay.first(),
@@ -277,6 +290,7 @@ impl<'r, D: StepDay> Session<'r, D> {
             state,
             events,
             levels,
+            history,
             rewound: None,
             chain_version: 0,
             ended: false,
@@ -290,3 +304,7 @@ impl<'r, D: StepDay> Session<'r, D> {
         session
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/published.rs"]
+mod tests;

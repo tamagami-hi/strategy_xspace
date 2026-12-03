@@ -5,6 +5,7 @@ pub mod day;
 pub mod drive;
 pub mod ended;
 pub mod grid;
+pub mod history;
 pub mod iv;
 pub mod levels;
 pub mod margin;
@@ -21,6 +22,7 @@ use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
 use crate::replay::grid::grid_view;
+use crate::replay::history::{SharedHistory, history_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::margin::Booked;
 use crate::replay::session::{Published, Thread};
@@ -78,11 +80,16 @@ pub struct Handle {
     state: watch::Receiver<Value>,
     events: broadcast::Sender<Published>,
     levels: SharedLevels,
+    history: SharedHistory,
 }
 
 impl Handle {
     pub fn listen(&self) -> Copied<broadcast::Receiver<Published>> {
         listened(&self.levels, || self.events.subscribe())
+    }
+
+    pub fn history(&self, missed: u64) -> Value {
+        history_of(&self.history, missed)
     }
 
     pub fn levels(&self) -> (Option<Value>, u64) {
@@ -246,6 +253,7 @@ impl Replays {
         let (state, watching) = watch::channel(Value::Null);
         let (events, _) = broadcast::channel(EVENTS_HELD);
         let levels = SharedLevels::default();
+        let history = SharedHistory::default();
         let handle = Arc::new(Handle {
             id,
             owner,
@@ -256,6 +264,7 @@ impl Replays {
             state: watching,
             events: events.clone(),
             levels: Arc::clone(&levels),
+            history: Arc::clone(&history),
         });
         let thread = Thread {
             id,
@@ -268,6 +277,7 @@ impl Replays {
             state,
             events,
             levels,
+            history,
             replays: Arc::downgrade(self) as Weak<Replays>,
         };
         let closing = self.admitted(&handle, most)?;

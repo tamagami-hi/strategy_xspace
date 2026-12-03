@@ -1,4 +1,5 @@
 use super::*;
+use crate::replay::history::SharedHistory;
 use std::sync::Barrier;
 
 const CALLERS: usize = 8;
@@ -18,6 +19,7 @@ fn handle_of(owner: Uuid) -> Arc<Handle> {
         state,
         events,
         levels: SharedLevels::default(),
+        history: SharedHistory::default(),
     })
 }
 

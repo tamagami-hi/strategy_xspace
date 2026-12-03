@@ -44,6 +44,32 @@ impl Heard {
         self.events.lock().unwrap().clone()
     }
 
+    pub fn kept(&self, name: &str, listed: &str) -> Vec<Value> {
+        let mut kept: Vec<Value> = Vec::new();
+        for (event, data) in self.all() {
+            let rows = match event.as_str() {
+                "history" => data[listed].as_array().cloned().unwrap_or_default(),
+                heard if heard == name => vec![data],
+                _ => continue,
+            };
+            for row in rows {
+                if !kept.contains(&row) {
+                    kept.push(row);
+                }
+            }
+        }
+        kept.sort_by_key(Value::to_string);
+        kept
+    }
+
+    pub fn missed(&self) -> u64 {
+        let histories = self.named("history");
+        histories
+            .iter()
+            .filter_map(|history| history["missed"].as_u64())
+            .sum()
+    }
+
     pub fn named(&self, name: &str) -> Vec<Value> {
         let events = self.events.lock().unwrap();
         let named = events.iter().filter(|(event, _)| event == name);

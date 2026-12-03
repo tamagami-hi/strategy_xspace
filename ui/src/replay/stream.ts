@@ -4,12 +4,20 @@ import { EMPTY_BOOK, type LevelBook, addLevels, cutBook } from './levelBook'
 
 export const LOST_GRACE_MS = 5_000
 
+export interface ReplayHistory {
+  missed: number
+  fills: ReplayFill[]
+  events: ReplayEvent[]
+  gaps: ReplayGapEvent[]
+}
+
 export type StreamEvent =
   | { kind: 'state' | 'seed'; data: ReplayState }
   | { kind: 'fill'; data: ReplayFill }
   | { kind: 'event'; data: ReplayEvent }
   | { kind: 'gap'; data: ReplayGapEvent }
   | { kind: 'levels'; data: ReplayLevels }
+  | { kind: 'history'; data: ReplayHistory }
   | { kind: 'end'; data: ReplayEnd }
   | { kind: 'error'; data: ErrorEnvelope }
   | { kind: 'lost' }
@@ -48,6 +56,13 @@ function step(view: ReplayView, event: StreamEvent): ReplayView {
       return { ...view, crossed: addOnce(view.crossed, event.data) }
     case 'levels':
       return { ...view, levels: addLevels(view.levels, event.data) }
+    case 'history':
+      return {
+        ...view,
+        fills: event.data.fills.reduce(addOnce, view.fills),
+        events: event.data.events.reduce(addOnce, view.events),
+        crossed: event.data.gaps.reduce(addOnce, view.crossed),
+      }
     case 'end':
       return { ...view, end: event.data.summary ? event.data : null }
     case 'error':

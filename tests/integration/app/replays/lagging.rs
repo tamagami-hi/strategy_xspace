@@ -50,6 +50,7 @@ async fn a_listener_left_behind_past_the_channel_ends_holding_a_fresh_replay_s_l
     let target = ms(datetime!(2026-10-26 12:30:00 +05:30));
     seek(&work, &id, target).await;
     until_at(&heard, target).await;
+    assert!(heard.missed() > 0, "{:?}", heard.named("history"));
     let behind = Merged::of(&heard.named("levels"));
     heard.hang_up();
     let whole = fresh_at(&work, strategy, target).await;
@@ -59,7 +60,7 @@ async fn a_listener_left_behind_past_the_channel_ends_holding_a_fresh_replay_s_l
 }
 
 #[tokio::test]
-async fn a_listener_left_behind_as_the_day_ends_hears_the_end_and_holds_the_day_s_levels() {
+async fn a_listener_left_behind_as_the_day_ends_holds_what_a_new_listener_is_sent() {
     let work = archived().await;
     let strategy = trailed(&work).await;
     let (id, grid) = opened(&work, strategy).await;
@@ -76,7 +77,22 @@ async fn a_listener_left_behind_as_the_day_ends_hears_the_end_and_holds_the_day_
     assert!(end["summary"].is_object(), "{end}");
     let last = grid["last_ts"].as_u64().unwrap();
     until_at(&heard, last).await;
+    assert!(heard.missed() > 0, "{:?}", heard.named("history"));
     let behind = Merged::of(&heard.named("levels"));
+    let fresh = listen(&work.app, &work.owner, &id).await;
+    until(&fresh, "history", 1).await;
+    for (name, listed) in [("fill", "fills"), ("event", "events"), ("gap", "gaps")] {
+        assert_eq!(heard.kept(name, listed), fresh.kept(name, listed), "{name}");
+    }
+    assert!(!fresh.kept("fill", "fills").is_empty());
+    let sent = ["fill", "event", "gap"].map(|name| heard.named(name).len());
+    let kept = [("fill", "fills"), ("event", "events"), ("gap", "gaps")];
+    let restored = kept.map(|(name, listed)| heard.kept(name, listed).len());
+    assert!(
+        sent.iter().sum::<usize>() < restored.iter().sum(),
+        "{sent:?} {restored:?}"
+    );
+    fresh.hang_up();
     heard.hang_up();
     assert_eq!(behind, fresh_at(&work, strategy, last).await);
     work.app.stop().await;
