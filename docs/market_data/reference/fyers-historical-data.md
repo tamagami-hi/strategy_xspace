@@ -39,7 +39,67 @@ The operator: "i think today i will be able to get fyers subscription then we ne
 - **Where a candle's own OHLC goes.** The live schema's `ohlc_*` columns mean the exchange's day OHLC (the candles plan, §1).
 - **Where the timeframe is written:** the header or the path.
 - **The daily job's source** (later, in tickvault): Fyers, if the subscription is kept, or the broker tickvault records live from.
-- **The strike window:** ±15, or wider for expiry-day moves.
+- ~~The timeframe~~: settled below, in the path (and also in the header, so a file explains itself).
+- ~~The strike window~~: settled below, every listed strike.
+
+## The widened backfill (the operator, 2026-12-03 evening; SRC-11)
+
+The operator: "i don't want to run the downloader script here in this machine, cause obviously its storage problem. do the script will run from my vps /srv/dev_stack/HISTORICAL_DATA and the data that are downloaded will be saved in /srv/data/DATA_DOWNLOADER/OHLC … i would prefer 1 min data up to anything that is available in the one minute data segment, this includes F&O and as well as equity or cash of all the stocks available by fyers, then when 1 min data expires i want the next time frames data like 3min, but don't include the time for which 1min data is available, and so on with 5min, then like this to the day and then at the very last the month. you need to decide the folder structure".
+
+This widens step 2 of the plan above: every instrument FYERS serves, not only NIFTY and SENSEX, and every listed strike.
+
+**Where it runs:**
+- **The code:** `/srv/dev_stack/HISTORICAL_DATA` on `beonedge`, a copy of `tools/fyers` from `main`. It is standard-library Python; the VPS has Python 3.14. The folder is root's today, so the operator gives it to the `beonedge` user once.
+- **The data:** `/srv/data/DATA_DOWNLOADER/OHLC` on the 1.8 TB data drive, 1.7 TB free on 2026-12-03.
+- **Nothing is downloaded to `falcon`.** Only the tool's fixture tests run there.
+- **One download at a time:** FYERS' limits are per app.
+
+**The timeframe ladder.** For each instrument, 1 minute covers everything FYERS serves at 1 minute. A coarser timeframe is kept only for the time before the finer one's first candle, never for time a finer one covers. The steps are 1, 3, 5, 10, 15, 30, 60, 120 and 240 minutes, then 1 day, then 1 month. The week is left out, as the operator's order goes from the day to the month.
+- **Expected:** FYERS' docs date all minute data from 2017-07-03 [D] and expired options from 2018-10-10. If so, the 3- to 240-minute folders stay empty, and the ladder is 1 minute, then the day before it, then the month before the day. The tool asks rather than assumes: it probes each step only for the span before the finer one starts.
+- **A gap inside a covered span** (a missing minute or day) is logged in the gap log, never filled from another timeframe (rule 5).
+
+**The folders:**
+```
+/srv/data/DATA_DOWNLOADER/OHLC/
+  1MIN/                                   intraday timeframes: one file per day
+    INDEX/NSE/NIFTY/2024/2024-03-28.bin     an index's spot (NIFTY, BANKNIFTY, INDIAVIX, ...)
+    INDEX/BSE/SENSEX/2024/2024-03-28.bin
+    FNO/NSE/NIFTY/2024/2024-03-28.bin       that day's futures and every option, frame by frame
+    FNO/NSE/RELIANCE/2024/2024-03-28.bin    a stock's F&O the same way
+    FNO/BSE/SENSEX/2024/2024-03-28.bin
+    EQUITY/NSE/2024/2024-03-28.bin          every stock's cash candles that day, frame by frame
+  3MIN/ 5MIN/ 10MIN/ 15MIN/ 30MIN/ 60MIN/ 120MIN/ 240MIN/
+                                          the same layout, only for days the finer ones lack
+  1DAY/                                   a day and longer: one file per instrument
+    INDEX/NSE/NIFTY.bin
+    EQUITY/NSE/RELIANCE.bin
+    FNO/NSE/<UNDERLYING>/<contract>.bin     only contracts with no minute data
+  1MONTH/                                 the same, only months before the day starts
+  _coverage/   per instrument, which timeframe covers which span: what the ladder and a reader use
+  _raw/        FYERS' answers as received, zstd: the source for rebuilding any .bin without downloading again
+  _state/      checkpoints, the gap log, the error log, the rate-limit count, run logs
+```
+- **Why one file per day under the minute folders:** a day is what the engine opens. A chain file per underlying per day matches the archive's `INDICES/<INDEX>/<date>.bin`, and an equity file per day matches the archive's per-day stock file. The year folder keeps each folder near 250 files.
+- **Why one file per instrument from the day up:** a daily file per instrument holds about 250 candles a year.
+- **The spot and its chain are separate,** so a stock's cash candles are kept once, in `EQUITY`, and a reader joins a day's `INDEX` or `EQUITY` file with its `FNO` file by the underlying's name.
+- **The `.bin` format** follows the operator's saving rule below and tickvault's codec (BAR-4). Two points are still open, as listed above: how a missing value is marked, and where a candle's own OHLC goes.
+
+**The order:**
+1. NIFTY and SENSEX: the spot, India VIX, futures and options. 1 Sep to 30 Nov 2026 first, checked minute by minute against the archive, then back to the start.
+2. The other indices' spots and F&O (BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX).
+3. Every NSE stock's cash candles.
+4. Every stock's F&O.
+5. The coarser timeframes, for the spans before 1 minute starts.
+
+**Scale (estimates, not measured):**
+- **NSE cash:** about 2,000 stocks × 35 requests (100 days each since 2017-07-03) is about 70,000 requests, about 3 hours at 400 a minute.
+- **Index options with every strike:** a few hundred thousand requests.
+- **Stock options:** around a million or more.
+- **Altogether:** several days at 400 a minute, under the 500,000-a-day cap. The download stops each morning when the token expires at 06:30 and resumes after the operator's login. One month of Prime should be enough.
+
+**Known limits:**
+- **Survivorship:** FYERS' symbol master lists today's instruments, so stocks delisted or renamed before today may be missing.
+- **Stock F&O:** whether the expired endpoint serves stock F&O, and from when, is checked in step 1's probe.
 
 ## The research
 
