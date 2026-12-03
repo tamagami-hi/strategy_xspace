@@ -45,27 +45,30 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
   const { objective } = sweep
   const basis = objectiveOf(objective)?.basis ?? ''
   const columns: Column<WindowRow>[] = [
-    { key: 'window', header: 'Window', cell: (row) => row.window },
+    { key: 'window', header: 'Window', rem: 5, cell: (row) => row.window },
     {
       key: 'parameters',
       header: 'Parameters chosen',
+      rem: 14,
       text: 'wrap',
       cell: (row) => (row.outOfSample ? parametersText(row.outOfSample.parameters) : ''),
     },
     {
       key: 'in',
       header: 'In-sample best',
+      rem: 18,
       text: 'line',
       cell: (row) => <TrialResult trial={row.inSample} objective={objective} basis={basis} name="Open in sample" />,
     },
-    { key: 'purged', header: PURGE_HEADER, text: 'line', cell: (row) => purgedText(row.inSample) },
+    { key: 'purged', header: PURGE_HEADER, rem: 9.5, text: 'line', cell: (row) => purgedText(row.inSample) },
     {
       key: 'out',
       header: 'Out of sample',
+      rem: 19.5,
       text: 'line',
       cell: (row) => <TrialResult trial={row.outOfSample} objective={objective} basis={basis} name="Open out of sample" />,
     },
-    { key: 'dropped', header: DROPPED_HEADER, text: 'line', cell: (row) => purgedText(row.outOfSample) },
+    { key: 'dropped', header: DROPPED_HEADER, rem: 12, text: 'line', cell: (row) => purgedText(row.outOfSample) },
   ]
   return (
     <Card title="The walk-forward windows" description={embargoText(sweep.split)}>

@@ -25,6 +25,11 @@ const HEADLINES: readonly MetricColumn[] = [
   ['win_rate', 'Win rate', 'trades'],
   ['max_drawdown', 'Maximum drawdown', 'days'],
 ]
+const PARAMETER_REM = 5
+const CHAR_REM = 0.5
+const PAD_REM = 1.5
+const COUNT_REM = 5
+const METRIC_REM = 10
 const METRIC = 'metric:'
 const PARAMETER = 'param:'
 const TRIAL = 'trial'
@@ -63,26 +68,29 @@ export function sortedTrials(trials: Trial[], key: string, order: Order) {
 
 function columnsOf(sweep: Sweep, metrics: readonly MetricColumn[]) {
   const walkForward: Column<Trial>[] = [
-    { key: 'window', header: 'Window', cell: (trial) => trial.window },
-    { key: 'sample', header: 'Sample', text: 'line', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
-    { key: 'purged', header: PURGE_HEADER, text: 'line', cell: purgedText },
+    { key: 'window', header: 'Window', rem: 5, cell: (trial) => trial.window },
+    { key: 'sample', header: 'Sample', rem: 5, text: 'line', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
+    { key: 'purged', header: PURGE_HEADER, rem: 9.5, text: 'line', cell: purgedText },
   ]
   const columns: Column<Trial>[] = [
-    { key: 'trial', header: 'Trial', cell: (trial) => trial.trial_index },
+    { key: 'trial', header: 'Trial', rem: 4.5, cell: (trial) => trial.trial_index },
     ...(sweep.kind === 'walk_forward' ? walkForward : []),
     ...Object.keys(sweep.parameters).map((name) => ({
       key: `param-${name}`,
       header: name,
+      rem: Math.max(PARAMETER_REM, Math.ceil(name.length * CHAR_REM + PAD_REM)),
       cell: (trial: Trial) => trial.parameters[name],
     })),
     ...metrics.map(([key, header, basis]) => ({
       key,
       header,
+      rem: basis === '' ? COUNT_REM : METRIC_REM,
       cell: (trial: Trial) => <MetricCell metric={trial.metrics?.[key]} basis={basis} toned={key} />,
     })),
     {
       key: 'run',
       header: 'Run',
+      rem: 4.5,
       cell: (trial) => (
         <Link to="/runs/$id" params={{ id: trial.run_id }}>
           Open

@@ -56,21 +56,24 @@ const COLUMNS: Column<Sweep>[] = [
   {
     key: 'name',
     header: 'Sweep',
+    rem: 17,
+    text: 'wrap',
     cell: (sweep) => (
       <Link to="/sweeps/$id" params={{ id: sweep.id }}>
         {sweepName(sweep)}
       </Link>
     ),
   },
-  { key: 'kind', header: 'Kind', text: 'line', cell: (sweep) => KINDS[sweep.kind] ?? sweep.kind },
-  { key: 'status', header: 'Status', text: 'line', cell: (sweep) => sweep.status },
-  { key: 'trials', header: 'Trials', cell: (sweep) => partOf(sweep.trials_done, sweep.trials_total, 'trials') },
-  { key: 'objective', header: 'Objective', text: 'line', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
-  { key: 'best', header: 'Best trial', cell: bestText },
-  { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
+  { key: 'kind', header: 'Kind', rem: 8, text: 'line', cell: (sweep) => KINDS[sweep.kind] ?? sweep.kind },
+  { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (sweep) => sweep.status },
+  { key: 'trials', header: 'Trials', rem: 10.5, cell: (sweep) => partOf(sweep.trials_done, sweep.trials_total, 'trials') },
+  { key: 'objective', header: 'Objective', rem: 9.5, text: 'line', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
+  { key: 'best', header: 'Best trial', rem: 8, cell: bestText },
+  { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
   {
     key: 'range',
     header: 'Range',
+    rem: 14,
     text: 'line',
     cell: (sweep) => (sweep.run_fields ? `${sweep.run_fields.date_from} to ${sweep.run_fields.date_to}` : ''),
   },
@@ -81,7 +84,7 @@ export function SweepListPage() {
   const removing = useAskedRow(sweeps.data ?? [], () => sweeps.refetch())
   const columns: Column<Sweep>[] = [
     ...COLUMNS,
-    { key: 'actions', header: '', end: true, cell: (sweep) => <RowActions sweep={sweep} onRemove={() => removing.ask(sweep)} /> },
+    { key: 'actions', header: '', rem: 10, end: true, cell: (sweep) => <RowActions sweep={sweep} onRemove={() => removing.ask(sweep)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Sweeps">

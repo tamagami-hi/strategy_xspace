@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { type Column, VirtualTable } from '../../src/components/VirtualTable'
 
 const COLUMNS: Column<{ id: string }>[] = [
-  { key: 'id', header: 'Id', cell: (row) => row.id },
-  { key: 'actions', header: 'Do', end: true, cell: () => 'act' },
+  { key: 'id', header: 'Id', rem: 6, cell: (row) => row.id },
+  { key: 'actions', header: 'Do', rem: 6, end: true, cell: () => 'act' },
 ]
 
 describe('a column kept at the end', () => {

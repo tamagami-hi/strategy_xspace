@@ -29,6 +29,7 @@ export function StoreDays({ days }: { days: StoredDay[] }) {
     {
       key: 'choose',
       header: '',
+      rem: 3.5,
       cell: (day) => (
         <input
           type="checkbox"
@@ -38,9 +39,9 @@ export function StoreDays({ days }: { days: StoredDay[] }) {
         />
       ),
     },
-    { key: 'date', header: 'Date', cell: (day) => day.date },
-    { key: 'bytes', header: 'Size', cell: (day) => bytesText(day.bytes) },
-    { key: 'replayed', header: 'Last replayed or built', cell: (day) => istDateTime(day.last_replayed_ts) },
+    { key: 'date', header: 'Date', rem: 7.5, cell: (day) => day.date },
+    { key: 'bytes', header: 'Size', rem: 7, cell: (day) => bytesText(day.bytes) },
+    { key: 'replayed', header: 'Last replayed or built', rem: 11, cell: (day) => istDateTime(day.last_replayed_ts) },
   ]
   return (
     <fieldset className={styles.panel}>

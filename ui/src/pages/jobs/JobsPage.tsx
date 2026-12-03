@@ -92,6 +92,7 @@ export function JobsPage() {
   const actions: Column<JobRow> = {
     key: 'actions',
     header: '',
+    rem: 4.5,
     end: true,
     cell: (job) => {
       const path = cancelPath(job)
@@ -107,16 +108,16 @@ export function JobsPage() {
     },
   }
   const columns: Column<JobRow>[] = [
-    { key: 'kind', header: 'Kind', text: 'line', cell: (job) => kindName(job.kind) },
-    { key: 'of', header: 'Of', text: 'wrap', cell: (job) => <JobSubject job={job} names={names} /> },
-    { key: 'status', header: 'Status', text: 'line', cell: (job) => job.status },
-    { key: 'progress', header: 'Progress', text: 'line', cell: progressText },
-    { key: 'created', header: 'Created', cell: (job) => istDateTime(job.created_ts) },
-    { key: 'started', header: 'Started', cell: (job) => timeOr(job.started_ts, 'not started') },
-    { key: 'finished', header: 'Finished', cell: (job) => timeOr(job.finished_ts, 'not finished') },
-    { key: 'duration', header: 'Duration', cell: (job) => durationText(job, Date.now()) },
-    { key: 'note', header: 'Note', text: 'wrap', cell: noteOf },
-    ...(rows.some(cancelPath) ? [actions] : []),
+    { key: 'kind', header: 'Kind', rem: 8.5, text: 'line', cell: (job) => kindName(job.kind) },
+    { key: 'of', header: 'Of', rem: 17, text: 'wrap', cell: (job) => <JobSubject job={job} names={names} /> },
+    { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (job) => job.status },
+    { key: 'progress', header: 'Progress', rem: 12, text: 'line', cell: progressText },
+    { key: 'created', header: 'Created', rem: 10, cell: (job) => istDateTime(job.created_ts) },
+    { key: 'started', header: 'Started', rem: 10, cell: (job) => timeOr(job.started_ts, 'not started') },
+    { key: 'finished', header: 'Finished', rem: 10, cell: (job) => timeOr(job.finished_ts, 'not finished') },
+    { key: 'duration', header: 'Duration', rem: 7.5, cell: (job) => durationText(job, Date.now()) },
+    { key: 'note', header: 'Note', rem: 14, text: 'wrap', cell: noteOf },
+    actions,
   ]
   return (
     <section className={styles.page} aria-label="Jobs">

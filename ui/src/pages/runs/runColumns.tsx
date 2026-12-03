@@ -54,18 +54,21 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
     {
       key: 'net',
       header: 'Net P&L',
+      rem: 11,
       cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} toned="net_pnl" />,
     },
-    { key: 'trades', header: 'Trades', cell: ({ metrics }) => <MetricCell metric={metrics?.trades} basis="" /> },
-    { key: 'win', header: 'Win rate', cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis="trades" /> },
+    { key: 'trades', header: 'Trades', rem: 4.5, cell: ({ metrics }) => <MetricCell metric={metrics?.trades} basis="" /> },
+    { key: 'win', header: 'Win rate', rem: 9.5, cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis="trades" /> },
     {
       key: 'drawdown',
       header: 'Maximum drawdown',
+      rem: 10,
       cell: ({ metrics }) => <MetricCell metric={metrics?.max_drawdown} basis="days" />,
     },
     {
       key: 'labels',
       header: 'Notes',
+      rem: 16,
       text: 'wrap',
       cell: ({ metrics }) => metrics?.labels.filter((label) => label !== EXCL_BROKERAGE).join('; '),
     },
@@ -75,6 +78,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
 export const RUN_NAME: Column<RunSummary> = {
   key: 'name',
   header: 'Run',
+  rem: 17,
   text: 'wrap',
   cell: (run) => (
     <Link to="/runs/$id" params={{ id: run.id }}>
@@ -83,10 +87,11 @@ export const RUN_NAME: Column<RunSummary> = {
   ),
 }
 export const RUN_STATUS: Column<RunSummary>[] = [
-  { key: 'status', header: 'Status', text: 'line', cell: (run) => run.status },
+  { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (run) => run.status },
   {
     key: 'days',
     header: 'Days done',
+    rem: 6.5,
     cell: (run) => (run.days_total === null ? '' : `${run.days_done ?? 0} of ${run.days_total}`),
   },
 ]

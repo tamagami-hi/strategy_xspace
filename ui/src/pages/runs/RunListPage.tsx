@@ -78,6 +78,7 @@ export function RunListPage() {
     {
       key: 'compare',
       header: 'Compare',
+      rem: 5,
       cell: (run) => (
         <input
           type="checkbox"
@@ -91,9 +92,9 @@ export function RunListPage() {
     RUN_NAME,
     ...RUN_STATUS,
     ...headlineColumns<RunSummary>(),
-    { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
-    { key: 'range', header: 'Range', text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
-    { key: 'actions', header: '', end: true, cell: (run) => <RowActions run={run} onRemove={() => removing.ask(run)} /> },
+    { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (run) => `${run.strategy.name}, version ${run.strategy.version}` },
+    { key: 'range', header: 'Range', rem: 14, text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
+    { key: 'actions', header: '', rem: 10, end: true, cell: (run) => <RowActions run={run} onRemove={() => removing.ask(run)} /> },
   ]
   return (
     <section className={styles.page} aria-label="Runs">

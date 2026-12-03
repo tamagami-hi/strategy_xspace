@@ -12,12 +12,12 @@ const HEADERS = ['Figure', 'Value', 'Against', 'Detail', 'Trials']
 const P_PLACES = 4
 
 const P_COLUMNS: Column<AdjustedPValue>[] = [
-  { key: 'trial', header: 'Trial', cell: (row) => row.trial_index },
-  { key: 't', header: 't', cell: (row) => row.t.toFixed(2) },
-  { key: 'p', header: 'p', cell: (row) => row.p_value.toFixed(P_PLACES) },
-  { key: 'holm', header: 'Holm', cell: (row) => row.holm.toFixed(P_PLACES) },
-  { key: 'bh', header: 'Benjamini-Hochberg', cell: (row) => row.benjamini_hochberg.toFixed(P_PLACES) },
-  { key: 'by', header: 'Benjamini-Yekutieli', cell: (row) => row.benjamini_yekutieli.toFixed(P_PLACES) },
+  { key: 'trial', header: 'Trial', rem: 5, cell: (row) => row.trial_index },
+  { key: 't', header: 't', rem: 6, cell: (row) => row.t.toFixed(2) },
+  { key: 'p', header: 'p', rem: 7, cell: (row) => row.p_value.toFixed(P_PLACES) },
+  { key: 'holm', header: 'Holm', rem: 7, cell: (row) => row.holm.toFixed(P_PLACES) },
+  { key: 'bh', header: 'Benjamini-Hochberg', rem: 10, cell: (row) => row.benjamini_hochberg.toFixed(P_PLACES) },
+  { key: 'by', header: 'Benjamini-Yekutieli', rem: 10, cell: (row) => row.benjamini_yekutieli.toFixed(P_PLACES) },
 ]
 
 function absentText(sweep: Sweep) {

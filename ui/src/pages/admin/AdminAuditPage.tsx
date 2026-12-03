@@ -59,13 +59,13 @@ export function targetText({ target_kind: kind, target_id: id, target_name: name
 }
 
 const COLUMNS: Column<AuditRow>[] = [
-  { key: 'at', header: 'When', cell: (row) => istDateTime(row.at_ts) },
-  { key: 'actor', header: 'Actor', cell: (row) => row.actor_username ?? '' },
-  { key: 'action', header: 'Action', cell: (row) => row.action },
-  { key: 'target', header: 'Target', cell: targetText },
-  { key: 'email', header: 'Google email', cell: (row) => row.access_email ?? '' },
-  { key: 'address', header: 'Address', cell: (row) => row.address ?? '' },
-  { key: 'detail', header: 'Detail', cell: (row) => readableDetail(row.detail) },
+  { key: 'at', header: 'When', rem: 10, cell: (row) => istDateTime(row.at_ts) },
+  { key: 'actor', header: 'Actor', rem: 8, cell: (row) => row.actor_username ?? '' },
+  { key: 'action', header: 'Action', rem: 8.5, cell: (row) => row.action },
+  { key: 'target', header: 'Target', rem: 8, text: 'wrap', cell: targetText },
+  { key: 'email', header: 'Google email', rem: 10, cell: (row) => row.access_email ?? '' },
+  { key: 'address', header: 'Address', rem: 5.5, cell: (row) => row.address ?? '' },
+  { key: 'detail', header: 'Detail', rem: 8, text: 'wrap', cell: (row) => readableDetail(row.detail) },
 ]
 
 export function AdminAuditPage() {

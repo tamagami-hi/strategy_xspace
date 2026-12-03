@@ -12,12 +12,12 @@ import styles from '../styles/results.module.css'
 import { useKept } from '../pages/shell/kept'
 
 const COLUMNS: Column<EventRow>[] = [
-  { key: 'date', header: 'Date', cell: (event) => event.date },
-  { key: 'time', header: 'Time', cell: (event) => istSeconds(event.ts) },
-  { key: 'kind', header: 'Kind', text: 'line', cell: (event) => eventName(event.kind) },
-  { key: 'leg', header: 'Leg', cell: (event) => (event.leg === null ? '' : event.leg + 1) },
-  { key: 'instrument', header: 'Instrument', text: 'line', cell: (event) => <InstrumentName id={event.security_id} /> },
-  { key: 'detail', header: 'Detail', text: 'wrap', cell: (event) => readableDetail(event.detail) },
+  { key: 'date', header: 'Date', rem: 7, cell: (event) => event.date },
+  { key: 'time', header: 'Time', rem: 6, cell: (event) => istSeconds(event.ts) },
+  { key: 'kind', header: 'Kind', rem: 13, text: 'line', cell: (event) => eventName(event.kind) },
+  { key: 'leg', header: 'Leg', rem: 4, cell: (event) => (event.leg === null ? '' : event.leg + 1) },
+  { key: 'instrument', header: 'Instrument', rem: 15, text: 'line', cell: (event) => <InstrumentName id={event.security_id} /> },
+  { key: 'detail', header: 'Detail', rem: 13, text: 'wrap', cell: (event) => readableDetail(event.detail) },
 ]
 
 export function EventsTab({ run }: { run: string }) {

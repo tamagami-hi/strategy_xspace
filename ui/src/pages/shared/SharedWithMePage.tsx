@@ -36,19 +36,21 @@ export const SHARED_RUN: Column<SharedRun>[] = [
   {
     key: 'name',
     header: 'Run',
+    rem: 17,
+    text: 'wrap',
     cell: (run) => (
       <Link to="/runs/$id" params={{ id: run.run_id }}>
         {run.name}
       </Link>
     ),
   },
-  { key: 'owner', header: 'Owner', text: 'line', cell: (run) => run.owner.username },
-  { key: 'when', header: 'Shared', cell: (run) => istDateTime(run.shared_ts) },
+  { key: 'owner', header: 'Owner', rem: 9, text: 'line', cell: (run) => run.owner.username },
+  { key: 'when', header: 'Shared', rem: 10, cell: (run) => istDateTime(run.shared_ts) },
 ]
 
 const COLUMNS: Column<SharedRun>[] = [
   ...SHARED_RUN,
-  { key: 'strategy', header: 'Strategy', text: 'wrap', cell: (run) => run.strategy_name },
+  { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (run) => run.strategy_name },
   ...headlineColumns<SharedRun>(),
 ]
 

@@ -37,6 +37,7 @@
 .basis {
   color: var(--color-muted);
   font-size: var(--text-xs);
+  white-space: normal;
 }
 .value[data-tone='gain'] {
   color: var(--color-gain);

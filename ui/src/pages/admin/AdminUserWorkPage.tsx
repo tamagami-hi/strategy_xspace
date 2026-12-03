@@ -24,32 +24,36 @@ const STRATEGY_COLUMNS: Column<WorkStrategy>[] = [
   {
     key: 'name',
     header: 'Name',
+    rem: 20,
+    text: 'wrap',
     cell: (row) => (
       <Link to="/strategies/$id" params={{ id: row.id }}>
         {row.name}
       </Link>
     ),
   },
-  { key: 'version', header: 'Latest version', cell: (row) => row.latest_version },
-  { key: 'runs', header: 'Runs', cell: (row) => row.runs },
-  { key: 'updated', header: 'Updated', cell: (row) => istDateTime(row.updated_ts) },
-  { key: 'note', header: 'Note', cell: strategyNote },
+  { key: 'version', header: 'Latest version', rem: 7, cell: (row) => row.latest_version },
+  { key: 'runs', header: 'Runs', rem: 5, cell: (row) => row.runs },
+  { key: 'updated', header: 'Updated', rem: 10, cell: (row) => istDateTime(row.updated_ts) },
+  { key: 'note', header: 'Note', rem: 16, text: 'wrap', cell: strategyNote },
 ]
 
 const RUN_COLUMNS: Column<WorkRun>[] = [
   {
     key: 'name',
     header: 'Name',
+    rem: 17,
+    text: 'wrap',
     cell: (row) => (
       <Link to="/runs/$id" params={{ id: row.id }}>
         {row.name}
       </Link>
     ),
   },
-  { key: 'strategy', header: 'Strategy', cell: (row) => `${row.strategy.name}, version ${row.strategy.version}` },
-  { key: 'range', header: 'Range', cell: (row) => `${row.date_from} to ${row.date_to}` },
-  { key: 'status', header: 'Status', cell: (row) => row.status },
-  { key: 'days', header: 'Days', cell: daysDone },
+  { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (row) => `${row.strategy.name}, version ${row.strategy.version}` },
+  { key: 'range', header: 'Range', rem: 14, cell: (row) => `${row.date_from} to ${row.date_to}` },
+  { key: 'status', header: 'Status', rem: 6.5, cell: (row) => row.status },
+  { key: 'days', header: 'Days', rem: 9, cell: daysDone },
 ]
 
 function Work({ id }: { id: string }) {

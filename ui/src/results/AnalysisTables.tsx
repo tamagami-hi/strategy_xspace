@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTable } from '../api/queries/analyses'
 import type { TableRow, TableValue } from '../api/types/analyses'
 import { Card } from '../components/Card'
@@ -14,6 +14,10 @@ import { measureText } from './measureText'
 import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
 
 const TIMES = ['ts', 'peak_ts']
+const CHAR_REM = 0.5
+const PAD_REM = 1.5
+const LEAST_REM = 4
+const WIDEST_LINE_REM = 24
 const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
 const MEASURED = ['value', 'low', 'high']
 const MONEY_OF: Record<string, readonly string[]> = {
@@ -59,18 +63,40 @@ export function cellText(table: string, column: string, row: TableRow) {
   return typeof value === 'string' ? wordsText(value) : value ? 'yes' : 'no'
 }
 
-function columnsOf(table: string, rows: TableRow[]): Column<Placed>[] {
-  return shownColumns(Object.keys(rows[0] ?? {})).map((column) => ({
-    key: column,
-    header: columnTitle(column),
-    text: rows.some((row) => typeof row[column] === 'string') ? ('line' as const) : undefined,
-    cell: ({ row }) => cellText(table, column, row),
-  }))
+function remOf(header: string, texts: string[]) {
+  const longest = texts.reduce((most, text) => Math.max(most, text.length), header.length)
+  return Math.max(LEAST_REM, Math.ceil(longest * CHAR_REM + PAD_REM))
+}
+
+function textOf(rows: TableRow[], column: string, rem: number) {
+  if (!rows.some((row) => typeof row[column] === 'string')) {
+    return undefined
+  }
+  return rem > WIDEST_LINE_REM ? ('wrap' as const) : ('line' as const)
+}
+
+export function columnsOf(table: string, rows: TableRow[]): Column<Placed>[] {
+  return shownColumns(Object.keys(rows[0] ?? {})).map((column) => {
+    const header = columnTitle(column)
+    const rem = remOf(
+      header,
+      rows.map((row) => cellText(table, column, row)),
+    )
+    return {
+      key: column,
+      header,
+      rem: Math.min(rem, WIDEST_LINE_REM),
+      text: textOf(rows, column, rem),
+      cell: ({ row }) => cellText(table, column, row),
+    }
+  })
 }
 
 function Rows({ id, name }: { id: string; name: string }) {
   const table = useTable(id, name)
-  const rows = table.data?.rows ?? []
+  const read = table.data?.rows
+  const rows = useMemo(() => read ?? [], [read])
+  const columns = useMemo(() => columnsOf(name, rows), [name, rows])
   return (
     <>
       <ReadFailure what="The table" query={table} />
@@ -78,7 +104,7 @@ function Rows({ id, name }: { id: string; name: string }) {
       {table.data && (
         <VirtualTable
           label={tableTitle(name)}
-          columns={columnsOf(name, rows)}
+          columns={columns}
           rows={rows.map((row, at) => ({ at, row }))}
           rowKey={({ at }) => at}
           empty="The table holds no row"

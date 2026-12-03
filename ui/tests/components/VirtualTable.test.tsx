@@ -9,8 +9,8 @@ interface Row {
 }
 
 const COLUMNS: Column<Row>[] = [
-  { key: 'id', header: 'Id', cell: (row) => row.id },
-  { key: 'name', header: 'Name', cell: (row) => row.name },
+  { key: 'id', header: 'Id', rem: 6, cell: (row) => row.id },
+  { key: 'name', header: 'Name', rem: 6, cell: (row) => row.name },
 ]
 
 const MANY = Array.from({ length: 5000 }, (_, id) => ({ id, name: `row ${id}` }))

@@ -46,14 +46,14 @@ function disagreement(row: DayLot) {
 }
 
 const columns = (day: string): Column<DayLot>[] => [
-  { key: 'underlying', header: 'Underlying', cell: (row) => row.underlying },
-  { key: 'kind', header: 'Kind', cell: (row) => KINDS[row.instrument_kind] ?? row.instrument_kind },
-  { key: 'expiry', header: 'Expiry', cell: (row) => row.expiry_date ?? 'none' },
-  { key: 'lot', header: 'Lot', cell: (row) => lotText(row.lot_size) },
-  { key: 'source', header: 'Source', cell: sourceText },
-  { key: 'nse', header: 'NSE', cell: (row) => nseText(row, day) },
-  { key: 'dhan', header: 'Dhan', cell: (row) => lotText(row.dhan_lot) },
-  { key: 'disagreement', header: 'Disagreement', cell: disagreement },
+  { key: 'underlying', header: 'Underlying', rem: 8, cell: (row) => row.underlying },
+  { key: 'kind', header: 'Kind', rem: 7.5, cell: (row) => KINDS[row.instrument_kind] ?? row.instrument_kind },
+  { key: 'expiry', header: 'Expiry', rem: 7, cell: (row) => row.expiry_date ?? 'none' },
+  { key: 'lot', header: 'Lot', rem: 5.5, cell: (row) => lotText(row.lot_size) },
+  { key: 'source', header: 'Source', rem: 7.5, cell: sourceText },
+  { key: 'nse', header: 'NSE', rem: 7, cell: (row) => nseText(row, day) },
+  { key: 'dhan', header: 'Dhan', rem: 5.5, cell: (row) => lotText(row.dhan_lot) },
+  { key: 'disagreement', header: 'Disagreement', rem: 10, text: 'wrap', cell: disagreement },
 ]
 
 function rowKey(row: DayLot) {

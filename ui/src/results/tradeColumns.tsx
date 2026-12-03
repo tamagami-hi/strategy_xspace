@@ -31,36 +31,35 @@ function Why({ run, trade }: { run: string; trade: TradeRow }) {
   return events.data ? whyOf(trade, events.data.items) : null
 }
 
-const PIN = (left: string, width: string) => ({ left, width })
-
 export const PINNED = ['entry', 'leg', 'side', 'net', 'reason']
 
 export function tradeColumns(run: string): Column<TradeRow>[] {
   return [
-    { key: 'entry', header: 'Entry', cell: (trade) => istDateTime(trade.entry_ts), pin: PIN('0rem', '10.5rem') },
-    { key: 'leg', header: 'Leg', cell: (trade) => trade.leg + 1, pin: PIN('10.5rem', '3rem') },
-    { key: 'side', header: 'Side', text: 'line', cell: (trade) => trade.side, pin: PIN('13.5rem', '3.5rem') },
-    { key: 'net', header: 'Net', cell: (trade) => shownOr(trade.net_pnl_nano_paise, formatNanoPaise, trade.unknown, 'net'), pin: PIN('17rem', '7.5rem') },
+    { key: 'entry', header: 'Entry', rem: 10.5, cell: (trade) => istDateTime(trade.entry_ts), pinned: true },
+    { key: 'leg', header: 'Leg', rem: 3, cell: (trade) => trade.leg + 1, pinned: true },
+    { key: 'side', header: 'Side', rem: 3.5, text: 'line', cell: (trade) => trade.side, pinned: true },
+    { key: 'net', header: 'Net', rem: 7.5, cell: (trade) => shownOr(trade.net_pnl_nano_paise, formatNanoPaise, trade.unknown, 'net'), pinned: true },
     {
       key: 'reason',
       header: 'Exit reason',
+      rem: 8.5,
       text: 'line',
       cell: (trade) => known(trade.exit_reason, reasonName),
-      pin: PIN('24.5rem', '8.5rem'),
+      pinned: true,
     },
-    { key: 'exit', header: 'Exit', cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },
-    { key: 'instrument', header: 'Instrument', text: 'line', cell: instrument },
-    { key: 'dte', header: 'DTE', cell: (trade) => known(trade.dte, String) },
-    { key: 'weekday', header: 'Day', text: 'line', cell: (trade) => trade.weekday },
-    { key: 'quantity', header: 'Qty', cell: (trade) => trade.quantity },
-    { key: 'entry_price', header: 'Entry price', cell: (trade) => formatRupees(trade.entry_price_paise) },
-    { key: 'exit_price', header: 'Exit price', cell: (trade) => shownOr(trade.exit_price_paise, formatRupees, trade.unknown, 'exit') },
-    { key: 'gross', header: 'Gross', cell: (trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross') },
-    { key: 'spread', header: 'Measured slippage', cell: (trade) => shownOr(trade.spread_slippage_paise, formatRupees, trade.unknown, 'slippage') },
-    { key: 'pct', header: '% slippage', cell: (trade) => nano(trade.pct_slippage_nano_paise) },
-    { key: 'charges', header: 'Charges', cell: (trade) => shownOr(trade.charges_nano_paise, formatNanoPaise, trade.unknown, 'charges') },
-    { key: 'mae', header: 'MAE', cell: (trade) => money(trade.mae_paise) },
-    { key: 'mfe', header: 'MFE', cell: (trade) => money(trade.mfe_paise) },
-    { key: 'why', header: 'Why', text: 'wrap', cell: (trade) => <Why run={run} trade={trade} /> },
+    { key: 'exit', header: 'Exit', rem: 10, cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },
+    { key: 'instrument', header: 'Instrument', rem: 15.5, text: 'line', cell: instrument },
+    { key: 'dte', header: 'DTE', rem: 4, cell: (trade) => known(trade.dte, String) },
+    { key: 'weekday', header: 'Day', rem: 4, text: 'line', cell: (trade) => trade.weekday },
+    { key: 'quantity', header: 'Qty', rem: 4.5, cell: (trade) => trade.quantity },
+    { key: 'entry_price', header: 'Entry price', rem: 6.5, cell: (trade) => formatRupees(trade.entry_price_paise) },
+    { key: 'exit_price', header: 'Exit price', rem: 6.5, cell: (trade) => shownOr(trade.exit_price_paise, formatRupees, trade.unknown, 'exit') },
+    { key: 'gross', header: 'Gross', rem: 7, cell: (trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross') },
+    { key: 'spread', header: 'Measured slippage', rem: 9, cell: (trade) => shownOr(trade.spread_slippage_paise, formatRupees, trade.unknown, 'slippage') },
+    { key: 'pct', header: '% slippage', rem: 6, cell: (trade) => nano(trade.pct_slippage_nano_paise) },
+    { key: 'charges', header: 'Charges', rem: 6, cell: (trade) => shownOr(trade.charges_nano_paise, formatNanoPaise, trade.unknown, 'charges') },
+    { key: 'mae', header: 'MAE', rem: 6.5, cell: (trade) => money(trade.mae_paise) },
+    { key: 'mfe', header: 'MFE', rem: 6.5, cell: (trade) => money(trade.mfe_paise) },
+    { key: 'why', header: 'Why', rem: 20, text: 'wrap', cell: (trade) => <Why run={run} trade={trade} /> },
   ]
 }

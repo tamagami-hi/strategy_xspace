@@ -82,6 +82,7 @@ function columns(me: string | undefined, remove: (analysis: AnalysisListItem) =>
     {
       key: 'kind',
       header: 'Analysis',
+      rem: 9.5,
       text: 'line',
       cell: (analysis) => (
         <Link to="/analyses/$id" params={{ id: analysis.id }}>
@@ -89,24 +90,27 @@ function columns(me: string | undefined, remove: (analysis: AnalysisListItem) =>
         </Link>
       ),
     },
-    { key: 'of', header: 'Of', text: 'wrap', cell: (analysis) => <Subject analysis={analysis} /> },
-    { key: 'view', header: 'View', text: 'line', cell: viewText },
-    { key: 'status', header: 'Status', text: 'line', cell: (analysis) => analysis.status },
-    { key: 'asked', header: 'Asked for', cell: (analysis) => istDateTime(analysis.created_ts) },
+    { key: 'of', header: 'Of', rem: 15, text: 'wrap', cell: (analysis) => <Subject analysis={analysis} /> },
+    { key: 'view', header: 'View', rem: 9, text: 'line', cell: viewText },
+    { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (analysis) => analysis.status },
+    { key: 'asked', header: 'Asked for', rem: 10, cell: (analysis) => istDateTime(analysis.created_ts) },
     {
       key: 'finished',
       header: 'Finished',
+      rem: 10,
       cell: (analysis) => (analysis.finished_ts === null ? 'not finished' : istDateTime(analysis.finished_ts)),
     },
     {
       key: 'from',
       header: 'From',
+      rem: 8,
       text: 'line',
       cell: (analysis) => (analysis.owner.username === me ? 'you' : `shared by ${analysis.owner.username}`),
     },
     {
       key: 'actions',
       header: '',
+      rem: 10,
       end: true,
       cell: (analysis) =>
         analysis.owner.username === me && <RowActions analysis={analysis} onRemove={() => remove(analysis)} />,

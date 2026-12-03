@@ -49,12 +49,13 @@ function isProblem(row: LotDownload) {
 }
 
 const COLUMNS: Column<LotDownload>[] = [
-  { key: 'asked', header: 'Asked', cell: (row) => istDateTime(row.created_ts) },
-  { key: 'day', header: 'Day', cell: (row) => row.date ?? '' },
-  { key: 'status', header: 'Status', cell: (row) => row.status },
+  { key: 'asked', header: 'Asked', rem: 10, cell: (row) => istDateTime(row.created_ts) },
+  { key: 'day', header: 'Day', rem: 7.5, cell: (row) => row.date ?? '' },
+  { key: 'status', header: 'Status', rem: 7, cell: (row) => row.status },
   {
     key: 'result',
     header: 'Result',
+    rem: 30,
     text: 'wrap',
     cell: (row) => <span className={isProblem(row) ? styles.problem : undefined}>{resultText(row)}</span>,
   },

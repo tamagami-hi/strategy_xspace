@@ -27,14 +27,15 @@ export function AdminEventsPage() {
     )
   }
   const columns: Column<EventRow>[] = [
-    { key: 'date', header: 'Date', cell: (row) => row.date },
-    { key: 'kind', header: 'Kind', cell: (row) => row.kind },
-    { key: 'description', header: 'Description', cell: (row) => row.description },
-    { key: 'source', header: 'Source', cell: (row) => row.source },
-    { key: 'by', header: 'Entered by', cell: (row) => row.entered_by.username },
+    { key: 'date', header: 'Date', rem: 7.5, cell: (row) => row.date },
+    { key: 'kind', header: 'Kind', rem: 7, cell: (row) => row.kind },
+    { key: 'description', header: 'Description', rem: 18, text: 'wrap', cell: (row) => row.description },
+    { key: 'source', header: 'Source', rem: 10, text: 'wrap', cell: (row) => row.source },
+    { key: 'by', header: 'Entered by', rem: 8, cell: (row) => row.entered_by.username },
     {
       key: 'remove',
       header: '',
+      rem: 6,
       cell: (row) => (
         <button
           type="button"

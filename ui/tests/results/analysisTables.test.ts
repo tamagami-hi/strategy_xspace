@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText } from '../../src/results/AnalysisTables'
+import { cellText, columnsOf } from '../../src/results/AnalysisTables'
 import { columnTitle, shownColumns, tableTitle } from '../../src/results/tableLabels'
 
 describe("an analysis's tables", () => {
@@ -49,5 +49,22 @@ describe("an analysis's tables", () => {
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)
+  })
+
+  it('sizes each column to its longest text over every row, so no row scrolled to moves it', () => {
+    const file = 'F_AEL_OPT_CONTRACTS_04112026.csv.gz'
+    const columns = columnsOf('margin_files', [
+      { file: 'a.csv', days: 2 },
+      { file, days: 12 },
+    ])
+    expect(columns.map(({ key, rem, text }) => [key, rem, text])).toEqual([
+      ['file', Math.ceil(file.length / 2 + 1.5), 'line'],
+      ['days', 4, undefined],
+    ])
+  })
+
+  it('wraps a column of words longer than the widest line, at that width', () => {
+    const [note] = columnsOf('margin_days', [{ note: 'a reason in words '.repeat(6) }])
+    expect([note.rem, note.text]).toEqual([24, 'wrap'])
   })
 })

@@ -49,17 +49,18 @@ export function AdminJobsPage() {
     [adminJobsKey],
   )
   const columns: Column<AdminJob>[] = [
-    { key: 'name', header: 'Name', cell: (job) => job.name ?? '' },
-    { key: 'owner', header: 'Owner', cell: ownerName },
-    { key: 'kind', header: 'Kind', cell: (job) => kindName(job.kind) },
-    { key: 'status', header: 'Status', cell: (job) => job.status },
-    { key: 'progress', header: 'Progress', cell: progressText },
-    { key: 'note', header: 'Note', cell: heldNote },
-    { key: 'created', header: 'Queued', cell: (job) => timeText(job.created_ts) },
-    { key: 'started', header: 'Started', cell: (job) => timeText(job.started_ts) },
+    { key: 'name', header: 'Name', rem: 17, text: 'wrap', cell: (job) => job.name ?? '' },
+    { key: 'owner', header: 'Owner', rem: 9, cell: ownerName },
+    { key: 'kind', header: 'Kind', rem: 8.5, cell: (job) => kindName(job.kind) },
+    { key: 'status', header: 'Status', rem: 6.5, cell: (job) => job.status },
+    { key: 'progress', header: 'Progress', rem: 12, cell: progressText },
+    { key: 'note', header: 'Note', rem: 12, text: 'wrap', cell: heldNote },
+    { key: 'created', header: 'Queued', rem: 10, cell: (job) => timeText(job.created_ts) },
+    { key: 'started', header: 'Started', rem: 10, cell: (job) => timeText(job.started_ts) },
     {
       key: 'cancel',
       header: '',
+      rem: 6.5,
       cell: (job) =>
         isActive(job) && (
           <button

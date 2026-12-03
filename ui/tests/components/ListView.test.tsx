@@ -30,7 +30,7 @@ describe('ListView', () => {
         keep="list:test"
         label="Runs"
         rows={ROWS}
-        columns={[{ key: 'name', header: 'Run', cell: (row) => row.name }]}
+        columns={[{ key: 'name', header: 'Run', rem: 6, cell: (row) => row.name }]}
         rowKey={(row) => row.id}
         searchText={(row) => row.name}
         filters={[{ name: 'Done', keeps: (row) => row.done }]}

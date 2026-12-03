@@ -13,6 +13,7 @@ function columns(value: string, onChange: Pick, group: string): Column<Underlyin
     {
       key: 'name',
       header: 'Underlying',
+      rem: 10,
       cell: (entry) => (
         <label>
           <input
@@ -27,10 +28,12 @@ function columns(value: string, onChange: Pick, group: string): Column<Underlyin
         </label>
       ),
     },
-    { key: 'kind', header: 'Kind', cell: (entry) => `${entry.kind}, ${entry.exchange ?? 'no exchange'}` },
+    { key: 'kind', header: 'Kind', rem: 8.5, cell: (entry) => `${entry.kind}, ${entry.exchange ?? 'no exchange'}` },
     {
       key: 'instruments',
       header: 'What the archive holds',
+      rem: 20,
+      text: 'wrap',
       cell: (entry) => (
         <ul className={styles.plain}>
           {entry.instruments.map((each) => (
@@ -39,10 +42,11 @@ function columns(value: string, onChange: Pick, group: string): Column<Underlyin
         </ul>
       ),
     },
-    { key: 'untrusted', header: 'Untrusted', cell: (entry) => untrustedText(entry.untrusted_days) },
+    { key: 'untrusted', header: 'Untrusted', rem: 12, text: 'wrap', cell: (entry) => untrustedText(entry.untrusted_days) },
     {
       key: 'reasons',
       header: 'Cannot be backtested',
+      rem: 20,
       text: 'wrap',
       cell: (entry) => {
         const reasons = reasonsOf(entry)

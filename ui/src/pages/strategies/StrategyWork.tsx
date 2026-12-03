@@ -10,8 +10,8 @@ import { ReadFailure } from '../../components/ReadFailure'
 
 const RUN_COLUMNS: Column<RunSummary>[] = [
   RUN_NAME,
-  { key: 'version', header: 'Version', cell: (run) => run.strategy.version },
-  { key: 'range', header: 'Range', text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
+  { key: 'version', header: 'Version', rem: 5, cell: (run) => run.strategy.version },
+  { key: 'range', header: 'Range', rem: 14, text: 'line', cell: (run) => `${run.date_from} to ${run.date_to}` },
   ...RUN_STATUS,
   ...headlineColumns<RunSummary>(),
 ]
@@ -22,15 +22,16 @@ const SWEEP_COLUMNS: Column<Sweep>[] = [
   {
     key: 'sweep',
     header: 'Sweep',
+    rem: 14,
     cell: (sweep) => (
       <Link to="/sweeps/$id" params={{ id: sweep.id }}>
         {SWEEP_KINDS[sweep.kind]}, version {sweep.strategy.version}
       </Link>
     ),
   },
-  { key: 'status', header: 'Status', text: 'line', cell: (sweep) => sweep.status },
-  { key: 'trials', header: 'Trials done', cell: (sweep) => `${sweep.trials_done} of ${sweep.trials_total}` },
-  { key: 'objective', header: 'Objective', text: 'line', cell: (sweep) => sweep.objective },
+  { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (sweep) => sweep.status },
+  { key: 'trials', header: 'Trials done', rem: 7, cell: (sweep) => `${sweep.trials_done} of ${sweep.trials_total}` },
+  { key: 'objective', header: 'Objective', rem: 9, text: 'line', cell: (sweep) => sweep.objective },
 ]
 
 function Runs({ id }: { id: string }) {

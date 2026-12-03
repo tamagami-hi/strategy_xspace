@@ -139,7 +139,7 @@ describe('the jobs list', () => {
     expect(asked()).toBe(2)
   })
 
-  it('keeps no empty column of actions when no job can be cancelled', async () => {
+  it('keeps its column of actions when no job can be cancelled, so a poll never adds or drops a column', async () => {
     renderAt('/jobs', { [JOBS_PATH]: json(page([JOBS[3]])) })
     const table = await screen.findByRole('table', { name: 'Jobs' })
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
@@ -152,7 +152,9 @@ describe('the jobs list', () => {
       'Finished',
       'Duration',
       'Note',
+      '',
     ])
+    expect(within(table).queryByRole('button', { name: /^Actions for / })).toBeNull()
   })
 
   it('cancels a queued run through its run', async () => {

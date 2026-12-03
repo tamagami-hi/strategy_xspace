@@ -45,22 +45,22 @@ const UNDERLYING_FROM_TRADES = 20
 const NOT_RUN = '–'
 
 const COLUMNS: Column<DayRow>[] = [
-  { key: 'date', header: 'Date', cell: (day) => day.date },
-  { key: 'weekday', header: 'Day', text: 'line', cell: (day) => day.weekday },
-  { key: 'dte', header: 'DTE', cell: dteText },
-  { key: 'status', header: 'Status', text: 'line', cell: dayStatusText },
-  { key: 'view', header: 'View', text: 'line', cell: viewText },
-  { key: 'trades', header: 'Trades', cell: ofRun((day) => day.trades) },
-  { key: 'net', header: 'Net', cell: ofRun((day) => shownOr(day.net_pnl_paise, formatRupees, day.unknown, 'net')) },
-  { key: 'gross', header: 'Gross', cell: ofRun((day) => shownOr(day.gross_pnl_paise, formatRupees, day.unknown, 'gross')) },
-  { key: 'charges', header: 'Charges', cell: ofRun((day) => shownOr(day.charges_paise, formatRupees, day.unknown, 'charges')) },
-  { key: 'profit', header: 'Max open profit', cell: ofRun((day) => money(day.max_open_profit_paise)) },
-  { key: 'profit_at', header: 'Max profit at', cell: ofRun((day) => clock(day.max_profit_ts)) },
-  { key: 'loss', header: 'Max open loss', cell: ofRun((day) => money(day.max_open_loss_paise)) },
-  { key: 'loss_at', header: 'Max loss at', cell: ofRun((day) => clock(day.max_loss_ts)) },
-  { key: 'vix_open', header: 'VIX open', cell: ofRun((day) => vix(day.vix_open_x100)) },
-  { key: 'vix_entry', header: 'VIX entry', cell: ofRun((day) => vix(day.vix_entry_x100)) },
-  { key: 'gaps', header: 'Gaps', cell: gapsText },
+  { key: 'date', header: 'Date', rem: 7, cell: (day) => day.date },
+  { key: 'weekday', header: 'Day', rem: 4, text: 'line', cell: (day) => day.weekday },
+  { key: 'dte', header: 'DTE', rem: 4, cell: dteText },
+  { key: 'status', header: 'Status', rem: 12, text: 'line', cell: dayStatusText },
+  { key: 'view', header: 'View', rem: 9, text: 'line', cell: viewText },
+  { key: 'trades', header: 'Trades', rem: 5, cell: ofRun((day) => day.trades) },
+  { key: 'net', header: 'Net', rem: 8, cell: ofRun((day) => shownOr(day.net_pnl_paise, formatRupees, day.unknown, 'net')) },
+  { key: 'gross', header: 'Gross', rem: 7.5, cell: ofRun((day) => shownOr(day.gross_pnl_paise, formatRupees, day.unknown, 'gross')) },
+  { key: 'charges', header: 'Charges', rem: 7, cell: ofRun((day) => shownOr(day.charges_paise, formatRupees, day.unknown, 'charges')) },
+  { key: 'profit', header: 'Max open profit', rem: 7.5, cell: ofRun((day) => money(day.max_open_profit_paise)) },
+  { key: 'profit_at', header: 'Max profit at', rem: 6.5, cell: ofRun((day) => clock(day.max_profit_ts)) },
+  { key: 'loss', header: 'Max open loss', rem: 7.5, cell: ofRun((day) => money(day.max_open_loss_paise)) },
+  { key: 'loss_at', header: 'Max loss at', rem: 6, cell: ofRun((day) => clock(day.max_loss_ts)) },
+  { key: 'vix_open', header: 'VIX open', rem: 5.5, cell: ofRun((day) => vix(day.vix_open_x100)) },
+  { key: 'vix_entry', header: 'VIX entry', rem: 5.5, cell: ofRun((day) => vix(day.vix_entry_x100)) },
+  { key: 'gaps', header: 'Gaps', rem: 4.5, cell: gapsText },
 ]
 
 export function DaysTab({ run, view, days }: { run: string; view: string; days: DayRow[] | undefined }) {

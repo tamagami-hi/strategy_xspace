@@ -138,6 +138,7 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
     {
       key: 'verified',
       header: 'Verified',
+      rem: 11,
       cell: (row) =>
         row.verified ? (
           verifiedText(row)
@@ -154,14 +155,15 @@ export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec
     {
       key: 'change',
       header: '',
+      rem: 6,
       cell: (row) => (
         <button type="button" aria-label={`Change ${spec.name(row)}`} onClick={() => open(row)}>
           Change
         </button>
       ),
     },
-    { key: 'source', header: 'Source', cell: (row) => row.source },
-    { key: 'note', header: 'Note', cell: (row) => row.note },
+    { key: 'source', header: 'Source', rem: 20, text: 'wrap', cell: (row) => row.source },
+    { key: 'note', header: 'Note', rem: 24, text: 'wrap', cell: (row) => row.note },
   ]
   const formName = changing ? `Change ${spec.name(changing)}` : spec.formLabel
   const count = rows.isSuccess ? (

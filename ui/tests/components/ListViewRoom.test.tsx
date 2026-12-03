@@ -12,7 +12,7 @@ interface Row {
 }
 
 const ROWS: Row[] = Array.from({ length: 200 }, (_, id) => ({ id, name: `run ${id}` }))
-const COLUMNS = [{ key: 'name', header: 'Run', cell: (row: Row) => row.name }]
+const COLUMNS = [{ key: 'name', header: 'Run', rem: 6, cell: (row: Row) => row.name }]
 const ROOT_FONT = 16
 const PAGE_END = 40
 const PANEL_END = 8
