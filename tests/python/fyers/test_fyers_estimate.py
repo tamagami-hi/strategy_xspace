@@ -50,3 +50,24 @@ def test_with_every_list_kept_the_contracts_are_counted_exactly(tmp_path):
     assert count.detail == "3 contracts listed"
     active = 2
     assert count.requests == len(windows) + 1 + 3 + active
+
+
+def test_kept_lists_set_the_estimate_for_the_expiries_not_yet_listed(tmp_path):
+    raw = Raw(tmp_path, Plain())
+    expiries = ["2026-11-03", "2026-11-10", "2026-11-17", "2026-11-24"]
+    for first, last in list_windows(date(2018, 10, 10), TODAY):
+        inside = [e for e in expiries if first <= date.fromisoformat(e) <= last]
+        body = {"s": "ok", "data": {"expiry_dates": {"options": inside, "futures": []}}}
+        raw.keep(
+            f"lists/expiries/NSE:SBIN-EQ/{first}_{last}", json.dumps(body), "ok", 0
+        )
+    for expiry, size in (("2026-11-17", 3), ("2026-11-24", 5)):
+        options = [f"NSE:SBIN{n}CE" for n in range(size)]
+        body = {"s": "ok", "data": {"contracts": {"options": options, "futures": []}}}
+        raw.keep(f"lists/contracts/NSE:SBIN-EQ/{expiry}", json.dumps(body), "ok", size)
+    count = underlying_count(MASTERS, raw, "NSE:SBIN-EQ", TODAY)
+    assert count.estimated
+    assert count.detail == "about 16 contracts, 2 of 4 expiries listed"
+    windows = len(list_windows(date(2018, 10, 10), TODAY))
+    active = 2
+    assert count.requests == windows + 4 + 16 + active

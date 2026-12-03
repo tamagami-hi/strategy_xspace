@@ -1,7 +1,7 @@
 import json
 from dataclasses import dataclass
 from datetime import date, timedelta
-from statistics import median
+from statistics import mean, median
 
 from tools.fyers.answers import contract_lists, expiry_lists
 from tools.fyers.ist import days, windows
@@ -53,25 +53,25 @@ def todays(masters: dict[str, Master], underlying: str) -> dict[date, int]:
     return found
 
 
-def known_contracts(
+def kept_lists(
     raw: Raw | None, underlying: str, floor: date, today: date
-) -> tuple[int, int] | None:
+) -> tuple[set[date] | None, dict[date, int]]:
     if raw is None:
-        return None
-    expiries: set[date] = set()
+        return None, {}
+    expiries: set[date] | None = set()
     for first, last in list_windows(floor, today):
         text = raw.text(f"lists/expiries/{underlying}/{first}_{last}")
         if text is None:
-            return None
+            expiries = None
+            break
         options, futures = expiry_lists(json.loads(text))
-        expiries |= set(options) | set(futures)
-    total = 0
-    for expiry in expiries:
+        expiries |= {d for d in (*options, *futures) if d < today}
+    counts = {}
+    for expiry in expiries or set():
         text = raw.text(f"lists/contracts/{underlying}/{expiry}")
-        if text is None:
-            return None
-        total += sum(map(len, contract_lists(json.loads(text))))
-    return len(expiries), total
+        if text is not None:
+            counts[expiry] = sum(map(len, contract_lists(json.loads(text))))
+    return expiries, counts
 
 
 def guessed_contracts(
@@ -93,21 +93,29 @@ def underlying_count(masters, raw, underlying: str, today: date) -> Count:
     floor = EXPIRED_FROM.get(exchange_of(underlying))
     lists = len(list_windows(floor, today)) if floor else 0
     active = sum(n for d, n in todays(masters, underlying).items() if d >= today)
-    known = known_contracts(raw, underlying, floor, today) if floor else (0, 0)
-    if known is not None:
-        expiries, contracts = known
+    expiries, counts = (
+        kept_lists(raw, underlying, floor, today) if floor else (set(), {})
+    )
+    if expiries is not None and len(counts) == len(expiries):
+        total = sum(counts.values())
         return Count(
-            lists + expiries + contracts + active,
-            False,
-            f"{contracts} contracts listed",
+            lists + len(expiries) + total + active, False, f"{total} contracts listed"
         )
     guess = guessed_contracts(masters, underlying, floor, today)
+    if counts:
+        listed = (
+            len(expiries)
+            if expiries is not None
+            else (guess[0] if guess else len(counts))
+        )
+        per = mean(counts.values())
+        total = sum(counts.values()) + round(per * (listed - len(counts)))
+        detail = f"about {total} contracts, {len(counts)} of {listed} expiries listed"
+        return Count(lists + listed + total + active, True, detail)
     if guess is None:
         return Count(lists, True, "contracts unknown until the masters are fetched")
-    expiries, contracts = guess
-    return Count(
-        lists + expiries + contracts + active, True, f"about {contracts} contracts"
-    )
+    listed, total = guess
+    return Count(lists + listed + total + active, True, f"about {total} contracts")
 
 
 def stage_count(stage: Stage, masters, raw, today: date) -> Count:

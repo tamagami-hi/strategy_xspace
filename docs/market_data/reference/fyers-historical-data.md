@@ -113,7 +113,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 
 **Running it (D69 task 4).** On `beonedge`, in `/srv/dev_stack/HISTORICAL_DATA`, with the day's token:
 - `python3 -m tools.fyers masters` fetches the four public symbol masters (`NSE_CM`, `BSE_CM`, `NSE_FO`, `BSE_FO`) into `_raw/masters/<date>/`. No login is needed, and a download refuses to start without them.
-- `python3 -m tools.fyers plan --dry-run` counts the requests per stage at 1 minute and, for stage 5, per coarser step, calling nothing. Contracts are counted exactly once their expiry and contract lists are kept, and estimated from today's master before that.
+- `python3 -m tools.fyers plan --dry-run` counts the requests per stage at 1 minute and, for stage 5, per coarser step, calling nothing. Contracts are counted exactly once their expiry and contract lists are kept; while only some contract lists are kept, the expiries not yet listed are counted at the kept lists' mean; before any, they are estimated from today's master, which undercounts (on 2026-12-03 NIFTY's first 14 weekly lists held 501 contracts each, against the master's guess of a few dozen).
 - `python3 -m tools.fyers download [--stage N]` runs stages 1 to 4 at 1 minute, then stage 5, the coarser steps, over the same instruments. It resumes from `_state/checkpoints.jsonl`.
 - **A week of mornings** (D69 task 6):
   - The first download pins its run date in `_state/run.json`, and every resume walks to the day before it with that date's masters, so a resume on a later day asks for nothing it already holds. A run begun before the date was pinned keeps the date its checkpoints show (the day after its newest window). A later backfill starts a new run date when that file is removed.
