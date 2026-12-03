@@ -7,6 +7,7 @@ use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::level_book::LevelsSince;
+use ssp_core::backtest::prior::day_range;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::costs::brokerage::Plan;
@@ -163,11 +164,16 @@ pub fn range_of<D: StepDay>(
     day: &D,
 ) -> Result<DayRange, String> {
     let setup = setup_of(attached, registry, None);
-    let run = run_of(&setup, attached, day)?;
-    let outcome = run.finish(&AtomicBool::new(false));
-    outcome
-        .map(|outcome| outcome.day_range)
-        .map_err(|error| text(&error))
+    let dates = Arc::clone(&attached.archived_dates);
+    let vix = vix_for(attached, day);
+    day_range(&setup, day.clone(), vix, dates).map_err(|error| text(&error))
+}
+
+fn vix_for<D: StepDay>(attached: &Attached, day: &D) -> VixDay {
+    match &attached.vix {
+        Some(vix) => VixDay::of(Some(Arc::clone(vix))),
+        None => day.own_vix(),
+    }
 }
 
 fn setup_of<'a>(
@@ -202,10 +208,7 @@ fn run_of<'a, D: StepDay>(
     attached: &Attached,
     day: &D,
 ) -> Result<DayRun<'a, D>, String> {
-    let vix = match &attached.vix {
-        Some(vix) => VixDay::of(Some(Arc::clone(vix))),
-        None => day.own_vix(),
-    };
+    let vix = vix_for(attached, day);
     let dates = Arc::clone(&attached.archived_dates);
     DayRun::open_with_days(setup, day.clone(), vix, Start::DAY, dates).map_err(|error| text(&error))
 }
@@ -233,7 +236,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         let setup = setup_of(attached, registry, fresh_expressions(attached)?);
         let mut run = run_of(&setup, attached, day)?;
         if let Some(warm) = &attached.warm {
-            D::warm(&mut run, &setup, warm);
+            D::warm(&mut run, &setup, warm, &attached.archived_dates);
         }
         run.record_levels();
         Ok(run)

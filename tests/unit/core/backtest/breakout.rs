@@ -242,12 +242,36 @@ fn drawn_earlier(kind: &str, days: Option<i64>) -> Document {
     })
 }
 
+fn first_day_breakout() -> [Row; 2] {
+    [
+        (
+            at(DAY_1, time!(11:42:17)),
+            at(DAY_1, time!(11:42:16)),
+            0,
+            Side::Sell,
+            11_160,
+            FillReason::Entry,
+        ),
+        (
+            at(DAY_1, time!(15:15:01)),
+            at(DAY_1, time!(15:15)),
+            0,
+            Side::Buy,
+            7_520,
+            FillReason::TimeExit,
+        ),
+    ]
+}
+
 #[test]
-fn a_btst_range_is_the_previous_day_s_and_the_run_s_first_day_says_it_has_none() {
+fn a_btst_range_is_the_previous_day_s_and_the_run_s_first_day_warms_it_from_the_archive() {
     let (folder, rows) = fills_in(&drawn_earlier("btst", None), DAY_1, DAY_2);
+    let [entry, exit] = first_day_breakout();
     assert_eq!(
         rows,
         [
+            entry,
+            exit,
             (
                 at(DAY_2, time!(09:20:03)),
                 at(DAY_2, time!(09:20:02)),
@@ -272,16 +296,19 @@ fn a_btst_range_is_the_previous_day_s_and_the_run_s_first_day_says_it_has_none()
         .filter(|event| event.kind == "range_unknown")
         .map(|event| event.date)
         .collect();
-    assert_eq!(unknown, [DAY_1]);
+    assert_eq!(unknown, [] as [Date; 0]);
 }
 
 #[test]
 fn a_positional_range_spans_its_range_days_before_the_day_it_trades() {
     let from = date!(2026 - 10 - 23);
     let (_folder, rows) = fills_in(&drawn_earlier("positional", Some(2)), from, DAY_2);
+    let [entry, exit] = first_day_breakout();
     assert_eq!(
         rows,
         [
+            entry,
+            exit,
             (
                 at(DAY_2, time!(10:10)),
                 at(DAY_2, time!(10:09:59)),

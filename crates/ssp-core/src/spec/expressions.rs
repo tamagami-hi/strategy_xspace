@@ -6,6 +6,7 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::backtest::vix::VixDay;
 use crate::clock::Opens;
+use crate::exposure::holding::date_of;
 use crate::expr::{
     Bar, BarFeed, Compared, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side,
     Source, StraddleRef, Strike, Timeframe, compile,
@@ -155,6 +156,13 @@ struct Track<'d> {
     close: Time,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Warming<'d> {
+    pub(super) document: &'d Document,
+    pub(super) today: Time,
+    pub(super) previous: Option<Date>,
+}
+
 impl Track<'_> {
     fn bars<D: Holds>(
         &self,
@@ -248,10 +256,6 @@ impl Expressions {
             || self.every().any(|condition| !condition.feeds.is_empty())
     }
 
-    pub fn clear_previous(&mut self) {
-        self.previous.clear();
-    }
-
     pub fn set_named_vix(&mut self, named: Vec<(String, VixDay)>) {
         self.named_vix = named;
     }
@@ -316,21 +320,20 @@ impl Expressions {
         );
     }
 
-    pub fn warm<S: Opens>(
+    pub(super) fn warm<S: Opens>(
         &mut self,
         source: &S,
         dates: Vec<Date>,
         view: &mut View<'_, Arc<S::Day>>,
-        document: &Document,
-        today: Time,
+        warming: Warming<'_>,
         close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
     ) -> WarmUp
     where
         Arc<S::Day>: Holds,
     {
         let track = Track {
-            document,
-            close: today,
+            document: warming.document,
+            close: warming.today,
         };
         let conditions: Vec<Vec<Option<usize>>> = self
             .every()
@@ -356,7 +359,12 @@ impl Expressions {
         }
         for (source, track) in sessions {
             let warmed = track.and_then(|track| view.warm_bars(track).last());
-            if let Some(bar) = warmed {
+            let of_previous = |bar: &&ViewBar| {
+                warming
+                    .previous
+                    .is_some_and(|day| date_of(bar.start) == Some(day))
+            };
+            if let Some(bar) = warmed.filter(of_previous) {
                 self.previous.insert(source, range_of(bar));
             }
         }

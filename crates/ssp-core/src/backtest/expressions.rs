@@ -80,10 +80,11 @@ pub(super) fn chain_dates(
 
 pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
     let fields = input.fields;
+    let after = fields.date_to.next_day().unwrap_or(Date::MAX);
     warm_dates_before(
         input.archive,
         document,
-        fields.date_from,
+        after,
         fields.include_untrusted_days,
     )
 }
@@ -151,14 +152,16 @@ pub fn warm_day<'a, S: Opens>(
     setup: &DaySetup<'a>,
     source: &S,
     dates: &[Date],
+    archived: &BTreeSet<Date>,
 ) -> Option<Event>
 where
     Arc<S::Day>: Holds + Clone,
 {
     let closes = |date: Date, _: &PriceSeries| session_close(setup, date);
     let date = run.day.date();
+    let previous = archived.range(..date).next_back().copied();
     let (view, strategy) = run.warm_view();
-    let report = strategy.warm_expressions(source, dates.to_vec(), view, closes)?;
+    let report = strategy.warm_expressions(source, dates.to_vec(), view, closes, previous)?;
     (!report.shortages().is_empty()).then(|| shortfall(&report, date))
 }
 

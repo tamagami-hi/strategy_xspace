@@ -1,5 +1,5 @@
 use super::document::{Entry, LegLevel, OnUnresolvedLeg};
-use super::expressions::{Condition, Expressions};
+use super::expressions::{Condition, Expressions, Warming};
 use super::levels::Bound;
 use super::regimes::regime_labels;
 use super::run_market::RunMarket;
@@ -121,13 +121,19 @@ impl Strategy<'_> {
         dates: Vec<Date>,
         view: &mut View<'_, Arc<S::Day>>,
         close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
+        previous: Option<Date>,
     ) -> Option<WarmUp>
     where
         Arc<S::Day>: Holds,
     {
         let (document, today) = (self.rules.document, self.rules.session_close);
         let mut expressions = self.expressions()?;
-        Some(expressions.warm(source, dates, view, document, today, close))
+        let warming = Warming {
+            document,
+            today,
+            previous,
+        };
+        Some(expressions.warm(source, dates, view, warming, close))
     }
 
     fn read<D: Holds>(

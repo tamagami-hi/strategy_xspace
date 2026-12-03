@@ -99,6 +99,33 @@ pub struct DailyRow {
 }
 
 impl DailyRow {
+    pub fn left_out(date: Date, status: DayStatus, dte_nearest: Option<i16>) -> Self {
+        Self {
+            date,
+            status,
+            trades: 0,
+            gross_pnl: None,
+            spread_slippage: None,
+            charges: None,
+            net_pnl: None,
+            max_open_profit: 0,
+            max_open_loss: 0,
+            max_profit_ts: None,
+            max_loss_ts: None,
+            dte_nearest,
+            weekday: DayOfWeek::of(date),
+            first_entry_ts: None,
+            vix_open: None,
+            vix_entry: None,
+            vix_close: None,
+            regime_labels: BTreeMap::new(),
+            spot_open: None,
+            spot_close: None,
+            gaps: 0,
+            data_source: None,
+        }
+    }
+
     pub fn daily_fields() -> Vec<Field> {
         vec![
             field("date", DataType::Date32, false),

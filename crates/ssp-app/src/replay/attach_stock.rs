@@ -1,19 +1,18 @@
 use crate::catalogue::Sources;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
-use crate::replay::attach::{Opening, named_vix_of, own_vix, range_days, vix_day};
+use crate::replay::attach::{Opening, named_vix_of, own_vix, vix_day};
 use crate::replay::attached::{Attached, range_of};
 use crate::replay::step_day::Warm;
 use crate::replay::stock::{STOCKS, StockDay};
 use ssp_core::archive::chain::columns::{Column, PriceField};
-use ssp_core::archive::layout::{Underlying, list_matrix_days};
+use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::expressions::{warm_dates_before, warm_sources_at};
 use ssp_core::backtest::matrix::{archived_dates, day_sources};
 use ssp_core::backtest::vix::CANONICAL_SOURCE;
 use ssp_core::clock::sources::Sources as DaySources;
 use ssp_core::registry::table::Registry;
-use ssp_core::spec::breakout::{DayRange, prior_range};
-use std::collections::BTreeSet;
+use ssp_core::spec::breakout::{DayRange, prior_dates, prior_range};
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
 use time::Date;
@@ -48,26 +47,14 @@ fn opened(
     StockDay::open_from(sources, store, opening.symbol, date).map_err(|error| day_refused(&error))
 }
 
-fn earlier_days(opening: &StockOpening<'_>, most: usize) -> Vec<Date> {
-    let listing = list_matrix_days(&opening.sources.archive, STOCKS);
-    let dates: BTreeSet<Date> = listing.map_or_else(
-        |_| BTreeSet::new(),
-        |listing| listing.days.iter().map(|day| day.date).collect(),
-    );
-    let earlier: Vec<Date> = dates.range(..opening.date).copied().collect();
-    earlier[earlier.len().saturating_sub(most)..].to_vec()
-}
-
 fn prior_of(
     opening: &StockOpening<'_>,
     attached: &Attached,
     sources: &DaySources,
 ) -> Result<DayRange, ApiError> {
-    let Some(most) = range_days(&attached.document) else {
-        return Ok(None);
-    };
+    let document = &attached.document;
     let mut past = Vec::new();
-    for date in earlier_days(opening, most) {
+    for date in prior_dates(document, &attached.archived_dates, opening.date) {
         let range = match opened(opening, sources.clone(), date)? {
             None => None,
             Some(day) => {
@@ -76,7 +63,7 @@ fn prior_of(
         };
         past.push(range);
     }
-    Ok(prior_range(&attached.document, &past))
+    Ok(prior_range(document, &past))
 }
 
 fn warm_of(opening: &StockOpening<'_>, attached: &Attached) -> Result<Option<Warm>, ApiError> {

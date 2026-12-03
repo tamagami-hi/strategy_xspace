@@ -22,6 +22,7 @@ use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
 use ssp_core::backtest::run::{applied, run_labels};
+use ssp_core::backtest::run_source::readable_chain;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
@@ -29,8 +30,8 @@ use ssp_core::calendar::market::sessions_before;
 use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
-use ssp_core::spec::breakout::{DayRange, prior_range};
-use ssp_core::spec::document::{BreakoutKind, Document, Entry, Underlying as Traded};
+use ssp_core::spec::breakout::{DayRange, prior_dates, prior_range};
+use ssp_core::spec::document::{Document, Underlying as Traded};
 use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::expressions::Expressions;
 use ssp_core::spec::read_params::defaults;
@@ -38,7 +39,6 @@ use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
 use ssp_core::spec::validate::validate;
-use ssp_core::spec::values::ParamOr;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -202,21 +202,6 @@ pub(crate) fn columns_of(document: &Document) -> Vec<Column> {
     kept
 }
 
-pub(crate) fn range_days(document: &Document) -> Option<usize> {
-    let Entry::RangeBreakout(rule) = &document.entry else {
-        return None;
-    };
-    match rule.kind {
-        BreakoutKind::Intraday => None,
-        BreakoutKind::Btst => Some(1),
-        BreakoutKind::Positional => rule
-            .range_days
-            .as_ref()
-            .and_then(ParamOr::literal)
-            .map(|days| days as usize),
-    }
-}
-
 fn day_untrusted(sources: &Sources, underlying: Underlying, date: Date) -> Result<bool, ApiError> {
     let listing = list_chain_days(&sources.archive, Some(underlying));
     let listing = listing.map_err(ApiError::internal)?;
@@ -238,15 +223,6 @@ pub(crate) fn archived_dates(opening: &Opening<'_>) -> Result<Arc<BTreeSet<Date>
     let listing = list_chain_days(&opening.sources.archive, None).map_err(ApiError::internal)?;
     let dates = listing.days.iter().map(|day| day.date);
     Ok(Arc::new(dates.collect()))
-}
-
-fn dates_before(sources: &Sources, underlying: Underlying, date: Date, most: usize) -> Vec<Date> {
-    let listing = list_chain_days(&sources.archive, Some(underlying));
-    let dates = listing.map(|listing| listing.days.iter().map(|day| day.date).collect());
-    let dates: BTreeSet<Date> = dates.unwrap_or_default();
-    let earlier: Vec<Date> = dates.range(..date).copied().collect();
-    let first = earlier.len().saturating_sub(most);
-    earlier[first..].to_vec()
 }
 
 pub(crate) struct Opening<'a> {
@@ -275,17 +251,23 @@ fn opened_day(
     Ok(absent_or_failed(day)?.filter(|day| !day.is_empty()))
 }
 
-pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<DayRange, ApiError> {
-    let Some(days) = range_days(&attached.document) else {
+fn usable_day(
+    opening: &Opening<'_>,
+    document: &Document,
+    date: Date,
+) -> Result<Option<DayColumns>, ApiError> {
+    let archive = &opening.sources.archive;
+    if !readable_chain(archive, opening.underlying, date, false) {
         return Ok(None);
-    };
-    let dates = dates_before(opening.sources, opening.underlying, opening.date, days);
-    let mut past = Vec::with_capacity(dates.len());
-    for date in dates {
-        let columns = columns_of(&attached.document);
-        let untrusted = day_untrusted(opening.sources, opening.underlying, date)?;
-        let day = opened_day(opening, date, columns)?.filter(|_| !untrusted);
-        let range = match day {
+    }
+    opened_day(opening, date, columns_of(document))
+}
+
+pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<DayRange, ApiError> {
+    let document = &attached.document;
+    let mut past = Vec::new();
+    for date in prior_dates(document, &attached.archived_dates, opening.date) {
+        let range = match usable_day(opening, document, date)? {
             None => None,
             Some(day) => {
                 let day = Arc::new(day);
@@ -294,7 +276,7 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Day
         };
         past.push(range);
     }
-    Ok(prior_range(&attached.document, &past))
+    Ok(prior_range(document, &past))
 }
 
 pub(crate) fn vix_day(

@@ -16,6 +16,8 @@ use crate::sim::quote::{Instrument, Quotes};
 use crate::view::series::PriceSeries;
 use crate::view::{Holds, View};
 use serde_json::json;
+use std::collections::BTreeSet;
+use time::Date;
 
 pub type DayRange = Option<(i64, i64)>;
 
@@ -84,15 +86,31 @@ impl BreakoutWatch {
     }
 }
 
-pub fn prior_range(document: &Document, past: &[DayRange]) -> DayRange {
+pub fn range_days(document: &Document) -> Option<usize> {
     let Entry::RangeBreakout(rule) = &document.entry else {
         return None;
     };
-    let days = match rule.kind {
-        BreakoutKind::Intraday => return None,
-        BreakoutKind::Btst => 1,
-        BreakoutKind::Positional => rule.range_days.as_ref().and_then(ParamOr::literal)? as usize,
+    match rule.kind {
+        BreakoutKind::Intraday => None,
+        BreakoutKind::Btst => Some(1),
+        BreakoutKind::Positional => rule
+            .range_days
+            .as_ref()
+            .and_then(ParamOr::literal)
+            .map(|days| days as usize),
+    }
+}
+
+pub fn prior_dates(document: &Document, archived: &BTreeSet<Date>, day: Date) -> Vec<Date> {
+    let Some(days) = range_days(document) else {
+        return Vec::new();
     };
+    let earlier: Vec<Date> = archived.range(..day).copied().collect();
+    earlier[earlier.len().saturating_sub(days)..].to_vec()
+}
+
+pub fn prior_range(document: &Document, past: &[DayRange]) -> DayRange {
+    let days = range_days(document)?;
     let first = past.len().checked_sub(days)?;
     past[first..]
         .iter()

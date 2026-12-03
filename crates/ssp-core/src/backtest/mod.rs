@@ -9,10 +9,12 @@ mod level_defs;
 mod level_parts;
 mod level_reads;
 pub mod matrix;
+pub mod prior;
 mod purge;
 pub mod record;
 pub mod run;
-mod run_source;
+pub mod run_source;
+mod runner;
 pub mod session;
 mod state;
 #[cfg(test)]
@@ -128,6 +130,9 @@ mod overall_momentum;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall_reentry.rs"]
 mod overall_reentry;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/prior_range.rs"]
+mod prior_range;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/reentries.rs"]
 mod reentries;

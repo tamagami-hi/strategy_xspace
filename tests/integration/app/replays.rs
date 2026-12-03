@@ -28,6 +28,7 @@ mod limits;
 mod margin;
 mod market_hours;
 mod plan;
+mod prior_range;
 mod registration;
 mod series;
 mod slippage;

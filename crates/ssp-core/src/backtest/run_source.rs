@@ -18,12 +18,7 @@ pub(super) struct RunSource {
     untrusted: bool,
 }
 
-pub(super) fn readable_chain(
-    archive: &Path,
-    underlying: Folder,
-    date: Date,
-    untrusted: bool,
-) -> bool {
+pub fn readable_chain(archive: &Path, underlying: Folder, date: Date, untrusted: bool) -> bool {
     match chain_day_files(archive, underlying, date) {
         Ok(Some(files)) => IndexDay::read(files).left_out(untrusted).is_none(),
         Ok(None) => false,

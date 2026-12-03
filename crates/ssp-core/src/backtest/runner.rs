@@ -1,0 +1,196 @@
+use super::carry::Holding;
+use super::day::{DayRun, DaySetup, Start};
+use super::days::{Simulated, annualised_on};
+use super::expressions::{Warm, warm_day};
+use super::input::{LeftOut, RunError, RunInput};
+use super::prior::day_range;
+use super::vix::VixDay;
+use crate::calendar::days::IndexDay;
+use crate::clock::sources::SourceDays;
+use crate::registry::market::MarketRow;
+use crate::registry::minutes::MinuteRow;
+use crate::results::daily::{DailyRow, DayStatus};
+use crate::results::settings::Settings;
+use crate::spec::breakout::{DayRange, prior_dates, prior_range};
+use crate::spec::document::{Document, StrategyType};
+use crate::spec::expressions::{ExpressionDay, Expressions};
+use crate::tables::RiskFreeRateRow;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use time::Date;
+
+pub(super) struct Runner<'a> {
+    pub(super) input: &'a RunInput<'a>,
+    pub(super) document: &'a Document,
+    pub(super) in_run: Option<&'a Settings>,
+    pub(super) risk_free_rates: &'a [RiskFreeRateRow],
+    pub(super) keep_equity: bool,
+    pub(super) out: Simulated,
+    pub(super) realised_before: Option<i64>,
+    pub(super) held: Option<Holding<'a>>,
+    pub(super) archived_dates: Arc<BTreeSet<Date>>,
+    pub(super) day_ranges: Vec<DayRange>,
+    pub(super) expressions: Option<ExpressionDay<'a>>,
+    pub(super) market_rows: &'a [MarketRow],
+    pub(super) minute_rows: &'a [MinuteRow],
+    pub(super) warm: Option<Warm<'a>>,
+    pub(super) warmed: bool,
+    pub(super) fresh: Option<Expressions>,
+    pub(super) entries_end: Option<u64>,
+}
+
+impl<'a> Runner<'a> {
+    fn with_state(&self, act: impl FnOnce(&mut Expressions)) {
+        if let Some(day) = self.expressions {
+            act(&mut day
+                .state
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()));
+        }
+    }
+
+    pub(super) fn note_named_vix(&self, named: &[(String, VixDay)]) {
+        self.with_state(|state| state.set_named_vix(named.to_vec()));
+    }
+
+    pub(super) fn window(&self, first: Date) -> Vec<Date> {
+        prior_dates(self.document, &self.archived_dates, first)
+    }
+
+    pub(super) fn warm_range(
+        &mut self,
+        date: Date,
+        first: Option<Date>,
+        day: Option<&Arc<SourceDays>>,
+    ) -> Result<(), RunError> {
+        if !first.is_some_and(|first| self.window(first).contains(&date)) {
+            return Ok(());
+        }
+        let range = match day {
+            None => None,
+            Some(day) => {
+                let setup = self.setup(None, None)?;
+                let dates = Arc::clone(&self.archived_dates);
+                day_range(&setup, Arc::clone(day), VixDay::Missing, dates)?
+            }
+        };
+        self.day_ranges.push(range);
+        Ok(())
+    }
+
+    pub(super) fn left_out(&mut self, out: LeftOut, day: Option<IndexDay>, final_day: bool) {
+        let date = out.date;
+        self.day_ranges.push(None);
+        self.warmed = false;
+        let fresh = self.fresh.clone();
+        self.with_state(|state| *state = fresh.unwrap_or_default());
+        if let Some(held) = &mut self.held {
+            self.out.events.push(held.gap(date));
+            if final_day {
+                let (trades, events) = held.end_gap(
+                    super::matrix::name(self.document),
+                    date,
+                    self.out.trades.len() as u32 + 1,
+                );
+                self.out.trades.extend(trades);
+                self.out.events.extend(events);
+            }
+        }
+        let status = DayStatus::from_name(&out.status).unwrap_or(DayStatus::NoData);
+        let dte = day.and_then(|day| day.dte());
+        let dte = dte.and_then(|days| i16::try_from(days).ok());
+        self.out.days.push(DailyRow::left_out(date, status, dte));
+        self.out.left_out.push(out);
+    }
+
+    fn is_intraday(&self) -> bool {
+        self.document.strategy_type == StrategyType::Intraday
+    }
+
+    pub(super) fn day(
+        &mut self,
+        day: Arc<SourceDays>,
+        vix: VixDay,
+        stop: &AtomicBool,
+        final_day: bool,
+    ) -> Result<(), RunError> {
+        let sessions_per_year = annualised_on(self.input, self.document, day.date());
+        let expressions = self.expressions.map(|expressions| ExpressionDay {
+            sessions_per_year,
+            ..expressions
+        });
+        let prior = prior_range(self.document, &self.day_ranges);
+        let setup = self.setup(expressions, prior)?;
+        let start = Start {
+            first_fill: self.out.fills.len() as u32 + 1,
+            first_trade: self.out.trades.len() as u32 + 1,
+            realised_before: self.realised_before,
+        };
+        let mut run = DayRun::open_carried(
+            &setup,
+            day,
+            vix,
+            start,
+            Arc::clone(&self.archived_dates),
+            self.held.take(),
+        )?;
+        if !self.warmed {
+            self.warmed = true;
+            if let Some(warm) = self.warm {
+                let dates = &self.archived_dates;
+                let short = warm_day(&mut run, &setup, warm.source, warm.dates, dates);
+                self.out.events.extend(short);
+            }
+        }
+        let (outcome, held) = run.finish_session(stop, final_day)?;
+        self.held = held;
+        self.day_ranges.push(outcome.day_range);
+        let rows = &mut self.out.rows;
+        rows.sessions.extend(outcome.rows.sessions);
+        rows.charges.extend(outcome.rows.charges);
+        rows.brokerage.extend(outcome.rows.brokerage);
+        rows.lot_sizes.extend(outcome.rows.lot_sizes);
+        rows.risk_free_rates.extend(outcome.rows.risk_free_rates);
+        self.out.unverified_rates |= outcome.unverified_rates;
+        self.out.unknown_charges.extend(outcome.unknown_charges);
+        if outcome.row.gross_pnl.is_some() || !self.is_intraday() {
+            self.realised_before = self
+                .realised_before
+                .zip(outcome.row.gross_pnl)
+                .and_then(|(sum, day)| sum.checked_add(day));
+            self.out.path.extend(outcome.path);
+            if self.keep_equity {
+                self.out.equity.extend(outcome.equity);
+            }
+        }
+        self.out.days.push(outcome.row);
+        self.out.events.extend(outcome.events);
+        self.out.fills.extend(outcome.fills);
+        self.out.trades.extend(outcome.trades);
+        Ok(())
+    }
+
+    fn setup(
+        &self,
+        expressions: Option<ExpressionDay<'a>>,
+        prior_range: DayRange,
+    ) -> Result<DaySetup<'a>, RunError> {
+        let input = self.input;
+        let fields = input.fields;
+        Ok(DaySetup {
+            document: self.document,
+            registry: input.registry,
+            tables: input.tables,
+            brokerage: input.brokerage,
+            model: fields.fill_model.per_second(fields.fill_delay_seconds)?,
+            in_run: self.in_run,
+            risk_free_rates: self.risk_free_rates,
+            prior_range,
+            expressions,
+            market_rows: self.market_rows,
+            minute_rows: self.minute_rows,
+            entries_end: self.entries_end,
+        })
+    }
+}
