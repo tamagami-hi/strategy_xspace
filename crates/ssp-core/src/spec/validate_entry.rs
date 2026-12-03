@@ -3,6 +3,7 @@ use super::document::{
     EntryTime, RangeBreakout,
 };
 use super::issue::{Code, Pointer};
+use super::validate::premium_not_above_zero;
 
 pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
     if document.entry == Entry::AtTime {
@@ -28,6 +29,41 @@ pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Poin
         side_rules(document, sides, &root.key("sides"), error);
         if books.is_shared() {
             own_book_rules(sides, &root.key("sides"), error);
+        }
+        side_stop_rules(
+            document,
+            sides,
+            books.is_shared(),
+            &root.key("sides"),
+            error,
+        );
+    }
+}
+
+fn side_stop_rules(
+    document: &Document,
+    sides: &[EntrySide],
+    shared: bool,
+    root: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
+    let owned = sides.iter().enumerate();
+    for (at, stop) in owned.filter_map(|(at, side)| Some((at, side.stop_loss.as_ref()?))) {
+        let path = root.index(at).key("stop_loss");
+        if shared {
+            let message = "a side's own stop_loss needs books per_side; with one shared book use overall_risk.stop_loss";
+            error(Code::PerSideOnly, path.clone(), message);
+        } else if sides.len() < 2 {
+            let message = "a side's own stop_loss needs two sides or more; one side is judged by overall_risk.stop_loss";
+            error(Code::PerSideOnly, path.clone(), message);
+        }
+        if document.overall_risk.is_none() {
+            let message = "a side's own stop_loss replaces overall_risk.stop_loss, and there is no overall_risk to judge it";
+            error(Code::Type, path.clone(), message);
+        }
+        if premium_not_above_zero(stop) {
+            let message = "a percentage of the combined premium is above 0";
+            error(Code::Type, path.key("value"), message);
         }
     }
 }
@@ -183,3 +219,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_books.rs"]
 mod book_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/read_side_stop.rs"]
+mod side_stop_tests;

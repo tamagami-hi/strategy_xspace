@@ -1,3 +1,4 @@
+use super::books::book_risk;
 use super::document::OverallRisk;
 use super::overall::OverallGuard;
 use super::strategy::{Moment, Strategy};
@@ -21,7 +22,8 @@ impl Strategy<'_> {
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
         if traded && !self.side_book.ended {
             let premium = self.first_premium();
-            let judged = self.overall.judge_side(now.second, risk, marked, premium);
+            let book = book_risk(&self.side_risks, self.condition_day.side, risk);
+            let judged = self.overall.judge_side(now.second, book, marked, premium);
             if let Some(exit) = judged {
                 self.square_off_book(view, sim, now.second, exit.reason);
                 self.end_book();

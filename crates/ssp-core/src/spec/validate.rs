@@ -295,10 +295,13 @@ fn lock_order(lock: &LockAndTrail, at: &Pointer, error: &mut impl FnMut(Code, Po
     }
 }
 
+pub(super) fn premium_not_above_zero(level: &OverallLevel) -> bool {
+    matches!(level, OverallLevel::PremiumPct { value } if literal(value).is_some_and(|pct| pct.0 <= 0))
+}
+
 fn overall_risk(risk: &OverallRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
     for (key, level) in [("stop_loss", &risk.stop_loss), ("target", &risk.target)] {
-        if matches!(level, Some(OverallLevel::PremiumPct { value }) if literal(value).is_some_and(|pct| pct.0 <= 0))
-        {
+        if level.as_ref().is_some_and(premium_not_above_zero) {
             let message = "a percentage of the combined premium is above 0";
             error(Code::Type, at.key(key).key("value"), message);
         }

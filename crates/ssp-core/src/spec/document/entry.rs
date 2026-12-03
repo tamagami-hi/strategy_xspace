@@ -1,4 +1,5 @@
 use super::FutureSlot;
+use super::overall::OverallLevel;
 use super::risk::CheckOn;
 use crate::spec::values::{Clock, ParamOr, Percent};
 use schemars::JsonSchema;
@@ -50,6 +51,8 @@ pub struct EntrySide {
     pub max_entries: Option<ParamOr<u32>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub exit_conditions: Vec<ExitCondition>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stop_loss: Option<OverallLevel>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

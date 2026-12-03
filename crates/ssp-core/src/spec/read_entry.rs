@@ -6,6 +6,7 @@ use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Reader, UseKind};
 use super::read_legs::{LOTS, positive_paise};
+use super::read_overall::overall_level;
 use super::read_risk::{check_on, percent, whole_paise};
 use super::values::{Clock, ParamOr};
 
@@ -109,17 +110,25 @@ fn books(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Books> {
 }
 
 fn entry_side(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<EntrySide> {
-    let keys = ["expr", "open", "max_entries", "exit_conditions"];
+    let keys = [
+        "expr",
+        "open",
+        "max_entries",
+        "exit_conditions",
+        "stop_loss",
+    ];
     let fields = reader.object(json, path, &keys, &[])?;
     let expr = reader.field(&fields, "expr", Reader::string);
     let open = reader.field(&fields, "open", leg_ids);
     let max_entries = reader.optional(&fields, "max_entries", count);
     let exits = reader.optional(&fields, "exit_conditions", exit_conditions);
+    let stop_loss = reader.optional(&fields, "stop_loss", overall_level);
     Some(EntrySide {
         expr: expr?,
         open: open?,
         max_entries: max_entries?,
         exit_conditions: exits?.unwrap_or_default(),
+        stop_loss: stop_loss?,
     })
 }
 

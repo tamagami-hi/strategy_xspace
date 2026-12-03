@@ -1,4 +1,4 @@
-use super::document::{Books, Entry};
+use super::document::{Books, Document, Entry, OverallLevel, OverallRisk};
 use super::strategy::{Moment, Strategy};
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
@@ -23,6 +23,34 @@ impl Default for SideBook {
             realised: Some(0),
         }
     }
+}
+
+pub(super) fn side_risks(document: &Document) -> Vec<Option<OverallRisk>> {
+    let (Entry::ConditionSides { books, sides, .. }, Some(risk)) =
+        (&document.entry, &document.overall_risk)
+    else {
+        return Vec::new();
+    };
+    let own = |stop: &OverallLevel| OverallRisk {
+        stop_loss: Some(stop.clone()),
+        ..risk.clone()
+    };
+    match books {
+        Books::Shared => Vec::new(),
+        Books::PerSide => sides
+            .iter()
+            .map(|side| side.stop_loss.as_ref().map(own))
+            .collect(),
+    }
+}
+
+pub(super) fn book_risk<'r>(
+    side_risks: &'r [Option<OverallRisk>],
+    side: Option<usize>,
+    overall: &'r OverallRisk,
+) -> &'r OverallRisk {
+    let own = side.and_then(|side| side_risks.get(side)?.as_ref());
+    own.unwrap_or(overall)
 }
 
 impl Strategy<'_> {

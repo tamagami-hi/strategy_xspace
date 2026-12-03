@@ -211,7 +211,11 @@ fn book_defs(defs: &mut Defs, document: &Document) {
     };
     let mut reads: Vec<(&str, LevelRole, BookRead)> =
         vec![("base", LevelRole::Base, |book| book.base)];
-    if risk.stop_loss.is_some() || risk.lock_and_trail.is_some() {
+    let side_stops = match &document.entry {
+        Entry::ConditionSides { sides, .. } => sides.iter().any(|side| side.stop_loss.is_some()),
+        _ => false,
+    };
+    if risk.stop_loss.is_some() || risk.lock_and_trail.is_some() || side_stops {
         reads.push(("stop", LevelRole::Stop, |book| book.stop));
     }
     if risk.target.is_some() {

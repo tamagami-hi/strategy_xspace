@@ -206,18 +206,23 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
     Some(resolved)
 }
 
+fn resolve_level(
+    level: &Option<OverallLevel>,
+    values: &ParamValues,
+) -> Option<Option<OverallLevel>> {
+    Some(match level {
+        None => None,
+        Some(OverallLevel::Mtm { value_paise }) => Some(OverallLevel::Mtm {
+            value_paise: fixed(value_paise, values, paise)?,
+        }),
+        Some(OverallLevel::PremiumPct { value }) => Some(OverallLevel::PremiumPct {
+            value: fixed(value, values, percent)?,
+        }),
+    })
+}
+
 fn resolve_overall(risk: &OverallRisk, values: &ParamValues) -> Option<OverallRisk> {
-    let level = |level: &Option<OverallLevel>| -> Option<Option<OverallLevel>> {
-        Some(match level {
-            None => None,
-            Some(OverallLevel::Mtm { value_paise }) => Some(OverallLevel::Mtm {
-                value_paise: fixed(value_paise, values, paise)?,
-            }),
-            Some(OverallLevel::PremiumPct { value }) => Some(OverallLevel::PremiumPct {
-                value: fixed(value, values, percent)?,
-            }),
-        })
-    };
+    let level = |level: &Option<OverallLevel>| resolve_level(level, values);
     Some(OverallRisk {
         stop_loss: level(&risk.stop_loss)?,
         target: level(&risk.target)?,
@@ -297,6 +302,7 @@ fn resolve_entry(entry: &Entry, values: &ParamValues) -> Option<Entry> {
                 .map(|side| {
                     Some(EntrySide {
                         max_entries: optional(&side.max_entries, values, count)?,
+                        stop_loss: resolve_level(&side.stop_loss, values)?,
                         ..side.clone()
                     })
                 })

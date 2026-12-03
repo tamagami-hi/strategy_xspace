@@ -52,7 +52,7 @@ pub fn overall_risk(
     }))
 }
 
-fn overall_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<OverallLevel> {
+pub fn overall_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<OverallLevel> {
     match reader.tag(json, path)? {
         "mtm" => {
             let fields = reader.object(json, path, &["type", "value_paise"], &[])?;

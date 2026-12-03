@@ -1,8 +1,8 @@
-use super::books::SideBook;
+use super::books::{SideBook, side_risks};
 use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
 use super::conditions::ConditionDay;
-use super::document::{Document, EntryTime, Leg, ReentryKind, StrategyType};
+use super::document::{Document, EntryTime, Leg, OverallRisk, ReentryKind, StrategyType};
 use super::expressions::ExpressionDay;
 use super::guard::Guard;
 use super::overall::OverallGuard;
@@ -117,6 +117,7 @@ pub struct Strategy<'a> {
     pub(super) breakout: BreakoutWatch,
     pub(super) condition_day: ConditionDay,
     pub(super) side_book: SideBook,
+    pub(super) side_risks: Vec<Option<OverallRisk>>,
 }
 
 impl<'a> Strategy<'a> {
@@ -166,6 +167,7 @@ impl<'a> Strategy<'a> {
             breakout: BreakoutWatch::default(),
             condition_day: ConditionDay::default(),
             side_book: SideBook::default(),
+            side_risks: side_risks(rules.document),
         }
     }
 

@@ -1,3 +1,4 @@
+use super::books::book_risk;
 use super::document::{CheckOn, Leg, Momentum, ReentryKind};
 use super::in_force_lines::{ConditionsInForce, LevelMark, RangeInForce};
 use super::levels::{Bound, ONE, action_of, scaled_level};
@@ -159,7 +160,10 @@ impl Strategy<'_> {
                 .map(|side| side * ONE),
             stop: self
                 .overall
-                .stop_level(risk, premium)
+                .stop_level(
+                    book_risk(&self.side_risks, self.condition_day.side, risk),
+                    premium,
+                )
                 .map(|stop| base + stop),
             target: risk
                 .target
