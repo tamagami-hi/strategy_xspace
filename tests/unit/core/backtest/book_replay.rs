@@ -206,7 +206,7 @@ fn a_side_s_exit_is_live_only_while_its_own_legs_are_open() {
         (opened, Some(1)),
         (closed, Some(0)),
     ];
-    assert_eq!(replayed.steps("exit:0:0:live"), own);
+    assert_eq!(replayed.steps("side_exit:0:0:0:live"), own);
     assert_eq!(
         replayed.levels.marks,
         [
@@ -235,7 +235,7 @@ fn a_side_s_exit_is_live_only_while_its_own_legs_are_open() {
         ]
     );
     let both = Replayed::of(&own_exits(true));
-    assert_eq!(both.steps("exit:1:0:live"), own);
+    assert_eq!(both.steps("side_exit:0:1:0:live"), own);
     assert_eq!(
         both.steps("exit:0:0:live"),
         [
@@ -246,6 +246,51 @@ fn a_side_s_exit_is_live_only_while_its_own_legs_are_open() {
             (at(time!(10:30:01)), Some(0)),
         ]
     );
+}
+
+fn condition_of(replayed: &Replayed, key: &str) -> Option<String> {
+    let defs = replayed.levels.defs.as_ref().unwrap();
+    let found = defs.iter().find(|def| def.key == key);
+    found
+        .unwrap_or_else(|| panic!("no {key}"))
+        .condition
+        .clone()
+}
+
+#[test]
+fn a_side_s_own_exit_is_named_by_its_side_and_the_strategy_s_exits_as_before() {
+    let both = Replayed::of(&own_exits(true));
+    assert_eq!(condition_of(&both, "entry:1:0:holds").unwrap(), "entry:1");
+    assert_eq!(condition_of(&both, "exit:0:0:holds").unwrap(), "exit:0");
+    let own = "side_exit:0:1:0:holds";
+    assert_eq!(condition_of(&both, own).unwrap(), "side_exit:0:1");
+    let defs = both.levels.defs.as_ref().unwrap();
+    assert!(defs.iter().all(|def| !def.key.starts_with("exit:1:")));
+}
+
+const LADDER: &str = r#"straddle("atm") crosses_above 1.02 * first_known(ema(straddle("atm"), 5), ema(straddle("atm"), 3))"#;
+
+#[test]
+fn one_ladder_read_by_a_side_s_exit_and_another_side_s_entry_keeps_its_text_under_each() {
+    let put = with(
+        side(PUT_EXPR, &["pe_short"]),
+        "exit_conditions",
+        exits(LADDER),
+    );
+    let replayed = Replayed::of(&shorts(put, side(LADDER, &["ce_short"]), |_| {}));
+    let defs = replayed.levels.defs.as_ref().unwrap();
+    let def = |key: &str| defs.iter().find(|def| def.key == key).unwrap();
+    let (entry, exit) = (def("entry:1:0:right"), def("side_exit:0:0:0:right"));
+    assert_eq!(entry.condition.as_deref(), Some("entry:1"));
+    assert_eq!(exit.condition.as_deref(), Some("side_exit:0:0"));
+    assert_eq!(entry.label, exit.label);
+    for at in 0..2 {
+        let rung = |owner: &str| def(&format!("{owner}:rung:{at}")).clone();
+        let (read, trailed) = (rung("entry:1:0:right"), rung("side_exit:0:0:0:right"));
+        assert_eq!(read.label, trailed.label);
+        assert_eq!(read.chart, trailed.chart);
+        assert_eq!(trailed.condition.as_deref(), Some("side_exit:0:0"));
+    }
 }
 
 #[test]

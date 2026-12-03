@@ -6,6 +6,7 @@ import { lastAtOrBefore, walker } from './sorted'
 const LINE_ROLES: readonly string[] = ['trailing_line', 'entry_line', 'line', 'level', 'rung']
 const ROLE_WORDS: Record<string, string> = { trailing_line: 'trailing line', entry_line: 'entry line', line: 'line', level: 'level', rung: 'rung' }
 const SCALES: Record<LevelUnit, number> = { paise: 0.01, number: 1, fraction: 100, bool: 1 }
+const SIDE_EXIT = 'side_exit'
 const PRICE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export interface LinePoint {
@@ -43,10 +44,32 @@ function chosenAt(book: LevelBook, def: LevelDef) {
   return (ts: number) => step(ts)?.value ?? undefined
 }
 
-export function conditionName(condition: string | null) {
-  const [kind, index] = (condition ?? '').split(':')
+function partsOf(condition: string | null) {
+  return (condition ?? '').split(':')
+}
+
+export function isBySide(defs: readonly LevelDef[]) {
+  return defs.some((def) => partsOf(def.condition)[0] === SIDE_EXIT)
+}
+
+export function conditionName(condition: string | null, bySide = false) {
+  const [kind, index] = partsOf(condition)
   const number = Number(index) + 1
-  return kind === 'exit' ? `Exit ${number}` : `Entry, side ${number}`
+  if (kind === SIDE_EXIT) {
+    return `Side ${number} exit`
+  }
+  if (kind === 'exit') {
+    return `Exit ${number}`
+  }
+  return bySide ? `Side ${number} entry` : `Entry, side ${number}`
+}
+
+function exitIndexOf(condition: string | null) {
+  const [kind, first, second] = partsOf(condition)
+  if (kind === 'exit') {
+    return Number(first)
+  }
+  return kind === SIDE_EXIT ? Number(second) : null
 }
 
 function liveAt(book: LevelBook, def: LevelDef) {
@@ -97,15 +120,15 @@ export function conditionLinesOf(
   })
 }
 
-function markCondition(mark: LevelMarkRow) {
+function markCondition(mark: LevelMarkRow): ((condition: string | null) => boolean) | null {
   if (mark.kind === 'exit') {
-    return `exit:${mark.index}`
+    return (condition) => exitIndexOf(condition) === mark.index
   }
-  return mark.kind === 'entry' || mark.kind === 'spent' ? `entry:${mark.side}` : null
+  return mark.kind === 'entry' || mark.kind === 'spent' ? (condition) => condition === `entry:${mark.side}` : null
 }
 
-function markText(mark: LevelMarkRow, def: LevelDef, value: number) {
-  const name = conditionName(def.condition)
+function markText(mark: LevelMarkRow, def: LevelDef, value: number, bySide: boolean) {
+  const name = conditionName(def.condition, bySide)
   if (mark.kind === 'spent') {
     return `${name}: an edge at ${istSeconds(mark.ts)} not taken, ${(mark.spent ?? '').replaceAll('_', ' ')}`
   }
@@ -113,19 +136,20 @@ function markText(mark: LevelMarkRow, def: LevelDef, value: number) {
 }
 
 export function conditionMarksOf(book: LevelBook, defs: readonly LevelDef[], lines: readonly ConditionLine[], position: number): ConditionMark[] {
+  const bySide = isBySide(book.defs)
   return book.marks.flatMap((mark) => {
-    const condition = markCondition(mark)
-    if (condition === null || mark.ts > position) {
+    const isOf = markCondition(mark)
+    if (isOf === null || mark.ts > position) {
       return []
     }
-    const drawn = (each: LevelDef) => each.condition === condition && each.role !== 'rung' && lines.some((line) => line.key === each.key)
+    const drawn = (each: LevelDef) => isOf(each.condition) && each.role !== 'rung' && lines.some((line) => line.key === each.key)
     const def = defs.find((each) => drawn(each) && each.role !== 'level') ?? defs.find(drawn)
     const line = lines.find((each) => each.key === def?.key)
     const point = lastAtOrBefore(line?.points.filter((each) => each.value !== null) ?? [], mark.ts, (each) => each.ts)
     if (def === undefined || point === undefined || point.value === null) {
       return []
     }
-    return [{ ts: mark.ts, value: point.value, spent: mark.kind === 'spent', text: markText(mark, def, point.value) }]
+    return [{ ts: mark.ts, value: point.value, spent: mark.kind === 'spent', text: markText(mark, def, point.value, bySide) }]
   })
 }
 

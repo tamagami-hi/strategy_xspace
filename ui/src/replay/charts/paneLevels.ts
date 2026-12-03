@@ -3,7 +3,7 @@ import type { LevelBook } from '../levelBook'
 import type { DaySeries } from './daySeries'
 import type { InstrumentsOf } from '../useInstrumentsOf'
 import { type PositionBox, bookBoxes, legBoxes } from './boxes'
-import { conditionName, isLine } from './conditionLines'
+import { conditionName, isBySide, isLine } from './conditionLines'
 import { isFree } from './freeLevels'
 import { type ChartSource, holds, isOneSecurity } from './source'
 
@@ -24,9 +24,10 @@ export const NO_LEVELS: PaneLevels = { boxes: [], free: [], lines: [] }
 
 export function conditionCharts(book: LevelBook): ConditionChart[] {
   const charted = book.defs.flatMap((def) => (def.chart.type === 'condition' && isLine(def) ? [def.chart.key] : []))
+  const bySide = isBySide(book.defs)
   return [...new Set(charted)].map((key) => {
     const truth = book.defs.find((def) => def.key === `${key}:holds`)
-    return { key, label: `${conditionName(truth?.condition ?? null)}: ${truth?.label ?? key}` }
+    return { key, label: `${conditionName(truth?.condition ?? null, bySide)}: ${truth?.label ?? key}` }
   })
 }
 

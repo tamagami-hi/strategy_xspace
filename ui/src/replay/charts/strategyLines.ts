@@ -1,5 +1,5 @@
 import type { LevelDef } from '../../api/types/replay'
-import { lineTitle } from './conditionLines'
+import { conditionName, lineTitle } from './conditionLines'
 
 const LONGEST = 40
 const ELLIPSIS = '…'
@@ -14,6 +14,12 @@ export interface LineChoice {
   title: string
   keys: readonly string[]
   slot: number | null
+  formerIds: readonly string[]
+}
+
+interface Ladder {
+  owner: LevelDef
+  rungs: readonly LevelDef[]
 }
 
 interface Length {
@@ -86,29 +92,57 @@ export function rungsLabel(labels: readonly string[]): string {
   return `${fibonacci ? 'Fibonacci rungs' : 'Rungs'} (${shortest === longest ? shortest.label : span})`
 }
 
-function rungsOf(strategy: string, owner: LevelDef, rungs: readonly LevelDef[]): LineChoice {
-  const labels = rungs.map((rung) => rung.label)
+function rungsTitle(ladders: readonly Ladder[], labels: readonly string[], bySide: boolean) {
+  const owners =
+    ladders.length === 1
+      ? lineTitle(ladders[0].owner)
+      : ladders.map(({ owner }) => `${lineTitle(owner)} (${conditionName(owner.condition, bySide)})`).join(' and ')
+  return `The rungs of ${owners}: ${labels.join(', ')}`
+}
+
+function rungsOf(strategy: string, ladders: readonly Ladder[], bySide: boolean): LineChoice {
+  const [first, ...others] = ladders
+  const labels = first.rungs.map((rung) => rung.label)
+  const idOfRungs = ({ owner }: Ladder) => idOf(strategy, `${owner.key}:rungs`, owner.label)
   return {
-    id: idOf(strategy, `${owner.key}:rungs`, owner.label),
+    id: idOfRungs(first),
     label: rungsLabel(labels),
-    title: `The rungs of ${lineTitle(owner)}: ${labels.join(', ')}`,
-    keys: rungs.map((rung) => rung.key),
+    title: rungsTitle(ladders, labels, bySide),
+    keys: ladders.flatMap(({ rungs }) => rungs.map((rung) => rung.key)),
     slot: null,
+    formerIds: others.map(idOfRungs),
   }
 }
 
-export function lineChoicesOf(strategy: string, lines: readonly LevelDef[]): LineChoice[] {
+function laddersOf(lines: readonly LevelDef[]): Ladder[] {
+  return lines.flatMap((def): Ladder[] => {
+    const rungs = def.role === 'rung' ? [] : lines.filter((each) => each.role === 'rung' && each.key.replace(RUNG_OF, '') === def.key)
+    return rungs.length === 0 ? [] : [{ owner: def, rungs }]
+  })
+}
+
+function lineChoice(strategy: string, def: LevelDef, slot: number, bySide: boolean): LineChoice {
+  const name = conditionName(def.condition, bySide)
+  const title = lineTitle(def)
+  return { id: idOf(strategy, def.key, def.label), label: `${name}: ${shortened(title)}`, title: `${name}: ${title}`, keys: [def.key], slot, formerIds: [] }
+}
+
+export function lineChoicesOf(strategy: string, lines: readonly LevelDef[], bySide = false): LineChoice[] {
+  const ladders = laddersOf(lines)
   return lines.flatMap((def, slot): LineChoice[] => {
     if (def.role === 'rung') {
       return []
     }
-    const title = lineTitle(def)
-    const own = { id: idOf(strategy, def.key, def.label), label: shortened(title), title, keys: [def.key], slot }
-    const rungs = lines.filter((each) => each.role === 'rung' && each.key.replace(RUNG_OF, '') === def.key)
-    return rungs.length === 0 ? [own] : [own, rungsOf(strategy, def, rungs)]
+    const own = lineChoice(strategy, def, slot, bySide)
+    const same = ladders.filter(({ owner }) => owner.label === def.label)
+    return same[0]?.owner === def ? [own, rungsOf(strategy, same, bySide)] : [own]
   })
 }
 
+export function isTicked(choice: LineChoice, on: readonly string[]) {
+  return [choice.id, ...choice.formerIds].some((id) => on.includes(id))
+}
+
 export function keysOn(choices: readonly LineChoice[], on: readonly string[]): Set<string> {
-  return new Set(choices.filter((choice) => on.includes(choice.id)).flatMap((choice) => choice.keys))
+  return new Set(choices.filter((choice) => isTicked(choice, on)).flatMap((choice) => choice.keys))
 }

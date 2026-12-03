@@ -49,6 +49,7 @@ pub struct ConditionsInForce {
 pub struct Comparisons {
     pub entries: Vec<Vec<Compared>>,
     pub exits: Vec<Vec<Compared>>,
+    pub exit_owners: Vec<Option<usize>>,
 }
 
 fn parts(condition: &Condition, counts: bool) -> Vec<PartInForce> {
@@ -106,6 +107,7 @@ impl Strategy<'_> {
         Comparisons {
             entries: listed(&expressions.entries),
             exits: listed(&expressions.exits),
+            exit_owners: expressions.exit_owners.clone(),
         }
     }
 

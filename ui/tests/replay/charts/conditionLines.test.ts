@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LevelDef } from '../../../src/api/types/replay'
 import { EMPTY_BOOK, addLevels } from '../../../src/replay/levelBook'
 import { candleStart, originOf } from '../../../src/replay/charts/candles'
-import { conditionLinesOf, conditionMarksOf, placedMarks } from '../../../src/replay/charts/conditionLines'
+import { conditionLinesOf, conditionMarksOf, conditionName, isBySide, placedMarks } from '../../../src/replay/charts/conditionLines'
 
 const DAY = Date.UTC(2026, 9, 26) - 19_800_000
 const at = (clock: string) => {
@@ -148,5 +148,50 @@ describe('a ladder of first_known lines', () => {
   it('colours the trailing line by the rung it reads, so the step to the longer rung shows', () => {
     const [trailing] = conditionLinesOf(LADDER, [TRAILING], at('14:00:00'), (ts) => ts)
     expect(trailing.points.filter((point) => point.value !== null).map((point) => point.rung)).toEqual([1, 0, 0, 0])
+  })
+})
+
+describe("a side's own exit", () => {
+  const OWN: LevelDef = { ...TRAILING, key: 'side_exit:0:1:0:right', condition: 'side_exit:0:1' }
+  const ENTRY: LevelDef = { ...TRAILING, key: 'entry:1:0:right', role: 'entry_line', condition: 'entry:1' }
+  const OWN_BOOK = addLevels(EMPTY_BOOK, {
+    from_start: true,
+    defs: [ENTRY, OWN],
+    from_ts: SECONDS[0],
+    after: SECONDS.slice(1).map((second, index) => (second - SECONDS[index]) / 1000),
+    lines: {
+      'entry:1:0:right': [null, null, 20_321.8, 19_977.755_2, 21_619.937_6, 22_339.538_8],
+      'side_exit:0:1:0:right': [null, null, 20_321.8, 19_977.755_2, 21_619.937_6, 22_339.538_8],
+    },
+    steps: [
+      { ts: at('09:20:01'), key: 'side_exit:0:1:0:live', value: 1 },
+      { ts: at('14:00:00'), key: 'side_exit:0:1:0:live', value: 0 },
+    ],
+    marks: [
+      { ts: at('13:05:45'), kind: 'entry', side: 1 },
+      { ts: at('13:59:59'), kind: 'exit', index: 1 },
+    ],
+  })
+
+  it('is named by its side, and a side entry by its side first once a side has exits of its own', () => {
+    expect(conditionName('side_exit:0:1')).toBe('Side 1 exit')
+    expect(conditionName('side_exit:1:2', true)).toBe('Side 2 exit')
+    expect(conditionName('exit:0', true)).toBe('Exit 1')
+    expect(conditionName('entry:1', true)).toBe('Side 2 entry')
+    expect(conditionName('entry:1')).toBe('Entry, side 2')
+    expect(conditionName('exit:0')).toBe('Exit 1')
+    expect(isBySide([TRAILING, ENTRY])).toBe(false)
+    expect(isBySide([TRAILING, ENTRY, OWN])).toBe(true)
+  })
+
+  it('takes the exit marked by its index, in force while its own legs are open, told by its side', () => {
+    const lines = conditionLinesOf(OWN_BOOK, [OWN], at('14:00:00'), (ts) => ts)
+    expect(lines[0].points.filter((point) => point.live).map((point) => point.ts)).toEqual([at('09:20:01'), at('13:05:45'), at('13:59:59')])
+    const marks = conditionMarksOf(OWN_BOOK, [ENTRY, OWN], conditionLinesOf(OWN_BOOK, [ENTRY, OWN], at('14:00:00'), (ts) => ts), at('14:00:00'))
+    expect(marks.map((mark) => mark.text)).toEqual([
+      'Side 2 entry fired at 13:05:45 on its entry line 1.02 * ema(straddle("atm"), 3) at 199.78',
+      'Side 1 exit fired at 13:59:59 on its trailing line 1.02 * ema(straddle("atm"), 3) at 216.20',
+    ])
+    expect(conditionMarksOf(OWN_BOOK, [ENTRY], conditionLinesOf(OWN_BOOK, [ENTRY], at('14:00:00'), (ts) => ts), at('14:00:00'))).toHaveLength(1)
   })
 })

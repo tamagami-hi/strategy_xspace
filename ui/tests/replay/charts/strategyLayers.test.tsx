@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LevelDef } from '../../../src/api/types/replay'
 import { EMPTY_BOOK, addLevels } from '../../../src/replay/levelBook'
 import { freeLevelsOf } from '../../../src/replay/charts/freeLevels'
-import { isOnChart, mtmSeries, paneLevelsOf } from '../../../src/replay/charts/paneLevels'
+import { conditionCharts, isOnChart, mtmSeries, paneLevelsOf } from '../../../src/replay/charts/paneLevels'
 import { StrategyLayers } from '../../../src/replay/charts/StrategyLayers'
 import { CE, at, instrumentsOf } from '../fixtures'
 
@@ -65,6 +65,36 @@ describe('the free levels', () => {
 
   it('draw Strategy MTM from the record in rupees, unknown as a gap', () => {
     expect(mtmSeries(BOOK)).toEqual({ ts: [at(1), at(2), at(3)], value: [null, -975, 5_915], strike: null })
+  })
+})
+
+describe("a condition's own chart", () => {
+  const read = (key: string, condition: string, role: string, label: string): LevelDef => ({
+    key: `${key}:${role === 'holds' ? 'holds' : 'left'}`,
+    role,
+    unit: role === 'holds' ? 'bool' : 'number',
+    chart: { type: 'condition', key },
+    label,
+    condition,
+    part: 0,
+    clock: role === 'holds' ? 'step' : 'second',
+  })
+  const charted = (key: string, condition: string, text: string) => [read(key, condition, 'line', 'rsi(spot, 14)'), read(key, condition, 'holds', text)]
+
+  it("is named by its condition, a side's own exit and then every side's entry by its side", () => {
+    const defs = [
+      ...charted('entry:1:0', 'entry:1', 'rsi(spot, 14) > 70'),
+      ...charted('side_exit:0:1:0', 'side_exit:0:1', 'rsi(spot, 14) < 30'),
+      ...charted('exit:0:0', 'exit:0', 'rsi(spot, 14) < 20'),
+    ]
+    const book = addLevels(EMPTY_BOOK, { from_start: true, defs, from_ts: at(1), after: [1, 1], lines: {}, steps: [], marks: [] })
+    expect(conditionCharts(book).map(({ label }) => label)).toEqual([
+      'Side 2 entry: rsi(spot, 14) > 70',
+      'Side 1 exit: rsi(spot, 14) < 30',
+      'Exit 1: rsi(spot, 14) < 20',
+    ])
+    const shared = addLevels(EMPTY_BOOK, { from_start: true, defs: defs.slice(0, 2), from_ts: at(1), after: [1, 1], lines: {}, steps: [], marks: [] })
+    expect(conditionCharts(shared).map(({ label }) => label)).toEqual(['Entry, side 2: rsi(spot, 14) > 70'])
   })
 })
 

@@ -9,7 +9,7 @@ pub(super) type RangeRead = fn(&RangeInForce) -> Option<i128>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Condition {
     Entry(usize),
-    Exit(usize),
+    Exit { index: usize, side: Option<usize> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,7 +40,7 @@ pub(super) enum LineRead {
 fn part_of(found: &InForce, condition: Condition, part: usize) -> Option<&PartInForce> {
     let parts = match condition {
         Condition::Entry(side) => found.conditions.entries.get(side),
-        Condition::Exit(index) => found.conditions.exits.get(index),
+        Condition::Exit { index, .. } => found.conditions.exits.get(index),
     };
     parts?.get(part)
 }
@@ -61,7 +61,7 @@ impl StepRead {
     pub(super) fn of(self, found: &InForce) -> Option<i128> {
         let parts = |condition: Condition| match condition {
             Condition::Entry(side) => found.conditions.entries.get(side),
-            Condition::Exit(index) => found.conditions.exits.get(index),
+            Condition::Exit { index, .. } => found.conditions.exits.get(index),
         };
         match self {
             Self::Leg(index, field) => found.legs.get(index).and_then(field),

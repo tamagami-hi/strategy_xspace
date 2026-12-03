@@ -10,6 +10,7 @@ import { chartOf, resetCharts } from '../lightweightCharts'
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
 const ENTRY_TITLE = 'entry line ago(spot, 15m)'
+const ENTRY_CHOICE = `Entry, side 1: ${ENTRY_TITLE}`
 const SPIKE_TITLE = 'line spike("atm_iv", 5m, 10, 5m).up'
 const SPIKE_CHART = 'Entry, side 1: spike("atm_iv", 5m, 10, 5m).up >= 3'
 
@@ -63,21 +64,21 @@ describe("the strategy's lines in a chart's Indicators menu", () => {
     expect(pane('1').getByRole('button', { name: 'Indicators' })).toHaveAttribute('aria-pressed', 'false')
     const menu = await openIndicators()
     const lines = within(menu.getByRole('group', { name: 'Strategy lines' }))
-    const box = lines.getByRole('checkbox', { name: ENTRY_TITLE })
+    const box = lines.getByRole('checkbox', { name: ENTRY_CHOICE })
     expect(box).not.toBeChecked()
-    expect(box.closest('label')).toHaveAttribute('title', ENTRY_TITLE)
+    expect(box.closest('label')).toHaveAttribute('title', ENTRY_CHOICE)
   })
 
   it('draw a line ticked as before, count it on the button, keep it with the chart, and clear it when unticked', async () => {
     await shown()
     const menu = await openIndicators()
-    await userEvent.click(menu.getByRole('checkbox', { name: ENTRY_TITLE }))
+    await userEvent.click(menu.getByRole('checkbox', { name: ENTRY_CHOICE }))
     await waitFor(() => expect(chartOf(SPOT).line(ENTRY_TITLE)?.data().length).toBeGreaterThan(0))
     expect(pane('1').getByRole('list', { name: "The strategy's lines" })).toHaveTextContent(`${ENTRY_TITLE} 25,000.00, in force`)
     expect(circles(SPOT)).toHaveLength(1)
     expect(pane('1').getByRole('button', { name: 'Indicators 1' })).toHaveAttribute('aria-pressed', 'true')
     expect(remembered().looks[0].strategyLines).toHaveLength(1)
-    await userEvent.click(menu.getByRole('checkbox', { name: ENTRY_TITLE }))
+    await userEvent.click(menu.getByRole('checkbox', { name: ENTRY_CHOICE }))
     await waitFor(() => expect(chartOf(SPOT).line(ENTRY_TITLE)).toBeUndefined())
     expect(pane('1').queryByRole('list', { name: "The strategy's lines" })).toBeNull()
     expect(circles(SPOT)).toEqual([])
@@ -92,5 +93,45 @@ describe("the strategy's lines in a chart's Indicators menu", () => {
     const menu = await openIndicators()
     expect(menu.queryByRole('group', { name: 'Strategy lines' })).toBeNull()
     expect(pane('1').getByRole('button', { name: 'Indicators' })).toBeInTheDocument()
+  })
+})
+
+describe('one ladder read by two sides of one strategy', () => {
+  const LADDER = '1.02 * first_known(ema(spot, 180), ema(spot, 120), ema(spot, 60))'
+  const owner = (key: string, role: string, condition: string): LevelDef => ({ ...def(key, role, { type: 'spot' }, LADDER), condition })
+  const rungsOf = (line: LevelDef): LevelDef[] =>
+    ['3 min', '2 min', '1 min'].map((label, at) => ({ ...line, key: `${line.key}:rung:${at}`, role: 'rung', label, clock: 'changes' }))
+  const CALL = owner('entry:1:0:right', 'entry_line', 'entry:1')
+  const PUT = owner('side_exit:0:0:0:right', 'trailing_line', 'side_exit:0:0')
+  const DEFS = [CALL, ...rungsOf(CALL), PUT, ...rungsOf(PUT)]
+  const PAIR: ReplayLevels = {
+    ...LEVELS,
+    defs: DEFS,
+    lines: Object.fromEntries(DEFS.map((each) => [each.key, [2_499_000, 2_499_500, 2_500_000]])),
+    steps: [],
+    marks: [],
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it('lists its rungs once, names each line by its side, and draws the rungs when ticked', async () => {
+    const watching = await watchedWithTheStraddle()
+    watching.send(['levels', PAIR], ['state', state(30, { playing: false })])
+    await drawn(SPOT)
+    const menu = await openIndicators()
+    const lines = within(menu.getByRole('group', { name: 'Strategy lines' }))
+    expect(lines.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual([
+      'Side 2 entry: entry line 1.02 * first_known(…)',
+      'Fibonacci rungs (1 to 3 min)',
+      'Side 1 exit: trailing line 1.02 * first_known(…)',
+    ])
+    expect(chartOf(SPOT).line('3 min')).toBeUndefined()
+    await userEvent.click(lines.getByRole('checkbox', { name: 'Fibonacci rungs (1 to 3 min)' }))
+    await waitFor(() => expect(chartOf(SPOT).line('3 min')?.data().length).toBeGreaterThan(0))
+    expect(chartOf(SPOT).line(`trailing line ${LADDER}`)).toBeUndefined()
+    expect(pane('1').getByRole('button', { name: 'Indicators 1' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

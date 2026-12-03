@@ -51,7 +51,11 @@ pub(super) fn part_defs(
 ) {
     let (name, exit) = match condition {
         Condition::Entry(side) => (format!("entry:{side}"), false),
-        Condition::Exit(index) => (format!("exit:{index}"), true),
+        Condition::Exit { index, side: None } => (format!("exit:{index}"), true),
+        Condition::Exit {
+            index,
+            side: Some(side),
+        } => (format!("side_exit:{side}:{index}"), true),
     };
     for (index, part) in parts.iter().enumerate() {
         let own = format!("{name}:{index}");

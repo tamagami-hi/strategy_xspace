@@ -293,7 +293,8 @@ pub(super) fn defs_of(document: &Document, comparisons: &Comparisons) -> Defs {
         part_defs(&mut defs, document, Condition::Entry(side), parts);
     }
     for (index, parts) in comparisons.exits.iter().enumerate() {
-        part_defs(&mut defs, document, Condition::Exit(index), parts);
+        let side = comparisons.exit_owners.get(index).copied().flatten();
+        part_defs(&mut defs, document, Condition::Exit { index, side }, parts);
     }
     defs
 }

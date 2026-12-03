@@ -1,7 +1,7 @@
 import { useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
 import { lineColour } from './conditionLayer'
-import type { LineChoice } from './strategyLines'
+import { type LineChoice, isTicked } from './strategyLines'
 
 interface LineChoicesProps {
   choices: readonly LineChoice[]
@@ -9,13 +9,13 @@ interface LineChoicesProps {
   onChange: (on: string[]) => void
 }
 
-function toggled(on: readonly string[], id: string, ticked: boolean) {
-  const others = on.filter((each) => each !== id)
-  return ticked ? [...others, id] : others
+function toggled(on: readonly string[], choice: LineChoice, ticked: boolean) {
+  const others = on.filter((each) => each !== choice.id && !choice.formerIds.includes(each))
+  return ticked ? [...others, choice.id] : others
 }
 
 export function linesTicked(choices: readonly LineChoice[], on: readonly string[]) {
-  return choices.filter((choice) => on.includes(choice.id)).length
+  return choices.filter((choice) => isTicked(choice, on)).length
 }
 
 export function LineChoices({ choices, on, onChange }: LineChoicesProps) {
@@ -28,7 +28,7 @@ export function LineChoices({ choices, on, onChange }: LineChoicesProps) {
       <p className={styles.indicatorNote}>Strategy lines</p>
       {choices.map((choice) => (
         <label key={choice.id} title={choice.title}>
-          <input type="checkbox" checked={on.includes(choice.id)} onChange={(event) => onChange(toggled(on, choice.id, event.target.checked))} />
+          <input type="checkbox" checked={isTicked(choice, on)} onChange={(event) => onChange(toggled(on, choice, event.target.checked))} />
           <span
             className={styles.swatch}
             style={{ background: choice.slot === null ? theme.muted : lineColour(theme, choice.slot) }}

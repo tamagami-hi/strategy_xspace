@@ -298,7 +298,7 @@ export function ChartPane({
   )
   const vwapRead = legendVwapOf(vwap, reading, theme.series[SLOTS.vwap % theme.series.length])
   const shownAt = pointed === null || reading === null ? null : reading.candle.start
-  const lines = useLineChoices(session.attached, source, levels.lines, look.strategyLines)
+  const lines = useLineChoices(session.attached, source, levels.lines, look.strategyLines, book.defs)
   const legendLines = useStrategyDrawing({ chart, book, levels, position, origin, width, layers, shown: lines.shown, style, theme, shownAt })
   const pointedBox = pointed && chart.current?.boxAt(pointed.x, pointed.y)
   const boxTold = pointedBox && boxLines(pointedBox, position, candles.at(-1)?.close ?? null)

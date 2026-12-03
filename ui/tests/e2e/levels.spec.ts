@@ -23,6 +23,19 @@ const TRAILED = straddle('the trailed call', {
 const CROSSING = straddle('the trailing line', {
   exit_conditions: [{ expr: 'straddle("atm") crosses_above 1.02 * ema(straddle("atm"), 3)', exit: 'all' }],
 })
+const RUNGED = 'straddle("atm") crosses_above 1.02 * first_known(ema(straddle("atm"), 5), ema(straddle("atm"), 3), ema(straddle("atm"), 2))'
+const LADDER_PAIR = straddle('the ladder on both sides', {
+  timing: { entry: { between: ['09:20:00', '14:30:00'] }, exit_time: '15:15:00', no_reentry_after: null },
+  entry: {
+    type: 'condition_sides',
+    max_entries: 2,
+    books: 'per_side',
+    sides: [
+      { expr: 'time >= 09:20:00', open: ['pe_short'], exit_conditions: [{ expr: RUNGED, exit: 'all' }] },
+      { expr: RUNGED, open: ['ce_short'] },
+    ],
+  },
+})
 const BOOK = straddle('the stopped book', {
   overall_risk: {
     stop_loss: { type: 'mtm', value_paise: -150_000 },
@@ -143,13 +156,32 @@ test('the trailing line: turned on in the Indicators menu, drawn on the ATM stra
   await seekTo(page, since('13:05:45'))
   const rows = chart(page, 1).getByRole('list', { name: "The strategy's lines" })
   await expect(rows).toHaveCount(0)
-  await lineOn(page, 1, 'trailing line 1.02 * ema(…)')
+  await lineOn(page, 1, 'Exit 1: trailing line 1.02 * ema(…)')
   await expect(rows).toContainText('trailing line 1.02 * ema(straddle("atm"), 3) 199.78, in force', { timeout: SEEN_WITHIN_MS })
   await seekTo(page, since('14:00:01'))
   await expect(rows).toContainText('not in force', { timeout: SEEN_WITHIN_MS })
   const pane = chart(page, 1).getByRole('img', { name: 'NIFTY ATM straddle' })
   const told = await pointAlong(page, pane, /^Exit 1 fired/)
   expect(told).toBe('Exit 1 fired at 13:59:59 on its trailing line 1.02 * ema(straddle("atm"), 3) at 216.20')
+})
+
+test('one ladder read by two sides: one rungs checkbox on the ATM straddle, each line named by its side', async ({ page }) => {
+  test.setTimeout(150_000)
+  await made(page, LADDER_PAIR)
+  await watched(page, 'the ladder on both sides')
+  await chartOf(page, 1, 'ATM straddle')
+  await seekTo(page, since('10:00:00'))
+  await chart(page, 1).getByRole('button', { name: /^Indicators/ }).click()
+  const lines = chart(page, 1).getByRole('group', { name: 'Strategy lines' })
+  await expect(lines.locator('label')).toHaveText([
+    'Side 2 entry: entry line 1.02 * first_known(…)',
+    'Fibonacci rungs (2 to 5 s)',
+    'Side 1 exit: trailing line 1.02 * first_known(…)',
+  ])
+  const clipped = await lines.locator('label > span:last-child').evaluateAll((names) => names.filter((name) => name.scrollWidth > name.clientWidth).length)
+  expect(clipped).toBe(0)
+  await lines.getByRole('checkbox', { name: 'Fibonacci rungs (2 to 5 s)', exact: true }).check()
+  await expect(chart(page, 1).getByRole('button', { name: 'Indicators 1', exact: true })).toBeVisible()
 })
 
 test("the book: an overall stop's box on Strategy MTM, its stop trailing below the base", async ({ page }) => {
