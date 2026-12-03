@@ -1,4 +1,5 @@
 import json
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -60,6 +61,8 @@ class Limiter:
         self.sleep = sleep
         self.interval = SECONDS_A_MINUTE / per_minute
         self.next_at: float | None = None
+        self.paused_until = float("-inf")
+        self.lock = threading.Lock()
 
     def check(self) -> None:
         count = self.breaches.today(self.today())
@@ -73,14 +76,22 @@ class Limiter:
             try:
                 return call()
             except RateLimited:
-                count = self.breaches.add(self.today())
-                if count >= STOP_AT_BREACHES:
-                    raise blocked(count) from None
-                self.sleep(BACKOFF_SECONDS)
+                self.breached()
+
+    def breached(self) -> None:
+        with self.lock:
+            now = self.clock()
+            if now < self.paused_until:
+                return
+            count = self.breaches.add(self.today())
+            if count >= STOP_AT_BREACHES:
+                raise blocked(count) from None
+            self.paused_until = now + BACKOFF_SECONDS
 
     def wait(self) -> None:
-        now = self.clock()
-        if self.next_at is not None and now < self.next_at:
-            self.sleep(self.next_at - now)
-            now = self.next_at
-        self.next_at = now + self.interval
+        with self.lock:
+            now = self.clock()
+            start = max(now, self.paused_until, self.next_at or now)
+            self.next_at = start + self.interval
+        if start > now:
+            self.sleep(start - now)

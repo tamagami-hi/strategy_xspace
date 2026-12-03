@@ -27,6 +27,9 @@ TIMEFRAMES = tuple(step.name for step in STEPS)
 COARSER = 5
 
 
+WORKERS = 6
+
+
 class Usage(Exception):
     pass
 
@@ -138,7 +141,10 @@ def do_download(options, world: World) -> int:
     limiter.check()
     say = run_log(out, world)
     say(f"Masters of {day}; FYERS_OUT {out}")
-    backfill = Backfill(FyersClient(world.send, token, limiter), raw, out, masters, say)
+    if options.workers < 1:
+        raise Usage("--workers must be at least 1")
+    client = FyersClient(world.send, token, limiter)
+    backfill = Backfill(client, raw, out, masters, say, workers=options.workers)
     chosen = sorted(set(options.stage or STAGES))
     finest = tuple(n for n in chosen if n != COARSER)
     if finest:

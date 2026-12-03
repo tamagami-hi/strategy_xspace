@@ -145,3 +145,60 @@ def test_extending_down_the_ladder_does_not_log_the_one_minute_gaps_again(tmp_pa
     one_minute = [e for e in after if e["step"] == "1MIN"]
     assert one_minute == [e for e in before if e["step"] == "1MIN"]
     assert len(after) >= len(before)
+
+
+def parallel(wide, out, workers, limiter=None):
+    client = FyersClient(wide.send, TOKEN, limiter or Direct())
+    job = Backfill(
+        client, Raw(out, Plain()), out, MASTERS, lambda line: None, workers=workers
+    )
+    return job.run((1, 2, 3, 4), STEPS[:1], TODAY)
+
+
+def kept(root):
+    files = {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and "_state" not in p.parts
+    }
+    states = {
+        name: sorted((root / "_state" / name).read_text().splitlines())
+        for name in ("checkpoints.jsonl", "gaps.jsonl", "errors.jsonl")
+        if (root / "_state" / name).exists()
+    }
+    return files, states
+
+
+def test_several_workers_keep_the_same_files_as_one(tmp_path):
+    one, many = world(), world()
+    alone = parallel(one, tmp_path / "one", 1)
+    pooled = parallel(many, tmp_path / "many", 4)
+    assert pooled == alone
+    assert kept(tmp_path / "many") == kept(tmp_path / "one")
+    assert sorted(map(repr, many.calls)) == sorted(map(repr, one.calls))
+
+
+class Stops(Exception):
+    pass
+
+
+class StopsAfter:
+    def __init__(self, calls):
+        self.left = calls
+        self.after = 0
+
+    def run(self, call):
+        if self.left == 0:
+            self.after += 1
+            raise Stops("token expired")
+        self.left -= 1
+        return call()
+
+
+def test_a_fatal_answer_in_one_worker_stops_the_others_starting_new_work(tmp_path):
+    import pytest
+
+    stopping = StopsAfter(3)
+    with pytest.raises(Stops):
+        parallel(world(), tmp_path, 4, stopping)
+    assert stopping.after <= 4

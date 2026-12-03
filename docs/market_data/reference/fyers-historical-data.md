@@ -52,7 +52,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **The code:** `/srv/dev_stack/HISTORICAL_DATA` on `beonedge`, a copy of `tools/fyers` from `main`. It is standard-library Python; the VPS has Python 3.14. The folder is root's today, so the operator gives it to the `beonedge` user once.
 - **The data:** `/srv/data/DATA_DOWNLOADER/OHLC` on the 1.8 TB data drive, 1.7 TB free on 2026-12-03.
 - **Nothing is downloaded to `falcon`.** Only the tool's fixture tests run there.
-- **One download at a time:** FYERS' limits are per app.
+- **One download at a time:** FYERS' limits are per app. Within it, up to 6 requests are in flight at once (`--workers`), all through the one limiter: 400 a minute at most, each taking its own slot, and rate-limit answers met together count as one breach. One worker asking at a time was bound by FYERS' answer time, about 63 a minute (2026-12-03).
 - **The daily login, over a forwarded port** (the operator, 2026-12-03: "the redirect is set to localhost:45896 … port forward it to this pc over ssh, i will sign in from here using browser … login should be a script in this laptop which does this and does port forwarding and when its done, it should close port forwarding as well"). Built in D69 task 3 (`fb17110`):
   - **The laptop script** (`tools/fyers/login.sh`) runs one `ssh -L 45896:127.0.0.1:45896 -o ExitOnForwardFailure=yes beonedge` that starts the VPS's `python3 -m tools.fyers login --listen 45896`. It opens the printed FYERS login address in the laptop's browser.
   - **The operator signs in** on FYERS' own page. FYERS redirects the browser to `localhost:45896`, which the forward carries to the VPS.

@@ -1,5 +1,7 @@
 import json
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -43,8 +45,12 @@ class Backfill:
         out: Path,
         masters: dict[str, Master],
         say: Callable[[str], None],
+        workers: int = 1,
     ) -> None:
         self.client = client
+        self.workers = max(1, workers)
+        self.lock = threading.RLock()
+        self.stopping = threading.Event()
         self.raw = raw
         self.masters = masters
         self.say = say
@@ -56,28 +62,57 @@ class Backfill:
         self.today = date.min
 
     def tally(self, **change: int) -> None:
-        added = {name: getattr(self.summary, name) + n for name, n in change.items()}
-        self.summary = replace(self.summary, **added)
-        if change.get("fetched") and self.summary.fetched % PROGRESS_EVERY == 0:
-            self.say(f"{self.summary.fetched} requests fetched")
+        with self.lock:
+            added = {n: getattr(self.summary, n) + k for n, k in change.items()}
+            self.summary = replace(self.summary, **added)
+            if change.get("fetched") and self.summary.fetched % PROGRESS_EVERY == 0:
+                self.say(f"{self.summary.fetched} requests fetched")
 
-    def ask(
+    def asked(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> dict | None:
+    ) -> tuple[dict | None, bool]:
         text = self.raw.text(key)
         if text is not None:
             self.tally(reused=1)
-            return json.loads(text)
+            return json.loads(text), False
         try:
             got = call()
             counted = count(got.body)
         except ApiError as error:
-            self.errors.record(key, error.code, error.message)
+            with self.lock:
+                self.errors.record(key, error.code, error.message)
             self.tally(failed=1)
-            return None
-        self.raw.keep(key, got.text, got.body.get("s"), counted)
+            return None, False
+        with self.lock:
+            self.raw.keep(key, got.text, got.body.get("s"), counted)
         self.tally(fetched=1)
-        return got.body
+        return got.body, True
+
+    def ask(
+        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
+    ) -> dict | None:
+        return self.asked(key, call, count)[0]
+
+    def guarded(self, job: tuple) -> None:
+        if self.stopping.is_set():
+            return
+        try:
+            self.instrument(*job)
+        except BaseException:
+            self.stopping.set()
+            raise
+
+    def each(self, jobs: list[tuple]) -> None:
+        if self.workers == 1:
+            for job in jobs:
+                self.instrument(*job)
+            return
+        pool = ThreadPoolExecutor(self.workers)
+        try:
+            for future in [pool.submit(self.guarded, job) for job in jobs]:
+                future.result()
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
 
     def fetcher(
         self,
@@ -97,11 +132,10 @@ class Backfill:
         def fetch(step: Step, start: int, end: int) -> list[int] | None:
             parts = (step.name, endpoint, place, symbol, f"{start}-{end}")
             key = "/".join(part for part in parts if part)
-            before = self.summary.fetched
-            body = self.ask(
+            body, fetched = self.asked(
                 key, lambda: call(step, start, end), lambda b: len(candle_times(b))
             )
-            if fresh is not None and self.summary.fetched > before:
+            if fresh is not None and fetched:
                 fresh.add(step.name)
             if body is None:
                 return None
@@ -112,6 +146,10 @@ class Backfill:
         return fetch
 
     def reference_days(self, exchange: str, step: str) -> frozenset[date]:
+        with self.lock:
+            return self.reference_held(exchange, step)
+
+    def reference_held(self, exchange: str, step: str) -> frozenset[date]:
         if (exchange, step) not in self.references:
             symbol = REFERENCE.get(exchange)
             collected: dict[str, list[int]] = {}
@@ -157,7 +195,8 @@ class Backfill:
         for entry in entries:
             missing = entry["missing_days"] or entry.get("missing_minutes")
             if entry["step"] in fresh and missing:
-                self.gaps.record(entry)
+                with self.lock:
+                    self.gaps.record(entry)
         where = "/".join(part for part in (kind, place, symbol) if part)
         path = self.coverage / relative(where, ".json")
         write_json(path, coverage_record(symbol, kind, endpoint, covers, entries))
@@ -192,25 +231,32 @@ class Backfill:
         floor = EXPIRED_FROM.get(exchange_of(underlying))
         for expiry in self.expiries(underlying, floor) if floor else []:
             boundary = day_start(expiry + ONE_DAY)
+            jobs = []
             for symbol, kind in self.contract_list(underlying, expiry):
                 if not is_symbol(symbol):
-                    self.errors.record(
-                        f"lists/contracts/{underlying}/{expiry}",
-                        None,
-                        f"unreadable symbol {symbol[:40]!r}",
-                    )
+                    with self.lock:
+                        self.errors.record(
+                            f"lists/contracts/{underlying}/{expiry}",
+                            None,
+                            f"unreadable symbol {symbol[:40]!r}",
+                        )
                     continue
                 place = f"{underlying}/{expiry}"
-                self.instrument(symbol, kind, "expired", boundary, steps, place)
-        for contract in active_contracts(self.masters, underlying, self.today):
-            self.instrument(
-                contract.symbol,
-                contract.kind,
-                "history-oi",
-                day_start(self.today),
-                steps,
-                f"{underlying}/{contract.expiry}",
-            )
+                jobs.append((symbol, kind, "expired", boundary, steps, place))
+            self.each(jobs)
+        self.each(
+            [
+                (
+                    contract.symbol,
+                    contract.kind,
+                    "history-oi",
+                    day_start(self.today),
+                    steps,
+                    f"{underlying}/{contract.expiry}",
+                )
+                for contract in active_contracts(self.masters, underlying, self.today)
+            ]
+        )
 
     def run(
         self, numbers: tuple[int, ...], steps: tuple[Step, ...], today: date
@@ -222,10 +268,12 @@ class Backfill:
             self.say(
                 f"Stage {stage.number}: {stage.name}, {', '.join(s.name for s in steps)}"
             )
-            for symbol in stage.spots:
-                self.instrument(
-                    symbol, stage.spot_kind, "history", day_start(today), steps
-                )
+            self.each(
+                [
+                    (symbol, stage.spot_kind, "history", day_start(today), steps)
+                    for symbol in stage.spots
+                ]
+            )
             for underlying in stage.underlyings:
                 self.derivatives(underlying, steps)
         return self.summary

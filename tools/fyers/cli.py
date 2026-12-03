@@ -9,6 +9,7 @@ from tools.fyers import transport
 from tools.fyers.answers import FyersError, TokenRejected
 from tools.fyers.commands import (
     STAGES,
+    WORKERS,
     Usage,
     World,
     do_download,
@@ -67,6 +68,12 @@ def parser() -> argparse.ArgumentParser:
     )
     download.add_argument("--token")
     download.add_argument("--stage", type=int, choices=STAGES, action="append")
+    download.add_argument(
+        "--workers",
+        type=int,
+        default=WORKERS,
+        help="requests in flight at once, all under the one 400-a-minute limiter",
+    )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     for command in (masters, plan, download, state):

@@ -98,3 +98,65 @@ def test_other_errors_pass_through_without_counting_a_breach(tmp_path):
     with pytest.raises(ValueError):
         pace.run(call)
     assert Breaches(tmp_path / "limits.json").today(DAY) == 0
+
+
+def test_workers_sharing_one_limiter_each_take_their_own_slot(tmp_path):
+    import threading
+    import time as real
+
+    still = FakeTime()
+    slots = []
+    guard = threading.Lock()
+
+    def yielding_sleep(seconds):
+        with guard:
+            slots.append(seconds)
+        real.sleep(0.001)
+
+    pace = limiter(tmp_path, still)
+    pace.sleep = yielding_sleep
+
+    def worker():
+        for _ in range(20):
+            pace.run(lambda: "candles")
+
+    threads = [threading.Thread(target=worker) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    expected = [round(0.15 * n, 6) for n in range(1, 120)]
+    assert sorted(round(s, 6) for s in slots) == expected
+
+
+def test_rate_limit_answers_met_together_count_as_one_breach(tmp_path):
+    import threading
+
+    still = FakeTime()
+    still.sleep = still.slept.append
+    pace = limiter(tmp_path, still)
+    both = threading.Barrier(2)
+    results = []
+
+    def worker():
+        answers = iter(["limited", "candles"])
+
+        def call():
+            if next(answers) == "limited":
+                both.wait()
+                raise RateLimited(-429, "rate limit")
+            return "candles"
+
+        try:
+            results.append(pace.run(call))
+        except DayBlocked as error:
+            results.append(error)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert results == ["candles", "candles"]
+    saved = json.loads((tmp_path / "limits.json").read_text())
+    assert saved == {"date": "2026-12-03", "count": 1}
