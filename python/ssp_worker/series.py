@@ -6,6 +6,8 @@ import numpy as np
 from ssp_worker.inputs import View
 
 GAPS = ("no_data", "axis_untrusted")
+LEGS = "legs"
+POSITIONS = "positions"
 NANO_PER_PAISA = 1e9
 PPB = 1e9
 PAISE_PER_RUPEE = 100.0
@@ -36,6 +38,7 @@ class Trades:
     dte: np.ndarray
     entry_ts: np.ndarray
     leg: np.ndarray
+    counted: str = LEGS
 
     @property
     def known(self) -> bool:
@@ -103,6 +106,29 @@ def days_from(daily) -> Days:
 
 
 def trades_of(view: View) -> Trades:
+    if view.positions is None:
+        return legs_of(view)
+    rows = sorted(
+        view.positions.to_pylist(), key=lambda row: (row["entry_ts"], row["position"])
+    )
+
+    def column(name: str) -> np.ndarray:
+        return floats(row[name] for row in rows)
+
+    return Trades(
+        dates=tuple(row["entry_date"] for row in rows),
+        net=floats((row["net_pnl"] for row in rows), NANO_PER_PAISA),
+        mae=column("mae"),
+        mfe=column("mfe"),
+        holding_seconds=column("holding_seconds"),
+        dte=column("dte"),
+        entry_ts=column("entry_ts"),
+        leg=floats(None for _ in rows),
+        counted=POSITIONS,
+    )
+
+
+def legs_of(view: View) -> Trades:
     rows = sorted(
         view.trades.to_pylist(), key=lambda row: (row["entry_ts"], row["trade_id"])
     )
@@ -120,6 +146,13 @@ def trades_of(view: View) -> Trades:
         entry_ts=column("entry_ts"),
         leg=column("leg"),
     )
+
+
+def with_counted(items: dict, counted: str) -> dict:
+    return {
+        key: found | {"params": found["params"] | {"counted": counted}}
+        for key, found in items.items()
+    }
 
 
 def rates_in_force(dates, rows: list[dict]) -> np.ndarray | None:

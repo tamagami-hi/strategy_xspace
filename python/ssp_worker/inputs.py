@@ -150,6 +150,7 @@ class View:
     attribution: Attribution | None = None
     smile: Smile | None = None
     margin: Margin | None = None
+    positions: pa.Table | None = None
 
 
 @dataclass(frozen=True)

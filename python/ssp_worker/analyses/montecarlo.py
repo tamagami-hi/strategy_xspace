@@ -10,7 +10,7 @@ from ssp_worker.figures.fan import fan_chart
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import item
-from ssp_worker.series import trades_of
+from ssp_worker.series import trades_of, with_counted
 
 NAME = "montecarlo"
 FAN = f"{NAME}_fan"
@@ -202,9 +202,11 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     trades = trades_of(view)
     size = len(trades.net)
     if size == 0:
-        return Output(items=unknown_items("no trades", 0, level))
+        items = unknown_items("no trades", 0, level)
+        return Output(items=with_counted(items, trades.counted))
     if not trades.known:
-        return Output(items=unknown_items("a trade of unknown P&L", size, level))
+        items = unknown_items("a trade of unknown P&L", size, level)
+        return Output(items=with_counted(items, trades.counted))
     runs = {
         RESAMPLED: simulate(trades.net, reps, seeded.rng, True),
         RESHUFFLED: simulate(trades.net, reps, seeded.rng, False),
@@ -215,7 +217,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         row for sampling, run in runs.items() for row in quantile_rows(sampling, run)
     ]
     return Output(
-        items=items,
+        items=with_counted(items, trades.counted),
         tables={NAME: pa.Table.from_pylist(rows), FAN: fan_table(runs[RESAMPLED])},
         figures=figures_of(runs[RESAMPLED], trades.net),
     )

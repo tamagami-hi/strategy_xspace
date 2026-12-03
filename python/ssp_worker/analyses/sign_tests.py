@@ -90,7 +90,12 @@ def win_rate_item(view: View) -> dict:
     size = len(trades.net)
     wins = int((trades.net > 0).sum())
     losses = int((trades.net < 0).sum())
-    params = {"p0": EVEN_CHANCE, "alternative": GREATER, "reading": WIN_RATE_READING}
+    params = {
+        "p0": EVEN_CHANCE,
+        "alternative": GREATER,
+        "reading": WIN_RATE_READING,
+        "counted": trades.counted,
+    }
     reason = why_no_count(trades.known, size, wins + losses)
     if reason is not None:
         said = params | {"reason": reason}

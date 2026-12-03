@@ -26,7 +26,13 @@ except SystemExit as stopped:
     code = stopped.code
 sys.stdout.write(json.dumps({"code": code, "opened": opened}))
 """
-INPUTS = {"job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"}
+INPUTS = {
+    "job.json",
+    "view/view.json",
+    "view/daily.parquet",
+    "view/trades.parquet",
+    "view/positions.parquet",
+}
 ENTROPY = Path("/dev/urandom")
 
 

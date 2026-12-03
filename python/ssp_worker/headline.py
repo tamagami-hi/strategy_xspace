@@ -23,6 +23,7 @@ class Frame:
     losses: np.ndarray
     won: np.ndarray
     lost: np.ndarray
+    counted: str
 
 
 def frame_of(view: View) -> Frame:
@@ -53,6 +54,7 @@ def frame_of(view: View) -> Frame:
         losses=read(negative * 1.0),
         won=read(np.where(positive, trades.net, 0.0)),
         lost=read(np.where(negative, trades.net, 0.0)),
+        counted=trades.counted,
     )
 
 

@@ -25,6 +25,7 @@ from ssp_worker.inputs import (
     read_sweep,
 )
 from ssp_worker.margin_inputs import read_margin
+from ssp_worker.position_inputs import read_positions
 from ssp_worker.report import failed, write_figure, write_json, write_table
 from ssp_worker.smile_inputs import read_smile
 
@@ -65,7 +66,7 @@ def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
         return read_sweep(folder, job.get("sweep"))
     if job["scope"]["subject_kind"] == "compare":
         return read_compare(job.get("compare"))
-    view = read_attributed(folder, job.get("market"))
+    view = read_positions(folder, read_attributed(folder, job.get("market")))
     return read_margin(folder, read_smile(folder, view))
 
 

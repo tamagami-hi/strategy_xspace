@@ -166,7 +166,7 @@ def growth_figure(rows: list[dict], kelly: float) -> go.Figure:
 def trade_items(view: View) -> dict:
     trades = trades_of(view)
     size = len(trades.net)
-    params = {"reading": GUIDANCE}
+    params = {"reading": GUIDANCE, "counted": trades.counted}
     if not trades.known:
         params |= {"reason": "a trade of unknown P&L"}
         return {

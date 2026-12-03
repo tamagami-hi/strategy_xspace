@@ -8,6 +8,7 @@ from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.headline import Frame, frame_of, measures, observed
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item
+from ssp_worker.series import with_counted
 
 NAME = "bootstrap"
 REPS = 10_000
@@ -59,6 +60,7 @@ FROM_GROSS = "block length from the daily gross P&L: a day's net P&L is unknown"
 ONE_VALUE = "every resample gives the same value"
 NO_VALUE = "no resample has a value"
 BY_TRADE = {"win_rate", "avg_win", "avg_loss", "profit_factor", "expectancy_trade"}
+COUNTED = BY_TRADE | {"trades"}
 NEEDS_CAPITAL = {"sharpe", "sortino", "psr_0", "min_trl"}
 SCENARIOS = {"max_drawdown", "max_drawdown_trading_days"}
 DRAWN = {
@@ -296,10 +298,17 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     basis, series = basis_of(frame)
     reason = why_no_block(basis, series)
     if reason is not None:
-        return Output(items=bare_items(frame, found, reason))
+        return Output(items=counted_of(bare_items(frame, found, reason), frame))
     block = block_length(series)
     items, rows, figures = intervals(frame, found, basis, block, seeded, reps)
+    items = counted_of(items, frame)
     return Output(items=items, tables={NAME: table_of(rows)}, figures=figures)
+
+
+def counted_of(items: dict, frame: Frame) -> dict:
+    keys = {f"{NAME}.{metric}" for metric in COUNTED}
+    by_trade = {key: found for key, found in items.items() if key in keys}
+    return items | with_counted(by_trade, frame.counted)
 
 
 ANALYSIS = Analysis(

@@ -87,7 +87,7 @@ def test_a_metric_that_needs_net_stays_unknown_and_says_so(metric):
 def test_a_metric_by_trade_blames_the_trade(metric):
     found = items_of(view_with(**NO_NET))[f"bootstrap.{metric}"]
     assert (found["value"], found["ci"]) == (None, None)
-    assert found["params"] == {"reason": UNKNOWN_TRADE}
+    assert found["params"] == {"reason": UNKNOWN_TRADE, "counted": "legs"}
 
 
 def test_a_metric_by_trade_is_known_when_every_trade_is():
@@ -102,7 +102,10 @@ def test_an_unknown_trade_on_known_days_is_not_called_no_trades():
     assert items["bootstrap.net_pnl"]["ci"] is not None
     for metric in BY_TRADE:
         assert items[f"bootstrap.{metric}"]["value"] is None
-        assert items[f"bootstrap.{metric}"]["params"] == {"reason": UNKNOWN_TRADE}
+        assert items[f"bootstrap.{metric}"]["params"] == {
+            "reason": UNKNOWN_TRADE,
+            "counted": "legs",
+        }
 
 
 def test_a_ratio_that_needs_capital_says_only_that_past_an_unknown_day():

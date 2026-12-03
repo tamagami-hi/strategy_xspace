@@ -17,7 +17,7 @@ from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.report import item
-from ssp_worker.series import GAPS, Days, Trades, days_of, trades_of
+from ssp_worker.series import GAPS, Days, Trades, days_of, legs_of
 
 NAME = "charts"
 DAYS = f"{NAME}.days"
@@ -194,7 +194,7 @@ def day_figures(days: Days, capital: float | None) -> dict:
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
-    days, trades = days_of(view), trades_of(view)
+    days, trades = days_of(view), legs_of(view)
     size = len(days.net)
     if size == 0 or not days.known:
         reason = "no session day" if size == 0 else "a day of unknown P&L"
