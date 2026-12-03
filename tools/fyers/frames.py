@@ -1,4 +1,5 @@
 import json
+import math
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -7,8 +8,13 @@ from pathlib import Path
 
 from tools.fyers.answers import columns, rows
 from tools.fyers.candles import (
+    FLAG_DELTA,
+    FLAG_GAMMA,
+    FLAG_IV,
     FLAG_OI,
     FLAG_PRESENT,
+    FLAG_THETA,
+    FLAG_VEGA,
     FLAG_VOLUME,
     CandleError,
     CandleFrame,
@@ -17,6 +23,7 @@ from tools.fyers.candles import (
     encode,
     paise,
 )
+from tools.fyers.greeks import GREEK_NAMES, GREEKS
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
@@ -24,7 +31,16 @@ from tools.fyers.names import index_name, option_parts, root_of
 from tools.fyers.rawstore import Codec, Raw, relative
 from tools.fyers.universe import exchange_of, stages
 
-CONTRACT_ENDPOINTS = frozenset({"expired", "history-oi"})
+CONTRACT_ENDPOINTS = frozenset({"expired", GREEKS, "history-oi"})
+GREEK_FLAGS = {
+    "iv": FLAG_IV,
+    "delta": FLAG_DELTA,
+    "gamma": FLAG_GAMMA,
+    "theta": FLAG_THETA,
+    "vega": FLAG_VEGA,
+}
+CELL = 12
+EMPTY = [0, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0]
 SOURCE = "fyers"
 
 
@@ -136,6 +152,12 @@ def instrument_of(kept: Kept, group: Group) -> Instrument:
     return Instrument(kept.symbol, "option", expiry, int(parts[0] * 100), parts[1])
 
 
+def measure(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
 def count(value: object) -> int | None:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
@@ -149,6 +171,7 @@ def candle_rows(body: dict) -> list[list]:
         for name in ("timestamp", "open", "high", "low", "close", "volume")
     }
     oi = named.index("open_interest") if "open_interest" in named else len(named)
+    greek_at = {GREEK_NAMES[n]: i for i, n in enumerate(named) if n in GREEK_NAMES}
     found = []
     for row in rows(body):
         try:
@@ -159,7 +182,13 @@ def candle_rows(body: dict) -> list[list]:
         interest = count(row[oi]) if len(row) > oi else None
         flags = FLAG_PRESENT | (FLAG_VOLUME if volume is not None else 0)
         flags |= FLAG_OI if interest is not None else 0
-        found.append([row[at["timestamp"]], flags, *prices, volume or 0, interest or 0])
+        greeks = []
+        for name, flag in GREEK_FLAGS.items():
+            value = measure(row[greek_at[name]]) if name in greek_at else None
+            flags |= flag if value is not None else 0
+            greeks.append(value or 0.0)
+        stamp = row[at["timestamp"]]
+        found.append([stamp, flags, *prices, volume or 0, interest or 0, *greeks])
     return found
 
 
@@ -169,8 +198,8 @@ def frames_of(
     stamps = sorted({t for candles in table.values() for t in candles})
     built = []
     for sequence, stamp in enumerate(stamps):
-        cells = [table[s].get(stamp, [0] * 7) for s in order]
-        vectors = tuple(tuple(cell[i] for cell in cells) for i in range(7))
+        cells = [table[s].get(stamp, EMPTY) for s in order]
+        vectors = tuple(tuple(cell[i] for cell in cells) for i in range(CELL))
         built.append(CandleFrame(stamp * 1000, sequence, *vectors))
     return tuple(built)
 
@@ -231,6 +260,8 @@ def write_frames(
             and k.start <= day_end(last)
             and k.end >= day_start(first)
         ]
+        asked = {k.symbol for k in kept if k.endpoint == GREEKS}
+        kept = [k for k in kept if k.endpoint != "expired" or k.symbol not in asked]
         spill = (
             out
             / "_state"

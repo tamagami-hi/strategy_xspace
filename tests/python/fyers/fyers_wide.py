@@ -17,6 +17,9 @@ NIFTY_GAP = at(date(2026, 10, 14), 10, 0)
 SBIN_GAP = at(date(2026, 10, 15), 11, 0)
 SBIN_HOLE = date(2026, 11, 5)
 GAPPY = "NSE:NIFTY26D0125100CE"
+GREEK_COLUMNS = ["implied_volatility", "delta", "gamma", "theta", "vega"]
+GREEK_VALUES = [17.84, 0.5127, 0.0006, -38.52, 4.21]
+GREEKLESS = [None, None, None, None, None]
 EXPIRED_COLUMNS = [
     "timestamp",
     "open",
@@ -39,6 +42,7 @@ class Wide:
     expiries: dict[str, dict[str, list[str]]] = field(default_factory=dict)
     contracts: dict[tuple[str, str], dict] = field(default_factory=dict)
     refuse: dict[str, dict] = field(default_factory=dict)
+    greekless: set[int] = field(default_factory=set)
     calls: list[tuple[str, dict]] = field(default_factory=list)
 
     def send(self, method: str, url: str, headers: dict, body: bytes | None) -> Reply:
@@ -79,11 +83,32 @@ class Wide:
         resolution = query["resolution"]
         times = [t for t in held.get((symbol, resolution), []) if first <= t <= last]
         with_oi = query.get("include_oi") == "1" or query.get("oi_flag") == "1"
+        greeks = expired and query.get("include_greeks") == "1"
+        if greeks and symbol.endswith("FUT"):
+            refused = {"include_greeks": "include_greeks is only for CE and PE"}
+            return reply(
+                {
+                    "code": -50,
+                    "data": refused,
+                    "message": "Invalid input",
+                    "s": "error",
+                },
+                422,
+            )
         width = 7 if with_oi else 6
         rows = [[t, 10.0, 11.0, 9.0, 10.5, 75, 1500][:width] for t in times]
+        if greeks:
+            rows = [
+                row + (GREEKLESS if row[0] in self.greekless else GREEK_VALUES)
+                for row in rows
+            ]
         body = {"s": "ok" if rows else "no_data", "candles": rows}
         if expired:
-            body["columns"] = EXPIRED_COLUMNS[:width]
+            body["columns"] = EXPIRED_COLUMNS[:width] + (
+                GREEK_COLUMNS if greeks else []
+            )
+            if greeks:
+                body["greeks_at"] = "candle_close"
         return Reply(200, json.dumps(body))
 
 

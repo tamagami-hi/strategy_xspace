@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from statistics import mean, median
 
 from tools.fyers.answers import contract_lists, expiry_lists
+from tools.fyers.greeks import greekless
 from tools.fyers.ist import days, windows
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE
@@ -156,6 +157,11 @@ def dry_run(masters: dict[str, Master], raw: Raw | None, today: date) -> str:
         )
     steps = coarser(chosen)
     total += sum(steps.values())
+    again = greek_re_asks(raw)
+    total += again
+    lines.append(
+        f"Greek re-asks: ~{again} requests (options kept before Greeks were asked)"
+    )
     listed = ", ".join(f"{name} >={n}" for name, n in steps.items())
     lines.append(
         f"Stage 5 coarser steps, only before each instrument's finer start: {listed}"
@@ -170,3 +176,7 @@ def dry_run(masters: dict[str, Master], raw: Raw | None, today: date) -> str:
         )
     lines.append("Nothing was called.")
     return "\n".join(lines)
+
+
+def greek_re_asks(raw: Raw | None) -> int:
+    return len(greekless(raw)) if raw is not None else 0

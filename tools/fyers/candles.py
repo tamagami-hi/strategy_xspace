@@ -5,11 +5,14 @@ from decimal import Decimal, InvalidOperation
 from tools.fyers.rawstore import Codec, RawError
 
 SCHEMA_NAME = "candles"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+FIRST_WITH_GREEKS = 2
 TAG_HEADER, TAG_DATA = 0, 1
 FLAG_PRESENT, FLAG_VOLUME, FLAG_OI = 1, 2, 4
+FLAG_IV, FLAG_DELTA, FLAG_GAMMA, FLAG_THETA, FLAG_VEGA = 8, 16, 32, 64, 128
 ZSTD_LEVEL = 17
 U32, U64, I64 = struct.Struct("<I"), struct.Struct("<Q"), struct.Struct("<q")
+F64 = struct.Struct("<d")
 PAISE = Decimal(100)
 
 
@@ -76,10 +79,16 @@ class CandleFrame:
     close: tuple[int, ...]
     volume: tuple[int, ...]
     oi: tuple[int, ...]
+    iv: tuple[float, ...] = ()
+    delta: tuple[float, ...] = ()
+    gamma: tuple[float, ...] = ()
+    theta: tuple[float, ...] = ()
+    vega: tuple[float, ...] = ()
 
 
 PRICES = ("open", "high", "low", "close")
 COUNTS = ("volume", "oi")
+GREEKS = ("iv", "delta", "gamma", "theta", "vega")
 
 
 def paise(value: object) -> int:
@@ -118,8 +127,9 @@ def header_payload(header: CandleHeader) -> bytes:
     return bytes(out)
 
 
-def frame_payload(frame: CandleFrame, width: int) -> bytes:
-    vectors = (frame.flags, *(getattr(frame, n) for n in PRICES + COUNTS))
+def frame_payload(frame: CandleFrame, width: int, version: int) -> bytes:
+    greeks = GREEKS if version >= FIRST_WITH_GREEKS else ()
+    vectors = (frame.flags, *(getattr(frame, n) for n in PRICES + COUNTS + greeks))
     if any(len(v) != width for v in vectors):
         raise CandleError(
             f"a frame at {frame.timestamp_unix_ms} does not hold {width} instruments"
@@ -134,6 +144,8 @@ def frame_payload(frame: CandleFrame, width: int) -> bytes:
         put_vec(out, getattr(frame, name), "q")
     for name in COUNTS:
         put_vec(out, getattr(frame, name), "Q")
+    for name in greeks:
+        put_vec(out, getattr(frame, name), "d")
     return bytes(out)
 
 
@@ -146,7 +158,7 @@ def encode(
 ) -> bytes:
     width = len(header.instruments)
     body = framed(header_payload(header)) + b"".join(
-        framed(frame_payload(frame, width)) for frame in frames
+        framed(frame_payload(frame, width, header.schema_version)) for frame in frames
     )
     return codec.compress(body)
 
@@ -202,7 +214,7 @@ def read_header(payload: bytes) -> CandleHeader:
     return CandleHeader(*fields, tuple(items), version)
 
 
-def read_frame(payload: bytes, width: int) -> CandleFrame:
+def read_frame(payload: bytes, width: int, version: int) -> CandleFrame:
     reader = Reader(payload)
     if reader.take(U32) != TAG_DATA:
         raise CandleError("a data frame without its tag")
@@ -212,6 +224,8 @@ def read_frame(payload: bytes, width: int) -> CandleFrame:
         *(reader.vec("q") for _ in PRICES),
         *(reader.vec("Q") for _ in COUNTS),
     ]
+    if version >= FIRST_WITH_GREEKS:
+        vectors += [reader.vec("d") for _ in GREEKS]
     if any(len(v) != width for v in vectors):
         raise CandleError(f"the frame at {stamp} does not hold {width} instruments")
     return CandleFrame(stamp, sequence, *vectors)
@@ -227,4 +241,5 @@ def decode(data: bytes, codec: Codec) -> tuple[CandleHeader, tuple[CandleFrame, 
         raise CandleError("an empty candles file")
     header = read_header(payloads[0])
     width = len(header.instruments)
-    return header, tuple(read_frame(p, width) for p in payloads[1:])
+    version = header.schema_version
+    return header, tuple(read_frame(p, width, version) for p in payloads[1:])

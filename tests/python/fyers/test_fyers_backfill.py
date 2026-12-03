@@ -74,7 +74,7 @@ def test_answers_are_kept_raw_with_coverage_per_instrument(tmp_path):
     )
     assert nifty["steps"][0]["step"] == "1MIN"
     assert nifty["steps"][0]["stopped"] == "empty"
-    contracts = list((tmp_path / "_raw/1MIN/expired").glob("*/*/*"))
+    contracts = list((tmp_path / "_raw/1MIN").glob("expired*/*/*/*"))
     assert len(contracts) == 7
     assert {p.parent.name for p in contracts} == {"2026-11-24", "2026-12-01"}
     assert {p.parent.parent.name for p in contracts} == {"NSE_NIFTY50-INDEX"}

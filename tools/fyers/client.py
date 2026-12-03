@@ -67,10 +67,13 @@ class FyersClient:
         return self.get(HISTORY, {**params, "oi_flag": YES} if oi else params)
 
     def expired_history(
-        self, symbol: str, resolution: str, start: int, end: int
+        self, symbol: str, resolution: str, start: int, end: int, greeks: bool = False
     ) -> Answer:
         params = {"symbol": symbol, "resolution": resolution, **span(start, end)}
-        return self.get(EXPIRED, {**params, "include_oi": YES})
+        params = {**params, "include_oi": YES}
+        return self.get(
+            EXPIRED, {**params, "include_greeks": YES} if greeks else params
+        )
 
     def expiry_dates(self, symbol: str, first: date, last: date) -> Answer:
         params = {

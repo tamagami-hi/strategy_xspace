@@ -93,6 +93,7 @@ def fyers_files(out: Path, spot: dict[int, int], call: dict[int, int]) -> None:
                 (closes[t],),
                 (0,),
                 (0,),
+                *(((0.0,),) * 5),
             )
             for n, t in enumerate(stamps)
         )

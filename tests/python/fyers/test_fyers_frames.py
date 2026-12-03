@@ -1,3 +1,4 @@
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -6,7 +7,17 @@ import pytest
 from fyers_wide import GAPPY, MASTERS, NIFTY_GAP, TODAY, world
 from fyers_world import at
 from tools.fyers.backfill import Backfill
-from tools.fyers.candles import FLAG_OI, FLAG_PRESENT, FLAG_VOLUME, decode
+from tools.fyers.candles import (
+    FLAG_DELTA,
+    FLAG_GAMMA,
+    FLAG_IV,
+    FLAG_OI,
+    FLAG_PRESENT,
+    FLAG_THETA,
+    FLAG_VEGA,
+    FLAG_VOLUME,
+    decode,
+)
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
 from tools.fyers.frames import write_frames
@@ -124,7 +135,8 @@ def test_an_fno_day_holds_every_contract_that_traded_it(out):
     )
     assert noon.flags[column] == 0
     assert (noon.open[column], noon.close[column]) == (0, 0)
-    assert frames[0].flags[column] == FLAG_PRESENT | FLAG_VOLUME | FLAG_OI
+    every = FLAG_PRESENT | FLAG_VOLUME | FLAG_OI | FLAG_IV | FLAG_DELTA
+    assert frames[0].flags[column] == every | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
     assert frames[0].oi[column] == 1500
 
 
@@ -155,3 +167,64 @@ def test_tickvaults_scanner_counts_the_written_frames(out):
     frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
     found = scan.scan_frames(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
     assert (found.frames, found.truncated) == (375, False)
+
+
+def test_iv_and_the_greeks_reach_the_frames_with_their_own_flags(tmp_path):
+    from fyers_world import at as minute_at
+    from tools.fyers.candles import (
+        FLAG_DELTA,
+        FLAG_GAMMA,
+        FLAG_IV,
+        FLAG_THETA,
+        FLAG_VEGA,
+    )
+
+    greeks = FLAG_IV | FLAG_DELTA | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
+    wide = world()
+    quiet = minute_at(date(2026, 11, 26), 10, 0)
+    wide.greekless.add(quiet)
+    client = FyersClient(wide.send, TOKEN, Direct())
+    Backfill(client, Raw(tmp_path, Plain()), tmp_path, MASTERS, lambda line: None).run(
+        (1,), STEPS[:1], TODAY
+    )
+    frames_of(tmp_path, date(2026, 11, 26), date(2026, 11, 26))
+    header, frames = read(tmp_path / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
+    order = [i.symbol for i in header.instruments]
+    option, future = order.index(GAPPY), order.index("NSE:NIFTY26DECFUT")
+    first = frames[0]
+    assert first.flags[option] & greeks == greeks
+    assert (first.iv[option], first.delta[option], first.gamma[option]) == (
+        17.84,
+        0.5127,
+        0.0006,
+    )
+    assert (first.theta[option], first.vega[option]) == (-38.52, 4.21)
+    assert first.flags[future] & greeks == 0
+    still = next(f for f in frames if f.timestamp_unix_ms == quiet * 1000)
+    assert still.flags[option] & FLAG_PRESENT and still.flags[option] & greeks == 0
+    assert still.iv[option] == 0.0
+
+
+def test_an_answer_with_greeks_is_preferred_to_one_without(out, tmp_path_factory):
+    source = Raw(out, Plain())
+    greek = next(
+        e
+        for e in source.entries()
+        if f"/{GAPPY}/" in e["key"] and "expired-greeks" in e["key"]
+    )
+    plain = greek["key"].replace("expired-greeks", "expired")
+    body = json.loads(source.text(greek["key"]))
+    stripped = {
+        **body,
+        "columns": body["columns"][:7],
+        "candles": [r[:7] for r in body["candles"]],
+    }
+    fresh = tmp_path_factory.mktemp("kept_before_greeks")
+    raw = Raw(fresh, Plain())
+    raw.keep(plain, json.dumps(stripped), "ok", len(body["candles"]))
+    raw.keep(greek["key"], json.dumps(body), "ok", len(body["candles"]))
+    frames_of(fresh, date(2026, 11, 26), date(2026, 11, 26))
+    header, frames = read(fresh / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
+    column = [i.symbol for i in header.instruments].index(GAPPY)
+    assert frames[0].iv[column] == 17.84
+    assert [i.symbol for i in header.instruments].count(GAPPY) == 1

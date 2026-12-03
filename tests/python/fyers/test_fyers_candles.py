@@ -17,6 +17,7 @@ from tools.fyers.candles import (
 )
 
 TICKVAULT = Path.home() / "PROJECTS" / "market_data_dwndr" / "backend"
+NO_GREEKS = {name: (0.0, 0.0) for name in ("iv", "delta", "gamma", "theta", "vega")}
 HEADER = CandleHeader(
     timeframe="1MIN",
     period="2026-11-24",
@@ -40,6 +41,7 @@ FRAMES = (
         (2_511_000, 1_250),
         (75_000, 3_000),
         (12_345_600, 0),
+        **NO_GREEKS,
     ),
     CandleFrame(
         1795498560000,
@@ -51,6 +53,7 @@ FRAMES = (
         (0, 1_255),
         (0, 1_500),
         (0, 98_000),
+        **NO_GREEKS,
     ),
 )
 
@@ -76,7 +79,7 @@ def test_the_header_names_the_schema_and_the_timeframe():
     (length,) = struct.unpack_from("<I", data, 0)
     tag, version = struct.unpack_from("<II", data, 4)
     (name_length,) = struct.unpack_from("<Q", data, 12)
-    assert (tag, version) == (0, 1)
+    assert (tag, version) == (0, 2)
     assert data[20 : 20 + name_length] == b"candles"
     assert b"1MIN" in data[4 : 4 + length]
 
@@ -137,7 +140,7 @@ def test_tickvaults_own_scanner_and_cursor_read_the_file(tmp_path):
     cursor = layout.Cursor(data, 4)
     assert (cursor.u32(), cursor.u32(), cursor.string(), cursor.string()) == (
         0,
-        1,
+        2,
         "candles",
         "1MIN",
     )
@@ -157,3 +160,48 @@ def test_a_corrupt_candle_file_is_a_candle_error():
     broken = data[:-6] + bytes(6)
     with pytest.raises(CandleError, match="unreadable"):
         decode(broken, ZstdChecked())
+
+
+def test_iv_and_the_greeks_travel_with_their_own_flags():
+    from tools.fyers.candles import (
+        FLAG_DELTA,
+        FLAG_GAMMA,
+        FLAG_IV,
+        FLAG_THETA,
+        FLAG_VEGA,
+    )
+
+    known = FLAG_PRESENT | FLAG_IV | FLAG_DELTA | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
+    frame = CandleFrame(
+        1795498500000,
+        0,
+        (known, FLAG_PRESENT),
+        (1, 2),
+        (1, 2),
+        (1, 2),
+        (1, 2),
+        (0, 0),
+        (0, 0),
+        iv=(17.84, 0.0),
+        delta=(0.5127, 0.0),
+        gamma=(0.0006, 0.0),
+        theta=(-38.52, 0.0),
+        vega=(4.21, 0.0),
+    )
+    header, frames = decode(encode(HEADER, (frame,), Plain()), Plain())
+    assert header.schema_version == 2
+    assert frames == (frame,)
+    assert frames[0].flags[1] & FLAG_IV == 0
+
+
+def test_a_schema_one_file_still_reads_without_greeks():
+    from dataclasses import replace
+
+    old = replace(HEADER, schema_version=1)
+    plain = tuple(
+        replace(f, iv=(), delta=(), gamma=(), theta=(), vega=()) for f in FRAMES
+    )
+    header, frames = decode(encode(old, plain, Plain()), Plain())
+    assert header.schema_version == 1
+    assert frames == plain
+    assert frames[0].iv == ()

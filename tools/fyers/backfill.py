@@ -11,6 +11,7 @@ from tools.fyers.client import Answer, FyersClient
 from tools.fyers.coverage import coverage_record, gap_entry
 from tools.fyers.files import write_json
 from tools.fyers.gaps import GapLog
+from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
 from tools.fyers.masters import Master
@@ -61,6 +62,7 @@ class Backfill:
         self.references: dict[tuple[str, str], frozenset[date]] = {}
         self.summary = Summary()
         self.today = date.min
+        self.greekless: frozenset[tuple[str, str]] = frozenset()
 
     def tally(self, **change: int) -> None:
         with self.lock:
@@ -125,8 +127,10 @@ class Backfill:
         place: str = "",
     ) -> Fetch:
         def call(step: Step, start: int, end: int) -> Answer:
-            if endpoint == "expired":
-                return self.client.expired_history(symbol, step.resolution, start, end)
+            if endpoint in EXPIRED_ENDPOINTS:
+                return self.client.expired_history(
+                    symbol, step.resolution, start, end, endpoint == GREEKS
+                )
             return self.client.history(
                 symbol, step.resolution, start, end, endpoint == "history-oi"
             )
@@ -244,17 +248,21 @@ class Backfill:
         options, futures = contract_lists(body)
         return [(s, "future") for s in futures] + [(s, "option") for s in options]
 
-    def derivatives(self, underlying: str, steps: tuple[Step, ...]) -> None:
+    def derivatives(self, underlying: str, steps: tuple[Step, ...]) -> list[tuple]:
         self.say(f"{underlying}: contracts")
         if not self.readable(underlying):
-            return
+            return []
         floor = EXPIRED_FROM.get(exchange_of(underlying))
+        later: list[tuple] = []
         for expiry in self.expiries(underlying, floor) if floor else []:
             boundary = day_start(expiry + ONE_DAY)
+            place = f"{underlying}/{expiry}"
             jobs = []
             for symbol, kind in self.contract_list(underlying, expiry):
-                place = f"{underlying}/{expiry}"
-                jobs.append((symbol, kind, "expired", boundary, steps, place))
+                endpoint = GREEKS if kind == "option" else "expired"
+                job = (symbol, kind, endpoint, boundary, steps, place)
+                waits = kind == "option" and (place, symbol) in self.greekless
+                (later if waits else jobs).append(job)
             self.each(jobs)
         self.each(
             [
@@ -269,11 +277,13 @@ class Backfill:
                 for contract in active_contracts(self.masters, underlying, self.today)
             ]
         )
+        return later
 
     def run(
         self, numbers: tuple[int, ...], steps: tuple[Step, ...], today: date
     ) -> Summary:
         self.today = today
+        self.greekless = greekless(self.raw)
         for stage in stages(self.masters):
             if stage.number not in numbers:
                 continue
@@ -286,6 +296,12 @@ class Backfill:
                     for symbol in stage.spots
                 ]
             )
+            later = []
             for underlying in stage.underlyings:
-                self.derivatives(underlying, steps)
+                later += self.derivatives(underlying, steps)
+            if later:
+                self.say(
+                    f"Stage {stage.number}: {len(later)} contracts asked again for Greeks"
+                )
+            self.each(later)
         return self.summary

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from tools.fyers.credentials import CredentialError, load_token
 from tools.fyers.gaps import GapLog
+from tools.fyers.greeks import greekless
 from tools.fyers.ist import IST
 from tools.fyers.limiter import DAILY_STOP, STOP_AT_BREACHES, Breaches, Daily
 from tools.fyers.rawstore import ErrorLog, Raw
@@ -66,6 +67,7 @@ def download_lines(
             f"in {len(gaps)} series (_state/gaps.jsonl)"
         ),
         f"Skipped: {plural(skipped, 'unreadable symbol')}, never asked",
+        f"Greeks: {len(greekless(raw))} option series kept without Greeks, each asked again once",
         f"Requests today: {spent} (a run stops at {DAILY_STOP}; FYERS allows 500000)",
         f"Rate-limit answers today: {breaches} (a run stops at {STOP_AT_BREACHES})",
     ]
