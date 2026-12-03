@@ -5,10 +5,15 @@ use crate::strategy::{create, edited};
 use crate::walk_forward_held::plain_run;
 use reqwest::Method;
 use serde_json::{Value, json};
+use time::macros::datetime;
 use uuid::Uuid;
 
 const WARMED_DAY: &str = "2026-10-21";
 const FIRST_DAY: &str = "2026-10-19";
+const MOVING_DAY: &str = "2026-10-26";
+const VOL_IN_BAND: &str =
+    "realised_vol(spot, 2, 1s) > 0.03468 and realised_vol(spot, 2, 1s) < 0.03475";
+const VOL_DECIDED_MS: u64 = datetime!(2026-10-26 09:24:14 +05:30).unix_timestamp() as u64 * 1000;
 
 async fn on_two_bars(work: &Work) -> Uuid {
     on_two_bars_of(work, "spot").await
@@ -16,6 +21,10 @@ async fn on_two_bars(work: &Work) -> Uuid {
 
 async fn on_two_bars_of(work: &Work, series: &str) -> Uuid {
     let expr = format!("(sma(bar({series}, \"1m\").close, 2) > 0) and time >= 09:20:00");
+    on_condition(work, &expr).await
+}
+
+async fn on_condition(work: &Work, expr: &str) -> Uuid {
     let spec = edited(|spec| {
         spec["timing"]["entry"] = json!({"between": ["09:20:00", "14:20:00"]});
         spec["timing"]["no_reentry_after"] = Value::Null;
@@ -109,5 +118,28 @@ async fn a_seek_back_warms_again_and_reaches_the_same_state() {
     let again = seek(work, &id, middle).await;
     assert_eq!(again["positions"], holding["positions"]);
     assert_eq!(again["pnl"], holding["pnl"]);
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_replay_s_realised_vol_is_annualised_by_the_260_sessions_before_its_day() {
+    let ready = ready().await;
+    let work = &ready.work;
+    let strategy = on_condition(work, VOL_IN_BAND).await;
+    let (id, grid) = opened_on(work, strategy, MOVING_DAY).await;
+    let heard = listen(&work.app, &work.owner, &id).await;
+    seek(work, &id, grid["last_ts"].as_u64().unwrap()).await;
+    wait_for(&heard, "end").await;
+    let fills = heard.named("fill");
+    let entries: Vec<&Value> = fills
+        .iter()
+        .filter(|fill| fill["reason"] == "entry")
+        .collect();
+    let decided: Vec<u64> = entries
+        .iter()
+        .filter_map(|fill| fill["decision_ts"].as_u64())
+        .collect();
+    assert_eq!(decided, [VOL_DECIDED_MS, VOL_DECIDED_MS], "{fills:?}");
+    heard.hang_up();
     ready.work.app.stop().await;
 }
