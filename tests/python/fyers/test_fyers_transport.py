@@ -9,6 +9,11 @@ from tools.fyers.transport import NetworkError, send
 
 class Fyers(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path.startswith("/agent"):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write((self.headers["User-Agent"] or "").encode())
+            return
         status = 422 if "bad" in self.path else 200
         body = json.dumps(
             {
@@ -64,6 +69,12 @@ def test_a_post_sends_its_body(server):
         b'{"code": "x"}',
     )
     assert reply.text == '{"code": "x"}'
+
+
+def test_every_request_names_its_own_client_not_pythons_default(server):
+    agent = send("GET", f"{server}/agent", {}, None).text
+    assert agent
+    assert not agent.startswith("Python-urllib")
 
 
 def test_an_unreachable_host_is_a_network_error_naming_only_the_path():

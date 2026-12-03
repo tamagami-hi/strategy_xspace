@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 TIMEOUT_SECONDS = 60
+USER_AGENT = "strategyspace-fyers/1 (Mozilla/5.0 compatible)"
 
 
 @dataclass(frozen=True)
@@ -17,7 +18,8 @@ class NetworkError(Exception):
 
 
 def send(method: str, url: str, headers: dict, body: bytes | None) -> Reply:
-    request = urllib.request.Request(url, data=body, headers=headers, method=method)
+    named = {"User-Agent": USER_AGENT, **headers}
+    request = urllib.request.Request(url, data=body, headers=named, method=method)
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as answer:
             return Reply(answer.status, answer.read().decode("utf-8", "replace"))
