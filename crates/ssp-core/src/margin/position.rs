@@ -4,6 +4,7 @@ use crate::exposure::holding::{self, Holding, date_of, second_of};
 use crate::results::fills::FillReason;
 use crate::results::trades::Trade;
 use crate::span::table::Contract;
+use crate::tables::InstrumentKind;
 use time::Date;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +83,15 @@ impl Position {
 
     pub fn expiry(&self) -> Option<Date> {
         self.contract.map(|contract| contract.expiry())
+    }
+
+    pub fn instrument(&self) -> InstrumentKind {
+        match (self.contract, self.kind) {
+            (None, _) => InstrumentKind::Equity,
+            (Some(Contract::Option { .. }), _) => InstrumentKind::IndexOption,
+            (Some(Contract::Future { .. }), UnderlyingKind::Index) => InstrumentKind::IndexFuture,
+            (Some(Contract::Future { .. }), UnderlyingKind::Stock) => InstrumentKind::StockFuture,
+        }
     }
 
     pub fn is_option(&self) -> bool {

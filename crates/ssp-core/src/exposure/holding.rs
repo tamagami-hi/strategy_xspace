@@ -2,6 +2,7 @@ use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::chain::header::IST;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::results::trades::{OptionType, Trade};
+use crate::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
 
 const MS_PER_SECOND: i64 = 1000;
@@ -106,6 +107,28 @@ impl Holding {
 
     pub fn is_option(&self) -> bool {
         matches!(self.contract, Contract::Option { .. })
+    }
+
+    pub fn expiry(&self) -> Option<Date> {
+        match &self.contract {
+            Contract::Option { expiry, .. } => Some(*expiry),
+            Contract::Quoted { expiry, .. } => *expiry,
+        }
+    }
+
+    pub fn instrument(&self) -> InstrumentKind {
+        match &self.contract {
+            Contract::Option { .. } => InstrumentKind::IndexOption,
+            Contract::Quoted { expiry: None, .. } => InstrumentKind::Equity,
+            Contract::Quoted {
+                kind: MatrixKind::IndexFno,
+                ..
+            } => InstrumentKind::IndexFuture,
+            Contract::Quoted {
+                kind: MatrixKind::Stocks,
+                ..
+            } => InstrumentKind::StockFuture,
+        }
     }
 
     pub fn open_after(&self, fill: u32) -> bool {

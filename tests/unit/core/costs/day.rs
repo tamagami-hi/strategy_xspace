@@ -59,8 +59,8 @@ fn an_unknown_part_leaves_its_segment_and_the_day_unknown() {
 
 #[test]
 fn derivatives_are_the_fo_segment_and_equity_the_cash_one() {
-    assert_eq!(segment_of(InstrumentKind::IndexOption), Segment::Fo);
-    assert_eq!(segment_of(InstrumentKind::StockFuture), Segment::Fo);
-    assert_eq!(segment_of(InstrumentKind::EquityIntraday), Segment::Cm);
-    assert_eq!(segment_of(InstrumentKind::Equity), Segment::Cm);
+    assert_eq!(InstrumentKind::IndexOption.segment(), Segment::Fo);
+    assert_eq!(InstrumentKind::StockFuture.segment(), Segment::Fo);
+    assert_eq!(InstrumentKind::EquityIntraday.segment(), Segment::Cm);
+    assert_eq!(InstrumentKind::Equity.segment(), Segment::Cm);
 }

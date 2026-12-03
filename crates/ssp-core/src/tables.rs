@@ -56,6 +56,25 @@ impl InstrumentKind {
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|kind| kind.name() == name)
     }
+
+    pub fn segment(self) -> Segment {
+        match self {
+            Self::IndexOption | Self::IndexFuture | Self::StockFuture => Segment::Fo,
+            Self::Equity | Self::EquityIntraday | Self::EquityDelivery => Segment::Cm,
+        }
+    }
+
+    fn is_index_derivative(self) -> bool {
+        matches!(self, Self::IndexOption | Self::IndexFuture)
+    }
+
+    pub fn of_day(kinds: impl IntoIterator<Item = Self>) -> Option<Self> {
+        let kinds: std::collections::BTreeSet<Self> = kinds.into_iter().collect();
+        match kinds.contains(&Self::IndexOption) {
+            true => Some(Self::IndexOption),
+            false => kinds.last().copied(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -167,6 +186,15 @@ pub struct SessionRow {
     pub verified: bool,
 }
 
+impl SessionRow {
+    pub fn close_for(&self, kind: InstrumentKind, expiry: Option<Date>, date: Date) -> Time {
+        match self.expiring_index_close {
+            Some(expiring) if kind.is_index_derivative() && expiry == Some(date) => expiring,
+            _ => self.close,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HolidayRow {
     pub date: Date,
@@ -239,6 +267,15 @@ pub fn session_in_force(
         |row| row.effective_from,
         date,
     )
+}
+
+pub fn session_for(
+    rows: &[SessionRow],
+    exchange: Exchange,
+    kind: InstrumentKind,
+    date: Date,
+) -> Option<&SessionRow> {
+    session_in_force(rows, exchange, kind.segment(), date)
 }
 
 pub fn holiday_on(rows: &[HolidayRow], exchange: Exchange, date: Date) -> Option<&HolidayRow> {

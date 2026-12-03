@@ -4,17 +4,6 @@ use crate::exchange::Exchange;
 use crate::tables::{InstrumentKind, Segment};
 use std::collections::BTreeMap;
 
-pub fn segment_of(kind: InstrumentKind) -> Segment {
-    match kind {
-        InstrumentKind::IndexOption | InstrumentKind::IndexFuture | InstrumentKind::StockFuture => {
-            Segment::Fo
-        }
-        InstrumentKind::Equity
-        | InstrumentKind::EquityIntraday
-        | InstrumentKind::EquityDelivery => Segment::Cm,
-    }
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DayCharges {
     segments: BTreeMap<(Exchange, Segment), Option<i128>>,
@@ -24,7 +13,7 @@ impl DayCharges {
     pub fn add(&mut self, exchange: Exchange, kind: InstrumentKind, charged: &Charged) {
         let total = self
             .segments
-            .entry((exchange, segment_of(kind)))
+            .entry((exchange, kind.segment()))
             .or_insert(Some(0));
         *total = total
             .zip(charged.exact_e27)
@@ -32,7 +21,7 @@ impl DayCharges {
     }
 
     pub fn add_unknown(&mut self, exchange: Exchange, kind: InstrumentKind) {
-        self.segments.insert((exchange, segment_of(kind)), None);
+        self.segments.insert((exchange, kind.segment()), None);
     }
 
     pub fn segment_paise(&self, exchange: Exchange, segment: Segment) -> Option<i64> {

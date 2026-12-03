@@ -115,7 +115,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let document = setup.document;
         let underlying = super::matrix::name(document);
         let exchange = exchange(document)?;
-        let kind = super::matrix::kind(document)?;
+        let kind = super::matrix::session_kind(document)?;
         let date = day.date();
         let options = super::matrix::trades_options(document);
         let expiry = options
@@ -128,11 +128,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             document,
             exchange,
             date,
-            if options {
-                InstrumentKind::IndexOption
-            } else {
-                kind
-            },
+            kind,
             closing,
         )?;
         let lot = expiry.and_then(|expiry| {

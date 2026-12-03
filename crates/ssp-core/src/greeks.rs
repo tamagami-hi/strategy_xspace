@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::{PriceField, Side};
 use crate::clock::unix_second;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
-use crate::tables::{RiskFreeRateRow, Segment, SessionRow, rate_in_force, session_in_force};
+use crate::tables::{InstrumentKind, RiskFreeRateRow, SessionRow, rate_in_force, session_for};
 use crate::view::Snapshot;
 use blackscholes::{Greeks as _, ImpliedVolatility as _, Inputs, OptionType, Pricing as _};
 use time::Date;
@@ -152,9 +152,9 @@ impl FramePricing {
 }
 
 pub fn expiry_instant_ms(expiry: Date, exchange: Exchange, sessions: &[SessionRow]) -> Option<u64> {
-    let row = session_in_force(sessions, exchange, Segment::Fo, expiry)?;
-    let close = row.expiring_index_close.unwrap_or(row.close);
-    Some(unix_second(expiry, close) * 1000)
+    let kind = InstrumentKind::IndexOption;
+    let row = session_for(sessions, exchange, kind, expiry)?;
+    Some(unix_second(expiry, row.close_for(kind, Some(expiry), expiry)) * 1000)
 }
 
 pub fn years_between(timestamp_ms: u64, expiry_ms: u64) -> Option<f64> {

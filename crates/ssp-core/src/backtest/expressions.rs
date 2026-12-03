@@ -12,7 +12,6 @@ use crate::expr::Source;
 use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::expressions::Expressions;
-use crate::tables::InstrumentKind;
 use crate::view::Holds;
 use crate::view::series::PriceSeries;
 use std::collections::BTreeSet;
@@ -159,11 +158,7 @@ pub fn warm_day<'a, S: Opens>(
 fn session_close(setup: &DaySetup<'_>, date: Date) -> Option<Time> {
     let document = setup.document;
     let exchange = exchange(document).ok()?;
-    let kind = if super::matrix::trades_options(document) {
-        InstrumentKind::IndexOption
-    } else {
-        super::matrix::kind(document).ok()?
-    };
+    let kind = super::matrix::session_kind(document).ok()?;
     let opened = window(setup.tables.sessions, document, exchange, date, kind, None);
     opened.ok().map(|window| window.close_time)
 }

@@ -27,7 +27,26 @@ pub fn name(document: &Document) -> &str {
 }
 
 pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
-    let kinds: BTreeSet<_> = document
+    let kinds = leg_kinds(document);
+    kinds
+        .iter()
+        .rev()
+        .copied()
+        .find(|kind| *kind != InstrumentKind::IndexOption)
+        .or(kinds.first().copied())
+        .ok_or_else(no_legs)
+}
+
+pub fn session_kind(document: &Document) -> Result<InstrumentKind, RunError> {
+    InstrumentKind::of_day(leg_kinds(document)).ok_or_else(no_legs)
+}
+
+fn no_legs() -> RunError {
+    RunError::Unsupported("no instrument legs".into())
+}
+
+fn leg_kinds(document: &Document) -> BTreeSet<InstrumentKind> {
+    document
         .every_leg()
         .map(|leg| match leg.instrument {
             Instrument::Option { .. } => InstrumentKind::IndexOption,
@@ -40,14 +59,7 @@ pub fn kind(document: &Document) -> Result<InstrumentKind, RunError> {
             }
             Instrument::Equity => InstrumentKind::EquityDelivery,
         })
-        .collect();
-    kinds
-        .iter()
-        .rev()
-        .copied()
-        .find(|kind| *kind != InstrumentKind::IndexOption)
-        .or(kinds.first().copied())
-        .ok_or_else(|| RunError::Unsupported("no instrument legs".into()))
+        .collect()
 }
 
 pub fn trades_options(document: &Document) -> bool {

@@ -4,7 +4,7 @@ use super::position::Position;
 use super::sessions::sessions_to;
 use super::unknown::Unknown;
 use crate::clock::unix_second;
-use crate::exchange::{Exchange, UnderlyingKind};
+use crate::exchange::Exchange;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::span::folder::SpanFolder;
@@ -147,7 +147,7 @@ pub(super) fn on_day<T>(
     let row = row.ok_or(Unknown::NoSession)?;
     let stays: Vec<Stay<'_>> = held
         .iter()
-        .map(|position| Stay::of(position, date, hours(row, date, position.kind)))
+        .map(|position| Stay::of(position, date, hours(row, date, position)))
         .collect();
     let shelf = Shelf {
         folder: rows.folder,
@@ -160,11 +160,8 @@ pub(super) fn on_day<T>(
     Ok(read(DayBook::new(date, stays, clearing.as_ref())))
 }
 
-fn hours(row: &SessionRow, date: Date, kind: UnderlyingKind) -> Hours {
-    let close = match kind {
-        UnderlyingKind::Index => row.expiring_index_close.unwrap_or(row.close),
-        UnderlyingKind::Stock => row.close,
-    };
+fn hours(row: &SessionRow, date: Date, position: &Position) -> Hours {
+    let close = row.close_for(position.instrument(), position.expiry(), date);
     Hours {
         open: unix_second(date, row.open),
         close: unix_second(date, close),
@@ -205,6 +202,9 @@ fn unread(date: Date, marks: Marks, unknown: Unknown) -> MarginDay {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/clearing.rs"]
 mod clearing;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/closes.rs"]
+mod closes;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/in_force.rs"]
 mod in_force;

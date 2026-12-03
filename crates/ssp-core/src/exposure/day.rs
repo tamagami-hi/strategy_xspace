@@ -1,4 +1,4 @@
-use super::holding::{Contract, Holding};
+use super::holding::Holding;
 use super::leg::{Carried, Closed, LegDay};
 use super::read::{closing_value, frame_second, pricing_at, read_contract};
 use super::rows::{BookRow, DAY_END, FILL};
@@ -6,7 +6,7 @@ use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::registry::table::Registry;
-use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
+use crate::tables::{InstrumentKind, RiskFreeRateRow, SessionRow, session_for};
 use crate::view::View;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -32,30 +32,14 @@ pub struct DayRead {
     pub book: Vec<BookRow>,
 }
 
-fn expires_on(holding: &Holding, date: Date) -> bool {
-    match &holding.contract {
-        Contract::Option { expiry, .. } => *expiry == date,
-        Contract::Quoted { expiry, .. } => *expiry == Some(date),
-    }
-}
-
-fn holds_a_derivative(holding: &Holding) -> bool {
-    !matches!(holding.contract, Contract::Quoted { expiry: None, .. })
-}
-
 pub fn window_of(market: &Market<'_>, held: &[&Holding], date: Date) -> Option<Window> {
-    let segment = match held.iter().any(|holding| holds_a_derivative(holding)) {
-        true => Segment::Fo,
-        false => Segment::Cm,
-    };
-    let row = session_in_force(market.sessions, market.exchange, segment, date)?;
-    let close = match row.expiring_index_close {
-        Some(expiring) if held.iter().any(|holding| expires_on(holding, date)) => expiring,
-        _ => row.close,
-    };
+    let kind = InstrumentKind::of_day(held.iter().map(|holding| holding.instrument()))
+        .unwrap_or(InstrumentKind::Equity);
+    let row = session_for(market.sessions, market.exchange, kind, date)?;
+    let nearest = held.iter().filter_map(|holding| holding.expiry()).min();
     Some(Window {
         open: unix_second(date, row.open),
-        close: unix_second(date, close),
+        close: unix_second(date, row.close_for(kind, nearest, date)),
     })
 }
 

@@ -8,7 +8,7 @@ use crate::results::daily::DayStatus;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::underlying::OPTIONS;
-use crate::tables::{InstrumentKind, Segment, SessionRow, session_in_force};
+use crate::tables::{InstrumentKind, SessionRow, session_for};
 use std::collections::{BTreeMap, BTreeSet};
 use time::{Date, Time};
 
@@ -108,13 +108,8 @@ pub fn window(
     kind: InstrumentKind,
     expiry: Option<Date>,
 ) -> Result<DayWindow, RunError> {
-    let segment = match kind {
-        InstrumentKind::Equity
-        | InstrumentKind::EquityIntraday
-        | InstrumentKind::EquityDelivery => Segment::Cm,
-        _ => Segment::Fo,
-    };
-    let Some(row) = session_in_force(sessions, exchange, segment, date) else {
+    let segment = kind.segment();
+    let Some(row) = session_for(sessions, exchange, kind, date) else {
         let message = format!(
             "no {} {} session is in force on {date}",
             exchange.name(),
@@ -126,17 +121,7 @@ pub fn window(
             .with("date", date);
         return Err(RunError::NotBacktestable(vec![reason]));
     };
-    let close_time = match row.expiring_index_close {
-        Some(expiring)
-            if matches!(
-                kind,
-                InstrumentKind::IndexOption | InstrumentKind::IndexFuture
-            ) && expiry == Some(date) =>
-        {
-            expiring
-        }
-        _ => row.close,
-    };
+    let close_time = row.close_for(kind, expiry, date);
     let open = unix_second(date, row.open);
     let close = unix_second(date, close_time);
     let start = unix_second(date, document.session.start.0).max(open);
