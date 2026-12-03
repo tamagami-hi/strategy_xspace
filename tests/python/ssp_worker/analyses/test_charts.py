@@ -203,3 +203,45 @@ def test_every_bucket_axis_prints_its_buckets_as_labels_never_as_numbers():
     assert layout["yaxis"].get("type") == "category"
     monthly = figure_spec(figures["charts_monthly"])["layout"]
     assert monthly["yaxis"].get("type") == "category"
+
+
+def equity_legs_view():
+    when = session_dates(3)
+    trades = [
+        trade_row(when[0], 100, trade_id=1, dte=2),
+        trade_row(
+            when[0], 50, trade_id=2, expiry=None, dte=None, option_type=None, leg=2
+        ),
+        trade_row(when[1], -30, trade_id=3, expiry=None, dte=None, option_type=None),
+    ]
+    rows = [day_row(when[0], 150, trades=2), day_row(when[1], -30), day_row(when[2], 0)]
+    return view_of(rows, trades)
+
+
+def test_a_leg_with_no_expiry_is_drawn_under_an_unknown_dte():
+    output = compute(equity_legs_view(), NONE, {})
+    rows = output.tables["charts_breakdowns"].to_pylist()
+    found = {(row["breakdown"], row["bucket"]): row for row in rows}
+    assert found[("dte", "unknown")]["trades"] == 2
+    assert found[("dte", "unknown")]["net_pnl"] == 20
+    assert found[("dte", "2")]["net_pnl"] == 100
+    assert set(specs(output)) >= {
+        "charts_equity",
+        "charts_underwater",
+        "charts_calendar",
+        "charts_monthly",
+        "charts_costs",
+        "charts_dte",
+        "charts_dte_weekday",
+    }
+
+
+def test_the_dte_weekday_grid_gives_an_unknown_dte_its_own_row():
+    spec = figure_spec(
+        compute(equity_legs_view(), NONE, {}).figures["charts_dte_weekday"]
+    )
+    trace = spec["data"][0]
+    assert trace["y"][-1] == "unknown"
+    assert trace["z"][-1] == [0.5, -0.3]
+    assert trace["text"][-1] == ["1 trades", "1 trades"]
+    assert trace["z"][2] == [1.0, None]

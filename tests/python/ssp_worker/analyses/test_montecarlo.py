@@ -1,9 +1,11 @@
 import math
+import tracemalloc
 
 import numpy as np
 import pytest
 from builders import daily_view, session_dates, trade_row, view_of
 
+from ssp_worker.analyses import montecarlo
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.montecarlo import (
     ITEMS,
@@ -12,6 +14,7 @@ from ssp_worker.analyses.montecarlo import (
     ruin_of,
     simulate,
 )
+from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused
 from ssp_worker.report import figure_spec
 
@@ -53,6 +56,12 @@ def test_the_longest_run_is_the_plain_count_in_each_row():
     assert longest_run(rows).tolist() == [plain_streak(row) for row in rows]
 
 
+def test_a_row_all_lost_runs_its_length_and_one_never_lost_runs_none():
+    rows = np.array([[True] * 4, [False] * 4, [True, False, True, True]])
+    assert longest_run(rows).tolist() == [4, 0, 2]
+    assert longest_run(np.array([[True], [False]])).tolist() == [1, 0]
+
+
 def test_two_trades_with_replacement_give_their_four_paths_in_equal_shares():
     nets = np.array([10.0, -10.0])
     simulated = simulate(nets, 40_000, rng(), True)
@@ -91,6 +100,31 @@ def test_paths_past_a_chunk_are_all_counted():
     nets = np.ones(500)
     simulated = simulate(nets, 9_000, rng(), True)
     assert len(simulated.final_pnl) == 9_000
+
+
+def traced_peak(nets, paths):
+    tracemalloc.start()
+    try:
+        simulate(nets, paths, rng(), True)
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_the_paths_hold_a_chunk_of_equity_at_a_time_never_every_path_s(monkeypatch):
+    monkeypatch.setattr(montecarlo, "CHUNK_CELLS", 200_000)
+    nets = rng(3).normal(0, 100, 4_000).round()
+    few, many = traced_peak(nets, 100), traced_peak(nets, 2_000)
+    every_path = 2_000 * 4_000 * 8
+    assert many - few < every_path / 10
+
+
+def test_each_path_s_deepest_drawdown_is_the_headline_s_from_a_peak_of_zero():
+    nets = np.array(TRADES, dtype=float)
+    simulated = simulate(nets, 200, rng(5), True)
+    again = rng(5)
+    drawn = nets[montecarlo.draw_rows(len(nets), 200, again, True)]
+    assert simulated.max_drawdown.tolist() == drawdowns(drawn)[0].tolist()
 
 
 def test_all_winners_have_no_drawdown_and_no_streak():

@@ -7,7 +7,7 @@ from scipy import stats
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.figures.fan import fan_chart
-from ssp_worker.headline import drawdowns
+from ssp_worker.headline import drawdowns, underwater
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import item
 from ssp_worker.series import trades_of, with_counted
@@ -16,7 +16,7 @@ NAME = "montecarlo"
 FAN = f"{NAME}_fan"
 DRAWDOWN = f"{NAME}_drawdown"
 PATHS = 10_000
-CHUNK_CELLS = 2_000_000
+CHUNK_CELLS = 262_144
 FAN_STEPS = 100
 BANDS = (5, 25, 50, 75, 95)
 QUANTILES = (5, 25, 50, 75, 95, 99)
@@ -51,11 +51,13 @@ class Paths:
 
 
 def longest_run(losing: np.ndarray) -> np.ndarray:
-    run = np.zeros(len(losing), dtype=np.int64)
-    best = np.zeros(len(losing), dtype=np.int64)
-    for column in losing.T:
-        run = (run + 1) * column
-        best = np.maximum(best, run)
+    rows, size = losing.shape
+    framed = np.zeros((rows, size + 2), dtype=np.int8)
+    framed[:, 1:-1] = losing
+    steps = np.diff(framed, axis=1).ravel()
+    start, end = np.flatnonzero(steps == 1), np.flatnonzero(steps == -1)
+    best = np.zeros(rows, dtype=np.int64)
+    np.maximum.at(best, start // (size + 1), end - start)
     return best
 
 
@@ -64,7 +66,7 @@ def draw_rows(
 ) -> np.ndarray:
     if replace:
         return rng.integers(0, size, (rows, size))
-    return rng.permuted(np.tile(np.arange(size), (rows, 1)), axis=1)
+    return rng.permuted(np.broadcast_to(np.arange(size), (rows, size)), axis=1)
 
 
 def simulate(
@@ -77,9 +79,9 @@ def simulate(
     for start in range(0, paths, rows):
         drawn = nets[draw_rows(size, min(rows, paths - start), rng, replace)]
         equity = np.cumsum(drawn, axis=1)
-        deepest.append(drawdowns(drawn)[0])
+        deepest.append(underwater(equity)[1].max(axis=1))
         streak.append(longest_run(drawn < 0))
-        final.append(equity[:, -1])
+        final.append(equity[:, -1].copy())
         lowest.append(equity.min(axis=1))
         sampled.append(equity[:, steps])
     fan = np.percentile(np.concatenate(sampled), BANDS, axis=0)

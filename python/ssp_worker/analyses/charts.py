@@ -32,12 +32,16 @@ COSTS = f"{NAME}_costs"
 DTE_WEEKDAY = f"{NAME}_dte_weekday"
 PAISE_PER_RUPEE = 100.0
 LAST_DTE = 7
+UNKNOWN_DTE = "unknown"
+DTE_LABELS = (*(str(value) for value in range(LAST_DTE)), f"{LAST_DTE}+")
 BUCKET_MINUTES = 15
 METHOD = "the session days the figures are drawn from"
 
 
 def dte_bucket(dte: float) -> str:
-    return f"{LAST_DTE}+" if dte >= LAST_DTE else str(int(dte))
+    if np.isnan(dte):
+        return UNKNOWN_DTE
+    return DTE_LABELS[-1] if dte >= LAST_DTE else str(int(dte))
 
 
 def time_bucket(entry_ts: float) -> str:
@@ -99,7 +103,8 @@ def breakdown_figures(found: dict[str, list[dict]]) -> dict:
 
 
 def dte_weekday(trades: Trades) -> go.Figure:
-    labels = [f"{value}" for value in range(LAST_DTE)] + [f"{LAST_DTE}+"]
+    unknown = [UNKNOWN_DTE] if np.isnan(trades.dte).any() else []
+    labels = [*DTE_LABELS, *unknown]
     used = [day for day in WEEKDAYS if day in {weekday_of(d) for d in trades.dates}]
     cells = [[None] * len(used) for _ in labels]
     counts = [[0] * len(used) for _ in labels]

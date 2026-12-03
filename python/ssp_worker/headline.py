@@ -74,10 +74,14 @@ def min_track_record(ratio, skew, kurtosis, target=0.0):
     return np.where((edge > 0) & (variance > 0), length, np.nan)
 
 
+def underwater(equity: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    peak = np.maximum.accumulate(np.maximum(equity, 0.0), axis=1)
+    return peak, peak - equity
+
+
 def drawdowns(net: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     equity = np.cumsum(net, axis=1)
-    peak = np.maximum.accumulate(np.maximum(equity, 0.0), axis=1)
-    depth = peak - equity
+    peak, depth = underwater(equity)
     size = net.shape[1]
     trough = np.argmax(depth, axis=1)
     rows = np.arange(len(net))
