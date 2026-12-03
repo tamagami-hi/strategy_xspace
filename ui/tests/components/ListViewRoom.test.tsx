@@ -1,10 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ListView } from '../../src/components/ListView'
 import { SETTLE_MS } from '../../src/components/useRoomBelow'
 import { VirtualTable } from '../../src/components/VirtualTable'
+import { WideTable } from '../../src/pages/admin/WideTable'
 
 interface Row {
   id: number
@@ -22,7 +23,7 @@ const CONTROL = 40
 const MARGIN = 10
 const FRAME_MS = 16
 const FRAMES = 20
-const LEAST_ROOM_REM = 15
+const BAR = 60
 
 const layout = { windowHeight: 1000, tableTop: 200, scrolled: 0 }
 const watchers: WatchedSizes[] = []
@@ -74,7 +75,7 @@ function box(top: number, bottom: number) {
 }
 
 function placed(this: HTMLElement) {
-  if (this.querySelector(':scope > table')) {
+  if (this.querySelector(':scope > table, :scope > p')) {
     return box(layout.tableTop, layout.tableTop + TABLE_HEIGHT)
   }
   const { top, bottom } = this.dataset
@@ -83,9 +84,12 @@ function placed(this: HTMLElement) {
 
 function onAPage(content: ReactNode) {
   return (
-    <main style={{ paddingBottom: `${PAGE_END}px` }}>
-      <section style={{ paddingBottom: `${PANEL_END}px` }}>{content}</section>
-    </main>
+    <>
+      <header style={{ position: 'sticky' }} data-top={0} data-bottom={BAR} />
+      <main style={{ paddingBottom: `${PAGE_END}px` }}>
+        <section style={{ paddingBottom: `${PANEL_END}px` }}>{content}</section>
+      </main>
+    </>
   )
 }
 
@@ -95,12 +99,12 @@ function aList(rows: Row[] = ROWS) {
   )
 }
 
-function aTable(fills: boolean, after: ReactNode = null, holder: CSSProperties = {}) {
+function aTable(after: ReactNode = null, holder: CSSProperties = {}, rows: Row[] = ROWS) {
   const tableEnd = layout.tableTop + TABLE_HEIGHT
   return onAPage(
     <>
       <div data-top={layout.tableTop} data-bottom={tableEnd} style={holder}>
-        <VirtualTable label="Runs" rows={ROWS} columns={COLUMNS} rowKey={(row) => row.id} fills={fills} />
+        <VirtualTable label="Runs" rows={rows} columns={COLUMNS} rowKey={(row) => row.id} empty="No run yet" />
       </div>
       {after}
     </>,
@@ -109,6 +113,10 @@ function aTable(fills: boolean, after: ReactNode = null, holder: CSSProperties =
 
 function rem(pixels: number) {
   return `${pixels / ROOT_FONT}rem`
+}
+
+function heldAt(element: HTMLElement) {
+  return [element.style.minHeight, element.style.maxHeight]
 }
 
 beforeEach(() => {
@@ -130,10 +138,34 @@ afterEach(() => {
   document.documentElement.style.fontSize = ''
 })
 
+describe('a wide table, which scrolls only sideways, fills the window below it', () => {
+  it('stretches to its room and takes no maximum, as it never scrolls down', () => {
+    render(
+      onAPage(
+        <WideTable label="Users">
+          <tbody>
+            <tr>
+              <td>ann</td>
+            </tr>
+          </tbody>
+        </WideTable>,
+      ),
+    )
+    const wide = screen.getByRole('table', { name: 'Users' }).parentElement as HTMLElement
+    expect(heldAt(wide)).toEqual([rem(1000 - 200 - PANEL_END - PAGE_END), ''])
+  })
+})
+
+const BELOW = { 'data-top': 200 + TABLE_HEIGHT + GAP, 'data-bottom': 200 + TABLE_HEIGHT + GAP + 5 * CONTROL }
+const FULL_ROOM = rem(1000 - 200 - PANEL_END - PAGE_END)
+
 describe("a ListView's table fills the window below it", () => {
-  it('takes the room from its top to the window bottom, less the padding below it, as its maximum height', () => {
+  it('takes the room from its top to the window bottom, less the padding below it, as its height, however few its rows', () => {
     render(aList())
-    expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
+    expect(heldAt(scroller())).toEqual([rem(1000 - 200 - PANEL_END - PAGE_END), rem(1000 - 200 - PANEL_END - PAGE_END)])
+    cleanup()
+    render(aList(ROWS.slice(0, 2)))
+    expect(heldAt(scroller())).toEqual([rem(1000 - 200 - PANEL_END - PAGE_END), rem(1000 - 200 - PANEL_END - PAGE_END)])
   })
 
   it('measures its top on the page, wherever the page is scrolled to', () => {
@@ -158,45 +190,56 @@ describe("a ListView's table fills the window below it", () => {
     expect(scroller().style.maxHeight).toBe(rem(1000 - 264 - PANEL_END - PAGE_END))
   })
 
-  it('keeps room for a few rows when the window leaves it less', () => {
+  it('scrolls inside a window under the bar when its room is less than half the window, stretched to its room', () => {
     layout.windowHeight = 300
     render(aList())
-    expect(scroller().style.maxHeight).toBe(`${LEAST_ROOM_REM}rem`)
+    expect(heldAt(scroller())).toEqual([rem(300 - 200 - PANEL_END - PAGE_END), rem(300 - BAR - PANEL_END - PAGE_END)])
   })
 
-  it('takes the room once its first rows arrive', () => {
+  it('takes no height of its own when it starts below the first window, and scrolls inside a window under the bar', () => {
+    layout.tableTop = 1200
+    render(aList())
+    expect(heldAt(scroller())).toEqual(['', rem(1000 - BAR - PANEL_END - PAGE_END)])
+  })
+
+  it('fills the room with an empty list too, and keeps it once its first rows arrive', () => {
     const { rerender } = render(aList([]))
-    expect(screen.getByText('No run yet')).toBeInTheDocument()
+    const empty = screen.getByText('No run yet').parentElement as HTMLElement
+    expect(heldAt(empty)).toEqual([rem(1000 - 200 - PANEL_END - PAGE_END), rem(1000 - 200 - PANEL_END - PAGE_END)])
     rerender(aList(ROWS))
-    expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
+    expect(scroller()).toBe(empty)
+    expect(heldAt(scroller())).toEqual([rem(1000 - 200 - PANEL_END - PAGE_END), rem(1000 - 200 - PANEL_END - PAGE_END)])
   })
 })
 
 describe('a table that fills the window leaves room for what follows it', () => {
   it('leaves room for a control below it, such as a load-more button, and the gap before it', () => {
     const below = layout.tableTop + TABLE_HEIGHT + GAP
-    render(aTable(true, <div data-top={below} data-bottom={below + CONTROL} />))
+    render(aTable(<div data-top={below} data-bottom={below + CONTROL} />))
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - GAP - CONTROL - PANEL_END - PAGE_END))
   })
 
   it('takes nothing beside it for something below it', () => {
-    render(aTable(true, <div data-top={layout.tableTop} data-bottom={layout.tableTop + 2 * TABLE_HEIGHT} />))
+    render(aTable(<div data-top={layout.tableTop} data-bottom={layout.tableTop + 2 * TABLE_HEIGHT} />))
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - PANEL_END - PAGE_END))
   })
 
-  it('keeps the shared cap of every other table, which is not to fill the window', () => {
-    render(aTable(false))
-    expect(scroller().style.maxHeight).toBe('')
-    expect(watchingThePage()).toHaveLength(0)
+  it('stretches to its room but leaves the shared cap of one window to hold it when what follows takes more than half the window', () => {
+    const below = layout.tableTop + TABLE_HEIGHT + GAP
+    render(aTable(<div data-top={below} data-bottom={below + TABLE_HEIGHT} />))
+    expect(heldAt(scroller())).toEqual([rem(1000 - 200 - GAP - TABLE_HEIGHT - PANEL_END - PAGE_END), ''])
+    expect(watchingThePage().length).toBeGreaterThan(0)
+  })
+
+  it('fills the window as a short table on any page, its blank inside its panel', () => {
+    render(aTable(null, {}, ROWS.slice(0, 1)))
+    expect(heldAt(scroller())).toEqual([FULL_ROOM, FULL_ROOM])
   })
 })
 
-const BELOW = { 'data-top': 200 + TABLE_HEIGHT + GAP, 'data-bottom': 200 + TABLE_HEIGHT + GAP + 5 * CONTROL }
-const FULL_ROOM = rem(1000 - 200 - PANEL_END - PAGE_END)
-
 describe('what floats over the page, or is hidden, is not below the table', () => {
   it('takes no room for an open menu laid over the page from outside it', () => {
-    render(aTable(true, createPortal(<div role="menu" style={{ position: 'fixed' }} {...BELOW} />, document.body)))
+    render(aTable(createPortal(<div role="menu" style={{ position: 'fixed' }} {...BELOW} />, document.body)))
     expect(scroller().style.maxHeight).toBe(FULL_ROOM)
   })
 
@@ -205,12 +248,12 @@ describe('what floats over the page, or is hidden, is not below the table', () =
     ['hidden', <div key="hidden" hidden {...BELOW} />],
     ['hidden from the reader', <div key="unread" aria-hidden="true" {...BELOW} />],
   ])('takes no room for something %s after it', (_, after) => {
-    render(aTable(true, after))
+    render(aTable(after))
     expect(scroller().style.maxHeight).toBe(FULL_ROOM)
   })
 
   it('leaves room for the bottom margin of what holds it', () => {
-    render(aTable(true, null, { marginBottom: `${MARGIN}px` }))
+    render(aTable(null, { marginBottom: `${MARGIN}px` }))
     expect(scroller().style.maxHeight).toBe(rem(1000 - 200 - MARGIN - PANEL_END - PAGE_END))
   })
 })
@@ -222,7 +265,7 @@ describe('the room is measured sparingly', () => {
 
   it('measures at most twice while its holders resize every frame, as the side menu folds', () => {
     vi.useFakeTimers()
-    render(aTable(true))
+    render(aTable())
     const read = vi.spyOn(window, 'innerHeight', 'get')
     read.mockClear()
     for (let frame = 0; frame < FRAMES; frame += 1) {
@@ -239,7 +282,7 @@ describe('the room is measured sparingly', () => {
   })
 
   it('takes the room again in rem when the root font size changes', () => {
-    render(aTable(true))
+    render(aTable())
     document.documentElement.style.fontSize = '20px'
     sizesChanged(document.documentElement)
     expect(scroller().style.maxHeight).toBe(`${(1000 - 200 - PANEL_END - PAGE_END) / 20}rem`)
@@ -249,7 +292,7 @@ describe('the room is measured sparingly', () => {
     const frames: FrameRequestCallback[] = []
     vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame))
     vi.stubGlobal('cancelAnimationFrame', () => {})
-    render(aTable(true))
+    render(aTable())
     layout.windowHeight = 800
     act(() => {
       window.dispatchEvent(new Event('resize'))

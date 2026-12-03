@@ -81,7 +81,6 @@ export function ListView<Row>({
         rows={kept}
         rowKey={rowKey}
         empty={narrowed && rows.length > 0 ? 'Nothing matches the search and filters' : empty}
-        fills
       />
     </div>
   )

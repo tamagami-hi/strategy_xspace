@@ -14,7 +14,7 @@ const WINDOWS = [
 ]
 const TALL = WINDOWS[1]
 const SHORT = { width: 1280, height: 500 }
-const LEAST_ROOM_REM = 15
+const LEAST_WINDOW_SHARE = 0.5
 const ROUNDING_REM = 0.1
 const MANY = 80
 const FEW = 2
@@ -47,14 +47,6 @@ const LISTS: readonly View[] = [
 ]
 
 const FOLLOWED: readonly View[] = [
-  {
-    name: "A sweep's trials",
-    table: 'Trials',
-    served: /\/api\/v1\/sweeps\/[^/]+\/trials\?/,
-    key: 'trial_index',
-    paged: false,
-    open: (page, made) => page.goto(made.sweep),
-  },
   administered('Audit', 'Audit log', /\/api\/v1\/admin\/audit\?/),
   administered('Events', 'Market events', /\/api\/v1\/admin\/market-events\?/),
   administered('All jobs', 'All jobs', /\/api\/v1\/admin\/jobs\?/, 'job_id'),
@@ -67,6 +59,7 @@ interface Served {
 }
 
 interface Measured {
+  windowRem: number
   bottom: number
   contentBottom: number
   end: number
@@ -105,6 +98,7 @@ function measure(page: Page, table: string): Promise<Measured> {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
     const header = element.querySelector('th') as HTMLElement
     return {
+      windowRem: window.innerHeight / rem,
       bottom: box.getBoundingClientRect().bottom / rem,
       contentBottom: (main.lastElementChild as HTMLElement).getBoundingClientRect().bottom / rem,
       end: (window.innerHeight - Number.parseFloat(getComputedStyle(main).paddingBottom)) / rem,
@@ -189,7 +183,12 @@ for (const size of WINDOWS) {
   })
 }
 
-test("at 1280 by 1200, a sweep's trials and the admin audit, events and jobs lists reach the window's bottom less what follows them", async ({
+async function atThePageEnd(page: Page, table: string) {
+  await page.evaluate(() => window.scrollTo(0, (document.scrollingElement as HTMLElement).scrollHeight))
+  return measure(page, table)
+}
+
+test("at 1280 by 1200, the admin audit, events and jobs lists reach the window's bottom less what follows them, at least half a window tall", async ({
   page,
   made,
 }) => {
@@ -202,34 +201,33 @@ test("at 1280 by 1200, a sweep's trials and the admin audit, events and jobs lis
     if (view.paged) {
       await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible()
     }
-    await expect.poll(async () => contentShort(await measure(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
-    const filled = await measure(page, view.table)
+    await expect.poll(async () => contentShort(await atThePageEnd(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
+    const filled = await atThePageEnd(page, view.table)
     console.log(line(view, TALL, filled))
     expect(filled.scrollsInside).toBe(true)
-    expect(filled.pageHeight).toBeLessThanOrEqual(filled.windowHeight)
+    expect(filled.boxHeight).toBeGreaterThanOrEqual(filled.windowRem * LEAST_WINDOW_SHARE)
     await scrolledToItsEnd(page, view)
   }
 })
 
-test("a short list's table is only as tall as its rows, on Analyses, Runs, Strategies and Jobs", async ({ page, made }) => {
+test("a short list's panel stretches to the window's bottom, its blank inside it, on Analyses, Runs, Strategies and Jobs", async ({
+  page,
+  made,
+}) => {
   await page.setViewportSize(WINDOWS[0])
   await servedAs(page, LISTS, FEW)
   await signedInAsAdmin(page)
   for (const view of LISTS) {
     await shown(page, made, view, FEW)
+    await expect.poll(async () => short(await measure(page, view.table))).toBeLessThanOrEqual(WITHIN_REM)
     const few = await measure(page, view.table)
     console.log(line(view, WINDOWS[0], few))
     expect(few.scrollsInside).toBe(false)
-    expect(few.end - few.bottom).toBeGreaterThan(WITHIN_REM)
     expect(few.pageHeight).toBeLessThanOrEqual(few.windowHeight)
   }
 })
 
-function keptHeight(measured: Measured) {
-  return Math.max(measured.end - measured.boxTop, LEAST_ROOM_REM)
-}
-
-test("at 1280 by 500, a long list keeps its room or 15 rem, whichever is larger, and the page scrolls to the list's end", async ({
+test("at 1280 by 500, a long list is at least half the window tall and reaches the window's bottom once the page is scrolled to its end", async ({
   page,
   made,
 }) => {
@@ -238,20 +236,9 @@ test("at 1280 by 500, a long list keeps its room or 15 rem, whichever is larger,
   await servedAs(page, [analyses], MANY)
   await signedInAsAdmin(page)
   await shown(page, made, analyses, MANY)
-  await expect
-    .poll(async () => {
-      const measured = await measure(page, analyses.table)
-      return Math.abs(measured.boxHeight - keptHeight(measured))
-    })
-    .toBeLessThan(ROUNDING_REM)
-  const held = await measure(page, analyses.table)
-  const floored = held.end - held.boxTop < LEAST_ROOM_REM
-  expect(held.pageHeight > held.windowHeight, 'the page scrolls while 15 rem holds the table taller than its room').toBe(floored)
-  await page.evaluate(() => window.scrollTo(0, (document.scrollingElement as HTMLElement).scrollHeight))
-  const ended = await measure(page, analyses.table)
-  const room = (held.end - held.boxTop).toFixed(3)
-  console.log(`${line(analyses, SHORT, ended)}, table ${ended.boxHeight.toFixed(3)} rem, room ${room} rem`)
-  expect(Math.abs(ended.boxHeight - keptHeight(held))).toBeLessThan(ROUNDING_REM)
-  expect(short(ended)).toBeLessThanOrEqual(WITHIN_REM)
+  await expect.poll(async () => short(await atThePageEnd(page, analyses.table))).toBeLessThanOrEqual(WITHIN_REM)
+  const ended = await atThePageEnd(page, analyses.table)
+  console.log(`${line(analyses, SHORT, ended)}, table ${ended.boxHeight.toFixed(3)} rem`)
+  expect(ended.boxHeight).toBeGreaterThanOrEqual(ended.windowRem * LEAST_WINDOW_SHARE - ROUNDING_REM)
   expect(ended.scrollsInside).toBe(true)
 })

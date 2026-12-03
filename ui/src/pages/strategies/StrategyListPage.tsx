@@ -72,7 +72,7 @@ export function StrategyListPage() {
   const strategies = useStrategies(archived)
   const rows = strategies.data?.items ?? []
   const scroller = useRef<HTMLDivElement>(null)
-  useRoomBelow(scroller, true)
+  useRoomBelow(scroller)
   return (
     <section className={builder.page} aria-label="Strategies">
       <PageHeader

@@ -89,7 +89,6 @@ export function AdminJobsPage() {
         </div>
         <VirtualTable
           label="All jobs"
-          fills
           columns={columns}
           rows={rowsOf(pages.data)}
           rowKey={(job) => job.job_id}

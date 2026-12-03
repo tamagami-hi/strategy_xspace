@@ -56,7 +56,6 @@ export function VirtualTable<Row>({
   rowKey,
   onRow,
   empty = 'Nothing to show',
-  fills = false,
 }: {
   label: string
   columns: Column<Row>[]
@@ -64,10 +63,9 @@ export function VirtualTable<Row>({
   rowKey: (row: Row) => Key
   onRow?: (row: Row) => void
   empty?: string
-  fills?: boolean
 }) {
   const scroller = useRef<HTMLDivElement>(null)
-  useRoomBelow(scroller, fills && rows.length > 0)
+  useRoomBelow(scroller)
   const estimate = rowEstimate()
   const virtual = useVirtualizer({
     count: rows.length,
@@ -81,7 +79,11 @@ export function VirtualTable<Row>({
   const above = items[0]?.start ?? 0
   const below = virtual.getTotalSize() - (items.at(-1)?.end ?? 0)
   if (rows.length === 0) {
-    return <p className={styles.empty}>{empty}</p>
+    return (
+      <div ref={scroller} className={styles.scroller}>
+        <p className={styles.empty}>{empty}</p>
+      </div>
+    )
   }
   const lefts = pinnedLefts(columns)
   return (

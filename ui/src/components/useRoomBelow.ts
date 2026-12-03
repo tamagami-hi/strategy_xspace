@@ -1,10 +1,15 @@
 import { type RefObject, useLayoutEffect } from 'react'
 import { rootFontPixels } from '../charts/figures'
 
-export const LEAST_ROOM_REM = 15
+export const LEAST_WINDOW_SHARE = 0.5
 export const SETTLE_MS = 100
 const LAYOUT_ROUNDING = 1
 const LAID_OVER = new Set(['fixed', 'absolute'])
+
+export interface Room {
+  least: string
+  most: string
+}
 
 function pixels(value: string) {
   return Number.parseFloat(value) || 0
@@ -18,6 +23,11 @@ function ancestorsOf(element: HTMLElement): HTMLElement[] {
 function followingOf(element: Element): Element[] {
   const next = element.nextElementSibling
   return next ? [next, ...followingOf(next)] : []
+}
+
+function precedingOf(element: Element): Element[] {
+  const before = element.previousElementSibling
+  return before ? [before, ...precedingOf(before)] : []
 }
 
 function isInFlow(element: Element) {
@@ -43,22 +53,44 @@ function endBelow(element: HTMLElement) {
   return [element, ...holders].reduce((end, each) => end + heldBelow(each), padding)
 }
 
-export function roomBelow(element: HTMLElement): string {
-  const top = element.getBoundingClientRect().top + window.scrollY
-  const room = Math.floor(window.innerHeight - top - endBelow(element))
-  return `${Math.max(room / rootFontPixels(), LEAST_ROOM_REM)}rem`
+function stuckAbove(element: HTMLElement) {
+  return ancestorsOf(element)
+    .flatMap(precedingOf)
+    .filter((each) => getComputedStyle(each).position === 'sticky')
+    .reduce((most, each) => Math.max(most, each.getBoundingClientRect().height), 0)
 }
 
-export function useRoomBelow(target: RefObject<HTMLElement | null>, on: boolean) {
+function inRem(pixels: number) {
+  return `${Math.floor(pixels) / rootFontPixels()}rem`
+}
+
+export function roomBelow(element: HTMLElement): Room {
+  const shown = window.innerHeight
+  const end = endBelow(element)
+  const top = element.getBoundingClientRect().top + window.scrollY
+  const firstWindow = shown - top - end
+  const underTheBar = shown - stuckAbove(element) - end
+  const least = shown * LEAST_WINDOW_SHARE
+  const most = [firstWindow, underTheBar].find((room) => room >= least)
+  return {
+    least: firstWindow > 0 ? inRem(firstWindow) : '',
+    most: most === undefined ? '' : inRem(most),
+  }
+}
+
+export function useRoomBelow(target: RefObject<HTMLElement | null>, scrolls = true) {
   useLayoutEffect(() => {
     const element = target.current
-    if (!on || !element) {
+    if (!element) {
       return undefined
     }
     const fit = () => {
-      const room = roomBelow(element)
-      if (element.style.maxHeight !== room) {
-        element.style.maxHeight = room
+      const { least, most } = roomBelow(element)
+      if (element.style.minHeight !== least) {
+        element.style.minHeight = least
+      }
+      if (scrolls && element.style.maxHeight !== most) {
+        element.style.maxHeight = most
       }
     }
     let frame = 0
@@ -88,7 +120,8 @@ export function useRoomBelow(target: RefObject<HTMLElement | null>, on: boolean)
       window.clearTimeout(settling)
       watching?.disconnect()
       window.removeEventListener('resize', fitNextFrame)
+      element.style.minHeight = ''
       element.style.maxHeight = ''
     }
-  }, [target, on])
+  }, [target, scrolls])
 }

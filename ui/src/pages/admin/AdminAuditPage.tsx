@@ -93,7 +93,6 @@ export function AdminAuditPage() {
         </form>
         <VirtualTable
           label="Audit log"
-          fills
           columns={COLUMNS}
           rows={rowsOf(pages.data)}
           rowKey={(row) => row.id}

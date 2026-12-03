@@ -58,7 +58,7 @@
 
 .scroller {
   overflow: auto;
-  max-height: 32rem;
+  max-height: calc(100dvh - var(--bar-height) - var(--hairline) - var(--page-end));
   scroll-padding-top: 2.5rem;
   background: var(--color-surface);
   border: var(--hairline) solid var(--color-border);
@@ -132,6 +132,9 @@
   margin: 0;
   color: var(--color-muted);
   font-size: var(--text-sm);
+}
+.scroller > .empty {
+  padding: var(--space-3) var(--space-snug);
 }
 .figure {
   width: 100%;
