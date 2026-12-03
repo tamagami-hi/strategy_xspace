@@ -62,6 +62,14 @@ describe('the name of a chart', () => {
     expect(sameSource(CE_AT_ATM, { kind: 'ce', strike: HIGHER })).toBe(false)
     expect(sameSource(CE_AT_ATM, PE_AT_ATM)).toBe(false)
   })
+
+  it("names a side's own book on Strategy MTM, and tells it from the whole day and the other side", () => {
+    const book: ChartSource = { kind: 'strategy_mtm', side: 1 }
+    expect(sourceName({ kind: 'strategy_mtm' }, 'NIFTY')).toBe('Strategy MTM, gross')
+    expect(sourceName(book, 'NIFTY')).toBe("Strategy MTM, gross, side 2's book")
+    const all: ChartSource[] = [{ kind: 'strategy_mtm' }, book, { kind: 'strategy_mtm', side: 0 }]
+    expect(new Set(all.map(sourceKey)).size).toBe(3)
+  })
 })
 
 describe('the strike nearest the spot', () => {

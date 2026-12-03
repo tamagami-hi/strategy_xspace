@@ -2,7 +2,7 @@ use super::level_parts::{momentum_defs, part_defs};
 use super::level_reads::{BookRead, Condition, LegRead, LineRead, RangeRead, StepRead};
 use crate::expr::Anchor;
 use crate::spec::document::FutureSlot as LegSlot;
-use crate::spec::document::{BreakoutSource, CheckOn, Document, Entry, ReentryKind};
+use crate::spec::document::{Books, BreakoutSource, CheckOn, Document, Entry, ReentryKind};
 use crate::spec::in_force_lines::Comparisons;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +32,7 @@ pub enum LevelRole {
     Combined,
     Rung,
     Chosen,
+    BookSide,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -233,6 +234,22 @@ fn book_defs(defs: &mut Defs, document: &Document) {
             LevelUnit::Paise,
             StepRead::Book(field),
         );
+    }
+    if matches!(
+        document.entry,
+        Entry::ConditionSides {
+            books: Books::PerSide,
+            ..
+        }
+    ) {
+        let chart = LevelChart::StrategyMtm;
+        let found = named(
+            "book:side".into(),
+            LevelRole::BookSide,
+            chart,
+            "the open side",
+        );
+        defs.step(found, LevelUnit::Number, StepRead::Book(|book| book.side));
     }
     let Some(hybrid) = &risk.hybrid_stop_loss else {
         return;

@@ -47,6 +47,7 @@ fn role_name(role: LevelRole) -> &'static str {
         LevelRole::Combined => "combined",
         LevelRole::Rung => "rung",
         LevelRole::Chosen => "chosen",
+        LevelRole::BookSide => "book_side",
     }
 }
 

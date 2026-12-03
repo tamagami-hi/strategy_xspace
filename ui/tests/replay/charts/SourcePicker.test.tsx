@@ -22,9 +22,10 @@ interface Given {
   chained?: boolean
   futures?: Instrument[]
   strategy?: boolean
+  books?: number[]
 }
 
-function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes, chained = true, futures = [], strategy = false }: Given) {
+function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes = CHAIN.strikes, chained = true, futures = [], strategy = false, books = [] }: Given) {
   const [source, setSource] = useState<ChartSource>(first)
   const choose = (next: ChartSource) => {
     onSource(next)
@@ -42,6 +43,7 @@ function Held({ source: first = { kind: 'spot' }, legs = [], spot = ATM, strikes
       futures={futures}
       strategy={strategy}
       conditions={strategy ? [{ key: 'exit:0:0', label: 'Exit 1: rsi(spot, 14) < 30' }] : []}
+      books={books}
       onSource={choose}
     />
   )
@@ -246,6 +248,24 @@ describe("the strategy's charts", () => {
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'condition', key: 'exit:0:0', label: 'Exit 1: rsi(spot, 14) < 30' })
     await userEvent.selectOptions(chartOf(), 'Strategy MTM, gross')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'strategy_mtm' })
+  })
+
+  it("offers each side's own book beside Strategy MTM when each side keeps a book of its own", async () => {
+    picker({ strategy: true, source: { kind: 'strategy_mtm' }, books: [0, 1] })
+    expect(optionsOf('Book')).toEqual(['Whole day', "Side 1's book", "Side 2's book"])
+    await userEvent.selectOptions(screen.getByLabelText('Book'), "Side 2's book")
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'strategy_mtm', side: 1 })
+    expect(chartOf()).toHaveValue('strategy_mtm')
+    expect(screen.getByLabelText('Book')).toHaveValue('1')
+    await userEvent.selectOptions(screen.getByLabelText('Book'), 'Whole day')
+    expect(onSource).toHaveBeenLastCalledWith({ kind: 'strategy_mtm' })
+    await choose('spot')
+    expect(screen.queryByLabelText('Book')).toBeNull()
+  })
+
+  it('offers no book with one shared book', () => {
+    picker({ strategy: true, source: { kind: 'strategy_mtm' } })
+    expect(screen.queryByLabelText('Book')).toBeNull()
   })
 
   it('offers neither without a strategy', () => {

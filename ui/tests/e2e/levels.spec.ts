@@ -36,6 +36,27 @@ const LADDER_PAIR = straddle('the ladder on both sides', {
     ],
   },
 })
+const HANDED_OVER = straddle('the put then its call', {
+  timing: { entry: { between: ['09:20:00', '14:30:00'] }, exit_time: '15:15:00', no_reentry_after: null },
+  overall_risk: {
+    stop_loss: { type: 'premium_pct', value: 50 },
+    target: null,
+    trailing: null,
+    lock_and_trail: null,
+    daily_limits: null,
+    hybrid_stop_loss: null,
+    check_on: { type: 'ltp' },
+  },
+  entry: {
+    type: 'condition_sides',
+    max_entries: 2,
+    books: 'per_side',
+    sides: [
+      { expr: 'time >= 09:20:00', open: ['pe_short'], max_entries: 1, exit_conditions: [{ expr: 'time >= 10:00:00', exit: 'all' }] },
+      { expr: 'time >= 10:00:00', open: ['ce_short'], max_entries: 1 },
+    ],
+  },
+})
 const BOOK = straddle('the stopped book', {
   overall_risk: {
     stop_loss: { type: 'mtm', value_paise: -150_000 },
@@ -182,6 +203,20 @@ test('one ladder read by two sides: one rungs checkbox on the ATM straddle, each
   expect(clipped).toBe(0)
   await lines.getByRole('checkbox', { name: 'Fibonacci rungs (2 to 5 s)', exact: true }).check()
   await expect(chart(page, 1).getByRole('button', { name: 'Indicators 1', exact: true })).toBeVisible()
+})
+
+test("each side's own book on Strategy MTM: the whole day, or one side's from 0 at its entry", async ({ page }) => {
+  test.setTimeout(150_000)
+  await made(page, HANDED_OVER)
+  await watched(page, 'the put then its call')
+  await chartOf(page, 1, 'Strategy MTM, gross')
+  await seekTo(page, since('10:30:00'))
+  const book = chart(page, 1).getByRole('combobox', { name: 'Book' })
+  await expect(book.getByRole('option')).toHaveText(['Whole day', "Side 1's book", "Side 2's book"])
+  await book.selectOption({ label: "Side 2's book" })
+  await expect(chart(page, 1).getByRole('img', { name: "Strategy MTM, gross, side 2's book" })).toBeVisible()
+  await book.selectOption({ label: 'Whole day' })
+  await expect(chart(page, 1).getByRole('img', { name: 'Strategy MTM, gross' })).toBeVisible()
 })
 
 test("the book: an overall stop's box on Strategy MTM, its stop trailing below the base", async ({ page }) => {

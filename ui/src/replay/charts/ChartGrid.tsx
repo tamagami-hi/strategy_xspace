@@ -15,8 +15,9 @@ import { PaneGuard } from './PaneGuard'
 import { ALL_LAYERS, type LayoutName, type PaneLook, type Remembered, lookAt, panesOf } from './layouts'
 import type { AverageLine } from './paneChart'
 import { conditionCharts, paneLevelsOf } from './paneLevels'
+import { bookSides, sideBook } from './sideBook'
 import type { LegChoice } from './SourcePicker'
-import { type ChartSource, holds, isOneSecurity, legSource, nearestStrike } from './source'
+import { type ChartSource, holds, isBookSource, isOneSecurity, legSource, nearestStrike } from './source'
 
 const PAISE_PER_RUPEE = 100
 const SIDES = { buy: 'bought', sell: 'sold' } as const
@@ -188,11 +189,13 @@ function Pane({
   onLook: (look: PaneLook) => void
 }) {
   const marks = useMemo(() => marksOf(source, fills, instruments), [source, fills, instruments])
+  const book = useMemo(() => (isBookSource(source) ? sideBook(levels, source.side) : levels), [source, levels])
   const drawn = useMemo(
-    () => paneLevelsOf(source, fills, levels, position, instruments, futures),
-    [source, fills, levels, position, instruments, futures],
+    () => paneLevelsOf(source, fills, book, position, instruments, futures),
+    [source, fills, book, position, instruments, futures],
   )
   const conditions = useMemo(() => conditionCharts(levels), [levels.defs])
+  const books = useMemo(() => bookSides(levels), [levels.defs, levels.steps])
   const boxed = (look.layers ?? ALL_LAYERS).boxes && drawn.boxes.length > 0
   const lines = boxed ? NO_AVERAGES : averagesOf(source, state, instruments)
   const averages = useMemo(() => lines, [JSON.stringify(lines)])
@@ -211,9 +214,10 @@ function Pane({
         legs={legs}
         marks={marks}
         averages={averages}
-        book={levels}
+        book={book}
         levels={drawn}
         conditions={conditions}
+        books={books}
         strategy={session.attached !== null}
         onSource={onSource}
         onLook={onLook}

@@ -9,8 +9,14 @@ export interface StrikeSource {
   strike: number
 }
 
+export interface BookSource {
+  kind: 'strategy_mtm'
+  side: number
+}
+
 export type ChartSource =
   | { kind: 'spot' | 'vix' | 'atm_straddle' | 'atm_iv' | 'strategy_mtm' }
+  | BookSource
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
   | { kind: 'condition'; key: string; label: string }
@@ -21,6 +27,10 @@ const STRIKE_KINDS: readonly string[] = Object.keys(STRIKE_WORDS)
 
 export function isStrikeKind(kind: string): kind is StrikeKind {
   return STRIKE_KINDS.includes(kind)
+}
+
+export function isBookSource(source: ChartSource): source is BookSource {
+  return source.kind === 'strategy_mtm' && 'side' in source
 }
 
 export function isIv(source: ChartSource) {
@@ -38,7 +48,7 @@ export function sourceName(source: ChartSource, underlying: string) {
     case 'atm_iv':
       return `${underlying} ATM IV`
     case 'strategy_mtm':
-      return 'Strategy MTM, gross'
+      return isBookSource(source) ? `Strategy MTM, gross, side ${source.side + 1}'s book` : 'Strategy MTM, gross'
     case 'condition':
       return source.label
     case 'security':
@@ -55,6 +65,9 @@ export function sourceKey(source: ChartSource) {
   }
   if (source.kind === 'condition') {
     return `condition ${source.key}`
+  }
+  if (isBookSource(source)) {
+    return `strategy_mtm side ${source.side}`
   }
   return 'strike' in source ? `${source.kind} ${source.strike}` : source.kind
 }

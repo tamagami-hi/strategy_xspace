@@ -21,6 +21,7 @@ pub struct LegInForce {
 pub struct BookInForce {
     pub mtm: Option<i64>,
     pub base: Option<i128>,
+    pub side: Option<i128>,
     pub stop: Option<i128>,
     pub target: Option<i128>,
     pub max_loss: Option<i128>,
@@ -150,6 +151,12 @@ impl Strategy<'_> {
         BookInForce {
             mtm,
             base: Some(base),
+            side: self
+                .condition_day
+                .side
+                .filter(|_| self.per_side())
+                .and_then(|side| i128::try_from(side).ok())
+                .map(|side| side * ONE),
             stop: self
                 .overall
                 .stop_level(risk, premium)

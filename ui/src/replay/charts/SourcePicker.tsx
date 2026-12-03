@@ -5,6 +5,7 @@ import { ReadFailure } from '../../components/ReadFailure'
 import { instrumentName } from '../../format/instrument'
 import { strikeText } from '../../format/strike'
 import styles from '../../styles/replayCharts.module.css'
+import { BookPicker } from './BookPicker'
 import type { ConditionChart } from './paneLevels'
 import { type ChartSource, isStrikeKind, ivSource, legSource, nearestStrike, sourceKey, sourceName } from './source'
 
@@ -130,6 +131,7 @@ export function SourcePicker({
   futures,
   strategy = false,
   conditions = [],
+  books = [],
   onSource,
 }: {
   source: ChartSource
@@ -142,6 +144,7 @@ export function SourcePicker({
   futures: readonly Instrument[]
   strategy?: boolean
   conditions?: readonly ConditionChart[]
+  books?: readonly number[]
   onSource: (source: ChartSource) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -220,6 +223,7 @@ export function SourcePicker({
           ))}
         </select>
       )}
+      <BookPicker source={source} books={books} onSource={onSource} />
       {searching && (
         <SecuritySearch
           date={date}

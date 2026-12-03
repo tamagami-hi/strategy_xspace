@@ -198,6 +198,32 @@ fn the_replay_draws_each_side_s_cycle_on_the_day_s_mtm() {
 }
 
 #[test]
+fn each_side_s_book_is_named_while_it_is_open_and_one_shared_book_names_none() {
+    let replayed = Replayed::of(&stopped_put_then_call());
+    let (stopped, ended) = (at(time!(10:05)), at(time!(15:15:01)));
+    assert_eq!(
+        replayed.steps("book:side"),
+        [
+            (at(time!(09:50:01)), paise(0)),
+            (stopped, None),
+            (at(time!(10:20:01)), paise(1)),
+            (ended, None),
+        ]
+    );
+    let shared = Replayed::of(&shorts(
+        side(PUT_EXPR, &["pe_short"]),
+        side(CALL_EXPR, &["ce_short"]),
+        |doc| {
+            doc["entry"]["books"] = json!("shared");
+            doc["overall_risk"] = premium_stop(10);
+        },
+    ));
+    let defs = shared.levels.defs.as_ref().unwrap();
+    assert!(defs.iter().any(|def| def.key == "book:base"));
+    assert!(defs.iter().all(|def| def.key != "book:side"));
+}
+
+#[test]
 fn a_side_s_exit_is_live_only_while_its_own_legs_are_open() {
     let replayed = Replayed::of(&own_exits(false));
     let (opened, closed) = (at(time!(09:50:01)), at(time!(10:05)));

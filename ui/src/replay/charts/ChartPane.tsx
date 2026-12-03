@@ -56,6 +56,7 @@ export interface PaneProps {
   book: LevelBook
   levels: PaneLevels
   conditions: readonly ConditionChart[]
+  books: readonly number[]
   strategy: boolean
   onSource: (source: ChartSource) => void
   onLook: (look: PaneLook) => void
@@ -175,6 +176,7 @@ export function ChartPane({
   book,
   levels,
   conditions,
+  books,
   strategy,
   onSource,
   onLook,
@@ -318,6 +320,7 @@ export function ChartPane({
           futures={futures}
           strategy={strategy}
           conditions={conditions}
+          books={books}
           onSource={onSource}
         />
         <Timeframe compact={compact} width={width} off={source.kind === 'condition'} onWidth={(next) => onLook({ ...look, width: next })} />
