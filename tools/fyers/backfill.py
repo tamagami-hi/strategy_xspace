@@ -13,7 +13,7 @@ from tools.fyers.answers import (
     contract_lists,
     expiry_lists,
 )
-from tools.fyers.client import Answer, FyersClient
+from tools.fyers.client import RETRIES, Answer, FyersClient
 from tools.fyers.coverage import coverage_record, covered, gap_entry
 from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
@@ -78,6 +78,7 @@ class Backfill:
         self.summary = Summary()
         self.today = date.min
         self.greekless: frozenset[tuple[str, str]] = frozenset()
+        self.failed_before: frozenset[str] = frozenset()
 
     def tally(self, **change: int) -> None:
         with self.lock:
@@ -168,26 +169,29 @@ class Backfill:
         fresh: set[str] | None = None,
         place: str = "",
     ) -> Fetch:
-        def call(step: Step, start: int, end: int, greeks: bool = False) -> Answer:
+        def call(
+            step: Step, start: int, end: int, retries: int, greeks: bool = False
+        ) -> Answer:
             if endpoint in EXPIRED_ENDPOINTS:
                 return self.client.expired_history(
-                    symbol, step.resolution, start, end, greeks
+                    symbol, step.resolution, start, end, greeks, retries
                 )
             return self.client.history(
-                symbol, step.resolution, start, end, endpoint == "history-oi"
+                symbol, step.resolution, start, end, endpoint == "history-oi", retries
             )
 
         def fetch(step: Step, start: int, end: int) -> list[int] | None:
             window = f"{start}-{end}"
             key = key_of(step.name, endpoint, place, symbol, window)
+            retries = 0 if key in self.failed_before else RETRIES
             if endpoint == GREEKS:
                 plain = key_of(step.name, "expired", place, symbol, window)
                 body, fetched = self.with_greeks(
-                    key, plain, lambda greeks: call(step, start, end, greeks)
+                    key, plain, lambda greeks: call(step, start, end, retries, greeks)
                 )
             else:
                 body, fetched = self.asked(
-                    key, lambda: call(step, start, end), candles_in
+                    key, lambda: call(step, start, end, retries), candles_in
                 )
             if fresh is not None and fetched:
                 fresh.add(step.name)
@@ -335,6 +339,9 @@ class Backfill:
     ) -> Summary:
         self.today = today
         self.greekless = greekless(self.raw)
+        self.failed_before = frozenset(
+            e["key"] for e in self.errors.entries() if "key" in e
+        )
         for stage in stages(self.masters):
             if stage.number not in numbers:
                 continue

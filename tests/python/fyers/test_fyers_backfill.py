@@ -266,3 +266,33 @@ def test_a_contract_held_in_retries_does_not_hold_the_next_expirys_contracts(
     )
     job.run((1,), STEPS[:1], TODAY)
     assert waited == [True]
+
+
+def test_a_window_whose_server_error_lasted_is_asked_once_on_the_next_run(tmp_path):
+    from tools.fyers.transport import Reply
+
+    wide = world()
+    wide.blocked["NSE:NIFTY26NOVFUT"] = Reply(
+        200,
+        json.dumps(
+            {
+                "s": "error",
+                "code": -99,
+                "message": "Something went wrong. Please contact support",
+            }
+        ),
+    )
+
+    def run():
+        slept = []
+        wide.calls.clear()
+        client = FyersClient(wide.send, TOKEN, Direct(), sleep=slept.append)
+        job = Backfill(client, Raw(tmp_path, Plain()), tmp_path, MASTERS, print)
+        job.run((1,), STEPS[:1], TODAY)
+        asks = sum(1 for _, q in wide.calls if q.get("symbol") == "NSE:NIFTY26NOVFUT")
+        return slept, asks
+
+    assert run() == ([30, 60, 120], 4)
+    assert run() == ([], 1)
+    errors = lines(tmp_path / "_state" / "errors.jsonl")
+    assert [e["code"] for e in errors if "NIFTY26NOVFUT" in e["key"]] == [-99, -99]

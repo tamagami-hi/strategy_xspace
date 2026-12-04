@@ -42,7 +42,7 @@ class FyersClient:
     limiter: Pacer
     sleep: Callable[[float], None] = field(default=time.sleep)
 
-    def get(self, path: str, params: dict[str, str]) -> Answer:
+    def get(self, path: str, params: dict[str, str], retries: int = RETRIES) -> Answer:
         url = f"{DATA_HOST}{path}?{urlencode(params)}"
         headers = {"Authorization": self.token.header()}
 
@@ -55,24 +55,36 @@ class FyersClient:
             try:
                 return self.limiter.run(call)
             except (ServerError, NetworkError):
-                if attempt == RETRIES:
+                if attempt >= retries:
                     raise
                 self.sleep(PAUSES_SECONDS[attempt])
                 attempt += 1
 
     def history(
-        self, symbol: str, resolution: str, start: int, end: int, oi: bool
+        self,
+        symbol: str,
+        resolution: str,
+        start: int,
+        end: int,
+        oi: bool,
+        retries: int = RETRIES,
     ) -> Answer:
         params = {"symbol": symbol, "resolution": resolution, **span(start, end)}
-        return self.get(HISTORY, {**params, "oi_flag": YES} if oi else params)
+        return self.get(HISTORY, {**params, "oi_flag": YES} if oi else params, retries)
 
     def expired_history(
-        self, symbol: str, resolution: str, start: int, end: int, greeks: bool = False
+        self,
+        symbol: str,
+        resolution: str,
+        start: int,
+        end: int,
+        greeks: bool = False,
+        retries: int = RETRIES,
     ) -> Answer:
         params = {"symbol": symbol, "resolution": resolution, **span(start, end)}
         params = {**params, "include_oi": YES}
         return self.get(
-            EXPIRED, {**params, "include_greeks": YES} if greeks else params
+            EXPIRED, {**params, "include_greeks": YES} if greeks else params, retries
         )
 
     def expiry_dates(self, symbol: str, first: date, last: date) -> Answer:
