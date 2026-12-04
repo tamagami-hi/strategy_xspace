@@ -307,29 +307,27 @@ class Backfill:
             return []
         floor = EXPIRED_FROM.get(exchange_of(underlying))
         later: list[tuple] = []
+        jobs: list[tuple] = []
         for expiry in self.expiries(underlying, floor) if floor else []:
             boundary = day_start(expiry + ONE_DAY)
             place = f"{underlying}/{expiry}"
-            jobs = []
             for symbol, kind in self.contract_list(underlying, expiry):
                 endpoint = GREEKS if kind == "option" else "expired"
                 job = (symbol, kind, endpoint, boundary, steps, place)
                 waits = kind == "option" and (place, symbol) in self.greekless
                 (later if waits else jobs).append(job)
-            self.each(jobs)
-        self.each(
-            [
-                (
-                    contract.symbol,
-                    contract.kind,
-                    "history-oi",
-                    day_start(self.today),
-                    steps,
-                    f"{underlying}/{contract.expiry}",
-                )
-                for contract in active_contracts(self.masters, underlying, self.today)
-            ]
-        )
+        active = [
+            (
+                contract.symbol,
+                contract.kind,
+                "history-oi",
+                day_start(self.today),
+                steps,
+                f"{underlying}/{contract.expiry}",
+            )
+            for contract in active_contracts(self.masters, underlying, self.today)
+        ]
+        self.each(jobs + active)
         return later
 
     def run(

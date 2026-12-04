@@ -240,3 +240,29 @@ def test_a_contract_listed_twice_in_an_expiry_is_asked_once(tmp_path, monkeypatc
     expired = asked(wide, EXPIRED)
     assert expired
     assert len(expired) == len(set(expired))
+
+
+def test_a_contract_held_in_retries_does_not_hold_the_next_expirys_contracts(
+    tmp_path,
+):
+    import threading
+    from urllib.parse import parse_qs, urlsplit
+
+    wide = world()
+    older_asked = threading.Event()
+    waited = []
+
+    def send(method, url, headers, body):
+        symbol = parse_qs(urlsplit(url).query).get("symbol", [""])[0]
+        if symbol.startswith("NSE:NIFTY26N24") or symbol == "NSE:NIFTY26NOVFUT":
+            older_asked.set()
+        if symbol == "NSE:NIFTY26D0125000CE" and not waited:
+            waited.append(older_asked.wait(timeout=5))
+        return wide.send(method, url, headers, body)
+
+    client = FyersClient(send, TOKEN, Direct())
+    job = Backfill(
+        client, Raw(tmp_path, Plain()), tmp_path, MASTERS, lambda line: None, workers=2
+    )
+    job.run((1,), STEPS[:1], TODAY)
+    assert waited == [True]
