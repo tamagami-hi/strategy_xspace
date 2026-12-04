@@ -8324,8 +8324,10 @@
         {
           "id": "close",
           "track": "streamfix",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "b652058",
+          "also": [],
+          "landedAt": "2026-12-04T00:30:08.919Z"
         }
       ]
     },
