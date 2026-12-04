@@ -42,6 +42,16 @@ describe('AdminRatesPage', () => {
     renderWithClient(<AdminRatesPage />)
     expect(await screen.findByText('No rate is entered')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Correct a rate' })).not.toBeInTheDocument()
+  })
+  it('keeps the correction form in its place while the rates are read, so the table below never moves', async () => {
+    serve({ 'GET /api/v1/auth/me': me(), [`GET ${RATES}`]: json({ items: [row(7, '2026-10-01', '5.25', null)] }) })
+    renderWithClient(<AdminRatesPage />)
+    expect(screen.getByRole('form', { name: 'Correct a rate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct the rate' })).toBeDisabled()
+    expect(await screen.findByText('5.25%')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Correct a rate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Correct the rate' })).toBeEnabled()
   })
   it('corrects a row with its reason', async () => {
     const sent = serve({

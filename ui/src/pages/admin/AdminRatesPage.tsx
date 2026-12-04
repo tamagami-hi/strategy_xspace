@@ -67,7 +67,7 @@ export function AdminRatesPage() {
         </Submit>
       </form>
       <Problems error={enter.error} />
-      {rows.length > 0 && (
+      {(rates.isPending || rows.length > 0) && (
         <form className={styles.form} onSubmit={submitCorrection} aria-label="Correct a rate">
           <h2>Correct a rate</h2>
           <Fields>
@@ -91,7 +91,7 @@ export function AdminRatesPage() {
             </label>
           </Fields>
           <Submit>
-            <button type="submit" data-variant="primary">
+            <button type="submit" data-variant="primary" disabled={rows.length === 0}>
               Correct the rate
             </button>
           </Submit>
