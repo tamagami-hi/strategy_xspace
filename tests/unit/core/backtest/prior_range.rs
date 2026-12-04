@@ -1,5 +1,6 @@
 use super::conditions::condition;
 use super::leg_risk::{Row, bare};
+use crate::backtest::days::{Wave, simulate_wave};
 use crate::backtest::prior::same_range;
 use crate::backtest::support::{Bench, fields, sessions};
 use crate::clock::unix_second;
@@ -10,6 +11,7 @@ use crate::spec::document::Document;
 use crate::tables::SessionRow;
 use serde_json::{Value, json};
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use time::macros::{date, time};
 use time::{Date, Time};
 
@@ -169,8 +171,46 @@ fn trials_share_a_window_day_only_when_their_ranges_are_drawn_alike() {
     };
     assert!(same_range(&base, &buffered));
     assert!(!same_range(&base, &longer));
+    assert!(!same_range(&base, &drawn_earlier("positional", Some(3))));
+    assert!(!same_range(&drawn_earlier("intraday", None), &base));
     assert!(same_range(&by_leg(2_250), &by_leg(2_250)));
     assert!(!same_range(&by_leg(2_250), &by_leg(4_000)));
     let condition = condition(WINDOW, "spot > 0", 1, &[], |_| {});
     assert!(!same_range(&condition, &condition));
+}
+
+#[test]
+fn trials_share_a_window_only_when_their_windows_are_the_same() {
+    let bench = Bench::examples();
+    let fields = fields(WEDNESDAY, WEDNESDAY);
+    let intraday = [drawn_earlier("intraday", None)];
+    let positional = [1, 3, 5].map(|days| drawn_earlier("positional", Some(days)));
+    for documents in [
+        [&positional[..], &intraday[..]].concat(),
+        [&intraday[..], &positional[..]].concat(),
+    ] {
+        let catalogue = bench.catalogue(&fields);
+        let scratch = tempfile::tempdir().unwrap();
+        let input = bench.input(&documents[0], fields, &catalogue, scratch.path());
+        let wave = Wave {
+            documents: &documents,
+            in_run: None,
+            risk_free_rates: &[],
+            market_rows: &[],
+            minute_rows: &[],
+            threads: 2,
+            keep_equity: true,
+            entries_end: &[],
+        };
+        let stop = AtomicBool::new(false);
+        let waved = simulate_wave(&input, &wave, &mut |_| {}, &stop).unwrap();
+        for (document, simulated) in documents.iter().zip(waved) {
+            let alone = bench.simulate(document, fields, None);
+            assert!(dates_of(&alone.events, "range_unknown").is_empty());
+            assert_eq!(
+                (simulated.fills, simulated.events),
+                (alone.fills, alone.events)
+            );
+        }
+    }
 }

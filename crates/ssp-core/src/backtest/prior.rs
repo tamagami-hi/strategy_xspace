@@ -77,7 +77,8 @@ pub fn same_range(one: &Document, other: &Document) -> bool {
     let drawn = mine.source == theirs.source
         && mine.range_start == theirs.range_start
         && mine.range_end == theirs.range_end;
-    drawn && one.underlying == other.underlying && one.session == other.session
+    let window = mine.kind == theirs.kind && mine.range_days == theirs.range_days;
+    drawn && window && one.underlying == other.underlying && one.session == other.session
 }
 
 pub(super) fn usable(
