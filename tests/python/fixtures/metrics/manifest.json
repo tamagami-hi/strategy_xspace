@@ -11,7 +11,7 @@
     "crates/ssp-core/src/metrics/mod.rs": "bcbb7faf4ff721f67d39994683a25fcaac93e42cf18013f671cd2f51ced5ec8b",
     "crates/ssp-core/src/metrics/objective.rs": "6a25c73b206b4c4d47f55f14ab9f5b4ddc526f0630aef464296962968ed0e1f3",
     "crates/ssp-core/src/metrics/on_capital.rs": "c664b51fc406e8fe8d3b616751639d8330c77b44ac55dbeb43f081cf42a39d20",
-    "crates/ssp-core/src/metrics/positions.rs": "ceef41d96d2489783dd926b8353763260372342e53a3db34abdfb3262df453ed",
+    "crates/ssp-core/src/metrics/positions.rs": "2af68f2016b2b0d2401af838051be6f83e624b5627bba57bc8b0f0fb33c07a22",
     "crates/ssp-core/src/metrics/report.rs": "7a1614fba96154be78a7c901af514c5e995bcccc7037df92888811cafa36dd05",
     "crates/ssp-core/src/metrics/slippage.rs": "3f87f033f2bad9ec133fe52f5d9fea10f2dfac59995e41f3b4b8024604765677",
     "crates/ssp-core/src/metrics/slippage_rows.rs": "93520b0f799152659f2fe92563242224f3ac99a74e9452e6bddd710eb6710419",
