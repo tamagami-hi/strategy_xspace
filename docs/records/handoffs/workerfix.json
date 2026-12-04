@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "track": "workerfix",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "workerfix",
+    "at": "2026-12-03T12:42:40.774Z",
+    "lines": [
+      "D68 (worker audit, .temp/audits/2026-12-03/python-worker.md): tasks 1-4 built on track workerfix; see the four commit bodies.",
+      "Q-88 is open: may the market fits (GARCH, HAR, Markov, HMM, ranks) read a warm-up before the run's first day? Meanwhile they read the run's dates only, so a run under ~80 sessions gets few forecasts.",
+      "The audit's 14.04% close-to-close figure is not pinned by a test: the real NIFTY table is local data (.gitignore: market data never enters git). Measured on .temp/audit-runs/tmp/data/market/daily/NIFTY.parquet (92 rows): premium 0.0117 (was 0.0227, the audit's), close-to-close vol 13.93%.",
+      "Cost still open: a 2,000-day view over a 2,000-row table took 103 CPU s on loaded falcon (regimes_markov 51.7 s from refitting expanding windows every 20 sessions, PELT 24 s, audit L8). The CPU guard now writes a partial report at the limit, but a long run will lose its slow analyses.",
+      "clustering_forecast's 'Realised' line beside the GARCH forecasts is still the intraday 1-second variance (outside ANA-34's paths).",
+      "Audit items not taken: H2 (engfix, D67 task 4), the Lows L2-L10 and L12; L1 (interval labels) and L11 (inputs.py size) are done.",
+      "Landings of Python-only commits run the Rust suite; replays::levels and replays::stocks fail intermittently under load (D70)."
+    ]
+  }
+}

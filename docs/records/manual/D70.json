@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "milestone": "D70",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "1 a lagging listener is resynced",
+      "who": "the streamfix builder (claude-opus-5-5) on falcon",
+      "device": "falcon, load average 14 to 37 with engfix and other tracks building",
+      "build": "track/streamfix at 2dd68502 (landed as e35fadb)",
+      "note": "accept check: the replays:: tests 5 times in a row under the full cargo test with another test run beside it; a first try (resubscribe on Lagged) failed run 1 on replays::spike (the held end dropped), fixed before this run",
+      "steps": [
+        "cargo test --locked -j 4 --no-run in the worktree, then the app integration binary looped beside (--test-threads 11) until the five runs ended",
+        "five sequential cargo test --locked -j 4 runs of the whole workspace (.temp/streamfix/stress.sh)",
+        "each run: exit 0, 3,444 tests passed, 0 failed, 99 replays:: tests ok (534 s, 590 s, 468 s, 558 s, 528 s)",
+        "beside: 7 runs of the 764 app tests, 6 clean; 1 failure outside D70 (analysis_delete_races::an_analysis_that_starts_as_an_earlier_one_s_files_move_keeps_its_own, note 123)"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix/.temp/streamfix/stress.out",
+          "sha256": "069fd6e8b2fecbb426f49b282336ea152285a34d526dcef031f36bc705adca24",
+          "bytes": 9138
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix/.temp/streamfix/stress/run-1.log",
+          "sha256": "7f60284b6619eb9d9d4a59b2ac7db18e9e3a39e4490e5f630e8dd06aade955ab",
+          "bytes": 320770
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix/.temp/streamfix/stress/run-5.log",
+          "sha256": "1f842e66e0a420de52ca25d361452b8a38eceda77ee02f9b5e582b157a182ed5",
+          "bytes": 320179
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix/.temp/streamfix/stress/beside-7.log",
+          "sha256": "308074b42e013c83e50b22d69b71285797f1a378801cd0ced517d1e4fb3c3e03",
+          "bytes": 68800
+        }
+      ],
+      "by": {
+        "session": "1f333acc-a55a-45b1-b752-59299a607075",
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "at": "2026-12-03T17:44:11.477Z"
+    }
+  ]
+}

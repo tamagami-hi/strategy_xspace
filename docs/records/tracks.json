@@ -1795,6 +1795,449 @@
       "keptFolders": [
         ".temp/closed/bookui"
       ]
+    },
+    {
+      "name": "linesonce",
+      "branch": "track/linesonce",
+      "worktree": ".temp/worktrees/linesonce",
+      "purpose": "D61: the replay's Indicators menu lists identical Fibonacci rung sets once and names each strategy line by its side",
+      "paths": [
+        "ui/src",
+        "ui/tests",
+        "crates/ssp-core",
+        "tests/unit",
+        "docs/manual"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T02:47:25.137Z",
+      "closedAt": "2026-12-03T04:30:21.453Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-03T03:30:18.257Z",
+      "keptFolders": [
+        ".temp/closed/linesonce"
+      ]
+    },
+    {
+      "name": "replayspeed",
+      "branch": "track/replayspeed",
+      "worktree": ".temp/worktrees/replayspeed",
+      "purpose": "D62: audit why the replay lags with the one-document spike pair, and fix the engine-side causes",
+      "paths": [
+        "crates/ssp-core",
+        "crates/ssp-app",
+        "tests/unit",
+        "tests/integration",
+        "docs/engine",
+        "docs/manual",
+        "ui/src/replay",
+        "ui/tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T02:52:00.294Z",
+      "closedAt": "2026-12-03T05:12:38.473Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-03T04:12:36.632Z",
+      "keptFolders": [
+        ".temp/closed/replayspeed"
+      ]
+    },
+    {
+      "name": "positions",
+      "branch": "track/positions",
+      "worktree": ".temp/worktrees/positions",
+      "purpose": "D63: a strategy's trade figures count positions (a book's round trip flat to flat), not legs (ANA-33)",
+      "paths": [
+        "crates/",
+        "python/",
+        "ui/",
+        "tests/",
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T03:12:56.648Z",
+      "closedAt": "2026-12-03T08:00:55.756Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/positions"
+      ]
+    },
+    {
+      "name": "dhanlots",
+      "branch": "track/dhanlots",
+      "worktree": ".temp/worktrees/dhanlots",
+      "purpose": "D64: Dhan's lots stand with NSE's matched against them (SIM-8 as replaced), and a deploy removes the old data copies (DEP-13)",
+      "paths": [
+        "crates/",
+        "ui/",
+        "tests/",
+        "docs/",
+        "release_manager/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T03:13:08.441Z"
+    },
+    {
+      "name": "tablefit",
+      "branch": "track/tablefit",
+      "worktree": ".temp/worktrees/tablefit",
+      "purpose": "D65: table columns keep their widths on scroll and poll, and every table fills the window (the operator's two table faults, audit .temp/audits/2026-12-03/tables.md)",
+      "paths": [
+        "ui/",
+        "docs/",
+        "tests/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T05:04:06.537Z",
+      "closedAt": "2026-12-03T08:13:59.492Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/tablefit"
+      ]
+    },
+    {
+      "name": "sidestop",
+      "branch": "track/sidestop",
+      "worktree": ".temp/worktrees/sidestop",
+      "purpose": "D66: each side of a per_side strategy carries its own stop_loss (SPEC-19), so the put at 50% and the call at 75% fit one document",
+      "paths": [
+        "crates/",
+        "ui/",
+        "tests/",
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T05:14:30.336Z",
+      "closedAt": "2026-12-03T05:46:59.262Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/sidestop"
+      ]
+    },
+    {
+      "name": "tablefix",
+      "branch": "track/tablefix",
+      "worktree": ".temp/worktrees/tablefix",
+      "purpose": "D65 task 5: the fill rule's review fix (the restored page-fits-window assertion, the grid gap, the 34 px overflow, the one-frame jump)",
+      "paths": [
+        "ui/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T08:15:01.966Z",
+      "closedAt": "2026-12-03T08:52:20.505Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/tablefix"
+      ]
+    },
+    {
+      "name": "engfix",
+      "branch": "track/engfix",
+      "worktree": ".temp/worktrees/engfix",
+      "purpose": "D67: the engine audit's correctness findings and diverging duplicates (.temp/audits/2026-12-03/engine-design.md), those needing no operator decision",
+      "paths": [
+        "crates/",
+        "python/",
+        "tests/",
+        "docs/",
+        "ui/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T08:20:37.394Z"
+    },
+    {
+      "name": "workerfix",
+      "branch": "track/workerfix",
+      "worktree": ".temp/worktrees/workerfix",
+      "purpose": "D68: the Python worker audit's findings (.temp/audits/2026-12-03/python-worker.md), except H2 (D67) and H3 (the operator's)",
+      "paths": [
+        "python/",
+        "tests/python/",
+        "docs/",
+        "ui/src/results/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T08:22:52.005Z",
+      "closedAt": "2026-12-03T13:01:13.984Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "fyers",
+      "branch": "track/fyers",
+      "worktree": ".temp/worktrees/fyers",
+      "purpose": "D69: the FYERS backfill (SRC-10, SRC-11): client, login over a forwarded port, every instrument down the timeframe ladder, run from the VPS",
+      "paths": [
+        "tools/fyers/",
+        "tests/",
+        "docs/market_data/",
+        "tools/fyers",
+        "tests/python",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T08:40:23.840Z",
+      "closedAt": "2026-12-03T17:03:59.047Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-03T16:03:58.585Z",
+      "keptFolders": [
+        ".temp/closed/fyers"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tools/fyers",
+            "tests/python",
+            "docs/market_data"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-12-03T12:42:19.657Z"
+        }
+      ]
+    },
+    {
+      "name": "streamfix",
+      "branch": "track/streamfix",
+      "worktree": ".temp/worktrees/streamfix",
+      "purpose": "D70: a replay stream's lagging listener is resynced, and the replays:: tests hold under load",
+      "paths": [
+        "crates/ssp-app/src/http",
+        "crates/ssp-app/src/replay",
+        "crates/ssp-app/src/replay.rs",
+        "tests/integration/app",
+        "ui/src/replay",
+        "ui/tests/replay",
+        "docs/plans/next/http-api.md",
+        "docs/plans/next/dashboard.md",
+        "tests/unit/app/replay",
+        "crates/ssp-app/src/http.rs",
+        "tests/unit/app/http"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T10:01:06.187Z",
+      "closedAt": "2026-12-03T19:31:53.433Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/streamfix"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tests/unit/app/replay",
+            "crates/ssp-app/src/http.rs"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-12-03T14:48:03.434Z"
+        },
+        {
+          "paths": [
+            "tests/unit/app/http"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-12-03T18:23:33.721Z"
+        }
+      ]
+    },
+    {
+      "name": "premiumnight",
+      "branch": "track/premiumnight",
+      "worktree": ".temp/worktrees/premiumnight",
+      "purpose": "D68 task 5: the variance premium pairs IV at a session's open with the return to the next open (ANA-34 as replaced)",
+      "paths": [
+        "python/ssp_worker",
+        "tests/python",
+        "docs/engine",
+        "ui/src/results"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T13:21:44.034Z",
+      "closedAt": "2026-12-03T15:28:21.876Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "fyersview",
+      "branch": "track/fyersview",
+      "worktree": ".temp/worktrees/fyersview",
+      "purpose": "D69 task 7: a one-page calendar of the Fyers download's complete days with a progress bar, served on the VPS and forwarded to the laptop",
+      "paths": [
+        "tools/fyers/progress.py",
+        "tools/fyers/progress_page.py",
+        "tools/fyers/progress.sh",
+        "tests/python/fyers/test_fyers_progress.py",
+        "tests/python/fyers/test_fyers_progress_sh.py",
+        "docs/market_data/reference/fyers-historical-data.md",
+        "tools/fyers/progress_days.py",
+        "tools/fyers/progress_index.py",
+        "tools/fyers/progress_plan.py",
+        "tools/fyers/estimate.py",
+        "tests/python/fyers/test_fyers_estimate.py"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T14:17:48.080Z",
+      "closedAt": "2026-12-03T17:49:01.218Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/fyersview"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tools/fyers/progress_days.py",
+            "tools/fyers/progress_index.py",
+            "tools/fyers/progress_plan.py"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-12-03T14:47:42.108Z"
+        },
+        {
+          "paths": [
+            "tools/fyers/estimate.py",
+            "tests/python/fyers/test_fyers_estimate.py"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5 (operator session)"
+          },
+          "at": "2026-12-03T15:16:11.202Z"
+        }
+      ]
+    },
+    {
+      "name": "fyersfix",
+      "branch": "track/fyersfix",
+      "worktree": ".temp/worktrees/fyersfix",
+      "purpose": "D69 task 8: a contract listed twice is asked once, and two writers never share a temporary file",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T18:25:42.979Z",
+      "closedAt": "2026-12-03T20:56:00.887Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/fyersfix"
+      ]
+    },
+    {
+      "name": "enginespeed",
+      "branch": "track/enginespeed",
+      "worktree": ".temp/worktrees/enginespeed",
+      "purpose": "D72: the speed audit's improvements 1 to 5, before the deploy",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T19:13:13.119Z"
+    },
+    {
+      "name": "enginebugs",
+      "branch": "track/enginebugs",
+      "worktree": ".temp/worktrees/enginebugs",
+      "purpose": "D71: the speed audit's bugs 1, 2, 3 and 6, and a mixed-lot position's lots (ANA-36)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "openedAt": "2026-12-03T19:14:56.544Z",
+      "closedAt": "2026-12-03T23:03:17.525Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/enginebugs"
+      ]
     }
   ]
 }

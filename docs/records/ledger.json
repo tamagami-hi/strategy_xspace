@@ -6914,6 +6914,1668 @@
           "landedAt": "2026-12-02T20:21:20.777Z"
         }
       ]
+    },
+    {
+      "id": "D61",
+      "stage": "D",
+      "group": "plans",
+      "name": "a strategy's lines listed once, each named by its side",
+      "track": "linesonce",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "menu",
+          "what": "the chart's Indicators menu lists identical rung sets once and names each strategy line by its side and condition",
+          "paths": [
+            "ui/src/replay/**",
+            "crates/ssp-core/src/backtest/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 one rung checkbox per ladder, lines named by side",
+          "track": "linesonce",
+          "status": "landed",
+          "commit": "28ed6c7",
+          "also": [],
+          "brief": "The operator's screenshot (replay of 2026-11-27, their one-document spike pair): the ATM straddle chart's Indicators menu lists 'Fibonacci rungs (8 to 89 min)' twice, because lineChoicesOf (ui/src/replay/charts/strategyLines.ts) makes one rungs choice per owning line, and the put side's exit (trailing line) and the call side's entry (entry line) both carry the same first_known ladder. Fix: rung sets on one chart whose rungs are the same series are one choice (its keys every owner's rungs, its title naming each owner, a previously ticked choice staying ticked). Name each strategy line by its condition so the two '1.02 * first_known(...)' lines read apart: a side's entry as 'Side 2 entry' and a per_side side's own exit by its side (today level_parts names every exit 'exit:N'; give side exits their own name, e.g. side_exit:S:N, read by conditionName), the strategy's own exits as now. Tests first.",
+          "covers": [
+            "menu"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "the one-document spike pair's straddle chart lists one Fibonacci rungs checkbox, and ticking it shows the rungs",
+            "each strategy line in the menu names its side and whether it is an entry or an exit",
+            "a strategy with one ladder is unchanged",
+            "each fix has a test seen failing first"
+          ],
+          "landedAt": "2026-12-03T03:13:17.321Z"
+        },
+        {
+          "id": "2 the MTM chart per side",
+          "track": "linesonce",
+          "status": "landed",
+          "commit": "0d67508",
+          "also": [],
+          "brief": "The operator, on the replay of 2026-11-23 with their one-document spike pair: the Strategy MTM chart showed the put's realised loss carried into the call, as if the call's 50% stop included it (it does not: the call's stop fired at its own book MTM, -Rs 1,943.50 at 09:38:06, as in the separate call strategy). They asked for a per-side P&L view. For a per_side strategy, the Strategy MTM chart offers a choice: the whole day (today's view) or each side's own book. A side's view starts at 0 at its entry, runs to its exit, and draws its own overall stop, target and trail as that book judges them (the stop at minus 50% of that side's premium, e.g. -Rs 1,815.13 for 23 Nov's call). Built from what the levels stream already carries (the day's MTM and each book's base), or from a small engine addition if it lacks something. A shared-book or one-sided strategy shows today's chart unchanged. Tests first; the 23 Nov numbers as a worked check.",
+          "covers": [
+            "menu"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "a per_side strategy's Strategy MTM chart can show each side's own P&L from 0 at its entry with its own stop line",
+            "on 2026-11-23 the call's view starts at 0 at 09:33:20, its stop line at -1,815.13, and it reaches about -1,943.50 at 09:38:06",
+            "a shared or one-sided strategy's chart is unchanged",
+            "a test seen failing first"
+          ],
+          "landedAt": "2026-12-03T03:30:05.699Z"
+        }
+      ]
+    },
+    {
+      "id": "D62",
+      "stage": "D",
+      "group": "engine",
+      "name": "the replay keeps pace with a heavy strategy",
+      "track": "replayspeed",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "audit",
+          "what": "a measured audit of where a replay with the operator's one-document spike pair spends its time, server and browser",
+          "paths": [
+            "docs/engine/reports"
+          ]
+        },
+        {
+          "id": "fixes",
+          "what": "the engine-side causes fixed, results unchanged, the speed-up measured",
+          "paths": [
+            "crates/ssp-core/src/expr/**",
+            "crates/ssp-core/src/spec/**",
+            "crates/ssp-core/src/backtest/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the audit, measured",
+          "track": "replayspeed",
+          "status": "landed",
+          "commit": "c782f5c",
+          "also": [],
+          "brief": "Measure where the time goes when the operator's one-document spike pair (condition_sides per_side; the call's entry repeats the put's spike condition 5 times and the Fibonacci ladder twice, with 375-minute last_when windows) is replayed, against the put alone: engine seconds per replayed second and per run day, the levels stream (lines, bytes per send), server CPU, and the browser's frame time and long tasks at 60x on the replay page. Report the causes with numbers in docs/engine/reports/2026-12-03/.",
+          "covers": [
+            "audit"
+          ],
+          "cites": [
+            "SPEC-17",
+            "SPEC-14",
+            "SPEC-9"
+          ],
+          "accept": [
+            "every cause named is measured, with the command",
+            "the report says which part is engine and which is browser"
+          ],
+          "landedAt": "2026-12-03T03:30:18.320Z"
+        },
+        {
+          "id": "2 the engine's fixes",
+          "track": "replayspeed",
+          "status": "landed",
+          "commit": "052e5fe",
+          "also": [],
+          "brief": "Fix the engine-side causes the audit measured (for example: identical sub-expressions evaluated once per sample in a compiled program; window functions incremental; identical level lines sent once), with every run's results unchanged and replay equal to run.",
+          "covers": [
+            "fixes"
+          ],
+          "cites": [
+            "SPEC-17"
+          ],
+          "accept": [
+            "a run's fills and metrics are byte-identical before and after on the fixtures and on the test stack's 1 Sep to 2 Dec pair",
+            "the speed-up is measured with the audit's own commands",
+            "each fix has a test seen failing first, or a benchmark when it is speed only"
+          ],
+          "landedAt": "2026-12-03T03:55:42.538Z"
+        },
+        {
+          "id": "3 the trailing line's rung colour",
+          "track": "replayspeed",
+          "status": "landed",
+          "commit": "cce83ee",
+          "also": [],
+          "brief": "Since D43 (0e6bf9ea) the trailing line's chosen-rung step is registered as LevelUnit::Number (level_parts.rs:88-93) and read as the raw index (level_reads.rs:82-86, StepRead::Chosen, no * ONE), and levels.rs:129 step_value divides by ONE, so every index below 50,000 streams as 0 and conditionLayer.ts paints the trailing line rung 0's colour always. Fix the class: the Chosen read returns index * ONE (as in_force.rs does for book:side), so the UI reads the right rung with no UI change. Test first: a replay whose trailing line moves to rung 1 streams 1, seen failing at main. Levels are streamed, never stored, so rule 9 is not touched.",
+          "paths": [
+            "crates/ssp-app/src/replay/",
+            "crates/ssp-core/src/backtest/",
+            "tests/"
+          ],
+          "accept": [
+            "A replayed trailing line on rung N streams N, not 0, and draws rung N's colour",
+            "The test fails at main and passes after",
+            "Every run's fills and metrics are unchanged"
+          ],
+          "landedAt": "2026-12-03T04:12:05.278Z"
+        },
+        {
+          "id": "4 the review's test gap",
+          "track": "main",
+          "status": "landed",
+          "commit": "0cba207",
+          "also": [],
+          "brief": "The review of 052e5fe2 found no test of a pair that must not be shared. Add to tests/unit/core/expr/check/shared.rs: the same text on a seconds clock and a bar clock stays two slots, ago(x, 3s) and ago(x, 4s) stay two, and each value equals the expression evaluated alone. Prove it by dropping clock from the key by hand and seeing it fail.",
+          "paths": [
+            "tests/unit/core/expr/check/"
+          ],
+          "accept": [
+            "A same-text pair on different clocks and ago(x,3s)/ago(x,4s) keep separate slots and their alone values",
+            "The test fails with clock dropped from the key"
+          ],
+          "landedAt": "2026-12-03T04:16:48.089Z"
+        }
+      ]
+    },
+    {
+      "id": "D63",
+      "stage": "D",
+      "group": "engine",
+      "name": "a strategy's trade figures count positions, not legs",
+      "track": "positions",
+      "weight": 1,
+      "waits": "a Rust slot on falcon: starts when D61 or D62 lands",
+      "delivers": [
+        {
+          "id": "positions-engine",
+          "what": "positions worked out flat to flat per book, and every Rust trade figure and objective counted by position (ANA-33)",
+          "paths": [
+            "crates/ssp-core/src/metrics/**",
+            "crates/ssp-core/src/adjust/**",
+            "crates/ssp-core/src/results/**",
+            "crates/ssp-app/src/**"
+          ]
+        },
+        {
+          "id": "positions-worker",
+          "what": "the worker's trade-based analyses read positions, and a stored report counted by leg says so",
+          "paths": [
+            "python/ssp_worker/**"
+          ]
+        },
+        {
+          "id": "positions-page",
+          "what": "the results page names positions and legs, the trade list shows each leg's position, and the docs describe it",
+          "paths": [
+            "ui/src/results/**",
+            "docs/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 positions in the engine",
+          "track": "positions",
+          "status": "landed",
+          "commit": "2347539",
+          "also": [],
+          "brief": "Work out positions (ANA-33) from a view's trades and the run's strategy document: a book is the whole strategy, or with condition_sides books per_side each side's legs (side.open; spec/books.rs); a position runs from the book opening anything while flat to the book being flat again; an exit and an entry in the same second are two. Count every trade figure by position: metrics/trades.rs, trade_figures.rs (payoff, profit factor, expectancy, largest win and loss, SQN, win-rate interval, the trade Monte Carlo, streaks, runs test, edge ratio, holding), cost_figures.rs (cost_per_trade, net_pnl_per_lot) and objective.rs (win_rate, profit_factor, expectancy_trade), and record the unit so a reader knows. A position's worst and best open P&L are its legs' together: find where that can be had (the sim's per-book MTM, path.parquet) and leave edge ratio unknown with its cause where it cannot. Each trade row carries its position in the trades API (and the view's trades file only if the worker needs it, checked against the previous release's readers, the worker's strict column check included, rule 9). Old runs show positions without a rerun: work out how (metrics at read from the stored files, or better) and record it. A sweep trial records its unit; a family never ranks the two unmarked. Tests first with a failing control (rule 12).",
+          "paths": [
+            "crates/ssp-core/src/metrics/",
+            "crates/ssp-core/src/adjust/",
+            "crates/ssp-core/src/results/",
+            "crates/ssp-core/src/sweep/",
+            "crates/ssp-app/src/",
+            "tests/"
+          ],
+          "covers": [
+            "positions-engine"
+          ],
+          "cites": [
+            "ANA-33"
+          ],
+          "under": [
+            "Q-87"
+          ],
+          "accept": [
+            "The operator's run 01a239b9 (or a fixture of its trades) reads 70 positions: 41 won, profit factor 2.83, largest loss -Rs 2,687",
+            "Every single-leg strategy's metrics are byte-identical before and after",
+            "A straddle with a leg re-entry is one position; a per_side put and call are two; a same-second hand-over in a shared book is two",
+            "An old run's result shows position figures without a rerun",
+            "A sweep never ranks a leg-counted trial against a position-counted one unmarked",
+            "Stored files stay readable by the previous release (rule 9)"
+          ],
+          "landedAt": "2026-12-03T04:41:17.933Z"
+        },
+        {
+          "id": "2 positions in the worker",
+          "track": "positions",
+          "status": "landed",
+          "commit": "9fcc42e",
+          "also": [],
+          "brief": "The worker's trade-based analyses read positions as Rust wrote them, never derived again in Python: series.py trades_of, montecarlo (resampled and reshuffled), sign_tests' binomial win-rate test, sizing's Kelly and optimal f, and bootstrap's trade items (trades, win rate, average win and loss, expectancy per trade, profit factor). Each such item says its unit; a view written before positions reads by leg and says so. test_rust_agreement keeps Rust and the worker on the same numbers.",
+          "paths": [
+            "python/ssp_worker/",
+            "tests/python/"
+          ],
+          "covers": [
+            "positions-worker"
+          ],
+          "cites": [
+            "ANA-33"
+          ],
+          "accept": [
+            "On run 01a239b9's view the trade Monte Carlo resamples 70 positions, not 140 legs",
+            "The binomial win-rate test, Kelly, optimal f and the bootstrap's trade items read positions",
+            "A stored report or an old view counted by leg says so",
+            "Rust's and the worker's position figures agree (test_rust_agreement)"
+          ],
+          "landedAt": "2026-12-03T04:59:27.762Z"
+        },
+        {
+          "id": "3 positions on the results page",
+          "track": "positions",
+          "status": "landed",
+          "commit": "4d213bb",
+          "also": [],
+          "brief": "The results page names positions: the Trades tile reads positions with its legs beside (e.g. 70 positions, 140 legs), each trade figure's tip says it counts positions, the trade list keeps one row per leg with a Position column, Compare and the run and sweep lists name the unit, and a stored report counted by leg is marked. In the new look, both themes, no px (UI-1). Docs: data-model §3 (trades and positions), analytics-plan's trade figures, analytics-worker's items, and the manual's results page.",
+          "paths": [
+            "ui/src/results/",
+            "ui/src/",
+            "tests/",
+            "docs/"
+          ],
+          "covers": [
+            "positions-page"
+          ],
+          "cites": [
+            "ANA-33"
+          ],
+          "accept": [
+            "Run 01a239b9's result shows 70 positions and 140 legs, win rate 58.6%, profit factor 2.83",
+            "The trade list shows each leg's position",
+            "Every trade figure's tip says it counts positions",
+            "The docs describe positions as built (rule 21)"
+          ],
+          "landedAt": "2026-12-03T05:51:09.665Z"
+        },
+        {
+          "id": "5 the review's fixes",
+          "track": "positions",
+          "status": "landed",
+          "commit": "6ff97f7",
+          "also": [],
+          "brief": "From the review of 2347539c (review, verdict fix): (1, blocking) crates/ssp-app/src/replay/ended.rs:150 still calls adjust() with Books::one() while base_adjusted at 148 uses the real books; use adjust_books with Books::of(document) and add a per_side replay-end test where the two trade counts must agree. (2) Measure the old-run read (http/positions.rs by_position: fills, trades, path.parquet, joint() per multi-leg position, the 10,000-path Monte Carlo) on a 63-day two-sided run; if it is slow, persist or cache it once, and make joint() linear. (3) A missing fill must not show the LOTS_DIFFER cause. (4) Make the old-run test use a genuine stored old run or adjustment view, not a stripped fresh one. net_pnl_per_lot's lots stay as built until Q-87 is answered.",
+          "paths": [
+            "crates/ssp-app/src/replay/ended.rs",
+            "crates/ssp-app/src/http/",
+            "crates/ssp-core/src/metrics/",
+            "tests/"
+          ],
+          "under": [
+            "Q-87"
+          ],
+          "accept": [
+            "A per_side replay's day end shows one trade count in both places",
+            "The old-run metrics read is measured, with the number in the commit, and kept under the adjustment's one-second limit",
+            "A missing fill names its own cause"
+          ],
+          "landedAt": "2026-12-03T08:00:09.752Z"
+        },
+        {
+          "id": "4 close",
+          "track": "positions",
+          "status": "planned",
+          "also": [],
+          "brief": "Evidence on the test stack: the one-document spike pair rerun reads 70 positions, 41 won, profit factor 2.83, largest loss -Rs 2,687, its day figures unchanged; a single-leg strategy's figures unchanged; the results journeys pass. Build log record."
+        }
+      ]
+    },
+    {
+      "id": "D64",
+      "stage": "D",
+      "group": "engine",
+      "name": "Dhan's lots stand with NSE's matched against them, and the old data copies go",
+      "track": "dhanlots",
+      "weight": 1,
+      "waits": "a Rust slot on falcon: after D63 starts and D61 or D62 lands",
+      "delivers": [
+        {
+          "id": "dhan-first",
+          "what": "lot_days takes Dhan's lot on every day Dhan's file was downloaded, NSE's matched against it and disagreements shown (SIM-8 as replaced)",
+          "paths": [
+            "crates/ssp-app/src/**",
+            "crates/ssp-core/src/**",
+            "ui/src/**"
+          ]
+        },
+        {
+          "id": "old-copies",
+          "what": "a deploy removes the .ssp-moved market/ and registry/ copies once every kept release is D59 or later (DEP-13)",
+          "paths": [
+            "release_manager/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 Dhan's lots first",
+          "track": "dhanlots",
+          "status": "planned",
+          "also": [],
+          "brief": "Flip D59's precedence (SIM-8 as replaced 2026-12-03): on every day Dhan's api-scrip-master-detailed.csv was downloaded, every contract it lists takes Dhan's lot, NSE's contracts included; NSE's contract file is matched against it and a differing lot is shown to the admin as a disagreement with Dhan's standing. On a day with no Dhan file (every day before the first download) or a contract Dhan does not list, NSE's lot stands when MinLot equals NewBrdLotQty, and a contract whose two columns differ gets no NSE lot and is named under unequal, as now. lot_sizes by first expiry keeps being written from the rows. Re-derive the stored days so the admin page and lot_sizes read the new rule; stored rows stay readable by the previous release (rule 9). Admin /admin/lot-days says which source stands. Docs: simulator.md, data-model, the manual's admin page.",
+          "paths": [
+            "crates/ssp-app/src/jobs/lot_days.rs",
+            "crates/ssp-app/src/jobs/lot_nse.rs",
+            "crates/ssp-app/src/",
+            "ui/src/",
+            "tests/",
+            "docs/"
+          ],
+          "covers": [
+            "dhan-first"
+          ],
+          "cites": [
+            "SIM-8"
+          ],
+          "accept": [
+            "On a day with a Dhan file, a NIFTY contract listed by both takes Dhan's lot, and a differing NSE lot shows as a disagreement with Dhan's standing",
+            "On a day with no Dhan file, NSE's lot stands when MinLot equals NewBrdLotQty, and none when they differ",
+            "lot_sizes by first expiry is current from the rows, so runs read lots as before",
+            "Previous-release readers still read the stored rows (rule 9)"
+          ]
+        },
+        {
+          "id": "2 the old copies removed",
+          "track": "dhanlots",
+          "status": "planned",
+          "also": [],
+          "brief": "In the deploy (release_manager/stacks/_shared/_ssp_data_home.sh and its callers): after the releases are pruned to keep_releases, when every kept release is D59 (0.1.1-dev.1187) or later, remove /srv/dev_stack/STRATEGY_SPACE/data/market and /registry where they carry the .ssp-moved mark, through the stack's own container (the folders are uid 10001; never sudo on the VPS, nothing outside strategy_space and ssp-*); otherwise leave them and say why. Dry-run it against the test stack first. Docs: containers-and-deployment.md and release_manager/README.md.",
+          "paths": [
+            "release_manager/",
+            "docs/"
+          ],
+          "covers": [
+            "old-copies"
+          ],
+          "cites": [
+            "DEP-13"
+          ],
+          "accept": [
+            "A deploy whose kept releases are all D59 or later removes the two .ssp-moved folders and says so",
+            "A deploy that still keeps an older release leaves them and says why",
+            "No sudo; nothing outside strategy_space and ssp-* is touched"
+          ]
+        },
+        {
+          "id": "3 close",
+          "track": "dhanlots",
+          "status": "planned",
+          "also": [],
+          "brief": "Evidence: the lot-days admin page on the test stack shows a day with Dhan's file standing and one before it from NSE; the deploy's removal shown in its log. Build log record."
+        }
+      ]
+    },
+    {
+      "id": "D65",
+      "stage": "D",
+      "group": "plans",
+      "name": "every table keeps its column widths and fills the window",
+      "track": "tablefit",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "fixed-columns",
+          "what": "every VirtualTable sizes its columns from declared rem widths (colgroup, table-layout fixed), so no width moves on scroll or poll",
+          "paths": [
+            "ui/src/components/",
+            "ui/src/"
+          ]
+        },
+        {
+          "id": "fill-window",
+          "what": "every VirtualTable fills the window below it, with no blank space at the bottom",
+          "paths": [
+            "ui/src/components/",
+            "ui/src/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 columns keep their widths",
+          "track": "tablefit",
+          "status": "landed",
+          "commit": "f855bad",
+          "also": [],
+          "brief": "The operator: \"table's column width changes as we scroll.\" The audit (.temp/audits/2026-12-03/tables.md, Fault 2) measured moves up to 328 px (Charges), the underlying picker 288, analysis tables 245/227, Events 215 (150 on a poll), Jobs 141, Runs 38: the tables use automatic layout sized from the 14-37 rows the virtual list renders. Fix the class in VirtualTable: every column declares a width in rem, rendered as a <colgroup> with table-layout: fixed; long one-line text ends in an ellipsis with its full text on hover, wrapping columns wrap inside their width; rows stay measured (D2). Jobs keeps its actions column whether or not a job can be cancelled. Every VirtualTable's columns get widths. No px (UI-1), both themes.",
+          "paths": [
+            "ui/src/components/VirtualTable.tsx",
+            "ui/src/",
+            "ui/tests/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "fixed-columns"
+          ],
+          "accept": [
+            "No column of any VirtualTable moves when the table is scrolled top to end or refetched (a journey measures Runs, Jobs, Events and Charges)",
+            "Jobs always shows its actions column",
+            "Rows stay measured and keep their content readable, both themes, no px"
+          ],
+          "landedAt": "2026-12-03T05:39:47.461Z"
+        },
+        {
+          "id": "2 every table fills the window",
+          "track": "tablefit",
+          "status": "landed",
+          "commit": "8a92106",
+          "also": [],
+          "brief": "The operator: \"for some pages the table are not covering the pages entire and leaves a space at the bottom.\" The audit (Fault 1): tables without fills are capped at 32 rem (Days leaves 131 px at 1920x1200, 371 px at 2560x1440), a sweep's trials table is squeezed to 240 px, and useRoomBelow falls back to a 15 rem floor and sets only a maximum. Fix the class: drop the fills opt-in so every VirtualTable uses the room below it, the cap is one window under the top bar (two rem tokens), no 15 rem floor. A short table's panel stretches or not as the operator answers (see the track's notes).",
+          "paths": [
+            "ui/src/components/",
+            "ui/src/",
+            "ui/tests/",
+            "docs/plans/next/dashboard.md"
+          ],
+          "covers": [
+            "fill-window"
+          ],
+          "accept": [
+            "Every table page at 1280x800, 1920x1080 and 1920x1200 leaves no blank space below its table panel (a journey measures it)",
+            "A sweep's trials table is no longer squeezed to 240 px",
+            "Both themes, no px"
+          ],
+          "landedAt": "2026-12-03T08:02:50.953Z"
+        },
+        {
+          "id": "4 the review's fixes",
+          "track": "tablefit",
+          "status": "landed",
+          "commit": "df2012d",
+          "also": [],
+          "brief": "From the review of f855bad8: (1) a cut cell's full text reaches keyboard and touch users too (on focus and on touch, not only pointer over), is set through React so a recycled row never keeps a stale title, and a MetricCell's figure and basis read as a clean tooltip; (2) money and parameter columns get headroom for values larger than the test stack held (Net, Gross, Measured slippage, trial parameters), so a realistic seven-figure rupee value fits; (3) pinned columns are checked to come first; (4) the width journey covers Trades, Days, the Trial table and the Sweeps list too.",
+          "paths": [
+            "ui/src/components/VirtualTable.tsx",
+            "ui/src/",
+            "ui/tests/"
+          ],
+          "accept": [
+            "A cut cell shows its full text on keyboard focus and touch",
+            "No recycled row shows a stale title",
+            "A seven-figure rupee value fits Net and Gross without cutting",
+            "The width journey covers Trades, Days, Trials and Sweeps"
+          ],
+          "landedAt": "2026-12-03T08:13:07.254Z"
+        },
+        {
+          "id": "5 the fill review's fix",
+          "track": "tablefix",
+          "status": "landed",
+          "commit": "6526023",
+          "also": [
+            "2c5c64b"
+          ],
+          "brief": "Review of 8a92106 (verdict fix): restore listFill.spec.ts's 1280x1200 assertion that the page height is at most the window height, measured without scrolling first, and make it pass. Cause found so far: useRoomBelow.ts endBelow/heldBelow count following siblings' boxes and margins and ancestors' padding and border, but not the parent grid's row gap (admin.module.css .page gap var(--space-3), 16 px, before the More bar on Audit and All jobs); about 18 px more is unexplained, probably the .panel last-child table rules (admin.module.css:66-78); measure it. Fix the class: count a parent's row-gap for every following in-flow sibling. Also remove the one-frame jump when More mounts after data arrives (measure in the same layout pass, not a frame later).",
+          "paths": [
+            "ui/src/components/useRoomBelow.ts",
+            "ui/src/styles/",
+            "ui/tests/e2e/listFill.spec.ts",
+            "ui/tests/"
+          ],
+          "accept": [
+            "listFill.spec.ts asserts the page fits the window at 1280x1200 without scrolling, and passes on Audit and All jobs",
+            "The test fails at 8a92106/df2012d and passes after",
+            "No one-frame jump when the More bar mounts"
+          ],
+          "landedAt": "2026-12-03T08:49:33.964Z"
+        },
+        {
+          "id": "3 close",
+          "track": "tablefit",
+          "status": "planned",
+          "also": [],
+          "brief": "Evidence on the test stack or a local app with the audit's own scripts (.temp/audits/2026-12-03/tables-scripts/): every page's gap and column movement before and after. Build log record."
+        }
+      ]
+    },
+    {
+      "id": "D66",
+      "stage": "D",
+      "group": "engine",
+      "name": "each side of a per-side strategy carries its own stop",
+      "track": "sidestop",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "side-stop-engine",
+          "what": "a side's own stop_loss read, checked and applied to its book (SPEC-19)",
+          "paths": [
+            "crates/ssp-core/src/spec/",
+            "crates/ssp-core/src/backtest/"
+          ]
+        },
+        {
+          "id": "side-stop-ui",
+          "what": "the builder edits a side's stop and the replay's side book draws it; docs",
+          "paths": [
+            "ui/src/builder/",
+            "ui/src/replay/",
+            "docs/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a side's own stop in the engine",
+          "track": "sidestop",
+          "status": "landed",
+          "commit": "8c8f77f",
+          "also": [],
+          "brief": "Read SPEC-19. A condition_sides side gains an optional stop_loss with overall_risk.stop_loss's schema (spec/read_entry.rs side keys: expr, open, max_entries, exit_conditions). With books per_side it replaces the overall stop for that side's book only (spec/books.rs, spec/side_risk.rs): measured on the side's own fills and MTM, ending only its book. Refused on a shared or one-sided document (E_PER_SIDE_ONLY). The replay's book:side stream (backtest/level_defs.rs, in_force) carries the side's own stop level. Tests first: a per_side fixture whose two sides stop at different levels equals the two separate strategies; every existing document's fills byte-identical.",
+          "paths": [
+            "crates/ssp-core/src/spec/",
+            "crates/ssp-core/src/backtest/",
+            "crates/ssp-app/src/",
+            "tests/"
+          ],
+          "covers": [
+            "side-stop-engine"
+          ],
+          "cites": [
+            "SPEC-19",
+            "SPEC-17",
+            "SPEC-18"
+          ],
+          "accept": [
+            "A per_side document with side 1 at 50% and side 2 at 75% equals the two separate strategies on every fixture day",
+            "A side without its own stop keeps the overall stop; existing documents' fills are byte-identical",
+            "A side's stop_loss is refused on a shared or one-sided document (E_PER_SIDE_ONLY)",
+            "The replay streams each side's own stop level"
+          ],
+          "landedAt": "2026-12-03T05:37:01.914Z"
+        },
+        {
+          "id": "2 the builder and replay show it",
+          "track": "sidestop",
+          "status": "landed",
+          "commit": "dcb3b83",
+          "also": [],
+          "brief": "The builder's sides (ui/src/builder/SidesFields.tsx, draft.ts, toDocument.ts, fromDocument.ts, plainEntry.ts) edit a side's own stop, shown only with books per_side, empty meaning the strategy's overall stop. The replay's side book view (D61, Strategy MTM 'Book' select) draws that side's own stop. Docs: strategy-spec.md and the manual's strategies page (the 'Each side its own book' section).",
+          "paths": [
+            "ui/src/builder/",
+            "ui/src/replay/",
+            "ui/tests/",
+            "docs/"
+          ],
+          "covers": [
+            "side-stop-ui"
+          ],
+          "cites": [
+            "SPEC-19"
+          ],
+          "accept": [
+            "The builder saves and reloads a side's own stop; a document without one round-trips unchanged",
+            "The replay's side book draws the side's own stop line",
+            "Docs describe it"
+          ],
+          "landedAt": "2026-12-03T05:45:14.645Z"
+        },
+        {
+          "id": "4 the review's untested side stops",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The review of 8c8f77f0 (D66 task 1): tests/unit/core/backtest/side_stops.rs runs only premium_pct side stops on one day. Add runs for an mtm side stop under a premium_pct overall stop, a parameterised side stop through resolve_level, and the overall trail and lock moving from a side's stop, each equal to the separate one-sided strategy, each seen failing with the path broken by hand.",
+          "paths": [
+            "tests/unit/core/backtest/"
+          ],
+          "accept": [
+            "mtm, parameterised and trailing side stops each equal their separate strategy",
+            "Each test fails with its path broken by hand"
+          ]
+        },
+        {
+          "id": "3 close",
+          "track": "sidestop",
+          "status": "planned",
+          "also": [],
+          "brief": "On the test stack after deploy: the one-document pair with the put at 50% and the call at 75% equals put(50) + call(75) on every day of 1 Sep to 2 Dec (Rs 60,257.34, .temp/stop-grid/). Build log record."
+        }
+      ]
+    },
+    {
+      "id": "D67",
+      "stage": "D",
+      "group": "engine",
+      "name": "what the engine audit of many-day runs found",
+      "track": "engfix",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "carry-gap",
+          "what": "a no_data day no longer blanks a carried run's next day when nothing was held (A2)"
+        },
+        {
+          "id": "one-close",
+          "what": "one session-close rule for the backtest, attribution, margin and Greeks, right from 2026-12-07 (A3)"
+        },
+        {
+          "id": "robust-days",
+          "what": "a failed day open fails or names itself, a finished run is durable, a retry is not wedged, warm-up shortfalls are reported (A6, A7, A8)"
+        },
+        {
+          "id": "one-copy",
+          "what": "the duplicates that already diverge kept in one place: best-trial ranking, paise rounding, the margin publisher, usable days, the replay's run setup"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a gap day keeps the next day known",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "dde4d13",
+          "also": [],
+          "brief": "Audit A2: backtest/carry.rs:24-25 Holding::gap sets marked = None unconditionally, so after any no_data day a BTST or positional run's next day has an unknown gross (sim/carry.rs:74-79, 157-159) even when nothing was held, making total net and Sharpe unknown. Clear it only when the book holds positions. Test first: a positional run with a no_data day while flat keeps the next day known; one holding across the gap keeps it unknown.",
+          "paths": [
+            "crates/ssp-core/src/backtest/",
+            "crates/ssp-core/src/sim/",
+            "tests/"
+          ],
+          "covers": [
+            "carry-gap"
+          ],
+          "accept": [
+            "A flat no_data day leaves the next day's P&L known",
+            "A held position across a no_data day keeps it unknown (rule 5)"
+          ],
+          "landedAt": "2026-12-03T08:46:20.463Z"
+        },
+        {
+          "id": "2 one session-close rule",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "59760cf",
+          "also": [],
+          "brief": "Audit A3: the backtest (backtest/session.rs:129), attribution (exposure/day.rs:52), margin (margin/walk.rs:165) and Greeks (greeks.rs:156, expiring close by design) each choose the session close differently; they diverge from 2026-12-07 (cash 15:30, F&O 15:45, the expiring close). One function decides the close for an instrument and date from the session rows; every caller uses it (Greeks keeps its by-design reading through the same function). Tests on a 2026-12-07 fixture session for each caller.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "tests/"
+          ],
+          "covers": [
+            "one-close"
+          ],
+          "accept": [
+            "Every caller reads the close from one function",
+            "On a post-2026-12-07 session each caller gets the right close for its instrument and the expiry"
+          ],
+          "landedAt": "2026-12-03T09:01:11.027Z"
+        },
+        {
+          "id": "3 a day that fails says so",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "652e934",
+          "also": [],
+          "brief": "Audit A6, A7, A8: a panicking or IO-failing day open (clock.rs:71-74, backtest/days.rs:227-232) silently becomes a no_data day; make it fail the run with its cause (or a distinct status, never no_data). A finished run folder is renamed into place without fsync, and a retried job can stay wedged on 'already complete': fsync the files and the folder before the rename, and make a retry after a crash finish or redo cleanly. Report warm-up shortfalls. Tests: an open that panics, one that returns an IO error, a retry after a crash mid-finish.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "crates/ssp-app/src/",
+            "tests/"
+          ],
+          "covers": [
+            "robust-days"
+          ],
+          "accept": [
+            "A failed day open fails the run with its cause, never a silent no_data",
+            "A finished run is fsynced before its rename; a retried job after a crash is not wedged",
+            "A warm-up shortfall is reported"
+          ],
+          "landedAt": "2026-12-03T09:28:04.127Z"
+        },
+        {
+          "id": "4 one copy of what diverged",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "36e2b3e",
+          "also": [
+            "85f3b62"
+          ],
+          "brief": "Audit Part B, the duplicates that already behave differently: (a) best-trial ranking in SQL x3, Rust and Python, where Python scores a never-traded trial's missing Sharpe as 0.0 so walk-forward can pair one trial's choice with another's parameters: one ranking, the others reading it; (b) paise rounding: the breakdown rounds half-up, everything else up: one rule; (c) the margin publisher: the tested copy is not the one production runs: one copy, tested; (d) which days are usable, decided in 5 places: one function; (e) the replay rebuilds the run setup instead of calling the backtest's: call it (A1's annualisation and the DTE filter then agree; A1's own fix waits on the operator's answer). Each with a test that the copies agree, byte-identical results where nothing was wrong.",
+          "paths": [
+            "crates/",
+            "python/",
+            "tests/"
+          ],
+          "covers": [
+            "one-copy"
+          ],
+          "accept": [
+            "Each of (a) to (e) lives in one place with a test",
+            "Runs and sweeps that were right stay byte-identical"
+          ],
+          "landedAt": "2026-12-03T16:13:46.732Z"
+        },
+        {
+          "id": "5 realised_vol without look-ahead",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "a7f1d66",
+          "also": [
+            "66be090"
+          ],
+          "brief": "SPEC-20 (audit A1: backtest/days.rs:154-157, spec/run_market.rs:322-327, expr/op.rs:218-226, replay/attach.rs:182): annualise realised_vol by the exchange's sessions in the 365 days before the date, from the calendar as known on that date, in one function the run and the replay both read. Test: a day's value is the same for two ranges ending on different dates and equals the replay's.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "crates/ssp-app/src/replay/",
+            "tests/",
+            "docs/engine/next/strategy-spec.md"
+          ],
+          "cites": [
+            "SPEC-20"
+          ],
+          "accept": [
+            "A day's realised_vol does not change with the run's range end and equals the replay's"
+          ],
+          "landedAt": "2026-12-03T18:05:10.986Z"
+        },
+        {
+          "id": "6 one prior range, bars re-warmed after a gap",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "2bedbed",
+          "also": [],
+          "brief": "SPEC-21 (audit A4, A9): one 'previous day's range' mechanism for the run's breakout, the replay and expressions, warmed from earlier archive days on a run's first day, unknown when a gap day falls in its window; bar series restart re-warmed after a no_data day. Tests for each.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "crates/ssp-app/src/replay/",
+            "tests/",
+            "docs/engine/next/strategy-spec.md"
+          ],
+          "cites": [
+            "SPEC-21"
+          ],
+          "accept": [
+            "The run's first-day prior range equals the replay's and the expressions'",
+            "A gap in the window makes it unknown",
+            "Bars re-warm after a no_data day"
+          ],
+          "landedAt": "2026-12-03T19:13:12.804Z"
+        },
+        {
+          "id": "7 special sessions, and leaving them out",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "SIM-15, the engine and the API only. Start from .temp/worktrees/engfix/.temp/engfix/task7-partial.patch (engine part, untested, applies at 2bedbed; rebase over D71) and the track's hand-off. Special sessions live in their own special_sessions table, never dated rows in market_sessions (the previous release reads every market_sessions row). The include / leave-out choice is stored in its own columns (runs, sweeps, hold-outs, walk-forwards, views; default include), never inside a settings JSON the previous release parses, so rule 9 holds with no exception. Migration, loading, the run, sweep, hold-out and walk-forward plumbing, and the admin routes.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "crates/ssp-app/src/",
+            "migrations/",
+            "ui/src/",
+            "tests/",
+            "docs/"
+          ],
+          "cites": [
+            "SIM-15"
+          ],
+          "accept": [
+            "a run over a Muhurat day trades it under include and leaves it out under leave-out, each seen failing first",
+            "the previous release reads every stored run, sweep and view, including one that leaves special sessions out",
+            "the admin routes list, add and remove special sessions, with isolation and CSRF tests"
+          ]
+        },
+        {
+          "id": "8 special sessions in the dashboard",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "SIM-15's controls: an admin page for special sessions, and the include / leave-out choice in run setup, sweep setup, the hold-out form and the view filters, in the D9 look, both themes at 1280. The docs (dashboard.md, http-api.md, the manual) describe it.",
+          "accept": [
+            "a journey adds a special session as admin and runs a strategy over it with each choice",
+            "the view filter's choice re-reads the result without a rerun"
+          ]
+        },
+        {
+          "id": "9 the prior range's follow-ups",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "ec28c12",
+          "also": [],
+          "brief": "review-123 on 2bedbed. (1) The replay reads the prior range with untrusted=false hardcoded (replay/attach.rs:259) while the run uses include_untrusted_days (backtest/prior.rs:30): one rule, so a replay equals its one-day run either way. (2) day_range simulates each window date per runner and opens it outside the Clock: open and simulate each window day once per wave (shared by trials), under the Clock's two-open-days guard and the 160 MiB day budget, and measure a positional sweep before and after (rule 19). (3) A window day that is not backtestable says so as an event, not a silent unknown (prior.rs:21). (4) A test pins spike()'s memory reset after a left-out day.",
+          "under": [],
+          "accept": [
+            "a run including untrusted days and its replay give the same prior range, seen failing first",
+            "a positional 8-trial sweep's trial files are identical before and after, its wall time and peak memory measured with the command",
+            "an unbacktestable window day names its cause in the run's events"
+          ],
+          "landedAt": "2026-12-04T00:08:30.034Z"
+        },
+        {
+          "id": "10 a year without holiday rows reads unknown",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "676e7b6",
+          "also": [],
+          "brief": "SPEC-22 (Q-89, the operator's 'option B'): sessions_before (calendar/market.rs:34) answers unknown when any calendar year its 365-day window reaches has no holiday rows for the exchange, and realised_vol's annualisation then reads unknown on that date with a cause naming the year (the unknown-cause pattern of D7). The run and the replay share it. Years with rows give the same values as before; the strategy spec and simulator docs say so.",
+          "cites": [
+            "SPEC-22",
+            "SPEC-20"
+          ],
+          "under": [],
+          "accept": [
+            "a date whose window reaches a year with no rows reads realised_vol unknown with the year named, through the run and the replay, seen failing first",
+            "the identity harness's 45 fixture runs are byte-identical where every window year has rows"
+          ],
+          "landedAt": "2026-12-03T23:28:56.920Z"
+        },
+        {
+          "id": "11 trials share a window only when their windows are the same",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "review-144 on ec28c12 (blocking): prior::same_range ignores the breakout's kind and range_days (breakout.rs:89), so window.rs groups a range_days=5 trial under a range_days=1 leader (or a Positional under an Intraday) and the follower's prior range reads None on the dates outside the leader's window. Group trials by the window itself (kind, range_days and every other input to the window's dates), and test a sweep varying range_days and kind against each trial run alone.",
+          "paths": [
+            "crates/ssp-core/src/backtest",
+            "crates/ssp-core/src/spec",
+            "tests/unit/core",
+            "tests/integration"
+          ],
+          "accept": [
+            "a sweep whose trials vary range_days (1, 3, 5) and kind gives each trial the files of that trial run alone, seen failing first",
+            "the identity harness's 45 runs stay byte-identical"
+          ]
+        },
+        {
+          "id": "11",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "750665c",
+          "also": [],
+          "landedAt": "2026-12-04T00:22:28.313Z"
+        }
+      ]
+    },
+    {
+      "id": "D68",
+      "stage": "D",
+      "group": "engine",
+      "name": "what the Python worker audit found",
+      "track": "workerfix",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "worker-memory",
+          "what": "the Monte Carlo keeps only what it needs (H1) and charts survive equity legs (H4)"
+        },
+        {
+          "id": "worker-stats",
+          "what": "the bootstrap keeps every resample, fits use the run's own dates, returns never span a missing session, the permutation test's size is honest, one Monte Carlo drawdown shown"
+        },
+        {
+          "id": "worker-shape",
+          "what": "the worker's own duplicates in one place, inputs.py under 400 lines, trial and compare view.json key-checked"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 memory and the charts crash",
+          "track": "workerfix",
+          "status": "landed",
+          "commit": "410455a",
+          "also": [],
+          "brief": "H1: analyses/montecarlo.py:82 final.append(equity[:, -1]) keeps a view, so every chunk's whole equity matrix stays alive: 1,937 MiB and MemoryError at 24,480 trades under the 2,048 MiB limit, 83 MiB with .copy(); keep only what is needed, and measure CPU on 24k trades. H4: analyses/charts.py:40 int(NaN) on a null DTE (equity legs) crashes charts and loses the equity, underwater, calendar and cost figures. Tests first, with the audit's probes in .temp/audits/2026-12-03/probes/.",
+          "paths": [
+            "python/ssp_worker/analyses/montecarlo.py",
+            "python/ssp_worker/analyses/charts.py",
+            "tests/python/"
+          ],
+          "covers": [
+            "worker-memory"
+          ],
+          "accept": [
+            "The 24,480-trade Monte Carlo peaks well under the limit (measured)",
+            "A run with equity legs gets every chart"
+          ],
+          "landedAt": "2026-12-03T09:16:05.288Z"
+        },
+        {
+          "id": "2 the statistics kept honest",
+          "track": "workerfix",
+          "status": "landed",
+          "commit": "4307c94",
+          "also": [],
+          "brief": "From the audit's Medium findings: the bootstrap drops its most favourable resamples (+inf or NaN, 5.9% in the probe) so upper bounds read low: keep them and say how undefined values are treated; regime and GARCH fits use the market table's whole history instead of the run's dates (52 CPU s on 2,000 rows against 7 s, and a CPU-limit hit loses the whole report): fit on the run's dates (and no later); returns across missing sessions are taken unchecked: never span a gap; the sign-flip permutation test rejects 11.5% at a nominal 5% on skewed daily P&L: report its size honestly or use a test with the right size, saying which in the item; the dashboard shows two Monte Carlo drawdowns (Rust's and the worker's) for one figure: show one, or name both. Tests against references for each.",
+          "paths": [
+            "python/ssp_worker/",
+            "ui/src/results/",
+            "tests/python/"
+          ],
+          "covers": [
+            "worker-stats"
+          ],
+          "under": [
+            "Q-88"
+          ],
+          "accept": [
+            "Each Medium finding fixed or stated in the report item, with a test",
+            "The full analysis on the audit's 2,000-row table finishes within its limits"
+          ],
+          "landedAt": "2026-12-03T09:48:50.854Z"
+        },
+        {
+          "id": "3 the worker's own duplicates",
+          "track": "workerfix",
+          "status": "landed",
+          "commit": "442fce7",
+          "also": [
+            "88a7853"
+          ],
+          "brief": "The audit's duplicate list for the worker (headline metrics written twice, objective directions, breakdowns, the GARCH fit run twice in one job), each kept in one place; inputs.py (416 lines) split under 400; trial and compare view.json key-checked like the others. Stay out of trials.py, sweep_charts and best_two (D67 task 4 owns best-trial ranking).",
+          "paths": [
+            "python/ssp_worker/",
+            "tests/python/"
+          ],
+          "covers": [
+            "worker-shape"
+          ],
+          "accept": [
+            "Each duplicate in one place with its test",
+            "inputs.py under 400 lines",
+            "trial and compare view.json key-checked"
+          ],
+          "landedAt": "2026-12-03T10:22:20.448Z"
+        },
+        {
+          "id": "5 the premium pairs IV with the night after",
+          "track": "premiumnight",
+          "status": "landed",
+          "commit": "c9bd505",
+          "also": [],
+          "brief": "ANA-34 as replaced on 2026-12-03 (the operator: 'Use the night after'). premium_items in python/ssp_worker/analyses/options.py pairs market.iv_open at session t with close_to_close(t-1 to t), which holds the night before t's open. Pair it instead with the spot's return from t's open to t+1's open (the session and the night after); an unknown open on either side leaves the pair unknown. iv_minus_realised's lagged close-to-close stays as is. Say the pairing in METHOD, params and the chart legend; update docs/engine/completed/analytics/analytics-worker.md. If the market table has no session-open spot, stop and report rather than substitute.",
+          "cites": [
+            "ANA-34"
+          ],
+          "accept": [
+            "a reference test where IV prices exactly the next open-to-open variance gives a premium of zero day by day, and fails against the old pairing",
+            "an unknown open on either side leaves that day's premium unknown",
+            "the item's method names the pairing"
+          ],
+          "landedAt": "2026-12-03T14:40:23.719Z"
+        },
+        {
+          "id": "6 the market fits warm up on 120 sessions",
+          "track": "premiumnight",
+          "status": "landed",
+          "commit": "00c0d6d",
+          "also": [],
+          "brief": "ANA-35 (Q-88 answered 'Yes, up to 120'): the market fits D68 task 2 limited to the run's dates read up to 120 sessions before the run's first day (as many as the market table holds) through its last day; only the run's days are reported; a session missing inside the window is an unknown row. Keep task 2's CPU gains: the window is at most 120 sessions longer, never the whole table.",
+          "cites": [
+            "ANA-35"
+          ],
+          "accept": [
+            "a 63-session run gets GARCH forecasts and terciles from its first day when 120 earlier sessions exist, and reports no day before its first (seen failing first)",
+            "a run whose table holds fewer than 120 earlier sessions uses what exists and says how many",
+            "no row after a day is read for that day's forecast"
+          ],
+          "landedAt": "2026-12-03T15:27:19.514Z"
+        },
+        {
+          "id": "4 the variance premium from close-to-close",
+          "track": "workerfix",
+          "status": "landed",
+          "commit": "9531b49",
+          "also": [],
+          "brief": "ANA-34 (audit H3, analyses/options.py:88-122): the variance premium and IV minus realised use close-to-close realised volatility, overnight included, stated in each item's method; test against a reference on the audit's real table (14.04% close-to-close).",
+          "paths": [
+            "python/ssp_worker/analyses/options.py",
+            "tests/python/",
+            "docs/engine/completed/analytics/analytics-worker.md"
+          ],
+          "cites": [
+            "ANA-34"
+          ],
+          "accept": [
+            "The items use close-to-close realised volatility, stated in their method, with a reference test"
+          ],
+          "landedAt": "2026-12-03T13:00:05.271Z"
+        }
+      ]
+    },
+    {
+      "id": "D69",
+      "stage": "D",
+      "group": "market_data",
+      "name": "the one-time FYERS backfill downloader in tools/fyers",
+      "track": "fyers",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "fyers-client",
+          "what": "the FYERS client: daily login helper (URL out, auth code in, token file), rate limiter, checkpoints, request planner with a dry run, gap log",
+          "paths": [
+            "tools/fyers/"
+          ]
+        },
+        {
+          "id": "fyers-writer",
+          "what": "minutes written as INDICES_HIS frames through tickvault's codec, and the checker against the archive",
+          "paths": [
+            "tools/fyers/"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the client, login and planner",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "a6fe361",
+          "also": [],
+          "brief": "Read docs/market_data/reference/fyers-historical-data.md (the plan and research in one place). Python in tools/fyers: a login helper that prints FYERS' generate-authcode URL (client_id, redirect_uri, response_type=code, random state), takes the auth code the operator pastes, checks state, posts validate-authcode with appIdHash = SHA-256(app_id:app_secret) read from a credentials file outside git (path from an env var or argument, never printed), and writes the access token to a token file outside git; a client for /data/history and the expired F&O family (expiry_dates, history_underlying_symbols, fno_historical_data with include_oi), shapes recorded as fixtures from the official docs; a limiter at 400 a minute with hard back-off on -429 and the token errors -8/-15/-16/-17 stopping cleanly; per-contract checkpoints so a run resumes; a planner for NIFTY and SENSEX (spot, India VIX if served, current future, expired weekly options ATM +/-15) with a dry run printing the request count and time; a gap log of every requested minute without a candle, never filled. Tests offline with fixtures.",
+          "paths": [
+            "tools/fyers/",
+            "tests/"
+          ],
+          "covers": [
+            "fyers-client"
+          ],
+          "cites": [
+            "SRC-10"
+          ],
+          "accept": [
+            "The login helper never prints or stores the secret; the token lands in a file outside git",
+            "The dry run prints the request count for NIFTY and SENSEX back to their first dates",
+            "Limiter, checkpoints, planner and gap log are tested offline"
+          ],
+          "landedAt": "2026-12-03T10:10:39.061Z"
+        },
+        {
+          "id": "2 frames and the checker",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "fdc8089",
+          "also": [],
+          "brief": "Write each day's minutes as INDICES_HIS/<INDEX>/<date>.bin frames through tickvault's codec (~/PROJECTS/market_data_dwndr/backend/app/bin_codec, imported read-only; tickvault unchanged), one frame per minute with the chain built from the contracts, per the operator's answers on the format's open points (an unknown mark for bid/ask/depth, where a candle's own OHLC goes, the timeframe in the header). A checker compares a downloaded day with the per-second archive resampled to 1-minute closes on 1 Sep to 30 Nov 2026 (the archive is read-only on beonedge).",
+          "paths": [
+            "tools/fyers/",
+            "tests/"
+          ],
+          "covers": [
+            "fyers-writer"
+          ],
+          "cites": [
+            "SRC-10"
+          ],
+          "accept": [
+            "A downloaded day writes frames tickvault's reader decodes",
+            "The checker reports minute-by-minute agreement on an overlap day"
+          ],
+          "landedAt": "2026-12-03T16:03:31.666Z"
+        },
+        {
+          "id": "3 the login over a forwarded port",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "fb17110",
+          "also": [
+            "8cc290a"
+          ],
+          "brief": "The operator's plan in docs/market_data/reference/fyers-historical-data.md, 'The daily login, over a forwarded port'. `python -m tools.fyers login --listen PORT` on the VPS: bind 127.0.0.1 only, print the FYERS login address, take auth_code and state from the redirect, check state, exchange with appIdHash from the VPS's credentials, save the token, answer the browser with a short 'login received' page, exit; give up after 5 minutes. The laptop script tools/fyers/login.sh: one `ssh -L 45896:127.0.0.1:45896 -o ExitOnForwardFailure=yes beonedge` running the VPS login in /srv/dev_stack/HISTORICAL_DATA, opening the printed address with xdg-open, ending (and so closing the forward) when the remote command ends. Never a password, PIN or TOTP.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers"
+          ],
+          "accept": [
+            "a redirect with the right state saves the token and the listener exits; a wrong or missing state is refused and nothing is saved (seen failing first)",
+            "the listener binds 127.0.0.1 only and gives up after its timeout",
+            "login.sh passes shellcheck and exits non-zero when the port is taken on either side"
+          ],
+          "landedAt": "2026-12-03T13:10:23.962Z"
+        },
+        {
+          "id": "4 every instrument down the timeframe ladder",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "735c7ba",
+          "also": [],
+          "brief": "SRC-11 and 'The widened backfill' in the Fyers doc: every instrument FYERS serves (indices, every F&O contract with every listed strike, every NSE stock's cash; BSE where FYERS serves it), from FYERS' public symbol masters plus expiry-dates and underlying-symbols for expired contracts. 1 minute first; each coarser step (3, 5, 10, 15, 30, 60, 120, 240 min, 1D, 1M) asked only for the span before the finer step's first candle, never for covered time. Answers kept as received in _raw (zstd), coverage per instrument in _coverage, checkpoints, gaps, errors and the rate-limit count in _state, all under FYERS_OUT (/srv/data/DATA_DOWNLOADER/OHLC on the VPS). The .bin files under <TF>/ wait for task 2 and the operator's format answers. The order: NIFTY and SENSEX first, then other indices, NSE cash, stock F&O, coarser steps. Dry-run counts per stage.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "tests/python/fixtures/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a coarser step is asked only for time before the finer one's first candle, and never for covered time (seen failing first)",
+            "a gap inside covered time is logged, never filled",
+            "plan --dry-run gives request counts per stage and per timeframe",
+            "a restart resumes from the checkpoints without asking FYERS again"
+          ],
+          "landedAt": "2026-12-03T13:55:58.580Z"
+        },
+        {
+          "id": "5 the code on the VPS",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "49cdfcd",
+          "also": [],
+          "brief": "A laptop script that copies tools/fyers from main (git archive, never the working tree, never a credentials or token file) to /srv/dev_stack/HISTORICAL_DATA on beonedge, then runs `python3 -m tools.fyers plan --dry-run` there (Python 3.14) as the smoke test. No sudo, no docker, nothing outside that folder and /srv/data/DATA_DOWNLOADER/OHLC.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "the copy on the VPS equals main's tools/fyers, file for file",
+            "the VPS's dry run prints the plan's counts"
+          ],
+          "landedAt": "2026-12-03T13:35:35.118Z"
+        },
+        {
+          "id": "6 the download survives a week of mornings",
+          "track": "fyers",
+          "status": "landed",
+          "commit": "16d6715",
+          "also": [
+            "16d6715",
+            "c1a41cc",
+            "c1fb565",
+            "dca6758",
+            "fdc8089"
+          ],
+          "brief": "Task 4's review (review-109 when recorded; findings 2 to 6): (2) pin the run's date in _state at first start, or key spot and active-contract windows on a fixed grid, so a resume on a later IST day reads the checkpoints instead of asking again; (3) count requests per IST day in _state and stop cleanly near 490,000; (4) retry an HTTP 5xx a bounded number of times with a pause, then log it; (5) retry a network error a bounded number of times inside the run instead of exiting 5; (6) check every master symbol before asking, logging and skipping an unsafe one in errors.jsonl. Before task 2.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a resume on the next IST day asks FYERS nothing a checkpoint holds (seen failing first)",
+            "the run stops cleanly at its daily request cap and resumes the next day",
+            "a 5xx burst and a network timeout are retried with bounded tries, then logged, never ending the run on the first",
+            "an unsafe master symbol is skipped and logged before any request"
+          ],
+          "landedAt": "2026-12-03T16:02:17.376Z"
+        },
+        {
+          "id": "7 a calendar of the download's complete days",
+          "track": "fyersview",
+          "status": "landed",
+          "commit": "f1b2fd3",
+          "also": [],
+          "brief": "The operator: 'make simple web page with calendar like structure showing each complete day. just a single webpage with calendars and a progress bar. can use a script to port forward that onto my laptop and once i type \"stop\" to the terminal that should stop.' On the VPS, `python3 -m tools.fyers.progress --listen PORT --out FYERS_OUT` (its own module, so cli.py is untouched while task 6 changes it) serves one HTML page and one JSON read on 127.0.0.1 only, read-only over _state, _coverage and the planner: an overall progress bar (requests done of planned, per stage, estimated where the contract lists are not fetched yet, and said so) and month calendars where each trading day shows complete (every planned request covering it is checkpointed), partial, or not started, with gaps marked. The page refreshes itself every 30 s. The laptop script tools/fyers/progress.sh runs one ssh -L PORT with ExitOnForwardFailure, opens the page, and when the operator types stop it ends ssh, which ends the remote server (it exits on stdin EOF) and the forward. Standard library only; no file is written by the page.",
+          "paths": [
+            "tools/fyers/progress.py",
+            "tools/fyers/progress_page.py",
+            "tools/fyers/progress.sh",
+            "tests/python/fyers/test_fyers_progress.py",
+            "tests/python/fyers/test_fyers_progress_sh.py",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a day is complete only when every planned request covering it is checkpointed; one missing request makes it partial (seen failing first)",
+            "the server binds 127.0.0.1 only, writes nothing, and exits when its stdin closes",
+            "progress.sh passes shellcheck, ends on 'stop', and leaves no ssh process or forward behind"
+          ],
+          "landedAt": "2026-12-03T17:48:21.172Z"
+        },
+        {
+          "id": "8 a contract listed twice is asked once",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "66aa72d",
+          "also": [],
+          "brief": "The VPS run crashed at 23:44 on 3 Dec: FileNotFoundError in files.write_json, os.replace of _coverage/option/NSE_NIFTY50-INDEX/2023-06-29/NSE_NIFTY23JUN14200CE.json.partial, because two workers wrote the same coverage file (a contract listed twice for one expiry) and shared one .partial name. Dedupe the jobs of an expiry by (symbol, kind, place), and give every partial file a name unique to its writer (pid and thread).",
+          "accept": [
+            "a contract listed twice in one expiry's lists is asked and written once (seen failing first)",
+            "two threads writing the same file through write_json never fail (seen failing first)"
+          ],
+          "landedAt": "2026-12-03T18:54:46.522Z"
+        },
+        {
+          "id": "9 IV and every Greek FYERS serves",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "1ec8eb4",
+          "also": [],
+          "brief": "The operator, 2026-12-04: 'download the IV and greeks as well and what every greeks fyers give download them as well.' Ask the expired endpoint with include_greeks (and any history endpoint that serves Greeks for live contracts) so every request keeps IV and every Greek FYERS returns, by column name, nothing filled (rule 5). Contracts already kept without Greeks are asked again once, under a key that says Greeks were asked, after the stage's new work; the answers without Greeks may then be dropped. The candle frames (BAR-5) carry IV and the Greeks as their own known-flagged fields. Dry-run and status count the re-asks.",
+          "accept": [
+            "every expired request asks include_greeks and keeps IV and each Greek by name (seen failing first)",
+            "a contract kept without Greeks is asked again exactly once; one kept with Greeks is not",
+            "frames carry IV and the Greeks with their own known flags"
+          ],
+          "landedAt": "2026-12-03T19:21:10.572Z"
+        },
+        {
+          "id": "10 a restart reads no kept answer again",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "a592522",
+          "also": [],
+          "brief": "A restart re-reads every kept answer (decompress and parse, 79,700 answers and 254 M candles on 3 Dec, about 110% CPU for many minutes) before asking anything new, and the time grows each morning. Use each instrument's _coverage record, written after its walk, so a restart skips instruments already covered and reads raw answers only where coverage is missing or stale.",
+          "accept": [
+            "a restart over N covered instruments reads none of their raw answers (seen failing first)",
+            "an instrument with no coverage record is walked as before"
+          ],
+          "landedAt": "2026-12-03T19:33:00.688Z"
+        },
+        {
+          "id": "11 a refused Greeks answer loses no candles",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "0022ba2",
+          "also": [
+            "ea8605a"
+          ],
+          "brief": "review on 1ec8eb4 (D69 task 9), before the 06:33 restart ships it. (1) A refused include_greeks answer is checkpointed as refused (never re-asked on a restart), and an option whose Greeks are refused is asked plain under `expired`, so its candles are kept (backfill.py:60-80, greeks.py:21). (2) frames.py:263-264 prefers a window's Greeks answer over its plain one window by window, never dropping a symbol's plain answers because some other window has Greeks. (3) The dry run's re-ask estimate walks the ladder like the ask (estimate.py:180, report.py:70). (4) A short row is refused with a message, not an IndexError (frames.py:185-188).",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a refused Greeks window is asked plain once and kept, and a restart asks neither again, seen failing first",
+            "a symbol with Greeks for one window and plain for another writes both windows' candles",
+            "the dry run's re-ask count equals the requests a re-ask makes on the fixture"
+          ],
+          "landedAt": "2026-12-03T19:57:43.284Z"
+        },
+        {
+          "id": "12 FYERS' -99 is asked again",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "23c5fd3",
+          "also": [],
+          "brief": "FYERS answered code -99 'Something went wrong. Please contact support' on two plain expired asks at about 00:55 IST on 4 Dec, beside two rate-limit answers: a server-side fault, not a refusal. Under review-130's rule every negative JSON code is a Refusal, so a -99 on a Greeks ask would be kept as refused and the window's Greeks never asked again. Make -99 a ServerError (retried, logged, asked again next run, never kept); every other negative code stays a Refusal.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a -99 answer to a Greeks ask leaves no refused marker and the next run asks it with Greeks again, seen failing first",
+            "a -50 is still refused"
+          ],
+          "landedAt": "2026-12-03T20:55:19.050Z"
+        },
+        {
+          "id": "close",
+          "track": "fyersfix",
+          "status": "landed",
+          "commit": "de4e76d",
+          "also": [],
+          "brief": "D69's close. (1) progress_index.py reads a `refused` Greeks marker as a kept window with 0 candles: count a refused window by its plain answer, never as kept candles, with a test seen failing. (2) The reference doc's 'Running it' line (the dry run 'from today's master') matches the code, and the doc describes tasks 8 to 11 (rule 21). (3) The build log record for D69 (buildlog_append, group market_data), with each task's commit, the controls, the reviews 102 to 132, the live run's numbers so far and what is open. (4) The decision statuses the ledger check lists for D69.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "accept": [
+            "a refused marker never counts as kept candles on the page, seen failing first",
+            "the doc describes the code as it is on main",
+            "the build log has a D69 section"
+          ],
+          "landedAt": "2026-12-03T20:36:26.151Z"
+        }
+      ]
+    },
+    {
+      "id": "D70",
+      "stage": "D",
+      "group": "plans",
+      "name": "a replay's stream stays whole when its listener falls behind",
+      "track": "streamfix",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "resync",
+          "what": "a listener that lags the replay's event channel is sent the current state and whole levels again, so it never silently misses a step or mark",
+          "paths": [
+            "crates/ssp-app/src/http/replays.rs",
+            "crates/ssp-app/src/replay"
+          ]
+        },
+        {
+          "id": "steady",
+          "what": "the replays:: tests pass under load: they wait for what they assert, never for a moment in time",
+          "paths": [
+            "tests/integration/app"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a lagging listener is resynced",
+          "track": "streamfix",
+          "status": "landed",
+          "commit": "e35fadb",
+          "also": [],
+          "brief": "relay() in crates/ssp-app/src/http/replays.rs logs RecvError::Lagged and carries on (EVENTS_HELD 256 in replay.rs), so a slow listener silently loses levels steps and marks. Under load (load average 11-22 with parallel cargo tests) three tests failed: replays::levels::a_trailed_leg_s_levels_are_its_one_day_run_s_figures (levels.rs:128, leg:0:stop steps empty after seek and end), replays::levels::after_a_seek_back_the_record_is_a_fresh_replay_s_at_that_second (levels.rs:247, Merged defs differ), and one in replays::stocks; all pass alone (notes 116 and 117 from fyers; logs under .temp/tally/logs/fyers/). First prove which cause each failure has (lost events, a seek answered before it is applied, or a snapshot overlapping buffered events), with a test that fails at main by forcing it (for example a tiny channel or a listener that stalls). Then fix the class: on Lagged, send the current state and whole levels again so the client converges, and make sure the dashboard's replay page takes a later whole levels as replacing what it holds. Fix the tests to wait for what they assert.",
+          "covers": [
+            "resync",
+            "steady"
+          ],
+          "accept": [
+            "a test that stalls a listener past the channel's capacity fails at main and passes after: the listener ends with the same levels as a fresh replay at that second",
+            "the replays:: tests pass 5 times in a row under the full cargo test with another cargo test running beside it",
+            "the replay page handles a second whole levels event without duplicating lines (a Vitest)"
+          ],
+          "landedAt": "2026-12-03T15:34:23.168Z"
+        },
+        {
+          "id": "2 a replay waits for its day's registration",
+          "track": "streamfix",
+          "status": "landed",
+          "commit": "987ff72",
+          "also": [],
+          "brief": "Found by task 1: open takes catalogues.registry().unwrap_or_default(), so a replay of a day the registry does not hold yet (before the start's registry_check ends, or on beonedge a day archived since the last check) runs with no ids. A strategy then trades nothing with its MTM drawn as 0, not unknown (rule 5), and a stock's series has no security id. Builder runs already wait (awaiting_registration). A replay must do the same, or refuse with a reason the page shows; it must never open empty. Fix the class: find every reader of registry().unwrap_or_default() or an equivalent silent default.",
+          "accept": [
+            "opening a replay before its day is registered fails or waits with a stated reason, never trades on no ids (seen failing first)",
+            "every silent registry default is listed in the commit body, with each one fixed or justified"
+          ],
+          "landedAt": "2026-12-03T17:53:47.875Z"
+        },
+        {
+          "id": "3 the resync carries fills and events, and its tests prove lag",
+          "track": "streamfix",
+          "status": "landed",
+          "commit": "21d2625",
+          "also": [],
+          "brief": "review-114 (fix, 2 blocking): on Lagged, relay resends only state and levels, so fill, event and gap events in the dropped window are lost (the page's fills, events and crossed lines stay short). Make a lagged listener converge on those too, for example by resending the session's fills and events so far, deduped on the client the same way, and fix the class. The lagging.rs tests must assert the Lagged path actually ran (a counter or the logged warning), and held_already needs a direct test. Split tests/integration/app/replays.rs under 400 lines.",
+          "accept": [
+            "a forced-lag test asserts lag happened and the listener ends with the same fills and events as a fresh listener (seen failing first)",
+            "held_already has its own test",
+            "tests/integration/app/replays.rs is under 400 lines"
+          ],
+          "landedAt": "2026-12-03T18:15:35.526Z"
+        },
+        {
+          "id": "4 the end is resent, history replaces, one registry accessor",
+          "track": "streamfix",
+          "status": "landed",
+          "commit": "f3d1dcc",
+          "also": [],
+          "brief": "review-117 and review-118 (fix): (a) caught_up resends the day's end summary, kept in the session and cleared on a rewind, so a lagged or late listener gets it; (b) the page replaces its fills, events and gaps on history instead of merging, so a listener that missed a seek-back holds no phantom rows; dedupe with a keyed set, not JSON.stringify per row; make sure rows are in time order where the chart needs it; (c) one typed registry accessor replaces the scattered registry().unwrap_or_default() (replays/iv.rs:37 is reachable), and each default left is justified in the commit body; (d) while no catalogue is loaded yet, answer a distinct 'registry not read yet' (not the day's 409); (e) the replay picker and the chain view show the 409's message (a Vitest).",
+          "accept": [
+            "a listener lagging past end, and one connecting after the end, both get the end summary (seen failing first)",
+            "a listener that missed a seek-back holds no fill past the rewind after history (a Vitest, seen failing first)",
+            "an IV request on an unregistered day is refused with the 409, not answered on an empty registry",
+            "before the first registry_check every replay open answers 'registry not read yet'"
+          ],
+          "landedAt": "2026-12-03T19:05:50.889Z"
+        },
+        {
+          "id": "5 a history clears a stale end",
+          "track": "streamfix",
+          "status": "landed",
+          "commit": "58ecdc2",
+          "also": [],
+          "brief": "review-121 (medium): ui/src/replay/stream.ts's history case replaces fills, events and crossed but keeps view.end, so a listener that lagged across a seek-back holds a stale end and reached() shows the finished day. On history set end to null (the server resends end right after when it holds one).",
+          "accept": [
+            "a stale end followed by a history leaves no end until one is sent (a Vitest, seen failing first)"
+          ],
+          "landedAt": "2026-12-03T19:24:32.508Z"
+        },
+        {
+          "id": "close",
+          "track": "streamfix",
+          "status": "planned",
+          "also": []
+        }
+      ]
+    },
+    {
+      "id": "D71",
+      "stage": "D",
+      "group": "engine",
+      "name": "the speed audit's bugs, and a mixed-lot position's lots",
+      "track": "enginebugs",
+      "weight": 1,
+      "waits": "engfix (D67) lands first: the same engine files",
+      "delivers": [
+        {
+          "id": "partial",
+          "what": "a panic in a builder or sweep job leaves no .partial folder, and a panicking prefetch fails the run rather than reading as no_data (speed audit bug 1)"
+        },
+        {
+          "id": "progress",
+          "what": "a sweep's progress counts finished trial-days during a wave, and a run reports its last day (bug 2)"
+        },
+        {
+          "id": "stop",
+          "what": "a stop no longer waits out the day's decode, and no decode outlives its job (bug 3)"
+        },
+        {
+          "id": "checkrun",
+          "what": "check run reads the largest day from the run's own opens, not a second decode (bug 6)"
+        },
+        {
+          "id": "gcd",
+          "what": "a position's lots are the GCD of its legs' lots, so P&L per lot is known for mixed-lot positions (ANA-36)"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a crashed job leaves no partial folder",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "f175ccc",
+          "also": [
+            "d064ac2"
+          ],
+          "brief": "Speed audit bug 1: jobs/builder.rs:288-326 and jobs/sweep.rs:165-238 remove the .partial folder only on an error return; a panic escapes spawn_blocking and leaves it. A panicking trial thread is an error only when threads > 1 (threads.rs:21); a panicking prefetch becomes a no_data day (clock.rs:73, days.rs:227-231). Make every panic fail the job and remove the partial folder.",
+          "covers": [
+            "partial"
+          ],
+          "accept": [
+            "a builder job whose Opens panics leaves no .partial (seen failing first)",
+            "a panicking prefetch fails the run with a reason, never a no_data day"
+          ],
+          "landedAt": "2026-12-03T19:49:01.047Z"
+        },
+        {
+          "id": "2 a sweep's progress during a wave",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "6fd93ea",
+          "also": [
+            "32de501"
+          ],
+          "brief": "Bug 2: trials.rs:103-110 reports trials of earlier waves only; a run's last day is often unreported (days.rs:236).",
+          "covers": [
+            "progress"
+          ],
+          "accept": [
+            "a one-wave sweep's progress rises during the wave",
+            "a run's progress ends at its last day"
+          ],
+          "landedAt": "2026-12-03T20:46:24.799Z"
+        },
+        {
+          "id": "3 a stop that does not wait out a decode",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "bc7a57f",
+          "also": [
+            "f63369d"
+          ],
+          "brief": "Bug 3: Clock::next_day joins the prefetch without the stop flag (clock.rs:71-74), and a dropped Clock detaches the next day's decode thread.",
+          "covers": [
+            "stop"
+          ],
+          "accept": [
+            "a cancel during a day's decode ends the job without waiting for it",
+            "no decode thread runs after its job ends"
+          ],
+          "landedAt": "2026-12-03T20:04:13.427Z"
+        },
+        {
+          "id": "4 check run reads its own opens",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "5e9d9e3",
+          "also": [],
+          "brief": "Bug 6: check_run.rs:297-317 decodes every traded day again to report the largest day.",
+          "covers": [
+            "checkrun"
+          ],
+          "accept": [
+            "check run reports the same largest day without a second decode, and its wall time is measured before and after"
+          ],
+          "landedAt": "2026-12-03T21:08:31.482Z"
+        },
+        {
+          "id": "5 a mixed-lot position counts its whole copies",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "6810f92",
+          "also": [
+            "32de501",
+            "6810f92"
+          ],
+          "brief": "ANA-36: a position's lots are the GCD of the lots its legs open; P&L per lot divides by it, so a mixed-lot position's P&L per lot is known.",
+          "covers": [
+            "gcd"
+          ],
+          "cites": [
+            "ANA-36"
+          ],
+          "checked": "tip",
+          "accept": [
+            "a 1:2 ratio spread counts 1 lot, 2:4 counts 2, 2:3 counts 1; a same-lot position is unchanged (seen failing first)"
+          ],
+          "landedAt": "2026-12-03T23:01:12.200Z"
+        },
+        {
+          "id": "close",
+          "track": "enginebugs",
+          "status": "landed",
+          "commit": "c90e63b",
+          "also": [],
+          "landedAt": "2026-12-03T23:01:37.130Z"
+        }
+      ]
+    },
+    {
+      "id": "D72",
+      "stage": "D",
+      "group": "engine",
+      "name": "a day opens faster, and a sweep prices each frame once",
+      "track": "enginespeed",
+      "weight": 1,
+      "waits": "a Rust slot (streamfix or engfix lands first); before the deploy, the operator's order of 2026-12-03",
+      "delivers": [
+        {
+          "id": "storeorder",
+          "what": "the store's chain read walks each block in its own order (speed audit improvement 1)"
+        },
+        {
+          "id": "vixstore",
+          "what": "the VIX clock reads from the store (improvement 4)"
+        },
+        {
+          "id": "ivonce",
+          "what": "a sweep prices each frame's atm_iv once per wave, not per trial (improvement 3)"
+        },
+        {
+          "id": "warmonce",
+          "what": "a sweep opens each warm-up day once per wave (improvement 5)"
+        },
+        {
+          "id": "decodeonce",
+          "what": "an archive day is decompressed once per open, not twice (improvement 2)"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the store read in its own order",
+          "track": "enginespeed",
+          "status": "landed",
+          "commit": "9140bb8",
+          "also": [],
+          "brief": "Speed audit improvement 1 (.temp/audits/2026-12-03/engine-runs-perf.md): StoredChainPlan::build (store/read_chain.rs:146-180) calls each_frame per column and reads every security through Block::price/quantity, a strided read across security-major blocks; about 90 ms per column per day. Walk each block security by security and scatter into the day's columns.",
+          "covers": [
+            "storeorder"
+          ],
+          "accept": [
+            "DayColumns from the store equal the archive build for every stored day the harness can open",
+            "the 63-day ONEBOOK, put and example A runs' files have the same sha256 before and after (only data_source may differ)",
+            "a 7-column stored day's open is measured before and after with the command"
+          ],
+          "landedAt": "2026-12-03T22:52:55.962Z"
+        },
+        {
+          "id": "2 the VIX clock from the store",
+          "track": "enginespeed",
+          "status": "landed",
+          "commit": "dacd847",
+          "also": [],
+          "brief": "Improvement 4: backtest/vix.rs:30-38 and expressions.rs:183-209 read NIFTY from the archive twice on every non-NIFTY run; read it from the store, archive as fallback.",
+          "covers": [
+            "vixstore"
+          ],
+          "accept": [
+            "a SENSEX run's files have the same sha256 before and after",
+            "the VIX clock's open is measured before and after"
+          ],
+          "landedAt": "2026-12-03T23:06:50.270Z"
+        },
+        {
+          "id": "3 a frame priced once per wave",
+          "track": "enginespeed",
+          "status": "landed",
+          "commit": "5618298",
+          "also": [],
+          "brief": "Improvement 3: atm_iv is 83% of a trial-second and depends only on the frame, the rate rows and the session; cache it per wave (keyed by the frame's timestamp) so trials share it.",
+          "covers": [
+            "ivonce"
+          ],
+          "accept": [
+            "the 8-trial and a 32-trial sweep's trial files are identical at 1, 2 and 8 threads before and after",
+            "a replay equals its run on five days"
+          ],
+          "landedAt": "2026-12-03T23:57:23.732Z"
+        },
+        {
+          "id": "4 warm-up days opened once per wave",
+          "track": "enginespeed",
+          "status": "planned",
+          "also": [],
+          "brief": "Improvement 5: warm-up opens the same earlier day once per trial (0.77 s each); open it once per wave.",
+          "covers": [
+            "warmonce"
+          ],
+          "accept": [
+            "the put_lowest 8-trial sweep from 2026-09-08 gives identical trial files before and after"
+          ]
+        },
+        {
+          "id": "5 an archive day decoded once",
+          "track": "enginespeed",
+          "status": "planned",
+          "also": [],
+          "brief": "Improvement 2: plan_day then DayPlan::build each decompress the file (2 x 156 ms of a 479 ms open). Keep the first pass's plan in process. Rebase on D71's stop fix first: both touch the clock.",
+          "covers": [
+            "decodeonce"
+          ],
+          "accept": [
+            "DayColumns equal field by field for all 63 days built both ways",
+            "the three runs' sha256 are unchanged",
+            "an open is measured before and after"
+          ]
+        },
+        {
+          "id": "close",
+          "track": "enginespeed",
+          "status": "planned",
+          "also": []
+        }
+      ]
     }
   ],
   "other": [
@@ -7080,6 +8742,38 @@
     {
       "commit": "4254eac",
       "note": "CLAUDE.md's standing block rewritten by tally views claude after D60"
+    },
+    {
+      "commit": "8b67d14",
+      "note": "docs: the Fyers plan (SRC-10), its open points and the research kept in one file, at the operator's ask"
+    },
+    {
+      "commit": "1da6e9d",
+      "note": "docs: dashboard.md describes UI-14 as built by D65 (fill rule, rem columns, the four journeys), part of D65's close"
+    },
+    {
+      "commit": "217da72",
+      "note": "docs: SRC-10 as replaced (downloader in tools/fyers, NIFTY and SENSEX) and FYERS' login flow, in the one Fyers file"
+    },
+    {
+      "commit": "c7aee8d",
+      "note": "SRC-11: the Fyers backfill on the VPS, every instrument, down a timeframe ladder (plan doc)"
+    },
+    {
+      "commit": "91ba260",
+      "note": "The Fyers login over a port forwarded from the laptop (plan doc)"
+    },
+    {
+      "commit": "6c1bfb6",
+      "note": "D69: the Fyers download runs N workers under the one 400-a-minute limiter (operator session, at the operator's request; split out of task 6)"
+    },
+    {
+      "commit": "45ac71a",
+      "note": "D69: the Fyers checkpoint log syncs at most once a second (fsync was 84 ms on beonedge's data drive and capped 8 workers near 340 a minute)"
+    },
+    {
+      "commit": "c1fb565",
+      "note": "follow-ups to D69 tasks 3 to 5: ship.sh removes code main dropped, status plural, the listener page escaped"
     }
   ]
 }

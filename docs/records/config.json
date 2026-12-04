@@ -55,6 +55,12 @@
           "ui"
         ],
         "command": [
+          "nice",
+          "-n",
+          "15",
+          "ionice",
+          "-c",
+          "3",
           "bash",
           "-c",
           "cd ui && npm run typecheck && npm test -- --maxWorkers=4 && npm run build"
@@ -65,7 +71,12 @@
         "paths": [
           "crates",
           "python",
-          "tests",
+          "tests/unit",
+          "tests/integration",
+          "tests/fixtures",
+          "tests/release",
+          "tests/python/fixtures/smile",
+          "tests/python/fixtures/results",
           "migrations",
           "docker",
           "config",
@@ -77,21 +88,36 @@
           ".dockerignore"
         ],
         "command": [
+          "nice",
+          "-n",
+          "15",
+          "ionice",
+          "-c",
+          "3",
           "cargo",
           "test",
-          "--locked"
+          "--locked",
+          "-j",
+          "8"
         ]
       },
       {
         "name": "python",
         "paths": [
           "python",
-          "tests/python"
+          "tests/python",
+          "tools/fyers"
         ],
         "command": [
+          "nice",
+          "-n",
+          "15",
+          "ionice",
+          "-c",
+          "3",
           "bash",
           "-c",
-          "cd python && uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked pytest ../tests/python -q"
+          "cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest ../tests/python -q"
         ]
       },
       {

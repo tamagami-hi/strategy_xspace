@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "track": "premiumnight",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "premiumnight",
+    "at": "2026-12-03T14:44:18.623Z",
+    "lines": [
+      "D68 tasks 5 and 6 on track premiumnight; see the two commit bodies.",
+      "Task 5 carries review-104's three lows in its one commit (permutation reading, psr_0/min_trl bias named, clustering realised line close-to-close), my call to spare falcon a second landing.",
+      "The night-after premium has no real-table figure: the copy of the test stack's NIFTY table used for task 4 was deleted, and market data never enters git.",
+      "Task 6: market_of warms up on up to 120 sessions before the run's first day (calendar-counted when job.json gives closed days); Market.first_day and reported() mark the run's days; with_warm_up adds params.warm_up_sessions to every market item.",
+      "Still open from the worker audit: the Markov refits over expanding windows cost ~50 CPU s on a 2,000-day run; PELT (L8); Lows L2-L10 and L12."
+    ]
+  }
+}

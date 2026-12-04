@@ -799,8 +799,16 @@
       "section": "3. The simulator",
       "text": "**Lot sizes and charges come from admin tables,** each row effective from a date: STT, exchange transaction charges, SEBI fee, stamp duty, GST and brokerage, per instrument kind. They are seeded from [the researched values](../plans/reference/indian-market-costs-and-contracts.md), each row marked unverified until the operator confirms it.",
       "since": "the operator, 2026-10-29 (was row 15)",
-      "status": "decided, partly built: the tables and their unverified seeds (A0, `61fc509`, `cc4c79c`); the simulator's reading of them, in `ssp-core::costs` (A4, `39c1cf7`: [simulator](next/simulator.md) §6)",
-      "state": "partly built"
+      "status": "partly built: the tables and their seeds (A0, 61fc509, cc4c79c), the simulator's reading (A4, 39c1cf7), lot rows day by day (D59, fa8b54d); the charge rows stay unverified until the operator confirms them",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-03T05:48:05.603Z",
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T05:48:05.603Z"
+      }
     },
     {
       "id": "SIM-5",
@@ -955,45 +963,36 @@
       "id": "SIM-8",
       "group": "engine",
       "section": "3. The simulator",
-      "text": "**Lot sizes are kept day by day** for every contract of the underlyings StrategySpace holds, each day's row naming its source file. **NSE's own contract file** (`NSE_FO_contract_DDMMYYYY.csv.gz`, stored each trading day with the SPAN files since 2026-09-01) gives every NSE contract's lot for its day; every stored day is read, back to 2026-09-01, and each new one as it is stored. **Dhan's `api-scrip-master-detailed.csv`** (no credential, SAF-1 stands) is downloaded at 09:00 IST each market day, tried again until it succeeds or the session closes, and kept whole and compressed under `/srv/data/STRATEGY_SPACE/lots/dhan/`; it gives BSE contracts (SENSEX, BANKEX) and each stock's cash lot, and an NSE contract's lot on a day NSE's file is missing. Where both give a contract's lot for a day and differ, NSE's stands for an NSE contract and the admin is shown the disagreement. `lot_sizes`, by first expiry, stays the authority a run reads and is kept current from these rows. The admin sees each day's lots by date with their sources, the downloads and the disagreements, and can download Dhan's file at once. An equity's lot comes from Dhan's row for that stock; the earliest row also stands for earlier archived days. A failed download changes nothing and tells the admin.",
-      "since": "2026-12-02",
-      "status": "built 2026-12-02 as D59 (fa8b54d, 2cfd53f, a4e7449, b4267c7); CI green at b4267c7",
-      "state": "built",
+      "text": "**Lot sizes are kept day by day** for every contract of the underlyings StrategySpace holds, each day's row naming its source file. **Dhan's `api-scrip-master-detailed.csv` is the authority for lots** (no credential, SAF-1 stands): it is downloaded at 09:00 IST each market day, tried again until it succeeds or the session closes, and kept whole and compressed under `/srv/data/STRATEGY_SPACE/lots/dhan/`, and on every day it was downloaded its lot stands for every contract it lists, NSE's and BSE's, and for each stock's cash lot. **NSE's own contract file** (`NSE_FO_contract_DDMMYYYY.csv.gz`, stored each trading day with the SPAN files since 2026-09-01) is matched against it: where both give a contract's lot for a day and differ, Dhan's stands and the admin is shown the disagreement. Dhan keeps no past files, so on a day with no Dhan file (every day before the first download) or a contract Dhan does not list, NSE's file gives the lot, and then only when its MinLot and NewBrdLotQty agree; a contract whose two columns differ gets no NSE lot that day and is named in that day's `nse_lots_read` event under \"unequal\". `lot_sizes`, by first expiry, stays the authority a run reads and is kept current from these rows. The admin sees each day's lots by date with their sources, the downloads and the disagreements, and can download Dhan's file at once. An equity's lot comes from Dhan's row for that stock; the earliest row also stands for earlier archived days. A failed download changes nothing and tells the admin.",
+      "since": "2026-12-03",
+      "status": "replaced 2026-12-03: D59 built NSE first (fa8b54d to b4267c7); Dhan first, NSE matched against it, is not built",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-02T14:17:09.594Z",
-      "said": "\"download today instrument csv list from dhan, the thing is i would like to update it from the admin panel ... download the csv everyday and then fetch the lot sizes for the instruments that we have here. what i would like though is to be able to download the csv files from 1st september to till date and every market day at 9 am it will download the csv file and save the lot sizes for that day.\" Told Dhan keeps no past files and NSE's stored contract files hold each day's lots: \"but since from nse we are able to get the lot sizes do we need dhan'd csv as well?\" Told NSE's lacks SENSEX, BANKEX and cash lots, and shown the plan: \"yes build it\".",
+      "on": "2026-12-03T03:11:55.841Z",
+      "said": "Asked which of NSE's MinLot and NewBrdLotQty is a contract's lot when they differ (Q-84), recommended neither: \"Yes, all four\", then \"well for 84, as we are downloading dhan instrument csv take that as authoritative for lots.\" and \"and we can match what the nse side says.\"",
       "via": {
-        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
         "track": "main",
-        "agent": "claude-opus-5-5"
+        "agent": "claude-opus-5-5 (operator session)"
       },
       "confirmed": {
-        "at": "2026-12-02T11:01:40.346Z"
+        "at": "2026-12-03T03:12:17.255Z"
       },
       "accept": [
-        "Every NSE contract of a held underlying has its lot for every stored trading day from 2026-09-01, read from NSE's contract file",
-        "Dhan's file is downloaded at 09:00 IST each market day, retried on failure until the session closes, and kept whole and compressed under /srv/data/STRATEGY_SPACE/lots/dhan/",
-        "SENSEX and BANKEX contracts and stocks' cash lots come from Dhan's rows; an NSE contract falls back to Dhan's on a day NSE's file is missing",
-        "A day where NSE and Dhan disagree on a contract's lot is shown to the admin, and NSE's stands",
+        "On a day Dhan's file was downloaded, every contract it lists takes Dhan's lot, NSE contracts included",
+        "Where NSE's file gives a different lot for the same contract and day, Dhan's stands and the admin is shown the disagreement",
+        "On a day with no Dhan file, or for a contract Dhan does not list, NSE's lot stands when MinLot equals NewBrdLotQty; when they differ the contract has no NSE lot that day and is named under unequal",
         "lot_sizes by first expiry is kept current from the daily rows, so runs read lots as before",
-        "The admin page shows a chosen day's lots by underlying and expiry with their source, the downloads and the disagreements, and downloads Dhan's file at once"
+        "Stored lot_days rows stay readable by the previous release (rule 9)"
       ],
       "paths": [
         "crates/ssp-app/src/**",
         "crates/ssp-core/src/**",
-        "migrations/**",
         "ui/src/**",
         "docs/engine/next/simulator.md",
-        "docs/plans/next/http-api.md",
-        "docs/plans/next/dashboard.md",
-        "docs/plans/next/data-model.md"
-      ],
-      "statusVia": {
-        "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
-        "track": "main",
-        "agent": "claude-opus-5-5",
-        "at": "2026-12-02T14:17:09.594Z"
-      }
+        "docs/plans/next/data-model.md",
+        "docs/manual/**"
+      ]
     },
     {
       "id": "ENG-10",
@@ -2768,6 +2767,466 @@
         "agent": "claude-opus-5-5",
         "at": "2026-12-02T20:20:58.100Z"
       }
+    },
+    {
+      "id": "DEP-13",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "**The old copies of `market/` and `registry/` that DEP-12's move left in `/srv/dev_stack/STRATEGY_SPACE/data` (marked `.ssp-moved`) are deleted once no kept rollback release is older than D59** (`0.1.1-dev.1187`; `keep_releases` is 3): the deploy that leaves only D59 or later releases kept removes them, and a deploy that still keeps an older release leaves them. Nothing else deletes them.",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, not built (answers Q-83)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T03:11:55.499Z",
+      "said": "Asked when a release may delete the old copies (after a set time, once no kept rollback release predates D59, or only on the operator's word), and recommended the second: \"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T03:12:18.100Z"
+      },
+      "accept": [
+        "A deploy removes /srv/dev_stack/STRATEGY_SPACE/data/market and /registry, those marked .ssp-moved, only when every release it keeps is D59 (0.1.1-dev.1187) or later",
+        "A deploy that still keeps a release from before D59 leaves them as they are",
+        "The removal never runs sudo on the VPS and touches nothing outside strategy_space and ssp-*"
+      ],
+      "paths": [
+        "release_manager/**",
+        "docs/manual/containers-and-deployment.md"
+      ]
+    },
+    {
+      "id": "SPEC-18",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**With `books: \"per_side\"`, a side whose book an overall stop or target ended enters no more that day,** as a separate strategy's day ends at its overall stop: its rising edge is spent as `book_ended` in the replay, whatever its own `max_entries` and the strategy's allow. The other sides may still enter.",
+      "since": "2026-12-03",
+      "status": "built 2026-12-03 as D60's meanwhile (8685c595, d9c0a1fc); answers Q-85",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-03T03:11:56.289Z",
+      "said": "Asked whether a side may enter again after an overall stop or target ends its book (Q-85), recommended keeping \"no\", as two separate strategies would: \"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T03:12:18.825Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-core/src/backtest/**",
+        "docs/engine/next/strategy-spec.md"
+      ]
+    },
+    {
+      "id": "ANA-33",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**A strategy's trade figures count positions, not legs.** A position is a book's round trip from flat to flat: it starts when a book opens anything while flat and ends when that book is flat again. A leg's re-entry or a lazy leg opened while the book holds anything belongs to it; with `books: \"per_side\"` each side's book has its own positions; two entries that overlap in one shared book are one position; an exit and an entry in the same second are two positions. Its P&L, charges and slippage are its legs' sums, its holding time runs from its first entry to its last exit, and its worst and best open P&L are those of its legs together. Every trade figure counts positions: trades, win rate and its interval, average win and loss, payoff ratio, profit factor, expectancy per trade, largest win and loss, SQN, trade streaks and the runs test, edge ratio, average holding time, cost per trade, P&L per lot, the trade Monte Carlo, and the worker's binomial win-rate test, Kelly, optimal f and the bootstrap's trade items. The trade list stays one row per leg, with its position; the by-leg breakdown stays. A single-leg strategy's figures are unchanged. Old runs show positions without a rerun.",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, not built (answers Q-86)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T03:11:56.638Z",
+      "said": "Shown on run 01a239b9 that by leg the win rate is 45% against 58.6% by position, the profit factor 1.41 against 2.83 and the Monte Carlo drawdown p50 ₹20,963 against ₹5,307, and asked to change the trade figures to count positions: \"Yes, plan it\". Then shown two definitions, (a) flat to flat on each book, recommended, (b) only the legs one decision opened: \"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T03:12:19.752Z"
+      },
+      "accept": [
+        "The operator's run 01a239b9 reads 70 positions: 41 won, profit factor 2.83, largest loss -Rs 2,687 (put 50, call 20)",
+        "Every single-leg strategy's metrics are byte-identical before and after (the control)",
+        "A straddle with a leg re-entry is one position; a per_side strategy's put and call are separate positions; a same-second hand-over in a shared book is two",
+        "The trade Monte Carlo, the binomial win-rate test, Kelly, optimal f and the bootstrap's trade items read positions",
+        "The trade list keeps one row per leg with a position column; the by-leg breakdown is unchanged",
+        "An old run's result shows position figures without a rerun; a stored analysis report counted by leg says so until it is requested again",
+        "A sweep never ranks a trial counted by legs against one counted by positions without saying so",
+        "Files stay readable by the previous release (rule 9)"
+      ],
+      "paths": [
+        "crates/ssp-core/src/metrics/**",
+        "crates/ssp-core/src/adjust/**",
+        "crates/ssp-core/src/results/**",
+        "crates/ssp-app/src/**",
+        "python/ssp_worker/**",
+        "ui/src/results/**",
+        "docs/plans/next/data-model.md",
+        "docs/engine/next/analytics-plan.md",
+        "docs/engine/completed/analytics/analytics-worker.md",
+        "docs/manual/**"
+      ]
+    },
+    {
+      "id": "UI-14",
+      "group": "plans",
+      "section": "The dashboard",
+      "text": "**Every table fills the window below it and keeps its columns still.** A table's panel reaches the window's bottom whatever its row count: a short table's panel stretches, with the blank space inside the panel, and a long one scrolls inside a panel one window tall at most. Every column has a declared width, so no width moves when the table is scrolled or refreshed; a column that a table can show is always shown.",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, building as D65 (track tablefit)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T05:08:42.065Z",
+      "said": "\"for some pages the table are not covering the pages entire and leaves a space at the bottom. also table's column width changes as we scroll.\" Asked whether a short table's panel should stretch to the window's bottom or end at its last row: \"Yes, stretch it\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T05:15:01.411Z"
+      },
+      "accept": [
+        "At 1280x800, 1920x1080 and 1920x1200, no table page leaves blank space below its table panel, short tables included",
+        "No column of any table moves when it is scrolled top to end or refreshed",
+        "Jobs always shows its actions column"
+      ],
+      "paths": [
+        "ui/src/components/**",
+        "ui/src/**",
+        "docs/plans/next/dashboard.md"
+      ]
+    },
+    {
+      "id": "SPEC-19",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**With `books: \"per_side\"`, a side may carry its own `stop_loss`,** written as `overall_risk.stop_loss` is (e.g. `{\"type\": \"premium_pct\", \"value\": 75}`). It replaces the overall stop for that side's book only: measured on that side's own fills and MTM as SPEC-17's book is, ending only that side's book (SPEC-18), and drawn as that side's stop in the replay. A side without one keeps `overall_risk.stop_loss`. A side's `stop_loss` on a shared-book or one-sided document is refused (E_PER_SIDE_ONLY). Every saved document runs as before.",
+      "since": "2026-12-03",
+      "status": "built 2026-12-03 as D66 (8c8f77f0, dcb3b834); review running; test-stack check after deploy",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-03T05:46:33.690Z",
+      "said": "After the stop grid on 2026-12-03 (\"my opinion 50% put and 75% call is the sweet spot\"; told one document holds one stop for both sides and a split needs each side's own stop), asked whether to build per-side stops after 13:15: \"now, only the audit and checks should be done after 13:15\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T05:15:00.703Z"
+      },
+      "accept": [
+        "A per_side document with the put side at 50% and the call side at 75% equals the separate put (50%) and call (75%) strategies on every day of 1 Sep to 2 Dec (Rs 60,257.34 on the test stack)",
+        "A side without its own stop keeps the overall stop; every saved document's fills are byte-identical",
+        "A side's stop_loss on a shared-book or one-sided document is refused with E_PER_SIDE_ONLY",
+        "The builder edits a side's stop; the replay's side book draws that side's own stop",
+        "Stored documents stay readable by the previous release (rule 9)"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-core/src/backtest/**",
+        "crates/ssp-app/src/**",
+        "ui/src/builder/**",
+        "ui/src/replay/**",
+        "docs/engine/next/strategy-spec.md",
+        "docs/manual/**"
+      ],
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T05:46:33.690Z"
+      }
+    },
+    {
+      "id": "SRC-10",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**History before the archive comes from FYERS Prime once, by a downloader in this repository's `tools/fyers`; tickvault's end-of-day 1-minute save comes later.** The downloader takes, at 1 minute, NIFTY and SENSEX: the spot, India VIX if served, the current future and expired weekly options ATM ±15 with OI; 1 Sep to 30 Nov 2026 first, checked minute by minute against the archive, then back to the first dates (NIFTY 2018-10-10, SENSEX 2023-08-07). It writes the archive's exact `.bin` layout through tickvault's own codec, used read-only as a library, into `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin` (BAR-4), everything else computed as the engine does for the archive, a missing minute unknown (rule 5). It authenticates with a FYERS non-trading app: the App ID and secret sit in a file the operator places outside git, the operator logs in each day in the browser, and the tool only exchanges the redirect's auth code for the day's token. After it, tickvault gains the daily end-of-day job. The plan, its open points and the research are kept in one file, docs/market_data/reference/fyers-historical-data.md.",
+      "since": "2026-12-03",
+      "status": "partly built (D69, 2026-12-04): the downloader, the login and the check are built; the files follow SRC-11 and BAR-5, not BAR-4's layout; the archive check waits on a reader; tickvault's daily end-of-day save comes later",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-03T20:38:33.848Z",
+      "said": "\"Leave tick vault for now it comes later after strategy space and data is downloaded from fyers.\" Asked where the one-time downloader should live: \"tools fyers is the folder\". Earlier: \"fyers download is a one time thing, we will do it once and then we will make tickvaults to download ohlc 1min data at end of day and save it per day\"; \"i only care about nifty and sensex\".",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T11:32:25.482Z"
+      },
+      "paths": [
+        "tools/fyers/**",
+        "docs/market_data/reference/fyers-historical-data.md"
+      ],
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T20:38:33.848Z"
+      }
+    },
+    {
+      "id": "SPEC-20",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**`realised_vol` is annualised by the exchange's sessions in the 365 days before the date,** counted from the calendar as known on that date, never from the run's own range. It is computed by one function that the run and the replay both read, so a day's value no longer changes with the range's end, a later no_data day or a walk-forward window (audit A1, a look-ahead under rule 6).",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, building in D67",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T08:35:59.154Z",
+      "said": "Asked (audit A1) what A an in-run realised_vol should use, recommended the sessions in the 365 days before each date, causal and the same in run and replay, with a fixed 252 as the alternative: \"Yes as recommended\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T11:32:26.260Z"
+      },
+      "accept": [
+        "A day's realised_vol is the same whatever the run's range end, and equal in the run and the replay",
+        "It uses the sessions in the 365 days before the date from the calendar"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/replay/**",
+        "docs/engine/next/strategy-spec.md"
+      ]
+    },
+    {
+      "id": "SPEC-21",
+      "group": "engine",
+      "section": "4. Entries",
+      "text": "**A breakout's prior range is warmed from earlier archive days on a run's first day,** as the replay and the expressions already are, by one mechanism the run, the replay and expressions share; a gap day inside its window makes the range unknown (rule 5). Bar series restart, re-warmed, after a no_data day rather than joining prices across the gap (audit A4, A9).",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, building in D67",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T08:35:59.530Z",
+      "said": "Asked (audit A4) whether the breakout's prior range should be warmed from earlier archive days on a run's first day and be unknown with a gap day in its window, and (A9) whether bar series reset or continue across a no_data day, recommended warming, unknown on a gap, and restarting bars: \"Yes as recommended\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T11:32:26.981Z"
+      },
+      "accept": [
+        "A run's first day has the same prior range as the replay and the expressions",
+        "A gap day in the window makes the range unknown",
+        "Bar series re-warm after a no_data day"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/replay/**",
+        "docs/engine/next/strategy-spec.md"
+      ]
+    },
+    {
+      "id": "SIM-15",
+      "group": "engine",
+      "section": "3. The simulator",
+      "text": "**Special sessions are dated rows in the session table, and a run can leave them out.** A special session (such as the Muhurat session of 2026-11-08) is a row for its date with its own hours, entered by the admin, so a run on that day uses its real window (audit A5). Run setup, the sweep and hold-out setups and a view's filters gain \"Special sessions: include / leave out\"; left out, those days are excluded like a filtered day and named as such. Include stays the default, so every saved run reads as before.",
+      "since": "2026-12-03",
+      "status": "decided 2026-12-03, building in D67",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T08:35:59.908Z",
+      "said": "Asked (audit A5) whether special sessions such as Muhurat should be dated rows in the session table, recommended yes: \"Yes as recommended, and make a feature to exclude days like the special trading day like muhurat trading session.\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T11:32:27.715Z"
+      },
+      "accept": [
+        "The admin enters a dated special session with its hours, and a run on that date uses them",
+        "Run setup, sweep and hold-out setups and view filters can leave special sessions out, named as left out",
+        "Without the choice, every run reads as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/**",
+        "migrations/**",
+        "ui/src/**",
+        "docs/engine/next/simulator.md",
+        "docs/plans/next/data-model.md",
+        "docs/manual/**"
+      ]
+    },
+    {
+      "id": "ANA-34",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The variance premium compares implied volatility with realised volatility over the time that IV prices** (2026-12-03): the ATM IV seen at a session's open is paired with the spot's return from that open to the next session's open, which is the session itself and the night after it. The night before the open is left out, since IV at the open no longer prices it. Overnight moves stay included, and the intraday one-second realised volatility does not stand in (worker audit H3). Where either open is unknown, the pair is unknown (rule 5). iv_minus_realised's lagged realised volatility stays close-to-close over the 5 returns ending at the previous close (no look-ahead).",
+      "since": "2026-12-03",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T13:21:21.376Z",
+      "said": "Use the night after",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T14:10:03.009Z"
+      },
+      "accept": [
+        "options.variance_premium and iv_minus_realised use close-to-close realised volatility, stated in the item's method"
+      ],
+      "paths": [
+        "python/ssp_worker/analyses/options.py",
+        "docs/engine/completed/analytics/analytics-worker.md"
+      ]
+    },
+    {
+      "id": "SRC-11",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The Fyers backfill runs on the VPS and takes everything, down a timeframe ladder** (2026-12-03): the code runs from `/srv/dev_stack/HISTORICAL_DATA` on beonedge and saves to `/srv/data/DATA_DOWNLOADER/OHLC`; nothing is downloaded to falcon. It takes every instrument FYERS serves (indices, F&O with every listed strike, every stock's cash) at 1 minute. A coarser step (3, 5, 10, 15, 30, 60, 120, 240 minutes, then the day, then the month) is kept only before the finer one's first candle. The folders are `<TF>/{INDEX,FNO}/<EXCHANGE>/<NAME>/<YYYY>/<date>.bin` and `<TF>/EQUITY/<EXCHANGE>/<YYYY>/<date>.bin` for minute timeframes, one file per instrument from the day up, plus `_coverage`, `_raw` and `_state` (the layout is the builder's choice, in docs/market_data/reference/fyers-historical-data.md). It widens SRC-10's NIFTY-and-SENSEX scope.",
+      "since": "2026-12-03",
+      "status": "built (D69 tasks 4, 6, 8 to 11, 2026-12-04); running on beonedge since 2026-12-03",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-03T20:38:34.312Z",
+      "said": "i don't want to run the downloader script here in this machine, cause obviously its storage problem. do the script will run from my vps /srv/dev_stack/HISTORICAL_DATA and the data that are downloaded will be saved in /srv/data/DATA_DOWNLOADER/OHLC ... i would prefer 1 min data up to anything that is available in the one minute data segment, this includes F&O and as well as equity or cash of all the stocks available by fyers, then when 1 min data expires i want the next time frames data like 3min, but don't include the time for which 1min data is available, and so on with 5min, then like this to the day and then at the very last the month. you need to decide the folder structure, as well to keep them.",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T12:32:25.627Z"
+      },
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T20:38:34.312Z"
+      }
+    },
+    {
+      "id": "ANA-35",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The worker's market fits warm up on up to 120 sessions before the run's first day** (2026-12-03, Q-88): GARCH, GJR, EGARCH, HAR-RV, the Markov and HMM regimes, the underlying's BOCPD, the IV and VIX ranks and the variance premium read the market table's rows from up to 120 sessions before the run's first day (as many as the table holds) through its last day. Only the run's own days are reported. Nothing after a day is read for that day (no look-ahead), and a session missing inside the window is an unknown row.",
+      "since": "2026-12-03",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T13:22:59.537Z",
+      "said": "Yes, up to 120",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T14:10:03.778Z"
+      }
+    },
+    {
+      "id": "ANA-36",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A position's lots are its whole copies of the structure** (2026-12-03, Q-87): the greatest common divisor of the lots its legs open. A 1:2 ratio spread is 1 lot, 2:4 is 2 and 2:3 is 1; a position whose legs all open the same lots counts those lots, as before. ANA-33's P&L per lot divides by it, so it is no longer unknown for mixed-lot positions.",
+      "since": "2026-12-03",
+      "status": "built in D71 (6810f92, 2026-12-04): a position's lots are the GCD of its legs' opened lots",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-03T23:03:16.762Z",
+      "said": "Whole copies (GCD)",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T14:10:04.607Z"
+      },
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T23:03:16.762Z"
+      }
+    },
+    {
+      "id": "BAR-5",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**Candle files have a schema of their own** (2026-12-03): the Fyers backfill's `.bin` files under `OHLC/<TF>/` are written with tickvault's codec and framing, frame by frame (a header, then length-prefixed frames, zstd), but in a candle schema. Each frame is one candle period and holds every instrument's open, high, low, close, volume and open interest for it. There are no bid, ask or depth fields, so nothing can be misread as a price (rule 5), and no `ohlc_*` day-OHLC fields, so no field means two things. The header names the timeframe as well as the path. zstd's content checksum is turned on, so any zstd reader detects a corrupt file. tickvault's later end-of-day job writes the same schema; BAR-4's per-second layout is unchanged.",
+      "since": "2026-12-03",
+      "status": "built (D69 task 2; schema 2 with IV and four Greeks in task 9, 2026-12-04)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-03T20:38:34.827Z",
+      "said": "Own candle schema",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T14:10:05.178Z"
+      },
+      "statusVia": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)",
+        "at": "2026-12-03T20:38:34.827Z"
+      }
+    },
+    {
+      "id": "ANA-37",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Margin before the archive comes from the SPAN files already held, by weekday** (2026-12-03): for days before 2026-09-01 (the Fyers history), a run's margin is worked out from what the SPAN files we already hold show on the same weekday, Monday to Friday. No SPAN or margin history is downloaded for those years. How the weekday figure is carried over (for example as a share of the notional, or by DTE) is settled when C1's OHLC mode is built, and the result is labelled as estimated from the held weekdays.",
+      "since": "2026-12-03",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T13:33:19.788Z",
+      "said": "ok for the data older than 1 Sep. i want the margin to be calculated according to the seen days (monday to friday) of the current files that i have, no need to go ahead and download years and years of data for the margin and all.",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T14:10:05.972Z"
+      }
+    },
+    {
+      "id": "SPEC-22",
+      "group": "engine",
+      "section": "Expressions",
+      "text": "Where a calendar year inside a date's 365-day window has no holiday rows for the exchange, the count of trading sessions before that date is unknown, so realised_vol's annualisation (SPEC-20) reads unknown on that date and names the year whose holiday rows are missing. A year with rows counts weekdays less the rows entered, as before. The operator enters NSE's published holiday lists for the missing years.",
+      "since": "2026-12-03",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-03T19:19:37.849Z",
+      "said": "option B",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-03T19:19:50.970Z"
+      },
+      "accept": [
+        "a date whose window reaches a year with no holiday rows for its exchange reads realised_vol unknown, with the missing year named, seen failing first",
+        "a year with rows gives the same values as before"
+      ]
     }
   ],
   "replaced": [
@@ -2959,6 +3418,34 @@
       "was": "**Lot sizes are refreshed every day from the broker's public instrument master,** Dhan's `api-scrip-master-detailed.csv`, which needs no credential (SAF-1 stands): a job after the close downloads it, updates `lot_sizes` for every underlying and contract, and deletes the file. **An equity's lot comes from the same file's row for that stock,** so an equity leg's quantity is `lots × lot_size` like any other (RELIANCE's is 1); the earliest refreshed row also stands for earlier archived days, because a cash lot is not revised by contract. A refreshed row names the file's date in `source` and counts as verified. A failed download changes nothing and tells the admin. This amends SIM-4 for lot sizes (was row 36).",
       "replaced": "2026-12-02, by SIM-8",
       "why": "the operator asked for lot sizes kept day by day, a 09:00 download kept whole, history from 2026-09-01 and admin control; NSE's own contract file gives NSE contracts, Dhan's BSE contracts and cash lots"
+    },
+    {
+      "id": "SIM-8",
+      "group": "engine",
+      "was": "**Lot sizes are kept day by day** for every contract of the underlyings StrategySpace holds, each day's row naming its source file. **NSE's own contract file** (`NSE_FO_contract_DDMMYYYY.csv.gz`, stored each trading day with the SPAN files since 2026-09-01) gives every NSE contract's lot for its day; every stored day is read, back to 2026-09-01, and each new one as it is stored. **Dhan's `api-scrip-master-detailed.csv`** (no credential, SAF-1 stands) is downloaded at 09:00 IST each market day, tried again until it succeeds or the session closes, and kept whole and compressed under `/srv/data/STRATEGY_SPACE/lots/dhan/`; it gives BSE contracts (SENSEX, BANKEX) and each stock's cash lot, and an NSE contract's lot on a day NSE's file is missing. Where both give a contract's lot for a day and differ, NSE's stands for an NSE contract and the admin is shown the disagreement. `lot_sizes`, by first expiry, stays the authority a run reads and is kept current from these rows. The admin sees each day's lots by date with their sources, the downloads and the disagreements, and can download Dhan's file at once. An equity's lot comes from Dhan's row for that stock; the earliest row also stands for earlier archived days. A failed download changes nothing and tells the admin.",
+      "replaced": "2026-12-03, by SIM-8",
+      "why": "the operator made Dhan's instrument file the authority for lots on 2026-12-03, with NSE's file matched against it (answers Q-84)"
+    },
+    {
+      "id": "SRC-10",
+      "group": "market_data",
+      "was": "**History before the archive comes from FYERS Prime once, and tickvault then saves every market day's 1-minute OHLC at the close.** Both pieces are built in tickvault (`~/PROJECTS/market_data_dwndr`): a one-time backfill at 1 minute (NIFTY spot, India VIX if served, the current future, expired weekly options ATM ±15 with OI; 1 Sep to 30 Nov 2026 first, checked minute by minute against the archive, then back to 2018-10-10), and an end-of-day job that saves each day's 1-minute OHLC, one file per day. Both write through tickvault's own codec into `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin` (BAR-4), exactly as the archive is saved, everything else computed as the engine does for the archive, a missing minute unknown (rule 5). Credentials and the daily Fyers login are the operator's. The plan, its open points and the research are kept in one file, docs/market_data/reference/fyers-historical-data.md.",
+      "replaced": "2026-12-03, by SRC-10",
+      "why": "the operator moved the one-time downloader out of tickvault on 2026-12-03: it lives in strategy_xspace's tools/fyers, and tickvault's daily job comes later"
+    },
+    {
+      "id": "ANA-34",
+      "group": "engine",
+      "was": "**The variance premium compares implied volatility with close-to-close realised volatility,** overnight moves included, since implied volatility prices them; the intraday one-second realised volatility no longer stands in for it (worker audit H3: 9.25% against 14.04% on the real table, so the premium read about three times too large).",
+      "replaced": "2026-12-03, by ANA-34",
+      "why": "D68's review (review-106) found the premium paired IV at a session's open with the return from the previous close, which holds the night before the open, a night that IV no longer prices; the operator chose the night after"
+    },
+    {
+      "id": "BAR-5",
+      "group": "market_data",
+      "was": "**Candle files have a schema of their own** (2026-12-03): the Fyers backfill's `.bin` files under `OHLC/<TF>/` are written with tickvault's codec, frame by frame, with its header and checksums, but in a candle schema. Each frame is one candle period and holds every instrument's open, high, low, close, volume and open interest for it. There are no bid, ask or depth fields, so nothing can be misread as a price (rule 5), and no `ohlc_*` day-OHLC fields, so no field means two things. The header names the timeframe as well as the path. tickvault's later end-of-day job writes the same schema; BAR-4's per-second layout is unchanged.",
+      "replaced": "2026-12-03, by BAR-5",
+      "why": "the first text said tickvault's codec has checksums; it has none (a header, then [u32 length][payload] frames, zstd). The operator's choice, a candle schema of its own written with that codec, is unchanged; integrity comes from zstd's own content checksum, a builder's choice that changes no format"
     }
   ]
 }

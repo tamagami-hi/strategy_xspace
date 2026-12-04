@@ -1,0 +1,1736 @@
+{
+  "schema": 1,
+  "milestone": "D69",
+  "records": [
+    {
+      "id": "3a672de9-d03f-480c-85a6-3bd008a902c5",
+      "task": "1 the client, login and planner",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_login.py::test_a_redirect_with_another_state_is_refused ../tests/python/fyers/test_fyers_limiter.py::test_the_second_rate_limit_answer_of_the_day_stops_the_run ../tests/python/fyers/test_fyers_gaps.py::test_every_session_minute_without_a_candle_is_listed_as_runs ../tests/python/fyers/test_fyers_credentials.py::test_an_expired_token_asks_for_a_new_login \"../tests/python/fyers/test_fyers_answers.py::test_each_token_error_code_asks_for_a_new_login[-17]\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T09:03:09Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T090309Z-644059-red.log",
+        "sha256": "2b1e16aa8e44bce8ed2edba01771c00bfb6821f3b2ae6bd66660f7aa85972b27",
+        "bytes": 4826
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 5,
+        "ignored": 0
+      },
+      "note": "five breaks by hand: no state check, stop at 3 breaches, gaps forward-filled, token valid at 06:30, -17 not a token error",
+      "head": "217da721528559d11f703e93593c545a1b622c1c",
+      "dirty": true
+    },
+    {
+      "id": "236993c0-e7c2-4eb1-9e20-c3bd385e8722",
+      "task": "1 the client, login and planner",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check --config pyproject.toml ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --config pyproject.toml --check ../tools/fyers ../tests/python/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T09:03:20Z",
+      "seconds": 10,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T090320Z-648184-green.log",
+        "sha256": "6872a91a97df674454d98498a362a8b980fc1ac2e2d236e26c4305ed84bd37ba",
+        "bytes": 226
+      },
+      "summary": {
+        "passed": 134,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "217da721528559d11f703e93593c545a1b622c1c",
+      "dirty": true
+    },
+    {
+      "id": "f93fec23-a93a-4d1d-b1b5-3dc382cd5208",
+      "task": "1 the client, login and planner",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked ruff check --config pyproject.toml ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --config pyproject.toml --check ../tools/fyers ../tests/python/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T09:08:18Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T090818Z-737497-green.log",
+        "sha256": "e33f9ae134e3f323a40fe7afd8c3dcb2df62deac39f0d7ef9b89c193f0e9c3f5",
+        "bytes": 227
+      },
+      "summary": {
+        "passed": 135,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "217da721528559d11f703e93593c545a1b622c1c",
+      "dirty": true
+    },
+    {
+      "id": "a6a0d8d4-0409-4ef6-968d-3f6f9de6c824",
+      "task": "3 the login over a forwarded port",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_listen.py ../tests/python/fyers/test_fyers_login_sh.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T12:48:40Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T124840Z-2496584-red.log",
+        "sha256": "cdb0dba9f956a46fd78dd7fffd4cd8c7823375340e5025dc5a3a05dea718b519",
+        "bytes": 6072
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 6,
+        "ignored": 1
+      },
+      "note": "breaks by hand: no state check in the listener or the redirect reader, bind 0.0.0.0, login.sh exits 0",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "2aef6dfa-a55e-4e58-941f-beebfa6646f7",
+      "task": "3 the login over a forwarded port",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "uvx --offline --from shellcheck-py shellcheck tools/fyers/login.sh && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T12:48:50Z",
+      "seconds": 28,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T124850Z-2500228-green.log",
+        "sha256": "fd8869c4d47c1e1fe51b1fca798d5fe5b4ca93170bb1b700ab92526fd2de6547",
+        "bytes": 318
+      },
+      "summary": {
+        "passed": 155,
+        "failed": 0,
+        "ignored": 1
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "3db83d50-9033-4457-899d-d5325047a352",
+      "task": "5 the code on the VPS",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "uvx --offline --from shellcheck-py shellcheck --severity=warning tools/fyers/ship.sh && cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_ship_sh.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T13:10:52Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T131052Z-2778338-green.log",
+        "sha256": "8b136b26dbbcd1720ad1264f390cdc21d18b7ca8c2f4aed8a696b34225111e3d",
+        "bytes": 109
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1
+      },
+      "head": "fb17110713f55565d203fd0c8d88f8d7675453a0",
+      "dirty": true
+    },
+    {
+      "id": "87c88a8f-d087-4522-baee-13949d90ecfa",
+      "task": "5 the code on the VPS",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_ship_sh.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T13:11:02Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T131102Z-2781827-red.log",
+        "sha256": "fbb91a49a29811b2ede97a706de7ba0708b191ec855928d0bc992bf1237c8e7d",
+        "bytes": 1302
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 1
+      },
+      "note": "break by hand: the file-for-file comparison skipped",
+      "head": "fb17110713f55565d203fd0c8d88f8d7675453a0",
+      "dirty": true
+    },
+    {
+      "id": "fdd429d8-61da-42a1-8888-fe6fc9d49b09",
+      "task": "4 every instrument down the timeframe ladder",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_ladder.py ../tests/python/fyers/test_fyers_backfill.py ../tests/python/fyers/test_fyers_gaps.py ../tests/python/fyers/test_fyers_rawstore.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T13:19:48Z",
+      "seconds": 23,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T131948Z-2901113-red.log",
+        "sha256": "dfad6bb68b21b46d3db3fc59c3a2eca983934ff83cab3b681992fc8e81e4fe7b",
+        "bytes": 10976
+      },
+      "summary": {
+        "passed": 26,
+        "failed": 10,
+        "ignored": 1
+      },
+      "note": "breaks by hand: the cut at the finer start (minute and day), a forward-filled minute, checkpoints forgotten, gaps logged on every pass",
+      "head": "52339e475ba1270435c5260aae457be2b934bb23",
+      "dirty": true
+    },
+    {
+      "id": "2f4fcb8b-0883-47e4-affe-730f129ad45d",
+      "task": "4 every instrument down the timeframe ladder",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T13:26:22Z",
+      "seconds": 21,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T132622Z-3031074-green.log",
+        "sha256": "5f990f4456d48d0751a5c7ed6b93510150c3e04456a47057a89ef6abe6bd3f9b",
+        "bytes": 318
+      },
+      "summary": {
+        "passed": 155,
+        "failed": 0,
+        "ignored": 3
+      },
+      "head": "52339e475ba1270435c5260aae457be2b934bb23",
+      "dirty": true
+    },
+    {
+      "id": "df2ead85-4993-4505-898e-7dac84e1aa3e",
+      "task": "2 frames and the checker",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "uvx --offline --from shellcheck-py shellcheck --severity=warning tools/fyers/ship.sh && cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:03:31Z",
+      "seconds": 20,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T140330Z-3709706-green.log",
+        "sha256": "444b66bf61f04b36f5bcf341a088e33bfa714bb80acb9440b3839fa664471efb",
+        "bytes": 272
+      },
+      "summary": {
+        "passed": 157,
+        "failed": 0,
+        "ignored": 3
+      },
+      "note": "follow-ups: ship.sh drops removed code, status plural, escaped listener page",
+      "head": "735c7ba7a2fdefd4ed08f7194e06d7cb5b9a2b26",
+      "dirty": true
+    },
+    {
+      "id": "3be51034-d5f7-46f7-a739-4bfc4f200825",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:05:16Z",
+      "seconds": 23,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T140516Z-3748966-red.log",
+        "sha256": "d89d216103c8d3273b1dae8374ce735806c4b52ad6c240aee11b28ab9c644362",
+        "bytes": 11861
+      },
+      "summary": {
+        "passed": 158,
+        "failed": 9,
+        "ignored": 3
+      },
+      "note": "controls before the fix: later-day resume, daily cap, 5xx and network retries, bad master symbol, torn checkpoint line",
+      "head": "859ac0385520b144f9b25d8764e85a16c3955ada",
+      "dirty": true
+    },
+    {
+      "id": "e6c0550d-573a-4d9f-af1a-bad2cfbdf2be",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_limiter.py ../tests/python/fyers/test_fyers_client.py ../tests/python/fyers/test_fyers_cli.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:08:56Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T140856Z-3826907-red.log",
+        "sha256": "9258289c5e5d8b93dbce954196a52b561c0e98d6e091f659b00a2c535f7bd7af",
+        "bytes": 7225
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "breaks by hand: no daily cap check, no retries, the run date re-pinned to today",
+      "head": "859ac0385520b144f9b25d8764e85a16c3955ada",
+      "dirty": true
+    },
+    {
+      "id": "931b1439-384b-46b5-aa41-f313e6120c07",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:10:15Z",
+      "seconds": 34,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T141015Z-3869886-green.log",
+        "sha256": "7155606643312763a1501e6d6f146cb7bd7792bab17ee97fa33fbd9afd87ccbc",
+        "bytes": 318
+      },
+      "summary": {
+        "passed": 167,
+        "failed": 0,
+        "ignored": 3
+      },
+      "head": "859ac0385520b144f9b25d8764e85a16c3955ada",
+      "dirty": true
+    },
+    {
+      "id": "57de35be-6d92-4e3e-8a21-d3819b09f545",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_cli.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:13:16Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T141316Z-3925149-red.log",
+        "sha256": "ead9f399170d142d5ae2f4aecf34b237413b415c3dabb09d19cc923de861c9a0",
+        "bytes": 1318
+      },
+      "summary": {
+        "passed": 17,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "break by hand: a run begun before the pin re-pins to the later day",
+      "head": "c65722cc680d96f7d22ce9a69a70ae21b2002c45",
+      "dirty": true
+    },
+    {
+      "id": "821bbdcc-f7af-48d3-ba66-e98d55ec856c",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:13:21Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T141321Z-3927044-green.log",
+        "sha256": "ff6f7f15020259a88827d4ae6002ca6bbc3ef3f37fdb6387b76a7b8a219d4390",
+        "bytes": 318
+      },
+      "summary": {
+        "passed": 169,
+        "failed": 0,
+        "ignored": 3
+      },
+      "head": "c65722cc680d96f7d22ce9a69a70ae21b2002c45",
+      "dirty": true
+    },
+    {
+      "id": "d9932a55-5a07-4ef9-be44-e05d6cd7e421",
+      "task": "2 frames and the checker",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_candles.py ../tests/python/fyers/test_fyers_frames.py ../tests/python/fyers/test_fyers_check.py; cd .. && uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest -p no:cacheprovider -q tests/python/fyers/test_fyers_candles.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:28:57Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T142857Z-49512-red.log",
+        "sha256": "baed497c0f1dc05ab0d92661c48a96252fec3d3789e3b98b7e67558812593130",
+        "bytes": 2563
+      },
+      "summary": {
+        "passed": 22,
+        "failed": 4,
+        "ignored": 1
+      },
+      "note": "breaks by hand: fractional paise kept, a torn frame dropped silently, no zstd checksum, a missing minute filled, a minute's first value taken as its close",
+      "head": "26f4b8de935ed323c1e4b85ce7cdc4569943c342",
+      "dirty": true
+    },
+    {
+      "id": "e959a65d-52df-4350-9c56-cf1d06ed4c25",
+      "task": "2 frames and the checker",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_frames.py ../tests/python/fyers/test_fyers_check.py; cd .. && uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest -p no:cacheprovider -q tests/python/fyers/test_fyers_candles.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:29:59Z",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T142959Z-72394-red.log",
+        "sha256": "bbd37abc6654436ead5b50e4027cec8b656207d55df009e8d3caa1c0cd67a4c1",
+        "bytes": 5568
+      },
+      "summary": {
+        "passed": 15,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "breaks by hand: no zstd checksum, a missing minute filled, a minute's first value taken as its close",
+      "head": "26f4b8de935ed323c1e4b85ce7cdc4569943c342",
+      "dirty": true
+    },
+    {
+      "id": "a276c3cf-870e-4550-8d64-6ac00da17bce",
+      "task": "2 frames and the checker",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:31:22Z",
+      "seconds": 38,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T143122Z-97907-green.log",
+        "sha256": "640777ac891adfcc76d08cdc691e7e8f8c059eef9a579377bafc901f32e1830e",
+        "bytes": 318
+      },
+      "summary": {
+        "passed": 204,
+        "failed": 0,
+        "ignored": 4
+      },
+      "head": "26f4b8de935ed323c1e4b85ce7cdc4569943c342",
+      "dirty": true
+    },
+    {
+      "id": "cf5f1f57-1382-4bfa-b692-4f57dd008252",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest -p no:cacheprovider -q tests/python/fyers/test_fyers_check.py tests/python/fyers/test_fyers_candles.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:49:48Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T144948Z-492596-red.log",
+        "sha256": "75dc648f7688477ffd6e05d2e7995208c4eac79466652e1582b41e0ad0c55a0c",
+        "bytes": 4685
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "task 2 break by hand: zstd errors not translated, a corrupt file crashes",
+      "head": "8f1251dba5d5c43c4171d1448ccfdd322c50f7d5",
+      "dirty": true
+    },
+    {
+      "id": "4928a1c4-a5f1-437a-b105-63e2d0fa6df7",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers && cd .. && uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest -p no:cacheprovider -q tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:49:52Z",
+      "seconds": 75,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T144952Z-493771-green.log",
+        "sha256": "398cff5eacf3e649028d69efa02937adcffb0b4ecd2c854a795cb4aec48ef685",
+        "bytes": 590
+      },
+      "summary": {
+        "passed": 412,
+        "failed": 0,
+        "ignored": 8
+      },
+      "head": "8f1251dba5d5c43c4171d1448ccfdd322c50f7d5",
+      "dirty": true
+    },
+    {
+      "id": "3a6def12-ba55-4d60-9216-6b2697d6cb7b",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check HEAD~3 HEAD && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers && cd .. && uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest -p no:cacheprovider -q tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T14:56:46Z",
+      "seconds": 215,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T145646Z-617294-green.log",
+        "sha256": "7ea56c293d7dbe1ee15ccf08b31a7225f023afc76b99577cd972d6b4cd2cbdf8",
+        "bytes": 611
+      },
+      "summary": {
+        "passed": 420,
+        "failed": 0,
+        "ignored": 8
+      },
+      "note": "after rebasing onto 6c1bfb61 (the coordinator's six workers): task 6 and task 2 on top",
+      "head": "67a17660de9ee11a7b3fa4594f616a9342550047",
+      "dirty": false
+    },
+    {
+      "id": "4c48be85-60a4-4027-9a39-e8c66a8eb131",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_cli.py::test_eight_workers_through_the_command_line_keep_what_one_keeps"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T15:01:44Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T150144Z-724810-red.log",
+        "sha256": "b432668b92795a58163d513d7578913597a1b3bd1332b82d3a48a792a7f64214",
+        "bytes": 3621
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "break by hand: the pool drops its last instrument when several workers run",
+      "head": "67a17660de9ee11a7b3fa4594f616a9342550047",
+      "dirty": true
+    },
+    {
+      "id": "17476f7c-7ada-420a-b83f-fc763586adf1",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check main HEAD && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked ruff format --check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T15:06:53Z",
+      "seconds": 88,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T150653Z-802764-green.log",
+        "sha256": "e79fcb2f24fd9b31d2becffa0a2cb1de3d55395eaf313392d8f1deb884837a42",
+        "bytes": 328
+      },
+      "summary": {
+        "passed": 210,
+        "failed": 0,
+        "ignored": 6
+      },
+      "note": "rebased onto 45ac71a: 210 on 3.13, 214 on 3.14",
+      "head": "13d7633c002d38649657a5f170f79deefbf49d9a",
+      "dirty": false
+    },
+    {
+      "id": "d8087d69-b64b-4c7e-b5e8-73672ef3f42f",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_estimate.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T15:11:34Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T151134Z-889100-red.log",
+        "sha256": "8333bfe3231716000446ae63b7b955eaf67f7f5c815c8da29d92b7a817e5d0b3",
+        "bytes": 1946
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "break by hand: kept contract lists ignored by the estimate",
+      "head": "13d7633c002d38649657a5f170f79deefbf49d9a",
+      "dirty": true
+    },
+    {
+      "id": "dceeb6ec-8e60-4cca-acce-1c9790001dd8",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "git diff --check && cd python && uv run --locked ruff check . ../tools/fyers && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers",
+      "started": "2026-12-03T15:11:35Z",
+      "seconds": 99,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers/20261203T151135Z-889471-green.log",
+        "sha256": "c9e495d80ac766d38931aed54b75bc2663dd00355780be938b5a233aecd6f727",
+        "bytes": 381
+      },
+      "summary": {
+        "passed": 211,
+        "failed": 0,
+        "ignored": 6
+      },
+      "head": "13d7633c002d38649657a5f170f79deefbf49d9a",
+      "dirty": true
+    },
+    {
+      "id": "ef9124f1-0be9-427e-954b-b8792be7caad",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && uv run --locked pytest -p no:cacheprovider -q ../tests/python/fyers/test_fyers_greeks.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:41:36Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T184136Z-2893006-red.log",
+        "sha256": "c1255f2968312a5a845efdbdf677eacaa61f00f4aeed149a91fc35721e428c6f",
+        "bytes": 3362
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "controls before the fix: options asked without include_greeks; contracts kept without Greeks never asked again",
+      "head": "009e9301655bd58420b1640564bb061050529d94",
+      "dirty": true
+    },
+    {
+      "id": "620c33fb-37fa-422e-aea6-4ab685705959",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_candles.py::test_iv_and_the_greeks_travel_with_their_own_flags -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:57:54Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185754Z-3189182-red.log",
+        "sha256": "2e8f2988591378705a19e138a88221c56a254550802d41ea7b5eed67bc9fc7f1",
+        "bytes": 266
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: schema 2 writes and reads no Greek vectors",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "9133decc-c592-460e-8904-86af4465bcd2",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_candles.py::test_a_schema_one_file_still_reads_without_greeks -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:57:55Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185755Z-3189310-red.log",
+        "sha256": "64a7bbce5cbada2009e6c512b9a4b33b9d8106ae9c31fcf03b5a2d694bcc7180",
+        "bytes": 238
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: a schema 1 file is read as if it had Greek vectors",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "da7eecc2-ef6c-4a47-9bd1-1fb3399e73f9",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_frames.py::test_iv_and_the_greeks_reach_the_frames_with_their_own_flags -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:57:56Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185755Z-3189420-red.log",
+        "sha256": "6e9259ead1b347a41829c4fbb245a3b7ebee3e00877c1977b72502ec57e28a6c",
+        "bytes": 274
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: the frames ignore the Greek columns",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "43e98c40-247a-4a07-a6a6-efd75caefcb8",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_frames.py::test_an_answer_with_greeks_is_preferred_to_one_without -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:57:58Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185758Z-3189841-red.log",
+        "sha256": "d62f482d9de36872beca4d01c122773df2e49e635874671e02ccaa240a3ca03a",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: the answer without Greeks is not dropped beside one with",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "45f9fe53-7810-4945-8751-74e05b6a1369",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_contract_kept_without_greeks_is_asked_again_once_after_the_new_work -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:58:00Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185800Z-3190426-red.log",
+        "sha256": "9ca0431a9d28c4a8e4298778c5611e8efe69e04e22f6175b3f20383a2bf45704",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: a contract kept without Greeks is not held until after the new work",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "f85f62b9-6134-440b-a9eb-e301113f8eee",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_status_and_the_dry_run_count_the_greek_re_asks ../tests/python/fyers/test_fyers_greeks.py::test_the_status_and_dry_run_lines_name_the_greek_re_asks -q -p no:cacheprovider 2>&1 | tail -4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:58:02Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185802Z-3190959-red.log",
+        "sha256": "df8775c13156bc35f1fba60fd44ffbec457bb5aed38e49e2595793cf05fcc813",
+        "bytes": 310
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: no option series counts as kept without Greeks",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "f87a5809-4db3-4a60-a16b-9cfe6d715dda",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_candles.py::test_iv_and_the_greeks_travel_with_their_own_flags -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:42Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185942Z-3206463-red.log",
+        "sha256": "e8eb28cfdf16b6e09dab81803df9a7cf8e71878566b9c61518cd9cb60c084d31",
+        "bytes": 1982
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: schema 2 writes and reads no Greek vectors",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "3faad647-d101-404c-9107-84024ed3bfca",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_candles.py::test_a_schema_one_file_still_reads_without_greeks -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:45Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185945Z-3206678-red.log",
+        "sha256": "0e74167366a415e015d93973958e1a95f619d2aefeb9672570e3f442bac81d08",
+        "bytes": 2088
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: a schema 1 file is read as if it had Greek vectors",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "62ca4432-b9dd-4cc8-be3d-64c97a9a3b90",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_frames.py::test_iv_and_the_greeks_reach_the_frames_with_their_own_flags -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:46Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185946Z-3206777-red.log",
+        "sha256": "cf49097e14f5edaf860662350a76f27dacd89cc10721177c4f2179913e266442",
+        "bytes": 1770
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: the frames ignore the Greek columns",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "1e18b15f-c76c-46ea-8616-5acd4825a8b6",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_frames.py::test_an_answer_with_greeks_is_preferred_to_one_without -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:49Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185949Z-3207203-red.log",
+        "sha256": "056d81d2865ad4a79753bd2c41c37dd066aece5518d621b80640509d49a19fa9",
+        "bytes": 2026
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: the answer without Greeks, kept first, is not dropped beside one with",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "becf328e-dadc-4dd7-8c5e-7cbe9d192ff7",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_contract_kept_without_greeks_is_asked_again_once_after_the_new_work -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:50Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185950Z-3207559-red.log",
+        "sha256": "48ccaea13e4262249b743db151f2093208e54206faa1c38b6bd1a5a7bf193d58",
+        "bytes": 1579
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: a contract kept without Greeks is not held until after the stage's new work",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "b96889e3-7759-47aa-b8c3-1fe0ef295f22",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_status_and_the_dry_run_count_the_greek_re_asks ../tests/python/fyers/test_fyers_greeks.py::test_the_status_and_dry_run_lines_name_the_greek_re_asks -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T18:59:52Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T185952Z-3207963-red.log",
+        "sha256": "88409ba56a141a645122d727f4d930efb28c3db511a55c8bf82d7b5a5c71d0b1",
+        "bytes": 2780
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "hand-break: no option series counts as kept without Greeks",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "f47c54b4-4e41-4ef4-ac4d-d4dcf7bc33b1",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:03:57Z",
+      "seconds": 217,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T190357Z-3267205-green.log",
+        "sha256": "ceac13b2838fe01b9152e1daca97246b7c4f17f9e3ea330e815322480124313f",
+        "bytes": 772
+      },
+      "summary": {
+        "passed": 460,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "ruff on tools/fyers and its tests, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "66aa72d9f324dbab8cd3f1f18ff04c981eb6805b",
+      "dirty": true
+    },
+    {
+      "id": "1bca4013-605b-4946-9549-035737057a82",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_a_restart_over_covered_instruments_reads_none_of_their_answers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:08:08Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T190808Z-3351575-red.log",
+        "sha256": "dc7b0aa9a3a2b17edec408a50a9f8a20453f1a29325181528aeceff2d4a6a894",
+        "bytes": 1168
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "before the change: a restart over covered instruments reads every kept answer",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "d7ef3e2d-6a18-4dc8-9750-3dc356d2d2b9",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_a_live_instrument_covered_on_an_earlier_run_date_is_walked_again -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:16Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191116Z-3420538-red.log",
+        "sha256": "7c3db89c97688150aebee7986a77736bcf84f6025f74bc8bfb773ce68e9f0c1d",
+        "bytes": 1117
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: coverage made on an earlier run date counts as covered",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "56e59cfd-5c68-47ac-aaa5-eac97a4c6266",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_coverage_of_the_finest_step_alone_leaves_the_coarser_steps_to_ask -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:18Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191118Z-3421186-red.log",
+        "sha256": "e0993e11df829b8716708c492d1e68146a6fae624e16d23185081ae8c3a90f52",
+        "bytes": 1075
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: coverage of the finest step alone counts for the coarser steps",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "9f94c26c-85ed-4edc-b591-5a86349bc00e",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_an_instrument_without_coverage_is_walked_from_its_kept_answers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:20Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191120Z-3421812-red.log",
+        "sha256": "da977651a40cdb692826c652d15a2904eb95be2ab412f840e66f8a3dc0bd946e",
+        "bytes": 2653
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: an instrument with no coverage record is skipped",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "a4ad8f88-c7ee-45b6-b73c-0b82c1feda90",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_a_restart_over_covered_instruments_reads_none_of_their_answers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:21Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191121Z-3422084-red.log",
+        "sha256": "1ab9905d8b0f34f6d791ff7da4efa2de0f7f3e282a078758cc0496cc0230c0f0",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0; hand-break: a walk FYERS refused counts as covered",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "54ccd6eb-b281-41c5-b99a-a32291c19382",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_contract_kept_without_greeks_is_asked_again_once_after_the_new_work -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:22Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191122Z-3422492-red.log",
+        "sha256": "c1f33664aecc44e2d79d1887c6fea914023e8053c91ebcf7973ccb119a6cfb8f",
+        "bytes": 1371
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: an option covered under expired counts as covered under expired-greeks",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "989060b3-822c-4206-a488-6c6171232d3b",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_restart.py::test_a_walk_fyers_refused_part_way_is_walked_again -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:11:34Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191134Z-3428465-red.log",
+        "sha256": "448b78d6d63343a246d010ab10d9435763ef43c6752e7a3c9b2c3baca75401fd",
+        "bytes": 1249
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: a walk FYERS refused part-way counts as covered",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "94e1ccdc-ea9e-45d5-af27-e5a5f42f6ba7",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:12:03Z",
+      "seconds": 210,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T191203Z-3447794-green.log",
+        "sha256": "1a96c6f918837c0802c6c0ea37f6a322a8aa5f17db55752a189df49ea5e8159b",
+        "bytes": 771
+      },
+      "summary": {
+        "passed": 470,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "ruff on tools/fyers and its tests, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "4cb6d4f50cc5d445f37e6c3bf19cf168691beb08",
+      "dirty": true
+    },
+    {
+      "id": "283f0a0c-b72e-42e7-9ad5-cc704cf319d0",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_refused_greeks_window_is_asked_plain_once_and_kept ../tests/python/fyers/test_fyers_greeks.py::test_a_kept_plain_option_whose_greeks_are_refused_is_not_asked_again ../tests/python/fyers/test_fyers_greeks.py::test_the_dry_run_counts_the_requests_the_re_asks_make ../tests/python/fyers/test_fyers_greeks.py::test_the_status_and_dry_run_lines_name_the_greek_re_asks ../tests/python/fyers/test_fyers_frames.py::test_a_symbol_with_greeks_in_one_window_and_plain_in_another_writes_both ../tests/python/fyers/test_fyers_frames.py::test_an_answer_the_frames_cannot_read_is_refused_with_a_message -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:38:19Z",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T193819Z-3882671-red.log",
+        "sha256": "c6ec54651c423e5b0adcc148bd6f807aa2a0b7b08c3db64e9a957cd24c0fe5fa",
+        "bytes": 10627
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "before the change: a refused Greeks window is neither kept nor asked plain, a symbol's plain answers drop beside any Greeks window, the dry run counts series not windows, a short row stops the frames",
+      "head": "a59252263223ef622c1dc9ab8f3a78e00677723e",
+      "dirty": true
+    },
+    {
+      "id": "2b4d74be-92fa-4390-86c4-b5592525c648",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_server_error_on_greeks_is_asked_again_and_never_kept_as_refused -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:42:17Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T194217Z-3935440-red.log",
+        "sha256": "5b6078c49da9d8031b13bc85a01f307e256f0fb1285c18d36dce6b5596950ce3",
+        "bytes": 1645
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: a server error on a Greeks request is kept as refused",
+      "head": "a59252263223ef622c1dc9ab8f3a78e00677723e",
+      "dirty": true
+    },
+    {
+      "id": "fdc69efd-838f-40b0-9561-eae424e4f1c5",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T19:42:23Z",
+      "seconds": 236,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T194223Z-3939712-green.log",
+        "sha256": "e0a1119956b662a83cb2800c46596782337a553ca9ce461758581ef00266df97",
+        "bytes": 772
+      },
+      "summary": {
+        "passed": 482,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "ruff on tools/fyers and its tests, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "a59252263223ef622c1dc9ab8f3a78e00677723e",
+      "dirty": true
+    },
+    {
+      "id": "30b8bc8d-9294-4f35-915f-11fb69fcbc17",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_cloudflare_block_on_greeks_is_never_kept_and_asked_again_with_greeks ../tests/python/fyers/test_fyers_answers.py -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:03:25Z",
+      "seconds": 0,
+      "exit": 2,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T200325Z-31920-red.log",
+        "sha256": "9a971c23a124cb16867bfcd84eec2f397cc8fee9314b64fa85e5820add304974",
+        "bytes": 1077
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 2 with no failed test, such as a compile or usage error; review-130, before the fix: a Cloudflare 403 HTML to an include_greeks ask is kept as refused; answers has no Refusal or server-error split",
+      "head": "0022ba24bdbe13f770f487f7a6757f3d2c0530e5",
+      "dirty": true
+    },
+    {
+      "id": "f22fdecc-d6e3-4c85-ba50-1ecd16ed8ab7",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_cloudflare_block_on_greeks_is_never_kept_and_asked_again_with_greeks -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:03:31Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T200331Z-33696-red.log",
+        "sha256": "8bfceb08ba19a587a97f60bba36836117f6475d9ef25a017ca8841ea18f36f05",
+        "bytes": 1379
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "review-130, before the fix: a Cloudflare 403 HTML to an include_greeks ask is kept as refused",
+      "head": "0022ba24bdbe13f770f487f7a6757f3d2c0530e5",
+      "dirty": true
+    },
+    {
+      "id": "fb065e82-dd62-4692-aa80-fe1eb296fced",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_fyers_json_400_with_minus_50_is_still_refused -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:05:08Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T200508Z-63442-red.log",
+        "sha256": "e2265cea64f496f6bda7d207db1364051ff7e181f423b5c6e68d365ae1a64be8",
+        "bytes": 1317
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: no FYERS JSON error counts as a refusal",
+      "head": "0022ba24bdbe13f770f487f7a6757f3d2c0530e5",
+      "dirty": true
+    },
+    {
+      "id": "a7821546-5f68-4cf0-a6f0-6c92514acb9a",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_answers.py -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:05:09Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T200509Z-63550-red.log",
+        "sha256": "d40cfdb7f28d61307c0a7dbb1e55e13a100b2dfb184ce36ccd0cce4eaba38733",
+        "bytes": 2415
+      },
+      "summary": {
+        "passed": 29,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: a 408 with a FYERS body is a refusal",
+      "head": "0022ba24bdbe13f770f487f7a6757f3d2c0530e5",
+      "dirty": true
+    },
+    {
+      "id": "b49e29b4-05d2-442a-8f67-1023c8f0359a",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:05:27Z",
+      "seconds": 231,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T200527Z-68748-green.log",
+        "sha256": "71c72ccda3b2ca7d5eeffe266468f33fc12f1ecebbadce54b298239e1592d1cf",
+        "bytes": 772
+      },
+      "summary": {
+        "passed": 508,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "review-130 follow-up: ruff, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "0022ba24bdbe13f770f487f7a6757f3d2c0530e5",
+      "dirty": true
+    },
+    {
+      "id": "8ab09cf0-486e-4605-a12b-d75654a5318c",
+      "task": "close",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_progress.py::test_a_refused_greeks_window_counts_once_by_its_plain_answer -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:20:38Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T202038Z-251042-red.log",
+        "sha256": "af0f9bbefd102e7f3fbfb06bb136d2e9fa6ed237d5c7a3bef15447204ef90c8c",
+        "bytes": 1065
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "before the fix: the progress index counts a refused Greeks marker as a kept window",
+      "head": "ea8605a06384a0489e08523a161151f00288daec",
+      "dirty": true
+    },
+    {
+      "id": "71108a6e-8ac7-4579-bd5f-bfcdc4198e6e",
+      "task": "close",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:23:02Z",
+      "seconds": 245,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T202302Z-292719-green.log",
+        "sha256": "774472680746dc1b255943c3048fedec4a879c556e0540b08d153c108ac5a73a",
+        "bytes": 772
+      },
+      "summary": {
+        "passed": 510,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "ruff on tools/fyers and its tests, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "ea8605a06384a0489e08523a161151f00288daec",
+      "dirty": true
+    },
+    {
+      "id": "c779557e-0041-46f8-bcf4-a2cd9d5dec89",
+      "task": "12 FYERS' -99 is asked again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_minus_99_to_greeks_is_never_kept_and_asked_again_with_greeks ../tests/python/fyers/test_fyers_answers.py -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:39:08Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T203908Z-478104-red.log",
+        "sha256": "af2dd8316daba2a3bf072e4f52bba395e05362c5e6054e3b8c021a4bd521df53",
+        "bytes": 6513
+      },
+      "summary": {
+        "passed": 30,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "before the change: a -99 to a Greeks ask is kept as refused, and the answer check raises Refusal for -99",
+      "head": "de4e76d89b8d5219741ceeb4f9c9be952339e3d0",
+      "dirty": true
+    },
+    {
+      "id": "a2965366-b029-4247-bdb1-52dc6e78b02c",
+      "task": "12 FYERS' -99 is asked again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && exec nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers/test_fyers_greeks.py::test_a_fyers_json_400_with_minus_50_is_still_refused -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:39:24Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T203924Z-483101-red.log",
+        "sha256": "93ead7d6aa059ead2155358c658bb8bcdcb22f51f4098398d1381b4f2776e55a",
+        "bytes": 1317
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "hand-break: -50 counted with -99 as a server error",
+      "head": "de4e76d89b8d5219741ceeb4f9c9be952339e3d0",
+      "dirty": true
+    },
+    {
+      "id": "fd09060b-a1b4-4af6-bf60-e0408c5828ef",
+      "task": "12 FYERS' -99 is asked again",
+      "track": "fyersfix",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd python && uv run --locked ruff check ../tools/fyers ../tests/python/fyers && uv run --locked ruff format --check ../tools/fyers ../tests/python/fyers && nice -n 15 ionice -c 3 uv run --locked pytest ../tests/python/fyers -q -p no:cacheprovider && cd .. && nice -n 15 ionice -c 3 uv run --offline --no-project --python /usr/bin/python3.14 --with pytest -- python -m pytest tests/python/fyers -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyersfix",
+      "started": "2026-12-03T20:39:34Z",
+      "seconds": 259,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyersfix/20261203T203934Z-485985-green.log",
+        "sha256": "d8bf49638035d1daae6c264f85d2131d08b4d205a37f6be27cc35df0e6d84c02",
+        "bytes": 772
+      },
+      "summary": {
+        "passed": 516,
+        "failed": 0,
+        "ignored": 10
+      },
+      "note": "ruff on tools/fyers and its tests, the fyers suite, and the fyers suite on Python 3.14",
+      "head": "de4e76d89b8d5219741ceeb4f9c9be952339e3d0",
+      "dirty": true
+    }
+  ]
+}

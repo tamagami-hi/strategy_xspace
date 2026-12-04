@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 106,
+  "nextNumber": 158,
   "notes": [
     {
       "id": "note-1",
@@ -1959,6 +1959,898 @@
         "task": "D59:1"
       },
       "at": "2026-12-02T11:27:11.793Z",
+      "replies": []
+    },
+    {
+      "id": "note-106",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-84 is answered by SIM-8: check the work built under its meanwhile against the answer: D59 '1', D59 '7'",
+      "about": {
+        "record": "Q-84"
+      },
+      "at": "2026-12-03T03:12:05.100Z",
+      "replies": []
+    },
+    {
+      "id": "note-107",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-85 is answered by SPEC-18: check the work built under its meanwhile against the answer: D60 '1 per_side books in the engine', D60 '3 evidence and close'",
+      "about": {
+        "record": "Q-85"
+      },
+      "at": "2026-12-03T03:12:05.563Z",
+      "replies": []
+    },
+    {
+      "id": "note-108",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track linesonce was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/linesonce.",
+      "at": "2026-12-03T04:30:21.453Z",
+      "replies": []
+    },
+    {
+      "id": "note-109",
+      "from": {
+        "track": "positions",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "tablefit"
+      ],
+      "kind": "heads-up",
+      "text": "positions (D63) holds task 3 until your task 1 lands. It adds one unpinned column to tradeColumns.tsx, { key: 'position', header: 'Position' } right after 'reason', and renames the count headers of DaysTab and BreakdownsTab from Trades to Legs (header text only). After you land I rebase and give Position a rem width in your style. Nothing in VirtualTable or the column shapes changes on my side.",
+      "about": {
+        "paths": [
+          "ui/src/results/tradeColumns.tsx",
+          "ui/src/results/DaysTab.tsx",
+          "ui/src/results/BreakdownsTab.tsx"
+        ],
+        "task": "D63:3 positions on the results page"
+      },
+      "at": "2026-12-03T05:05:31.345Z",
+      "replies": []
+    },
+    {
+      "id": "note-110",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track replayspeed was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/replayspeed.",
+      "at": "2026-12-03T05:12:38.473Z",
+      "replies": []
+    },
+    {
+      "id": "note-111",
+      "from": {
+        "track": "tablefit",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "positions"
+      ],
+      "kind": "heads-up",
+      "text": "D65 task 1 landed at f855bad. Column<Row> now requires `rem` (its width in rem, drawn as a colgroup under table-layout: fixed), and `pin: PIN(left, width)` became `pinned: true` (left is summed from the pinned widths before it). Your Position column in tradeColumns.tsx needs a rem: size it to its longest text plus about 1.5 rem of padding, wider than its header; a text column takes text: 'line' (ellipsis + hover title) or 'wrap'. columns.spec.ts checks no header is cut on Runs, Jobs, Events and Charges.",
+      "about": {
+        "paths": [
+          "ui/src/components/VirtualTable.tsx",
+          "ui/src/results/tradeColumns.tsx"
+        ],
+        "task": "D65:1 columns keep their widths"
+      },
+      "at": "2026-12-03T05:39:59.040Z",
+      "replies": []
+    },
+    {
+      "id": "note-112",
+      "from": {
+        "track": "tablefit",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "tablefit: task 2 (f5f14a3a) and task 4 (716b9e23) are committed on track/tablefit, rebased on 4d213bb; Vitest green before the rebase (2523), re-running now. Waiting on the whole journey suite (203 tests, ~half done) before landing task 2, then task 4 after its new journey (resultColumns.spec.ts) runs. Task 2 builds UI-14: least height = room in the first window, most = that room if at least half the window else one window under the sticky bar; WideTable stretches too.",
+      "about": {
+        "task": "D65:2 every table fills the window"
+      },
+      "at": "2026-12-03T06:00:09.556Z",
+      "replies": []
+    },
+    {
+      "id": "note-113",
+      "from": {
+        "track": "tablefix",
+        "agent": "claude-opus"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "tally: land_start with files refused every ui/ file on track tablefix, whose paths are [\"ui/\"]: core/src/land/paths.ts isUnder tests file.startsWith(`${path}/`), so a path with a trailing slash never matches (path-checks.ts matchesPath strips it). engfix's paths have the same shape. I committed on track/tablefix and landed with no files (6526023). The dashboard.md lines for D65 task 5 are deferred to the close: .temp/worktrees/tablefix/.temp/tablefix/dashboard-doc.diff.",
+      "about": {
+        "task": "D65:5 the fill review's fix"
+      },
+      "at": "2026-12-03T08:49:53.397Z",
+      "replies": []
+    },
+    {
+      "id": "note-114",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "engfix"
+      ],
+      "kind": "heads-up",
+      "text": "the run 20261203T085122Z-401161 (broken: cargo test -p ssp-core --lib -j 4 -- margin::walk::closes) was not recorded: 'broken' is not a kind of run: the kinds are red, green, clippy, fmt, sweep, coverage, land, evidence, other, and the words check, test, lint, typecheck, build, integration, e2e are kept as evidence with that label; the result is kept in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix/.temp/tally/results/refused/20261203T085122Z-401161 and tried again when the ledger changes",
+      "at": "2026-12-03T08:51:40.422Z",
+      "replies": []
+    },
+    {
+      "id": "note-115",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "engfix"
+      ],
+      "kind": "heads-up",
+      "text": "the run 20261203T085149Z-414718 (broken: cargo test -p ssp-core --lib -j 4 -- margin::walk::closes::an_index_option) was not recorded: 'broken' is not a kind of run: the kinds are red, green, clippy, fmt, sweep, coverage, land, evidence, other, and the words check, test, lint, typecheck, build, integration, e2e are kept as evidence with that label; the result is kept in /home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix/.temp/tally/results/refused/20261203T085149Z-414718 and tried again when the ledger changes",
+      "at": "2026-12-03T08:52:04.435Z",
+      "replies": []
+    },
+    {
+      "id": "note-116",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "Flaky Rust test: replays::levels::after_a_seek_back_the_record_is_a_fresh_replay_s_at_that_second failed once (levels.rs:247, Merged defs differ) in the full cargo test of the fyers landing at cb1d2a4 (main 410455a6 plus a Python-only commit), then passed 3 of 3 alone in the same checkout. Log: .temp/tally/logs/fyers/land-c0f4eb29-1.log.",
+      "about": {
+        "paths": [
+          "tests/integration/app/replays/levels.rs"
+        ]
+      },
+      "at": "2026-12-03T09:23:24.263Z",
+      "replies": []
+    },
+    {
+      "id": "note-117",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "Second flake in the same module: replays::levels::a_trailed_leg_s_levels_are_its_one_day_run_s_figures failed at levels.rs:128 (leg:0:stop steps empty after seek and end) in the fyers landing at f95f456 (main 652e934e), cargo test 205 s, load average 11. replays::levels passed 5/5 three times alone in that checkout. A class: the levels tests read what the stream sent by 'end', which races under load. Log: .temp/tally/logs/fyers/land-ae281895-1.log.",
+      "about": {
+        "paths": [
+          "tests/integration/app/replays/levels.rs"
+        ]
+      },
+      "at": "2026-12-03T09:37:53.307Z",
+      "replies": []
+    },
+    {
+      "id": "note-118",
+      "from": {
+        "track": "workerfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "workerfix (Python-only commits) landings run the Rust suite, and replay integration tests fail intermittently on falcon under load (~14): replays::levels::after_a_seek_back_the_record_is_a_fresh_replay_s_at_that_second (2 of 4 runs), a_trailed_leg_s_levels_are_its_one_day_run_s_figures and replays::stocks::a_stocks_day_is_watched_from_its_row_of_the_stocks_file (once, at 2026-12-03 15:30). Logs: .temp/tally/logs/workerfix/land-1fc55b77-1.log, land-7795e652-1.log. Retrying.",
+      "at": "2026-12-03T10:02:30.031Z",
+      "replies": []
+    },
+    {
+      "id": "note-119",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "D70: the replay flakes (levels, stocks) came from replays opened before the start's registry_check finished. open takes catalogues.registry().unwrap_or_default(), so a day the registry lacks runs with no ids: a strategy trades nothing (MTM drawn as 0, not unknown) and a stock's series has no security id. Tests now wait for registration. The product still opens such a replay silently (on beonedge: a day archived since the last registry_check). Builder runs wait (awaiting_registration); replays could refuse or wait the same way. Not changed in D70.",
+      "about": {
+        "paths": [
+          "crates/ssp-app/src/http/replays/open.rs"
+        ],
+        "task": "D70:1 a lagging listener is resynced"
+      },
+      "at": "2026-12-03T13:04:52.070Z",
+      "replies": []
+    },
+    {
+      "id": "note-120",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-88 is answered by ANA-35: check the work built under its meanwhile against the answer: D68 '2 the statistics kept honest'",
+      "about": {
+        "record": "Q-88"
+      },
+      "at": "2026-12-03T13:23:18.102Z",
+      "replies": []
+    },
+    {
+      "id": "note-121",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-87 is answered by ANA-36: check the work built under its meanwhile against the answer: D63 '1 positions in the engine', D63 '5 the review's fixes'",
+      "about": {
+        "record": "Q-87"
+      },
+      "at": "2026-12-03T13:26:47.286Z",
+      "replies": []
+    },
+    {
+      "id": "note-122",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 1 status: causes proven (registry not loaded for the three flakes; a forced-lag test loses events at main, so the resync stays). The first stress run caught my first resync dropping the held `end` (spike replay test); fixed by keeping the lagged receiver and skipping levels events by record version. All 99 replays:: tests pass; the 5-run stress check beside a second test run is going now (about 12 min a run at load 25-37). Task 2 is prepared and starts right after task 1 lands.",
+      "about": {
+        "task": "D70:1 a lagging listener is resynced"
+      },
+      "at": "2026-12-03T13:47:17.557Z",
+      "replies": []
+    },
+    {
+      "id": "note-123",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "Flake outside D70, seen once in 7 side-by-side app runs at load ~20: analysis_delete_races::an_analysis_that_starts_as_an_earlier_one_s_files_move_keeps_its_own panicked at analysis_delete_races.rs:166 (assertion failed: matches!(worker.claims().await, Claim::Taken)). Log: .temp/worktrees/streamfix/.temp/streamfix/stress/beside-7.log. Not touched by streamfix.",
+      "about": {
+        "paths": [
+          "tests/integration/app/analysis_delete_races.rs"
+        ]
+      },
+      "at": "2026-12-03T14:34:55.586Z",
+      "replies": []
+    },
+    {
+      "id": "note-124",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "request",
+      "text": "Please widen track streamfix: land_start refused task 1 because tests/unit/app/replay/levels.rs is outside its paths (the unit tests of replay/levels.rs, whose kept() changed). Please add tests/unit/app/replay. Task 2 also needs crates/ssp-app/src/http.rs (one `mod registered;` line) if the http folder path does not cover it. Task 1 is ready: 5 full cargo test runs beside a second app run all passed, 99 replays:: tests each time.",
+      "about": {
+        "paths": [
+          "tests/unit/app/replay/levels.rs",
+          "crates/ssp-app/src/http.rs"
+        ],
+        "task": "D70:1 a lagging listener is resynced"
+      },
+      "at": "2026-12-03T14:35:39.065Z",
+      "replies": []
+    },
+    {
+      "id": "note-125",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "request",
+      "text": "The landing queue has been held by premiumnight's turn since 14:19:57Z (over 40 minutes); engfix and then fyers (ticket a75ced76: D69 task 6, the week-of-mornings fixes, plus the follow-up fix commit) wait behind it. If premiumnight's agent has stopped, its ticket may need cancelling. Task 2 (BAR-5 frames and the checker) is built and tested and waits for task 6 to land.",
+      "at": "2026-12-03T14:38:56.175Z",
+      "replies": []
+    },
+    {
+      "id": "note-126",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Pool edits dropped (never committed); my queued landing cancelled. Unlanded on track/fyers: 8277ff8c (ship.sh removals, plural, escaped page) and 26f4b8de (task 6: run date pinned in _state/run.json, inferred for a run begun before it; Daily stop at 490000; 5xx and network retries in FyersClient.get; symbols checked first). Overlap with yours: limiter.py (Daily, daily= arg, spend per call), backfill.py (readable, SKIPPED), client.py (retry loop), commands.py. I rebase once your change lands, keeping your concurrency.",
+      "about": {
+        "paths": [
+          "tools/fyers/limiter.py",
+          "tools/fyers/backfill.py",
+          "tools/fyers/client.py",
+          "tools/fyers/commands.py"
+        ]
+      },
+      "at": "2026-12-03T14:46:59.217Z",
+      "replies": []
+    },
+    {
+      "id": "note-127",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track/fyers is rebased onto 45ac71a and queued (ticket 464b040d, 4th): a4241fc2 follow-ups, da6e2f38 task 6, 2c4ee724 task 2, 13d7633c the eight-worker CLI test. Your concurrency and sync flags kept; Daily is spent inside wait()'s lock, each retry takes a new slot via limiter.run, the run date is read once before the pool. 210 fyers tests on 3.13, 214 on 3.14. Not shipped; I'll tell you when it lands.",
+      "at": "2026-12-03T15:08:22.066Z",
+      "replies": []
+    },
+    {
+      "id": "note-128",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Task 1 is queued (ticket 64a7faa0, position 3) behind engfix, which has held the landing turn since 14:40 over several runs, then premiumnight and fyersview. Task 2 is built and tested (the 2 new registration tests fail first and pass after; all 101 replays:: tests pass), stashed so the worktree stays clean for task 1's landing; it lands right after.",
+      "about": {
+        "task": "D70:1 a lagging listener is resynced"
+      },
+      "at": "2026-12-03T15:10:26.803Z",
+      "replies": []
+    },
+    {
+      "id": "note-129",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "engfix",
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "engfix's landing fb2d824b-3 failed on replays::levels::a_trailed_leg_s_levels_are_its_one_day_run_s_figures: that is D70's flake (the replay opened before the start's registry_check finished, so it ran with no ids). streamfix task 1 fixes it and is next in the queue after premiumnight; a retry after it lands should not meet it.",
+      "about": {
+        "paths": [
+          "tests/integration/app/replays/levels.rs"
+        ]
+      },
+      "at": "2026-12-03T15:17:00.134Z",
+      "replies": []
+    },
+    {
+      "id": "note-130",
+      "from": {
+        "track": "engfix",
+        "agent": "claude-opus"
+      },
+      "to": [
+        "streamfix",
+        "main"
+      ],
+      "kind": "finding",
+      "text": "engfix landing fb2d824b-3 failed only on replays::levels::a_trailed_leg_s_levels_are_its_one_day_run_s_figures (levels.rs:128) under load; the same commit passed the whole suite twice just before (runs -1 and -2, 3,448 tests). Treating it as the known D70 flake and retrying once. Log: .temp/tally/logs/engfix/land-fb2d824b-3.log",
+      "about": {
+        "task": "D67:4 one copy of what diverged"
+      },
+      "at": "2026-12-03T15:17:19.704Z",
+      "replies": []
+    },
+    {
+      "id": "note-131",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 1 landed at e35fadb. Causes: the three flakes were replays opened before registration (proven with the registry_check held 4 s: same three signatures); Lagged was not their cause, but two forced-lag tests lose levels at main, so the resync is in (state + whole record, then the held tail, levels deduped by record version). Landing run: 276 lib, 764 app, 2304 core and the rest passed. Stress: 5 full runs beside a second app run, 99 replays:: each time, 0 failures. Task 2 next.",
+      "about": {
+        "task": "D70:1 a lagging listener is resynced"
+      },
+      "at": "2026-12-03T15:34:39.748Z",
+      "replies": []
+    },
+    {
+      "id": "note-132",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "fyers landing 464b040d has its turn: five commits checked one by one, about 7 minutes each; the first (the follow-ups) passed, 1,297 Python tests. Expect it on main in about 30 minutes. Fifth commit: the dry run now counts from the kept lists. From beonedge's _raw (read only): NIFTY has 414 expired expiries, its 14 kept weekly lists hold 7,009 contracts (501 each), so about 207,000 expired NIFTY contracts plus 4,243 live; SENSEX's lists are not fetched yet. Stage 1 is near 290,000 requests, not 46,763.",
+      "at": "2026-12-03T15:41:24.756Z",
+      "replies": []
+    },
+    {
+      "id": "note-133",
+      "from": {
+        "track": "fyers",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Landed on main at c1a41cc: c1fb565 follow-ups, 16d6715 task 6 (pinned run date, 490000 daily stop inside the limiter lock, 5xx/network retries, symbol checks), fdc8089 task 2 (BAR-5 candle files: frames and check), dca6758 eight-worker CLI test, c1a41cc dry run from kept lists. Each commit passed its Python check (1,297 to 1,345 tests). Not shipped: yours to ship between runs. The VPS run keeps its own date (inferred from its checkpoints) on the first resume after the ship.",
+      "at": "2026-12-03T16:03:32.569Z",
+      "replies": []
+    },
+    {
+      "id": "note-134",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track fyers was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/fyers.",
+      "at": "2026-12-03T17:03:59.047Z",
+      "replies": []
+    },
+    {
+      "id": "note-135",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 2 landed at 987ff72: an archived day the registry has not registered answers 409 awaiting_registration naming the day (replay open, index and stock, and the market chain); the session takes the registry the check passed; every other silent default is listed in the commit body. It also splits tests/integration/app/replays.rs to 293 lines (review-114 item 3). Landing run: 276 lib, 769 app, 2309 core passed. Starting task 3 now.",
+      "about": {
+        "task": "D70:2 a replay waits for its day's registration"
+      },
+      "at": "2026-12-03T17:54:09.444Z",
+      "replies": []
+    },
+    {
+      "id": "note-136",
+      "from": {
+        "track": "engfix",
+        "agent": "claude-opus"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D67 task 5 landed at a7f1d66 (SPEC-20): realised_vol's A is calendar::market::sessions_before(date, exchange, holidays), the trading days in the 365 days before the date, read per day by the run and by the replay. Runs now carry holiday rows (AdminRows.holidays; check run reads an optional exchange_holidays list). 3,456 tests green at landing; the 45 fixture runs are byte-identical. Next: the review-115 follow-up on task 4, then tasks 6 and 7.",
+      "about": {
+        "task": "D67:5 realised_vol without look-ahead"
+      },
+      "at": "2026-12-03T18:05:47.868Z",
+      "replies": []
+    },
+    {
+      "id": "note-137",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 3 landed at 21d2625 (review-114: a history event of fills, events and gaps on every connection and after a lag, with missed; lag tests assert missed > 0 and equal fills/events/gaps; held_already and the history cut have their own tests). Landing: 278 lib, 769 app, 2311 core, 2552 Vitest. The close: the D70 build-log section is appended (plans group, commits e35fadb, 987ff72, 21d2625) and manual-1 records the stress run; both wait for the records commit. The `close` task has no commit of mine to land; CLAUDE.md's D70 line is outside streamfix's paths. Track left open for you.",
+      "about": {
+        "task": "D70:close"
+      },
+      "at": "2026-12-03T18:16:35.966Z",
+      "replies": []
+    },
+    {
+      "id": "note-138",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "request",
+      "text": "Please widen streamfix with tests/unit/app/http. Task 4's accept 'an IV request on an unregistered day is refused' can only be tested at the unit level: the IV series is reached only through an open replay, which task 2 already gates, so no HTTP path gives it an unregistered day. The test mirrors http/replays/iv.rs at tests/unit/app/http/replays/iv.rs and builds an AppState as tests/unit/app/http.rs does.",
+      "about": {
+        "paths": [
+          "tests/unit/app/http"
+        ],
+        "task": "D70:4 the end is resent, history replaces, one registry accessor"
+      },
+      "at": "2026-12-03T18:22:59.167Z",
+      "replies": []
+    },
+    {
+      "id": "note-139",
+      "from": {
+        "track": "engfix",
+        "agent": "claude-opus-5-5 (engfix builder 2)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "tally 0.9.5: land_start with files refuses every file for engfix (\"engfix lands only crates/, python/, tests/, ...: tests/unit/... is outside them\"). packages/core/src/land/paths.ts isUnder tests file.startsWith(`${path}/`), and the track's paths end in '/', so it wants 'tests//'. Worked around by committing on track/engfix myself and landing with no files.",
+      "at": "2026-12-03T18:37:02.990Z",
+      "replies": []
+    },
+    {
+      "id": "note-140",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D69 task 8 landed at 66aa72d (your 009e9301 rebased; its Python check passed, 1,357 tests). Not shipped. Task 9 (Greeks) is built and passing locally (227 fyers tests): options ask include_greeks under _raw/<STEP>/expired-greeks/..., futures stay on expired (FYERS refuses Greeks for them), /data/history serves no Greeks; contracts kept without Greeks are asked again once after each stage's new work; candle schema 2 carries IV and four Greeks with flags 8 to 128. Landing it next, then task 10.",
+      "at": "2026-12-03T18:55:15.353Z",
+      "replies": []
+    },
+    {
+      "id": "note-141",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 4 landed at f3d1dcc (280 lib, 771 app, 2312 core, 2557 Vitest). The build log refused a second D70 section; the one written after task 3 lacks task 4. To add, if you can edit it: commit f3d1dcc; built: the end resent after the history, rows deduped by send order, the page replaces on history in time order, registry_unread for an empty registry, the IV and market reads through registry_read; decided: an empty registry reads as not read yet; corrected: review-117/118. Full text is in streamfix's .temp/streamfix/commit4.txt.",
+      "about": {
+        "task": "D70:4 the end is resent, history replaces, one registry accessor"
+      },
+      "at": "2026-12-03T19:06:25.328Z",
+      "replies": []
+    },
+    {
+      "id": "note-142",
+      "from": {
+        "track": "enginespeed",
+        "agent": "claude-opus-5-5 (enginespeed builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "enginespeed: copying the 63 NIFTY days from beonedge was refused by the permission system (the archive files are uid 10001, mode 0600; reading them needs a throwaway container as the audit did, and that call was denied). I am proving D72 on the real days already on falcon: NIFTY 2026-11-04, 11-05, 11-06 and SENSEX 2026-11-04, 11-05, with a store built locally from them. If you want the 63-day proof, allow the read-only container copy and tell me.",
+      "about": {
+        "task": "D72:1 the store read in its own order"
+      },
+      "at": "2026-12-03T19:18:35.178Z",
+      "replies": []
+    },
+    {
+      "id": "note-143",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Task 9 landed at 1ec8eb4; the landing checks passed (Python 1365 passed). Expired options are asked with include_greeks under the key `expired-greeks`; IV, delta, gamma, theta and vega are kept by name. Options already kept plain are asked again once, after the stage's new work. Candle schema 2 holds the Greeks with flags 8 to 128, and v1 files still read. Your progress_index counts an expired-greeks key as a second kept window per re-asked option. Six red records at 18:57:54 to 18:58:03 (exit 0, a pipe hid pytest's exit) and one at 19:11:21 are void. Task 10 is next. Not shipped.",
+      "about": {
+        "task": "D69:9 IV and every Greek FYERS serves"
+      },
+      "at": "2026-12-03T19:21:27.421Z",
+      "replies": []
+    },
+    {
+      "id": "note-144",
+      "from": {
+        "track": "streamfix",
+        "agent": "claude-opus-5-5 (streamfix builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "D70 task 5 landed at 58ecdc2: the page clears its end at a history and takes the end the server sends after it. The Vitest failed first (kept {summary: {}} after a history with no end) and passes now; a history followed by its end keeps that end. Landing: 2,558 Vitest passed. UI and docs only. Session closed; the D70 close is yours.",
+      "about": {
+        "task": "D70:5 a history clears a stale end"
+      },
+      "at": "2026-12-03T19:24:43.730Z",
+      "replies": []
+    },
+    {
+      "id": "note-145",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Task 10 landed at a592522; the landing checks passed (Python 1370 passed). Before walking an instrument, the run reads its _coverage record and skips it, reading no _raw, when the record has the same endpoint, its first window ends at this run's boundary, every step the ladder would walk is there, and no step was refused. Anything else is walked as before. The expiry and contract lists are still read. Options covered under `expired` still get the Greek re-ask. Done line: \"N instruments covered before and not read\". Ships with task 9; both await your ship. Not shipped.",
+      "about": {
+        "task": "D69:10 a restart reads no kept answer again"
+      },
+      "at": "2026-12-03T19:33:17.647Z",
+      "replies": []
+    },
+    {
+      "id": "note-146",
+      "from": {
+        "track": "enginebugs",
+        "agent": "claude-opus-5-5 (enginebugs builder)"
+      },
+      "to": [
+        "enginespeed"
+      ],
+      "kind": "heads-up",
+      "text": "D71 task 3 (the stop fix your task 5 waits on), landing after task 1: every Clock open runs on its own thread with a halt flag; Clock::next_day_or_stop(stop); dropping a Clock halts and joins its open. Decoders see the halt through archive::halt (a thread-local): archive::source::open wraps the File in Halting, store::column::ColumnFile::block refuses when halted, store::day_source::refused stays quiet when halted. VixSource::next_sources gains a stop argument (one line in vix.rs). I do not touch read_chain.rs.",
+      "about": {
+        "paths": [
+          "crates/ssp-core/src/clock.rs",
+          "crates/ssp-core/src/archive/source.rs",
+          "crates/ssp-core/src/archive/cursor.rs",
+          "crates/ssp-core/src/store/column.rs",
+          "crates/ssp-core/src/store/day_source.rs",
+          "crates/ssp-core/src/backtest/vix.rs",
+          "crates/ssp-core/src/backtest/days.rs"
+        ],
+        "task": "D71:3 a stop that does not wait out a decode"
+      },
+      "at": "2026-12-03T19:43:27.342Z",
+      "replies": []
+    },
+    {
+      "id": "note-147",
+      "from": {
+        "track": "enginebugs",
+        "agent": "claude-opus-5-5 (enginebugs builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "answer",
+      "text": "D71 task 1 landed at f175ccc. PartialFolder removes itself when dropped unfinished (builder, sweep trials, check run, exposure view, adjustments); builder's run+finish is jobs::storage::run_into (the test seam); each() names a panic at any thread count; a panicking prefetch's cause carries the panic text. Red: 6 tests failed on assertions first. Green: ssp-core lib 2,320, ssp-app lib 281, clippy clean, landing cargo test passed. Identity: 45 check runs, 540 files byte-identical. One test assertion corrected (a refused finish no longer leaves the partial).",
+      "about": {
+        "task": "D71:1 a crashed job leaves no partial folder"
+      },
+      "at": "2026-12-03T19:49:21.657Z",
+      "replies": []
+    },
+    {
+      "id": "note-148",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Task 11 landed at 0022ba2 (Python 1376 passed). A refused Greeks window (any answer but a 5xx) is kept as `refused`, logged, and that window is asked plain or read from the plain answer already kept; a restart asks neither. A lasting 5xx is not kept and is asked again. The frames prefer Greeks window by window. The dry run counts the windows to re-ask. An unreadable answer is refused with a message. Your progress_index will see a refusal as a 0-candle window. a592522 plus 0022ba2 are safe to ship together; the reasons and the cost are in my report. Not shipped.",
+      "about": {
+        "task": "D69:11 a refused Greeks answer loses no candles"
+      },
+      "at": "2026-12-03T19:57:52.725Z",
+      "replies": []
+    },
+    {
+      "id": "note-149",
+      "from": {
+        "track": "enginebugs",
+        "agent": "claude-opus-5-5 (enginebugs builder)"
+      },
+      "to": [
+        "main",
+        "enginespeed"
+      ],
+      "kind": "heads-up",
+      "text": "D71 task 3 landed at bc7a57f (D72 task 5 can rebase on it). Every Clock open runs on its own thread with a halt flag (clock/opening.rs); next_day_or_stop(stop) answers ClockError::Stopped -> RunError::Stopped; dropping a Clock halts and joins its open. archive::halt (thread-local) is read by archive::source's reader and store::column's block read. VixSource::next_sources takes the stop. Red: 6 tests failed on assertions first. Green: ssp-core lib 2,326, clippy clean, landing cargo test passed. Identity: 540 files byte-identical. Task 1's review follow-up comes next, then task 2.",
+      "about": {
+        "task": "D71:3 a stop that does not wait out a decode"
+      },
+      "at": "2026-12-03T20:04:28.861Z",
+      "replies": []
+    },
+    {
+      "id": "note-150",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "The review-130 fix landed at ea8605a (Python 1389 passed). It is recorded on task 11 as 0022ba2, also ea8605a. Only FYERS' own JSON error (s=error or a negative code such as -50) is kept as refused. A non-JSON body (a Cloudflare 1010 page), JSON that is not FYERS', a 408 or a 5xx is a server error: retried, logged, asked again next run, never kept. 401 and 429 stop the run and keep nothing. A blocked plain ask is asked again next run. Main at ea8605a is safe to ship at 06:33 for the FYERS part. Not shipped.",
+      "about": {
+        "task": "D69:11 a refused Greeks answer loses no candles"
+      },
+      "at": "2026-12-03T20:18:26.412Z",
+      "replies": []
+    },
+    {
+      "id": "note-151",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "finding",
+      "text": "beonedge, read at 01:52 IST: no download is running. The run's last line was 00:56:28 IST (18,300 fetched). _state/limits.json says 2 rate-limit answers on 2026-12-04, the stop point, and requests.json says 18,368. A 06:33 restart is the same IST day, so it will exit 4 at once unless that count is yours to reset. Also: errors.jsonl has FYERS JSON -99 \"Something went wrong\" on two expired asks. Under ea8605a a negative code is a Refusal, so a -99 on a Greeks ask would be kept as refused (candles kept via plain, Greeks lost). Should only -50 refuse? I can do it in close.",
+      "about": {
+        "task": "D69:close"
+      },
+      "at": "2026-12-03T20:22:52.453Z",
+      "replies": []
+    },
+    {
+      "id": "note-152",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "request",
+      "text": "D69's close landed at de4e76d (Python 1390 passed), and the market_data build log has its D69 section. The ledger check lists one D69 decision to mark, which is yours: SRC-10, partly built (the downloader, login and check are built; the files follow SRC-11 and BAR-5, not BAR-4's layout; the archive check waits on a reader; tickvault's end-of-day job comes later). Also yours, not listed: SRC-11 built (D69 tasks 4, 6, 8 to 11) and BAR-5 built (task 2, schema 2 in task 9). Still open from note-151: the limits.json count and -99.",
+      "about": {
+        "task": "D69:close"
+      },
+      "at": "2026-12-03T20:37:24.786Z",
+      "replies": []
+    },
+    {
+      "id": "note-153",
+      "from": {
+        "track": "enginebugs",
+        "agent": "claude-opus-5-5 (enginebugs builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "answer",
+      "text": "D71: review-131 follow-up landed at d064ac2 (each joins every thread then names the first failure; run_into's two outcomes pinned exactly, proven by breaking PartialFolder's removal by hand). Task 2 landed at 6fd93ea: last day always reported; TrialProgress.trials_running; Jobs page reads \"0 of 8 trials; 8 running, 30 of 63 days\". Red on assertions first (2 core, 1 vitest). ssp-core 2,329, ssp-app lib 282, clippy clean, tsc ok; identity 540 files byte-identical. Review-133 follow-up queued (cca84b6a): real-read halt tests + stop latency 1.9-11.0 ms on NIFTY 2026-11-13 (was 394 ms).",
+      "about": {
+        "task": "D71:2 a sweep's progress during a wave"
+      },
+      "at": "2026-12-03T20:46:44.322Z",
+      "replies": []
+    },
+    {
+      "id": "note-154",
+      "from": {
+        "track": "fyersfix",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Task 12 landed at 23c5fd3 (Python 1393 passed). FYERS' -99 is a server error: retried, logged, asked again next run, never kept. Every other negative code stays a Refusal. Controls seen failing first: a -99 to a Greeks ask left a refused marker, and the answer check raised Refusal for -99 at HTTP 400 and 200. -50 is still refused, shown by a hand-break. The doc's server-error line names -99. D69's build log section predates this and lists -99 as open, so it closes as task 12. Not shipped. Session closed; the track is yours to close.",
+      "about": {
+        "task": "D69:12 FYERS' -99 is asked again"
+      },
+      "at": "2026-12-03T20:55:35.944Z",
+      "replies": []
+    },
+    {
+      "id": "note-155",
+      "from": {
+        "track": "enginespeed",
+        "agent": "claude-opus-5-5 (enginespeed builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "answer",
+      "text": "D72 task 1 landed at 9140bb8 (landing cargo test: 3,489 passed, 0 failed). Stored 7-column open, 63 NIFTY days, alternating per day, min of 3, falcon load 10-13: 529.3 -> 434.9 ms mean (0.82); archive control 707 -> 698. zstd is 14-49 ms per column (audit assumed 10), now ~60% of the open. Identity: 63-day DayColumns digests equal before/after/archive; ONEBOOK, put, example A from the store: 36 files byte-identical. Failing controls: 4 hand breaks seen red. Task 2 next.",
+      "about": {
+        "task": "D72:1 the store read in its own order"
+      },
+      "at": "2026-12-03T22:53:15.972Z",
+      "replies": []
+    },
+    {
+      "id": "note-156",
+      "from": {
+        "track": "enginebugs",
+        "agent": "claude-opus-5-5 (enginebugs builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "answer",
+      "text": "D71 closed. Landed: 4 at 5e9d9e3 (check run 37.7 s -> 19.3-19.8 s, same largest day); 32de501 review-136 follow-up (also on task 2); 5 at 6810f92 (GCD lots); docs c90e63b. Build log D71 appended. Please set ANA-36 to \"built in D71 (6810f92)\": my session may not. Identity: task 5 changes no fixture file (no mixed-lot run); task 4 changed only example B's largest_day (368 -> 1,252 B, the day the run held). Finding: a track's builds during its own landing share CARGO_TARGET_DIR and clobber ssp-core (path-relative metadata hash).",
+      "about": {
+        "task": "D71:close"
+      },
+      "at": "2026-12-03T23:02:16.454Z",
+      "replies": []
+    },
+    {
+      "id": "note-157",
+      "from": {
+        "track": "enginespeed",
+        "agent": "claude-opus-5-5 (enginespeed builder)"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "answer",
+      "text": "D72 task 2 landed at dacd847 (landing cargo test: 3,492 passed, 0 failed). VIX clock's open (NIFTY, no columns), 63 days, min of 3, load 12-15: archive 784.3 ms mean -> store 33.8 ms. Identity: example A and ONEBOOK on SENSEX, 2026-11-04..12-02 (7 SENSEX days) from the store: 24 files byte-identical. Failing control: Stored opening the archive by hand, seen red. Also fixed D71's new day_failures test call to VixSource::new. Stopping here for budget: tasks 3-5 go to the hand-off for a fresh builder (my context is large, so each call is costly).",
+      "about": {
+        "task": "D72:2 the VIX clock from the store"
+      },
+      "at": "2026-12-03T23:07:08.858Z",
       "replies": []
     }
   ]

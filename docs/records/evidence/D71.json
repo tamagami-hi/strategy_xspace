@@ -1,0 +1,636 @@
+{
+  "schema": 1,
+  "milestone": "D71",
+  "records": [
+    {
+      "id": "8a465933-a65b-47c1-80e3-dcfb93740ddc",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- results::folder::tests backtest::threads::tests backtest::day_failures 2>&1 | tail -60; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -- jobs::builder::tests 2>&1 | tail -40"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:29:06Z",
+      "seconds": 131,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T192906Z-3738445-red.log",
+        "sha256": "f6e60007e2a3e97bc7c6f214a575a7a6741e0fac5d63c1c0b8034dddf4cda733",
+        "bytes": 5017
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0",
+      "head": "2bedbed2e9d6112500106249f53d4afd40314f61",
+      "dirty": true,
+      "scope": "the task's new and changed tests"
+    },
+    {
+      "id": "fd644322-d53e-4458-af87-56d86d467124",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "results::folder::tests",
+        "backtest::threads::tests",
+        "backtest::day_failures",
+        ";",
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "jobs::builder::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:31:00Z",
+      "seconds": 420,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs/.temp/enginebugs/red1.log",
+        "sha256": "faeebf89bc4f67b2611e3ff676115f1a3ac3be1cbef59e1f709f69fc31bc8045",
+        "bytes": 5193
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 6
+      },
+      "note": "each new test failed on its assertion before the fix: folder.rs:31,77,84; threads.rs:20 (the panic escaped at 1 thread); day_failures.rs:49 (no panic message); app builder.rs:42 (.partial left after the panic)"
+    },
+    {
+      "id": "091dc27a-62ce-4755-a5ef-a2b842af2b9d",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:35:26Z",
+      "seconds": 188,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T193526Z-3844642-green.log",
+        "sha256": "18f0db802ce4536363a5ae98adc13953b9cddd6f7de724d1be053e63b7a5e204",
+        "bytes": 3925
+      },
+      "summary": {
+        "passed": 2320,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "2bedbed2e9d6112500106249f53d4afd40314f61",
+      "dirty": true,
+      "scope": "ssp-core and ssp-app unit tests"
+    },
+    {
+      "id": "763074f4-43f9-45f7-ac6b-5a387768e4e8",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:38:43Z",
+      "seconds": 88,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T193843Z-3888361-green.log",
+        "sha256": "c16455326c239e893e9f88fd37346cccf31ba1aee2cb49a6d0b8d330f992c299",
+        "bytes": 9308
+      },
+      "summary": {
+        "passed": 281,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "2bedbed2e9d6112500106249f53d4afd40314f61",
+      "dirty": true,
+      "scope": "ssp-app unit tests and clippy on both crates"
+    },
+    {
+      "id": "e5290088-2143-4b7e-bb47-05608d239e47",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:40:48Z",
+      "seconds": 42,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T194048Z-3915165-green.log",
+        "sha256": "02427377efd09ebbc7c6e9f760cfd407bfb760b08bce39d161426b0a734a8892",
+        "bytes": 612
+      },
+      "summary": {
+        "passed": 281,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "2bedbed2e9d6112500106249f53d4afd40314f61",
+      "dirty": true,
+      "scope": "ssp-app unit tests and clippy on both crates"
+    },
+    {
+      "id": "2e43f999-aaf0-4956-beaa-05f345dc0158",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- archive::halt::tests clock::tests store::column::tests backtest::day_failures"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:49:27Z",
+      "seconds": 76,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T194927Z-4041464-red.log",
+        "sha256": "217a5ce3ea7c349fc3656d5ccd4c4397acdbb1145f799cbbca1254d900f72ca3",
+        "bytes": 55524
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 6,
+        "ignored": 0
+      },
+      "head": "f175cccbdad0c67e80dafdc61c9e6cc04812a407",
+      "dirty": true,
+      "scope": "the task's new tests"
+    },
+    {
+      "id": "f449c39a-82da-4b5d-9b23-d8d8382d3748",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked|^error\" ; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -q -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:50:56Z",
+      "seconds": 190,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T195056Z-4060806-green.log",
+        "sha256": "03647b49801d02cd52e33b978802e1b1a1a2f64f6226b122d07fe2cb2e682d63",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 2326,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "f175cccbdad0c67e80dafdc61c9e6cc04812a407",
+      "dirty": true,
+      "scope": "ssp-core lib tests and clippy"
+    },
+    {
+      "id": "e586f21e-455e-4ff3-8fdb-87d619f99d76",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- backtest::progress"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T19:56:29Z",
+      "seconds": 94,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T195629Z-4120714-red.log",
+        "sha256": "fee1bff76f77599992e53be912c84b2ab3e753fc53bf09a953c314536e2e652a",
+        "bytes": 5983
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "aff3c8a90a97c55bf6387a64289938ff712bb318",
+      "dirty": true,
+      "scope": "the task's new tests"
+    },
+    {
+      "id": "944bc0b8-6b16-4757-b975-fbb233b05686",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- backtest::threads::tests; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -- jobs::storage::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:04:34Z",
+      "seconds": 85,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T200433Z-55235-red.log",
+        "sha256": "66f51ae8c3a12c82ad2a46825f164b3abe40eff64a8a17772a386dd72c4cc511",
+        "bytes": 2904
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0",
+      "head": "bc7a57f34ea041e3ff5ebb6202c6908f9113e979",
+      "dirty": true,
+      "scope": "review-131 follow-up tests"
+    },
+    {
+      "id": "af1317e6-3a48-454d-8612-20ffb1fa6668",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -- jobs::storage::tests::a_job"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:06:12Z",
+      "seconds": 32,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T200612Z-76257-red.log",
+        "sha256": "f7ada0dd19142c18448750f65b869d428773d8accc48c0a86124f848194cd9ad",
+        "bytes": 2190
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "bc7a57f34ea041e3ff5ebb6202c6908f9113e979",
+      "dirty": true,
+      "scope": "the follow-up storage tests with PartialFolder's removal broken by hand"
+    },
+    {
+      "id": "1a3f9b92-901f-4753-91d9-d2dc44fe9ddb",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -q -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:06:53Z",
+      "seconds": 208,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T200653Z-82950-green.log",
+        "sha256": "d6c5b9d81041868d216b918ad1c60a1651b3fb097bb6d6bdaa9f21a79d8c704c",
+        "bytes": 194
+      },
+      "summary": {
+        "passed": 2609,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "bc7a57f34ea041e3ff5ebb6202c6908f9113e979",
+      "dirty": true,
+      "scope": "review-131 follow-up: ssp-core lib, ssp-app lib, clippy"
+    },
+    {
+      "id": "0fcbda50-150a-4d4c-bc23-fbacefcca17c",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -q -- -D warnings; cd ui && nice -n 15 ionice -c 3 npm run typecheck >/dev/null && nice -n 15 ionice -c 3 npx vitest run tests/pages/jobs 2>&1 | grep -E \"Tests|FAIL\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:10:43Z",
+      "seconds": 133,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T201042Z-129032-green.log",
+        "sha256": "bb4135060b28b80100ee94c4c391f9fc5fb6c58642e1ab7156d66ea93eff4f55",
+        "bytes": 282
+      },
+      "summary": {
+        "passed": 2632,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "635f48a736f64df93fd7de0dcff5ddfb6746144f",
+      "dirty": true,
+      "scope": "ssp-core lib, ssp-app lib, clippy, ui typecheck and the jobs page test"
+    },
+    {
+      "id": "85ce07bf-944d-4720-bd25-8f2db6a7a0f9",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- archive::halt::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:28:46Z",
+      "seconds": 95,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T202846Z-369590-red.log",
+        "sha256": "760d80d9fa63c01fadd6a7dfce1581d3873546de90d9beeb2c5d676fb88e560a",
+        "bytes": 5677
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "b51e3d33a78bdcf0ec14d29a7fc2cd396e46c0d3",
+      "dirty": true,
+      "scope": "review-133 follow-up: within restored after a panic, against the old within"
+    },
+    {
+      "id": "70846a90-a56f-4ae1-9923-898dc5f005d6",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- clock::tests::a_halt_between store::column::tests::a_column_read_halted"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:30:31Z",
+      "seconds": 30,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T203031Z-383888-red.log",
+        "sha256": "5980a832aaafc5f6741b0309f1b141656bf57561beb6c4d4a6cd2051bf3bda32",
+        "bytes": 14514
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "b51e3d33a78bdcf0ec14d29a7fc2cd396e46c0d3",
+      "dirty": true,
+      "scope": "review-133 follow-up: the real archive and store reads halted mid-way, with halted() broken by hand"
+    },
+    {
+      "id": "218ccb00-5ba5-4d51-b492-0f96b7af2604",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core --all-targets -q -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:31:15Z",
+      "seconds": 100,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T203115Z-388894-green.log",
+        "sha256": "28e528fa3d56454e417a8ddb516c8629a79c97b4ccc2828b703a854d2d6d62f4",
+        "bytes": 98
+      },
+      "summary": {
+        "passed": 2331,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "b51e3d33a78bdcf0ec14d29a7fc2cd396e46c0d3",
+      "dirty": true,
+      "scope": "review-133 follow-up: ssp-core lib and clippy"
+    },
+    {
+      "id": "207430fb-4898-4333-953b-e4304c4ece43",
+      "task": "4 check run reads its own opens",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- backtest::held"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:37:37Z",
+      "seconds": 48,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T203737Z-451378-red.log",
+        "sha256": "dd28a9f4739bdf387544908f567eeda60f564eafcc88677c613545c81d4d49c0",
+        "bytes": 1141
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "b51e3d33a78bdcf0ec14d29a7fc2cd396e46c0d3",
+      "dirty": true,
+      "scope": "the task's new test"
+    },
+    {
+      "id": "e1d3a79e-8b6a-4ed9-bfb0-2e43e123cec5",
+      "task": "4 check run reads its own opens",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-app --test app -q -- check_run 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core -p ssp-app --all-targets -q -- -D warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:40:15Z",
+      "seconds": 285,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T204015Z-494280-green.log",
+        "sha256": "4c83a020110213155573f71a4175233e0596c52b3d969fb9db6265b108b284cf",
+        "bytes": 290
+      },
+      "summary": {
+        "passed": 2618,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "b51e3d33a78bdcf0ec14d29a7fc2cd396e46c0d3",
+      "dirty": true,
+      "scope": "ssp-core lib, ssp-app lib, the check_run integration tests, clippy"
+    },
+    {
+      "id": "27a65e6a-f5ba-43f0-9a0e-00ba70af4d79",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- backtest::purge backtest::threads::tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T20:59:04Z",
+      "seconds": 81,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T205904Z-714191-red.log",
+        "sha256": "323b432df7c43a95fab65a0c7180d8640fed0aa4df797338b9beac8d3f5bed1b",
+        "bytes": 3463
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "36ad548cc3717b323498e6c65dbf386007e1f813",
+      "dirty": true,
+      "scope": "review-136 follow-up: the purge's progress, and the threads test with its join order reversed by hand"
+    },
+    {
+      "id": "a911c23a-e264-47bc-a6ed-f1ae65f56a05",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core --all-targets -q -- -D warnings; cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/jobs 2>&1 | grep -E \"Tests|FAIL\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T21:00:37Z",
+      "seconds": 112,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T210037Z-738299-green.log",
+        "sha256": "f305b006bddc47f2681aa5321aefffbb2e3a2f2720f7ce29f3c11e63c2cc4f30",
+        "bytes": 126
+      },
+      "summary": {
+        "passed": 2353,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "36ad548cc3717b323498e6c65dbf386007e1f813",
+      "dirty": true,
+      "scope": "review-136 follow-up: ssp-core lib, clippy, the jobs page tests"
+    },
+    {
+      "id": "d2fc6865-ba20-4a6c-8b63-7fa4cb9ebe05",
+      "task": "5 a mixed-lot position counts its whole copies",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -- metrics::positions"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T21:03:13Z",
+      "seconds": 187,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T210313Z-789568-red.log",
+        "sha256": "e1013c9e677c21485538ceed9d313137b4b82f88996974cfb98a2795d4bba9ef",
+        "bytes": 3107
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "5e9d9e31a9f1ad6154342a857b329a52c5feca75",
+      "dirty": true,
+      "scope": "the task's new and changed tests"
+    },
+    {
+      "id": "9df896af-e497-423d-95ea-49483e1f55cb",
+      "task": "5 a mixed-lot position counts its whole copies",
+      "track": "enginebugs",
+      "agent": "claude-opus-5-5 (enginebugs builder)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "set -e; nice -n 15 ionice -c 3 cargo test --locked -j 4 -p ssp-core --lib -q 2>&1 | grep -E \"test result|FAILED|panicked at\"; nice -n 15 ionice -c 3 cargo clippy --locked -j 4 -p ssp-core --all-targets -q -- -D warnings; cd ui && nice -n 15 ionice -c 3 npx vitest run tests/results 2>&1 | grep -E \"Tests |FAIL\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/enginebugs",
+      "started": "2026-12-03T21:06:41Z",
+      "seconds": 119,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/enginebugs/20261203T210641Z-843083-green.log",
+        "sha256": "19c8276e05410f84d64151967bae733e1446f81f5314f74fb2cdb68744146975",
+        "bytes": 128
+      },
+      "summary": {
+        "passed": 2640,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5e9d9e31a9f1ad6154342a857b329a52c5feca75",
+      "dirty": true,
+      "scope": "ssp-core lib, clippy, ui tips tests and typecheck"
+    }
+  ]
+}

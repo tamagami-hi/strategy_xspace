@@ -1,35 +1,7 @@
 {
   "schema": 1,
-  "nextRow": 86,
-  "open": [
-    {
-      "row": 83,
-      "group": "plans",
-      "question": "DEP-11's move copies market/ and registry/ from /srv/dev_stack/STRATEGY_SPACE/data to /srv/data/STRATEGY_SPACE and leaves the old copies in the app data, because the release before D59 mounts only /app/data and a rollback to it reads them. When may a release delete those old copies: once the D59 release has been live a set time (how long?), once no rollback target older than D59 is kept (keep_releases is 3), or only on your word each time?",
-      "meanwhile": "Nothing deletes them: every deploy leaves /srv/dev_stack/STRATEGY_SPACE/data/market and /registry as the move left them (the size of the two folders on the SSD), nothing reads them but a rollback to a release from before D59, and the manual says a later release removes them.",
-      "asked": "2026-12-02T11:30:24.928Z",
-      "by": "claude-opus",
-      "track": "datahome"
-    },
-    {
-      "row": 84,
-      "group": "engine",
-      "question": "NSE's contract file (NSE_FO_contract_DDMMYYYY.csv.gz) carries two lot columns, MinLot and NewBrdLotQty. On every row seen on beonedge (1 Dec, 85,839 rows) they are equal. When a contract's two columns differ (for example around a lot revision), which is the contract's lot for that day: MinLot, NewBrdLotQty, or neither?",
-      "meanwhile": "Neither: a contract whose MinLot and NewBrdLotQty differ on any of its rows gets no NSE lot for that day. It is left out of lot_days, named in that day's nse_lots_read audit event under \"unequal\", and Dhan's lot for it stands if Dhan gives one (D59).",
-      "asked": "2026-12-02T11:47:11.544Z",
-      "by": "claude-opus",
-      "track": "lotdays"
-    },
-    {
-      "row": 85,
-      "group": "engine",
-      "question": "SPEC-17 with books per_side: after an overall stop or target ends a side's book, may that same side enter again later that day when its rising edge comes, its own max_entries and the strategy's allow it? (A separate strategy's day ends at its overall stop, so as two separate strategies it would not.)",
-      "meanwhile": "It does not: a side whose book an overall stop or target ended enters no more that day (its edge is spent as book_ended in the replay); other sides may still enter. With SPEC-12's one entry per side this changes nothing for the spike pair.",
-      "asked": "2026-12-02T18:49:43.031Z",
-      "by": "claude-opus",
-      "track": "books"
-    }
-  ],
+  "nextRow": 90,
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -987,6 +959,125 @@
         "session": "759add9d-6726-42f5-add9-5ddcbda0f78f",
         "track": "main",
         "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 83,
+      "group": "plans",
+      "question": "DEP-11's move copies market/ and registry/ from /srv/dev_stack/STRATEGY_SPACE/data to /srv/data/STRATEGY_SPACE and leaves the old copies in the app data, because the release before D59 mounts only /app/data and a rollback to it reads them. When may a release delete those old copies: once the D59 release has been live a set time (how long?), once no rollback target older than D59 is kept (keep_releases is 3), or only on your word each time?",
+      "meanwhile": "Nothing deletes them: every deploy leaves /srv/dev_stack/STRATEGY_SPACE/data/market and /registry as the move left them (the size of the two folders on the SSD), nothing reads them but a rollback to a release from before D59, and the manual says a later release removes them.",
+      "asked": "2026-12-02T11:30:24.928Z",
+      "by": "claude-opus",
+      "track": "datahome",
+      "answeredAt": "2026-12-03T03:12:04.692Z",
+      "decision": "DEP-13",
+      "said": "\"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 84,
+      "group": "engine",
+      "question": "NSE's contract file (NSE_FO_contract_DDMMYYYY.csv.gz) carries two lot columns, MinLot and NewBrdLotQty. On every row seen on beonedge (1 Dec, 85,839 rows) they are equal. When a contract's two columns differ (for example around a lot revision), which is the contract's lot for that day: MinLot, NewBrdLotQty, or neither?",
+      "meanwhile": "Neither: a contract whose MinLot and NewBrdLotQty differ on any of its rows gets no NSE lot for that day. It is left out of lot_days, named in that day's nse_lots_read audit event under \"unequal\", and Dhan's lot for it stands if Dhan gives one (D59).",
+      "asked": "2026-12-02T11:47:11.544Z",
+      "by": "claude-opus",
+      "track": "lotdays",
+      "answeredAt": "2026-12-03T03:12:05.100Z",
+      "decision": "SIM-8",
+      "said": "\"well for 84, as we are downloading dhan instrument csv take that as authoritative for lots.\" \"and we can match what the nse side says.\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 85,
+      "group": "engine",
+      "question": "SPEC-17 with books per_side: after an overall stop or target ends a side's book, may that same side enter again later that day when its rising edge comes, its own max_entries and the strategy's allow it? (A separate strategy's day ends at its overall stop, so as two separate strategies it would not.)",
+      "meanwhile": "It does not: a side whose book an overall stop or target ended enters no more that day (its edge is spent as book_ended in the replay); other sides may still enter. With SPEC-12's one entry per side this changes nothing for the spike pair.",
+      "asked": "2026-12-02T18:49:43.031Z",
+      "by": "claude-opus",
+      "track": "books",
+      "answeredAt": "2026-12-03T03:12:05.563Z",
+      "decision": "SPEC-18",
+      "said": "\"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 86,
+      "group": "engine",
+      "question": "**Should a multi-leg strategy's trade figures count a position (the legs one decision opened), not each leg?** data-model §3 makes a trade one leg's round trip. So win rate, profit factor, payoff, expectancy per trade, SQN, largest win and loss, trade streaks, the trade Monte Carlo (\"exchangeable, independent trades\"), the binomial win-rate test and Kelly all treat a spread's short leg and its hedge as two independent trades. On the operator's put+call run 01a239b9 (1 Sep–2 Dec), by leg vs by position: win rate 45% vs 58.6%; profit factor 1.41 vs 2.83; largest loss −₹7,297 (one short leg) vs worst position −₹2,687; Monte Carlo max drawdown p50 ₹20,963 / p95 ₹41,095 vs ₹5,307 / ₹9,727 (by day ₹5,350 / ₹9,417; realised ₹2,958). The day figures are unaffected.",
+      "meanwhile": "Nothing changes: trades stay per leg as data-model §3 has them; the figures above were worked out by hand from the run's trades in .temp/one-book/ and given to the operator.",
+      "asked": "2026-12-03T03:05:23.261Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-03T03:12:06.166Z",
+      "decision": "ANA-33",
+      "said": "\"Yes, plan it\" then \"Yes, all four\"",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 88,
+      "group": "engine",
+      "question": "The worker's market analyses (GARCH, GJR, EGARCH, HAR-RV, the Markov and HMM regimes, the underlying's BOCPD, IV and VIX ranks, the variance premium) now read only the market table's rows from the run's first day to its last (D68, as the task asked). A fit needs history before it forecasts: GARCH refits from 61 returns, the terciles from 20 forecasts, so a run of under about 80 sessions gets few or no forecasts and its regime and conditioning items read unknown. Should the fits read a warm-up of N sessions before the run's first day (and if so how many: 60, 120, 252), with only the run's own days reported?",
+      "meanwhile": "The fits and every market item read the run's own dates only, never earlier or later rows: a short run's forecasts, terciles and regime labels read unknown and say why (\"fewer than 61 returns\", \"fewer than 20 forecasts before any day\"). A session the archive lacks between two of the run's days is an unknown row, so no return spans it.",
+      "asked": "2026-12-03T09:24:48.890Z",
+      "by": "claude-opus-5-5",
+      "track": "workerfix",
+      "answeredAt": "2026-12-03T13:23:18.102Z",
+      "decision": "ANA-35",
+      "said": "Yes, up to 120",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 87,
+      "group": "engine",
+      "question": "ANA-33 counts P&L per lot by position. How many lots is a position whose legs open different lots (a 1:2 ratio spread, say)? Its largest leg's lots, its smallest, the sum, or something else?",
+      "meanwhile": "A position counts the lots its legs open when every leg opens the same lots (a 1-lot spread or straddle is 1 lot, so a single-leg strategy is unchanged). When a position's legs open different lots, the run's P&L per lot is unknown and says so; every other figure is unaffected.",
+      "asked": "2026-12-03T03:44:14.142Z",
+      "by": "claude-opus-5-5",
+      "track": "positions",
+      "answeredAt": "2026-12-03T13:26:47.286Z",
+      "decision": "ANA-36",
+      "said": "Whole copies (GCD)",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 89,
+      "group": "engine",
+      "question": "realised_vol's annualisation (SPEC-20) counts the trading days in the 365 days before each date, from the holiday rows entered. Where a year has no holiday rows at all, should the count be unknown (realised_vol reads unknown and says why), or plain weekdays (about 261, so realised_vol reads about 2% high)?",
+      "meanwhile": "A year with no holiday rows counts plain weekdays, as built in a7f1d66; the strategy spec says 'holiday rows as entered; none entered means none'.",
+      "asked": "2026-12-03T18:23:22.843Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-03T19:19:48.361Z",
+      "decision": "SPEC-22",
+      "said": "option B",
+      "via": {
+        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
       }
     }
   ]

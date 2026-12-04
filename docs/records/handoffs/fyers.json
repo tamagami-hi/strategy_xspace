@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "track": "fyers",
+  "current": {
+    "task": "6 the download survives a week of mornings",
+    "from": "claude-opus-5-5",
+    "track": "fyers",
+    "at": "2026-12-03T16:03:53.087Z",
+    "lines": [
+      "D69 on main at c1a41cc: task 3 fb17110, task 5 49cdfcd, task 4 735c7ba, task 6 16d6715 (+ dca6758, c1a41cc), task 2 fdc8089, follow-ups c1fb565; the coordinator's 6c1bfb6 (workers) and 45ac71a (sync once a second) are under them.",
+      "Not shipped by me: the coordinator ships between the operator's runs. On the first resume after shipping, a run begun without _state/run.json takes the date its checkpoints show (the day after its newest 1-minute window).",
+      "Stage 1 size from beonedge's kept lists (read only, 2026-12-03): NIFTY 414 expired expiries, 14 lists kept with 7,009 contracts (501 each), about 207,000 expired NIFTY contracts plus 4,243 live; SENSEX lists not yet fetched. Stage 1 near 290,000 requests.",
+      "Task 2 (BAR-5): `frames --from --to [--stage] [--step]` writes <TF>/INDEX|FNO|EQUITY day files (.bin.zst, zstd 17 with checksum) from _raw; `check --day --underlying [--archive]` compares with tickvault's archive. The archive is uid 10001 mode 0600 (tickvault-archive.md): the check needs a user who can read it; agents may not read it.",
+      "Left open: 1DAY/1MONTH per-instrument candle files (frames writes minute steps only); the frames builder spills by day and re-reads nothing, but a full-history NIFTY FNO spill is large on disk while it runs.",
+      "Never delete .temp/fyers/tmp during a landing: it is the landing's pytest TMPDIR."
+    ]
+  },
+  "history": [
+    {
+      "task": "1 the client, login and planner",
+      "from": "claude-opus-5-5",
+      "track": "fyers",
+      "at": "2026-12-03T09:54:20.534Z",
+      "lines": [
+        "D69 task 1 is committed on track/fyers (b30fd684, Python only: tools/fyers, tests/python/fyers, tests/python/fixtures/fyers) and NOT landed.",
+        "Four landings failed: 1) no ui/node_modules in the worktree (now a symlink to the main checkout's, like engfix/workerfix); 2-4) one different Rust replay integration test each time under the full cargo test at load average 11-15: replays::levels::after_a_seek_back..., replays::levels::a_trailed_leg_s_levels..., replays::stocks::a_stocks_day_is_watched... All 97 replays:: tests pass alone in the landing checkout. Notes note-116 and note-117 to main.",
+        "To land: land_start D69 '1 the client, login and planner' when no other landing or CI runs; the python and docs checks passed every time.",
+        "Red evidence: five breaks by hand (state check, third breach, forward fill, token at 06:30, -17), green after; a sixth (malformed answer) seen failing by hand.",
+        "Task 2 waits on the operator's format answers (unknown mark for bid/ask/depth, where a candle's OHLC goes, timeframe in header or path) and the strike window (+/-15 or wider).",
+        "Docs: a 'running the downloader' section in docs/market_data/reference/fyers-historical-data.md belongs to the milestone's docs commit (rule 21)."
+      ]
+    },
+    {
+      "task": "1 the client, login and planner",
+      "from": "claude-opus-5-5",
+      "track": "fyers",
+      "at": "2026-12-03T09:54:40.611Z",
+      "lines": [
+        "D69 task 1 is committed on track/fyers (b30fd684, Python only: tools/fyers, tests/python/fyers, tests/python/fixtures/fyers) and NOT landed.",
+        "Four landings failed: 1) no ui/node_modules in the worktree (now a symlink to the main checkout's, like engfix/workerfix); 2-4) one different Rust replay integration test each time under the full cargo test at load average 11-15: replays::levels::after_a_seek_back..., replays::levels::a_trailed_leg_s_levels..., replays::stocks::a_stocks_day_is_watched... All 97 replays:: tests pass alone in the landing checkout. Notes note-116 and note-117 to main.",
+        "The landings stopped at the Rust check, so the Python check has not run there. Measured here: the 135 fyers tests and ruff check/format pass (tally green 20261203T090818Z-737497); the whole tests/python tree collects (1,213 tests) but was not run in full.",
+        "To land: land_start D69 '1 the client, login and planner' when no other landing or CI runs.",
+        "Red evidence: five breaks by hand (state check, third breach, forward fill, token at 06:30, -17), green after; a sixth (malformed answer) seen failing by hand.",
+        "Task 2 waits on the operator's format answers (unknown mark for bid/ask/depth, where a candle's OHLC goes, timeframe in header or path) and the strike window (+/-15 or wider).",
+        "Docs: a 'running the downloader' section in docs/market_data/reference/fyers-historical-data.md belongs to the milestone's docs commit (rule 21)."
+      ]
+    },
+    {
+      "task": "4 every instrument down the timeframe ladder",
+      "from": "claude-opus-5-5",
+      "track": "fyers",
+      "at": "2026-12-03T13:46:43.753Z",
+      "lines": [
+        "D69 tasks 3 (fb17110) and 5 (49cdfcd) landed; task 4 (735c7ba on track/fyers) is landing. Task 2 (BAR-5 candle frames) is next.",
+        "VPS: /srv/dev_stack/HISTORICAL_DATA holds tools/fyers (task 4's tree, shipped from the track before landing; re-ship main with tools/fyers/ship.sh once it lands). Four stale modules (download, planner, series, store) were removed there by hand: ship.sh deletes nothing by design, so a module removal needs a manual delete or the planned prune of stale .py/.sh files.",
+        "VPS data: /srv/data/DATA_DOWNLOADER/OHLC has the SRC-11 folders (1MIN..1MONTH, _raw, _coverage, _state) and the public masters of 2026-12-03 in _raw/masters (1.9 MB): NSE_CM 10256, BSE_CM 13014, NSE_FO 85696, BSE_FO 9403 listings, 0 unread, 0 unmatched derivatives.",
+        "VPS dry run with the masters: stage 1 ~46,763 requests (~2 h at 400/min), stage 2 ~300,172, stage 3 ~116,820 (3,245 NSE cash), stage 4 ~2,991,365 (232 stock F&O underlyings), stage 5 >=3,445 per intraday step, >=6,890 1DAY, >=3,445 1MONTH; total ~3.49 M, ~146 h.",
+        "Operator's one-time setup on beonedge is still to do: FYERS_CREDENTIALS, FYERS_TOKEN, FYERS_OUT are unset in ~/.profile (login.sh uses bash -lc); the credentials JSON (app_id, app_secret, redirect_uri http://localhost:45896/... exactly as registered) must sit outside /srv/dev_stack/HISTORICAL_DATA.",
+        "Follow-ups: status prints 'seriess' (plural of series); ship.sh prune of stale code files; BAR-5 says tickvault's codec has checksums but its frames are [u32 len][payload] with none: ask before task 2 builds on it.",
+        "Never delete .temp/fyers/tmp during a landing: it is the landing's pytest TMPDIR (a red-run cleanup broke task 5's first landing)."
+      ]
+    }
+  ]
+}

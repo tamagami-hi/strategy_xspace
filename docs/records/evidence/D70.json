@@ -1,0 +1,439 @@
+{
+  "schema": 1,
+  "milestone": "D70",
+  "records": [
+    {
+      "id": "d27075af-9e45-419d-8e9d-43c6f18b942c",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T13:11:20Z",
+      "seconds": 32,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T131120Z-2789152-red.log",
+        "sha256": "29885afb90c4a7c2db7ba604a97a2833f00fb5f8bd5e34c4c8dcd4be470b9d8c",
+        "bytes": 1272
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the relay's Lagged arm as at main (warn and go on): the starved listener loses the 09:20:01 stop",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "ddb6af6b-9923-438a-ae75-c288b51b0fa9",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T13:12:01Z",
+      "seconds": 38,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T131201Z-2800861-green.log",
+        "sha256": "0f0ffbd6d6b1babdf122c04b5868514ad9c21796c547f3835de0c9f0bc84ac71",
+        "bytes": 499
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "a lagging listener is sent the state and the whole record again: it ends with a fresh replay's levels",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "60b45635-ba5d-4934-92f1-0ba8203ce960",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T13:43:02Z",
+      "seconds": 29,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T134302Z-3316558-red.log",
+        "sha256": "06fdbe0f05170b4ef6174d11818744abbb85a717766b8be603fc14a7aa9794d0",
+        "bytes": 6892
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "relay's Lagged arm as at main (warn and go on): both starved listeners lose the 09:20:01 entry's levels",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "fbb9b66b-60af-446b-beb4-021a71e8df3d",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T13:43:41Z",
+      "seconds": 26,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T134341Z-3327824-green.log",
+        "sha256": "093f6be168a26b67593b3fe3800553814c8f95f51f94c8f15f912c121537048b",
+        "bytes": 610
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "a lagging listener hears the state and the whole record, then the events still held: both end as a fresh replay, the end heard",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "5de9954e-3934-4245-a1b1-df273d4176bb",
+      "task": "2 a replay waits for its day's registration",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::registration"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T15:35:20Z",
+      "seconds": 164,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T153520Z-1306019-red.log",
+        "sha256": "d5ba8525bc11611b16d6ff689ddfc4b0f4939229ee9d368e7dfadce4b7081a20",
+        "bytes": 12083
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "without the gate: with the hold on in the session no registry_check runs, and NIFTY and M&M on 2026-10-29 open 201 on no ids",
+      "head": "e35fadbbd4c9f6c343a990db2f8cb66e59832e0d",
+      "dirty": true
+    },
+    {
+      "id": "60eeefb5-d8d6-48c0-86c7-4bbe854a8ca0",
+      "task": "2 a replay waits for its day's registration",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::registration"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T15:38:38Z",
+      "seconds": 33,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T153838Z-1344840-green.log",
+        "sha256": "0a16ba0696f7f0769fcc0c82ebdd2118b11f451d4336a55079d1afd3bb37cac1",
+        "bytes": 609
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "an archived day not registered answers 409 awaiting_registration naming the day, and opens once registered",
+      "head": "e35fadbbd4c9f6c343a990db2f8cb66e59832e0d",
+      "dirty": true
+    },
+    {
+      "id": "2e3ec45a-b342-4f61-899b-ed01ecd94e90",
+      "task": "3 the resync carries fills and events, and its tests prove lag",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T17:54:21Z",
+      "seconds": 146,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T175421Z-2204651-red.log",
+        "sha256": "7c6904d6f4302cdb0ee5fc9eedc590f21b3b72e84ad07cee40e055eb5fe75118",
+        "bytes": 10689
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "at main: no history event, so the lagging listeners prove no lag and miss the dropped fills, events and gaps",
+      "head": "987ff7212cd58c203a495abc825460dfc9e9755b",
+      "dirty": true
+    },
+    {
+      "id": "374bfeb0-908d-4047-b701-bbe92702db99",
+      "task": "3 the resync carries fills and events, and its tests prove lag",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T18:07:47Z",
+      "seconds": 7,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T180747Z-2352776-green.log",
+        "sha256": "1d4400d716f3e7cc6a85f83bbe48d4350b3a3a77976cba26ac29bb666a1eedef",
+        "bytes": 488
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "both lagging listeners hear a history with missed > 0; the one left behind as the day ends holds the fills, events and gaps a new listener is sent, rows it lost restored",
+      "head": "987ff7212cd58c203a495abc825460dfc9e9755b",
+      "dirty": true
+    },
+    {
+      "id": "efbd2d4f-149d-4c80-a1b9-168e24cb0747",
+      "task": "4 the end is resent, history replaces, one registry accessor",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--",
+        "replays::registration",
+        "replays::lagging",
+        "http::replays::iv"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T18:26:19Z",
+      "seconds": 103,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T182619Z-2577091-red.log",
+        "sha256": "5817a15c4925800d6568f913fc739a98077cee292d81ecd604edf3d7d0171d20",
+        "bytes": 9764
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error; at main: no end for a late listener, an empty registry answers the day's 409 not registry_unread, and the IV series reads on",
+      "head": "21d2625833e4432702b029bf7dffb73b27ec6188",
+      "dirty": true
+    },
+    {
+      "id": "48a4c474-bed2-4168-84d0-f88d91859cc8",
+      "task": "4 the end is resent, history replaces, one registry accessor",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--",
+        "replays::registration",
+        "replays::lagging",
+        "http::replays::iv"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T18:28:33Z",
+      "seconds": 45,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T182833Z-2621308-red.log",
+        "sha256": "d60049ecd6ba4399f301edb320c37fae90241d8ff5a2abbbbc846c3a46fb4132",
+        "bytes": 1419
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "at main: no end for a late listener, an empty registry answers the day's 409 not registry_unread, and the IV series reads on",
+      "head": "21d2625833e4432702b029bf7dffb73b27ec6188",
+      "dirty": true
+    },
+    {
+      "id": "7a5cf1e6-d49d-4dbc-81d4-298157ac2e85",
+      "task": "4 the end is resent, history replaces, one registry accessor",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::registration",
+        "replays::lagging"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T18:29:25Z",
+      "seconds": 28,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T182925Z-2631000-red.log",
+        "sha256": "2bc791c6435ce175b91c2b6b27bcabe7441fab8688532b9067265d5778e449d8",
+        "bytes": 2913
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "at main: a late listener hears no end, and an empty registry answers the day's 409, not registry_unread",
+      "head": "21d2625833e4432702b029bf7dffb73b27ec6188",
+      "dirty": true
+    },
+    {
+      "id": "c4919cfe-eeb0-4277-9222-67413cb6a2df",
+      "task": "4 the end is resent, history replaces, one registry accessor",
+      "track": "streamfix",
+      "agent": "claude-opus-5-5 (streamfix builder)",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--no-fail-fast",
+        "--",
+        "replays::registration",
+        "replays::lagging",
+        "http::replays::iv"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/streamfix",
+      "started": "2026-12-03T18:49:31Z",
+      "seconds": 50,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/streamfix/20261203T184931Z-3077424-green.log",
+        "sha256": "65f1ce799b7d5c3defd9a75be0c71ca579f37d96b0bd7d96cd48be1db37537ac",
+        "bytes": 1689
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "late and lagged listeners get the end; an empty registry answers registry_unread and a landed day awaiting_registration; the IV series refuses before reading",
+      "head": "21d2625833e4432702b029bf7dffb73b27ec6188",
+      "dirty": true
+    }
+  ]
+}

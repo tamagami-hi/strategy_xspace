@@ -1,0 +1,1604 @@
+{
+  "schema": 1,
+  "milestone": "D67",
+  "records": [
+    {
+      "id": "3ca34181-5fcf-4f03-a82c-b6589c023100",
+      "task": "1 a gap day keeps the next day known",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "holds::gaps"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:23:57Z",
+      "seconds": 14,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T082357Z-4064131-red.log",
+        "sha256": "7717cab604cfbfd652ec0c1e5d8aadc4e8e1a69a9bdd64fc3c2a210bd831d690",
+        "bytes": 1824
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "1da6e9d3b240d0fc3255b98340479df835f18825",
+      "dirty": true
+    },
+    {
+      "id": "e3c5af77-f080-42c4-bc38-3ddd86cbd992",
+      "task": "1 a gap day keeps the next day known",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "holds"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:24:16Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T082416Z-4071831-green.log",
+        "sha256": "0b56e9bb84776eb5d7222ac2cc119c8dca028ef3db1d82af8eea77f774ff99cb",
+        "bytes": 8916
+      },
+      "summary": {
+        "passed": 82,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "1da6e9d3b240d0fc3255b98340479df835f18825",
+      "dirty": true
+    },
+    {
+      "id": "10367e72-80de-4861-b348-2fb516310b7c",
+      "task": "1 a gap day keeps the next day known",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:28:28Z",
+      "seconds": 317,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T082828Z-4139858-test.log",
+        "sha256": "edf7c7eae1d5cfefd55395a8710359d62428da3819f871371de602837c20b3d4",
+        "bytes": 319103
+      },
+      "summary": {
+        "passed": 3429,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "1da6e9d3b240d0fc3255b98340479df835f18825",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "03185aa5-5f14-4560-b07e-d273b55bfec3",
+      "task": "2 one session-close rule",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "margin::walk::closes"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:46:39Z",
+      "seconds": 76,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T084639Z-306014-red.log",
+        "sha256": "e91d19edb6f9d54b306eb8263edbdd0e9b973f680f36ddf6e0a2d62c3a2aa783",
+        "bytes": 2345
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "dde4d131efb59672edea810d347549a1ee8a0fea",
+      "dirty": true
+    },
+    {
+      "id": "68308c03-f4e2-448b-be55-4bdb023ae191",
+      "task": "2 one session-close rule",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "margin::walk::closes"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:48:05Z",
+      "seconds": 10,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T084805Z-331365-red.log",
+        "sha256": "43fab695223fb1408a3c2a421a8840ecaa1fb3fba6502788001dbcee6ee7d375",
+        "bytes": 1334
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "dde4d131efb59672edea810d347549a1ee8a0fea",
+      "dirty": true
+    },
+    {
+      "id": "943c2778-6ce4-4c08-9a90-e9d95d7f62a6",
+      "task": "2 one session-close rule",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "margin::walk::closes"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T08:49:51Z",
+      "seconds": 81,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T084951Z-368012-green.log",
+        "sha256": "164e0ad21f4e0db7a1926a216f9dd519003c2a1dfdcc320e4308440d818ae0e7",
+        "bytes": 5509
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "dde4d131efb59672edea810d347549a1ee8a0fea",
+      "dirty": true
+    },
+    {
+      "id": "3123d6d6-3c22-4a0a-a76e-250ecd1a4889",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "warm_report"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:01:24Z",
+      "seconds": 4,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T090124Z-609925-red.log",
+        "sha256": "5bf34e0d109b65d035e5df5d940f3704309120fe39f11083df078a0e3a537b74",
+        "bytes": 1506
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error",
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "af47b283-0034-4fca-9770-3dd931f7aed1",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "8",
+        "--",
+        "warm_report"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:01:38Z",
+      "seconds": 19,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T090138Z-616053-red.log",
+        "sha256": "6282adb1b1c09ccace0da3c0f0ae31f4fa097982de82c5546b09c27a3c212c24",
+        "bytes": 1078
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "89402c8e-aa72-4ae3-91e0-d8c2f00ae352",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "8",
+        "--",
+        "builder_retry"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:02:05Z",
+      "seconds": 104,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T090205Z-624872-red.log",
+        "sha256": "ab089a8aae0c2389dd69e676c921414e78d193df8548854f48327cb8230427b2",
+        "bytes": 1427
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "0de2a138-7956-49d9-973a-0342d9f72324",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "8",
+        "--",
+        "warm_report",
+        "day_failures",
+        "results::folder"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:09:36Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T090936Z-763192-green.log",
+        "sha256": "613fc3404836e11bc55f6956bad85fbffecbf75f356a45b0ca4ac674d66715ef",
+        "bytes": 1094
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "427be8a3-a81a-4d15-ad52-d3d5f6dedce2",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "8",
+        "--",
+        "day_failures",
+        "results::folder"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:09:47Z",
+      "seconds": 27,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T090947Z-766752-red.log",
+        "sha256": "057d97e7fefbd2325332aab0d292c2b2db36d9ec1f666f4f7d95515b5ae11a03",
+        "bytes": 3700
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "is_failure forced false and replace keeping the finished folder, by hand",
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "eb752a7f-e9f0-489e-b46a-a49d0b50183f",
+      "task": "3 a day that fails says so",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "8",
+        "--",
+        "builder_retry",
+        "replays"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T09:11:42Z",
+      "seconds": 135,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T091142Z-790617-green.log",
+        "sha256": "cc5f4bcbb7e4bd17e52fc6cd2406fdaf7efb0746399b77679ac36b1f6bfd4815",
+        "bytes": 14466
+      },
+      "summary": {
+        "passed": 98,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "59760cfd567926222a0d6e5f0e29f88fdc016b0b",
+      "dirty": true
+    },
+    {
+      "id": "ddb409ed-9d89-4ddb-8731-87381d93adb4",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "sweep_rank"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:51:06Z",
+      "seconds": 27,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125106Z-2525668-red.log",
+        "sha256": "5a5aac3bd118a0458489374d736e18f2879cfaef1512fd27f455b6f674f63859",
+        "bytes": 1278
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "efe320e6-49ff-447f-b1c6-70d55ff75e1d",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "sweep_rank"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:51:52Z",
+      "seconds": 45,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125152Z-2539946-red.log",
+        "sha256": "96459125298ba83828c0a3da8c25bd72ff0842d2050657e422d12433812ffc35",
+        "bytes": 3539
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "c0294cc3-8e55-4161-830f-abc7abc94978",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "metrics::ranking",
+        "validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:52:47Z",
+      "seconds": 69,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125247Z-2556414-green.log",
+        "sha256": "3ecd48fbd475cfe71e701ce8ea6061735e0de0d01c6b878b722b2dcc6721a56b",
+        "bytes": 13840
+      },
+      "summary": {
+        "passed": 117,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "c7330f74-4f96-46ab-bc45-5a3d3c93a15f",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "sweep",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:53:56Z",
+      "seconds": 125,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125356Z-2571649-green.log",
+        "sha256": "f7f72822b17e0f04c791482339a31fe53ec1c2ef19dc83de3877fe54655329eb",
+        "bytes": 6708
+      },
+      "summary": {
+        "passed": 73,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "d5983290-ab3c-41b3-a201-a44ba29ec7cb",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "metrics::ranking",
+        "validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:56:44Z",
+      "seconds": 105,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125644Z-2612579-green.log",
+        "sha256": "0a4a58e1302d78fdbc0e344b298ddc8cf78a32ea117daa7b2a4c633315fafcca",
+        "bytes": 16100
+      },
+      "summary": {
+        "passed": 119,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "8d1d7a59-b945-44d4-988a-4883bf43d765",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "metrics::ranking"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T12:58:38Z",
+      "seconds": 22,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125838Z-2632963-red.log",
+        "sha256": "6163f5f9808aae36b8ffbe721e57769f931ceb81eb7c3165fbc358781762e3bc",
+        "bytes": 1739
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "ranking with its D63 order and VAL-5 zero removed by hand",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "eb3cae93-ada2-4a56-99b4-612e4ad6e2b8",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "../tests/python/ssp_worker/test_ranking_golden.py",
+        "-q"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix/python",
+      "started": "2026-12-03T12:59:45Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125945Z-2649728-red.log",
+        "sha256": "c2db5f23d5f1269488a800f578856d5a36ac392d34914d83fdcb84ff6639376b",
+        "bytes": 1080
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the worker's ranking with its D63 order removed by hand",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "39c1a8a3-4012-4cf0-b3ab-18b70a94b7ac",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "bash",
+        "-c",
+        "uv run --locked ruff check && uv run --locked ruff format --check && uv run --locked pytest ../tests/python -q -p no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix/python",
+      "started": "2026-12-03T12:59:52Z",
+      "seconds": 540,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T125952Z-2651898-green.log",
+        "sha256": "d870f2c4de12ba8badf87cc8e4c5b3ded6a8c6d41fe15051b5e49558061b5597",
+        "bytes": 9884
+      },
+      "summary": {
+        "passed": 1257,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "687a527d-5827-4774-808e-5cacadd0b031",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "run_views::a_breakdown_rounds"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:17:20Z",
+      "seconds": 173,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T131720Z-2865304-red.log",
+        "sha256": "6eaab8296fced9e5d1d1ad9dcab8b5a1a13a40391b1379925a7ad1fc529ad01c",
+        "bytes": 5728
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "dfbc7556-231e-4aeb-a799-5ea05c7e60ff",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "run_views::a_breakdown_rounds"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:20:32Z",
+      "seconds": 39,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T132032Z-2912465-red.log",
+        "sha256": "b52933f82bba84cfe33691b7690904aca43a75757353197f36d02ef305baae44",
+        "bytes": 476
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "recorded as other, not red: it exited 0",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "4af3e4d7-8870-4438-97e3-54ee46f4bcfc",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "run_views::a_breakdown_rounds"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:21:35Z",
+      "seconds": 49,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T132135Z-2934012-red.log",
+        "sha256": "f09aeb5d9f98c247bf3f72b360ae1533f56a9522aab953d637fb79ab60ffd522",
+        "bytes": 1408
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "64002d99-0ad0-492d-b667-ec424feed584",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cargo test -p ssp-core --lib -j 4 -- margin::stored 2>&1; cargo test -p ssp-app --lib -j 4 -- jobs::market_read 2>&1"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:22:37Z",
+      "seconds": 205,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T132237Z-2958868-red.log",
+        "sha256": "533cc95b52347478aacbf11ceb527abe9e10b608ab48965677ee82d34962bd0e",
+        "bytes": 4773
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "the margin publisher without its span days and cleanup, by hand",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "c3197abe-7c9c-4845-b9f3-1a66f812b4d2",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "usable_days",
+        "margin::stored",
+        "costs::units",
+        "sweep::ranking",
+        "validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:27:15Z",
+      "seconds": 263,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T132715Z-3057000-green.log",
+        "sha256": "7978c0159509fd35167f1c19b4b5b43a9b467f2374981d3e89c01c20231f648a",
+        "bytes": 16546
+      },
+      "summary": {
+        "passed": 124,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "f9e6c195-6007-4bbc-a809-ac09a8557e0f",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "replays::stock_strategy::an_equity"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:36:31Z",
+      "seconds": 2,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T133631Z-3215887-red.log",
+        "sha256": "2528b660660dfbd3015df325612a54908aa9cc71040bb2bfdca2b9df5bb7a894",
+        "bytes": 15188
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "bb895bb6-1dc2-45cd-99af-f49cb481421b",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "replays::stock_strategy",
+        "replays::as_a_run",
+        "run_views",
+        "sweep",
+        "margin",
+        "market_read",
+        "walk_forward"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:39:12Z",
+      "seconds": 88,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T133912Z-3254035-green.log",
+        "sha256": "800b69b67b5d57c8940bd1f9fb47de02d81a053cd6b0401d0e70b715170e301a",
+        "bytes": 27315
+      },
+      "summary": {
+        "passed": 129,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "c4f398d0-99cb-4b79-a010-68b6ba84d396",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "-j",
+        "4",
+        "--",
+        "replays::stock_strategy",
+        "replays::as_a_run",
+        "run_views",
+        "sweep_rank"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T13:46:16Z",
+      "seconds": 253,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T134616Z-3376538-green.log",
+        "sha256": "60d9c38031dff9e6e76ad56fc764ba1fb5ae20e354b9d547ff7d892287f39b61",
+        "bytes": 10107
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "91ba260d6874d4963fadfa9d299ab1408957821c",
+      "dirty": true
+    },
+    {
+      "id": "05b65465-42a0-4695-bb04-6d87e3b5ebce",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:43:21Z",
+      "seconds": 119,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T174321Z-2045000-red.log",
+        "sha256": "0ecbf2b173d8b09e0da349de730fe089fe7cc3ceb82dfc107cdfcfb0d28dd57b",
+        "bytes": 5378
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "190c217b-875b-43e0-b652-cec6af9f7064",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:45:59Z",
+      "seconds": 8,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T174559Z-2086792-red.log",
+        "sha256": "4a98595f4d90a17e5bcd5ec4d3a6c92d1892decc43a740bd862a2aaae04a3d39",
+        "bytes": 1184
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "0dc66e45-534c-475b-8c16-d88f92a8c9bc",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:46:14Z",
+      "seconds": 17,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T174614Z-2091594-red.log",
+        "sha256": "9ae0453e81afdf21cb05d6beeaa723ecc41d9fd847a8954795d29913f58e82df",
+        "bytes": 1052
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "21c6b2d6-fb09-4d69-8db9-072b39a2aff0",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:47:06Z",
+      "seconds": 23,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T174706Z-2101836-red.log",
+        "sha256": "a5b056fa71c848725c127308fdc93f87c9b281b09764c6776484a8eed8b87ee2",
+        "bytes": 1053
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "6abe4ddb-96ca-4640-af15-0daa02fd6c83",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:47:40Z",
+      "seconds": 16,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T174740Z-2109256-red.log",
+        "sha256": "ef692c72d57426b49337105f10c28a4bfbab2027c7952232eaabf625ae1a89db",
+        "bytes": 1051
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "1494494a-ca7e-43ee-9b86-3cf5a842a8d9",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:52:15Z",
+      "seconds": 69,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175215Z-2175790-green.log",
+        "sha256": "0d71aa5f437b848fce4f5b8fb3a513b78cea49d10913bab393fac2407c020cbc",
+        "bytes": 219408
+      },
+      "summary": {
+        "passed": 2310,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 101",
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "5e6b44fd-de34-4603-b0b4-6543c34c9b1f",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "calendar::market",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:53:42Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175342Z-2190600-green.log",
+        "sha256": "d44fbb88af62c549f825240c1db4f4062ed4530fd4ae51fc855b624a66d17a26",
+        "bytes": 1580
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "e0d4a3fd-579b-4b64-8cc8-d160d7c772bc",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "calendar::market::tests::a_year",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:54:04Z",
+      "seconds": 10,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175404Z-2199556-red.log",
+        "sha256": "4f8dcd632d68dbc6fb33b27f97979aee354565c1ba915788bb6147319e7ee8e1",
+        "bytes": 1745
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the window shifted onto the date and the run's holidays dropped, by hand",
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "57a02504-7ae0-4532-805d-48a10d877266",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:54:23Z",
+      "seconds": 12,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175423Z-2205649-red.log",
+        "sha256": "d55d105c1cb63c07fbfc681db087f13607dfa8f922c22c1924dff03e3b57ea56",
+        "bytes": 1616
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the run's holidays dropped by hand",
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "39880efa-ac70-4575-8832-08496e44f729",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:54:35Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175435Z-2209386-green.log",
+        "sha256": "916875153b741ab7347bd550f21435b165f5a61ac88482a68c69d895e9c4e7ac",
+        "bytes": 480
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "0e83f90d-681f-42c5-b7ef-8324a1764aaa",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "-j",
+        "4",
+        "--",
+        "replays::as_a_run",
+        "replays::expressions",
+        "check_run",
+        "admin_rows",
+        "builder"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T17:56:40Z",
+      "seconds": 72,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T175640Z-2229340-green.log",
+        "sha256": "d09cd320bfacb6005b5073cab2244fdacabc0198f46dc9c44b422eb904d21c7b",
+        "bytes": 5008
+      },
+      "summary": {
+        "passed": 44,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "36e2b3e3a4ecdc399d2a5ff2d41543c360731d7c",
+      "dirty": true
+    },
+    {
+      "id": "42ddde16-ce07-4cce-b51e-ebce34626dc3",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "jobs::sweep_validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:05:48Z",
+      "seconds": 127,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T180548Z-2335185-red.log",
+        "sha256": "791bc89c18861e78450177c0214df1bdb02d7f1d41b176c076a4284f91900e7b",
+        "bytes": 10914
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "objective_of as before task 4 (the raw value, None for a never-traded Sharpe trial)",
+      "head": "a7f1d66fc775b2f5257a8bdd9e93994a15a7b3d3",
+      "dirty": true
+    },
+    {
+      "id": "807f0818-901b-4452-b604-8c2b2b7a686b",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "-j",
+        "4",
+        "--",
+        "jobs::sweep_validation"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:07:55Z",
+      "seconds": 5,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T180755Z-2353626-green.log",
+        "sha256": "12f4a2f843c099ca91342a35c3e79b7e830ffa30cca4840aa432600808e776e4",
+        "bytes": 707
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "a7f1d66fc775b2f5257a8bdd9e93994a15a7b3d3",
+      "dirty": true
+    },
+    {
+      "id": "8b0d9368-82db-488e-b29d-7693bbd191eb",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus-5-5 (engfix builder 2)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:30:20Z",
+      "seconds": 12,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T183020Z-2639386-red.log",
+        "sha256": "0069c3258165742bae709401ed203b482dbe0df8e9aaddd02cad432e937b2bd2",
+        "bytes": 1252
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "review-119: days.rs wiring reverted to None by hand; the Runner-path test must fail",
+      "head": "85f3b62d4f801cb156e812cd06ec88a8e10ceb90",
+      "dirty": true
+    },
+    {
+      "id": "92f7b5be-84bb-45d2-94d5-33618a35644d",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus-5-5 (engfix builder 2)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::annualised"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:30:40Z",
+      "seconds": 10,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T183040Z-2645093-red.log",
+        "sha256": "8167fa7c18681ec1d3174473d660a7ec25cd87fbd3a6b6fa722a6a553a123a0c",
+        "bytes": 1500
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "review-119: one session too many (261) by hand; the band must refuse it",
+      "head": "85f3b62d4f801cb156e812cd06ec88a8e10ceb90",
+      "dirty": true
+    },
+    {
+      "id": "6328c189-dad1-4c88-a5ec-773a650b248d",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "agent": "claude-opus-5-5 (engfix builder 2)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::expressions::a_replay_s_realised_vol"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:33:08Z",
+      "seconds": 30,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T183308Z-2744652-red.log",
+        "sha256": "80600419a3cc09bc593284948571d141bbe93d4f2dc0997bf04e7f1902bce575",
+        "bytes": 5555
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "review-119: the replay's sessions_per_year set to None by hand; the replay test must fail",
+      "head": "85f3b62d4f801cb156e812cd06ec88a8e10ceb90",
+      "dirty": true
+    },
+    {
+      "id": "dddb33ec-0884-4b85-8516-6bb7b1738c03",
+      "task": "6 one prior range, bars re-warmed after a gap",
+      "track": "engfix",
+      "agent": "claude-opus-5-5 (engfix builder 2)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "backtest::prior_range",
+        "backtest::breakout"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:46:13Z",
+      "seconds": 225,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T184613Z-3028000-red.log",
+        "sha256": "4fd550c4b55df9b0fd802f4d01331c8b4d8e1e39ae1511711fc77bc92691d35b",
+        "bytes": 10209
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 6,
+        "ignored": 0
+      },
+      "note": "SPEC-21 tests at main: first-day range, gap in the window, pivot gap, bars re-warm, the pinned BTST and positional tests",
+      "head": "66be0900be645acfb6cfc541e1dc82f0c66dbb3e",
+      "dirty": true
+    },
+    {
+      "id": "261cbd78-ce85-43c7-863a-13b2ec570354",
+      "task": "6 one prior range, bars re-warmed after a gap",
+      "track": "engfix",
+      "agent": "claude-opus-5-5 (engfix builder 2)",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "replays::prior_range"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/engfix",
+      "started": "2026-12-03T18:50:13Z",
+      "seconds": 155,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/engfix/20261203T185013Z-3085136-red.log",
+        "sha256": "eace1e6a8002cfe732ecc27b15bb8fe898efc9b21053b588463b6aa6384b1b48",
+        "bytes": 6941
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "SPEC-21 replay test at main: the replay skips the gap day before 2026-10-27 and knows a range",
+      "head": "66be0900be645acfb6cfc541e1dc82f0c66dbb3e",
+      "dirty": true
+    }
+  ]
+}

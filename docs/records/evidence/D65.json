@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "milestone": "D65",
+  "records": [
+    {
+      "id": "14407001-81f1-45c3-a6c0-efe7a6e84b78",
+      "task": "5 the fill review's fix",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/components/ListViewRoom.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/ui",
+      "started": "2026-12-03T13:55:30+05:30",
+      "seconds": 4,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/.temp/tablefix/unit-red.log",
+        "sha256": "050b1197a4abf1657259479c87a446dd7b1e2891ba979e903dab84eb9b0c353f",
+        "bytes": 4149
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 4
+      },
+      "note": "useRoomBelow.ts at main (fix stashed): the side-menu test, the start-below test and the two before-paint tests fail on their assertions"
+    },
+    {
+      "id": "863a74b4-a20e-4335-a850-75ef15163d1e",
+      "task": "5 the fill review's fix",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "red",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/listFill.spec.ts",
+        "tests/e2e/tableFill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/ui",
+      "started": "2026-12-03T13:56:40+05:30",
+      "seconds": 30,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/.temp/tablefix/e2e-red.log",
+        "sha256": "b4c57899dfe132b18c69e9ee22616575a53dfc3e548b3d29462e058482167ac8",
+        "bytes": 12801
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "notRun": 8
+      },
+      "note": "ui/dist built with main's useRoomBelow.ts: Audit at 1280x800 starts 0.48 rem below an 8.04 rem header at the page end, Days 3.8 below 12.5; the 1280x1200, 1920x1080 and 1920x1200 admin tests run alone fail on one table height ([749,715], [629,595], [749,715]), logs red-12801200.log, red-19201080.log, red-19201200.log beside it"
+    },
+    {
+      "id": "aab83e12-a7da-4078-bc9f-ea65fa1f4d27",
+      "task": "5 the fill review's fix",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/listFill.spec.ts",
+        "tests/e2e/tableFill.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/ui",
+      "started": "2026-12-03T14:00:28+05:30",
+      "seconds": 37,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/.temp/tablefix/e2e-green.log",
+        "sha256": "82a924ba06ac9fce09db2b55fc8f52198cd7200fb2fcfdecb05b6e8cbdb0091e",
+        "bytes": 19313
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 0
+      },
+      "note": "with the fix; nearby journeys (instruments, resultColumns, columns, look-setups, look-replayplan, look-chartfix, admin) 15 passed, e2e-near.log",
+      "label": "e2e"
+    },
+    {
+      "id": "4f8462fd-248d-4639-8278-81fae5bec2e0",
+      "task": "5 the fill review's fix",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/ui",
+      "started": "2026-12-03T14:01:15+05:30",
+      "seconds": 106,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix/.temp/tablefix/vitest.log",
+        "sha256": "900ad0661821407b1578c711531548ee10739b67ecee0825fe3a3bd035b72c44",
+        "bytes": 519
+      },
+      "summary": {
+        "files": 265,
+        "passed": 2545,
+        "failed": 0
+      }
+    }
+  ]
+}

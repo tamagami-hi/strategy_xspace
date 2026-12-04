@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "milestone": "D63",
+  "records": [
+    {
+      "id": "103c33b0-27b5-46cc-8eca-a6b6491ff14b",
+      "task": "3 positions on the results page",
+      "track": "positions",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/pages.spec.ts",
+        "tests/e2e/journey.spec.ts",
+        "tests/e2e/sides.spec.ts",
+        "tests/e2e/unknowns.spec.ts",
+        "tests/e2e/look-results.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/positions/ui",
+      "started": "2026-12-03T05:01:20Z",
+      "seconds": 78,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/positions/.temp/positions/journeys.log",
+        "sha256": "5629da9d5cc25c689329329375ac7ae02b176fcb65333d0444075334f2a774e9",
+        "bytes": 12961
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 0
+      },
+      "note": "the results journeys at 2d0735d2: the Trades tile reads N positions with its legs, the trade list has a Position column; both themes at 1280",
+      "label": "e2e"
+    }
+  ]
+}

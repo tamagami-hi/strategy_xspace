@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 86,
+  "nextId": 148,
   "reviews": [
     {
       "id": "review-1",
@@ -1825,6 +1825,1171 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-12-01T00:31:55.375Z"
+    },
+    {
+      "id": "review-86",
+      "milestone": "D61",
+      "task": "1 one rung checkbox per ladder, lines named by side",
+      "track": "linesonce",
+      "commit": "28ed6c7",
+      "reviewer": "claude-opus-5-5 (independent code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 1
+      },
+      "summary": "No correctness bug or rule break. Medium: every menu line is now prefixed with its condition name for all strategies (e.g. \"Entry, side 1: entry line ago(spot, 15m)\"), not only per_side ones; ids and keys unchanged, deliberate per the commit, but it departs from \"stay exactly as before\"; put to the operator. Low: ladders merge on equal owner label text, not equal rung sets; no failing case found. Saved ticks survive (formerIds, isTicked); exit marks resolve side_exit:s:n and exit:n. Confirmed an older bug outside this commit: the trailing line's chosen rung is streamed as a raw index with unit Number, so step_value rounds it to 0 and the line always takes rung 0's colour (since 0e6bf9ea, D43).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T03:32:51.736Z"
+    },
+    {
+      "id": "review-87",
+      "milestone": "D61",
+      "task": "2 the MTM chart per side",
+      "track": "linesonce",
+      "commit": "0d67508",
+      "reviewer": "claude-opus-5-5 (independent code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {},
+      "summary": "No finding. A side's base is taken only while book:side equals the chosen side, so its book starts at 0 at its entry and is null at the same-second hand-over; steps walk forward only (no look-ahead); marks are dropped from the side view; the book:side step is scaled by ONE so it survives step_value; shared-book, one-sided and per_side-without-risk strategies get no select. The sideBook test uses 23 Nov's numbers.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T03:32:52.140Z"
+    },
+    {
+      "id": "review-88",
+      "milestone": "D62",
+      "task": "2 the engine's fixes",
+      "track": "replayspeed",
+      "commit": "052e5fe",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 2
+      },
+      "summary": "No blocker. Medium (test gap): tests/unit/core/expr/check/shared.rs has no pair that must NOT be shared; the key (expr/check/shared.rs:19, format!(\"{clock:?} {op:?}\")) separates clocks by construction but a refactor dropping clock would pass; add a seconds-vs-bar clock pair and ago(x,3s)/ago(x,4s). Low: the key rests on derived Debug of Op, its state and Value; a future manual Debug could merge distinct slots. Low: run_market.rs:93's pricing cache is keyed by frame timestamp only, safe while a Strategy holds one chain. Sound: every Op's inputs remapped in index order, plans rebuilt, stateful ops start alike, programs per expression, unknowns cached as unknown.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T04:14:30.620Z"
+    },
+    {
+      "id": "review-89",
+      "milestone": "D62",
+      "task": "3 the trailing line's rung colour",
+      "track": "replayspeed",
+      "commit": "cce83ee",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "The one-line * ONE matches in_force.rs; the integration test replays a real day and expects 1.0 where main streamed 0.0. Low: the test's second assertion (0.0 at 09:24:13) cannot fail since 0 * ONE is 0; the first carries the proof.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T04:14:30.951Z"
+    },
+    {
+      "id": "review-90",
+      "milestone": "D66",
+      "task": "1 a side's own stop in the engine",
+      "track": "sidestop",
+      "commit": "8c8f77f",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 2,
+        "low": 1
+      },
+      "summary": "No blocker. Medium: side_stops.rs runs only premium_pct side stops on one day; an mtm side stop under a premium_pct overall, a parameterised side stop through resolve_level, and trail/lock moving from a side stop are read but never run (follow-up test planned as D66 task 4). Medium (rule 9, accepted as SPEC-17's precedent): the previous release refuses a document with a side stop (E_UNKNOWN_FIELD), so a rollback cannot read the operator's put 50 / call 75 strategy. Low: an mtm side stop is not sign-checked, as the overall is not. Sound: overall risk runs before entries at the hand-over second, start_book resets the call's premium base, book_risk falls back to the overall, a document without a side stop takes the old path.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T05:46:58.334Z"
+    },
+    {
+      "id": "review-91",
+      "milestone": "D66",
+      "task": "2 the builder and replay show it",
+      "track": "sidestop",
+      "commit": "dcb3b83",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Low: toDocument.ts stopOf drops a chosen kind with a blank value, so the side falls back to the overall stop silently, as the overall stop does. The builder writes no stop_loss key without one and the round-trip test asserts identity; the trail/lock wording matches the engine.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T05:46:58.662Z"
+    },
+    {
+      "id": "review-92",
+      "milestone": "D65",
+      "task": "1 columns keep their widths",
+      "track": "tablefit",
+      "commit": "f855bad",
+      "reviewer": "claude-opus-5-5 (independent typescript-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "No blocker. Medium: VirtualTable.tsx:36-46 sets a cut cell's full text only on pointer over, so keyboard and touch users never see it, a recycled row can keep a stale title, and MetricCell joins figure and basis into one title. Medium: widths fitted to the test stack's data (Net 7.5-8 rem, Measured slippage 9 rem, trial parameter values 5 rem), so larger values clip, and pinned trade columns cannot widen. Low: pinned left offsets assume pinned columns come first; the e2e width journey covers Runs, Jobs, Events and Charges only; AnalysisTables' chars * 0.5 rem heuristic can clip a character. Sound: Column.rem is required by type, colgroup with table-layout fixed, Jobs always has actions, rows measured, rem only. Follow-ups planned as D65 task 4.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T05:48:26.628Z"
+    },
+    {
+      "id": "review-93",
+      "milestone": "D63",
+      "task": "1 positions in the engine",
+      "track": "positions",
+      "commit": "2347539",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 4,
+        "low": 2
+      },
+      "summary": "Blocking: crates/ssp-app/src/replay/ended.rs:150 still calls adjust() with Books::one() while base_adjusted (line 148) uses the real books, so a per_side replay's day end can show two different trade counts; use adjust_books with Books::of(document), with a per_side replay-end test. Medium: by_position (http/positions.rs:12) re-derives positions, joint() (metrics/joint.rs:42-60, O(positions x path rows)) and the 10,000-path Monte Carlo on every metrics read of an old view, uncached and unmeasured; net_pnl_per_lot takes one leg's lots as the position's (Q-87) and a missing fill shows the misleading LOTS_DIFFER cause; old runs without path.parquet lose a known edge_ratio (NO_PATH). Low: the old-run test is partly circular; an open-ended leg holds its book only to its entry day. Sound: grouping (strict entry_ts < until, same-second two positions), lazy legs, unknowns kept, book map through adjust_books, rule 9, sweep units, Rust and worker agree.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T05:50:10.898Z"
+    },
+    {
+      "id": "review-94",
+      "milestone": "D63",
+      "task": "2 positions in the worker",
+      "track": "positions",
+      "commit": "9fcc42e",
+      "reviewer": "claude-opus-5-5 (independent rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {},
+      "summary": "The worker reads positions.parquet with its own strict check, items carry params.counted with legs as the fallback marker, and its figures equal counted.json to 1e-9 on the 70-position fixture (test_positions.py, test_child_audit.py: 15 passed).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T05:50:11.305Z"
+    },
+    {
+      "id": "review-95",
+      "milestone": "D63",
+      "task": "3 positions on the results page",
+      "track": "positions",
+      "commit": "4d213bb",
+      "reviewer": "claude-opus-5-5 (independent typescript-reviewer subagent)",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "Blocking (wrong unit on screen): ui/src/pages/sweeps/BestTrial.tsx:24 calls tipOf without a unit, so a sweep's best trial counted by leg shows \"Counted by position\" tips, and line 31 still says \"trades\"; pass trial.trades_counted ?? 'legs'. ui/src/results/tips.ts: the base wording now says positions, so a leg-counted view reads \"The share of positions that made money\" then \"Counted by leg\" (tips.test.ts only matches the appended note); switch the base wording by unit. Low: TradesTab.tsx:73 falls back to trades.n for legs; http-api.md describes trades_counted twice; the Position column has no sort or filter, unstated. Sound: Compare labels each run's own unit, the run list and trial table keep units apart, report items marked by leg, rem widths.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T06:04:32.539Z"
+    },
+    {
+      "id": "review-96",
+      "milestone": "D63",
+      "task": "1 positions in the engine",
+      "track": "positions",
+      "commit": "6ff97f7",
+      "reviewer": "claude-opus-5-5 (independent code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Fixed by construction: Run carries books (adjust/view.rs:47), adjust reads run.books, and every Run builder sets them from the real document (ended.rs:48, backtest/run.rs:201, check_run_files.rs, compute.rs), so the replay's two counts cannot differ. Old-run read 8.0 ms median, not cached; LOTS_UNFILLED apart from LOTS_DIFFER; the old-run fixture is a genuine stored c782f5c8 run. Low: nothing fails if ended.rs's run_of were changed to Books::one() (books_end.rs passes with either map); a fixture with a hand-over over a second apart or a unit test on run_of would guard it.",
+      "follows": "review-93",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:01:41.475Z"
+    },
+    {
+      "id": "review-97",
+      "milestone": "D63",
+      "task": "3 positions on the results page",
+      "track": "positions",
+      "commit": "6ff97f7",
+      "reviewer": "claude-opus-5-5 (independent code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {},
+      "summary": "Fixed: BestTrial.tsx:24 passes trial.trades_counted ?? 'legs' and names the unit in the tile and sample; tips.ts switches its base wording through BY_LEG_TIPS, with tests asserting the full text for both units; TradesTab.tsx:73-78 reads \"unknown legs\" instead of falling back to trades.n. Three Vitest files pass (43 tests).",
+      "follows": "review-95",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:01:42.138Z"
+    },
+    {
+      "id": "review-98",
+      "milestone": "D63",
+      "task": "5 the review's fixes",
+      "track": "positions",
+      "commit": "6ff97f7",
+      "reviewer": "claude-opus-5-5 (independent code-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "All seven items of review-93 and review-95 fixed (see their follow-ups); one low test gap on ended.rs's run_of book map.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:01:42.561Z"
+    },
+    {
+      "id": "review-99",
+      "milestone": "D65",
+      "task": "2 every table fills the window",
+      "track": "tablefit",
+      "commit": "8a92106",
+      "reviewer": "claude-opus-5-5 (independent typescript-reviewer subagent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "high": 1,
+        "medium": 2,
+        "low": 1
+      },
+      "summary": "High (rule 12): ui/tests/e2e/listFill.spec.ts's 1280x1200 test lost its expect(pageHeight).toBeLessThanOrEqual(windowHeight) assertion and now measures after scrolling, hiding the 34 px overflow on admin Audit and All jobs instead of explaining it. Medium: useRoomBelow.ts endBelow/heldBelow ignore the parent grid's row gap (admin.module.css .page gap var(--space-3), 16 px) before More, and about 18 px more is unexplained (likely .panel last-child table rules, admin.module.css:66-78). Medium: when data arrives and More mounts, min-height is corrected a frame later (ResizeObserver plus 100 ms settle), a one-frame jump. Low: a cut title stays after a column resize until the next hover. Sound: no scripted scroll, recycled rows keyed, resize listeners cleaned, no px.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:15:01.278Z"
+    },
+    {
+      "id": "review-100",
+      "milestone": "D65",
+      "task": "4 the review's fixes",
+      "track": "tablefit",
+      "commit": "df2012d",
+      "reviewer": "claude-opus-5-5 (independent typescript-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Cut titles kept in React state, keyed by row, set on pointer and focus; money columns fit seven figures; the new width journeys are additions. Low: a title stays after a column resize until the next hover.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:15:01.591Z"
+    },
+    {
+      "id": "review-101",
+      "milestone": "D65",
+      "task": "5 the fill review's fix",
+      "track": "tablefix",
+      "commit": "6526023",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Clears review-99's blocking finding. listFill's admin test again asserts the page fits the window unscrolled where the table's room is at least half the window. The branch is picked from geometry that doesn't depend on the table's own height (end − document top − what follows), so it can't slip into the weaker branch. Every frame keeps one table height, with no overflow; the failing control at main is shown. The MutationObserver calls fit (no args) before paint and only writes styles, so it can't loop. The sticky-over-columns filter fixes the side-menu-as-bar fault, with a unit test. Low: (1) the childList observer covers every ancestor up to body, so a portal mounted on body (toast, tooltip) forces a layout read; cheap, not a bug. (2) The dashboard.md lines are deferred to D65's close (rule 21), from .temp/worktrees/tablefix/.temp/tablefix/dashboard-doc.diff. The builder's tally finding is confirmed: land/paths.ts isUnder never matches a path stored with a trailing slash ('ui/').",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T08:51:45.768Z"
+    },
+    {
+      "id": "review-102",
+      "milestone": "D69",
+      "task": "1 the client, login and planner",
+      "track": "fyers",
+      "commit": "a6fe361",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "Secrets: credentials are refused inside the repo (symlinks resolved), reprs are hidden, and the token is written 0600 then replaced atomically, with no refresh token. Nothing prints a secret, the token or the pasted redirect. Login: 32-byte state compared with compare_digest; TLS is verified. Limiter: 400/min; the second rate-limit answer in an IST day stops and is remembered, so FYERS' third never comes. Only finished days are taken, and gaps are recorded, never filled. It landed with the python check alone after the checks-by-path change: 1,242 passed. Low: (1) the credentials file's permissions are not checked; (2) read_lines skips a malformed line silently (fine for a torn tail); (3) tools/fyers matched no landing check before today, so ruff never ran on it; the python check now covers it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T10:11:16.316Z"
+    },
+    {
+      "id": "review-103",
+      "milestone": "D68",
+      "task": "1 memory and the charts crash",
+      "track": "workerfix",
+      "commit": "410455a",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Same seed, same paths: the reviewer checked that chunked rng.integers equals one call at sizes 1 to 24,480 and several row splits. No path is dropped, and drawdown equals headline.drawdowns by a test. The longest_run rewrite is correct at its edges. The memory test (100 against 2,000 paths) is proportionate. A null DTE goes to its own unknown bucket and grid row, and nothing downstream fills it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:13:14.287Z"
+    },
+    {
+      "id": "review-104",
+      "milestone": "D68",
+      "task": "2 the statistics kept honest",
+      "track": "workerfix",
+      "commit": "4307c94",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 5
+      },
+      "summary": "M1 is sound: ±∞ only at true limits, NaN dropped and counted, the quantile never interpolates through ∞, and an open bound reads 'unbounded'. The replaced test was genuinely wrong, not weakened: it asserted the dropping the audit called biased, and the new one asserts stronger explicit values. M2 has no look-ahead. M3's unknown rows are never filled. M4's 12.2% was re-simulated at 11.65% over 4,000 runs, consistent. Low: (1) the quantile turns +∞ a hair early; (2) psr_0/min_trl still drop a constant-days resample, the favourable side, disclosed; (3) a null table bound means unbounded or unknown; (4) an exchange-only holiday reads as an unknown session (the safe side); (5) the permutation text says 'exact' for a Monte Carlo p-value.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:13:21.377Z"
+    },
+    {
+      "id": "review-105",
+      "milestone": "D68",
+      "task": "3 the worker's own duplicates",
+      "track": "workerfix",
+      "commit": "442fce7",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Each duplicate now lives in one module, guarded by test_one_place.py and a 400-line test. The GARCH cache is per child process, its arrays are read-only, and the test counts fits with a fresh patch. Dropping charts_dte/charts_weekday breaks no caller, and the old labels stay so stored reports still show. checked_record's strict keys match how a run's view is checked. Low: (1) Forecast.fitted is still a shared mutable dict; (2) docs/plans/next/dashboard.md still says those two charts show on the analysis page, now true only of stored reports (fixed at the close).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:13:25.589Z"
+    },
+    {
+      "id": "review-106",
+      "milestone": "D68",
+      "task": "4 the variance premium from close-to-close",
+      "track": "workerfix",
+      "commit": "9531b49",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1
+      },
+      "summary": "It matches ANA-34: close-to-close realised vol, overnight included, stated in METHOD, params and the legend. iv_minus_realised uses the 5 returns ending at the previous close, so there is no look-ahead, and any unknown row makes it NaN. The premium is ex post and labelled evaluation-only. Medium (not blocking): options.py:116 pairs IV at day t's open with the return from t-1's close to t's close. That return holds the overnight gap before t's open, which IV at t's open no longer prices; it prices the night after. The mean is unbiased, but the day series is one night off. A forward return would match; this is for the operator.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:13:31.508Z"
+    },
+    {
+      "id": "review-107",
+      "milestone": "D69",
+      "task": "3 the login over a forwarded port",
+      "track": "fyers",
+      "commit": "fb17110",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "listen.py: binds 127.0.0.1 only; the redirect_uri must be http://localhost:PORT, checked before binding. The state is compared with compare_digest. A wrong or missing state is answered 400 and the listener keeps waiting; the right one exchanges the code, saves the token 0600 outside the repo and exits, with Connection: close. The request log is silenced, so the auth code is never printed. 300 s limit. login.sh: one ssh -L with ExitOnForwardFailure under timeout 330, and bash -lc so ~/.profile supplies the paths. It opens only the generate-authcode address, and the forward closes when the remote command ends. Low: (1) the failure page puts FYERS' error text into HTML without escaping (FYERS-controlled, a local page); (2) the redirect's path is not compared with redirect_uri's path (harmless).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:58:42.351Z"
+    },
+    {
+      "id": "review-108",
+      "milestone": "D69",
+      "task": "5 the code on the VPS",
+      "track": "fyers",
+      "commit": "49cdfcd",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "ship.sh copies only tools/fyers from a ref with git archive, never the working tree, so no credentials or token file can go. It compares every file's sha256 on both sides and runs the dry run there. Checked by hand: the VPS's tools/fyers equals main's file for file; the OHLC folders (1MIN to 240MIN, 1DAY, 1MONTH, _raw, _coverage, _state) exist with today's masters (1.9 MB); there is no credentials folder yet. Low: ship.sh never removes a file main has dropped (the builder deleted four by hand); it should remove them, or refuse with their names.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T13:58:43.519Z"
+    },
+    {
+      "id": "review-109",
+      "milestone": "D69",
+      "task": "4 every instrument down the timeframe ladder",
+      "track": "fyers",
+      "commit": "735c7ba",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 5,
+        "low": 5
+      },
+      "summary": "Nothing burns requests without bound or blocks the day: spacing is 400/min, the second breach of an IST day stops the run and survives restarts, and answers are checkpointed with fsync. The ladder's cuts and IST edges are right, nothing is filled (rule 5), paths stay under FYERS_OUT, and the request shapes are right. compression.zstd needs Python 3.14; the VPS has 3.14.4. Medium, all in task 6 before the multi-day stages: (2) a resume on a later IST day re-asks spot walks and active contracts (window keys use today's date); (3) no 500,000-a-day counter; (4) an HTTP 5xx fails for the whole run; (5) one network timeout ends the run (exit 5); (6) master symbols are checked only after a paid request. Low: an empty extra window for young contracts, colons in folder names, a torn checkpoint line lost, --stage 5 runs every stage, a walk ends at a 100-day hole.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T14:02:16.228Z"
+    },
+    {
+      "id": "review-110",
+      "milestone": "D68",
+      "task": "5 the premium pairs IV with the night after",
+      "track": "premiumnight",
+      "commit": "c9bd505",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Matches ANA-34 as replaced: IV at session t's open is paired with the spot's log return from t's open to t+1's open (volatility.open_to_next_open). An unknown open on either side, or the run's last session, leaves the pair unknown (rule 5). iv_minus_realised keeps its lagged close-to-close. The method, params and legend name the pairing. The reference test (IV pricing each next open-to-open variance gives zero premium) failed at 0.0191 under the old pairing, so it is a real control. The three lows from review-104 are handled soundly: 'exact' is now worded correctly; psr_0/min_trl name their lean instead of inventing a limit; the clustering Realised line is close-to-close. No real-table figure is given, honestly said.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T15:28:20.530Z"
+    },
+    {
+      "id": "review-111",
+      "milestone": "D68",
+      "task": "6 the market fits warm up on 120 sessions",
+      "track": "premiumnight",
+      "commit": "00c0d6d",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Matches ANA-35. warm_up_start takes up to 120 sessions before the run's first day: by the exchange calendar when closed days are known, by table rows otherwise, never before the table's first row. The window ends at the run's last day. Market.reported() keeps every table, figure and test to the run's own days, and each item carries params.warm_up_sessions. No look-ahead: the test deleting the last 10 rows leaves every earlier forecast unchanged. A missing session inside the window stays an unknown row. Cost: 6.69 CPU s for the 63-day view, against 52.2 before task 2.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T15:28:20.903Z"
+    },
+    {
+      "id": "review-112",
+      "milestone": "D69",
+      "task": "6 the download survives a week of mornings",
+      "track": "fyers",
+      "commit": "c1a41cc",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "restart step": 2,
+        "medium": 1,
+        "low": 4
+      },
+      "summary": "Covers c1fb565, 16d6715, dca6758 and c1a41cc. Slots and the daily count are spent under the limiter lock. Each retry takes a fresh slot, so a 5xx or network error can't burst. A breach met during the pause isn't counted twice. The run-date inference reads the old window keys right, so the resume reuses every kept key. ship.sh's deletion can't leave tools/fyers. Two restart steps, which the coordinator does at the morning restart, not code faults: (1) requests.json starts at 0, so seed it with the IST day's requests already made by the old run (up to ~144k after midnight against a 490k stop); (2) masters/<run date> must exist, so check the pin before the first download. Stop the old process before shipping. Medium: reference_days holds the RLock through a retry sleep (a stall, not a burst). Low: no fsync on requests.json and limits.json; ship.sh's test covers only the stale .py case; test_fyers_cli.py is 416 lines.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T16:08:21.130Z"
+    },
+    {
+      "id": "review-113",
+      "milestone": "D69",
+      "task": "2 frames and the checker",
+      "track": "fyers",
+      "commit": "fdc8089",
+      "reviewer": "ecc:python-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 5
+      },
+      "summary": "The framing is tickvault's (a u32 length prefix, a header, data frames). The tests read the files back with tickvault's own scan_frames and Cursor, imported read-only, and a NIFTY day scans to 375 frames. Rule 5 holds: a missing candle is all zeros with flags 0, never carried forward, and unknown volume or OI clears its own flag. zstd's content checksum is on: checked with Python 3.14, where a flipped byte is refused. Days are IST, and the header names the timeframe. The checker only reads, keeps 5 paise, and reports equal, within-tick, apart and one-side-only separately. Medium-low: the IST day of 1DAY/1MONTH stamps is untested. Low: a non-whole-paise price drops a row silently; duplicate stamps take the first without checking agreement; the checker takes the first exchange glob match; an unparsed strike shows as 0CE/0PE; the zstd tests skip on the project's 3.13, so run them on 3.14.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T16:08:21.882Z"
+    },
+    {
+      "id": "review-114",
+      "milestone": "D70",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "commit": "e35fadb",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 2,
+        "low": 2
+      },
+      "summary": "The levels resync is sound: kept() sends inside the record lock, listened() copies under it, held_already skips only versions ≤ the copy, and end is kept. The client replaces the book on from_start (two Vitests). No test was weakened: sleeps became waits on the asserted state, and registered() waits before opens. Blocking: (1) on Lagged only state and levels are resent, so fill, event and gap events in the dropped window are lost for good, and the page's fills and events stay short; the same class is still open (rule 17). (2) the lagging.rs tests never assert that lag happened (400 advances with 12 ms sleeps), so they're not proven controls, and nothing tests held_already directly. Low: state fetched after the levels copy can briefly go backwards; tests/integration/app/replays.rs is 426 lines (rule 14).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T17:43:38.757Z"
+    },
+    {
+      "id": "review-115",
+      "milestone": "D67",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "commit": "36e2b3e",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium-high": 1,
+        "medium": 1,
+        "low": 2
+      },
+      "summary": "Each merged pair is right. (a) One ranking, and a never-traded Sharpe trial ranks 0 per VAL-5, tested. (b) Breakdown rounding moves to floor, as stated. (c) The tested margin publisher is the one used, same file. (d) left_out is identical at all four callers. (e) The replay applies the equity DTE set-aside. No stored-format change. Blocking: sweep_validation.rs objective_of now scores a never-traded Sharpe/sharpe_lo trial as Some(0.0), not None, in every validation scope. That changes trial counts, the deflated Sharpe's variance, plateau cells and the best trial, and it is neither stated nor pinned by a validation-level test. Add the test and state it in the docs. Medium: the Python test that pinned the opposite is flipped to VAL-5, with a counter-test; that's defensible because the old pin contradicted VAL-5, and it's noted for the operator. Low: trials.py repeats Rust's flat test from daily data (kept only by the golden); ranked_by's partial_cmp.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T17:43:39.159Z"
+    },
+    {
+      "id": "review-116",
+      "milestone": "D69",
+      "task": "7 a calendar of the download's complete days",
+      "track": "fyersview",
+      "commit": "f1b2fd3",
+      "reviewer": "claude-opus-5-5 (operator session, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Read progress.py and progress.sh, and checked it live through a forward to beonedge twice: the page answers 200, progress.json reads the live _state, and the VPS server exits when its stdin closes, leaving no process. It binds 127.0.0.1 only and writes nothing. A day is complete only when every planned request covering it is kept. Unfetched expiries are estimated from the mean of fetched lists and marked ~. The script ends on stop or Ctrl-C and closes the forward. Low: (1) memory grows with instruments (about 300 MB at a million contracts in stage 4), only while the page is open; (2) the doc's 'Running it' line still says the dry run estimates from today's master, to be fixed at D69's docs close.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T17:49:00.778Z"
+    },
+    {
+      "id": "review-117",
+      "milestone": "D70",
+      "task": "2 a replay waits for its day's registration",
+      "track": "streamfix",
+      "commit": "987ff72",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "medium": 3,
+        "low": 1
+      },
+      "summary": "The 409 awaiting_registration is right for an archived day not yet registered, the source names line up, and the market_hours test change is deliberate, not a weakening. Blocking: (1) silent registry defaults remain. replays/iv.rs:37 is reachable from IV requests on a replay; market_data.rs:55, register.rs:31 and :131 are unchecked. Fix the class with one typed accessor (e.g. registry_required) and justify any default left. (2) While no catalogue is loaded yet (startup), every day, registered or not, gets 409 'not registered yet'. Answer a distinct 'registry not read yet' instead. Medium: no ui/ change, so check that the replay picker and the chain view show the 409's message. Low: registered.rs:25-28 turns a chain_day_files read error into a 404.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T18:18:41.689Z"
+    },
+    {
+      "id": "review-118",
+      "milestone": "D70",
+      "task": "3 the resync carries fills and events, and its tests prove lag",
+      "track": "streamfix",
+      "commit": "21d2625",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "fix",
+      "blocking": 2,
+      "findings": {
+        "high": 1,
+        "medium": 2
+      },
+      "summary": "No row is lost or duplicated: noted() records before publish_one, listen() subscribes before history_of, and held_already's bound is right. The lag tests are real controls now (missed > 0 from the server's own history event), an older dashboard ignores the new event (rule 9), and no test was weakened. Blocking: (1) HIGH: caught_up sends state, levels and history but never the end summary, so a listener that lags past end, or a page reloaded after the day ends, never gets it. Keep the last end in the session, clear it on a rewind, and resend it. (2) stream.ts:59-65 merges history (reduce(addOnce)) rather than replacing it, so a listener that missed a seek-back keeps fills, events and gaps beyond the rewind. Replace the lists on history. Medium: addOnce runs JSON.stringify per row per held row, which is quadratic; use a keyed set. Rows may arrive out of time order; check the chart sorts by ts.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T18:18:43.257Z"
+    },
+    {
+      "id": "review-119",
+      "milestone": "D67",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "commit": "a7f1d66",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "medium": 2,
+        "low": 1
+      },
+      "summary": "No look-ahead: sessions_before counts date-1 back to date-365. The exchange comes from each document. The run and the replay share the function, and check run's file stays readable (serde default). Blocking: the wiring has no control. Reverting days.rs:321-325 or attach.rs:153 to None would fail no test, so add one through the Runner path and one through the replay. For the operator (Q-89): with no holiday rows for a year, sessions_before counts plain weekdays (about 261) where a year with rows counts about 252, so older windows read realised_vol about 2% high, and 'none entered' looks like 'no holidays' (rule 7). Low: annualised.rs:28 asserts only 240 to 262.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T18:23:22.087Z"
+    },
+    {
+      "id": "review-120",
+      "milestone": "D67",
+      "task": "4 one copy of what diverged",
+      "track": "engfix",
+      "commit": "85f3b62",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Clears review-115. objective_of calls score_of, which gives 0 only for sharpe or sharpe_lo with days_traded 0 and net_pnl 0, never for sortino and never for a null net_pnl. The new validation test asserts exactly these four cases and would fail against the old None. analytics-plan.md states the rule accurately.",
+      "follows": "review-115",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T18:23:22.459Z"
+    },
+    {
+      "id": "review-121",
+      "milestone": "D70",
+      "task": "4 the end is resent, history replaces, one registry accessor",
+      "track": "streamfix",
+      "commit": "f3d1dcc",
+      "reviewer": "ecc:rust-reviewer subagent (claude-opus-5-5), not the builder",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 2
+      },
+      "summary": "Clears review-117 and review-118. The send-order skip is right: noted() bumps sent under the history lock, relay subscribes before the snapshot, sent never resets, and rewound() clears end, so nothing is lost, duplicated or resurrected. end follows history. registry_read covers every HTTP-reachable read, and the remaining defaults are justified or job-side. No test was weakened, and the files are under 400 lines. Medium, for task 5: stream.ts's history case leaves view.end alone, so a listener that lagged across a seek-back keeps a stale end, and reached() then shows the finished day. On history, set end to null, with a Vitest. Low: rows.ts's key joins with '|'; replays.rs:184 is a naming-only default.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:07:49.688Z"
+    },
+    {
+      "id": "review-122",
+      "milestone": "D67",
+      "task": "5 realised_vol without look-ahead",
+      "track": "engfix",
+      "commit": "66be090",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 2
+      },
+      "summary": "Clears review-119. The run test goes through leg_risk::run and conditions::decided; with days.rs:321-323 set to None, session_seconds_per_year (run_market.rs:326) is None, annualised (op.rs:218) is Unknown and nothing enters, and 259 or 261 sessions fall outside 0.03468-0.03475. The replay test reads Attached.sessions_per_year built at attach.rs:153; None gives no fills. Arithmetic checked: log returns, 0.034647 / 0.034713 / 0.034780 for 259 / 260 / 261; the calendar test's exact 260 is right (261 weekdays less 2026-10-02). No look-ahead. Low: the band constants are duplicated in both test files; no test pins an absent holiday table as plain weekdays (Q-89, the operator's).",
+      "follows": "review-119",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:12:56.101Z"
+    },
+    {
+      "id": "review-123",
+      "milestone": "D67",
+      "task": "6 one prior range, bars re-warmed after a gap",
+      "track": "engfix",
+      "commit": "2bedbed",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 2,
+        "low": 3
+      },
+      "summary": "No look-ahead: prior_dates uses archived.range(..day), warm_up filters date < first, previous is strict. Unknown stays unknown on both paths (a None window entry or a short window gives None; pivot() needs the immediately previous archive date). Left-out days reset the whole Expressions from a pristine clone. The new tests fail on the old code, and the two pinned tests are forced by SPEC-21. Rules 9, 11, 14, 15 hold. Medium: replay/attach.rs:259 hardcodes untrusted=false where the run (backtest/prior.rs:30) uses include_untrusted_days, so a run that includes untrusted days and its replay can differ. Medium: day_range simulates each window date per runner (per sweep trial, per walk-forward window), and its source.open sits outside the Clock's two-day guard and 160 MiB day budget; the cost is unmeasured. Low: NotBacktestable becomes Ok(None) without an event (prior.rs:21); no test pins the spike memory reset after a left-out day. Follow-ups planned as D67 task 9.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:16:20.734Z"
+    },
+    {
+      "id": "review-124",
+      "milestone": "D70",
+      "task": "5 a history clears a stale end",
+      "track": "streamfix",
+      "commit": "58ecdc2",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "none": 0
+      },
+      "summary": "Clears review-121's stale-end finding. stream.ts's history case now sets end to null, and the end that f3d1dcc resends after a history of an ended day sets it again. The Vitest checks both: a history alone forgets a finished day's end, and a history followed by its end keeps it. Without the added line, the first assertion fails. The http-api and dashboard docs each gain the one line that describes it. UI and docs only.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:30:03.347Z"
+    },
+    {
+      "id": "review-125",
+      "milestone": "D70",
+      "task": "1 a lagging listener is resynced",
+      "track": "streamfix",
+      "commit": "f3d1dcc",
+      "reviewer": "claude-opus-5-5 (operator session), from review-118 and review-121",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-114's two blocking findings (the resync sent no fills, events or gaps; the lag tests did not prove lag) were fixed in 21d2625 (D70 task 3). What review-118 then found in that fix was fixed in f3d1dcc (task 4), which review-121 passed with nothing blocking. Nothing of review-114 is left open.",
+      "follows": "review-114",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:31:16.926Z"
+    },
+    {
+      "id": "review-126",
+      "milestone": "D70",
+      "task": "2 a replay waits for its day's registration",
+      "track": "streamfix",
+      "commit": "f3d1dcc",
+      "reviewer": "claude-opus-5-5 (operator session), from review-121",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-117's blocking findings were fixed in f3d1dcc (D70 task 4): the registry is read through one accessor that answers 'registry not read yet' (registry_read, registry_unread), and the page shows the 409 awaiting_registration. review-121 passed f3d1dcc with nothing blocking.",
+      "follows": "review-117",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:31:17.387Z"
+    },
+    {
+      "id": "review-127",
+      "milestone": "D70",
+      "task": "3 the resync carries fills and events, and its tests prove lag",
+      "track": "streamfix",
+      "commit": "f3d1dcc",
+      "reviewer": "claude-opus-5-5 (operator session), from review-121",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-118's blocking findings were fixed in f3d1dcc (D70 task 4): caught_up resends the day's end, which is kept in the session and cleared on a rewind, and the page replaces its fills, events and crossed lines at a history. review-121 passed f3d1dcc with nothing blocking, and review-124 passed 58ecdc2's stale-end fix.",
+      "follows": "review-118",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:31:18.103Z"
+    },
+    {
+      "id": "review-128",
+      "milestone": "D69",
+      "task": "9 IV and every Greek FYERS serves",
+      "track": "fyersfix",
+      "commit": "1ec8eb4",
+      "reviewer": "claude-opus-5-5 (python-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 3,
+        "low": 2
+      },
+      "summary": "The resume is safe: the kept sets are rebuilt from checkpoints (greeks.py:21-25), and a second restart re-asks nothing (test_fyers_greeks.py:84). Every request goes through the limiter. A missing Greek has its flag off. Schema 2 reads by version. 228 tests pass. Medium: (1) a refused Greeks request is never checkpointed, so it is re-asked every restart, and a never-kept option whose Greeks are refused has no plain fallback, so its candles are lost (backfill.py:60-80). (2) frames.py:263-264 drops a symbol's plain answers once any Greeks key exists; filter per window. (3) The dry run counts one re-ask per series, not its ladder (estimate.py:180). Low: re-asks can eat the next stage's budget; a short row raises IndexError (frames.py:185-188). Fixes: D69 task 11, before the 06:33 restart.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:33:30.835Z"
+    },
+    {
+      "id": "review-129",
+      "milestone": "D69",
+      "task": "10 a restart reads no kept answer again",
+      "track": "fyersfix",
+      "commit": "a592522",
+      "reviewer": "claude-opus-5-5 (python-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "No data-loss risk at the 06:33 restart. The coverage record is written once, after climb() returns (backfill.py:230, atomic). A crash, Ctrl-C, exit 5 or token error never writes it. A refused window writes stopped=refused, which covered() rejects (coverage.py:99). Spots and active contracts use today as their boundary (backfill.py:276, 285), so the next day is walked again. Plain `expired` records fail the expired-greeks endpoint check (coverage.py:78), so the Greeks re-ask still runs. Step lists are compared with the ladder. Fyers suite: 233 passed. Low: no test raises mid-walk and asserts no record; the endpoint change and a contract's first-window end lack dedicated tests; no test of an empty first window.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T19:35:54.171Z"
+    },
+    {
+      "id": "review-130",
+      "milestone": "D69",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "commit": "0022ba2",
+      "reviewer": "claude-opus-5-5 (python-reviewer subagent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "high": 1,
+        "low": 1
+      },
+      "summary": "Tokens (TokenRejected), rate limits (RateLimited, retried by the limiter), the daily cap (DayBlocked) and network errors (NetworkError, retried 3 times) are never recorded as refused (answers.py:49-63). A -50 or s=error JSON answer becomes refused, as intended. A refused window's plain ask is retried, never lost, and coverage.py:97 never skips a refused cover. Blocking (high): a Cloudflare 403/1010 HTML page, or any non-JSON 4xx, raises a plain ApiError (answers.py:59-60), which with_greeks keeps as a permanent refused (backfill.py:126, 131-135). A block lasting minutes would leave many windows without Greeks forever. Fix: a non-JSON body, 403 or 408 is a ServerError (asked again, not kept), with a control that sends an HTML 403 and expects no marker. Low: the tests cover only a JSON 400 and a 500. Not safe to ship at 06:33 until fixed.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:01:06.746Z"
+    },
+    {
+      "id": "review-131",
+      "milestone": "D71",
+      "task": "1 a crashed job leaves no partial folder",
+      "track": "enginebugs",
+      "commit": "f175ccc",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 2
+      },
+      "summary": "folder.rs's finish() marks renamed only after fs::rename succeeds. Drop removes only the .partial, never panics, and warns only on errors other than NotFound. panic=abort is not set anywhere. catch_unwind with AssertUnwindSafe is only on each()'s one-thread path, which is defensible. A prefetch panic becomes ClockError::Prefetch(text), so DayFailed, while a genuinely missing day stays no_data. The changed assertion is forced by the new behaviour. Rules 9, 11, 14, 15 hold. Medium: the storage.rs test accepts Err(JoinError) or Ok(Err) and never panics through run_into, so the spawn_blocking escape path is covered only by folder.rs's unwind test. Low (pre-existing): threads.rs:22-26 short-circuits on the first Err without joining the other handles, so an error plus a panic makes scope() panic and lose the cause. Low: a failed parent sync after the rename fails the job but leaves the finished folder.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:02:07.499Z"
+    },
+    {
+      "id": "review-132",
+      "milestone": "D69",
+      "task": "11 a refused Greeks answer loses no candles",
+      "track": "fyersfix",
+      "commit": "ea8605a",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Clears review-130. answers.py now raises Refusal only for FYERS' own JSON error (s=error or a negative code, from_fyers). A non-JSON body (Cloudflare's 1010 HTML), non-FYERS JSON, a 5xx or a 408 is a ServerError: retried, logged, asked again next run, never kept. Token and rate answers still stop the run first. In backfill.with_greeks, Refusal is caught before ApiError, so only a Refusal writes the refused marker, and any other error, ServerError included, fails the window. Earlier ApiError handlers still catch Refusal (a subclass), so the -50 'Invalid input' 1-minute boundary still works. Controls: an HTML 403 to a Greeks ask leaves no marker and is asked with Greeks next run; a -50 JSON 400 is still refused; 401 and 429 keep nothing. Fyers suite 252 passed.",
+      "follows": "review-130",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:18:57.160Z"
+    },
+    {
+      "id": "review-133",
+      "milestone": "D71",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "commit": "bc7a57f",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 1,
+        "low": 4
+      },
+      "summary": "The halt flag is set inside each open's own thread around source.open (opening.rs:25-27), and no pool thread takes the decode. within restores the old value. sync_channel(1) never blocks the sender, and Drop sets halt before the join, so no deadlock. Stopped is mapped before the budget and gap arms (input.rs:168), is_failure excludes it, and the VIX clock and exposure walk never turn it into a missing day. Rules 9, 11, 14, 15 hold. Medium: stop latency is bounded only by the halt checks (Halting::read about every 128 KB, ColumnFile::block); store block decode and DayColumns assembly are not halted, and the new stop time is not measured. Low: the tests stop a synthetic cooperative open, not a real decode mid-way; a 100 ms margin against 1.5 s could flake under load; within is not panic-safe (harmless on a dedicated thread); a panic after a drop-halt is dropped silently.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:20:10.680Z"
+    },
+    {
+      "id": "review-134",
+      "milestone": "D69",
+      "task": "12 FYERS' -99 is asked again",
+      "track": "fyersfix",
+      "commit": "23c5fd3",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "answers.py adds SERVER_CODES {-99} to the lasting test, before the from_fyers check, so a -99 at any HTTP status is a ServerError (retried, logged, asked again next run, never kept). Every other negative FYERS code stays a Refusal, which falls back to the plain answer. The controls fail without the line: a -99 to a Greeks ask leaves no refused marker and is asked with Greeks next run, and the answer check gives a server error at 400 and 200. -50 is still refused. Fyers suite: 256 passed. The D69 build log still lists -99 as open, and tally cannot amend it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:55:59.856Z"
+    },
+    {
+      "id": "review-135",
+      "milestone": "D69",
+      "task": "8 a contract listed twice is asked once",
+      "track": "fyersfix",
+      "commit": "66aa72d",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "The fix for the 23:44 crash on 3 Dec. Backfill.each dedupes its jobs in order (dict.fromkeys), so a contract listed twice is asked once. files.write_json names each partial file by process and thread, so two writers never os.replace the same .partial. Both have tests (a contract listed twice is asked once; two threads writing one file never fail). It has run live on beonedge since 23:58 on 3 Dec without that crash. Later tasks 9 to 12 build on it.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:56:00.449Z"
+    },
+    {
+      "id": "review-136",
+      "milestone": "D71",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "commit": "6fd93ea",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "days_done and trials_running are reported only from the wave's calling thread, after each() joins, so they never lead finished work. trials_done moves between waves. The job is marked done only after Sweeper::wave's select! loop ends, so a late report can't overwrite the final state. The progress JSON gains trials_running and loses nothing, and the UI reads a missing value as 0 (JobsPage.tsx:43). The tests are real controls with exact strings. Rules 11, 14 and 15 hold. Low: the wave's closing report can briefly lead the database's trials_done (trials.rs:152). settled() reuses report, so days_done restarts from 1 during purge and embargo (trials.rs:105). No UI test covers a missing trials_running. d064ac2 (the review-131 follow-up on task 1) joins every handle before the failure is reported. Low: its test panics with the same text in both threads, so it doesn't pin which failure comes first.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T20:56:55.048Z"
+    },
+    {
+      "id": "review-137",
+      "milestone": "D71",
+      "task": "4 check run reads its own opens",
+      "track": "enginebugs",
+      "commit": "5e9d9e3",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "It measures the same quantity: SourceDays::heap_bytes against DAY_BUDGET_BYTES, keeping the first of equal days (days.rs:215-217, HeldDay::larger). Left-out days and failed opens are skipped, so the figure is the day the run actually held. The VIX day is not added, as before. largest_day {date, bytes} is unchanged. Rule 19 is met: about 37.7 s before, about 19.5 s after, with the command. held.rs is a real control against an independent DayColumns::open. Low: timing.measure_ms is dropped from check run's report, a change to a diagnostic CLI's output that the message doesn't state. A store-backed check run now reports the store day, where the old one measured the archive. No test covers a left-out day or a future-leg-only document.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T22:46:01.969Z"
+    },
+    {
+      "id": "review-138",
+      "milestone": "D71",
+      "task": "3 a stop that does not wait out a decode",
+      "track": "enginebugs",
+      "commit": "f63369d",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Clears review-133's lows. Restored::drop puts the previous halt back on unwind (halt.rs:12-24), and the nested within plus catch_unwind test is a real control. A join panic is now logged (opening.rs:63-69). The real-read tests set the flag deterministically between two reads and read no clock, so they can't flake. Low: those tests prove a halt is checked between passes, not that a read already in progress is interrupted. The 1.9 to 11 ms stop latency on NIFTY 2026-11-13 (394 ms before) comes from a scratch harness that isn't in the repo.",
+      "follows": "review-133",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T22:46:02.746Z"
+    },
+    {
+      "id": "review-139",
+      "milestone": "D71",
+      "task": "5 a mixed-lot position counts its whole copies",
+      "track": "enginebugs",
+      "commit": "6810f92",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "ANA-36 as decided (\"Whole copies (GCD)\"). positions.rs reduces the legs' opened lots with Euclid's GCD (whole_copies), in place of the old refusal when the lots differed. An unfilled leg still answers LOTS_UNFILLED, so unknown stays unknown. Opened lots come from fills (u32), so the GCD is positive whenever any leg opened lots. The test covers 1:2, 2:4, 2:3, 1:1 and 3:3, and failed first. The old 1:2-is-unknown expectation moves into it, because ANA-36 replaces that rule. The 45 fixture runs are unchanged (none holds a mixed-lot position). The results tip is updated. Low: a position whose legs all opened 0 lots would give 0, though fills never record 0 lots.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T23:03:15.554Z"
+    },
+    {
+      "id": "review-140",
+      "milestone": "D71",
+      "task": "2 a sweep's progress during a wave",
+      "track": "enginebugs",
+      "commit": "32de501",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Clears review-136's lows. A purge's reruns no longer report, so a walk-forward with an embargo holds the wave's progress at its last day and days_done never drops back to 1 (the purge test failed first, 2 back to 1). The threads test fails on items 3 and 4 and must name 3 alone; it was shown failing by reversing the join order by hand. The Jobs page covers a sweep with days but no trials_running. Left as stated: a wave's closing report can lead the database's trials_done by one poll.",
+      "follows": "review-136",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T23:03:16.247Z"
+    },
+    {
+      "id": "review-141",
+      "milestone": "D72",
+      "task": "1 the store read in its own order",
+      "track": "enginespeed",
+      "commit": "9140bb8",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Lane::word tests the mask bit before reading a value, so a missing cell stays unknown. put and fill_prices write 0 for None, as set_price did, so no flag changes. An unknown listed quantity still refuses the day (ReadError::Quantity). Spot and VIX share one ltp.col walk. Indexing is checked: Lane::word asserts second < seconds and strip checks security < securities. each_strip splits at block ends and axis changes, with the same capture mapping as before, and the end bound covers the last partial block. In-repo controls: read_chain.rs reads a five-block day whose axis changes and returns, the same as the archive (assert_same_chain), plus matrix_reads_as_the_archive and the lane tests. Builder's evidence: stored 7-column open 529 to 435 ms over 63 NIFTY days; DayColumns digests are equal, and the three 63-day runs are byte-identical (36 files). Rules 9, 11, 14, 15 hold. Low: read.rs makes mod tests pub(crate) to share assert_same_chain.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T23:04:21.394Z"
+    },
+    {
+      "id": "review-142",
+      "milestone": "D72",
+      "task": "2 the VIX clock from the store",
+      "track": "enginespeed",
+      "commit": "dacd847",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "vix.rs gains VixDays (Archive or Stored), implementing Opens. A run with a store opens NIFTY's VIX day through StoredDaySource, which falls back to the archive for a day the store does not hold, the same path runs already use; with no store it reads the archive as before. days.rs and the named VIX origins in expressions.rs pass the store. The control makes a stored day's archive file undecodable and forces the stored path to the archive by hand; the test then fails (no VIX instead of 1235). The VIX clock's no-column open over 63 NIFTY days went from 784.3 to 33.8 ms. SENSEX example A and ONEBOOK over 7 days: 24 files byte-identical. Rules 9, 11, 14, 15 hold.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-03T23:08:21.417Z"
+    },
+    {
+      "id": "review-143",
+      "milestone": "D67",
+      "task": "10 a year without holiday rows reads unknown",
+      "track": "engfix",
+      "commit": "676e7b6",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "unlisted_years spans the year of date-365 through the year of date-1, which covers both years a window can reach, and names the first and last missing year. Err(Unannualised) carries through to realised_vol with no 0 or default. The event is recorded once per day at session_open, and the annualises gate keeps strategies that don't read realised_vol free of it. The annualisation tests' new holiday rows (2025-02-26, 2026-12-25) are forced by SPEC-22; they sit outside the window, so the 260 count and the 09:24:14 entry stand. The new tests fail with the check off. The identity harness holds no realised_vol strategy, so it doesn't exercise the event. Low: open_expressions borrows the expressions twice (conditions.rs:129).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-04T00:10:43.915Z"
+    },
+    {
+      "id": "review-144",
+      "milestone": "D67",
+      "task": "9 the prior range's follow-ups",
+      "track": "engfix",
+      "commit": "ec28c12",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "high": 1
+      },
+      "summary": "Blocking (high): prior::same_range ignores the breakout's kind and range_days, which set the window's length (breakout.rs:89 range_days()). In a sweep, a follower with range_days=5 grouped under a leader with range_days=1 gets the leader's read only on dates in the leader's window; window.rs reads filters by the leader's within, so the follower's other dates fall to shared == None and Read(None). Its prior range then goes silently missing, and entries are wrong or skipped. An Intraday leader does the same to a Positional follower. No test varies range_days within a sweep. Fix: key the group on the window itself (kind, range_days, or the window's dates), with a sweep over range_days that fails first. Otherwise sound: the replay's include_untrusted_days is additive with serde(default), so rule 9 holds; the window is strictly before the day; memory is bounded by the window's own Clock; rules 11, 14 and 15 hold.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-04T00:10:44.472Z"
+    },
+    {
+      "id": "review-145",
+      "milestone": "D67",
+      "task": "11 trials share a window only when their windows are the same",
+      "track": "engfix",
+      "commit": "750665c",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "same_range now requires the same breakout kind and range_days. prior_dates reads only range_days(document) from the document (breakout.rs:104-110), and the archived dates are the wave's, so a group's trials share one window. Control: a simulate_wave test over positional range_days 1, 3 and 5 plus an Intraday trial, in both orders, on NIFTY 2026-10-28. Each trial's fills and events must equal those of the same trial run alone. Before the fix the range_days 3 trial had no fills and a range_unknown event. Two same_range asserts were added. Identity 45/45 runs and 540 files are equal; the landing passed 3,504 tests.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-04T00:23:06.664Z"
+    },
+    {
+      "id": "review-146",
+      "milestone": "D67",
+      "task": "9 the prior range's follow-ups",
+      "track": "engfix",
+      "commit": "750665c",
+      "reviewer": "claude-opus-5-5 (operator session)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "review-144's blocking finding is fixed in 750665c (D67 task 11). same_range now compares the breakout kind and range_days, the only document inputs to prior_dates, so a wave's grouped trials share the same window. A wave test over range_days 1, 3 and 5 plus an Intraday trial gives each trial its run-alone fills and events, and it failed first. Nothing else in review-144 was open.",
+      "follows": "review-144",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-04T00:23:07.173Z"
+    },
+    {
+      "id": "review-147",
+      "milestone": "D72",
+      "task": "3 a frame priced once per wave",
+      "track": "enginespeed",
+      "commit": "5618298",
+      "reviewer": "claude-opus-5-5 (rust-reviewer subagent)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 3
+      },
+      "summary": "The memo is keyed by frame within a per-day DayPricing, and by (side, position) for Greeks. Every other input is wave-wide: the rates come from wave.risk_free_rates (days.rs:150), the sessions from setup.tables (day.rs:159), and the chain from the frame. VIX and the fill model aren't read. Dates are isolated: covers compares the chain Arc by pointer (wave_pricing.rs:55), begin runs per day and is cleared on drop (days.rs:212), and warm-up and prior-range days get None. Unknown is cached as Err and never replaced. There is no deadlock. The atm_iv wave test matches each trial run alone at 1 and 2 threads. Low: the Greeks mutex is held while a Greek computes on a miss (wave_pricing.rs:80-92). The memo takes the first trial's inputs, which is safe only because a wave's trials share them, and nothing enforces that. The test compares fills only.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "at": "2026-12-04T00:23:46.014Z"
     }
   ]
 }

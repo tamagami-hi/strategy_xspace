@@ -3356,6 +3356,325 @@
       "open": [
         "Q-85: may a side whose book an overall stop or target ended enter again that day? Meanwhile it cannot."
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D61",
+      "title": "D61 a strategy's lines listed once, each named by its side",
+      "date": "2026-12-03",
+      "markdown": "",
+      "commits": [
+        "28ed6c79",
+        "0d675084"
+      ],
+      "built": "The replay's Indicators menu shows one rungs box per ladder: lines on one chart with the same text share it, keeping the first line's id, and ticks saved under another id still count. A per_side side's own exit is named side_exit:<side>:<index> and reads \"Side 1 exit\", and entries \"Side 2 entry\". A per_side strategy's Strategy MTM chart gains a Book select (whole day, or each side's book from 0 at its entry with its own stop, target, trail and hybrid lines), from a book:side stream step the engine adds only for per_side books with an overall risk.",
+      "verified": [
+        {
+          "what": "the landing of task 1 and 2",
+          "check": "cargo test --locked (tally landing)",
+          "totals": {
+            "passed": 3380,
+            "failed": 0
+          }
+        },
+        {
+          "what": "ssp-core and the UI at the landing",
+          "check": "cargo test -p ssp-core; vitest; levels.spec",
+          "totals": {
+            "ssp_core": 2254,
+            "vitest": 2495,
+            "levels_spec": 7
+          }
+        },
+        {
+          "what": "23 Nov on the side book",
+          "check": "sideBook test on the fixture",
+          "totals": {
+            "call_start": "0 at 09:33:20",
+            "stop": "-1,815.13",
+            "low": "-1,943.50 at 09:38:06"
+          }
+        },
+        {
+          "what": "independent review",
+          "check": "review-86, review-87",
+          "totals": {
+            "verdict": "land",
+            "blocking": 0
+          }
+        }
+      ],
+      "decided": [
+        "Ladders merge on equal line text, not on equal rung labels, since rung labels drop the indicator and the 1.02 factor",
+        "Every menu line now leads with its condition name, for all strategies (review-86's medium finding, left for the operator to see live)"
+      ],
+      "open": [
+        "Not yet deployed or seen on the live site",
+        "The trailing line's rung colour bug found here was fixed in D62 task 3"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D62",
+      "title": "D62 the replay keeps pace with a heavy strategy",
+      "date": "2026-12-03",
+      "markdown": "",
+      "commits": [
+        "c782f5c8",
+        "052e5fe2",
+        "cce83ee4",
+        "0cba2070"
+      ],
+      "built": "The audit (docs/engine/reports/2026-12-03/d62-replay-speed.md) found the operator's freeze was seeks and rewinds, not play: the one-document spike pair re-read ATM IV 15 times a second against 3, and each read priced the frame twice. Identical slots (same clock and op) are now computed once per sample and a frame is priced once; the trailing line's chosen rung streams as index * ONE (wrong since D43); and a test keeps slots that differ only by clock or span apart.",
+      "verified": [
+        {
+          "what": "a whole-day replay seek, ONEBOOK, falcon",
+          "check": "the audit's commands before and after",
+          "totals": {
+            "before_s": 1.571,
+            "after_s": 0.144
+          }
+        },
+        {
+          "what": "the 63-day check run, ONEBOOK",
+          "check": "ssp-app check run",
+          "totals": {
+            "before_s": 80.7,
+            "after_s": 27.3
+          }
+        },
+        {
+          "what": "every file of both 63-day runs",
+          "check": "byte comparison across 7d5ab7b5, c782f5c8 and the fixes",
+          "totals": {
+            "identical": true
+          }
+        },
+        {
+          "what": "the landing",
+          "check": "cargo test --locked",
+          "totals": {
+            "passed": 3384,
+            "failed": 0
+          }
+        },
+        {
+          "what": "slots apart by clock",
+          "check": "the key without clock fails the bar-feed test (1 slot against 2)",
+          "totals": {
+            "passed": 5
+          }
+        },
+        {
+          "what": "independent review",
+          "check": "review-88, review-89",
+          "totals": {
+            "verdict": "land",
+            "blocking": 0
+          }
+        }
+      ],
+      "decided": [
+        "The sharing key is the slot's clock and its op's derived Debug text; a manual Debug would need the key changed",
+        "The pricing cache is keyed by frame timestamp on a per-day strategy, safe while a strategy holds one chain"
+      ],
+      "open": [
+        "The test stack's 2.35 s seek improves only after the deploy (expected near 0.2 s, not measured)",
+        "In D61's files: the put's ladder lines sent twice in the levels stream, and levelBook.ts copying every line's array on each event"
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D70",
+      "title": "D70: a replay's stream stays whole when its listener falls behind",
+      "date": "2026-12-03",
+      "markdown": "",
+      "commits": [
+        "e35fadb",
+        "987ff72",
+        "21d2625"
+      ],
+      "built": "A replay stream's connection that falls more than 256 events behind is sent the state, the whole levels record and a `history` (every fill, event and gap since the day's start or its last seek back, with `missed`) again, then the events still held, a levels one only when newer by the record's version; every new connection gets the same history. Levels are sent and copied under one lock, so an opening record never overlaps later events. Opening a replay, or reading the market chain, on an archived day the registry has not registered answers `409 awaiting_registration` naming the day, never a replay on no ids. The replays:: tests wait for registration and for what they assert.",
+      "verified": [
+        {
+          "what": "the cause of the three flaky replay tests",
+          "check": "registry_check held 4 s in the handler (scratch, reverted): a_trailed_leg... failed with left: [], the stocks test with 'the stock's own id', the seek-back test with the zero-MTM record once registration fell between its opens; the Lagged path did not fail them",
+          "totals": {
+            "reproduced": 3
+          }
+        },
+        {
+          "what": "events lost to lag at main",
+          "check": "replays::lagging (the test runtime starved with std::thread::sleep while the replay plays 400 publishes): failed at main on the 09:20:01 stop, passes after (red/green records)",
+          "totals": {
+            "tests": 2
+          }
+        },
+        {
+          "what": "the replays:: tests under load",
+          "check": ".temp/streamfix/stress.sh: 5 cargo test --locked -j 4 runs of the workspace beside the app tests looped, load 14 to 37 (manual-1)",
+          "totals": {
+            "runs": 5,
+            "passed_each": 3444,
+            "failed": 0,
+            "replays_each": 99
+          }
+        },
+        {
+          "what": "task 2's refusal",
+          "check": "replays::registration with the hold on in the session: NIFTY and M&M on 2026-10-29 opened 201 before, 409 awaiting_registration after (red/green records)",
+          "totals": {
+            "tests": 2
+          }
+        },
+        {
+          "what": "the landing of 21d2625",
+          "check": "cargo test --locked and npm test in the landing checkout",
+          "totals": {
+            "lib": 278,
+            "app": 769,
+            "core": 2311,
+            "vitest": 2552,
+            "failed": 0
+          }
+        }
+      ],
+      "decided": [
+        "A day not registered is refused with 409 awaiting_registration, not waited for: a request cannot hold for a registry check as a run job does.",
+        "The history goes as one event, not row by row: a sparse day crosses thousands of gaps, and resending them one by one could itself fall behind.",
+        "Lag tests starve the current-thread test runtime while the replay thread plays, so lag is forced without a test-only switch in the app."
+      ],
+      "corrected": [
+        "The flakes were first put down to Lagged; the cause was a replay opened before registration (the Lagged loss was real, but not theirs).",
+        "Task 1's first resync resubscribed and dropped the held `end`; the stress run caught it on replays::spike, and the resync now keeps the lagged receiver and skips levels by version.",
+        "Task 1 left tests/integration/app/replays.rs at 426 lines; 987ff72 moved its stream helpers to replays/heard.rs.",
+        "review-114: the resync sent no fills, events or gaps and the lag tests did not prove lag; fixed in 21d2625."
+      ],
+      "open": [
+        "A day whose chain is registered and whose INDICES_FnO file is registered later is not checked, as for runs.",
+        "analysis_delete_races::an_analysis_that_starts_as_an_earlier_one_s_files_move_keeps_its_own failed once beside the stress runs (note 123), outside D70.",
+        "A connection made after the end is not sent `end`, as before."
+      ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "D69",
+      "title": "The one-time FYERS backfill in tools/fyers",
+      "date": "2026-12-04",
+      "markdown": "**Asked by the operator** (2026-12-03, SRC-10, widened the same day by SRC-11 and BAR-5): a one-time FYERS backfill in `tools/fyers`, run from `/srv/dev_stack/HISTORICAL_DATA` on `beonedge` into `/srv/data/DATA_DOWNLOADER/OHLC`, nothing downloaded to `falcon`. Then (2026-12-04): \"download the IV and greeks as well\". Built on the `fyers`, `fyersview` and `fyersfix` tracks and by the operator session, 2026-12-03 14:38 to 2026-12-04 IST. [The reference](reference/fyers-historical-data.md) describes it as built.\n\n- **Built, by task:**\n  - **1 the client, login and planner** (`a6fe361`): the FYERS client, the daily login helper (URL out, auth code in, token file 0600 outside git), the 400-a-minute limiter that stops at the second rate-limit answer of an IST day, checkpoints, the dry-run planner and the gap log.\n  - **2 frames and the checker** (`fdc8089`): BAR-5 candle files written in tickvault's framing with zstd's content checksum, read back by tickvault's own `scan_frames`; `check` compares a day with the per-second archive, which it only reads.\n  - **3 the login over a forwarded port** (`fb17110`, `8cc290a`): `login.sh` on the laptop, one `ssh -L` to a listener on 127.0.0.1 that checks the state and saves the token; every request names its client, which FYERS' Cloudflare requires.\n  - **4 every instrument down the timeframe ladder** (`735c7ba`): the stages, every listed strike, the 1-minute walk and the coarser steps only before the finer start, `_raw`, `_coverage` and `_state`.\n  - **5 the code on the VPS** (`49cdfcd`): `ship.sh` copies `main`'s `tools/fyers` by `git archive`, compares every file's sha256 and smoke-tests the dry run.\n  - **6 the download survives a week of mornings** (`16d6715`, with `c1fb565`, `dca6758`, `c1a41cc`): the pinned run date, the daily 490,000 stop, retries of server and network errors, unreadable symbols skipped, a torn checkpoint line kept out; the dry run counts from the lists kept. The operator session added six requests in flight under the one limiter (`6c1bfb6`) and a checkpoint sync at most once a second (`45ac71a`).\n  - **7 a calendar of the download's complete days** (`f1b2fd3`, `fyersview`): `progress.sh` and a page on 127.0.0.1 over a forward.\n  - **8 a contract listed twice is asked once** (`66aa72d`): unique jobs before the pool; every JSON file written through a temporary name of its own process and thread. The run of 2026-12-03 had stopped at 23:44 after 72,800 requests on `NSE:NIFTY23JUN14200CE` listed twice.\n  - **9 IV and every Greek FYERS serves** (`1ec8eb4`): expired options asked with `include_greeks=1` under the key `expired-greeks`, IV, delta, gamma, theta and vega kept by name; options kept plain asked again once after each stage's new work; candle schema 2 with five f64 vectors and flags 8 to 128, schema 1 still read.\n  - **10 a restart reads no kept answer again** (`a592522`): an instrument whose coverage answers the walk is skipped without reading `_raw` (same endpoint, this run's boundary, every step, no walk stopped by an error). The 23:58 restart had read all 79,700 kept answers again.\n  - **11 a refused Greeks answer loses no candles** (`0022ba2`, `ea8605a`): a Greeks window FYERS refuses is kept as `refused` and asked plain; the frames prefer Greeks window by window; the dry run counts the windows a re-ask asks; an unreadable kept answer is refused with a message. Only FYERS' own JSON error is a refusal; a Cloudflare page, other JSON, a 408 or a 5xx is a server error, asked again.\n  - **close** (`de4e76d`): the progress page counts a refused Greeks window once, by its plain answer; the reference matches `main` (the dry run reads the run date's masters; tasks 8 to 11; schema 2 in the header).\n- **Controls**, each seen failing first (D69's evidence records): task 1, five hand-breaks (no state check, a third breach, a forward fill, a token valid at 06:30, -17 not a token error); task 2, a fractional paise kept, a torn frame dropped, no checksum, a filled minute, a first value as close; task 3, no state check, a 0.0.0.0 bind, a login that exits 0; task 4, the cut at the finer start, a filled minute, forgotten checkpoints, gaps logged every pass; task 5, the file comparison skipped; task 6, the controls before the fix and five hand-breaks; task 8, a contract listed twice asked twice and four threads through one temporary name (its commit); task 9, the two controls before the change and six hand-breaks; task 10, the restart read before the change and five hand-breaks; task 11, the controls before the change, the Cloudflare 403 before review-130's fix, and three hand-breaks; close, the refused marker counted as a kept request (33 against 32).\n- **Reviewed:** review-102 (task 1, land, 3 low), review-107 (task 3, land, 2 low), review-108 (task 5, land, 1 low), review-109 (task 4, land, 5 medium and 5 low, taken by task 6), review-112 (task 6, land, two restart steps, 1 medium, 4 low), review-113 (task 2, land, 1 medium, 5 low), review-116 (task 7, land, 2 low, the dry-run line fixed here), review-128 (task 9, land, 3 medium and 2 low, taken by task 11), review-129 (task 10, land, 3 low), review-130 (task 11 at `0022ba2`, fix, 1 high: a Cloudflare page kept as a permanent refusal), review-132 (`ea8605a`, land, clear).\n- **The live run so far** (read on `beonedge` at 01:52 IST on 2026-12-04, from `_state` and `_coverage` only): run date pinned 2026-12-03. Stopped at 23:44 after 72,800 requests (task 8's fault) and restarted at 23:58. 98,123 checkpoint lines, 96,112 coverage records, 3.1 GB in `_raw`, 45,555 gap lines, 21 error lines. On 2026-12-04 IST: 18,368 requests, then the second rate-limit answer stopped the run at 00:56. Stage 1 alone is about 290,000 requests (NIFTY's 414 expiries, 501 contracts a list).\n- **Decided** (builder choices, no operator rule changed):\n  - Only the expired endpoint serves Greeks, and only for options; they are kept under their own key, and an option kept plain is asked again once, after each stage's new work.\n  - A restart trusts a coverage record only when it answers the walk about to be made; anything else is walked from the answers kept.\n  - Only FYERS' own JSON error is kept as a refusal (review-130); everything else that is not an answer is asked again.\n  - Candle schema 2 appends the Greek vectors; schema 1 files still read.\n- **Open:**\n  - The run is stopped: a restart on 2026-12-04 IST exits 4 at once, because `_state/limits.json` holds two rate-limit answers for that day. Clearing that count is the operator's call.\n  - FYERS answered two plain expired asks with JSON code -99, \"Something went wrong\". Under review-130's rule a -99 to a Greeks ask is kept as `refused`: that window keeps its candles through the plain ask, but its Greeks are never asked again. Whether only -50 should refuse is the coordinator's call.\n  - Decision statuses for the operator session: SRC-10 partly built (the files follow SRC-11 and BAR-5, not BAR-4's layout; the archive check waits on a reader; tickvault's end-of-day job comes later), SRC-11 built, BAR-5 built.\n  - `check` has not run against the archive: its files are tickvault's uid 10001 with mode 0600, and the operator arranges a reader.\n  - Stages 2 to 5 and the candle files from the live answers have not run yet.\n  - Task 8 has no review, and its controls are in its commit only.\n  - During a Cloudflare block each request waits through the client's 30, 60 and 120 s retries before it fails.\n  - The re-asks run before the next stage, on that day's budget (review-128).\n  - The remaining lows of reviews 102 to 129: the credentials file's mode unchecked, a non-whole-paise price dropped without a message, duplicate stamps take the first, the checker takes the first exchange match, `reference_days` holds the lock through a retry sleep, `requests.json` and `limits.json` not fsynced, the page's memory grows with instruments, and no test raises mid-walk.",
+      "commits": [
+        "a6fe361",
+        "fdc8089",
+        "fb17110",
+        "8cc290a",
+        "735c7ba",
+        "49cdfcd",
+        "16d6715",
+        "c1fb565",
+        "dca6758",
+        "c1a41cc",
+        "6c1bfb6",
+        "45ac71a",
+        "f1b2fd3",
+        "66aa72d",
+        "1ec8eb4",
+        "a592522",
+        "0022ba2",
+        "ea8605a",
+        "de4e76d"
+      ],
+      "verified": [
+        {
+          "what": "task 9's landing, 1ec8eb4",
+          "check": "the landing's checks, Python suite",
+          "totals": {
+            "passed": 1365,
+            "skipped": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 10's landing, a592522",
+          "check": "the landing's checks, Python suite",
+          "totals": {
+            "passed": 1370,
+            "skipped": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 11's landing, 0022ba2",
+          "check": "the landing's checks, Python suite",
+          "totals": {
+            "passed": 1376,
+            "skipped": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "review-130's fix, ea8605a",
+          "check": "the landing's checks, Python suite",
+          "totals": {
+            "passed": 1389,
+            "skipped": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "D69's close, de4e76d",
+          "check": "the landing's checks, Python suite",
+          "totals": {
+            "passed": 1390,
+            "skipped": 7,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the fyers suite at the close on the VPS's Python",
+          "check": "python3.14 -m pytest tests/python/fyers",
+          "totals": {
+            "passed": 257,
+            "skipped": 3,
+            "failed": 0
+          }
+        },
+        {
+          "what": "task 1's landing, a6fe361",
+          "check": "the python check (review-102)",
+          "totals": {
+            "passed": 1242
+          }
+        },
+        {
+          "what": "the live run on beonedge at 01:52 IST on 2026-12-04",
+          "check": "wc -l of _state's logs, find _coverage, du -sh _raw, read-only",
+          "totals": {
+            "checkpoint_lines": 98123,
+            "coverage_records": 96112,
+            "raw_gb": 3.1,
+            "requests_2026_12_04": 18368,
+            "rate_limit_answers_2026_12_04": 2
+          }
+        }
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D71",
+      "title": "The speed audit's bugs, and a mixed-lot position's lots",
+      "date": "2026-12-04",
+      "markdown": "**Built** (the `enginebugs` track; the speed audit of 2026-12-03, bugs 1, 2, 3 and 6, and ANA-36):\n\n- **1, a crashed run leaves no partial folder** (`f175ccc`, review-131's follow-up `d064ac2`): `results::folder::PartialFolder` removes its folder when dropped unfinished, so the builder, each sweep trial, check run, exposure's view and an adjustment clean up alike on an error, a refused finish or a panic. The builder's run and finish are `jobs::storage::run_into`, the seam its tests drive. `backtest::threads::each` turns a panic into an error naming it at any thread count, joins every thread and reports the first failure; a panicking prefetch's `DayFailed` cause carries the panic's text.\n- **3, a stop that does not wait out a decode** (`bc7a57f`, review-133's follow-up `f63369d`): every open of a `Clock` runs on its own thread (`clock::opening`) with a halt flag; `next_day_or_stop(&stop)` answers `ClockError::Stopped` (`RunError::Stopped`); dropping an opening halts and joins it. Decoders read the halt through `archive::halt` (a thread-local, restored after a panic): the archive's reader refuses its next 128 KB read, the store's `ColumnFile::block` its next block. The run, VIX and named-VIX clocks and exposure's walk wait with the job's stop. An abandoned open that panicked is logged.\n- **2, a sweep's progress during a wave** (`6fd93ea`, review-136's follow-up `32de501`): a run always reports its last day; `TrialProgress.trials_running` names the wave's trials while it walks its days, then they are reported done; a purge's reruns hold the wave's progress at its last day. The Jobs page reads \"0 of 8 trials; 8 running, 30 of 63 days\".\n- **4, check run reads its own opens** (`5e9d9e3`): `simulate_wave` keeps `HeldDay`, the largest day its clock opened, through `Simulated` and `RunSummary`; check run reports it and decodes nothing again; `measure_ms` is gone.\n- **5, a mixed-lot position counts its whole copies** (ANA-36, `6810f92`; the docs `c90e63b`): a position's lots are the GCD of its legs' lots; `net_pnl_per_lot` is known for mixed-lot positions; `LOTS_DIFFER` is gone; the results tip says how lots are counted.\n\n**Verified:**\n\n- Each new test failed on its assertion first, or, where it covered code already built, the code was broken by hand and it failed (PartialFolder's removal, `halted()`, `each`'s join order). Evidence records hold every red and green run.\n- Per task, `cargo test -p ssp-core --lib` (2,320 at task 1, 2,333 at task 5), `cargo test -p ssp-app --lib` (281, then 282), clippy `-D warnings` on both crates, and each landing's `cargo test --locked` (the last landing, three commits, checked at its tip); the UI's typecheck and its jobs and results tests for tasks 2 and 5.\n- Identity (45 fixture `check run`s, compared byte for byte, `.temp/enginebugs/identity/run.sh` and `compare.sh`): tasks 1, 2 and 3 left all 540 files and 45 summaries identical to main's `2bedbed`. Task 4 left the 540 files identical and changed only the four example B summaries' `largest_day` (2026-10-29: 368 bytes, a NIFTY chain day the run never read, now 1,252 bytes, the INDICES_FnO day it held); the 41 chain documents report the same day and bytes. Task 5 changed nothing: no fixture run holds a mixed-lot position.\n- **Stop latency** (review-133): on `falcon` (load 15 to 17), a release build of a scratch harness calling `Clock::next_day_or_stop` over NIFTY 2026-11-13 from an archive copy (25 MB, five columns, 898.9 ms to open whole), stopped 20, 100, 250, 400 and 600 ms into the open: `Stopped` came back 11.0, 1.9, 3.2, 4.6 and 10.6 ms after the stop, its decode thread already joined. The audit measured 394 ms before. Command: `.temp/enginebugs/harness/target/release/stop-harness <archive> 2026-11-13 20 100 250 400 600`.\n- **check run's wall time** (task 4): on `falcon`, release builds, example A over the 21 NIFTY days 2026-11-03 to 2026-12-02 from an archive copy, before and after alternately (load 13.6 to 18.1): 37.67 s and 37.76 s before (`measure_ms` 16.5 s and 20.3 s), 19.31 s and 19.80 s after, the same largest day (2026-11-13, 131,393,616 bytes). Command: `ssp-app check run --archive <copy> --registry <copy> --admin <copy> --strategy example_a.json --from 2026-11-03 --to 2026-12-02 --out <dir> --data <copy>`.\n\n**Decided:**\n\n- check run's `largest_day` is the largest day the run's clock held (chain and matrices, as the day budget counts it), not a chain day opened again after the run.\n- A stop reaches decoders through a thread-local halt set by the clock's own opening thread, so no decoder signature changed; opens outside a clock never see one.\n- A purge's reruns report no progress of their own: the wave holds at its last day until its trials are counted done.\n\n**Corrected:**\n\n- `a_finished_folder_is_never_written_over` asserted a refused finish left its partial folder; it is now removed with its owner.\n- The positions test expected a 1:2 position's lots to be unknown (LOTS_DIFFER); ANA-36 replaced that rule.\n\n**Open:**\n\n- A wave's closing progress can say its trials are done one poll before the job has counted them in the database (review-136, low; left as is).\n- Warm-up and prior-day opens run on the job's thread with no halt, so a stop during one waits for it (under a second).\n- A track's own cargo runs during its landing share `CARGO_TARGET_DIR` with the landing checkout, and cargo's path-relative metadata hash lets the two `ssp-core` builds overwrite each other: a build after the task 2 landing linked the landing's `ssp-core`. This track built in `target/alt` from then on.",
+      "commits": [
+        "f175ccc",
+        "d064ac2",
+        "bc7a57f",
+        "f63369d",
+        "6fd93ea",
+        "32de501",
+        "5e9d9e3",
+        "6810f92",
+        "c90e63b"
+      ]
     }
   ]
 }
