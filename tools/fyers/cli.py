@@ -25,7 +25,7 @@ from tools.fyers.commands import (
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
-from tools.fyers.limiter import DayBlocked
+from tools.fyers.limiter import PER_MINUTE, DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
 from tools.fyers.sources import MasterError, RunDateError
@@ -80,7 +80,13 @@ def parser() -> argparse.ArgumentParser:
         "--workers",
         type=int,
         default=WORKERS,
-        help="requests in flight at once, all under the one 400-a-minute limiter",
+        help="requests in flight at once, all under the one per-minute limiter",
+    )
+    download.add_argument(
+        "--per-minute",
+        type=int,
+        default=PER_MINUTE,
+        help=f"the most requests started in a minute, at most {PER_MINUTE}",
     )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")

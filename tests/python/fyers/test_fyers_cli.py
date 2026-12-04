@@ -414,3 +414,29 @@ def test_eight_workers_through_the_command_line_keep_what_one_keeps(tmp_path):
     eight, pooled = download(tmp_path / "eight", 8)
     assert kept(eight) == kept(one)
     assert sorted(map(repr, pooled.calls)) == sorted(map(repr, alone.calls))
+
+
+def test_a_per_minute_cap_reaches_the_limiter_and_never_goes_above_400(
+    tmp_path, monkeypatch
+):
+    from tools.fyers import commands
+
+    seen = []
+    real = commands.Limiter
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("per_minute"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(commands, "Limiter", spy)
+    wide = world()
+    run = Run(tmp_path, send=wide.send)
+    run.token()
+    run.masters()
+    assert run("download", "--stage", "1", "--per-minute", "360") == 0
+    assert run("download", "--stage", "1") == 0
+    assert seen == [360, 400]
+    for bad in ("401", "0"):
+        run.lines.clear()
+        assert run("download", "--stage", "1", "--per-minute", bad) != 0
+        assert "--per-minute must be from 1 to 400" in run.text

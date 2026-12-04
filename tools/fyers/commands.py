@@ -12,7 +12,7 @@ from tools.fyers.files import append_line, write_json
 from tools.fyers.frames import write_frames
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
-from tools.fyers.limiter import Breaches, Daily, Limiter
+from tools.fyers.limiter import PER_MINUTE, Breaches, Daily, Limiter
 from tools.fyers.listen import listen
 from tools.fyers.login import (
     auth_code_from_redirect,
@@ -151,9 +151,15 @@ def do_download(options, world: World) -> int:
         raise Usage(
             f"the masters of the run date {day} are not under {out}/_raw/masters"
         )
+    if not 1 <= options.per_minute <= PER_MINUTE:
+        raise Usage(f"--per-minute must be from 1 to {PER_MINUTE}")
     daily = Daily(state / "requests.json")
     limiter = Limiter(
-        Breaches(state / "limits.json"), world.today, sleep=world.sleep, daily=daily
+        Breaches(state / "limits.json"),
+        world.today,
+        sleep=world.sleep,
+        per_minute=options.per_minute,
+        daily=daily,
     )
     limiter.check()
     say = run_log(out, world)
