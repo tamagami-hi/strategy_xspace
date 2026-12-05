@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
-from tools.fyers.answers import FyersError, expiry_lists
+from tools.fyers.answers import FyersError, contract_lists, expiry_lists
 from tools.fyers.greeks import REFUSED
 from tools.fyers.ist import ist_day
 from tools.fyers.rawstore import relative
@@ -78,6 +78,9 @@ class Index:
         self.series: dict[str, Series] = {}
         self.expiry_files: dict[str, dict[str, str]] = {}
         self.contract_counts: dict[tuple[str, str], int] = {}
+        self.contract_files: dict[tuple[str, str], str] = {}
+        self.distinct: dict[tuple[str, str], int] = {}
+        self.places: dict[str, set[str]] = {}
         self.refused_lists: set[str] = set()
         self.kept_lists: set[str] = set()
         self.spot_done: Counter[str] = Counter()
@@ -119,6 +122,7 @@ class Index:
             return
         counted = replace(window, candles=int(entry.get("candles") or 0))
         held = self.series.get(symbol, Series(place))
+        self.started_in(place, symbol)
         self.series[symbol] = replace(held, kept=(*held.kept, counted))
         if place:
             self.underlying_done[held.owner] += 1
@@ -134,6 +138,23 @@ class Index:
             self.expiry_files.setdefault(parts[2], {})[key] = str(entry.get("file", ""))
         elif parts[1] == "contracts":
             self.contract_counts[(parts[2], parts[3])] = int(entry.get("candles") or 0)
+            self.contract_files[(parts[2], parts[3])] = str(entry.get("file", ""))
+            self.distinct.pop((parts[2], parts[3]), None)
+
+    def started_in(self, place: str, symbol: str) -> None:
+        if place:
+            self.places.setdefault(place, set()).add(symbol)
+
+    def distinct_contracts(self, underlying: str, expiry: str, read) -> int:
+        key = (underlying, expiry)
+        if key not in self.distinct:
+            try:
+                body = json.loads(read(self.out / "_raw" / self.contract_files[key]))
+                options, futures = contract_lists(body)
+            except (OSError, ValueError, KeyError, FyersError):
+                return self.contract_counts[key]
+            self.distinct[key] = len({*options, *futures})
+        return self.distinct[key]
 
     def refuse(self, key: str) -> None:
         parts = key.split("/")
@@ -147,6 +168,7 @@ class Index:
             self.coarser_refused.add(key)
             return
         held = self.series.get(parts[-2], Series("/".join(parts[2:-2])))
+        self.started_in("/".join(parts[2:-2]), parts[-2])
         if window not in held.refused:
             self.series[parts[-2]] = replace(held, refused=(*held.refused, window))
 

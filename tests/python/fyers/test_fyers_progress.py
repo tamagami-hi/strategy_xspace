@@ -38,9 +38,12 @@ class Direct:
         return call()
 
 
-def downloaded(out, stages=(1,), refuse_vix=False, refuse_greeks=()):
+def downloaded(out, stages=(1,), refuse_vix=False, refuse_greeks=(), listed=None):
     wide = world()
     wide.refuse_greeks |= set(refuse_greeks)
+    for key, extra in (listed or {}).items():
+        held = wide.contracts[key]
+        wide.contracts[key] = {kind: held[kind] + extra.get(kind, []) for kind in held}
     nifty = ("NSE:NIFTY50-INDEX", "1")
     wide.history[nifty] = [t for t in wide.history[nifty] if ist_day(t) != HOLIDAY]
     if not refuse_vix:
@@ -191,3 +194,18 @@ def test_an_unlisted_expiry_is_estimated_from_the_fetched_lists_mean(tmp_path):
     assert first["lists"] == 1
     kept = len((out / "_state" / "checkpoints.jsonl").read_text().splitlines())
     assert first["planned"] == kept + 1 + 3
+
+
+def test_a_contract_listed_twice_for_one_expiry_counts_once(tmp_path):
+    nifty = ("NSE:NIFTY50-INDEX", "2026-12-01")
+    twice = {nifty: {"options": ["NSE:NIFTY26D0125000CE"]}}
+    snap = snapshot(downloaded(tmp_path, listed=twice))
+    assert stage(snap, 1)["planned"] == stage(snap, 1)["done"]
+    assert on(snap, "1", DAY) == "c"
+
+
+def test_a_contract_listed_under_two_expiries_counts_under_both(tmp_path):
+    both = {("NSE:NIFTY50-INDEX", "2026-12-01"): {"futures": ["NSE:NIFTY26NOVFUT"]}}
+    snap = snapshot(downloaded(tmp_path, listed=both))
+    assert stage(snap, 1)["planned"] == stage(snap, 1)["done"]
+    assert on(snap, "1", date(2026, 11, 20)) == "c"

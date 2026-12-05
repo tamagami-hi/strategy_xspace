@@ -103,10 +103,10 @@ class Sources:
 
 
 def sources(index: Index, minis, plan: date, read: Callable) -> Sources:
-    by_place: dict[str, list[tuple[str, Series]]] = {}
-    for symbol, series in index.series.items():
-        if series.place:
-            by_place.setdefault(series.place, []).append((symbol, series))
+    by_place = {
+        place: [(s, index.series[s]) for s in sorted(symbols) if s in index.series]
+        for place, symbols in index.places.items()
+    }
     fetched: dict[str, list[int]] = {}
     for (underlying, _), count in index.contract_counts.items():
         fetched.setdefault(underlying, []).append(count)
@@ -149,8 +149,10 @@ def contracts_pending(
     started = src.by_place.get(f"{underlying}/{expiry}", [])
     found = []
     if count > len(started):
-        left = count - len(started)
-        found.append(Pending(first, last, left, left, True))
+        listed = src.index.distinct_contracts(underlying, expiry.isoformat(), src.read)
+        left = listed - len(started)
+        if left > 0:
+            found.append(Pending(first, last, left, left, True))
     for symbol, series in started:
         found += series_pending(src.index, symbol, series, last, CONTRACT_KINDS, False)
     return found
