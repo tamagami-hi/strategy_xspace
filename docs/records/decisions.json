@@ -3227,6 +3227,36 @@
         "a date whose window reaches a year with no holiday rows for its exchange reads realised_vol unknown, with the missing year named, seen failing first",
         "a year with rows gives the same values as before"
       ]
+    },
+    {
+      "id": "BAR-6",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The Fyers candle files take tickvault's chain shape, one frame per minute** (2026-12-04): an index's options day file is laid out as tickvault's index chain file, one frame per minute where tickvault has one per second. It holds the nearest expiry (that day's own on an expiry day) and about 101 strikes: ATM from the day's first spot candle and 50 listed strikes either side, fixed for the day, as tickvault fixes its axis at capture start. Each frame carries the spot's and India VIX's candle and, for every strike's CE and PE, open, high, low, close, volume, OI, IV, delta, gamma, theta and vega, with flags saying which are known. Futures sit in a file of their own, as tickvault keeps them in its F&O matrix. The raw answers keep every strike and expiry, so another expiry or a wider window can be written from them later. BAR-5's candle rules stand: tickvault's framing, no bid, ask or depth, no `ohlc_*` day fields, zstd's checksum. These files replace the all-strike FNO day files; the spot (INDEX) day files stay.",
+      "since": "2026-12-04",
+      "status": "decided, not built (2026-12-04)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-04T08:38:12.057Z",
+      "said": "\"I would like to save them as .bin files frame by frame like how market data downloader writes, but since these are ohlc data, they will include iv and greeks and yes these will have about a 101 strikes per frame, no need to include all, it's just that the raw files are going to have all the data\" and \"Yes exactly like tick vault, just in tickvault it was frames per second and here it's going to be one frame per minute.\"",
+      "via": {
+        "session": "657f040e-bb6f-42af-8dc7-d832f2c1f447",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-04T11:50:35.745Z"
+      },
+      "accept": [
+        "frames writes, for NIFTY and SENSEX, one chain-shaped candle file per day: the nearest expiry, ATM from the day's first spot candle and 50 listed strikes either side fixed for the day, one frame per minute",
+        "each frame holds the spot's and India VIX's candle and every strike's CE and PE open, high, low, close, volume, OI, IV and four Greeks, each with a known flag; an unknown value is never written as a price",
+        "futures are written to a day file of their own; the spot day files are unchanged",
+        "the files read back through tickvault's framing (scan_frames) in tests, and a test shows a day with fewer than 50 listed strikes on a side keeps only the listed ones",
+        "the all-strike FNO day files are no longer written; _raw is unchanged"
+      ],
+      "paths": [
+        "tools/fyers/**"
+      ]
     }
   ],
   "replaced": [

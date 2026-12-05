@@ -7776,7 +7776,8 @@
         {
           "id": "11 trials share a window only when their windows are the same",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "750665c",
           "also": [],
           "brief": "review-144 on ec28c12 (blocking): prior::same_range ignores the breakout's kind and range_days (breakout.rs:89), so window.rs groups a range_days=5 trial under a range_days=1 leader (or a Positional under an Intraday) and the follower's prior range reads None on the dates outside the leader's window. Group trials by the window itself (kind, range_days and every other input to the window's dates), and test a sweep varying range_days and kind against each trial run alone.",
           "paths": [
@@ -7788,7 +7789,8 @@
           "accept": [
             "a sweep whose trials vary range_days (1, 3, 5) and kind gives each trial the files of that trial run alone, seen failing first",
             "the identity harness's 45 runs stay byte-identical"
-          ]
+          ],
+          "landedAt": "2026-12-04T02:10:21.930Z"
         },
         {
           "id": "11",
@@ -8776,6 +8778,30 @@
     {
       "commit": "c1fb565",
       "note": "follow-ups to D69 tasks 3 to 5: ship.sh removes code main dropped, status plural, the listener page escaped"
+    },
+    {
+      "commit": "e477e36",
+      "note": "CI fix (DEP-8): the metrics fixture's manifest digest of positions.rs after ANA-36 (6810f92); base_view.json unchanged"
+    },
+    {
+      "commit": "2eba356",
+      "note": "CI fix (DEP-8): /admin/rates kept still at 375 wide (0.127 to 0.05): the correction form's place is held while the rates are read"
+    },
+    {
+      "commit": "64cde3d",
+      "note": "FYERS backfill: download --per-minute caps the requests started a minute (operator's 8-worker unattended run, 2026-12-04)"
+    },
+    {
+      "commit": "26b10a6",
+      "note": "FYERS backfill fix: every expiry's contracts share one worker queue, so a contract held in retries no longer stalls the run"
+    },
+    {
+      "commit": "0209841",
+      "note": "FYERS backfill fix: a window that failed on an earlier run is asked once, without the retry pauses"
+    },
+    {
+      "commit": "93d8046",
+      "note": "FYERS progress page fix: each listed contract counted once per expiry (FYERS lists repeat contracts), so stage 1 shows only its 600 failed requests"
     }
   ]
 }
