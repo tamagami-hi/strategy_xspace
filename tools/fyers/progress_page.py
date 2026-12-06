@@ -41,6 +41,8 @@ table.stages td { padding: .1rem .75rem .1rem 0; }
 <div class="muted" id="when">Loading&hellip;</div>
 <div class="bar"><div id="fill" style="width:0"></div></div>
 <div id="overall"></div>
+<div id="rate"></div>
+<div id="storage"></div>
 <table class="stages" id="stages"></table>
 <div id="problems"></div>
 <p class="muted">~ marks an estimate: until an underlying's expiry and contract lists are fetched,
@@ -57,6 +59,20 @@ one request each, and each spot is counted back to 2017-07-03.</p>
 <script>
 const names = {all: "all stages"};
 const fmt = n => n.toLocaleString("en-IN");
+const gb = n => (n / 1e9).toFixed(2) + " GB";
+function rate(r) {
+  if (!r) return "Requests: no count in _state/requests.json yet.";
+  const pace = r.per_minute === null ? "requests a minute shown after a minute of readings"
+    : fmt(r.per_minute) + " requests a minute over the last " + r.over_minutes + " min";
+  return pace + "; " + fmt(r.today) + " requests on " + r.date + ".";
+}
+function storage(st) {
+  if (!st) return "Storage: measuring the folders (the first count takes a few minutes after the page opens).";
+  return "Storage, measured at " + st.at.slice(11, 16) + " (again every 10 min): raw answers " + gb(st.raw_bytes) +
+    " compressed in " + fmt(st.raw_files) + " files" +
+    (st.raw_plain_bytes === null ? "" : ", about " + gb(st.raw_plain_bytes) + " uncompressed (from 1 file in 100)") +
+    "; .bin day files " + gb(st.day_bytes) + " in " + fmt(st.day_files) + " files; " + gb(st.raw_bytes + st.day_bytes) + " in all.";
+}
 function cell(snap, scope, i, day) {
   const s = snap.scopes[scope];
   const state = s.states[i];
@@ -96,7 +112,7 @@ function month(snap, scope, first, year, m) {
 function render(snap) {
   const scope = document.getElementById("scope");
   if (!scope.options.length) {
-    for (const s of ["all", "1", "2", "3", "4"]) {
+    for (const s of ["all", "1", "2", "3", "4", "5"]) {
       const st = snap.stages.find(x => String(x.number) === s);
       scope.add(new Option(st ? "stage " + s + ", " + st.name : names[s], s));
     }
@@ -110,6 +126,8 @@ function render(snap) {
     fmt(t.planned) + " requests kept (" + pct.toFixed(1) + "%)";
   document.getElementById("when").textContent = "Plan day " + snap.plan_day + ", masters " + (snap.masters || "none") +
     ", read " + snap.at + "; the next reading shows as soon as it is ready.";
+  document.getElementById("rate").textContent = rate(snap.requests);
+  document.getElementById("storage").textContent = storage(snap.storage);
   document.getElementById("stages").innerHTML = "";
   for (const s of snap.stages) {
     const row = document.getElementById("stages").insertRow();

@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
         "--out", required=True, help="FYERS_OUT: where _state and _coverage live"
     )
     options = parser.parse_args(argv)
-    feed = Feed(Progress(Path(options.out)).snapshot)
+    progress = Progress(Path(options.out))
+    feed = Feed(progress.snapshot)
     try:
         server = Server((HOST, options.listen), handler(feed))
     except OSError as error:
@@ -84,6 +85,11 @@ def main(argv: list[str] | None = None) -> int:
         return TAKEN
     print(f"Serving http://{HOST}:{options.listen}", flush=True)
     threading.Thread(target=feed.run, daemon=True).start()
+    threading.Thread(
+        target=progress.storage.run,
+        args=(lambda: feed.watchers > 0, feed.stopped),
+        daemon=True,
+    ).start()
     threading.Thread(
         target=until_stdin_closes, args=(server, feed), daemon=True
     ).start()

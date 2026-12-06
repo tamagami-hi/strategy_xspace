@@ -5,7 +5,7 @@ from pathlib import Path
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
 from tools.fyers.masters import NAMES, Master, latest_folder, parse
-from tools.fyers.progress_index import Index
+from tools.fyers.progress_index import Index, window_of
 from tools.fyers.progress_plan import (
     Pending,
     Sources,
@@ -15,11 +15,15 @@ from tools.fyers.progress_plan import (
     stage_done,
     stage_pending,
 )
+from tools.fyers.progress_storage import Storage
 from tools.fyers.rawstore import RawError, Zstd
 from tools.fyers.universe import Stage, stages
 
-SCOPES = ("all", "1", "2", "3", "4")
+SCOPES = ("all", "1", "2", "3", "4", "5")
+COARSER_SCOPE = "5"
 CALENDAR_FLOOR = date(2015, 1, 1).toordinal()
+COARSER_FLOOR = date(2000, 1, 1).toordinal()
+RATE_SECONDS = 600
 SATURDAY = 5
 COARSER = tuple(step.name for step in STEPS[1:])
 PARTS = ("done", "pending", "refused", "gaps", "option_gaps")
@@ -84,6 +88,28 @@ class Progress:
         self.codec_factory = codec_factory
         self.index = Index(out)
         self.masters_held: tuple[Path | None, dict[str, Master], dict] = (None, {}, {})
+        self.counts: tuple[tuple[float, str, int], ...] = ()
+        self.storage = Storage(out)
+
+    def requests(self, now: datetime) -> dict | None:
+        try:
+            held = json.loads((self.out / "_state" / "requests.json").read_text())
+            day, count = str(held["date"]), int(held["count"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        at = now.timestamp()
+        kept = tuple(
+            c for c in self.counts if c[1] == day and at - c[0] <= RATE_SECONDS
+        )
+        self.counts = (*kept, (at, day, count))
+        minutes = (at - self.counts[0][0]) / 60
+        rate = (count - self.counts[0][2]) / minutes if minutes >= 1 else None
+        return {
+            "date": day,
+            "today": count,
+            "per_minute": None if rate is None else round(rate),
+            "over_minutes": round(minutes, 1),
+        }
 
     def codec(self, problems: list[str]):
         try:
@@ -134,6 +160,8 @@ class Progress:
             "stages": summary,
             "total": total(summary),
             "current": next((n for n, items in pending.items() if items), "all"),
+            "requests": self.requests(now),
+            "storage": self.storage.latest,
             **self.calendar(plan, chosen, pending),
         }
 
@@ -141,13 +169,24 @@ class Progress:
         firsts = [w.first for s in self.index.series.values() for w in s.kept]
         firsts += [p.first for items in pending.values() for p in items]
         last = plan.toordinal() - 1
-        start = date.fromordinal(max(CALENDAR_FLOOR, min(firsts, default=last)))
+        start_day = max(CALENDAR_FLOOR, min(firsts, default=last))
+        coarser = self.index.coarser_windows
+        if coarser:
+            oldest = max(COARSER_FLOOR, min(w.first for w in coarser))
+            start_day = min(start_day, oldest)
+        start = date.fromordinal(start_day)
         days = Days(start.replace(day=1).toordinal(), last)
         scope_of = owners(chosen)
         for symbol, series in self.index.series.items():
             scope = scope_of.get(f"{series.owner}/" if series.place else symbol)
             for window in series.kept:
                 days.add(scope, "done", window.first, window.last, 1)
+        for window in coarser:
+            days.add(COARSER_SCOPE, "done", window.first, window.last, 1)
+        for key in self.index.coarser_refused:
+            refused = window_of(key.split("/")[-1])
+            if refused is not None:
+                days.add(COARSER_SCOPE, "refused", refused.first, refused.last, 1)
         for scope, items in pending.items():
             for item in items:
                 days.add(scope, "pending", item.first, item.last, item.cover)

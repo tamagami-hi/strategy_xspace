@@ -87,6 +87,7 @@ class Index:
         self.underlying_done: Counter[str] = Counter()
         self.coarser_done: Counter[tuple[str, str]] = Counter()
         self.coarser_refused: set[str] = set()
+        self.coarser_windows: list[Window] = []
         self.gaps: dict[str, Counter[int]] = {}
         self.option_gaps: dict[str, Counter[int]] = {}
         self.no_session: frozenset[int] = frozenset()
@@ -119,6 +120,7 @@ class Index:
         if parts[0] != FINEST:
             owner = f"{place.split('/')[0]}/" if place else symbol
             self.coarser_done[(owner, parts[0])] += 1
+            self.coarser_windows.append(window)
             return
         counted = replace(window, candles=int(entry.get("candles") or 0))
         held = self.series.get(symbol, Series(place))
