@@ -22,7 +22,7 @@ from tools.fyers.ist import day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import ErrorLog, Raw, relative
-from tools.fyers.reread import parser_pool, times_in
+from tools.fyers.reread import parser_pool, reread
 from tools.fyers.universe import (
     EXPIRED_FROM,
     REFERENCE,
@@ -139,15 +139,9 @@ class Backfill:
             self.raw.keep(key, json.dumps(marker), REFUSED, 0)
 
     def reused(self, key: str) -> list[int] | None:
-        entry = self.raw.done.get(key) if self.pool is not None else None
-        if entry is None or entry.get("s") == REFUSED:
-            return None
-        try:
-            data = (self.raw.root / entry["file"]).read_bytes()
-        except FileNotFoundError:
-            return None
-        times = self.pool.submit(times_in, data, self.raw.codec.suffix).result()
-        self.tally(reused=1)
+        times = reread(self.pool, self.raw, key, self.say)
+        if times is not None:
+            self.tally(reused=1)
         return times
 
     def ask(

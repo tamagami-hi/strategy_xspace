@@ -125,3 +125,19 @@ def test_parser_processes_walk_the_kept_answers_to_the_same_result(tmp_path):
         found.append((summary, again.calls, records))
     assert found[0] == found[1]
     assert found[1][0].reused > 0
+
+
+def test_an_answer_a_parser_cannot_read_is_read_in_the_worker_as_before(tmp_path):
+    raised = []
+    for parsers in (1, 3):
+        out = tmp_path / str(parsers)
+        backfill(world(), out)
+        refused_part_way(out)
+        kept = Raw(out, Plain()).done
+        key = next(k for k in kept if f"/{OPTION}/" in k)
+        (out / "_raw" / kept[key]["file"]).write_text('{"s": "ok", "candles": [[1,')
+        try:
+            backfill(world(), out, parsers=parsers)
+        except ValueError as error:
+            raised.append(type(error))
+    assert raised == [json.JSONDecodeError, json.JSONDecodeError]
