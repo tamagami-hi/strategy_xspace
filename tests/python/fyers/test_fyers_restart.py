@@ -42,10 +42,10 @@ class Counting(Raw):
         return found
 
 
-def backfill(wide, out, today=TODAY, steps=STEPS[:1]):
+def backfill(wide, out, today=TODAY, steps=STEPS[:1], parsers=1):
     raw = Counting(out, Plain())
     client = FyersClient(wide.send, TOKEN, Direct())
-    job = Backfill(client, raw, out, MASTERS, lambda line: None)
+    job = Backfill(client, raw, out, MASTERS, lambda line: None, parsers=parsers)
     return job.run((1,), steps, today), raw
 
 
@@ -101,3 +101,27 @@ def test_a_walk_fyers_refused_part_way_is_walked_again(tmp_path):
     record.write_text(json.dumps(refused))
     _, raw = backfill(world(), tmp_path)
     assert any(f"/{OPTION}/" in key for key in answers(raw))
+
+
+def refused_part_way(out):
+    record = out / OPTION_COVER
+    refused = json.loads(record.read_text())
+    refused["steps"][0]["stopped"] = "refused"
+    record.write_text(json.dumps(refused))
+
+
+def test_parser_processes_walk_the_kept_answers_to_the_same_result(tmp_path):
+    found = []
+    for parsers in (1, 3):
+        out = tmp_path / str(parsers)
+        backfill(world(), out)
+        refused_part_way(out)
+        again = world()
+        summary, _ = backfill(again, out, parsers=parsers)
+        records = {
+            str(path.relative_to(out)): path.read_text()
+            for path in sorted((out / "_coverage").rglob("*.json"))
+        }
+        found.append((summary, again.calls, records))
+    assert found[0] == found[1]
+    assert found[1][0].reused > 0

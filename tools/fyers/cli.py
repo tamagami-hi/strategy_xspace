@@ -88,6 +88,12 @@ def parser() -> argparse.ArgumentParser:
         default=PER_MINUTE,
         help=f"the most requests started in a minute, at most {PER_MINUTE}",
     )
+    download.add_argument(
+        "--parsers",
+        type=int,
+        default=1,
+        help="processes that read kept answers again when a walk is redone",
+    )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     frames = commands.add_parser(

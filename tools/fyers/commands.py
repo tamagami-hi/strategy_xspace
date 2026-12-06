@@ -166,8 +166,12 @@ def do_download(options, world: World) -> int:
     say(f"Run date {day} (pinned in _state/{RUN_DATE}); FYERS_OUT {out}")
     if options.workers < 1:
         raise Usage("--workers must be at least 1")
+    if options.parsers < 1:
+        raise Usage("--parsers must be at least 1")
     client = FyersClient(world.send, token, limiter, sleep=world.sleep)
-    backfill = Backfill(client, raw, out, masters, say, workers=options.workers)
+    backfill = Backfill(
+        client, raw, out, masters, say, workers=options.workers, parsers=options.parsers
+    )
     chosen = sorted(set(options.stage or STAGES))
     finest = tuple(n for n in chosen if n != COARSER)
     if finest:

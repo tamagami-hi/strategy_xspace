@@ -1,7 +1,7 @@
 import json
 import threading
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -22,6 +22,7 @@ from tools.fyers.ist import day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import ErrorLog, Raw, relative
+from tools.fyers.reread import parser_pool, times_in
 from tools.fyers.universe import (
     EXPIRED_FROM,
     REFERENCE,
@@ -63,9 +64,12 @@ class Backfill:
         masters: dict[str, Master],
         say: Callable[[str], None],
         workers: int = 1,
+        parsers: int = 1,
     ) -> None:
         self.client = client
         self.workers = max(1, workers)
+        self.parsers = max(1, parsers)
+        self.pool: ProcessPoolExecutor | None = None
         self.lock = threading.RLock()
         self.stopping = threading.Event()
         self.raw = raw
@@ -134,6 +138,18 @@ class Backfill:
             self.errors.record(key, error.code, error.message)
             self.raw.keep(key, json.dumps(marker), REFUSED, 0)
 
+    def reused(self, key: str) -> list[int] | None:
+        entry = self.raw.done.get(key) if self.pool is not None else None
+        if entry is None or entry.get("s") == REFUSED:
+            return None
+        try:
+            data = (self.raw.root / entry["file"]).read_bytes()
+        except FileNotFoundError:
+            return None
+        times = self.pool.submit(times_in, data, self.raw.codec.suffix).result()
+        self.tally(reused=1)
+        return times
+
     def ask(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
     ) -> dict | None:
@@ -186,18 +202,25 @@ class Backfill:
             retries = 0 if key in self.failed_before else RETRIES
             if endpoint == GREEKS:
                 plain = key_of(step.name, "expired", place, symbol, window)
-                body, fetched = self.with_greeks(
-                    key, plain, lambda greeks: call(step, start, end, retries, greeks)
-                )
+                times = self.reused(key if self.raw.status(key) != REFUSED else plain)
+                if times is None:
+                    body, fetched = self.with_greeks(
+                        key,
+                        plain,
+                        lambda greeks: call(step, start, end, retries, greeks),
+                    )
             else:
-                body, fetched = self.asked(
-                    key, lambda: call(step, start, end, retries), candles_in
-                )
-            if fresh is not None and fetched:
-                fresh.add(step.name)
-            if body is None:
-                return None
-            times = candle_times(body)
+                times = self.reused(key)
+                if times is None:
+                    body, fetched = self.asked(
+                        key, lambda: call(step, start, end, retries), candles_in
+                    )
+            if times is None:
+                if fresh is not None and fetched:
+                    fresh.add(step.name)
+                if body is None:
+                    return None
+                times = candle_times(body)
             collected.setdefault(step.name, []).extend(times)
             return times
 
@@ -342,6 +365,17 @@ class Backfill:
         self.failed_before = frozenset(
             e["key"] for e in self.errors.entries() if "key" in e
         )
+        self.pool = parser_pool(self.parsers)
+        try:
+            self.walk_stages(numbers, steps)
+        finally:
+            if self.pool is not None:
+                self.pool.shutdown(cancel_futures=True)
+                self.pool = None
+        return self.summary
+
+    def walk_stages(self, numbers: tuple[int, ...], steps: tuple[Step, ...]) -> None:
+        today = self.today
         for stage in stages(self.masters):
             if stage.number not in numbers:
                 continue
@@ -362,4 +396,3 @@ class Backfill:
                     f"Stage {stage.number}: {len(later)} contracts asked again for Greeks"
                 )
             self.each(later)
-        return self.summary
