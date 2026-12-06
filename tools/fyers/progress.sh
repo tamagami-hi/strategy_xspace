@@ -6,7 +6,7 @@ port="${FYERS_PROGRESS_PORT:-45897}"
 folder="${FYERS_VPS_FOLDER:-/srv/dev_stack/HISTORICAL_DATA}"
 out="${FYERS_VPS_OUT:-/srv/data/DATA_DOWNLOADER/OHLC}"
 address="http://localhost:${port}"
-remote="cd ${folder} && exec python3 -B -u -m tools.fyers.progress --listen ${port} --out ${out}"
+remote="cd ${folder} && exec nice -n 10 python3 -B -u -m tools.fyers.progress --listen ${port} --out ${out}"
 
 open_page() {
   if command -v xdg-open >/dev/null 2>&1; then

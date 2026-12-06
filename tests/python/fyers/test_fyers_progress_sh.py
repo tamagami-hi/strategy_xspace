@@ -95,8 +95,8 @@ def test_typing_stop_closes_the_servers_stdin_and_ends_ssh(tmp_path):
     remote = arguments[-1]
     assert "cd /srv/dev_stack/HISTORICAL_DATA" in remote
     assert (
-        "-m tools.fyers.progress --listen 45897 --out /srv/data/DATA_DOWNLOADER/OHLC"
-        in remote
+        "exec nice -n 10 python3 -B -u -m tools.fyers.progress --listen 45897 "
+        "--out /srv/data/DATA_DOWNLOADER/OHLC" in remote
     )
 
 
