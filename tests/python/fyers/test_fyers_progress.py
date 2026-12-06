@@ -2,6 +2,7 @@ import json
 import socket
 import subprocess
 import sys
+import time
 import urllib.request
 from datetime import date, datetime
 from pathlib import Path
@@ -184,6 +185,41 @@ def test_the_server_binds_loopback_writes_nothing_and_exits_when_stdin_closes(
     finally:
         server.kill()
     assert tree(out) == before
+
+
+def next_snapshot(stream) -> dict:
+    while True:
+        line = stream.readline()
+        assert line, "the event stream ended"
+        if line.startswith(b"data: "):
+            return json.loads(line[len(b"data: ") :])
+
+
+def test_each_new_read_is_sent_to_an_open_page_as_soon_as_it_ends(tmp_path):
+    out = small_store(tmp_path / "out")
+    port = free_port()
+    server = serve(out, port)
+    try:
+        assert server.stdout.readline().startswith(f"Serving http://127.0.0.1:{port}")
+        stream = urllib.request.urlopen(f"http://127.0.0.1:{port}/events", timeout=30)
+        assert stream.headers["Content-Type"] == "text/event-stream"
+        assert stage(next_snapshot(stream), 1)["done"] == 1
+        earlier = {
+            "key": "1MIN/history/NSE:NIFTY50-INDEX/1778956200-1787596199",
+            "file": "1MIN/history/NSE_NIFTY50-INDEX/1778956200-1787596199.json.zst",
+            "s": "ok",
+            "candles": 25000,
+        }
+        with (out / "_state" / "checkpoints.jsonl").open("a") as log:
+            log.write(json.dumps(earlier) + "\n")
+        deadline = time.monotonic() + 20
+        while stage(next_snapshot(stream), 1)["done"] != 2:
+            assert time.monotonic() < deadline, "the new checkpoint was never sent"
+        stream.close()
+        server.stdin.close()
+        assert server.wait(timeout=10) == 0
+    finally:
+        server.kill()
 
 
 def test_an_unlisted_expiry_is_estimated_from_the_fetched_lists_mean(tmp_path):

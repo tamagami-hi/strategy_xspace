@@ -109,7 +109,7 @@ function render(snap) {
   document.getElementById("overall").textContent = fmt(t.done) + " of " + (t.estimated ? "~" : "") +
     fmt(t.planned) + " requests kept (" + pct.toFixed(1) + "%)";
   document.getElementById("when").textContent = "Plan day " + snap.plan_day + ", masters " + (snap.masters || "none") +
-    ", read " + snap.at + "; it reads again every 5 s, or as soon as a slower read ends.";
+    ", read " + snap.at + "; the next reading shows as soon as it is ready.";
   document.getElementById("stages").innerHTML = "";
   for (const s of snap.stages) {
     const row = document.getElementById("stages").insertRow();
@@ -132,19 +132,11 @@ function render(snap) {
     }
   }
 }
-async function load() {
-  const started = Date.now();
-  try {
-    const answer = await fetch("progress.json", {cache: "no-store"});
-    window.last = await answer.json();
-    render(window.last);
-  } catch (error) {
-    document.getElementById("when").textContent = "Could not read the progress (" + error + "); trying again in 5 s.";
-  }
-  setTimeout(load, Math.max(0, EVERY - (Date.now() - started)));
-}
-const EVERY = 5000;
-load();
+const feed = new EventSource("events");
+feed.onmessage = event => { window.last = JSON.parse(event.data); render(window.last); };
+feed.onerror = () => {
+  document.getElementById("when").textContent = "Lost the progress server; the page reconnects by itself.";
+};
 </script>
 </body>
 </html>
