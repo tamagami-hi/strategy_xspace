@@ -12,7 +12,7 @@ use crate::sim::order::Order;
 use crate::view::{Holds, View};
 use serde_json::json;
 
-const NO_RISK_FREE_RATE: &str = "no_risk_free_rate";
+pub(super) const NO_RISK_FREE_RATE: &str = "no_risk_free_rate";
 const PURGED: &str = "purged";
 
 fn side_of(action: Action) -> Side {

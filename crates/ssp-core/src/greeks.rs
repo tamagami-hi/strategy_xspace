@@ -86,12 +86,28 @@ pub struct FramePricing {
     pub years: f64,
     pub forward_paise: f64,
     pub risk_free_rate_id: i64,
+    pub basis: PriceBasis,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PriceBasis {
+    Mid,
+    Close,
 }
 
 pub fn frame_pricing(
     chain: &Snapshot<'_>,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
+) -> Result<FramePricing, Unknown> {
+    frame_pricing_by(chain, rates, sessions, PriceBasis::Mid)
+}
+
+pub fn frame_pricing_by(
+    chain: &Snapshot<'_>,
+    rates: &[RiskFreeRateRow],
+    sessions: &[SessionRow],
+    basis: PriceBasis,
 ) -> Result<FramePricing, Unknown> {
     let row = rate_in_force(rates, chain.date()).ok_or(Unknown::NoRiskFreeRate)?;
     let rate = row.rate_ppb as f64 / PPB;
@@ -100,12 +116,13 @@ pub fn frame_pricing(
     let expiry_ms =
         expiry_instant_ms(chain.expiry_date(), exchange, sessions).ok_or(Unknown::NoSession)?;
     let years = years_between(chain.timestamp_ms(), expiry_ms).ok_or(Unknown::Expired)?;
-    let forward_paise = forward_paise(chain, rate, years).ok_or(Unknown::NoForward)?;
+    let forward_paise = forward_by(chain, rate, years, basis).ok_or(Unknown::NoForward)?;
     Ok(FramePricing {
         rate,
         years,
         forward_paise,
         risk_free_rate_id: row.id,
+        basis,
     })
 }
 
@@ -116,7 +133,7 @@ impl FramePricing {
         side: Side,
         position: usize,
     ) -> Result<Greeks, Unknown> {
-        let mid = quote_mid(chain, side, position)?;
+        let mid = price_by(chain, side, position, self.basis)?;
         let strike = chain.strikes()[position] as f64;
         let forward = self.forward_paise;
         let discount = (-self.rate * self.years).exp();
@@ -161,11 +178,11 @@ pub fn years_between(timestamp_ms: u64, expiry_ms: u64) -> Option<f64> {
     (expiry_ms > timestamp_ms).then(|| (expiry_ms - timestamp_ms) as f64 / MS_PER_YEAR)
 }
 
-pub fn forward_paise(chain: &Snapshot<'_>, rate: f64, years: f64) -> Option<f64> {
+fn forward_by(chain: &Snapshot<'_>, rate: f64, years: f64, basis: PriceBasis) -> Option<f64> {
     let closest = (0..chain.strikes().len())
         .filter_map(|position| {
-            let call = usable_mid(chain, Side::Call, position)?;
-            let put = usable_mid(chain, Side::Put, position)?;
+            let call = price_by(chain, Side::Call, position, basis).ok()?;
+            let put = price_by(chain, Side::Put, position, basis).ok()?;
             Some((position, call - put))
         })
         .min_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))?;
@@ -175,6 +192,21 @@ pub fn forward_paise(chain: &Snapshot<'_>, rate: f64, years: f64) -> Option<f64>
 
 pub fn usable_mid(chain: &Snapshot<'_>, side: Side, position: usize) -> Option<f64> {
     quote_mid(chain, side, position).ok()
+}
+
+fn price_by(
+    chain: &Snapshot<'_>,
+    side: Side,
+    position: usize,
+    basis: PriceBasis,
+) -> Result<f64, Unknown> {
+    match basis {
+        PriceBasis::Mid => quote_mid(chain, side, position),
+        PriceBasis::Close => chain
+            .price(side, PriceField::Ltp, position)
+            .map(|close| close as f64)
+            .ok_or(Unknown::NoQuote),
+    }
 }
 
 fn quote_mid(chain: &Snapshot<'_>, side: Side, position: usize) -> Result<f64, Unknown> {
@@ -266,6 +298,9 @@ fn inputs(
     )
 }
 
+#[cfg(test)]
+#[path = "../../../tests/unit/core/greeks/candle.rs"]
+mod candle_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks_priced.rs"]
 pub(crate) mod priced;

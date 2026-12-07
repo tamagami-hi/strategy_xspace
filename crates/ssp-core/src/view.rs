@@ -11,6 +11,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
+use crate::candles::iv::{CandleIv, SeenIv};
 use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
@@ -31,6 +32,10 @@ pub trait Holds {
 
     fn is_from_store(&self) -> bool {
         false
+    }
+
+    fn candle_iv(&self) -> Option<&CandleIv> {
+        None
     }
 }
 
@@ -63,6 +68,10 @@ impl Holds for Arc<SourceDays> {
 
     fn is_from_store(&self) -> bool {
         SourceDays::is_from_store(self)
+    }
+
+    fn candle_iv(&self) -> Option<&CandleIv> {
+        SourceDays::candle_iv(self)
     }
 }
 
@@ -125,6 +134,10 @@ impl<'r, D: Holds> View<'r, D> {
 
     pub fn now(&self) -> Option<u64> {
         self.now
+    }
+
+    pub fn candle_iv(&self) -> Option<SeenIv<'_>> {
+        Some(SeenIv::new(self.days.candle_iv()?, self.now?))
     }
 
     pub fn latest(&self) -> Option<Snapshot<'_>> {

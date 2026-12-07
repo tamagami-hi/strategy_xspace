@@ -1,5 +1,6 @@
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
+use crate::candles::iv::{IvForm, close_value};
 use crate::clock::unix_second;
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::expr::{MinuteSeries, move_between};
@@ -153,21 +154,53 @@ pub fn minute_rows(day: &Arc<DayColumns>, pricing: Pricing<'_>) -> Vec<MinuteRow
     (0..minutes)
         .map(|minute| {
             let start = origin + u64::from(minute) * MINUTE;
-            let value = |series| {
+            row(date, minute, |series| {
                 let held = trusted.then(|| minute_value(&view, series, start, pricing));
                 held.flatten()
-            };
-            let paise = |value: Option<f64>| value.map(|paise| paise as i64);
-            MinuteRow {
-                date,
-                minute,
-                spot: paise(value(MinuteSeries::Spot)),
-                atm_straddle: paise(value(MinuteSeries::AtmStraddle)),
-                min_straddle: paise(value(MinuteSeries::MinStraddle)),
-                atm_iv: value(MinuteSeries::AtmIv),
-            }
+            })
         })
         .collect()
+}
+
+pub fn path_minute_rows<D: Holds + Clone>(
+    days: &D,
+    form: Option<IvForm>,
+    pricing: Pricing<'_>,
+) -> Vec<MinuteRow> {
+    let Some(day) = days.chain() else {
+        return Vec::new();
+    };
+    let (date, underlying) = (day.date(), day.underlying());
+    let Some(minutes) = session_minutes(pricing.sessions, underlying.name(), date) else {
+        return Vec::new();
+    };
+    let ids = Registry::default();
+    let mut view = View::new(days.clone(), &ids);
+    if let Some(last) = day.len().checked_sub(1) {
+        view.advance(day.second(last));
+    }
+    let origin = unix_second(date, BAR_ORIGIN);
+    (0..minutes)
+        .map(|minute| {
+            let close = view.at(origin + (u64::from(minute) + 1) * MINUTE);
+            row(date, minute, |series| {
+                let seen = view.candle_iv();
+                close_value(close.as_ref()?, series, form, seen, pricing)
+            })
+        })
+        .collect()
+}
+
+fn row(date: Date, minute: u16, value: impl Fn(MinuteSeries) -> Option<f64>) -> MinuteRow {
+    let paise = |value: Option<f64>| value.map(|paise| paise as i64);
+    MinuteRow {
+        date,
+        minute,
+        spot: paise(value(MinuteSeries::Spot)),
+        atm_straddle: paise(value(MinuteSeries::AtmStraddle)),
+        min_straddle: paise(value(MinuteSeries::MinStraddle)),
+        atm_iv: value(MinuteSeries::AtmIv),
+    }
 }
 
 pub fn earlier_days(
@@ -235,6 +268,9 @@ pub fn dates_held(path: &Path) -> Result<BTreeSet<Date>, ResultsError> {
         .collect())
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/minute_rows.rs"]
+mod path_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/minutes.rs"]
 mod tests;

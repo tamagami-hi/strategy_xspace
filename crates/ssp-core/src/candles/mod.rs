@@ -3,6 +3,7 @@ pub mod chain;
 pub mod error;
 pub mod frame;
 pub mod header;
+pub mod iv;
 pub mod names;
 pub mod read;
 pub mod replay_day;

@@ -5,6 +5,7 @@ use crate::archive::chain::plan::files_of_day;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::candles::iv::CandleIv;
 use crate::clock::{ClockError, Opens, within_budget};
 use std::path::PathBuf;
 use time::Date;
@@ -36,6 +37,7 @@ pub struct SourceDays {
     chain: Option<DayColumns>,
     matrices: Vec<MatrixDay>,
     from_store: bool,
+    candle_iv: Option<CandleIv>,
 }
 
 impl SourceDays {
@@ -45,11 +47,23 @@ impl SourceDays {
             chain,
             matrices,
             from_store: false,
+            candle_iv: None,
         }
     }
 
     pub(crate) fn with_store(self, from_store: bool) -> Self {
         Self { from_store, ..self }
+    }
+
+    pub fn with_candle_iv(self, iv: CandleIv) -> Self {
+        Self {
+            candle_iv: Some(iv),
+            ..self
+        }
+    }
+
+    pub fn candle_iv(&self) -> Option<&CandleIv> {
+        self.candle_iv.as_ref()
     }
 
     pub fn is_from_store(&self) -> bool {
@@ -79,6 +93,7 @@ impl SourceDays {
                 .iter()
                 .map(MatrixDay::heap_bytes)
                 .sum::<usize>()
+            + self.candle_iv.as_ref().map_or(0, CandleIv::heap_bytes)
     }
 }
 
@@ -115,6 +130,7 @@ impl Opens for Sources {
             chain,
             matrices: built,
             from_store: false,
+            candle_iv: None,
         })
     }
 }

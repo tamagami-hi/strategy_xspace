@@ -10,6 +10,7 @@ use super::reentry::Armed;
 use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
+use crate::candles::iv::IvForm;
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
 use crate::greeks::{FramePricing, Unknown};
@@ -121,6 +122,8 @@ pub struct Strategy<'a> {
     pub(super) side_book: SideBook,
     pub(super) side_risks: Vec<Option<OverallRisk>>,
     pub(super) candle_frames: bool,
+    pub(super) candle_iv: Option<IvForm>,
+    pub(super) rate_unknown: Cell<bool>,
 }
 
 impl<'a> Strategy<'a> {
@@ -172,6 +175,8 @@ impl<'a> Strategy<'a> {
             side_book: SideBook::default(),
             side_risks: side_risks(rules.document),
             candle_frames: false,
+            candle_iv: None,
+            rate_unknown: Cell::new(false),
         }
     }
 
@@ -185,6 +190,7 @@ impl<'a> Strategy<'a> {
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
         self.evaluate(view, sim, now);
+        self.report_unknown_rate(now.second);
         let acting = self.aside.is_none() && !self.time_exited;
         let holding = !sim.positions().is_empty() && !self.time_exited;
         if acting || holding {
@@ -246,6 +252,11 @@ impl<'a> Strategy<'a> {
 
     pub fn with_candle_frames(mut self) -> Self {
         self.candle_frames = true;
+        self
+    }
+
+    pub fn with_candle_iv(mut self, form: IvForm) -> Self {
+        self.candle_iv = Some(form);
         self
     }
 

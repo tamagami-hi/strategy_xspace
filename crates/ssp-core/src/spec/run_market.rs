@@ -8,9 +8,7 @@ use crate::expr::{
     QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
-use crate::registry::minutes::{
-    Pricing, earlier_days, minute_value, series_value, session_minutes,
-};
+use crate::registry::minutes::{Pricing, earlier_days, minute_value, session_minutes};
 use crate::results::settings::DayOfWeek;
 use crate::sim::book::Sim;
 use crate::spec::document::Action;
@@ -50,7 +48,7 @@ fn chain_quantity(field: QuantityField) -> ChainQuantity {
     }
 }
 
-fn position(snapshot: &Snapshot<'_>, option: &OptionRef) -> Option<usize> {
+pub(super) fn position(snapshot: &Snapshot<'_>, option: &OptionRef) -> Option<usize> {
     match option.strike {
         Strike::Exact(paise) => snapshot.position_of(paise),
         Strike::Atm(offset) => {
@@ -112,7 +110,7 @@ impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
         self.view.shared_pricing(snapshot)
     }
 
-    fn inputs(&self) -> Pricing<'_> {
+    pub(super) fn inputs(&self) -> Pricing<'_> {
         let rules = &self.strategy.rules;
         Pricing {
             rates: rules.risk_free_rates,
@@ -163,6 +161,9 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
     }
 
     fn greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
+        if self.strategy.candle_frames {
+            return self.candle_greek(option, greek);
+        }
         let snapshot = self.view.latest()?;
         let at = position(&snapshot, option)?;
         let pricing = self.priced(&snapshot).ok()?;
@@ -316,15 +317,14 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         if start + MINUTE > self.now.second {
             return None;
         }
+        if self.strategy.candle_frames {
+            return self.candle_minute(series, start);
+        }
         let pricing = Pricing {
             rates: rules.risk_free_rates,
             sessions: rules.sessions,
         };
-        let value = if self.strategy.candle_frames {
-            series_value(&self.view.at(start + MINUTE)?, series, pricing)?
-        } else {
-            minute_value(self.view, series, start, pricing)?
-        };
+        let value = minute_value(self.view, series, start, pricing)?;
         if series == MinuteSeries::AtmIv {
             let rate = rate_in_force(rules.risk_free_rates, rules.date);
             self.strategy.risk_free_rate.set(rate.map(|row| row.id));
