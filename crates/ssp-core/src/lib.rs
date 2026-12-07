@@ -3,6 +3,7 @@ pub mod adjust;
 pub mod archive;
 pub mod backtest;
 pub mod calendar;
+pub mod candles;
 pub mod catalogue;
 pub mod clock;
 pub mod costs;

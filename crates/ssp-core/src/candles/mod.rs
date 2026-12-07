@@ -1,0 +1,10 @@
+pub mod chain;
+pub mod error;
+pub mod frame;
+pub mod header;
+pub mod names;
+pub mod read;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/support.rs"]
+pub(crate) mod support;

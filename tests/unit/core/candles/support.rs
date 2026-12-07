@@ -1,0 +1,119 @@
+use crate::candles::frame::Cell;
+use crate::candles::names::Place;
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+pub const OVERLAP_CHAIN: &str = "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst";
+pub const WIDE_CHAIN: &str = "1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst";
+pub const EQUITY_V2: &str = "1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst";
+pub const EQUITY_V1: &str = "1MIN/EQUITY/NSE/2024/2024-03-27.bin.zst";
+
+pub fn candle_fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles")
+}
+
+pub fn ohlc() -> PathBuf {
+    candle_fixtures().join("OHLC")
+}
+
+type Greek = fn(&Cell) -> Option<f64>;
+
+pub fn manifest() -> &'static Value {
+    static MANIFEST: OnceLock<Value> = OnceLock::new();
+    MANIFEST.get_or_init(|| {
+        let text = std::fs::read_to_string(candle_fixtures().join("manifest.json"))
+            .expect("the candle fixtures' manifest is committed");
+        serde_json::from_str(&text).expect("the manifest is JSON")
+    })
+}
+
+pub fn place(relative: &str) -> Place {
+    Place::of_relative(Path::new(relative)).expect("a fixture's path names its place")
+}
+
+pub fn number(value: &Value) -> u64 {
+    value.as_u64().expect("a count")
+}
+
+pub fn assert_tally(cells: &[Cell], tally: &Value, at: &str) {
+    assert_eq!(cells.len() as u64, number(&tally["cells"]), "{at}: cells");
+    let flags = &tally["flags"];
+    let count = |known: fn(&Cell) -> bool| cells.iter().filter(|c| known(c)).count() as u64;
+    assert_eq!(
+        count(|c| c.close().is_some()),
+        number(&flags["1"]),
+        "{at}: closes"
+    );
+    assert_eq!(
+        count(|c| c.volume().is_some()),
+        number(&flags["2"]),
+        "{at}: volumes"
+    );
+    assert_eq!(count(|c| c.oi().is_some()), number(&flags["4"]), "{at}: OI");
+    assert_eq!(count(|c| c.iv().is_some()), number(&flags["8"]), "{at}: IV");
+    assert_eq!(
+        count(|c| c.delta().is_some()),
+        number(&flags["16"]),
+        "{at}: delta"
+    );
+    assert_eq!(
+        count(|c| c.gamma().is_some()),
+        number(&flags["32"]),
+        "{at}: gamma"
+    );
+    assert_eq!(
+        count(|c| c.theta().is_some()),
+        number(&flags["64"]),
+        "{at}: theta"
+    );
+    assert_eq!(
+        count(|c| c.vega().is_some()),
+        number(&flags["128"]),
+        "{at}: vega"
+    );
+    let sums = &tally["sums"];
+    let price = |of: fn(&Cell) -> Option<i64>| cells.iter().filter_map(of).sum::<i64>();
+    assert_eq!(
+        price(Cell::open),
+        sums["open"].as_i64().unwrap(),
+        "{at}: opens"
+    );
+    assert_eq!(
+        price(Cell::high),
+        sums["high"].as_i64().unwrap(),
+        "{at}: highs"
+    );
+    assert_eq!(
+        price(Cell::low),
+        sums["low"].as_i64().unwrap(),
+        "{at}: lows"
+    );
+    assert_eq!(
+        price(Cell::close),
+        sums["close"].as_i64().unwrap(),
+        "{at}: closes"
+    );
+    let quantity = |of: fn(&Cell) -> Option<u64>| cells.iter().filter_map(of).sum::<u64>();
+    assert_eq!(
+        quantity(Cell::volume),
+        number(&sums["volume"]),
+        "{at}: volume"
+    );
+    assert_eq!(quantity(Cell::oi), number(&sums["oi"]), "{at}: OI");
+    let greeks: [(&str, Greek); 5] = [
+        ("iv", Cell::iv),
+        ("delta", Cell::delta),
+        ("gamma", Cell::gamma),
+        ("theta", Cell::theta),
+        ("vega", Cell::vega),
+    ];
+    for (name, of) in greeks {
+        let sum: f64 = cells.iter().filter_map(of).sum();
+        let expected = tally["greeks"][name].as_f64().unwrap();
+        assert!(
+            (sum - expected).abs() <= 1e-9 * expected.abs().max(1.0),
+            "{at}: {name}"
+        );
+    }
+}
