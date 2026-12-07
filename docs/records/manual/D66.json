@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "milestone": "D66",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "3 close",
+      "who": "the operator's agent (claude), driving the test stack's API with tools/teststack/driver.py",
+      "device": "beonedge test stack, ssp_test.sh; NIFTY archive 92 days",
+      "build": "0.1.1-dev.1281.gbf7394333 on the beonedge test stack (127.0.0.1:47460), 2026-12-04 07:32 to 08:05 IST",
+      "note": "D66 tasks 1 and 2 (8c8f77f, dcb3b83) are in 1281; task 4 adds tests only, so this evidence stands for the close",
+      "steps": [
+        "Ran the one-document per_side pair with the put side's own stop at 50% and the call side's at 75% (run 01a23ec9-b2c5), the put alone at 50% (01a23ec9-b384) and the call alone at 75% (01a23eca-93b6), same range and settings",
+        "Pair: 70 trades on 50 days, gross Rs 68,737.50, charges Rs 8,480.38, net Rs 60,257.12; put 50 trades gross Rs 37,592.75; call 20 trades gross Rs 31,144.75",
+        "Compared every side-day of the pair with the single runs (.temp/studies/d66/collect.json): 70 of 70 side-days have the same entry, exit and net; the day nets sum to Rs 60,257.34",
+        "Gross is equal exactly (Rs 68,737.50 both ways); the run totals' charges differ by Rs 0.11 between the pair and the two runs added, from rounding the charges over a run, not the fills"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/studies/d66/collect.json",
+          "sha256": "6a816fc056679024504cc71e057f157fadb681dc652559415ec04bd28d1ddcdf",
+          "bytes": 28648
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/studies/d66/d66.py",
+          "sha256": "ec8ca0d1912c970ee154e75cad1e6d7799bcb57153b0369a72c4fc86855dcf3b",
+          "bytes": 11608
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/studies/d66/put50-call75.min.json",
+          "sha256": "99833e453b73ba24b2d448818962bde52496a3b409efc821992b4813b0e4f786",
+          "bytes": 4834
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/studies/d66/up.log",
+          "sha256": "71eb87a5f8d5c2937a7b0ff9ebf76df4e2cbe63a2fb83c984e39fbf9cdf9c0d1",
+          "bytes": 1337
+        }
+      ],
+      "by": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-12-07T13:18:49.612Z"
+    }
+  ]
+}

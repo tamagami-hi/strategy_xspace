@@ -2218,7 +2218,16 @@
         "track": "main",
         "agent": "claude-opus-5-5 (operator session)"
       },
-      "openedAt": "2026-12-03T19:13:13.119Z"
+      "openedAt": "2026-12-03T19:13:13.119Z",
+      "closedAt": "2026-12-07T14:18:57.565Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-07T13:18:55.992Z",
+      "keptFolders": [
+        ".temp/closed/enginespeed"
+      ]
     },
     {
       "name": "enginebugs",
@@ -2238,6 +2247,183 @@
       "keptFolders": [
         ".temp/closed/enginebugs"
       ]
+    },
+    {
+      "name": "fyerswalk",
+      "branch": "track/fyerswalk",
+      "worktree": ".temp/worktrees/fyerswalk",
+      "purpose": "FYERS backfill walk: refused walks re-ask only the refused window; the pre-2018 first 1-min day so the coarser steps run; SENSEX 2026-12-03 options through the expired endpoint",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T10:04:38.717Z"
+    },
+    {
+      "name": "fyersnet",
+      "branch": "track/fyersnet",
+      "worktree": ".temp/worktrees/fyersnet",
+      "purpose": "FYERS transport and limiter: gzip answers, at most ~8 starts a second, rate-limit answers met together count as one breach",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T10:04:39.266Z"
+    },
+    {
+      "name": "fyerspage",
+      "branch": "track/fyerspage",
+      "worktree": ".temp/worktrees/fyerspage",
+      "purpose": "FYERS progress page: storage measured in its own process and stamped when it ends; a colour for days whose only missing windows FYERS fails on",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T10:04:39.748Z"
+    },
+    {
+      "name": "fyersframes",
+      "branch": "track/fyersframes",
+      "worktree": ".temp/worktrees/fyersframes",
+      "purpose": "FYERS .bin conversion: safe folder names for every group (BSE \"SME IPO\" stopped stage 2), stage 4's root names checked",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T10:04:40.263Z"
+    },
+    {
+      "name": "fyerschain",
+      "branch": "track/fyerschain",
+      "worktree": ".temp/worktrees/fyerschain",
+      "purpose": "BAR-6: the FYERS index options day files in tickvault's chain shape, one frame per minute, ~101 strikes fixed for the day; futures in their own day file",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/",
+        "tests/python/fixtures/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T11:18:58.694Z"
+    },
+    {
+      "name": "fyersdocs",
+      "branch": "track/fyersdocs",
+      "worktree": ".temp/worktrees/fyersdocs",
+      "purpose": "The FYERS reference doc describes the four FYERS tracks of 2026-12-07 (fyersnet, fyersframes, fyerspage, fyerswalk)",
+      "paths": [
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T11:32:48.050Z"
+    },
+    {
+      "name": "fyersstop",
+      "branch": "track/fyersstop",
+      "worktree": ".temp/worktrees/fyersstop",
+      "purpose": "FYERS progress page: stop ends cleanly; the server tells the page it stopped and progress.sh ends the tunnel within 5 s",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T12:02:32.357Z"
+    },
+    {
+      "name": "fyersfollow",
+      "branch": "track/fyersfollow",
+      "worktree": ".temp/worktrees/fyersfollow",
+      "purpose": "FYERS follow-ups from the 7 Dec reviews: page and status count refused requests by the coverage stops, the SENSEX 3 Dec contracts counted as expired, the breach label, and BAR-6 in the reference doc",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/",
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T12:59:31.336Z"
+    },
+    {
+      "name": "sidetests",
+      "branch": "track/sidetests",
+      "worktree": ".temp/worktrees/sidetests",
+      "purpose": "D66 task 4: the review's untested side stops (mtm, parameterised and trailing side stops, each equal to its separate strategy)",
+      "paths": [
+        "tests/unit/core/backtest/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T13:03:05.673Z"
+    },
+    {
+      "name": "tablefix",
+      "branch": "track/tablefix",
+      "worktree": ".temp/worktrees/tablefix",
+      "purpose": "D65 task 6: an empty admin table fills the window",
+      "paths": [
+        "ui/",
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-07T13:28:49.192Z",
+      "widened": [
+        {
+          "paths": [
+            "ui"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus"
+          },
+          "at": "2026-12-07T13:37:51.285Z"
+        }
+      ]
+    },
+    {
+      "name": "fyersmem",
+      "branch": "track/fyersmem",
+      "worktree": ".temp/worktrees/fyersmem",
+      "purpose": "the FYERS progress server keeps only what the page reads and streams its logs",
+      "paths": [
+        "tools/fyers/",
+        "tests/python/fyers/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-07T13:47:40.304Z"
     }
   ]
 }

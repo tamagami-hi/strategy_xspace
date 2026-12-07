@@ -3031,10 +3031,10 @@
       "section": "3. The simulator",
       "text": "**Special sessions are dated rows in the session table, and a run can leave them out.** A special session (such as the Muhurat session of 2026-11-08) is a row for its date with its own hours, entered by the admin, so a run on that day uses its real window (audit A5). Run setup, the sweep and hold-out setups and a view's filters gain \"Special sessions: include / leave out\"; left out, those days are excluded like a filtered day and named as such. Include stays the default, so every saved run reads as before.",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, building in D67",
-      "state": "decided, not built",
+      "status": "built in D67 (7dd8836 engine and API, 62abf45 dashboard, 2026-12-07): special_sessions table (migration 0012), include / leave-out in its own columns on runs, sweeps and run_adjustments, admin routes and page; whether a special session counts in sessions_before (realised_vol's annualisation) is Q-90, not counted meanwhile",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T08:35:59.908Z",
+      "on": "2026-12-07T13:02:38.218Z",
       "said": "Asked (audit A5) whether special sessions such as Muhurat should be dated rows in the session table, recommended yes: \"Yes as recommended, and make a feature to exclude days like the special trading day like muhurat trading session.\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3057,7 +3057,13 @@
         "docs/engine/next/simulator.md",
         "docs/plans/next/data-model.md",
         "docs/manual/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-07T13:02:38.218Z"
+      }
     },
     {
       "id": "ANA-34",
@@ -3234,10 +3240,10 @@
       "section": "Decided",
       "text": "**The Fyers candle files take tickvault's chain shape, one frame per minute** (2026-12-04): an index's options day file is laid out as tickvault's index chain file, one frame per minute where tickvault has one per second. It holds the nearest expiry (that day's own on an expiry day) and about 101 strikes: ATM from the day's first spot candle and 50 listed strikes either side, fixed for the day, as tickvault fixes its axis at capture start. Each frame carries the spot's and India VIX's candle and, for every strike's CE and PE, open, high, low, close, volume, OI, IV, delta, gamma, theta and vega, with flags saying which are known. Futures sit in a file of their own, as tickvault keeps them in its F&O matrix. The raw answers keep every strike and expiry, so another expiry or a wider window can be written from them later. BAR-5's candle rules stand: tickvault's framing, no bid, ask or depth, no `ohlc_*` day fields, zstd's checksum. These files replace the all-strike FNO day files; the spot (INDEX) day files stay.",
       "since": "2026-12-04",
-      "status": "decided, not built (2026-12-04)",
-      "state": "decided, not built",
+      "status": "built for NIFTY and SENSEX (track fyerschain, ca102b7 to 8f4769e, 2026-12-07): the candle-chain schema 1, a strike on a day's axis once traded by its first spot minute, futures in their own day file; whether stage 2's index F&O and stage 4's stock options follow is Q-91; the files on beonedge are written when frames --stage 1 is rerun",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-04T08:38:12.057Z",
+      "on": "2026-12-07T12:54:12.811Z",
       "said": "\"I would like to save them as .bin files frame by frame like how market data downloader writes, but since these are ohlc data, they will include iv and greeks and yes these will have about a 101 strikes per frame, no need to include all, it's just that the raw files are going to have all the data\" and \"Yes exactly like tick vault, just in tickvault it was frames per second and here it's going to be one frame per minute.\"",
       "via": {
         "session": "657f040e-bb6f-42af-8dc7-d832f2c1f447",
@@ -3256,7 +3262,13 @@
       ],
       "paths": [
         "tools/fyers/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-07T12:54:12.811Z"
+      }
     }
   ],
   "replaced": [

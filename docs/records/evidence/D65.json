@@ -113,6 +113,78 @@
         "passed": 2545,
         "failed": 0
       }
+    },
+    {
+      "id": "72f80d71-5a9a-4aff-8d40-3216d3c79f5b",
+      "task": "6 an empty admin table fills the window",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31660 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres nice -n 15 ionice -c 3 npx playwright test tests/e2e/tableFill.spec.ts --reporter=list"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix",
+      "started": "2026-12-07T13:33:19Z",
+      "seconds": 19,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/tablefix/20261207T133319Z-3001689-red.log",
+        "sha256": "67cfb41b4af31de2654007b719254429a11255bb525cf6fd07df6295f732fffd",
+        "bytes": 7618
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; dashboard built before the fix: the empty Holidays and Special sessions pages leave blank below their panels",
+      "head": "266f058ed7e8f71c8ea8f48b25c6f48c2d889c98",
+      "dirty": true
+    },
+    {
+      "id": "36ead556-d1de-4c8c-873a-2665ccaf93e0",
+      "task": "6 an empty admin table fills the window",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31660 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres nice -n 15 ionice -c 3 npx playwright test tests/e2e/tableFill.spec.ts --reporter=list --grep \"1920 by 1080\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix",
+      "started": "2026-12-07T13:33:55Z",
+      "seconds": 17,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/tablefix/20261207T133355Z-3018414-red.log",
+        "sha256": "74dd6ddd05be5f626a63d4a731c94d43cd3eb25b21ec1429c6e63ee08dba3433",
+        "bytes": 7176
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; dashboard built before the fix, at 1920 by 1080",
+      "head": "266f058ed7e8f71c8ea8f48b25c6f48c2d889c98",
+      "dirty": true
+    },
+    {
+      "id": "5e04fb26-0f0a-4705-b697-a154d27efafd",
+      "task": "6 an empty admin table fills the window",
+      "track": "tablefix",
+      "agent": "claude-opus",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && SSP_E2E_PORT=31660 SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres nice -n 15 ionice -c 3 npx playwright test tests/e2e/tableFill.spec.ts --reporter=list"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/tablefix",
+      "started": "2026-12-07T13:34:42Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/tablefix/20261207T133442Z-3031658-green.log",
+        "sha256": "7312421e1bb3ecbb77c1e5ac21b32d342a6a93d1c0dfcb636c7c173c912dccae",
+        "bytes": 11071
+      },
+      "note": "the empty message inside WideTable: no blank below the empty Holidays and Special sessions panels, both themes, 4 windows",
+      "head": "266f058ed7e8f71c8ea8f48b25c6f48c2d889c98",
+      "dirty": true
     }
   ]
 }

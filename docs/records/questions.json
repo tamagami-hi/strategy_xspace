@@ -1,7 +1,35 @@
 {
   "schema": 1,
-  "nextRow": 90,
-  "open": [],
+  "nextRow": 93,
+  "open": [
+    {
+      "row": 90,
+      "group": "engine",
+      "question": "Does a special session (SIM-15: a Muhurat Sunday, or a session the admin enters on a holiday) count as one of the exchange's sessions in sessions_before, the count of trading days in the 365 days before a date that annualises realised_vol (SPEC-20, SPEC-22)? Counting it adds one session to the annualisation of every date in the year after it, and so changes realised_vol on those dates.",
+      "meanwhile": "Not counted, as today: sessions_before counts the weekdays that are not holidays and reads no special-session row, so a special session changes no date's realised_vol annualisation. The special day itself is backtested in its own hours (session_in_force takes the dated row), and the market-hours hold treats it as open during those hours.",
+      "asked": "2026-12-07T10:36:55.757Z",
+      "by": "claude-engfix",
+      "track": "engfix"
+    },
+    {
+      "row": 91,
+      "group": "market_data",
+      "question": "BAR-6's accept names NIFTY and SENSEX. Do the other index F&O underlyings of stage 2 (BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX, FOCIT, NIFTYFPI150, NIFTYNXT50) and the stock options of stage 4 also move to the chain-shaped candle files (nearest expiry, ATM from the day's first spot candle and 50 listed strikes either side, futures in a file of their own), replacing their all-strike FNO day files? A stock's chain would carry the stock's own cash candle as its spot.",
+      "meanwhile": "Only NIFTY and SENSEX (stage 1) are written as chain files (1MIN/CHAIN/<exchange>/<name>/) with their futures in 1MIN/FUTURES/<exchange>/<name>/. Every stage 2 and stage 4 underlying keeps writing its all-strike FNO day file under 1MIN/FNO/ exactly as before; _raw keeps every strike and expiry, so any of them can be rewritten as chains later without downloading again.",
+      "asked": "2026-12-07T11:24:40.002Z",
+      "by": "claude-fyerschain",
+      "track": "fyerschain"
+    },
+    {
+      "row": 92,
+      "group": "plans",
+      "question": "DEP-13 removes the old copies of market/ and registry/ in /srv/dev_stack/STRATEGY_SPACE/data once no kept release predates D59. DEP-12's move also moved lots/ when the app data held one (Dhan's kept files under lots/dhan), leaving an old copy marked .ssp-moved in the same way. Should the same deploy remove data/lots under the same rule, or leave it?",
+      "meanwhile": "D64 removes only market/ and registry/, the two DEP-13 names; data/lots stays as it is, whatever its mark, and the docs say so.",
+      "asked": "2026-12-07T13:46:10.976Z",
+      "by": "claude-dhanlots",
+      "track": "dhanlots"
+    }
+  ],
   "answered": [
     {
       "row": 1,

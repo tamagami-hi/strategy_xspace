@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "milestone": "D63",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "4 close",
+      "who": "the operator's evidence agent (claude), driving the test stack's API with tools/teststack/driver.py",
+      "device": "beonedge test stack (ssp_test.sh drive), journeys on falcon",
+      "build": "0.1.1-dev.1281.gbf7394333 on the beonedge test stack; results journeys on main 07acee89",
+      "steps": [
+        "Reran the operator's one-document spike pair, 2026-09-01 to 2026-12-02, Rs 85,000, next touch, delay 1 s, plan 1 (run 01a250a0-e428): 70 positions, 140 legs, 41 won (0.5857), profit factor 2.830, largest loss -Rs 2,686.61",
+        "Summed the legs by position again from the trade list: the same 14 position figures within 1e-6, and the same 70 flat-to-flat positions",
+        "Day figures unchanged: the 63 day rows and 140 legs equal the test stack's pre-D63 run of the same document (01a23866, made on 1196); put Rs 31,509.19, call Rs 20,352.85",
+        "Against the operator's live run 01a239b9 (saved JSON, live untouched): all 54 non-trade figures equal; only security_id on 16 legs, data_source on 63 days and one regime label (2026-11-25, each stack's own market table) differ, none from D63",
+        "The old run 01a23866 read now without a rerun gives the same 23 trade keys and the same position on every leg",
+        "A single-leg strategy (the spike put's short leg, run 01a250a0-e4d7): 50 legs in 50 positions; its 18 trade figures equal the previous release's formulas, which reproduce all 18 of 01a239b9's leg-counted figures",
+        "Results journeys: 15 of 15 passed at 07acee89 in 2.0 min (pages, journey, sides, unknowns, look-results, resultColumns)"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/D63-evidence.md",
+          "sha256": "443426d9ec1e2f7db3a4b19e19e0025dcdfff4c6583a806f4d76fb9a16199328",
+          "bytes": 9973
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d63-compare.json",
+          "sha256": "208d74af8fd23dfa08b4ebedb7e5b9087d552168e16464c648203ce9b6466053",
+          "bytes": 11244
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d63-pair.json",
+          "sha256": "df9bcb0255e953613570c738f8a9cba36d95568678bbf4240403c4537ca918ec",
+          "bytes": 199864
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d63-single.json",
+          "sha256": "7063113009463fe1290dcecc32c3ab9c4b6487c11c3a3f72c3014ed3e7d14e9b",
+          "bytes": 116376
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d63-journeys.log",
+          "sha256": "cd8f469fe40f3b1e21d562314c3e62b8c5a3e1776e90a9ffe238fded7a0ecce9",
+          "bytes": 15174
+        }
+      ],
+      "by": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-12-07T13:27:43.598Z"
+    }
+  ]
+}

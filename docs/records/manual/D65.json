@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "milestone": "D65",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "3 close",
+      "who": "the operator's evidence agent (claude), with the audit's own scripts in headless Chromium",
+      "device": "falcon, Playwright 1.64.1 Chromium through the tunnel 127.0.0.1:47661 to the test stack, as the audit was measured",
+      "build": "0.1.1-dev.1281.gbf7394333 on the beonedge test stack (holds f855bad, 8a92106, df2012d, 6526023, 2c5c64b)",
+      "note": "The close lands after task 6, whose journey covers the empty admin tables",
+      "steps": [
+        "Ran the audit's scripts (.temp/audits/2026-12-03/tables-scripts, copied with only the screenshot folder changed) on the same run, sweep, strategy and analysis: 34 pages at 1280x800, 1440x900 and 1920x1080 in both themes, then the tall set at 1920x1200 and 2560x1440; the route guard blocked no write",
+        "Column movement: 0 everywhere, on scroll and on a refetch; before up to 328 px (Charges 328, picker 288, analysis tables 245/227, Events up to 300, Jobs 141, Runs up to 111, Trades 216 at 2560); Jobs keeps 10 columns through a poll",
+        "Blank space below the table: Sweeps 28/148/598 to 0, Days 131/371 to 0, a strategy's runs 101/385 to 1, walk-forward up to 734 to 1, empty Shared up to 727 to 0, admin Users, Usage, Store, Repo rate, Plans and Events up to 618 to 0 or 1; a sweep's trials 240 px to 508/608/862",
+        "One exception: admin Holidays with no holiday entered still leaves 202/302/482 px (its empty message sits outside WideTable); task 6 fixes the class (Holidays, Special sessions, Repo rate, Sign-ins)"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/D65-evidence.md",
+          "sha256": "5790a6f5a9aa4fbfea2bef6c771363eff831c7ed90f7cf841714487f7ed51a36",
+          "bytes": 10894
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d65-compare.md",
+          "sha256": "3a21da4f40970e448f8c49d2974431a1fde181c70b142f56c6cb23fdb9cbccd3",
+          "bytes": 11829
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/closes-2026-12-07/d65-targets.json",
+          "sha256": "4af6856790757306b2348e8958341c6f7e819048438f40786d53389e54a978bf",
+          "bytes": 1306
+        }
+      ],
+      "by": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-12-07T13:28:49.094Z"
+    }
+  ]
+}

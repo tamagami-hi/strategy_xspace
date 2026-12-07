@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 158,
+  "nextNumber": 159,
   "notes": [
     {
       "id": "note-1",
@@ -2851,6 +2851,20 @@
         "task": "D72:2 the VIX clock from the store"
       },
       "at": "2026-12-03T23:07:08.858Z",
+      "replies": []
+    },
+    {
+      "id": "note-158",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track enginespeed was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/enginespeed.",
+      "at": "2026-12-07T14:18:57.565Z",
       "replies": []
     }
   ]

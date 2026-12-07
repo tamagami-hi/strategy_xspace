@@ -7265,7 +7265,8 @@
         {
           "id": "1 Dhan's lots first",
           "track": "dhanlots",
-          "status": "planned",
+          "status": "landed",
+          "commit": "be2972c",
           "also": [],
           "brief": "Flip D59's precedence (SIM-8 as replaced 2026-12-03): on every day Dhan's api-scrip-master-detailed.csv was downloaded, every contract it lists takes Dhan's lot, NSE's contracts included; NSE's contract file is matched against it and a differing lot is shown to the admin as a disagreement with Dhan's standing. On a day with no Dhan file (every day before the first download) or a contract Dhan does not list, NSE's lot stands when MinLot equals NewBrdLotQty, and a contract whose two columns differ gets no NSE lot and is named under unequal, as now. lot_sizes by first expiry keeps being written from the rows. Re-derive the stored days so the admin page and lot_sizes read the new rule; stored rows stay readable by the previous release (rule 9). Admin /admin/lot-days says which source stands. Docs: simulator.md, data-model, the manual's admin page.",
           "paths": [
@@ -7287,12 +7288,14 @@
             "On a day with no Dhan file, NSE's lot stands when MinLot equals NewBrdLotQty, and none when they differ",
             "lot_sizes by first expiry is current from the rows, so runs read lots as before",
             "Previous-release readers still read the stored rows (rule 9)"
-          ]
+          ],
+          "landedAt": "2026-12-07T13:45:22.397Z"
         },
         {
           "id": "2 the old copies removed",
           "track": "dhanlots",
-          "status": "planned",
+          "status": "landed",
+          "commit": "7ce5018",
           "also": [],
           "brief": "In the deploy (release_manager/stacks/_shared/_ssp_data_home.sh and its callers): after the releases are pruned to keep_releases, when every kept release is D59 (0.1.1-dev.1187) or later, remove /srv/dev_stack/STRATEGY_SPACE/data/market and /registry where they carry the .ssp-moved mark, through the stack's own container (the folders are uid 10001; never sudo on the VPS, nothing outside strategy_space and ssp-*); otherwise leave them and say why. Dry-run it against the test stack first. Docs: containers-and-deployment.md and release_manager/README.md.",
           "paths": [
@@ -7305,11 +7308,15 @@
           "cites": [
             "DEP-13"
           ],
+          "under": [
+            "Q-92"
+          ],
           "accept": [
             "A deploy whose kept releases are all D59 or later removes the two .ssp-moved folders and says so",
             "A deploy that still keeps an older release leaves them and says why",
             "No sudo; nothing outside strategy_space and ssp-* is touched"
-          ]
+          ],
+          "landedAt": "2026-12-07T14:13:52.819Z"
         },
         {
           "id": "3 close",
@@ -7435,6 +7442,28 @@
           "landedAt": "2026-12-03T08:49:33.964Z"
         },
         {
+          "id": "6 an empty admin table fills the window",
+          "track": "tablefix",
+          "status": "landed",
+          "commit": "4598b06",
+          "also": [],
+          "brief": "D65's close check (.temp/closes-2026-12-07/D65-evidence.md, d65-compare.md): admin Holidays with no holiday entered still leaves 202/302/482 px blank below its panel at 1280x800/1440x900/1920x1080, because the empty message is a bare <p> outside WideTable (ui/src/pages/admin/AdminHolidaysPage.tsx:67-68) and so never takes the room below. The same class: AdminSpecialSessionsPage.tsx:105, AdminRatesPage.tsx:102 and SignIns.tsx:9. Fix the class: an admin table's empty message is shown inside the holder that takes the room below (for example WideTable with an empty message), so an empty and a full table fill the window alike. Cover it in tableFill.spec.ts (or listFill.spec.ts): the empty Holidays and Special sessions pages leave no blank space at 1280x800 and 1920x1080, seen failing before the fix. Both themes, no px (UI-1).",
+          "paths": [
+            "ui/src/pages/admin/",
+            "ui/src/components/",
+            "ui/tests/"
+          ],
+          "covers": [
+            "fill-window"
+          ],
+          "accept": [
+            "Empty admin Holidays, Special sessions, Repo rate and Sign-ins leave no blank space below their panel at 1280x800 and 1920x1080, by a journey that fails before the fix",
+            "A full table on those pages fills as before",
+            "Both themes, no px"
+          ],
+          "landedAt": "2026-12-07T13:49:14.862Z"
+        },
+        {
           "id": "3 close",
           "track": "tablefit",
           "status": "planned",
@@ -7528,7 +7557,8 @@
         {
           "id": "4 the review's untested side stops",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ecab793",
           "also": [],
           "brief": "The review of 8c8f77f0 (D66 task 1): tests/unit/core/backtest/side_stops.rs runs only premium_pct side stops on one day. Add runs for an mtm side stop under a premium_pct overall stop, a parameterised side stop through resolve_level, and the overall trail and lock moving from a side's stop, each equal to the separate one-sided strategy, each seen failing with the path broken by hand.",
           "paths": [
@@ -7537,7 +7567,8 @@
           "accept": [
             "mtm, parameterised and trailing side stops each equal their separate strategy",
             "Each test fails with its path broken by hand"
-          ]
+          ],
+          "landedAt": "2026-12-07T13:29:51.991Z"
         },
         {
           "id": "3 close",
@@ -7709,7 +7740,8 @@
         {
           "id": "7 special sessions, and leaving them out",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "7dd8836",
           "also": [],
           "brief": "SIM-15, the engine and the API only. Start from .temp/worktrees/engfix/.temp/engfix/task7-partial.patch (engine part, untested, applies at 2bedbed; rebase over D71) and the track's hand-off. Special sessions live in their own special_sessions table, never dated rows in market_sessions (the previous release reads every market_sessions row). The include / leave-out choice is stored in its own columns (runs, sweeps, hold-outs, walk-forwards, views; default include), never inside a settings JSON the previous release parses, so rule 9 holds with no exception. Migration, loading, the run, sweep, hold-out and walk-forward plumbing, and the admin routes.",
           "paths": [
@@ -7723,22 +7755,28 @@
           "cites": [
             "SIM-15"
           ],
+          "under": [
+            "Q-90"
+          ],
           "accept": [
             "a run over a Muhurat day trades it under include and leaves it out under leave-out, each seen failing first",
             "the previous release reads every stored run, sweep and view, including one that leaves special sessions out",
             "the admin routes list, add and remove special sessions, with isolation and CSRF tests"
-          ]
+          ],
+          "landedAt": "2026-12-07T12:09:34.353Z"
         },
         {
           "id": "8 special sessions in the dashboard",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "62abf45",
           "also": [],
           "brief": "SIM-15's controls: an admin page for special sessions, and the include / leave-out choice in run setup, sweep setup, the hold-out form and the view filters, in the D9 look, both themes at 1280. The docs (dashboard.md, http-api.md, the manual) describe it.",
           "accept": [
             "a journey adds a special session as admin and runs a strategy over it with each choice",
             "the view filter's choice re-reads the result without a rerun"
-          ]
+          ],
+          "landedAt": "2026-12-07T13:01:19.661Z"
         },
         {
           "id": "9 the prior range's follow-ups",
@@ -7799,6 +7837,41 @@
           "commit": "750665c",
           "also": [],
           "landedAt": "2026-12-04T00:22:28.313Z"
+        },
+        {
+          "id": "12 the special-session review's fixes",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "c7d289f",
+          "also": [],
+          "brief": "From review-148 of 7dd8836 (verdict fix, .temp/tally/reviews/review-148.md). (1, blocking) crates/ssp-core/src/backtest/days.rs:126 builds a wave's settings with run_settings(document, special_sessions), and line 154 passes them as in_run for non-intraday documents, the only place a BTST or positional run leaves a special day out; no test goes through it (every leave-out test uses example A, intraday; special.rs:178-183 passes Some(&leave_out) directly). Add a core test with a BTST or positional document under LeaveOut: the special day is Filtered with a skip_filter event naming special_sessions and no entry fill, and include enters; record it failing with line 126 reverted to base_settings(document). (2, medium) jobs/market.rs:146 writes market and minute rows only for dates with none, and adding or removing a special session only rebuilds the catalogue, so an already registered date (2026-11-08, SIM-15's example) keeps the regular hours while data-model.md:266 says the minute table reads a special day's own hours. Fix the class: adding or removing a special session rewrites that date's market and minute rows (rule 9: the rows stay readable by the previous release). (3, low) A leave-out view of a run made before the special row existed removes nothing (compute.rs:159) but is titled 'special sessions left out': title it by what it removed.",
+          "paths": [
+            "crates/ssp-core/src/backtest/",
+            "crates/ssp-app/src/jobs/",
+            "crates/ssp-app/src/",
+            "tests/",
+            "docs/plans/next/data-model.md"
+          ],
+          "cites": [
+            "SIM-15"
+          ],
+          "under": [
+            "Q-90"
+          ],
+          "accept": [
+            "A BTST or positional run under LeaveOut leaves the special day Filtered with a skip_filter event naming special_sessions and no entry, include enters, and the test fails with days.rs:126 reverted",
+            "Adding or removing a special session rewrites that date's market and minute rows, and a test shows an already registered date reading the special hours after the add and the regular hours after the remove",
+            "A leave-out view that removed nothing is not titled as having left special sessions out"
+          ],
+          "landedAt": "2026-12-07T14:20:39.899Z"
+        },
+        {
+          "id": "close",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "62a08d6",
+          "also": [],
+          "landedAt": "2026-12-07T14:22:47.817Z"
         }
       ]
     },
@@ -8548,7 +8621,8 @@
         {
           "id": "4 warm-up days opened once per wave",
           "track": "enginespeed",
-          "status": "planned",
+          "status": "landed",
+          "commit": "07acee8",
           "also": [],
           "brief": "Improvement 5: warm-up opens the same earlier day once per trial (0.77 s each); open it once per wave.",
           "covers": [
@@ -8556,12 +8630,14 @@
           ],
           "accept": [
             "the put_lowest 8-trial sweep from 2026-09-08 gives identical trial files before and after"
-          ]
+          ],
+          "landedAt": "2026-12-07T13:13:44.078Z"
         },
         {
           "id": "5 an archive day decoded once",
           "track": "enginespeed",
-          "status": "planned",
+          "status": "landed",
+          "commit": "593ecdc",
           "also": [],
           "brief": "Improvement 2: plan_day then DayPlan::build each decompress the file (2 x 156 ms of a 479 ms open). Keep the first pass's plan in process. Rebase on D71's stop fix first: both touch the clock.",
           "covers": [
@@ -8571,13 +8647,16 @@
             "DayColumns equal field by field for all 63 days built both ways",
             "the three runs' sha256 are unchanged",
             "an open is measured before and after"
-          ]
+          ],
+          "landedAt": "2026-12-07T12:16:20.439Z"
         },
         {
           "id": "close",
           "track": "enginespeed",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "266f058",
+          "also": [],
+          "landedAt": "2026-12-07T13:17:50.196Z"
         }
       ]
     }
@@ -8802,6 +8881,122 @@
     {
       "commit": "93d8046",
       "note": "FYERS progress page fix: each listed contract counted once per expiry (FYERS lists repeat contracts), so stage 1 shows only its 600 failed requests"
+    },
+    {
+      "commit": "3c7c02e",
+      "note": "FYERS backfill tool (SRC-10, no milestone): the progress page reads every 5 s, under nice"
+    },
+    {
+      "commit": "190f090",
+      "note": "FYERS backfill tool (SRC-10, no milestone): the progress server pushes each reading to the open page (SSE)"
+    },
+    {
+      "commit": "32325a5",
+      "note": "FYERS backfill tool (SRC-10, no milestone): the progress page shows requests a minute, storage and stage 5's calendar"
+    },
+    {
+      "commit": "3fd6628",
+      "note": "FYERS backfill tool (SRC-10, no milestone): a redone walk reads its kept answers in parser processes (--parsers)"
+    },
+    {
+      "commit": "c4b0a32",
+      "note": "FYERS backfill tool (SRC-10, no milestone): an answer a parser cannot read is read in the worker"
+    },
+    {
+      "commit": "3d7514a",
+      "note": "FYERS backfill tool (SRC-10, track fyersnet): ask FYERS for gzip answers and unpack them"
+    },
+    {
+      "commit": "9286b50",
+      "note": "FYERS backfill tool (SRC-10, track fyersnet): request starts at least 125 ms apart at any cap"
+    },
+    {
+      "commit": "98c9579",
+      "note": "FYERS backfill tool (SRC-10, track fyersnet): rate-limit answers to one burst count one breach, at the stop too"
+    },
+    {
+      "commit": "f821c0a",
+      "note": "FYERS backfill tool (SRC-10, track fyersnet): an answer cut short is a network error, asked again"
+    },
+    {
+      "commit": "aa24541",
+      "note": "FYERS backfill tool (SRC-10, track fyersframes): every day-file folder has a safe name of its own (BSE \"SME IPO\" stopped stage 2)"
+    },
+    {
+      "commit": "df6266b",
+      "note": "FYERS backfill tool (SRC-10, track fyersframes): every stage's folders are checked before any stage writes"
+    },
+    {
+      "commit": "cbec7cf",
+      "note": "FYERS backfill tool (SRC-10, track fyerspage): the storage count runs in its own process, stamped at its end"
+    },
+    {
+      "commit": "0e3a776",
+      "note": "FYERS backfill tool (SRC-10, track fyerspage): the calendar marks days that only FYERS fails on"
+    },
+    {
+      "commit": "3a8faba",
+      "note": "FYERS backfill tool (SRC-10, track fyerswalk): a walk resumes from its coverage record"
+    },
+    {
+      "commit": "148103b",
+      "note": "FYERS backfill tool (SRC-10, track fyerswalk): a -50 at the oldest window is split to FYERS' first day"
+    },
+    {
+      "commit": "adfac09",
+      "note": "FYERS backfill tool (SRC-10, track fyerswalk): a contract expiring on the run date is asked as expired"
+    },
+    {
+      "commit": "ca102b7",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): the frames' readers, groups and day files apart (no output change)"
+    },
+    {
+      "commit": "60458d0",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): the candle-chain schema, tickvault's index chain by minute"
+    },
+    {
+      "commit": "f66f71a",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): NIFTY and SENSEX options as chain files, futures apart"
+    },
+    {
+      "commit": "ff6c579",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): a chain's strikes are those traded by its first spot minute (no look-ahead)"
+    },
+    {
+      "commit": "3e3ad23",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): check reads options from FNO where no chain was written"
+    },
+    {
+      "commit": "8f4769e",
+      "note": "FYERS backfill tool (BAR-6, track fyerschain): a day without a chain is named once per reason, with a count"
+    },
+    {
+      "commit": "eba7a92",
+      "note": "FYERS backfill tool (SRC-10, track fyersstop): stop tells the open page it ended, and progress.sh ends the tunnel"
+    },
+    {
+      "commit": "78b7d08",
+      "note": "docs (track fyersdocs): the FYERS reference describes the 7 Dec tracks (fyersnet, fyersframes, fyerspage, fyerswalk)"
+    },
+    {
+      "commit": "28d69eb",
+      "note": "docs (track fyersdocs): the D56 report names its script's new place under .temp/studies"
+    },
+    {
+      "commit": "7f0f124",
+      "note": "FYERS follow-up (track fyersfollow): the progress plan walks expiry-day contracts as expired, as the download does"
+    },
+    {
+      "commit": "6191aa0",
+      "note": "FYERS follow-up (track fyersfollow): refused counts on the page and in status follow the coverage records' stops"
+    },
+    {
+      "commit": "d2b5605",
+      "note": "FYERS follow-up (track fyersfollow): status and the day's stop name rate-limit breaches, not answers"
+    },
+    {
+      "commit": "efd3b92",
+      "note": "FYERS docs (track fyersfollow): the reference describes BAR-6's chain files and the 7 Dec follow-ups"
     }
   ]
 }

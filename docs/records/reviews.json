@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 148,
+  "nextId": 150,
   "reviews": [
     {
       "id": "review-1",
@@ -2990,6 +2990,56 @@
         "agent": "claude-opus-5-5 (operator session)"
       },
       "at": "2026-12-04T00:23:46.014Z"
+    },
+    {
+      "id": "review-148",
+      "milestone": "D67",
+      "task": "7 special sessions, and leaving them out",
+      "track": "engfix",
+      "commit": "7dd8836",
+      "reviewer": "claude-reviewer-d67 (claude-opus-5-5)",
+      "verdict": "fix",
+      "blocking": 1,
+      "findings": {
+        "blocking": 1,
+        "medium": 1,
+        "low": 4
+      },
+      "summary": "Rule 9 holds: 0012 is additive, market_sessions untouched, the choice in its own columns, Settings serde(skip) keeps view.json and settings keys, views found by id, the include hash unchanged. Rules 5/6 hold for intraday. Identity re-compared: 540 files identical. Blocking: a BTST or positional leave-out through the real run path (days.rs:126 with :154) has no test; reverting it to base_settings fails nothing. Medium: rows already written for a date keep the regular hours, which data-model.md:266 contradicts.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/reviews/review-148.md",
+        "sha256": "610e0424e5b70dc8ac42c11c1d006bb2d83c89adc0cc23180fe2de0e6459888e",
+        "bytes": 4915
+      },
+      "by": {
+        "track": "engfix",
+        "agent": "claude-reviewer-d67"
+      },
+      "at": "2026-12-07T13:16:57.599Z"
+    },
+    {
+      "id": "review-149",
+      "milestone": "D67",
+      "task": "8 special sessions in the dashboard",
+      "track": "engfix",
+      "commit": "62abf45",
+      "reviewer": "claude-reviewer-d67 (claude-opus-5-5)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 4
+      },
+      "summary": "Nothing blocks. The choice reaches run setup and sweep setup (the shared RangeSection; SweepBody flattens NewRunBody), the hold-out spend, the Adjust panel (lifted out of settings before the POST, matched with withChoice) and a replay from a run. Bodies send it only when leave_out. No px. The admin page uses the D9 admin parts and joins the look, menu and readable journeys. A journey and Vitest each seen red. Docs describe it.",
+      "report": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/reviews/review-149.md",
+        "sha256": "b1b8c3fa253d808d4a4af9c496151ca3892805b076d41a77004f8e329658cf89",
+        "bytes": 2635
+      },
+      "by": {
+        "track": "engfix",
+        "agent": "claude-reviewer-d67"
+      },
+      "at": "2026-12-07T13:17:14.241Z"
     }
   ]
 }

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "track": "dhanlots",
+  "current": {
+    "task": "2 the old copies removed",
+    "from": "claude-dhanlots",
+    "track": "dhanlots",
+    "at": "2026-12-07T14:14:22.494Z",
+    "lines": [
+      "D64 task 1 landed at be2972c, task 2 at 7ce5018; task 3 (close: evidence on the test stack and the live deploy log, build log record) is the operator's.",
+      "Task 1: a contract's standing lot is the newest day's row, Dhan's on a tie (db/lot_days.rs STANDING); coverage gains `stands`; the page's words follow. No migration: LotDays' first look after a start runs plan() and re-derives lot_sizes (audited lot_days_planned when it changes rows). rederived.rs runs D59's own STANDING query over the stored rows (rule 9).",
+      "Flaky a_lot_nse_revises: the first look reads NSE files before the registry loads (held empty, nse_lots_read added 0); lot_sizes came from the next look's plan within looked_again's 150 ms. Reproduced by dropping the sleep (no rows); fixed with kept_until, which polls the asserted lot. Tests that await Dhan's job are safe (registry_check and lot_refresh never run together; registry_check goes first).",
+      "Task 2: _ssp_data_home.sh ssp_remove_old_copies empties data/market and data/registry, keeping the folders (they are the running release's mount points). Called in _ssp_deploy.sh step 13 after ssp_prune_rollbacks; warns only.",
+      "Dry runs (not run by this track): live `ssh beonedge 'cd /srv/dev_stack/STRATEGY_SPACE/strategy_space && ./strategy_space_deploy.sh --old-copies'` (needs this release's scripts on the VPS); test stack `release_manager/stacks/strategy_space_test/ssp_test.sh old-copies`, `--remove` to rehearse the removal.",
+      "Q-92 (plans): whether data/lots goes too; meanwhile it stays.",
+      "Leftovers: the landing's build dir target/ (9.7 GB) and tally's .temp/dhanlots/landing checkout; target/alt and tmp/ removed, ui/node_modules link removed."
+    ]
+  },
+  "history": [
+    {
+      "task": "2 the old copies removed",
+      "from": "claude-dhanlots",
+      "track": "dhanlots",
+      "at": "2026-12-07T13:48:08.963Z",
+      "lines": [
+        "D64 task 1 landed at be2972c: Dhan's lot stands (newest day, Dhan on a tie), coverage says which source stands, rederived.rs proves rule 9 with D59's own STANDING query.",
+        "Re-derivation needs no migration: LotDays' first look after a start runs plan() (planned starts empty), audited as lot_days_planned when it adds or corrects.",
+        "Flaky a_lot_nse_revises: the watcher's first look reads NSE files before the registry loads (held empty, nse_lots_read added 0), so lot_sizes came from the next look's plan within looked_again's 150 ms. Reproduced by dropping the sleep; fixed with kept_until (poll the asserted lot, advancing the clock). Tests that await Dhan's job are safe: registry_check and lot_refresh never run together and registry_check is queued first.",
+        "D64 task 2 committed as 7ac7fa3c (feat(release) ... DEP-13), landing ticket bc9f4b3a; see the report for whether it landed.",
+        "Task 2: _ssp_data_home.sh ssp_remove_old_copies empties data/market and data/registry (folders kept: they are the running release's mount points; deleting them would detach the containers' bind mounts). Called in _ssp_deploy.sh step 13 after ssp_prune_rollbacks; failures warn only.",
+        "Dry runs: live `ssh beonedge 'cd /srv/dev_stack/STRATEGY_SPACE/strategy_space && ./strategy_space_deploy.sh --old-copies'`; test stack `release_manager/stacks/strategy_space_test/ssp_test.sh old-copies` (add --remove to rehearse the removal). Neither was run by this track.",
+        "The live --old-copies report needs the new _ssp_deploy.sh and _ssp_data_home.sh on the VPS, i.e. after a deploy of this release; the test stack syncs _ssp_data_home.sh and ssp_test.sh itself.",
+        "Q-92 (plans): whether data/lots goes under DEP-13 too; meanwhile it stays.",
+        "Pre-existing shellcheck 0.11 warnings on main (stacks.sh SC2034, ssp_test.sh SC2064, data_home.sh SC2115/SC2010); CI's version passes them. None added. ssp_test.sh was already 481 lines (rule 14), now 500.",
+        "Task 3 (close, evidence on the test stack and the live deploy log, build log record) is the operator's."
+      ]
+    }
+  ]
+}
