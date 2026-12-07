@@ -8,7 +8,9 @@ use crate::expr::{
     QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
-use crate::registry::minutes::{Pricing, earlier_days, minute_value, session_minutes};
+use crate::registry::minutes::{
+    Pricing, earlier_days, minute_value, series_value, session_minutes,
+};
 use crate::results::settings::DayOfWeek;
 use crate::sim::book::Sim;
 use crate::spec::document::Action;
@@ -318,7 +320,11 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
             rates: rules.risk_free_rates,
             sessions: rules.sessions,
         };
-        let value = minute_value(self.view, series, start, pricing)?;
+        let value = if self.strategy.candle_frames {
+            series_value(&self.view.at(start + MINUTE)?, series, pricing)?
+        } else {
+            minute_value(self.view, series, start, pricing)?
+        };
         if series == MinuteSeries::AtmIv {
             let rate = rate_in_force(rules.risk_free_rates, rules.date);
             self.strategy.risk_free_rate.set(rate.map(|row| row.id));

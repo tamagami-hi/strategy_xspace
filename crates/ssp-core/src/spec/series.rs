@@ -1,6 +1,7 @@
 use super::document::{CheckOn, Document, Entry};
 use super::expr_texts::programs;
 use super::issue::{Code, Issue, Pointer};
+use super::ohlc::candle_refusals;
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::expr::{ExtraColumn, SeriesUse, Timeframe};
 use crate::view::bars::Timeframe as DerivedTimeframe;
@@ -219,6 +220,9 @@ pub fn check_run(
         _ => {}
     }
     issues.extend(check_series(&series(document), mode));
+    if mode == DataMode::Ohlc {
+        issues.extend(candle_refusals(document));
+    }
     issues
 }
 

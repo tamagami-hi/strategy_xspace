@@ -197,13 +197,13 @@ impl Strategy<'_> {
             previous,
             named_vix,
         };
-        std::mem::swap(&mut day.held, &mut day.before);
-        day.held.clear();
-        day.held.extend(
-            entries
-                .iter_mut()
-                .map(|entry| reading.step(entry).is_true()),
-        );
+        let held = entries
+            .iter_mut()
+            .map(|entry| reading.step(entry).is_true())
+            .collect();
+        if self.judges_entries(now.second) {
+            day.before = std::mem::replace(&mut day.held, held);
+        }
         day.exit = None;
         day.firing.clear();
         for (index, exit) in exits.iter_mut().enumerate() {
@@ -255,8 +255,8 @@ impl Strategy<'_> {
         if t > end || !allowed {
             return;
         }
-        let rising: Vec<usize> = self.condition_day.rising().collect();
-        let first = rising
+        let first = self
+            .rising_at(t)
             .into_iter()
             .filter(|side| self.side_room(*side))
             .map(|side| (side, self.opened_by(side)))
@@ -283,6 +283,13 @@ impl Strategy<'_> {
             self.adopt(index, found, t);
             self.open(view, sim, now, index, FillReason::Entry, leg.action);
         }
+    }
+
+    pub(super) fn rising_at(&self, second: u64) -> Vec<usize> {
+        if !self.judges_entries(second) {
+            return Vec::new();
+        }
+        self.condition_day.rising().collect()
     }
 
     pub(super) fn label_day<D: Holds>(&mut self, view: &View<'_, D>, now: Moment) {

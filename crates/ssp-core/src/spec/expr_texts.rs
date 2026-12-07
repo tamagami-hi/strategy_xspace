@@ -4,7 +4,8 @@ use super::issue::{Code, Issue, Pointer};
 use super::levels::Bound;
 use super::values::ParamValue as Declared;
 use crate::expr::{
-    E_EXPR_PARSE, E_EXPR_TYPE, Env, Param, ParamValue, Program, Underlying, ValueType, compile,
+    DataMode, E_EXPR_PARSE, E_EXPR_TYPE, E_SERIES_FOR_MODE, Env, Param, ParamValue, Program,
+    Underlying, ValueType, compile,
 };
 use crate::sweep::declared::declared as sweep_values;
 
@@ -155,6 +156,7 @@ fn code_of(code: &str) -> Code {
     match code {
         E_EXPR_PARSE => Code::ExprParse,
         E_EXPR_TYPE => Code::ExprType,
+        E_SERIES_FOR_MODE => Code::SeriesForMode,
         _ => Code::IndicatorInput,
     }
 }
@@ -184,6 +186,25 @@ pub fn expression_issues(document: &Document) -> Vec<Issue> {
         }
     }
     issues
+}
+
+pub fn candle_issues(document: &Document) -> Vec<Issue> {
+    let env = Env {
+        data_mode: Some(DataMode::Ohlc),
+        ..env_of(document)
+    };
+    let refused = |error: &crate::expr::ExprError| error.code == E_SERIES_FOR_MODE;
+    texts(document)
+        .into_iter()
+        .flat_map(|Text { path, text, .. }| {
+            let errors = compile(text, &env).err().unwrap_or_default();
+            let found = errors.into_iter().filter(refused).map(move |error| {
+                let message = format!("at {}: {}", error.offset, error.message);
+                Issue::new(Code::SeriesForMode, &path, message)
+            });
+            found.collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 fn with_value(env: &Env, name: &str, value: &Declared) -> Env {

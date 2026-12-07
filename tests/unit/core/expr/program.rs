@@ -1,7 +1,7 @@
 use crate::expr::support::{compiled, env, refused};
 use crate::expr::{
-    BarFeed, DataMode, E_EXPR_PARSE, E_EXPR_TYPE, ExtraColumn, FeedKind, FutureSlot, SeriesUse,
-    Source, Timeframe, ValueType, compile,
+    BarFeed, DataMode, E_EXPR_PARSE, E_EXPR_TYPE, E_SERIES_FOR_MODE, ExtraColumn, FeedKind,
+    FutureSlot, SeriesUse, Source, Timeframe, ValueType, compile,
 };
 
 fn type_error_at(text: &str, offset: usize) {
@@ -256,7 +256,7 @@ fn an_ohlc_run_refuses_what_a_candle_does_not_carry() {
     for field in ["bid", "ask", "mid", "iv", "delta"] {
         let errors = ohlc(&format!(r#"option("atm","CE").{field} > 1"#));
         assert_eq!(errors.len(), 1, "{field}");
-        assert_eq!(errors[0].code, E_EXPR_TYPE);
+        assert_eq!(errors[0].code, E_SERIES_FOR_MODE);
     }
     let mut saved = env();
     saved.data_mode = None;

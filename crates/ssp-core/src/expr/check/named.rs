@@ -1,8 +1,9 @@
 use super::composite::Composite;
+use super::ohlc::OnCandles;
 use super::series::strike_of;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
-use crate::expr::env::{DataMode, Underlying};
+use crate::expr::env::Underlying;
 use crate::expr::indicators::{Ago, Extreme, LastWhen, Lookback, Memory, Reach, SpikeRule};
 use crate::expr::market::{MinuteSeries, OptionRef, Side, Source, StraddleRef, Strike};
 use crate::expr::op::{Clock, Op};
@@ -124,7 +125,7 @@ impl Checker<'_> {
 
     pub(super) fn straddle(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
         let chosen = self.straddle_ref(arguments, offset)?;
-        self.straddle_of(chosen, offset)
+        self.straddle_of(chosen)
     }
 
     pub(super) fn straddle_vwap(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
@@ -135,23 +136,14 @@ impl Checker<'_> {
         let Some(strike) = chosen else {
             return self.refuse_type(reference.offset, "expected \"atm\" or \"strike:<rupees>\"");
         };
-        self.paired(offset)?;
+        self.candles_refuse(offset, OnCandles::Vwap)?;
         self.named_sources.extend(both_sides(strike));
         self.columns.insert(ExtraColumn::Volume);
         self.straddle_vwaps.insert(strike);
         Some(self.read(Op::StraddleVwap(strike), ValueType::Number))
     }
 
-    pub(super) fn paired(&mut self, offset: usize) -> Option<()> {
-        if self.env.data_mode == Some(DataMode::Ohlc) {
-            let message = "an ohlc run's candles hold no frame to pair a straddle on";
-            return self.refuse_type(offset, message);
-        }
-        Some(())
-    }
-
-    fn straddle_of(&mut self, chosen: StraddleRef, offset: usize) -> Option<Scalar> {
-        self.paired(offset)?;
+    fn straddle_of(&mut self, chosen: StraddleRef) -> Option<Scalar> {
         let strike = match chosen {
             StraddleRef::At(strike) => strike,
             StraddleRef::Cheapest => Strike::Atm(0),
@@ -160,8 +152,7 @@ impl Checker<'_> {
         Some(self.read(Op::Straddle(chosen), ValueType::Price))
     }
 
-    pub(super) fn atm_iv(&mut self, offset: usize) -> Option<Scalar> {
-        self.quote_field(offset)?;
+    pub(super) fn atm_iv(&mut self) -> Option<Scalar> {
         self.sources.extend(both_sides(Strike::Atm(0)));
         Some(self.read(Op::AtmIv, ValueType::Number))
     }
@@ -171,19 +162,13 @@ impl Checker<'_> {
             "spot" => (MinuteSeries::Spot, self.name("spot", expr.offset)?),
             "atm_straddle" => {
                 let atm = StraddleRef::At(Strike::Atm(0));
-                (
-                    MinuteSeries::AtmStraddle,
-                    self.straddle_of(atm, expr.offset)?,
-                )
+                (MinuteSeries::AtmStraddle, self.straddle_of(atm)?)
             }
             "min_straddle" => {
                 let cheapest = StraddleRef::Cheapest;
-                (
-                    MinuteSeries::MinStraddle,
-                    self.straddle_of(cheapest, expr.offset)?,
-                )
+                (MinuteSeries::MinStraddle, self.straddle_of(cheapest)?)
             }
-            "atm_iv" => (MinuteSeries::AtmIv, self.atm_iv(expr.offset)?),
+            "atm_iv" => (MinuteSeries::AtmIv, self.atm_iv()?),
             _ => {
                 let message = "expected \"spot\", \"atm_straddle\", \"min_straddle\" or \"atm_iv\"";
                 return self.refuse_type(expr.offset, message);

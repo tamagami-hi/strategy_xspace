@@ -122,7 +122,8 @@ fn a_run_refuses_the_series_its_mode_has_not() {
         run_codes("bar(spot, \"5m\").close > 1", DataMode::Ohlc),
         ["E_SERIES_FOR_MODE"]
     );
-    assert_eq!(run_codes(candles, DataMode::Ohlc), Vec::<String>::new());
+    assert_eq!(run_codes(candles, DataMode::Ohlc), ["E_SERIES_FOR_MODE"]);
+    assert_eq!(run_codes(candles, DataMode::Hybrid), Vec::<String>::new());
 }
 
 #[test]

@@ -244,7 +244,7 @@ impl Strategy<'_> {
         let kinds: Vec<&str> = now.map(|event| event.kind.as_str()).collect();
         let mut marks = Vec::new();
         let entered = self.condition_day.entered(second);
-        for side in self.condition_day.rising() {
+        for side in self.rising_at(second) {
             marks.push(if entered == Some(side) {
                 LevelMark::Entry {
                     side,

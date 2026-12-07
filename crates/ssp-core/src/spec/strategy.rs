@@ -29,6 +29,7 @@ use std::sync::Arc;
 use time::{Date, Time};
 
 pub const ENTRY_AT_MAX_DELAY: u64 = 60;
+const CANDLE_SECONDS: u64 = 60;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DayRules<'a> {
@@ -119,6 +120,7 @@ pub struct Strategy<'a> {
     pub(super) condition_day: ConditionDay,
     pub(super) side_book: SideBook,
     pub(super) side_risks: Vec<Option<OverallRisk>>,
+    pub(super) candle_frames: bool,
 }
 
 impl<'a> Strategy<'a> {
@@ -169,6 +171,7 @@ impl<'a> Strategy<'a> {
             condition_day: ConditionDay::default(),
             side_book: SideBook::default(),
             side_risks: side_risks(rules.document),
+            candle_frames: false,
         }
     }
 
@@ -192,7 +195,8 @@ impl<'a> Strategy<'a> {
         if acting && now.second < self.exit {
             self.rearm_overall(sim, now);
         }
-        if acting && !self.closed_all && now.second < self.exit {
+        let judged = self.judges_entries(now.second);
+        if acting && judged && !self.closed_all && now.second < self.exit {
             self.reentries(view, sim, now);
             self.entries(view, sim, now);
         }
@@ -238,6 +242,15 @@ impl<'a> Strategy<'a> {
             day_range: self.breakout.own_range(),
             regime_labels: std::mem::take(&mut self.labels),
         }
+    }
+
+    pub fn with_candle_frames(mut self) -> Self {
+        self.candle_frames = true;
+        self
+    }
+
+    pub(super) fn judges_entries(&self, second: u64) -> bool {
+        !self.candle_frames || second.is_multiple_of(CANDLE_SECONDS)
     }
 
     pub fn events(&self) -> &[Event] {
@@ -317,3 +330,7 @@ impl<'a> Strategy<'a> {
 fn document_is_intraday(document: &Document) -> bool {
     document.strategy_type == StrategyType::Intraday
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/ohlc_entries.rs"]
+mod ohlc_entry_tests;

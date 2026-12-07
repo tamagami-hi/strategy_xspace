@@ -272,10 +272,8 @@ fn spike_refuses_what_it_cannot_read() {
     assert_eq!(on_a_stock[0].code, E_INDICATOR_INPUT);
     let mut ohlc = index_env();
     ohlc.data_mode = Some(crate::expr::DataMode::Ohlc);
-    assert_eq!(refused(r#"spike("atm_iv", 5m, 3, 10m).up"#, &ohlc).len(), 1);
-    for series in ["atm_straddle", "min_straddle"] {
+    for series in ["spot", "atm_iv", "atm_straddle", "min_straddle"] {
         let text = format!(r#"spike("{series}", 5m, 3, 10m).up"#);
-        assert_eq!(refused(&text, &ohlc).len(), 1, "{series}");
+        assert!(refused(&text, &ohlc).is_empty(), "{series}");
     }
-    assert!(refused(r#"spike("spot", 5m, 3, 10m).up"#, &ohlc).is_empty());
 }

@@ -1,7 +1,8 @@
 use super::literals::paise_of;
+use super::ohlc::OnCandles;
 use super::{Checker, Scalar, Typed};
 use crate::expr::ast::{Expr, Kind};
-use crate::expr::env::{DataMode, ParamValue};
+use crate::expr::env::ParamValue;
 use crate::expr::market::{
     FutureSlot, Greek, LegField, OptionRef, PriceField, QuantityField, Side, Source, Strike,
 };
@@ -64,7 +65,7 @@ impl Checker<'_> {
             }
             "combined_premium" => Some(self.read(Op::CombinedPremium, ValueType::Price)),
             "mtm" => Some(self.read(Op::Mtm, ValueType::Price)),
-            "atm_iv" => self.atm_iv(offset),
+            "atm_iv" => self.atm_iv(),
             "time" => Some(self.push(Op::Time, Clock::Scalar, ValueType::Time, 0)),
             "dte" => Some(self.push(Op::Dte, Clock::Scalar, ValueType::Number, 0)),
             "weekday" => Some(self.push(Op::Weekday, Clock::Scalar, ValueType::Text, 0)),
@@ -102,6 +103,7 @@ impl Checker<'_> {
 
     fn future(&mut self, arguments: &[Expr], offset: usize) -> Option<Source> {
         let [slot] = self.arity("future", arguments, offset)?;
+        self.candles_refuse(offset, OnCandles::FirstPart)?;
         let text = self.text_argument(slot)?;
         match text.as_str() {
             "current" => Some(Source::Future(FutureSlot::Current)),
@@ -158,7 +160,6 @@ impl Checker<'_> {
             return self.refuse_type(expr.offset, message);
         }
         let chosen = self.straddle_ref(arguments, expr.offset)?;
-        self.paired(expr.offset)?;
         let source = Source::Straddle(chosen);
         self.sources.insert(source);
         Some(source)
@@ -198,6 +199,9 @@ impl Checker<'_> {
 
     fn bars(&mut self, name: &str, arguments: &[Expr], offset: usize) -> Option<Typed> {
         let [series, timeframe] = self.arity(name, arguments, offset)?;
+        if name == "candles" {
+            self.candles_refuse(offset, OnCandles::FirstPart)?;
+        }
         let source = self.bar_source(name, series);
         let text = self.text_argument(timeframe);
         let (source, text) = (self.fixed_series(source?, series.offset)?, text?);
@@ -234,6 +238,7 @@ impl Checker<'_> {
                 Some(self.constant(Value::Time(*seconds), ValueType::Time))
             }
             ParamValue::Duration(seconds) => {
+                self.whole_frames(offset, *seconds)?;
                 Some(self.constant(Value::Duration(*seconds), ValueType::Duration))
             }
             ParamValue::Text(text) => {
@@ -281,19 +286,13 @@ impl Checker<'_> {
         }
     }
 
-    pub(super) fn quote_field(&mut self, offset: usize) -> Option<()> {
-        if self.env.data_mode == Some(DataMode::Ohlc) {
-            return self.refuse_type(offset, "an ohlc run's candles carry no quote");
-        }
-        Some(())
-    }
-
-    fn column(&mut self, source: Source, field: QuantityField) -> Scalar {
+    fn column(&mut self, source: Source, field: QuantityField, offset: usize) -> Option<Scalar> {
+        self.candles_refuse(offset, OnCandles::NoOpenInterest)?;
         self.columns.insert(match field {
             QuantityField::Oi => ExtraColumn::Oi,
             QuantityField::Volume => ExtraColumn::Volume,
         });
-        self.read(Op::Quantity(source, field), ValueType::Number)
+        Some(self.read(Op::Quantity(source, field), ValueType::Number))
     }
 
     pub(super) fn contract_field(
@@ -307,26 +306,26 @@ impl Checker<'_> {
         let number = ValueType::Number;
         let scalar = match (field, source) {
             ("ltp", _) => self.read(Op::Price(source, PriceField::Ltp), price),
-            ("oi", _) => self.column(source, QuantityField::Oi),
-            ("volume", _) => self.column(source, QuantityField::Volume),
+            ("oi", _) => self.column(source, QuantityField::Oi, offset)?,
+            ("volume", _) => self.column(source, QuantityField::Volume, offset)?,
             ("bid", _) => {
-                self.quote_field(offset)?;
+                self.candles_refuse(offset, OnCandles::NoQuote)?;
                 self.read(Op::Price(source, PriceField::Bid), price)
             }
             ("ask", _) => {
-                self.quote_field(offset)?;
+                self.candles_refuse(offset, OnCandles::NoQuote)?;
                 self.read(Op::Price(source, PriceField::Ask), price)
             }
             ("mid", Source::Option(_)) => {
-                self.quote_field(offset)?;
+                self.candles_refuse(offset, OnCandles::NoQuote)?;
                 self.read(Op::Mid(source), price)
             }
             ("iv", Source::Option(option)) => {
-                self.quote_field(offset)?;
+                self.candles_refuse(offset, OnCandles::OptionGreek)?;
                 self.read(Op::Greek(option, Greek::Iv), number)
             }
             ("delta", Source::Option(option)) => {
-                self.quote_field(offset)?;
+                self.candles_refuse(offset, OnCandles::OptionGreek)?;
                 self.read(Op::Greek(option, Greek::Delta), number)
             }
             _ => return self.refuse_type(offset, format!("this series has no .{field}")),

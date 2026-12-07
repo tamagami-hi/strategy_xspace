@@ -1,0 +1,133 @@
+use crate::expr::support::Tape;
+use crate::expr::{DataMode, Env, ExprError, Param, ParamValue, Underlying, Value, compile};
+
+const NO_QUOTE: &str = "an ohlc run's candles carry no quote";
+const GREEK: &str = "an ohlc run works out no option IV or Greek but atm_iv";
+const DAILY: &str = "iv_rank reads the archive's daily table, which an ohlc run does not open";
+const NO_OI: &str = "an ohlc run opens no OI or volume";
+const VWAP: &str = "a VWAP on candles waits for the operator's answer (Q-97)";
+const FIRST_PART: &str = "C1's first part reads an index's chain and spot alone";
+const FRAME: &str = "an ohlc run steps every 15 s, so a duration is a whole number of 15 s frames";
+
+const REFUSED: [(&str, &str); 20] = [
+    (r#"option("atm", "CE").bid > 1"#, NO_QUOTE),
+    (r#"option("atm", "CE").ask > 1"#, NO_QUOTE),
+    (r#"option("atm", "CE").mid > 1"#, NO_QUOTE),
+    (r#"option("atm", "CE").iv > 0.1"#, GREEK),
+    (r#"option("atm", "PE").delta < 0"#, GREEK),
+    (r#"iv(option("atm", "CE")) > 0.1"#, GREEK),
+    (r#"delta(option("atm", "PE")) < 0"#, GREEK),
+    ("iv_rank(20) > 50", DAILY),
+    (r#"option("atm", "CE").oi > 1"#, NO_OI),
+    (r#"option("atm", "CE").volume > 1"#, NO_OI),
+    (r#"pcr("oi", "all", 0) > 1"#, NO_OI),
+    (r#"oi_change(option("atm", "CE"), "day_open") > 0"#, NO_OI),
+    (r#"straddle_vwap("atm") > 1"#, VWAP),
+    (r#"vwap(bar(option("strike:25000", "CE"), "1m")) > 1"#, VWAP),
+    (r#"future("current").ltp > 1"#, FIRST_PART),
+    (r#"candles(spot, "1m").close > 1"#, FIRST_PART),
+    ("ago(spot, 10s) < spot", FRAME),
+    ("lowest(spot, 50s) < spot", FRAME),
+    (r#"spike("atm_iv", 1m, 10, 50s).up > 2"#, FRAME),
+    (r#"lowest(spot, param("w")) < spot"#, FRAME),
+];
+
+const PASSED: [&str; 9] = [
+    r#"straddle("atm") > 1"#,
+    r#"straddle("min") > 1"#,
+    "atm_iv > 0.1",
+    r#"highest(spike("atm_iv", 1m, 10, 5m).up, 15m) >= 2"#,
+    "last_when(spot > 1, 1, 15s) > 0",
+    "ago(spot, 15m) < spot",
+    r#"ema(straddle("atm"), 356) > 1"#,
+    r#"option("atm", "PE").ltp > 1 and option("atm", "CE") > 1"#,
+    r#"lowest(spot, param("frame")) < spot"#,
+];
+
+fn env(data_mode: Option<DataMode>) -> Env {
+    let duration = |name: &str, seconds| Param {
+        name: name.to_string(),
+        value: ParamValue::Duration(seconds),
+    };
+    Env {
+        parameters: vec![duration("w", 10), duration("frame", 45)],
+        data_mode,
+        underlying: Underlying::Index,
+        leg_ids: Vec::new(),
+    }
+}
+
+fn errors(text: &str, data_mode: Option<DataMode>) -> Vec<ExprError> {
+    compile(text, &env(data_mode)).err().unwrap_or_default()
+}
+
+#[test]
+fn every_construct_candles_cannot_back_is_refused_in_an_ohlc_run_with_its_reason() {
+    for (text, reason) in REFUSED {
+        let found = errors(text, Some(DataMode::Ohlc));
+        let reasons: Vec<(&str, &str)> = found
+            .iter()
+            .map(|error| (error.code, error.message.as_str()))
+            .collect();
+        assert_eq!(reasons, [("E_SERIES_FOR_MODE", reason)], "{text}");
+    }
+}
+
+#[test]
+fn the_same_constructs_compile_in_a_per_second_run_and_at_save() {
+    for (text, _) in REFUSED {
+        assert_eq!(errors(text, Some(DataMode::PerSecond)), [], "{text}");
+        assert_eq!(errors(text, None), [], "{text}");
+    }
+}
+
+#[test]
+fn a_straddle_atm_iv_spike_and_whole_frame_durations_pass_in_an_ohlc_run() {
+    for text in PASSED {
+        assert_eq!(errors(text, Some(DataMode::Ohlc)), [], "{text}");
+    }
+}
+
+#[test]
+fn a_refused_construct_is_named_at_its_own_offset() {
+    let found = errors(
+        r#"spot > 1 and option("atm", "CE").bid > 1"#,
+        Some(DataMode::Ohlc),
+    );
+    let offsets: Vec<usize> = found.iter().map(|error| error.offset).collect();
+    assert_eq!(offsets, [13]);
+}
+
+fn at_closes(text: &str) -> Vec<bool> {
+    let closes = [
+        (60, 10.0),
+        (120, 25.0),
+        (180, 10.0),
+        (240, 10.0),
+        (300, 10.0),
+    ];
+    let mut run = compile(text, &env(Some(DataMode::Ohlc)))
+        .unwrap()
+        .evaluator();
+    let mut read = Vec::new();
+    for second in (60..=300).step_by(15) {
+        let mut tape = Tape::at(second);
+        let close = closes.iter().find(|(at, _)| *at == second);
+        tape.vix = close.map(|(_, vix)| (None, *vix)).into_iter().collect();
+        let value = run.step(&tape, second);
+        if close.is_some() {
+            read.push(value == Value::Bool(true));
+        }
+    }
+    read
+}
+
+#[test]
+fn a_15_s_window_at_a_close_reads_the_frame_before_it_so_a_close_only_value_reads_its_own_closes() {
+    let now = at_closes("highest(vix, 2m) >= 20");
+    assert_eq!(now, [false, false, true, true, false]);
+    let held = at_closes("last_when(highest(vix, 2m) >= 20, 1, 15s) > 0");
+    assert_eq!(held, now);
+    let minute = at_closes("last_when(highest(vix, 2m) >= 20, 1, 1m) > 0");
+    assert_eq!(minute, [false, false, true, true, true]);
+}

@@ -1,3 +1,4 @@
+use super::ohlc::OnCandles;
 use super::{Checker, Scalar, Typed};
 use crate::expr::ast::Expr;
 use crate::expr::env::Underlying;
@@ -115,6 +116,7 @@ impl Checker<'_> {
     fn vwap(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
         let [bars] = self.arity("vwap", arguments, offset)?;
         let feed = self.bars_input("vwap", bars)?;
+        self.candles_refuse(offset, OnCandles::Vwap)?;
         if matches!(self.feeds[feed].source, Source::Straddle(_)) {
             let message = "a straddle has no volume of its own: use straddle_vwap(…)";
             return self.refuse_input(bars.offset, message);
@@ -172,14 +174,14 @@ impl Checker<'_> {
         let Source::Option(reference) = source else {
             return self.refuse_input(option.offset, format!("{name} reads an option"));
         };
-        self.quote_field(offset)?;
+        self.candles_refuse(offset, OnCandles::OptionGreek)?;
         Some(self.read(Op::Greek(reference, greek), ValueType::Number))
     }
 
     fn iv_rank(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
         let [days] = self.arity("iv_rank", arguments, offset)?;
         let days = self.length(days)?;
-        self.quote_field(offset)?;
+        self.candles_refuse(offset, OnCandles::DailyTable)?;
         Some(self.read(Op::IvRank(days), ValueType::Number))
     }
 
@@ -200,6 +202,7 @@ impl Checker<'_> {
         if source == Source::Spot {
             return self.refuse_input(contract.offset, "oi_change reads an option or a future");
         }
+        self.candles_refuse(offset, OnCandles::NoOpenInterest)?;
         self.columns.insert(ExtraColumn::Oi);
         Some(self.read(Op::OiChange(source, since), ValueType::Number))
     }
@@ -229,6 +232,7 @@ impl Checker<'_> {
             "atm_n" => PcrScope::Around(self.length(strikes)?),
             _ => return self.refuse_type(scope.offset, "expected \"all\" or \"atm_n\""),
         };
+        self.candles_refuse(offset, OnCandles::NoOpenInterest)?;
         self.columns.insert(column);
         Some(self.read(Op::PutCallRatio(quantity, extent), ValueType::Number))
     }

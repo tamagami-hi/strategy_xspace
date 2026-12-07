@@ -4,6 +4,7 @@ mod first_known;
 mod indicators;
 mod literals;
 mod named;
+mod ohlc;
 mod relations;
 mod rungs;
 mod series;
@@ -307,6 +308,7 @@ impl Checker<'_> {
             Kind::Number(text) => self.number_literal(text, offset)?,
             Kind::Time(seconds) => self.constant(Value::Time(*seconds), ValueType::Time),
             Kind::Duration(seconds) => {
+                self.whole_frames(offset, *seconds)?;
                 self.constant(Value::Duration(*seconds), ValueType::Duration)
             }
             Kind::Text(text) => self.constant(Value::Text(text.clone()), ValueType::Text),

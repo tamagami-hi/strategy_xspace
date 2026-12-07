@@ -101,25 +101,21 @@ fn atm_iv_is_the_mean_of_the_atm_call_s_and_put_s_iv() {
 }
 
 #[test]
-fn atm_iv_reads_quotes_as_iv_does() {
+fn atm_iv_reads_both_atm_sides_and_compiles_in_an_ohlc_run() {
     let both = [Side::Call, Side::Put].map(|side| Source::Option(atm(side)));
     assert_eq!(compiled("atm_iv > 0").sources(), both);
     let mut ohlc = env();
     ohlc.data_mode = Some(DataMode::Ohlc);
-    let errors = compile("atm_iv > 0", &ohlc).err().unwrap_or_default();
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].code, E_EXPR_TYPE);
+    assert!(compile("atm_iv > 0", &ohlc).is_ok());
 }
 
 #[test]
-fn a_straddle_is_refused_in_an_ohlc_run_as_atm_iv_is() {
+fn a_straddle_compiles_in_an_ohlc_run_as_atm_iv_does() {
     let mut ohlc = env();
     ohlc.data_mode = Some(DataMode::Ohlc);
     for reference in ["atm", "atm+1", "strike:25000", "min"] {
         let text = format!(r#"straddle("{reference}") > 0"#);
-        let errors = compile(&text, &ohlc).err().unwrap_or_default();
-        assert_eq!(errors.len(), 1, "{reference}: {errors:?}");
-        assert_eq!(errors[0].code, E_EXPR_TYPE, "{reference}");
+        assert!(compile(&text, &ohlc).is_ok(), "{reference}");
     }
     let mut saved = env();
     saved.data_mode = None;

@@ -86,11 +86,7 @@ fn what_a_straddle_has_no_own_series_for_is_refused_with_its_reason() {
     }
     let mut ohlc = env();
     ohlc.data_mode = Some(DataMode::Ohlc);
-    let errors = compile(&format!("{} > 0", bars_of("atm", "close")), &ohlc)
-        .err()
-        .unwrap_or_default();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(errors[0].code, E_EXPR_TYPE);
+    assert!(compile(&format!("{} > 0", bars_of("atm", "close")), &ohlc).is_ok());
 }
 
 #[test]
