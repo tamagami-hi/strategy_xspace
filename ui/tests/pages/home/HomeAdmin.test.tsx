@@ -105,7 +105,13 @@ describe("the home's admin card", () => {
       [USAGE_PATH]: json({ items: [usage('admin', 1024, { storage_known: false })] }),
       [ADMIN_MARKET_PATH]: json(
         overview({
-          registry: { ids: 3, last_check: { status: 'failed', finished_ts: 0, error: 'the archive is unread' }, last_rebuild: null },
+          registry: {
+            ids: 3,
+            last_check: { status: 'failed', finished_ts: 0, error: 'the archive is unread' },
+            last_rebuild: null,
+            withdrawn: [],
+            withdrawn_problem: null,
+          },
           store: { configured: false, budget_gib: null, used_bytes: 0, stored_days: 0, days: [] },
           lot_refresh: { configured: true, last: { status: 'failed', finished_ts: 0, error: 'the master answered 503', summary: null } },
         }),

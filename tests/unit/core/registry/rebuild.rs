@@ -35,6 +35,7 @@ fn a_fresh_fixture_registry_is_reproduced() {
         Rebuild {
             source_days: 5,
             keys: 245,
+            withdrawn: 0,
             difference: None
         }
     );

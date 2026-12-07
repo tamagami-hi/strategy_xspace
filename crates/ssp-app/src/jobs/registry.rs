@@ -87,6 +87,7 @@ fn with_rebuild(mut summary: Value, archive: &Path, registry: &Path) -> Value {
         "reproduced": rebuild.reproduced(),
         "source_days": rebuild.source_days,
         "keys": rebuild.keys,
+        "withdrawn": rebuild.withdrawn,
         "difference": rebuild.difference.map(|difference| difference.detail),
     });
     summary

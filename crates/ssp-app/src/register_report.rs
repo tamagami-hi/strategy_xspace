@@ -102,6 +102,7 @@ pub struct RebuildReport {
     pub reproduced: bool,
     pub source_days: u64,
     pub keys: u64,
+    pub withdrawn: u64,
     pub difference: Option<DifferenceReport>,
     pub ms: f64,
 }

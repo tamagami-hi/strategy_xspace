@@ -291,7 +291,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
 
 ```
 /app/data/
-  registry/                                   the security-id registry (security-id-plan §3)
+  registry/                                   the security-id registry (security-id-plan §3): registry.v1.log, registry.lock and,
+                                              once a day is withdrawn, withdrawn.v1.json, the source-days the rebuild check takes as given (D74)
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by registry_check (below)
   market/minutes/<UNDERLYING>.parquet         the per-minute market table, written beside it (below)
   lots/dhan/<date>.csv.zst                    Dhan's master as downloaded that day, whole, zstd level 9 (SIM-8, D59); written as

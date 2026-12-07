@@ -11,6 +11,7 @@ pub mod record;
 pub mod register;
 pub mod summary;
 pub mod table;
+pub mod withdrawn;
 pub mod writer;
 
 #[cfg(test)]

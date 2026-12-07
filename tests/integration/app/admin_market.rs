@@ -11,16 +11,16 @@ use std::time::Duration as Wait;
 use time::Duration;
 use time::macros::datetime;
 
-const MARKET: &str = "/api/v1/admin/market";
-const CHECK: &str = "/api/v1/admin/market/registry-check";
+pub(crate) const MARKET: &str = "/api/v1/admin/market";
+pub(crate) const CHECK: &str = "/api/v1/admin/market/registry-check";
 const RATES: &str = "/api/v1/admin/risk-free-rates";
 
-async fn with_archive() -> TestApp {
+pub(crate) async fn with_archive() -> TestApp {
     let archive = fixtures();
     TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await
 }
 
-async fn settled(app: &TestApp) {
+pub(crate) async fn settled(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
     while queue::has_pending(&app.pool, Kind::RegistryCheck)
         .await
@@ -35,7 +35,7 @@ async fn settled(app: &TestApp) {
     tokio::time::sleep(Wait::from_millis(100)).await;
 }
 
-async fn page(app: &TestApp, admin: &Auth) -> Value {
+pub(crate) async fn page(app: &TestApp, admin: &Auth) -> Value {
     let reply = app.call(Method::GET, MARKET, admin, None).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
     reply.body

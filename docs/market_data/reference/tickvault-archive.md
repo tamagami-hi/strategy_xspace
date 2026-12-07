@@ -15,6 +15,8 @@ INDICES_FnO/<YYYY-MM-DD>.bin.zst            every index: spot + 3 futures, L5, 1
 
 A day may also have **axis segments**, `<date>.p2.bin.zst` and on, in the same folder (below). Dotfiles are interrupted writes and are never read. The raw `.bin` exists only during the session under tickvault's live `MARKET_DATA/`; at the close it is compressed whole with **zstd level 17** into the archive and the raw file is removed once the archive is verified.
 
+**A day can leave the archive only by the operator's hand** (rule 4's one exception): SRC-9 moved 2026-11-24's files, a holiday tickvault was not told of, to `/srv/backup/holiday-2026-11-24/` on 2026-11-26. A registered day that leaves keeps its records in the registry's log, and the rebuild check needs it listed as withdrawn ([security-id-plan](../next/security-id-plan.md) §3, D74; the how-to in [containers-and-deployment](../../manual/containers-and-deployment.md#a-source-day-moved-out-of-the-archive-d74)).
+
 ## Framing (every file)
 
 ```

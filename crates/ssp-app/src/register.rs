@@ -254,6 +254,7 @@ fn rebuild_report(rebuild: &Rebuild, ms: f64) -> RebuildReport {
         reproduced: rebuild.reproduced(),
         source_days: rebuild.source_days,
         keys: rebuild.keys,
+        withdrawn: rebuild.withdrawn,
         difference: rebuild
             .difference
             .as_ref()
@@ -287,8 +288,8 @@ fn summarise(report: &Report) {
         .map_or_else(|| "unmeasured".to_string(), |kib| kib.to_string());
     tracing::info!(
         "check register: {} source-days on {} dates registered ({} already, {} refused, \
-         {} unclassified), {} new keys, {} ids, {} bytes; rebuild {outcome} over {} source-days; \
-         peak RSS {peak} KiB; {:.0} ms",
+         {} unclassified), {} new keys, {} ids, {} bytes; rebuild {outcome} over {} source-days, \
+         {} taken as withdrawn; peak RSS {peak} KiB; {:.0} ms",
         registered.source_days,
         registered.dates,
         report.already_registered,
@@ -298,6 +299,7 @@ fn summarise(report: &Report) {
         ids.total,
         log.bytes,
         rebuild.source_days,
+        rebuild.withdrawn,
         report.timing.wall_ms,
     );
 }

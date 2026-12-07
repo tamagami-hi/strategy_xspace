@@ -1,4 +1,5 @@
 use crate::admin::storage::store_view;
+use crate::admin::withdrawn::{withdrawn_of, withdrawn_view};
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::jobs::{self, Ended};
@@ -69,13 +70,23 @@ fn rebuild_view(ended: Ended) -> Value {
     rebuild
 }
 
-async fn registry_view(pool: &PgPool, registry: &Registry) -> Result<Value, ApiError> {
+async fn registry_view(
+    pool: &PgPool,
+    registry: &Registry,
+    folder: PathBuf,
+) -> Result<Value, ApiError> {
     let last_check = jobs::last_ended(pool, Kind::RegistryCheck).await?;
     let last_rebuild = jobs::last_rebuild(pool).await?;
+    let (withdrawn, withdrawn_problem) = match withdrawn_of(folder).await? {
+        Ok(withdrawn) => (withdrawn_view(&withdrawn), Value::Null),
+        Err(problem) => (Value::Null, json!(problem)),
+    };
     Ok(json!({
         "ids": registry.assigned(),
         "last_check": last_check.map(ended_view),
         "last_rebuild": last_rebuild.map(rebuild_view),
+        "withdrawn": withdrawn,
+        "withdrawn_problem": withdrawn_problem,
     }))
 }
 
@@ -105,7 +116,8 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
         Some(sources) => {
             let held = state.catalogues.registry().unwrap_or_default();
             let archive = archive_view(sources.archive.clone(), &held).await?;
-            (registry_view(pool, &held).await?, archive)
+            let folder = sources.registry.clone();
+            (registry_view(pool, &held, folder).await?, archive)
         }
         None => (Value::Null, Value::Null),
     };

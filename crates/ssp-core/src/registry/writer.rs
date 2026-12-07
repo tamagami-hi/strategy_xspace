@@ -133,7 +133,7 @@ impl Drop for RegistryWriter {
     }
 }
 
-fn hold_lock(path: &Path) -> Result<File, RegistryError> {
+pub(crate) fn hold_lock(path: &Path) -> Result<File, RegistryError> {
     let lock = OpenOptions::new()
         .create(true)
         .write(true)

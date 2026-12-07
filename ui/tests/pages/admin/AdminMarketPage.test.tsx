@@ -51,7 +51,7 @@ describe('AdminMarketPage', () => {
 
   it('says when no check has run yet', async () => {
     renderAt('/admin/market', {
-      [MARKET]: json({ ...overview, registry: { ids: 0, last_check: null, last_rebuild: null } }),
+      [MARKET]: json({ ...overview, registry: { ...overview.registry, ids: 0, last_check: null, last_rebuild: null } }),
     })
     const registry = await section('Registry')
     expect(registry).toHaveTextContent('No check has run yet')

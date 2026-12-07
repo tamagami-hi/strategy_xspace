@@ -1,6 +1,6 @@
 import { marketKey, useSend } from '../../api/queries/admin'
 import type { JobEnded, RebuildCheck, RegistryState as Registry } from '../../api/types/admin'
-import { counted } from '../../format/counts'
+import { countText, counted } from '../../format/counts'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
@@ -35,10 +35,12 @@ function LastRebuild({ rebuild }: { rebuild: RebuildCheck | null }) {
       </p>
     )
   }
+  const withdrawn = rebuild.withdrawn ?? 0
   return (
     <p>
       Last rebuild check {istDateTime(rebuild.finished_ts)}: reproduced {counted(rebuild.keys, 'keys')} over{' '}
       {counted(rebuild.source_days, 'source-days')}
+      {withdrawn > 0 && `, ${countText(withdrawn)} taken as withdrawn`}
     </p>
   )
 }

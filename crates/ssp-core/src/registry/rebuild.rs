@@ -7,6 +7,7 @@ use crate::registry::matrix::{MatrixDerived, derive_matrix};
 use crate::registry::record::{Batch, DayRecord};
 use crate::registry::register::{derive, underlying_of};
 use crate::registry::table::Registry;
+use crate::registry::withdrawn::read_withdrawn;
 use std::fmt::Debug;
 use std::fs;
 use std::path::Path;
@@ -23,6 +24,7 @@ pub struct Difference {
 pub struct Rebuild {
     pub source_days: u64,
     pub keys: u64,
+    pub withdrawn: u64,
     pub difference: Option<Difference>,
 }
 
@@ -45,6 +47,7 @@ pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
     let rebuild = Rebuild {
         source_days: 0,
         keys: 0,
+        withdrawn: 0,
         difference: None,
     };
     let path = folder.join(LOG_FILE);
@@ -55,20 +58,29 @@ pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
             return rebuild.stop(None, None, detail);
         }
     };
+    let withdrawn = match read_withdrawn(folder) {
+        Ok(withdrawn) => withdrawn,
+        Err(detail) => return rebuild.stop(None, None, detail),
+    };
     let read = read_log(&bytes);
     let mut rebuild = rebuild;
     let mut registry = Registry::default();
     for batch in &read.batches {
         let day = &batch.day;
-        if let Err(detail) = check_batch(archive, batch, &registry) {
+        let given = withdrawn.lists(day.date, &day.source);
+        if !given && let Err(detail) = check_batch(archive, batch, &registry) {
             return rebuild.stop(Some(day.date), Some(day.source.clone()), detail);
         }
         if let Err(error) = registry.apply_batch(batch) {
             let detail = format!("the log's batch does not replay: {error}");
             return rebuild.stop(Some(day.date), Some(day.source.clone()), detail);
         }
-        rebuild.source_days += 1;
-        rebuild.keys += batch.keys.len() as u64;
+        if given {
+            rebuild.withdrawn += 1;
+        } else {
+            rebuild.source_days += 1;
+            rebuild.keys += batch.keys.len() as u64;
+        }
     }
     match read.tail {
         Tail::Clean => rebuild,
@@ -195,3 +207,6 @@ fn same<T: PartialEq + Debug>(what: &str, logged: &T, derived: &T) -> Result<(),
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/rebuild.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/rebuild_withdrawn.rs"]
+mod withdrawn_tests;

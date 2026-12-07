@@ -10,6 +10,7 @@ import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
 import { RegistryState } from './RegistryState'
 import { WideTable } from './WideTable'
+import { WithdrawnDays } from './WithdrawnDays'
 import { ReadFailure } from '../../components/ReadFailure'
 import { problemsOf } from './Problems'
 
@@ -74,6 +75,13 @@ export function AdminMarketPage() {
       {data && (
         <div className={styles.sections}>
           <RegistryState registry={data.registry} />
+          {data.registry && (
+            <WithdrawnDays
+              days={data.registry.withdrawn}
+              problem={data.registry.withdrawn_problem}
+              sources={(data.archive?.sources ?? []).map((source) => source.source)}
+            />
+          )}
           <ReplayStore store={data.store} />
           <fieldset className={styles.panel}>
             <legend>Candles</legend>
