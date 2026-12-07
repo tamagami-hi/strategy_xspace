@@ -43,10 +43,20 @@ def write_bytes(path: Path, data: bytes) -> None:
     partial.replace(path)
 
 
-def write_day(path: Path, header: CandleHeader, spilled: Path, codec: Codec) -> None:
-    table: dict[str, dict[int, list]] = {item.symbol: {} for item in header.instruments}
+def read_spill(spilled: Path) -> dict[str, dict[int, list]]:
+    table: dict[str, dict[int, list]] = {}
     for line in spilled.read_text().splitlines():
         symbol, stamp, *cell = json.loads(line)
-        table[symbol].setdefault(stamp, cell)
+        table.setdefault(symbol, {}).setdefault(stamp, cell)
+    return table
+
+
+def write_day(
+    path: Path,
+    header: CandleHeader,
+    table: dict[str, dict[int, list]],
+    codec: Codec,
+) -> None:
     order = [item.symbol for item in header.instruments]
-    write_bytes(path, encode(header, frames_of(table, order), codec))
+    frames = frames_of({symbol: table[symbol] for symbol in order}, order)
+    write_bytes(path, encode(header, frames, codec))

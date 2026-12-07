@@ -1,20 +1,13 @@
 import json
-import sys
 from datetime import date
-from pathlib import Path
 
 import pytest
-from fyers_wide import GAPPY, MASTERS, NIFTY_GAP, TODAY, world
+from fyers_chains import keep_contract, option_row
+from fyers_wide import MASTERS, NIFTY_GAP, TODAY, world
 from fyers_world import FIXTURES, at
 from tools.fyers.backfill import Backfill
 from tools.fyers.candles import (
-    FLAG_DELTA,
-    FLAG_GAMMA,
-    FLAG_IV,
-    FLAG_OI,
     FLAG_PRESENT,
-    FLAG_THETA,
-    FLAG_VEGA,
     FLAG_VOLUME,
     CandleError,
     decode,
@@ -23,12 +16,11 @@ from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
 from tools.fyers.frames import write_frames
 from tools.fyers.ist import day_end, day_start
-from tools.fyers.ladder import SAFETY_FLOOR, STEPS, window_start
+from tools.fyers.ladder import STEPS
 from tools.fyers.masters import parse
 from tools.fyers.rawstore import Raw
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
-TICKVAULT = Path.home() / "PROJECTS" / "market_data_dwndr" / "backend"
 
 
 class Plain:
@@ -104,45 +96,6 @@ def test_an_index_day_is_one_file_of_its_minutes(out):
     assert [f.sequence for f in frames[:3]] == [0, 1, 2]
 
 
-def test_an_fno_day_holds_every_contract_that_traded_it(out):
-    frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
-    header, frames = read(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
-    by_symbol = {i.symbol: i for i in header.instruments}
-    assert set(by_symbol) == {
-        "NSE:NIFTY26D0125000CE",
-        "NSE:NIFTY26D0125000PE",
-        "NSE:NIFTY26D0125100CE",
-        "NSE:NIFTY26D0125100PE",
-        "NSE:NIFTY2612925000CE",
-        "NSE:NIFTY2612925000PE",
-        "NSE:NIFTY26DECFUT",
-    }
-    gappy = by_symbol[GAPPY]
-    assert (gappy.kind, gappy.expiry, gappy.strike_paise, gappy.side) == (
-        "option",
-        "2026-12-01",
-        2_510_000,
-        "CE",
-    )
-    future = by_symbol["NSE:NIFTY26DECFUT"]
-    assert (future.kind, future.expiry, future.strike_paise, future.side) == (
-        "future",
-        "2026-12-29",
-        0,
-        "",
-    )
-    assert len(frames) == 375
-    column = [i.symbol for i in header.instruments].index(GAPPY)
-    noon = next(
-        f for f in frames if f.timestamp_unix_ms == at(date(2026, 11, 26), 12, 0) * 1000
-    )
-    assert noon.flags[column] == 0
-    assert (noon.open[column], noon.close[column]) == (0, 0)
-    every = FLAG_PRESENT | FLAG_VOLUME | FLAG_OI | FLAG_IV | FLAG_DELTA
-    assert frames[0].flags[column] == every | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
-    assert frames[0].oi[column] == 1500
-
-
 def test_a_day_without_any_answer_writes_no_file_and_india_vix_refused_writes_none(out):
     written = frames_of(out, date(2026, 11, 28), date(2026, 11, 29))
     assert written == 0
@@ -151,138 +104,44 @@ def test_a_day_without_any_answer_writes_no_file_and_india_vix_refused_writes_no
     assert (out / "1MIN/INDEX/BSE/SENSEX/2026/2026-11-26.bin").is_file()
 
 
-def test_writing_again_gives_the_same_bytes_and_leaves_no_spill(out):
-    frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
-    path = out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin"
-    once = path.read_bytes()
-    frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
-    assert path.read_bytes() == once
-    assert not list((out / "_state").glob("spill*/**/*.jsonl"))
-
-
-@pytest.mark.skipif(not TICKVAULT.is_dir(), reason="tickvault's repository is not here")
-def test_tickvaults_scanner_counts_the_written_frames(out):
-    sys.path.insert(0, str(TICKVAULT))
-    try:
-        from app.bin_codec import scan
-    finally:
-        sys.path.remove(str(TICKVAULT))
-    frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
-    found = scan.scan_frames(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
-    assert (found.frames, found.truncated) == (375, False)
-
-
-def test_iv_and_the_greeks_reach_the_frames_with_their_own_flags(tmp_path):
-    from fyers_world import at as minute_at
-    from tools.fyers.candles import (
-        FLAG_DELTA,
-        FLAG_GAMMA,
-        FLAG_IV,
-        FLAG_THETA,
-        FLAG_VEGA,
-    )
-
-    greeks = FLAG_IV | FLAG_DELTA | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
-    wide = world()
-    quiet = minute_at(date(2026, 11, 26), 10, 0)
-    wide.greekless.add(quiet)
-    client = FyersClient(wide.send, TOKEN, Direct())
-    Backfill(client, Raw(tmp_path, Plain()), tmp_path, MASTERS, lambda line: None).run(
-        (1,), STEPS[:1], TODAY
-    )
-    frames_of(tmp_path, date(2026, 11, 26), date(2026, 11, 26))
-    header, frames = read(tmp_path / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
-    order = [i.symbol for i in header.instruments]
-    option, future = order.index(GAPPY), order.index("NSE:NIFTY26DECFUT")
-    first = frames[0]
-    assert first.flags[option] & greeks == greeks
-    assert (first.iv[option], first.delta[option], first.gamma[option]) == (
-        17.84,
-        0.5127,
-        0.0006,
-    )
-    assert (first.theta[option], first.vega[option]) == (-38.52, 4.21)
-    assert first.flags[future] & greeks == 0
-    still = next(f for f in frames if f.timestamp_unix_ms == quiet * 1000)
-    assert still.flags[option] & FLAG_PRESENT and still.flags[option] & greeks == 0
-    assert still.iv[option] == 0.0
-
-
-def test_an_answer_with_greeks_is_preferred_to_one_without(out, tmp_path_factory):
-    source = Raw(out, Plain())
-    greek = next(
-        e
-        for e in source.entries()
-        if f"/{GAPPY}/" in e["key"] and "expired-greeks" in e["key"]
-    )
-    plain = greek["key"].replace("expired-greeks", "expired")
-    body = json.loads(source.text(greek["key"]))
-    stripped = {
-        **body,
-        "columns": body["columns"][:7],
-        "candles": [r[:7] for r in body["candles"]],
-    }
-    fresh = tmp_path_factory.mktemp("kept_before_greeks")
-    raw = Raw(fresh, Plain())
-    raw.keep(plain, json.dumps(stripped), "ok", len(body["candles"]))
-    raw.keep(greek["key"], json.dumps(body), "ok", len(body["candles"]))
-    frames_of(fresh, date(2026, 11, 26), date(2026, 11, 26))
-    header, frames = read(fresh / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
-    column = [i.symbol for i in header.instruments].index(GAPPY)
-    assert frames[0].iv[column] == 17.84
-    assert [i.symbol for i in header.instruments].count(GAPPY) == 1
-
-
-def greeks_entry(raw):
-    return next(
-        e
-        for e in raw.entries()
-        if f"/{GAPPY}/" in e["key"] and "expired-greeks" in e["key"]
-    )
-
-
-def test_a_symbol_with_greeks_in_one_window_and_plain_in_another_writes_both(
-    out, tmp_path_factory
+@pytest.mark.parametrize(
+    ("stage", "underlying", "folder", "options", "future"),
+    [
+        (
+            2,
+            "NSE:NIFTYBANK-INDEX",
+            "BANKNIFTY",
+            ["NSE:BANKNIFTY26DEC50000CE", "NSE:BANKNIFTY26DEC50100PE"],
+            "NSE:BANKNIFTY26DECFUT",
+        ),
+        (
+            4,
+            "NSE:SBIN-EQ",
+            "SBIN",
+            ["NSE:SBIN26DEC800CE", "NSE:SBIN26DEC810PE"],
+            "NSE:SBIN26DECFUT",
+        ),
+    ],
+)
+def test_every_other_underlying_still_writes_its_all_strike_fno_day(
+    tmp_path, stage, underlying, folder, options, future
 ):
-    source = Raw(out, Plain())
-    greek = greeks_entry(source)
-    head, window = greek["key"].rsplit("/", 1)
-    start = int(window.split("-")[0])
-    earlier = f"{window_start(STEPS[0], start - 1, SAFETY_FLOOR)}-{start - 1}"
-    august = at(date(2026, 8, 20), 10, 0)
-    plain = {
-        "s": "ok",
-        "columns": ["timestamp", "open", "high", "low", "close", "volume"],
-        "candles": [[august, 10.0, 11.0, 9.0, 10.5, 75]],
-    }
-    refusal = {"s": "refused", "code": -50, "message": "Invalid input"}
-    fresh = tmp_path_factory.mktemp("greeks_in_one_window")
-    raw = Raw(fresh, Plain())
-    raw.keep(greek["key"], source.text(greek["key"]), "ok", greek["candles"])
-    raw.keep(f"{head}/{earlier}", json.dumps(refusal), "refused", 0)
-    plain_key = f"{head.replace('expired-greeks', 'expired')}/{earlier}"
-    raw.keep(plain_key, json.dumps(plain), "ok", 1)
-    frames_of(fresh, date(2026, 8, 20), date(2026, 11, 26))
-    for day, iv in ((date(2026, 8, 20), 0.0), (date(2026, 11, 26), 17.84)):
-        header, frames = read(fresh / f"1MIN/FNO/NSE/NIFTY/2026/{day}.bin")
-        column = [i.symbol for i in header.instruments].index(GAPPY)
-        assert frames[0].flags[column] & FLAG_PRESENT and frames[0].iv[column] == iv
-
-
-def test_an_answer_the_frames_cannot_read_is_refused_with_a_message(out):
-    raw = Raw(out, Plain())
-    entry = greeks_entry(raw)
-    body = json.loads(raw.text(entry["key"]))
-    body["candles"][0] = body["candles"][0][:3]
-    raw.keep(entry["key"], json.dumps(body), "ok", len(body["candles"]))
-    said = []
-    day = date(2026, 11, 26)
-    args = (out, MASTERS, (1,), STEPS[0], day, day, Plain(), said.append)
-    write_frames(raw, *args)
-    assert any(entry["key"] in line and "refused" in line for line in said)
-    header, _ = read(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
-    assert GAPPY not in [i.symbol for i in header.instruments]
-    assert "NSE:NIFTY26D0125000CE" in [i.symbol for i in header.instruments]
+    raw = Raw(tmp_path, Plain())
+    day, expiry = date(2026, 11, 26), date(2026, 12, 29)
+    window = (date(2026, 11, 2), expiry)
+    for n, symbol in enumerate(options):
+        row = option_row(at(day, 9, 15 + n), 100 + n)
+        keep_contract(raw, underlying, expiry, symbol, window, [row])
+    row = option_row(at(day, 9, 17), 900)[:7]
+    keep_contract(raw, underlying, expiry, future, window, [row], "expired")
+    args = (tmp_path, MASTERS, (stage,), STEPS[0], day, day, Plain(), lambda line: None)
+    assert write_frames(raw, *args) == 1
+    header, frames = read(tmp_path / f"1MIN/FNO/NSE/{folder}/2026/2026-11-26.bin")
+    assert (header.segment, header.name) == ("FNO", folder)
+    assert sorted(i.symbol for i in header.instruments) == sorted([*options, future])
+    assert len(frames) == 3
+    assert not (tmp_path / "1MIN/CHAIN").exists()
+    assert not (tmp_path / "1MIN/FUTURES").exists()
 
 
 def bse_index(token, symbol, name):

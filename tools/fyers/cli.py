@@ -97,7 +97,7 @@ def parser() -> argparse.ArgumentParser:
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     frames = commands.add_parser(
-        "frames", help="write BAR-5 day files from the kept answers"
+        "frames", help="write the BAR-5 and BAR-6 day files from the kept answers"
     )
     frames.add_argument("--stage", type=int, choices=(1, 2, 3, 4), action="append")
     frames.add_argument("--step", choices=[s.name for s in STEPS[:9]], default="1MIN")

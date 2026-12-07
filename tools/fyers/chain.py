@@ -1,0 +1,245 @@
+import json
+import shutil
+from bisect import bisect_left
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import date
+from pathlib import Path
+
+from tools.fyers.answers import ApiError, expiry_lists
+from tools.fyers.candles import FLAG_PRESENT, FLAG_VOLUME, CandleHeader
+from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
+from tools.fyers.dayfile import (
+    CELL,
+    EMPTY,
+    SOURCE,
+    instrument_of,
+    read_spill,
+    write_bytes,
+    write_day,
+)
+from tools.fyers.groups import FUTURES, Group
+from tools.fyers.ist import day_end, day_start, days
+from tools.fyers.kept import Kept, Seen, inside, preferred, spill
+from tools.fyers.ladder import Step
+from tools.fyers.names import option_parts
+from tools.fyers.rawstore import Codec, Raw
+from tools.fyers.universe import VIX
+
+STRIKES_PER_SIDE = 50
+CANDLE_FLAGS = FLAG_PRESENT | FLAG_VOLUME
+NOTHING = Candle(0, 0, 0, 0, 0, 0)
+
+
+@dataclass(frozen=True)
+class Day:
+    day: date
+    table: dict[str, dict[int, list]]
+    seen: dict[str, Seen]
+
+
+@dataclass(frozen=True)
+class Book:
+    contracts: dict[date, dict[str, tuple[int, str]]]
+    nearest: dict[date, date | None]
+    earlier: frozenset[str]
+
+
+def is_option(item: Kept) -> bool:
+    return item.expiry is not None and not item.symbol.endswith("FUT")
+
+
+def is_future(item: Kept) -> bool:
+    return item.expiry is not None and item.symbol.endswith("FUT")
+
+
+def listed_expiries(raw: Raw, underlying: str, say: Callable[[str], None]) -> set:
+    found: set[date] = set()
+    for entry in raw.entries():
+        if not entry["key"].startswith(f"lists/expiries/{underlying}/"):
+            continue
+        text = raw.text(entry["key"])
+        try:
+            options, _ = expiry_lists(json.loads(text)) if text else ([], [])
+        except (ApiError, ValueError) as error:
+            say(f"refused {entry['key']}: {error}; its expiries are not read")
+            continue
+        found |= set(options)
+    return found
+
+
+def contracts_of(mine: list[Kept], root: str, say: Callable[[str], None]) -> dict:
+    found: dict[date, dict[str, tuple[int, str]]] = {}
+    for item in filter(is_option, mine):
+        parts = option_parts(item.symbol, root, item.expiry)
+        if parts is not None:
+            place = (int(parts[0] * 100), parts[1])
+            found.setdefault(item.expiry, {})[item.symbol] = place
+    placed = {symbol for names in found.values() for symbol in names}
+    for symbol in sorted({k.symbol for k in mine if is_option(k)} - placed):
+        say(f"refused {symbol}: its strike and side are not in its symbol; no chain")
+    return found
+
+
+def window(strikes: list[int], spot: int) -> tuple[int, tuple[int, ...]]:
+    at = bisect_left(strikes, spot)
+    if 0 < at < len(strikes):
+        at = at if strikes[at] - spot <= spot - strikes[at - 1] else at - 1
+    at = min(at, len(strikes) - 1)
+    low = max(0, at - STRIKES_PER_SIDE)
+    return strikes[at], tuple(strikes[low : at + STRIKES_PER_SIDE + 1])
+
+
+def candle(cell: list | None) -> Candle:
+    if cell is None:
+        return NOTHING
+    flags = cell[0] & CANDLE_FLAGS
+    return Candle(flags, *cell[1:5], cell[5] if flags & FLAG_VOLUME else 0)
+
+
+def side(table: dict, symbols: list[str | None], stamp: int) -> Side:
+    cells = [table.get(s, {}).get(stamp, EMPTY) if s else EMPTY for s in symbols]
+    return Side(*(tuple(cell[i] for cell in cells) for i in range(CELL)))
+
+
+def listed_on(book: Book, held: Day, expiry: date) -> dict[str, tuple[int, str]]:
+    end = day_end(held.day)
+    return {
+        symbol: place
+        for symbol, place in book.contracts[expiry].items()
+        if symbol in book.earlier
+        or (symbol in held.seen and held.seen[symbol].first <= end)
+    }
+
+
+def chain_of(
+    group: Group, step: Step, held: Day, book: Book, say: Callable[[str], None]
+) -> tuple[ChainHeader, tuple[ChainFrame, ...]] | None:
+    named = f"{group.name} {held.day}"
+    spot = held.table.get(group.underlying)
+    expiry = book.nearest[held.day]
+    if not spot:
+        say(f"{named}: no spot candle, so no ATM; no chain file is written")
+        return None
+    if expiry is None:
+        say(f"{named}: no option expiry on or after it is known; no chain file")
+        return None
+    if expiry not in book.contracts:
+        say(f"{named}: the nearest expiry {expiry} has no kept option answers")
+        return None
+    listed = listed_on(book, held, expiry)
+    if not listed:
+        say(f"{named}: no strike of {expiry} had traded by then; no chain file")
+        return None
+    atm, axis = window(sorted({s for s, _ in listed.values()}), spot[min(spot)][1])
+    by_place = {place: symbol for symbol, place in listed.items()}
+    calls = [by_place.get((strike, "CE")) for strike in axis]
+    puts = [by_place.get((strike, "PE")) for strike in axis]
+    symbols = [group.underlying, VIX, *filter(None, calls + puts)]
+    stamps = sorted({t for s in symbols for t in held.table.get(s, {})})
+    frames = tuple(
+        ChainFrame(
+            stamp * 1000,
+            sequence,
+            candle(spot.get(stamp)),
+            candle(held.table.get(VIX, {}).get(stamp)),
+            side(held.table, calls, stamp),
+            axis,
+            side(held.table, puts, stamp),
+        )
+        for sequence, stamp in enumerate(stamps)
+    )
+    header = ChainHeader(
+        step.name,
+        held.day.isoformat(),
+        group.exchange,
+        group.name,
+        expiry.isoformat(),
+        SOURCE,
+        group.underlying,
+        VIX,
+        atm,
+    )
+    return header, frames
+
+
+def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) -> int:
+    items = [held.seen[s].item for s in held.table if s in held.seen]
+    futures = sorted(filter(is_future, items), key=lambda k: (k.expiry, k.symbol))
+    if not futures:
+        return 0
+    listed = tuple(instrument_of(item, group) for item in futures)
+    header = CandleHeader(
+        step.name,
+        held.day.isoformat(),
+        FUTURES,
+        group.exchange,
+        group.name,
+        SOURCE,
+        listed,
+    )
+    path = replace(group, segment=FUTURES).path(out, step, held.day, codec.suffix)
+    write_day(path, header, held.table, codec)
+    return 1
+
+
+def book_of(
+    raw: Raw, group: Group, mine: list[Kept], window: tuple, say: Callable
+) -> Book:
+    first, last = window
+    contracts = contracts_of(mine, group.name, say)
+    known = set(contracts) | listed_expiries(raw, group.underlying, say)
+    nearest = {
+        day: min((e for e in known if e >= day), default=None)
+        for day in days(first, last)
+    }
+    counts = {e["key"]: e.get("candles", 0) for e in raw.entries()}
+    earlier = frozenset(
+        k.symbol
+        for k in filter(is_option, mine)
+        if k.end < day_start(first) and counts.get(k.key, 0) > 0
+    )
+    return Book(contracts, nearest, earlier)
+
+
+def write_chains(
+    raw: Raw,
+    out: Path,
+    group: Group,
+    index: list[Kept],
+    step: Step,
+    window: tuple[date, date],
+    codec: Codec,
+    say: Callable[[str], None],
+) -> int:
+    mine = [k for k in index if group.selects(k)]
+    book = book_of(raw, group, mine, window, say)
+    chosen = set(book.nearest.values())
+    reading = [
+        k
+        for k in preferred(inside(mine, *window))
+        if not is_option(k) or k.expiry in chosen
+    ]
+
+    def wanted(item: Kept, day: date) -> bool:
+        return not is_option(item) or item.expiry == book.nearest[day]
+
+    folder = group.spill_folder(out, step)
+    shutil.rmtree(folder, ignore_errors=True)
+    seen = spill(raw, reading, window, folder, say, wanted)
+    written = 0
+    for spilled in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
+        held = Day(date.fromisoformat(spilled.stem), read_spill(spilled), seen)
+        written += write_futures(out, group, step, held, codec)
+        chain = chain_of(group, step, held, book, say)
+        if chain is not None:
+            path = group.path(out, step, held.day, codec.suffix)
+            write_bytes(path, encode_chain(*chain, codec))
+            written += 1
+        spilled.unlink()
+    shutil.rmtree(folder, ignore_errors=True)
+    if reading:
+        say(
+            f"{step.name} {group.segment} {group.exchange} {group.name}: {len(reading)} answers"
+        )
+    return written

@@ -3,6 +3,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from tools.fyers.answers import FIXED_COLUMNS, ApiError, columns, rows
 from tools.fyers.candles import (
@@ -18,7 +19,7 @@ from tools.fyers.candles import (
     paise,
 )
 from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
-from tools.fyers.ist import day_end, day_start
+from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.rawstore import Raw
 
@@ -139,3 +140,45 @@ def readable_rows(
     except (ApiError, ValueError) as error:
         say(f"refused {item.key}: {error}; its candles are not written")
         return None
+
+
+@dataclass(frozen=True)
+class Seen:
+    item: Kept
+    first: int
+
+
+def every_row(item: Kept, day: date) -> bool:
+    return True
+
+
+def spill(
+    raw: Raw,
+    kept: list[Kept],
+    window: tuple[date, date],
+    folder: Path,
+    say: Callable[[str], None],
+    wanted: Callable[[Kept, date], bool] = every_row,
+) -> dict[str, Seen]:
+    first, last = window
+    seen: dict[str, Seen] = {}
+    for item in kept:
+        found = readable_rows(raw, item, say)
+        if not found:
+            continue
+        by_day: dict[date, list] = {}
+        for candle in found:
+            day = ist_day(candle[0])
+            if first <= day <= last and wanted(item, day):
+                by_day.setdefault(day, []).append([item.symbol, *candle])
+        earliest = min(candle[0] for candle in found)
+        prior = seen.get(item.symbol)
+        holder = item if by_day or prior is None else prior.item
+        start = earliest if prior is None else min(prior.first, earliest)
+        seen[item.symbol] = Seen(holder, start)
+        for day, lines in by_day.items():
+            path = folder / f"{day}.jsonl"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a") as handle:
+                handle.write("".join(json.dumps(line) + "\n" for line in lines))
+    return seen

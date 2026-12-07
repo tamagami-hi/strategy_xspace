@@ -11,6 +11,7 @@ from tools.fyers.candles import (
     Instrument,
     encode,
 )
+from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
 from tools.fyers.check import check_day, minute_closes
 
 pytestmark = pytest.mark.skipif(
@@ -109,10 +110,40 @@ def fyers_files(out: Path, spot: dict[int, int], call: dict[int, int]) -> None:
         spot,
         "INDEX",
     )
-    option = Instrument(
-        "NSE:NIFTY26N2425000CE", "option", "2026-11-24", 2_500_000, "CE"
+    nothing = Candle(0, 0, 0, 0, 0, 0)
+    empty = Side(*(((0,),) * 7), *(((0.0,),) * 5))
+    frames = tuple(
+        ChainFrame(
+            t * 1000,
+            n,
+            nothing,
+            nothing,
+            Side(
+                (FLAG_PRESENT,),
+                *(((call[t],),) * 4),
+                (0,),
+                (0,),
+                *(((0.0,),) * 5),
+            ),
+            (2_500_000,),
+            empty,
+        )
+        for n, t in enumerate(sorted(call))
     )
-    write(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-24.bin", option, call, "FNO")
+    header = ChainHeader(
+        "1MIN",
+        DAY.isoformat(),
+        "NSE",
+        "NIFTY",
+        "2026-11-24",
+        "fyers",
+        "NSE:NIFTY50-INDEX",
+        "NSE:INDIAVIX-INDEX",
+        2_500_000,
+    )
+    path = out / "1MIN/CHAIN/NSE/NIFTY/2026/2026-11-24.bin"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(encode_chain(header, frames, Plain()))
 
 
 def test_the_checker_reports_minute_by_minute_agreement(tmp_path):
@@ -128,6 +159,7 @@ def test_the_checker_reports_minute_by_minute_agreement(tmp_path):
     fyers_files(out, spot, call)
     report = check_day(out, archive, "NIFTY", DAY, Plain(), Plain())
     assert report["schema"] == 2 and report["expiry"] == "2026-11-24"
+    assert report["fyers_expiry"] == "2026-11-24"
     assert report["spot"] == {
         "compared": 2,
         "equal": 1,

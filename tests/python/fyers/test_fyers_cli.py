@@ -354,7 +354,8 @@ def test_frames_and_the_check_run_from_the_command_line(tmp_path):
     assert (
         run("frames", "--stage", "1", "--from", "2026-11-26", "--to", "2026-11-26") == 0
     )
-    assert (run.out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin").is_file()
+    assert (run.out / "1MIN/CHAIN/NSE/NIFTY/2026/2026-11-26.bin").is_file()
+    assert not (run.out / "1MIN/FNO").exists()
     assert "day files written" in run.text
     day = date(2026, 11, 26)
     seconds = [(at(day, 9, 15 + n) + 30, 1050, 1050, 1050) for n in range(3)]

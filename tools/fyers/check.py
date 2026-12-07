@@ -4,6 +4,7 @@ from pathlib import Path
 
 from tools.fyers.archive import ArchiveError, ChainDay, day_paths, read_chain
 from tools.fyers.candles import FLAG_PRESENT, decode
+from tools.fyers.chainfile import decode_chain
 from tools.fyers.ist import in_session
 from tools.fyers.rawstore import Codec
 
@@ -74,6 +75,22 @@ def fyers_closes(path: Path, codec: Codec) -> dict[tuple, dict[int, int]]:
     return found
 
 
+def chain_closes(path: Path, codec: Codec) -> tuple[str, dict[tuple, dict[int, int]]]:
+    header, frames = decode_chain(path.read_bytes(), codec)
+    found: dict[tuple[int, str], dict[int, int]] = {}
+    for frame in frames:
+        minute = minute_of(frame.timestamp_unix_ms)
+        if not in_session(minute):
+            continue
+        for name, side in zip(SIDES, (frame.calls, frame.puts), strict=True):
+            for strike, flags, close in zip(
+                frame.strikes, side.flags, side.close, strict=True
+            ):
+                if flags & FLAG_PRESENT:
+                    found.setdefault((strike, name), {})[minute] = close
+    return header.expiry_date, found
+
+
 def located(out: Path, segment: str, name: str, day: date, codec: Codec) -> Path | None:
     pattern = f"1MIN/{segment}/*/{name}/{day:%Y}/{day}.bin{codec.suffix}"
     found = sorted(out.glob(pattern))
@@ -104,23 +121,20 @@ def check_day(
     )
     spot, options = minute_closes(merged)
     index_path = located(out, "INDEX", underlying, day, codec)
-    fno_path = located(out, "FNO", underlying, day, codec)
-    if index_path is None and fno_path is None:
+    chain_path = located(out, "CHAIN", underlying, day, codec)
+    if index_path is None and chain_path is None:
         raise ArchiveError(f"no FYERS day for {underlying} on {day}")
     index = (
         next(iter(fyers_closes(index_path, codec).values()), {}) if index_path else {}
     )
-    contracts = fyers_closes(fno_path, codec) if fno_path else {}
-    fyers_options = {
-        (strike, side): series
-        for (kind, expiry, strike, side), series in contracts.items()
-        if kind == "option" and expiry == merged.expiry
-    }
+    expiry, chain = chain_closes(chain_path, codec) if chain_path else ("", {})
+    fyers_options = chain if expiry == merged.expiry else {}
     keys = sorted(set(options) | set(fyers_options))
     return {
         "day": day.isoformat(),
         "underlying": underlying,
         "expiry": merged.expiry,
+        "fyers_expiry": expiry,
         "schema": merged.schema,
         "torn": merged.torn,
         "refused_frames": merged.refused,

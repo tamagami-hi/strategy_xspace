@@ -8,7 +8,11 @@ from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
 from tools.fyers.names import folder_name, index_names, roots
 from tools.fyers.rawstore import relative
-from tools.fyers.universe import Stage, exchange_of, stages
+from tools.fyers.universe import NIFTY, SENSEX, VIX, Stage, exchange_of, stages
+
+CHAIN = "CHAIN"
+FUTURES = "FUTURES"
+CHAINED = frozenset({NIFTY, SENSEX})
 
 
 @dataclass(frozen=True)
@@ -22,12 +26,13 @@ class Group:
     folder: str
 
     def selects(self, kept: Kept) -> bool:
-        if self.underlying:
-            return (
-                kept.endpoint in CONTRACT_ENDPOINTS
-                and kept.underlying == self.underlying
-            )
-        return kept.endpoint == "history" and kept.symbol in self.symbols
+        if kept.endpoint == "history":
+            return kept.symbol in self.symbols
+        return (
+            bool(self.underlying)
+            and kept.endpoint in CONTRACT_ENDPOINTS
+            and kept.underlying == self.underlying
+        )
 
     def path(self, out: Path, step: Step, day: date, suffix: str) -> Path:
         parts = [
@@ -39,6 +44,10 @@ class Group:
             f"{day}",
         ]
         return out / relative("/".join(p for p in parts if p), f".bin{suffix}")
+
+    def spill_folder(self, out: Path, step: Step) -> Path:
+        place = f"{step.name}/{self.segment}/{self.exchange}/{self.folder or 'ALL'}"
+        return out / "_state" / "spill" / relative(place, "")
 
 
 def holdings(group: Group) -> str:
@@ -81,12 +90,13 @@ def stage_groups(
             found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
     for underlying in stage.underlyings:
         name = underlyings.get(underlying) or underlying.split(":", 1)[1]
+        chained = underlying in CHAINED
         found.append(
             Group(
-                "FNO",
+                CHAIN if chained else "FNO",
                 exchange_of(underlying),
                 name,
-                frozenset(),
+                frozenset({underlying, VIX}) if chained else frozenset(),
                 underlying,
                 "",
                 folder_name(name),

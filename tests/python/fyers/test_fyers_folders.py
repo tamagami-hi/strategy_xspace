@@ -13,6 +13,7 @@ from tools.fyers.rawstore import Raw
 REAL = json.loads((FIXTURES / "stage_names_2026-12-03.json").read_text())["stages"]
 ON_DISK = json.loads((FIXTURES / "folders_on_disk.json").read_text())
 EVERY_STAGE = (1, 2, 3, 4)
+BAR_6 = {"FNO": "CHAIN"}
 
 
 class Plain:
@@ -60,10 +61,11 @@ def test_every_real_group_of_every_stage_has_a_folder_of_its_own():
         group.path(FIXTURES, STEPS[0], day, ".zst")
 
 
-def test_every_folder_already_on_beonedge_keeps_its_path():
+def test_every_folder_already_on_beonedge_keeps_its_name_nifty_and_sensex_f_o_as_chains():
     found = groups(real_masters(), EVERY_STAGE)
     for place, names in ON_DISK.items():
         _, segment, exchange = place.split("/")
+        segment = BAR_6.get(segment, segment)
         held = {
             g.folder: g.name
             for g in found
