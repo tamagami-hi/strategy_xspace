@@ -1,0 +1,146 @@
+use super::*;
+use crate::backtest::input::LeftOut;
+use crate::candles::calendar::index_days;
+use crate::candles::error::CandleFileError;
+use crate::candles::support::{OVERLAP_CHAIN, candle_fixtures, path_week};
+use crate::clock::Clock;
+use crate::results::daily::DayStatus;
+use std::os::unix::fs::PermissionsExt;
+use time::macros::date;
+
+const CHAIN_FILE: &str = "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst";
+
+fn nifty() -> Underlying {
+    Underlying::from_name("NIFTY").unwrap()
+}
+
+fn source(root: PathBuf) -> PathSource {
+    PathSource::new(root, nifty(), PathOrder::Colour).unwrap()
+}
+
+fn broken(case: &str) -> PathBuf {
+    candle_fixtures().join("broken").join(case)
+}
+
+#[test]
+fn a_chain_day_opens_as_its_path_with_the_chain_alone() {
+    let opened = source(path_week()).open(date!(2026 - 09 - 02)).unwrap();
+    let chain = opened.chain().unwrap();
+    assert_eq!(opened.date(), date!(2026 - 09 - 02));
+    assert!(opened.matrices().is_empty());
+    assert_eq!((chain.len(), chain.spot(1)), (4 * 375, Some(2_519_400)));
+    assert_eq!(opened.heap_bytes(), chain.heap_bytes());
+}
+
+#[test]
+fn the_source_walks_its_order() {
+    let high_first = PathSource::new(path_week(), nifty(), PathOrder::HighFirst).unwrap();
+    let opened = high_first.open(date!(2026 - 09 - 02)).unwrap();
+    assert_eq!(opened.chain().unwrap().spot(1), Some(2_520_800));
+}
+
+#[test]
+fn a_date_with_a_spot_file_and_no_chain_file_is_no_data() {
+    let friday = date!(2026 - 09 - 04);
+    let listed = index_days(&path_week(), "NIFTY").unwrap();
+    let held = listed.days.iter().find(|day| day.date == friday).unwrap();
+    assert!(held.spot && !held.chain);
+    let error = source(path_week()).open(friday).unwrap_err();
+    assert_eq!(
+        error,
+        ClockError::Candles(PathDayError::NoChain {
+            name: "NIFTY".into(),
+            date: friday,
+        })
+    );
+    assert!(!error.is_failure());
+    assert_eq!(
+        error.to_string(),
+        "no candle chain file for NIFTY on 2026-09-04, which a run with legs reads"
+    );
+    let left_out = LeftOut::of_failed_open(friday, error).unwrap();
+    assert_eq!(left_out.status, DayStatus::NoData.name());
+}
+
+#[test]
+fn a_date_with_no_file_at_all_is_no_data_too() {
+    let saturday = date!(2026 - 09 - 05);
+    let error = source(path_week()).open(saturday).unwrap_err();
+    assert!(matches!(
+        error,
+        ClockError::Candles(PathDayError::NoChain { .. })
+    ));
+}
+
+#[test]
+fn a_file_refused_whole_is_a_clock_error_naming_the_file() {
+    let error = source(broken("torn_tail"))
+        .open(date!(2026 - 10 - 29))
+        .unwrap_err();
+    let ClockError::Candles(PathDayError::Refused { file, error: why }) = &error else {
+        panic!("a torn file is refused, not {error:?}");
+    };
+    assert_eq!(file, CHAIN_FILE);
+    assert_eq!(why.kind(), "torn_tail");
+    assert!(
+        error
+            .to_string()
+            .starts_with(&format!("{CHAIN_FILE} is refused: "))
+    );
+    assert!(!error.is_failure());
+}
+
+#[test]
+fn an_unreadable_file_fails_the_run_rather_than_leaving_its_day_out() {
+    let root = tempfile::tempdir().unwrap();
+    let copy = root.path().join(CHAIN_FILE);
+    fs::create_dir_all(copy.parent().unwrap()).unwrap();
+    fs::copy(candle_fixtures().join("OHLC").join(OVERLAP_CHAIN), &copy).unwrap();
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o000)).unwrap();
+    let error = source(root.path().to_path_buf())
+        .open(date!(2026 - 10 - 29))
+        .unwrap_err();
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(matches!(
+        &error,
+        ClockError::Candles(PathDayError::Refused {
+            error: CandleFileError::Read(_),
+            ..
+        })
+    ));
+    assert!(error.is_failure());
+}
+
+#[test]
+fn refused_frames_are_counted_on_the_day() {
+    let opened = source(broken("stamp_repeated"))
+        .open(date!(2026 - 10 - 29))
+        .unwrap();
+    let chain = opened.chain().unwrap();
+    assert_eq!((chain.len(), chain.refused_frames()), (4 * 9, 1));
+}
+
+#[test]
+fn the_clock_opens_each_date_in_turn_and_names_the_one_without_a_chain() {
+    let dates = [date!(2026 - 09 - 03), date!(2026 - 09 - 04)];
+    let mut clock = Clock::new(source(path_week()), dates);
+    let (first, opened) = clock.next_day().unwrap();
+    assert_eq!(first, dates[0]);
+    assert_eq!(
+        opened.unwrap().chain().unwrap().expiry_date(),
+        date!(2026 - 09 - 08)
+    );
+    let (second, opened) = clock.next_day().unwrap();
+    assert_eq!(second, dates[1]);
+    assert!(matches!(
+        opened,
+        Err(ClockError::Candles(PathDayError::NoChain { .. }))
+    ));
+}
+
+#[test]
+fn an_underlying_with_no_exchange_opens_no_source() {
+    let unknown = Underlying::from_name("NIFTY100").unwrap();
+    let error = PathSource::new(path_week(), unknown, PathOrder::Colour).unwrap_err();
+    assert_eq!(error.name, "NIFTY100");
+}

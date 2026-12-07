@@ -3,10 +3,11 @@ use crate::candles::frame::Cell;
 use crate::candles::header::Schema;
 use crate::candles::names::Timeframe;
 use crate::candles::support::{
-    EQUITY_V1, EQUITY_V2, OVERLAP_CHAIN, assert_tally, manifest, number, ohlc, place,
+    EQUITY_V1, EQUITY_V2, OVERLAP_CHAIN, assert_tally, manifest, number, ohlc, path_week, place,
 };
 use serde_json::Value;
 use std::mem::size_of;
+use std::path::Path;
 
 fn stamps(entry: &Value) -> Vec<u64> {
     entry["stamps"]
@@ -17,8 +18,8 @@ fn stamps(entry: &Value) -> Vec<u64> {
         .collect()
 }
 
-fn check_chain(relative: &str, entry: &Value) {
-    let day = read_chain(&ohlc(), &place(relative)).expect(relative);
+fn check_chain(root: &Path, relative: &str, entry: &Value) {
+    let day = read_chain(root, &place(relative)).expect(relative);
     let frames = &day.reading.frames;
     assert!(day.reading.refused.is_empty(), "{relative}");
     assert_eq!(
@@ -58,8 +59,8 @@ fn check_chain(relative: &str, entry: &Value) {
     assert_tally(&puts, &tallies["puts"], &format!("{relative} puts"));
 }
 
-fn check_candles(relative: &str, entry: &Value) {
-    let day = read_candles(&ohlc(), &place(relative), Rows::All).expect(relative);
+fn check_candles(root: &Path, relative: &str, entry: &Value) {
+    let day = read_candles(root, &place(relative), Rows::All).expect(relative);
     assert!(day.reading.refused.is_empty(), "{relative}");
     let frames = &day.reading.frames;
     assert_eq!(
@@ -94,13 +95,22 @@ fn check_candles(relative: &str, entry: &Value) {
 
 #[test]
 fn every_fixture_day_decodes_to_the_python_decoders_manifest() {
-    let files = manifest()["files"].as_array().unwrap();
-    assert_eq!(files.len(), 14);
+    check_listed("files", "OHLC/", &ohlc(), 14);
+}
+
+#[test]
+fn every_path_week_day_decodes_to_the_python_decoders_manifest() {
+    check_listed("path_files", "PATH/", &path_week(), 14);
+}
+
+fn check_listed(key: &str, top: &str, root: &Path, count: usize) {
+    let files = manifest()[key].as_array().unwrap();
+    assert_eq!(files.len(), count);
     for entry in files {
-        let relative = entry["path"].as_str().unwrap().trim_start_matches("OHLC/");
+        let relative = entry["path"].as_str().unwrap().strip_prefix(top).unwrap();
         match Schema::of(place(relative).segment) {
-            Schema::Chain => check_chain(relative, entry),
-            Schema::Candles => check_candles(relative, entry),
+            Schema::Chain => check_chain(root, relative, entry),
+            Schema::Candles => check_candles(root, relative, entry),
         }
     }
 }

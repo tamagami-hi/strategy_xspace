@@ -6,12 +6,14 @@ writers need:
     /usr/bin/python3.14 tests/fixtures/candles/generate.py \
         --tickvault /home/nethunter07/PROJECTS/market_data_dwndr
 
-It replaces OHLC/, broken/ and manifest.json beside itself and writes nothing
-else outside its temporary folder. OHLC/ is an OHLC root as `frames` lays it
-out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its days; broken/<case>/ is
+It replaces OHLC/, PATH/, broken/ and manifest.json beside itself and writes
+nothing else outside its temporary folder. OHLC/ is an OHLC root as `frames`
+lays it out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its days; PATH/ is
+C1's NIFTY week for an ohlc run, path_days.py its days; broken/<case>/ is
 one hand-broken file each, broken_cases.py its cases. The manifest holds what
 the writers' own Python decoders read back from each file (header, stamps,
-flag tallies and sums), the file's and its body's sha256, and, with
+flag tallies and sums, OHLC/'s under "files" and PATH/'s under "path_files"),
+the file's and its body's sha256, and, with
 --tickvault, what tickvault's scan_frames finds in the body. Run again, it
 writes the same bytes; tests/python/fyers/test_candle_fixtures.py checks
 that, and under Python 3.13 checks the bodies through a plain codec.
@@ -41,7 +43,8 @@ COMMAND = (
     "/usr/bin/python3.14 tests/fixtures/candles/generate.py "
     "--tickvault /home/nethunter07/PROJECTS/market_data_dwndr"
 )
-OUTPUTS = ("OHLC", "broken", "manifest.json")
+TOPS = ("OHLC", "PATH", "broken")
+OUTPUTS = (*TOPS, "manifest.json")
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
 SUMS = ("open", "high", "low", "close", "volume", "oi")
 
@@ -183,12 +186,15 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
     days, broken = sibling("days"), sibling("broken_cases")
     ohlc = out / "OHLC"
     written = days.write_all(ohlc, codec)
+    week = sibling("path_days").write_all(out / "PATH", codec, days)
     skipped = days.write_skipped(ohlc, codec)
     with tempfile.TemporaryDirectory(dir=out) as scratch:
         files = [file_entry(out, p, codec, tickvault, Path(scratch)) for p in written]
+        path_files = [file_entry(out, p, codec, tickvault, Path(scratch)) for p in week]
     return {
         "command": COMMAND,
         "files": files,
+        "path_files": path_files,
         "skipped": [
             {
                 "path": p.relative_to(out).as_posix(),
@@ -202,7 +208,8 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
 
 
 def listed(manifest: dict) -> dict[str, str]:
-    found = {e["path"]: e["sha256"] for e in manifest["files"] + manifest["skipped"]}
+    entries = manifest["files"] + manifest["path_files"] + manifest["skipped"]
+    found = {e["path"]: e["sha256"] for e in entries}
     for case in manifest["broken"]:
         found[f"{case['root']}/{case['path']}"] = case["sha256"]
     return found
@@ -212,7 +219,7 @@ def check(tree: Path, manifest: dict) -> list[str]:
     expected = listed(manifest)
     on_disk = {
         p.relative_to(tree).as_posix()
-        for top in ("OHLC", "broken")
+        for top in TOPS
         for p in (tree / top).rglob("*")
         if p.is_file()
     }
@@ -251,7 +258,8 @@ def main() -> None:
                 target.unlink()
             shutil.move(stage / name, target)
     print(
-        f"{len(manifest['files'])} days, {len(manifest['skipped'])} skipped files, "
+        f"{len(manifest['files'])} days, {len(manifest['path_files'])} path-week days, "
+        f"{len(manifest['skipped'])} skipped files, "
         f"{len(manifest['broken'])} broken copies in {args.out}"
     )
 

@@ -9,6 +9,7 @@ use crate::archive::chain::once::open_day;
 use crate::archive::chain::plan::files_of_day;
 use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
+use crate::candles::path_source::PathDayError;
 use opening::Opening;
 use std::any::Any;
 use std::collections::VecDeque;
@@ -38,19 +39,24 @@ pub enum ClockError {
     Prefetch(String),
     #[error("the run was stopped while the day opened")]
     Stopped,
+    #[error(transparent)]
+    Candles(#[from] PathDayError),
 }
 
 impl ClockError {
     pub fn is_failure(&self) -> bool {
-        matches!(
-            self,
-            Self::Prefetch(_)
-                | Self::Day(DayError::Listing(_))
-                | Self::Day(DayError::FileRefused {
-                    error: FileError::Read(_),
-                    ..
-                })
-        )
+        match self {
+            Self::Candles(error) => error.is_failure(),
+            _ => matches!(
+                self,
+                Self::Prefetch(_)
+                    | Self::Day(DayError::Listing(_))
+                    | Self::Day(DayError::FileRefused {
+                        error: FileError::Read(_),
+                        ..
+                    })
+            ),
+        }
     }
 }
 

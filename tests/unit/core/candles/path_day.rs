@@ -1,0 +1,235 @@
+use super::*;
+use crate::candles::read::read_chain;
+use crate::candles::support::{WIDE_CHAIN, candle_fixtures, path_week, place};
+use crate::clock::sources::SourceDays;
+use crate::clock::unix_second;
+use crate::registry::table::Registry;
+use crate::view::View;
+use std::mem::size_of;
+use std::sync::Arc;
+use time::Date;
+use time::macros::{date, time};
+
+const MONDAY: Date = date!(2026 - 08 - 31);
+const WEDNESDAY: Date = date!(2026 - 09 - 02);
+const ATM: usize = 5;
+const FRAME_ROW_BYTES: usize = 32;
+const LTP_COLUMNS: usize = 2;
+const CELL_BYTES: usize = 4;
+
+fn walked(date: Date, order: PathOrder) -> DayColumns {
+    let relative = format!("1MIN/CHAIN/NSE/NIFTY/2026/{date}.bin.zst");
+    let day = read_chain(&path_week(), &place(&relative)).unwrap();
+    path_columns(&day, Underlying::from_name("NIFTY").unwrap(), order)
+}
+
+fn session_open(date: Date) -> u64 {
+    unix_second(date, time!(09:15))
+}
+
+fn spots(day: &DayColumns, frames: std::ops::Range<usize>) -> Vec<Option<i64>> {
+    frames.map(|frame| day.spot(frame)).collect()
+}
+
+fn ltp(day: &DayColumns, frame: usize, side: Side, position: usize) -> Option<i64> {
+    day.price(frame, side, PriceField::Ltp, position)
+}
+
+fn legs(day: &DayColumns, minute: usize, side: Side, position: usize) -> Vec<Option<i64>> {
+    (4 * minute..4 * minute + 4)
+        .map(|frame| ltp(day, frame, side, position))
+        .collect()
+}
+
+#[test]
+fn each_minute_is_four_frames_at_fifteen_thirty_forty_five_and_sixty_seconds() {
+    let day = walked(WEDNESDAY, PathOrder::Colour);
+    let start = session_open(WEDNESDAY);
+    let seconds: Vec<u64> = (0..8).map(|frame| day.second(frame)).collect();
+    let expected: Vec<u64> = (1..=8).map(|point| start + 15 * point).collect();
+    assert_eq!(seconds, expected);
+    assert_eq!(day.len(), 4 * 375);
+    assert_eq!(day.timestamp_ms(0), (start + 15) * 1_000);
+}
+
+#[test]
+fn a_green_minute_walks_the_spot_open_low_high_close_and_a_red_one_open_high_low_close() {
+    let day = walked(WEDNESDAY, PathOrder::Colour);
+    assert_eq!(
+        spots(&day, 0..4),
+        [2_520_000, 2_519_400, 2_520_800, 2_520_300].map(Some)
+    );
+    assert_eq!(
+        spots(&day, 4..8),
+        [2_520_500, 2_521_200, 2_520_000, 2_520_200].map(Some)
+    );
+}
+
+#[test]
+fn a_doji_is_walked_as_green() {
+    let day = walked(WEDNESDAY, PathOrder::Colour);
+    assert_eq!(
+        spots(&day, 8..12),
+        [2_521_000, 2_520_600, 2_521_400, 2_521_000].map(Some)
+    );
+}
+
+#[test]
+fn low_first_and_high_first_ignore_the_colour() {
+    let low_first = walked(WEDNESDAY, PathOrder::LowFirst);
+    assert_eq!(
+        spots(&low_first, 4..8),
+        [2_520_500, 2_520_000, 2_521_200, 2_520_200].map(Some)
+    );
+    let high_first = walked(WEDNESDAY, PathOrder::HighFirst);
+    assert_eq!(
+        spots(&high_first, 0..4),
+        [2_520_000, 2_520_800, 2_519_400, 2_520_300].map(Some)
+    );
+}
+
+#[test]
+fn at_the_spots_high_a_call_reads_its_high_and_a_put_its_low() {
+    let day = walked(WEDNESDAY, PathOrder::Colour);
+    assert_eq!(
+        legs(&day, 0, Side::Call, ATM),
+        [8_000, 7_650, 8_450, 8_150].map(Some)
+    );
+    assert_eq!(
+        legs(&day, 0, Side::Put, ATM),
+        [8_000, 8_400, 7_700, 7_880].map(Some)
+    );
+    assert_eq!(
+        legs(&day, 1, Side::Call, ATM),
+        [8_500, 8_950, 8_150, 8_350].map(Some)
+    );
+    assert_eq!(
+        legs(&day, 1, Side::Put, ATM),
+        [8_000, 7_700, 8_400, 8_120].map(Some)
+    );
+}
+
+#[test]
+fn the_atm_straddle_at_the_spots_high_is_the_calls_high_and_the_puts_low() {
+    let ids = Registry::default();
+    let days = Arc::new(SourceDays::new(
+        WEDNESDAY,
+        Some(walked(WEDNESDAY, PathOrder::Colour)),
+        Vec::new(),
+    ));
+    let mut view = View::new(days, &ids);
+    view.advance(session_open(WEDNESDAY) + 45);
+    let high = view.latest().unwrap();
+    assert_eq!(high.atm(), Some(ATM));
+    assert_eq!(high.straddle(ATM), Some(8_450 + 7_700));
+}
+
+#[test]
+fn india_vix_walks_its_own_candle_in_its_own_colours_order() {
+    let colour = walked(WEDNESDAY, PathOrder::Colour);
+    let vix = |day: &DayColumns| (0..4).map(|frame| day.vix(frame)).collect::<Vec<_>>();
+    assert_eq!(vix(&colour), [1_300, 1_320, 1_285, 1_290].map(Some));
+    let low_first = walked(WEDNESDAY, PathOrder::LowFirst);
+    assert_eq!(vix(&low_first), [1_300, 1_285, 1_320, 1_290].map(Some));
+}
+
+#[test]
+fn a_view_holds_nothing_of_a_minute_before_its_open_frame() {
+    let ids = Registry::default();
+    let days = Arc::new(SourceDays::new(
+        WEDNESDAY,
+        Some(walked(WEDNESDAY, PathOrder::Colour)),
+        Vec::new(),
+    ));
+    let start = session_open(WEDNESDAY);
+    let mut view = View::new(days, &ids);
+    view.advance(start);
+    assert!(view.latest().is_none());
+    view.advance(start + 14);
+    assert!(view.latest().is_none());
+    view.advance(start + 15);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_520_000));
+    view.advance(start + 60);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_520_300));
+    view.advance(start + 74);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_520_300));
+    view.advance(start + 75);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_520_500));
+}
+
+#[test]
+fn a_missing_candle_is_unknown_at_all_four_frames_while_the_others_are_known() {
+    let day = walked(MONDAY, PathOrder::Colour);
+    assert_eq!(legs(&day, 3, Side::Call, ATM), [None; 4]);
+    assert_eq!(
+        legs(&day, 3, Side::Put, ATM),
+        [8_000, 8_400, 7_700, 7_880].map(Some)
+    );
+    assert_eq!(
+        legs(&day, 3, Side::Call, ATM - 1),
+        [13_900, 13_550, 14_350, 14_050].map(Some)
+    );
+    assert_eq!(
+        legs(&day, 2, Side::Call, ATM),
+        [9_000, 8_650, 9_450, 9_000].map(Some)
+    );
+    assert_eq!(legs(&day, 4, Side::Put, ATM), [None; 4]);
+}
+
+#[test]
+fn a_missing_spot_leaves_the_extremes_unordered_under_the_colour_alone() {
+    let colour = walked(MONDAY, PathOrder::Colour);
+    assert_eq!(spots(&colour, 24..28), [None; 4]);
+    assert_eq!(
+        legs(&colour, 6, Side::Call, ATM),
+        [Some(11_000), None, None, Some(11_150)]
+    );
+    let low_first = walked(MONDAY, PathOrder::LowFirst);
+    assert_eq!(spots(&low_first, 24..28), [None; 4]);
+    assert_eq!(
+        legs(&low_first, 6, Side::Call, ATM),
+        [11_000, 10_650, 11_450, 11_150].map(Some)
+    );
+}
+
+#[test]
+fn a_minute_with_no_chain_frame_has_no_frames() {
+    let day = walked(MONDAY, PathOrder::Colour);
+    let start = session_open(MONDAY);
+    assert_eq!(day.len(), 4 * 374);
+    assert_eq!(day.at_second(start + 100 * 60), Some(4 * 100 - 1));
+    assert_eq!(day.at_second(start + 100 * 60 + 15), None);
+    assert_eq!(day.second(4 * 100), start + 101 * 60 + 15);
+}
+
+#[test]
+fn the_day_holds_its_chains_axis_expiry_and_the_ltp_alone() {
+    let day = walked(MONDAY, PathOrder::Colour);
+    let axis: Vec<i64> = (0..11).map(|k| 2_475_000 + 5_000 * k).collect();
+    assert_eq!(day.strikes(0), axis.as_slice());
+    assert_eq!(day.expiry_date(), date!(2026 - 09 - 01));
+    assert_eq!((day.date(), day.underlying().name()), (MONDAY, "NIFTY"));
+    assert!(day.holds(Column::Price(PriceField::Ltp)));
+    assert!(!day.holds(Column::Price(PriceField::Bid)));
+    assert_eq!(day.refused_frames(), 0);
+}
+
+fn expected_bytes(frames: usize, strikes: usize) -> usize {
+    let axis = strikes * size_of::<i64>() + 2 * size_of::<u32>();
+    frames * (FRAME_ROW_BYTES + strikes * LTP_COLUMNS * CELL_BYTES) + axis
+}
+
+#[test]
+fn a_days_bytes_are_its_frames_times_their_row_and_cells_plus_its_axis() {
+    let monday = walked(MONDAY, PathOrder::Colour);
+    assert_eq!(monday.heap_bytes(), expected_bytes(4 * 374, 11));
+    let wide = read_chain(&candle_fixtures().join("OHLC"), &place(WIDE_CHAIN)).unwrap();
+    let sensex = path_columns(
+        &wide,
+        Underlying::from_name("SENSEX").unwrap(),
+        PathOrder::Colour,
+    );
+    assert_eq!((sensex.len(), sensex.width(0)), (4 * 375, 101));
+    assert_eq!(sensex.heap_bytes(), expected_bytes(4 * 375, 101));
+    assert!(sensex.heap_bytes() < 2 * 1024 * 1024);
+}

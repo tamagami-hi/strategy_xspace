@@ -5,6 +5,9 @@ pub mod frame;
 pub mod header;
 pub mod iv;
 pub mod names;
+pub mod path;
+pub mod path_day;
+pub mod path_source;
 pub mod read;
 pub mod replay_day;
 

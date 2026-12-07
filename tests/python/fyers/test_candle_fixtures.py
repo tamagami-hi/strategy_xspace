@@ -33,7 +33,7 @@ def test_every_committed_file_is_the_manifests():
 
 
 def test_one_edited_byte_fails_the_check(tmp_path):
-    for top in ("OHLC", "broken"):
+    for top in generator().TOPS:
         shutil.copytree(FIXTURES / top, tmp_path / top)
     edited = tmp_path / CHAIN
     data = bytearray(edited.read_bytes())
@@ -45,7 +45,7 @@ def test_one_edited_byte_fails_the_check(tmp_path):
 
 
 def test_an_unlisted_file_fails_the_check(tmp_path):
-    for top in ("OHLC", "broken"):
+    for top in generator().TOPS:
         shutil.copytree(FIXTURES / top, tmp_path / top)
     (tmp_path / "OHLC" / "1MIN" / "stray.bin.zst").write_bytes(b"x")
     assert generator().check(tmp_path, MANIFEST) == [
@@ -56,9 +56,10 @@ def test_an_unlisted_file_fails_the_check(tmp_path):
 def test_the_bodies_and_readings_regenerate_through_a_plain_codec(tmp_path):
     module = generator()
     again = json.loads(json.dumps(module.build(tmp_path, module.Plain())))
-    assert [without(e, RECOMPRESSED) for e in again["files"]] == [
-        without(e, RECOMPRESSED) for e in MANIFEST["files"]
-    ]
+    for key in ("files", "path_files"):
+        assert [without(e, RECOMPRESSED) for e in again[key]] == [
+            without(e, RECOMPRESSED) for e in MANIFEST[key]
+        ]
     assert [without(e, ("sha256",)) for e in again["broken"]] == [
         without(e, ("sha256",)) for e in MANIFEST["broken"]
     ]
