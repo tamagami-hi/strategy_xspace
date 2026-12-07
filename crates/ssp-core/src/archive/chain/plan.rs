@@ -18,7 +18,7 @@ use time::Date;
 pub struct DayPlan {
     files: ChainDayFiles,
     axes: DayAxes,
-    day: DayColumns,
+    pub(super) day: DayColumns,
 }
 
 impl DayPlan {
@@ -70,6 +70,14 @@ pub fn files_of_day(
 
 pub fn plan_day(files: ChainDayFiles, columns: &[Column]) -> Result<DayPlan, DayError> {
     let axes = scan_day_axes(&files);
+    plan_of(files, axes, columns)
+}
+
+pub(super) fn plan_of(
+    files: ChainDayFiles,
+    axes: DayAxes,
+    columns: &[Column],
+) -> Result<DayPlan, DayError> {
     let scan = axes.scan();
     if let Some(error) = &scan.error {
         return Err(error.clone());
@@ -179,25 +187,45 @@ impl DayColumns {
         let row = &mut self.frames[position];
         row.spot = frame.spot().unwrap_or(0);
         row.vix = frame.vix().unwrap_or(0);
-        let first = row.first_cell as usize;
-        for side in SIDES {
-            for field in PriceField::ALL {
-                let Some(column) = self.layout.price_slots[price_slot(field, side)] else {
-                    continue;
-                };
-                for strike in 0..frame.width() {
-                    let at = usize::from(column) * self.layout.cells + first + strike;
-                    self.put_price(at, frame.price(side, field, strike).unwrap_or(0));
-                }
+        let (first, layout) = (row.first_cell as usize, self.layout);
+        each_cell(&layout, frame, |column, strike, raw| {
+            let at = column * layout.cells + first + strike;
+            match raw {
+                Raw::Price(raw) => self.put_price(at, raw),
+                Raw::Quantity(raw) => self.put_quantity(at, raw),
             }
-            for field in QuantityField::ALL {
-                let Some(column) = self.layout.quantity_slots[quantity_slot(field, side)] else {
-                    continue;
-                };
-                for strike in 0..frame.width() {
-                    let at = usize::from(column) * self.layout.cells + first + strike;
-                    self.put_quantity(at, frame.quantity(side, field, strike));
-                }
+        });
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Raw {
+    Price(i64),
+    Quantity(u64),
+}
+
+pub(super) fn each_cell(
+    layout: &Layout,
+    frame: &ChainFrame<'_>,
+    mut put: impl FnMut(usize, usize, Raw),
+) {
+    for side in SIDES {
+        for field in PriceField::ALL {
+            let Some(column) = layout.price_slots[price_slot(field, side)] else {
+                continue;
+            };
+            for strike in 0..frame.width() {
+                let raw = frame.price(side, field, strike).unwrap_or(0);
+                put(usize::from(column), strike, Raw::Price(raw));
+            }
+        }
+        for field in QuantityField::ALL {
+            let Some(column) = layout.quantity_slots[quantity_slot(field, side)] else {
+                continue;
+            };
+            for strike in 0..frame.width() {
+                let raw = frame.quantity(side, field, strike);
+                put(usize::from(column), strike, Raw::Quantity(raw));
             }
         }
     }

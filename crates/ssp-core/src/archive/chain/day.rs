@@ -73,7 +73,7 @@ impl Layout {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct DayColumns {
     pub(super) underlying: Underlying,
     pub(super) date: Date,
@@ -224,29 +224,23 @@ impl DayColumns {
     }
 
     pub(super) fn put_price(&mut self, at: usize, raw: i64) {
-        self.prices[at] = match i32::try_from(raw) {
-            Ok(narrow) if narrow != WIDE_PRICE => narrow,
-            _ => {
-                self.wide_prices.push(Wide {
-                    cell: at as u32,
-                    value: raw,
-                });
-                WIDE_PRICE
-            }
-        };
+        self.prices[at] = narrow_price(raw).unwrap_or_else(|| {
+            self.wide_prices.push(Wide {
+                cell: at as u32,
+                value: raw,
+            });
+            WIDE_PRICE
+        });
     }
 
     pub(super) fn put_quantity(&mut self, at: usize, raw: u64) {
-        self.quantities[at] = match u32::try_from(raw) {
-            Ok(narrow) if narrow != WIDE_QUANTITY => narrow,
-            _ => {
-                self.wide_quantities.push(Wide {
-                    cell: at as u32,
-                    value: raw,
-                });
-                WIDE_QUANTITY
-            }
-        };
+        self.quantities[at] = narrow_quantity(raw).unwrap_or_else(|| {
+            self.wide_quantities.push(Wide {
+                cell: at as u32,
+                value: raw,
+            });
+            WIDE_QUANTITY
+        });
     }
 
     pub(super) fn settle_wide(&mut self) {
@@ -271,6 +265,18 @@ fn wide<T: Copy>(table: &[Wide<T>], at: usize) -> T {
         .binary_search_by_key(&(at as u32), |wide| wide.cell)
         .expect("a cell marked wide has its value in the wide table");
     table[found].value
+}
+
+pub(super) fn narrow_price(raw: i64) -> Option<i32> {
+    i32::try_from(raw)
+        .ok()
+        .filter(|narrow| *narrow != WIDE_PRICE)
+}
+
+pub(super) fn narrow_quantity(raw: u64) -> Option<u32> {
+    u32::try_from(raw)
+        .ok()
+        .filter(|narrow| *narrow != WIDE_QUANTITY)
 }
 
 pub(super) fn price_slot(field: PriceField, side: Side) -> usize {

@@ -5,7 +5,8 @@ pub mod sources;
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::header::IST;
-use crate::archive::chain::plan::{files_of_day, plan_day};
+use crate::archive::chain::once::open_day;
+use crate::archive::chain::plan::files_of_day;
 use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
 use opening::Opening;
@@ -111,12 +112,13 @@ impl Opens for DaySource {
     type Day = DayColumns;
 
     fn open(&self, date: Date) -> Result<DayColumns, ClockError> {
-        let plan = plan_day(
+        let read = open_day(
             files_of_day(&self.archive, self.underlying, date)?,
             &self.columns,
+            self.day_budget_bytes,
         )?;
-        within_budget(plan.heap_bytes(), self.day_budget_bytes)?;
-        Ok(plan.build()?)
+        within_budget(read.heap_bytes(), self.day_budget_bytes)?;
+        Ok(read.build()?)
     }
 }
 

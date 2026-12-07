@@ -3,6 +3,7 @@ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::archive::support::fixtures;
+use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::clock::Clock;
 use crate::clock::sources::ChainSource;
 use crate::registry::log::read_log;
@@ -127,7 +128,15 @@ fn a_stored_day_is_read_from_the_store_and_equals_the_archive() {
     built(cache.path(), archive.path());
     let store = access(cache.path());
     let stored = store.open("INDICES/NIFTY", DATE, archive.path());
-    let plan = ChainPlan::new(stored.as_ref(), archive.path(), nifty(), DATE, &COLUMNS).unwrap();
+    let plan = ChainPlan::new(
+        stored.as_ref(),
+        archive.path(),
+        nifty(),
+        DATE,
+        &COLUMNS,
+        DAY_BUDGET_BYTES,
+    )
+    .unwrap();
     assert!(matches!(plan, ChainPlan::Stored(_)));
     let wrapped = StoredSources {
         sources: sources(archive.path()),

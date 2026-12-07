@@ -4,7 +4,8 @@ use super::read::{StoredMatrixPlan, StoredSource};
 use super::read_chain::StoredChainPlan;
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::chain::plan::{DayPlan, files_of_day, plan_day};
+use crate::archive::chain::once::{ReadDay, open_day};
+use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::error::DayError;
 use crate::archive::halt;
 use crate::archive::layout::Underlying;
@@ -50,7 +51,7 @@ fn refused(source: &str, date: Date, error: &dyn std::fmt::Display) {
 
 enum ChainPlan<'a> {
     Stored(Box<StoredChainPlan<'a>>),
-    Archive(Box<DayPlan>),
+    Archive(Box<ReadDay>),
 }
 
 impl<'a> ChainPlan<'a> {
@@ -60,6 +61,7 @@ impl<'a> ChainPlan<'a> {
         underlying: Underlying,
         date: Date,
         columns: &[Column],
+        budget: usize,
     ) -> Result<Self, DayError> {
         if let Some(stored) = stored {
             match stored.plan_chain(columns) {
@@ -67,9 +69,10 @@ impl<'a> ChainPlan<'a> {
                 Err(error) => refused(&source_of(underlying), date, &error),
             }
         }
-        Ok(Self::Archive(Box::new(plan_day(
+        Ok(Self::Archive(Box::new(open_day(
             files_of_day(archive, underlying, date)?,
             columns,
+            budget,
         )?)))
     }
 
@@ -172,7 +175,14 @@ impl Opens for StoredDaySource {
             day_budget_bytes,
         } = &self.source;
         let stored = self.store.open(&source_of(*underlying), date, archive);
-        let plan = ChainPlan::new(stored.as_ref(), archive, *underlying, date, columns)?;
+        let plan = ChainPlan::new(
+            stored.as_ref(),
+            archive,
+            *underlying,
+            date,
+            columns,
+            *day_budget_bytes,
+        )?;
         within_budget(plan.heap_bytes(), *day_budget_bytes)?;
         Ok(plan.build(archive, *underlying, date, columns)?.0)
     }
@@ -206,6 +216,7 @@ impl Opens for StoredSources {
                 source.underlying,
                 date,
                 &source.columns,
+                self.sources.day_budget_bytes,
             )?),
             None => None,
         };

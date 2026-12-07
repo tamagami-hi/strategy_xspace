@@ -1,5 +1,6 @@
 use super::*;
 use crate::archive::chain::columns::{PriceField, QuantityField};
+use crate::archive::chain::plan::plan_day;
 use crate::archive::halt;
 use crate::archive::support::{day, fixtures, named};
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -65,9 +65,19 @@ pub fn scan_segment_axes(
     underlying: Underlying,
     date: Date,
 ) -> (SegmentScan, SegmentAxes) {
+    scan_segment_axes_with(file, underlying, date, &mut |_, _, _| {})
+}
+
+pub fn scan_segment_axes_with(
+    file: &SegmentFile,
+    underlying: Underlying,
+    date: Date,
+    also: &mut impl FnMut(&FrameEntry, &[u8], &ChainHeader),
+) -> (SegmentScan, SegmentAxes) {
     let mut axes = SegmentAxes::default();
     let scan = scan_segment_with(file, underlying, date, &mut |entry, payload, header| {
-        axes.record(entry, payload, header)
+        axes.record(entry, payload, header);
+        also(entry, payload, header);
     });
     axes.settle(&scan);
     (scan, axes)
@@ -80,6 +90,10 @@ pub struct DayAxes {
 }
 
 impl DayAxes {
+    pub(crate) fn of(scan: DayScan, segments: Vec<SegmentAxes>) -> Self {
+        Self { scan, segments }
+    }
+
     pub fn scan(&self) -> &DayScan {
         &self.scan
     }

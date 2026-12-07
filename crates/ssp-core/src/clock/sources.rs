@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::chain::plan::{files_of_day, plan_day};
+use crate::archive::chain::once::open_day;
+use crate::archive::chain::plan::files_of_day;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
@@ -86,9 +87,10 @@ impl Opens for Sources {
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
         let chain = match &self.chain {
-            Some(source) => Some(plan_day(
+            Some(source) => Some(open_day(
                 files_of_day(&self.archive, source.underlying, date)?,
                 &source.columns,
+                self.day_budget_bytes,
             )?),
             None => None,
         };
