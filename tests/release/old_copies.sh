@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The old copies DEP-12's move left in the app data (DEP-13): a deploy removes
-# market/ and registry/ there, marked .ssp-moved, once every rollback release it
-# keeps is D59 (0.1.1-dev.1187) or later, through the stack's own image as uid
-# 10001; otherwise it leaves them and says why. The folder itself stays, since it
+# The old copies DEP-12's move left in the app data (DEP-13, DEP-14): a deploy
+# removes market/, registry/ and lots/ there, marked .ssp-moved, once every
+# rollback release it keeps is D59 (0.1.1-dev.1187) or later, through the stack's
+# own image as uid 10001; otherwise it leaves them and says why. The folder itself stays, since it
 # is the running release's mount point, and a report says what would go.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -179,7 +179,7 @@ fresh
 docker_that 0
 found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
 check "with every kept release D59 or later the old copies go" "$(status_of "$found")" 0
-check "market and registry, each in its own container, never lots" "$(containers)" "ssp-old-copy-market ssp-old-copy-registry "
+check "market, registry and lots, each in its own container" "$(containers)" "ssp-old-copy-lots ssp-old-copy-market ssp-old-copy-registry "
 holds "and what went is said" "$found" "removed $WORK/stack/data/market: 3 files, 1234 bytes"
 args="$(cat "$WORK/stack/docker.args.ssp-old-copy-market")"
 holds "as the containers' uid" "$args" "$(id -u):$(id -u)"
@@ -212,12 +212,12 @@ found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove 0.1.1-dev.1
 check "a kept release from before D59 leaves them" "$(status_of "$found")" 0
 check "with no container run" "$(containers)" ""
 holds "and says which release keeps them and why" "$found" "0.1.1-dev.1150.gabcdef012 is kept for a rollback and is older than D59 (0.1.1-dev.1187)"
-holds "and where they stay" "$found" "$WORK/stack/data/market and $WORK/stack/data/registry stay"
+holds "and where they stay" "$found" "$WORK/stack/data/market, $WORK/stack/data/registry and $WORK/stack/data/lots stay"
 
 fresh
 docker_that 0
 found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove)"
-check "with no rollback release kept they go" "$(containers)" "ssp-old-copy-market ssp-old-copy-registry "
+check "with no rollback release kept they go" "$(containers)" "ssp-old-copy-lots ssp-old-copy-market ssp-old-copy-registry "
 
 fresh
 docker_that 0 "newer
@@ -236,6 +236,83 @@ docker_that 1 "rm: cannot remove"
 found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
 check "a removal that fails is said" "$(status_of "$found")" 1
 holds "with the container's words" "$found" "rm: cannot remove"
+
+# ── the old lots copy, the deploy's own command run here (DEP-14) ────────────
+
+# docker_that_runs — runs each container's command here, as this user, over the
+# folders its --mount options name.
+docker_that_runs() {
+    cat > "$WORK/stack/docker" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == run ]] || exit 0
+declare -A at=()
+while [[ $# -gt 0 && "$1" != -c ]]; do
+    if [[ "$1" == --mount ]]; then
+        IFS=, read -r _ src dst _ <<<"$2"
+        at[${dst#dst=}]="${src#src=}"
+        shift
+    fi
+    shift
+done
+script="$2"
+shift 2
+args=()
+for arg in "$@"; do args+=("${at[$arg]:-$arg}"); done
+exec sh -c "$script" "${args[@]}"
+EOF
+    chmod +x "$WORK/stack/docker"
+}
+
+LOTS_FILE="$WORK/stack/data/lots/dhan/2026-12-02.csv.zst"
+
+lots_moved() {
+    fresh
+    mkdir -p "$WORK/stack/data/lots/dhan" "$WORK/stack/home/lots/dhan"
+    printf 'dhan master' > "$LOTS_FILE"
+    touch -d '-1 minute' "$LOTS_FILE"
+    printf 'moved to the market data drive at then\n' > "$WORK/stack/data/lots/.ssp-moved"
+    printf 'moved 1 files, 11 bytes at then\n' > "$WORK/stack/home/lots/.ssp-whole"
+    docker_that_runs
+}
+
+# lots_kept <output> <words> — whether the old lots copy is still there and the
+# deploy said the words of it.
+lots_kept() {
+    [[ "$(cat "$LOTS_FILE" 2>/dev/null)" == "dhan master" ]] || { echo "the old lots copy was emptied"; return; }
+    [[ "$1" == *"$2"* ]] || { printf 'kept, but the deploy said: %s' "$1"; return; }
+    echo "kept, and said"
+}
+
+lots_moved
+found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy report "${KEPT[@]}")"
+check "a report says what would go of the old lots copy, removing nothing" \
+    "$(lots_kept "$found" "would remove $WORK/stack/data/lots: 1 files, 11 bytes")" "kept, and said"
+
+found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
+holds "a marked old lots copy of a whole folder is removed, saying what went" "$found" \
+    "removed $WORK/stack/data/lots: 1 files, 11 bytes"
+check "everything in it goes, the mark too, and the folder stays" \
+    "$(find "$WORK/stack/data/lots" | sed "s#^$WORK/stack/##")" "data/lots"
+
+lots_moved
+rm "$WORK/stack/data/lots/.ssp-moved"
+found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
+check "an old lots copy without the move's mark is left, saying why" \
+    "$(lots_kept "$found" "$WORK/stack/data/lots is left: it lacks the move's mark (.ssp-moved)")" "kept, and said"
+
+lots_moved
+rm "$WORK/stack/home/lots/.ssp-whole"
+found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
+check "an old lots copy whose folder on the drive is not marked whole is left, saying why" \
+    "$(lots_kept "$found" "$WORK/stack/data/lots is left: $WORK/stack/home/lots is not marked whole (.ssp-whole)")" "kept, and said"
+
+lots_moved
+printf 'a later master' > "$WORK/stack/data/lots/dhan/2026-12-03.csv.zst"
+touch -d '+1 minute' "$WORK/stack/data/lots/dhan/2026-12-03.csv.zst"
+found="$(run ssp_remove_old_copies ssp-app:1.2.3 ssp-old-copy remove "${KEPT[@]}")"
+check "an old lots copy written after its move is left, saying why" \
+    "$(lots_kept "$found" "$WORK/stack/data/lots is left: it holds file(s) written after its move")" "kept, and said"
+holds "naming what is newer" "$found" "$WORK/stack/data/lots/dhan/2026-12-03.csv.zst"
 
 # ── what the next deploy keeps, for a report ────────────────────────────────
 

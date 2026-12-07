@@ -75,11 +75,11 @@ $T down
 $T seed-move <version>
 $T up <version>     # moves market/ and registry/, makes lots/, then starts
 $T up <version>     # moves nothing
-$T old-copies       # what the live deploy's code would remove of rehearsal/app_data (DEP-13)
+$T old-copies       # what the live deploy's code would remove of rehearsal/app_data (DEP-13, DEP-14)
 $T old-copies --remove
 ```
 
-`old-copies` runs the live deploy's own `ssp_remove_old_copies` on `rehearsal/app_data` through the running test image, as `ssp-test-old-copy-<name>`: it reports, or with `--remove` empties, `market/` and `registry/` there when each carries `.ssp-moved`, its folder in `data_home` carries `.ssp-whole` and nothing in it is newer than the mark, keeping the folders ([containers-and-deployment](containers-and-deployment.md#the-market-data-folders-dep-12)). The test keeps no rollback releases, so no release holds them back.
+`old-copies` runs the live deploy's own `ssp_remove_old_copies` on `rehearsal/app_data` through the running test image, as `ssp-test-old-copy-<name>`: it reports, or with `--remove` empties, `market/`, `registry/` and `lots/` there when each carries `.ssp-moved`, its folder in `data_home` carries `.ssp-whole` and nothing in it is newer than the mark, keeping the folders ([containers-and-deployment](containers-and-deployment.md#the-market-data-folders-dep-12)). The test keeps no rollback releases, so no release holds them back.
 
 **Rehearsed on 2026-12-02** with the live release's images (`0.1.1-dev.1178.g890f294aa`), before D59's first live deploy:
 

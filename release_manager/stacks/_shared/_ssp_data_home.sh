@@ -28,8 +28,8 @@
 #
 # A folder that is whole, with nothing newer in its old copy, is never touched,
 # so a second deploy changes nothing. Once no rollback release a deploy keeps is
-# older than D59, the deploy empties the old copies of market/ and registry/
-# (DEP-13, below).
+# older than D59, the deploy empties the old copies of market/, registry/ and
+# lots/ (DEP-13, DEP-14, below).
 # ─────────────────────────────────────────────────────────────────────────────
 
 SSP_DATA_HOME_NAMES=(market registry lots)
@@ -228,18 +228,17 @@ ssp_prepare_data_home() {
     ok "market, registry and lots folders owned by uid ${P[data_uid]}"
 }
 
-# ── the old copies go (DEP-13) ──────────────────────────────────────────────
+# ── the old copies go (DEP-13, DEP-14) ──────────────────────────────────────
 #
 # Every release from D59 (0.1.1-dev.1187) on mounts the drive's folders over the
 # old copies, so once no rollback release a deploy keeps is older than that,
-# nothing reads them. The deploy then empties each old copy of market/ and
-# registry/ through the stack's own image as uid 10001, and only one that carries
+# nothing reads them. The deploy then empties each old copy of market/, registry/
+# and lots/ through the stack's own image as uid 10001, and only one that carries
 # the move's mark, whose folder on the drive is marked whole, with nothing in it
 # newer than the mark. The folder itself stays: it is where the running release
 # mounts the drive's folder, and a mount point removed under running containers
-# takes their mount with it. lots/ is not one DEP-13 names, and stays (Q-92).
+# takes their mount with it.
 
-SSP_OLD_COPY_NAMES=(market registry)
 SSP_OLD_COPIES_FROM=0.1.1-dev.1187
 
 # SSP_OLD_COPY_CLEAR — run as uid 10001 with the move's four arguments and $5
@@ -319,8 +318,8 @@ ssp_remove_old_copy() {
 
 # ssp_remove_old_copies <image> <container prefix> <report|remove> [kept...] —
 # with every kept rollback release D59 or later, each old copy is emptied, or
-# what would go is reported; otherwise both stay, and each release that keeps
-# them is named. Status 1 when a container failed.
+# what would go is reported; otherwise all three stay, and each release that
+# keeps them is named. Status 1 when a container failed.
 ssp_remove_old_copies() {
     local image="$1" prefix="$2" mode="$3" version name held=() failed=0
     shift 3
@@ -331,10 +330,10 @@ ssp_remove_old_copies() {
         for version in "${held[@]}"; do
             info "$version is kept for a rollback and is older than D59 ($SSP_OLD_COPIES_FROM), so it reads the old copies"
         done
-        info "${P[data_app]}/market and ${P[data_app]}/registry stay until a deploy keeps only D59 or later"
+        info "${P[data_app]}/market, ${P[data_app]}/registry and ${P[data_app]}/lots stay until a deploy keeps only D59 or later"
         return 0
     fi
-    for name in "${SSP_OLD_COPY_NAMES[@]}"; do
+    for name in "${SSP_DATA_HOME_NAMES[@]}"; do
         ssp_remove_old_copy "$image" "$prefix-$name" "$mode" "$name" || failed=1
     done
     return "$failed"
