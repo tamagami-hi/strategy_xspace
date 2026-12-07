@@ -284,16 +284,24 @@ def test_sensex_is_a_chain_of_its_own_with_india_vix(tmp_path):
     assert not (tmp_path / "1MIN/CHAIN/NSE/NIFTY").exists()
 
 
-def test_no_chain_is_written_without_a_spot_candle_that_day(tmp_path):
+def test_days_without_a_spot_candle_get_no_chain_and_one_line_with_their_count(
+    tmp_path,
+):
     raw = Raw(tmp_path, Plain())
     keep_index(raw, NIFTY, EARLIER, {at(EARLIER, 9, 15): 25_000.0})
-    keep_chain(raw, NIFTY, "NIFTY", NEAR, [25_000])
-    _, said = run(tmp_path, EARLIER, DAY)
+    keep_chain(raw, NIFTY, "NIFTY", NEAR, [25_000], (EARLIER, DAY, NEXT))
+    _, said = run(tmp_path, EARLIER, NEXT)
     assert (
         read_chain_day(tmp_path, "NSE", "NIFTY", EARLIER)[0].expiry_date == "2026-12-01"
     )
-    assert not (tmp_path / "1MIN/CHAIN/NSE/NIFTY/2026/2026-11-26.bin").exists()
-    assert any("NIFTY 2026-11-26" in line and "no spot candle" in line for line in said)
+    for day in (DAY, NEXT):
+        assert not (tmp_path / f"1MIN/CHAIN/NSE/NIFTY/2026/{day}.bin").exists()
+    missed = [line for line in said if "no spot candle" in line]
+    line = (
+        "1MIN CHAIN NSE NIFTY: no chain file on 2 days from 2026-11-26 to"
+        " 2026-11-27: no spot candle, so no ATM"
+    )
+    assert missed == [line]
 
 
 def test_no_chain_is_written_when_the_nearest_listed_expiry_has_no_kept_options(
@@ -303,10 +311,11 @@ def test_no_chain_is_written_when_the_nearest_listed_expiry_has_no_kept_options(
     keep_expiries(raw, NIFTY, [date(2026, 11, 26), NEAR])
     _, said = run(tmp_path)
     assert not (tmp_path / "1MIN/CHAIN/NSE/NIFTY/2026/2026-11-26.bin").exists()
-    assert any(
-        "nearest expiry 2026-11-26" in line and "no kept option" in line
-        for line in said
+    line = (
+        "1MIN CHAIN NSE NIFTY: no chain file on 1 day from 2026-11-26 to"
+        " 2026-11-26: the nearest expiry has no kept option answers"
     )
+    assert [said_line for said_line in said if "no chain file" in said_line] == [line]
 
 
 def test_raw_is_unchanged_and_a_rewrite_gives_the_same_bytes(nifty):

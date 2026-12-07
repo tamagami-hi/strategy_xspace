@@ -114,25 +114,20 @@ def listed_by(
 
 
 def chain_of(
-    group: Group, step: Step, held: Day, book: Book, say: Callable[[str], None]
-) -> tuple[ChainHeader, tuple[ChainFrame, ...]] | None:
-    named = f"{group.name} {held.day}"
+    group: Group, step: Step, held: Day, book: Book
+) -> tuple[ChainHeader, tuple[ChainFrame, ...]] | str:
     spot = held.table.get(group.underlying)
     expiry = book.nearest[held.day]
     if not spot:
-        say(f"{named}: no spot candle, so no ATM; no chain file is written")
-        return None
+        return "no spot candle, so no ATM"
     if expiry is None:
-        say(f"{named}: no option expiry on or after it is known; no chain file")
-        return None
+        return "no option expiry on or after the day is known"
     if expiry not in book.contracts:
-        say(f"{named}: the nearest expiry {expiry} has no kept option answers")
-        return None
+        return "the nearest expiry has no kept option answers"
     opened = min(spot)
     listed = listed_by(book, held, expiry, opened)
     if not listed:
-        say(f"{named}: no strike of {expiry} had traded by then; no chain file")
-        return None
+        return "no strike of the nearest expiry had traded by the first spot candle"
     atm, axis = window(sorted({s for s, _ in listed.values()}), spot[opened][1])
     by_place = {place: symbol for symbol, place in listed.items()}
     calls = [by_place.get((strike, "CE")) for strike in axis]
@@ -229,19 +224,23 @@ def write_chains(
     folder = group.spill_folder(out, step)
     shutil.rmtree(folder, ignore_errors=True)
     seen = spill(raw, reading, window, folder, say, wanted)
-    written = 0
+    written, missed = 0, {}
     for spilled in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
         held = Day(date.fromisoformat(spilled.stem), read_spill(spilled), seen)
         written += write_futures(out, group, step, held, codec)
-        chain = chain_of(group, step, held, book, say)
-        if chain is not None:
+        chain = chain_of(group, step, held, book)
+        if isinstance(chain, str):
+            missed.setdefault(chain, []).append(held.day)
+        else:
             path = group.path(out, step, held.day, codec.suffix)
             write_bytes(path, encode_chain(*chain, codec))
             written += 1
         spilled.unlink()
     shutil.rmtree(folder, ignore_errors=True)
+    named = f"{step.name} {group.segment} {group.exchange} {group.name}"
+    for reason, gone in missed.items():
+        count = f"{len(gone)} day{'s' if len(gone) > 1 else ''}"
+        say(f"{named}: no chain file on {count} from {gone[0]} to {gone[-1]}: {reason}")
     if reading:
-        say(
-            f"{step.name} {group.segment} {group.exchange} {group.name}: {len(reading)} answers"
-        )
+        say(f"{named}: {len(reading)} answers")
     return written
