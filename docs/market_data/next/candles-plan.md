@@ -1,10 +1,11 @@
 # Broker candles: a plan
 
-**Status: proposed 2026-10-29 by the planning agent. Decided ([decisions.md](../decisions.md)):**
-- **BAR-2:** OHLC candles come from tickvault's upgrade, not from the 1-second grid.
-- **BAR-4:** the files follow §3's contract (its folders and its header), stored date-wise, one file per day.
+**Status: proposed 2026-10-29 by the planning agent; §3 to §6 rewritten 2026-12-07 for D73 to the files that exist, the FYERS backfill's (SRC-10, SRC-11, BAR-5, BAR-6). Decided ([decisions.md](../decisions.md), `docs/records/decisions.json`):**
+- **BAR-2:** OHLC candles come from files saved beside the archive, not from the 1-second grid.
+- **BAR-4:** one file per day, the timeframe in the path and the header. Its proposed layout (§3 as it stood until 2026-12-07) was never written; the files follow SRC-11's folders and BAR-5's and BAR-6's schemas instead.
+- **BAR-5, BAR-6:** the candle schema and the candle-chain schema, §3.
 
-**Nothing is built until tickvault has written real files** (the operator: "don't make this yet because i make the files then we will do it here"). The reader is then built here against them, and §3 is brought to what they hold. Names follow [architecture.md](../../plans/next/architecture.md): the reader is `ssp-core`'s `candles` module, and the files are mounted at `/data/candles` (`SSP_CANDLES_DIR`).
+**The files exist now.** `tools/fyers` writes them on `beonedge` under `/srv/data/DATA_DOWNLOADER/OHLC` ([fyers-historical-data](../reference/fyers-historical-data.md)), and tickvault's later end-of-day save writes the same schemas (BAR-5). §1 and §2 are the plan as it stood when tickvault was to write them. **D73 builds the reader and shows candle days in the replay, display only;** C1 builds the OHLC and hybrid runs and the feed's candles on the same reader. Names follow [architecture.md](../../plans/next/architecture.md): the reader is `ssp-core`'s `candles` module, and the files are mounted read-only at `/data/candles` (`SSP_CANDLES_DIR`).
 
 ## 1. What tickvault will provide
 
@@ -36,133 +37,161 @@ That design has three problems for a backtest:
 | **Every timeframe Kite offers,** for every instrument tickvault finds | the run may ask for any of them; the reader never resamples one into another without saying so (derived bars are BAR-3's, from seconds, and labelled) |
 | **Days and ranges discoverable without reading every file** | the run setup shows which days have candles for an instrument |
 
-## 3. The contract (BAR-4)
+## 3. The contract: the FYERS files as written (BAR-5, BAR-6, SRC-11)
 
-The contract, in tickvault's own conventions: little-endian, `[u32 payload_len][payload]` framing, a header frame then data frames, and whole-file zstd level 17 ([tickvault-archive](../reference/tickvault-archive.md)). The operator accepted its folders and its header, and set the file to one trading day. **What tickvault actually writes wins:** when its files exist, this section is corrected to them (rule 20) before the reader is written.
+This section restates [fyers-historical-data](../reference/fyers-historical-data.md) ("The folders", "The candle files", "The chain files") for the reader, checked against the writers in `tools/fyers`: `candles.py` (BAR-5), `chainfile.py` (BAR-6), `groups.py` (the paths) and `dayfile.py` (the write). **What the writers write wins:** where this section and they differ, this section is corrected (rule 20) before the reader changes.
 
-### Layout
+### Where the files are
 
-```
-/srv/data/DATA_DOWNLOADER/CANDLES/                    beside ARCHIVE/, owned by tickvault (uid 10001), read-only here
-  <timeframe>/                                        1m 3m 5m 10m 15m 30m 60m 1d, and any other timeframe tickvault gets
-    <segment>/                                        INDICES  NSE  NFO-FUT  NFO-OPT  BFO-FUT  BFO-OPT
-      <underlying>/                                   NIFTY, BANKNIFTY, SENSEX, … ; a stock's tradingsymbol for NSE and stock F&O
-        …/<YYYY-MM-DD>.bin.zst                        one trading day
-```
-
-| Segment | Path under `<underlying>/` | One file holds |
-| --- | --- | --- |
-| `INDICES`, `NSE` (equity) | `<YYYY-MM-DD>.bin.zst` | one trading day of the index or the stock |
-| `NFO-FUT`, `BFO-FUT` | `<expiry YYYY-MM-DD>/<YYYY-MM-DD>.bin.zst` | one trading day of one futures contract |
-| `NFO-OPT`, `BFO-OPT` | `<expiry YYYY-MM-DD>/<strike paise><CE\|PE>/<YYYY-MM-DD>.bin.zst` | one trading day of one option contract |
-
-- **One instrument per file,** since the header below carries one instrument's identity. If tickvault puts every instrument of an underlying in one file per day, the header becomes a list of identities and each frame names its row, as tickvault's matrix files do. §3 is then revised to that, not read around it.
-- **The `1d` timeframe** follows the same rule, so its file holds that day's single candle. If tickvault keeps daily candles otherwise, the reader follows.
-- **Timeframe folder names** map to Kite's intervals: `1m`=`minute`, `3m`=`3minute`, `5m`=`5minute`, `10m`=`10minute`, `15m`=`15minute`, `30m`=`30minute`, `60m`=`60minute`, `1d`=`day`.
-- **A stock's tradingsymbol never touches a path unescaped:** `M&M` becomes `M%26M` (percent-encoding of everything outside `[A-Za-z0-9._-]`), and the header keeps it verbatim.
-- **A file is written as `.<name>.tmp` and renamed when complete,** as tickvault's archive does; the reader skips dotfiles.
-
-### Header (tag 0)
+- **The root** is `/srv/data/DATA_DOWNLOADER/OHLC` on `beonedge` (SRC-11), mounted read-only at `/data/candles` (`SSP_CANDLES_DIR`), the whole OHLC root and nothing above it. Nothing in this repository but `tools/fyers` writes, moves, renames or chmods anything under it, as rule 4 holds for the archive. `_raw/`, `_coverage/` and `_state/` are the downloader's, and the reader never opens them.
+- **Modes:** the files belong to `beonedge` and are written under its umask 0002: folders 775, files 664 (checked on `beonedge` on 2026-12-07). The containers run as uid 10001, which reads them as "other", so every folder on a day's path needs o+rx and every day file o+r. The test stack checks this before it starts (D73 task 13).
+- **D73 reads three folders of `1MIN/`:**
 
 ```
-u32     tag                 = 0
-u32     schema_version      = 1
-String  timeframe           "5m"
-u32     step_seconds        300            (86400 for 1d)
-String  timestamp_basis     "start"        (the candle's opening time, as Kite stamps it)
-String  exchange            "NSE" | "NFO" | "BSE" | "BFO"
-String  segment             "NFO-OPT"
-String  kind                "INDEX" | "EQ" | "FUT" | "CE" | "PE"
-String  underlying          "NIFTY"
-String  tradingsymbol       "NIFTY25O2825000CE" (verbatim)
-String  broker              "kite"
-u64     instrument_token
-u64     exchange_token
-String  expiry              "2026-10-28" or "" (none)
-u8      has_strike          then i64 strike_paise if 1
-u8      has_lot_size        then u32 lot_size if 1
-i64     tick_size_paise
-u8      has_oi              1 when frames carry OI
-String  price_adjustment    "none" | "split_bonus" | "unknown"
-u8      continuous          1 for a continuous futures series, else 0
+/data/candles/1MIN/
+  CHAIN/<EXCHANGE>/<NAME>/<YYYY>/<YYYY-MM-DD>.bin.zst   an index's chain day: candle-chain v1 (BAR-6 for NIFTY and SENSEX, BAR-7 for every other index with F&O)
+  INDEX/<EXCHANGE>/<NAME>/<YYYY>/<YYYY-MM-DD>.bin.zst   an index's spot day: candles v2 (v1 still read), one instrument; India VIX is INDEX/NSE/INDIAVIX
+  EQUITY/<EXCHANGE>/<YYYY>/<YYYY-MM-DD>.bin.zst         every stock's cash candles that day: candles v2 (v1 still read), one instrument per stock
 ```
 
-### Data frame (tag 1), one per candle
+  `FUTURES/` (BAR-5 files with the segment `FUTURES`), a stock's `CHAIN/` files (BAR-7: its options with its own cash candle as the spot; a stock's candle day opens from its EQUITY row in D73), `FNO/` (the all-strike files written before BAR-6 and BAR-7, kept and no longer written), and the coarser timeframes (`3MIN/` to `240MIN/`, `1DAY/`, `1MONTH/`) are not read in D73; C1 reads what its runs need.
+- **The names in a path:**
+  - `<EXCHANGE>` is `NSE` or `BSE`. The reader finds an underlying's exchange with the classifier (`exchange::exchange_of`); an unclassified name has no folder and no days.
+  - `<NAME>` is the group's master name made safe: each character outside `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` becomes `_` (`names.folder_name`), so `NIFTY` is `NIFTY` and `M&M` is `M_M`. The header keeps the master's name verbatim. The reader turns a catalogue name into its folder by the same rule.
+  - `<YYYY>` is the day's year. A day file under another year's folder is skipped and counted as `wrong_year`.
+  - **A day file is exactly `<YYYY-MM-DD>.bin.zst`.** The writer writes `<YYYY-MM-DD>.bin.zst.partial` and renames it over the day file once whole (`dayfile.write_bytes`), so the reader skips and counts every `.partial` (`partial`) and every other name (`misnamed`) and never opens either. A day written again replaces its file by that rename, so a reader that has the old file open reads it whole.
+- **What a day has:** an index day has a chain when its CHAIN file exists, a spot when its INDEX file exists, and VIX when `INDEX/NSE/INDIAVIX/<YYYY>/` holds that day. A day with a spot and no chain is **spot-only**. On `beonedge` on 2026-12-07 `1MIN/` held 123,121 INDEX files, 2,170 EQUITY files and no CHAIN or FUTURES file (the stage 1 rerun of `frames` that writes them had not run), so every index day was spot-only until it runs.
+
+### What both schemas share
+
+- **Framing,** tickvault's: one zstd stream (level 17, the content checksum on) holding `[u32 length][payload]` records. The first record is the header (its payload starts `u32 tag = 0`); each later one is a data frame (`u32 tag = 1`). Integers are little-endian; a `String` is a `u64` byte count and UTF-8; a `Vec<T>` is a `u64` count and the elements; prices are `i64` paise, volume and open interest `u64`, IV and the Greeks `f64`.
+- **Telling the schemas apart:** every file starts with `u32 tag = 0`, `u32 schema_version`, then a `String` naming its schema: `"candles"` (versions 1 and 2) or `"candle-chain"` (version 1). Each version counts within its own name, and each reader refuses the other schema's file.
+- **The stamp:** `timestamp_unix_ms` is the candle's **start**, FYERS' epoch second × 1,000, on a whole minute of the file's IST date. A `1MIN` candle covers [start, start + 60 s), and **it is visible from its close, start + 60 s**, never before (rule 6: a bar is visible only after its last second). The 09:15 candle is first seen at 09:16:00, not at 09:15:59. `step_seconds` is 60 for `1MIN`.
+- **The flags,** one `u8` per instrument per frame: 1 the candle exists (its four prices are known together, each a whole number of paise), 2 its volume is known, 4 its open interest, 8 its IV, 16 its delta, 32 its gamma, 64 its theta, 128 its vega. **A value whose flag is off is written as 0 and means nothing:** the reader gives it as unknown (`None` in Rust, `null` in JSON), never as 0 (rule 5). A minute in which no instrument has a candle has no frame; an instrument with no candle in a frame's minute has flags 0 there.
+- There is no bid, ask or depth field in either schema, so nothing in them can be read as a quote.
+
+### `candles` (BAR-5), versions 1 and 2
+
+The header (tag 0):
 
 ```
-u32     tag                 = 1
-u64     timestamp_unix_ms   (the candle's start, per timestamp_basis)
-i64     open, high, low, close      paise
-u64     volume
-u64     oi                  present only when has_oi = 1
+u32     tag              = 0
+u32     schema_version   = 2                    (1 before D69 task 9)
+String  schema           "candles"
+String  timeframe        "1MIN"
+String  period           "2024-03-28"           the trading day
+String  segment          "INDEX" | "EQUITY" | "FUTURES" | "FNO"
+String  exchange         "NSE" | "BSE"
+String  name             the master's name: "NIFTY", "INDIAVIX"; "" for EQUITY
+String  source           "fyers"
+Vec     instruments      each: String symbol    "NSE:NIFTY50-INDEX", "NSE:M&M-EQ"
+                               String kind      "index" | "equity" | "future" | "option"
+                               String expiry    "" or "2024-03-28"
+                               i64    strike_paise   0 when none
+                               String side      "CE" | "PE" | ""
 ```
 
-Each file's frames must satisfy all of these:
-- strictly ascending by timestamp;
-- every timestamp on the file's trading date (IST, from its name);
-- every timestamp aligned to the session (intraday: `(ts − 09:15:00 IST) mod step_seconds = 0`; `1d`: 00:00 IST of the day);
-- `low ≤ open, close ≤ high`.
-
-A minute with no trade has no frame.
-
-### Summary (tag 2), optional, last
+A data frame (tag 1), one per minute in which any instrument has a candle; every vector holds one value per header instrument, position *i* being instrument *i*:
 
 ```
-u32 tag = 2,  u64 frame_count,  u64 first_ts,  u64 last_ts,  String fetched_at (ISO 8601)
+u32       tag = 1
+u64       timestamp_unix_ms                   the candle's start
+u64       sequence                            0, 1, 2, … in file order (read, never relied on)
+Vec<u8>   flags
+Vec<i64>  open, high, low, close              paise
+Vec<u64>  volume, oi
+Vec<f64>  iv, delta, gamma, theta, vega       version 2 only; iv in percent, as FYERS gives it
 ```
 
-It is written when the file is closed, so the reader can list ranges without decoding every frame. A file without one is still valid; the reader scans it.
+A version 1 file has the first seven vectors only: its IV and Greeks are unknown, and flag bits 8 to 128 are bits it does not define. A stock in an EQUITY file is the instrument whose `symbol` is `NSE:<tradingsymbol>-EQ` and whose `kind` is `equity` (`NSE:RELIANCE-EQ`, `NSE:M&M-EQ`).
 
-### A manifest per timeframe (optional)
+### `candle-chain` (BAR-6), version 1
 
-`CANDLES/<timeframe>/manifest.json` lists, per file, its path, header identity, trading date and frame count, rewritten atomically after each download job.
-- **With it,** the run setup lists availability in one read.
-- **Without it,** `ssp-app`'s `candles` module builds the same list by scanning paths and headers, and writes it under `/data/store/candles-index/` (the replay store's disk, rebuildable). `ssp-feed` mounts the store read-only and only reads that index; it never builds it.
+The header (tag 0):
+
+```
+u32     tag              = 0
+u32     schema_version   = 1
+String  schema           "candle-chain"
+String  timeframe        "1MIN"
+String  trading_date     "2024-03-28"
+String  exchange         "NSE" | "BSE"
+String  underlying       the root an option's symbol starts with: "NIFTY", "SENSEX", "BANKNIFTY", "M&M"
+String  expiry_date      the nearest expiry on or after the day (the day's own on an expiry day)
+String  source           "fyers"
+String  spot_symbol      "NSE:NIFTY50-INDEX", "BSE:SENSEX-INDEX"; a stock's cash symbol, "NSE:RELIANCE-EQ"
+String  vix_symbol       "NSE:INDIAVIX-INDEX" in every chain
+i64     atm_strike_paise the day's ATM, from its first spot candle
+```
+
+There is no risk-free rate: FYERS gives the IV and the Greeks.
+
+A data frame (tag 1), in tickvault's order:
+
+```
+u32   tag = 1
+u64   timestamp_unix_ms        the candle's start
+u64   sequence
+spot  u8 flags, i64 open, high, low, close, u64 volume       flags 1 and 2 only; no open interest
+vix   the same
+calls 12 vectors: flags (u8); open, high, low, close (i64); volume, oi (u64); iv, delta, gamma, theta, vega (f64)
+      strikes: Vec<i64> paise, strictly ascending, 1 to 101 of them, the same in every frame of the day
+puts  12 vectors, as calls
+```
+
+Position *i* of every side's vectors is `strikes[i]`. A frame is written for every minute in which the spot, VIX or any strike of the axis has a candle, and it ends at its last vector. The chain names no option's symbol: a leg is its strike, its side and the header's expiry.
+
+### What the reader refuses (rule 5)
+
+Nothing is repaired. Each refusal names the file, and a frame's its stamp or its position.
+
+- **The whole file,** and nothing of it is served:
+  - a zstd error or a failed content checksum;
+  - an empty stream, or a first record that is not a header (its tag is not 0);
+  - a `schema_version` its schema does not have, or the other schema's name;
+  - a header that disagrees with its path: the timeframe not the timeframe folder, the day not the file's name, the segment (`candles`) not the segment folder, the exchange not the exchange folder, or the name made safe not the name folder;
+  - a torn tail: a length prefix cut short, or one that promises more bytes than the stream holds.
+- **One frame,** left out and counted by kind, the rest of the file served:
+  - a payload shorter than its vectors need, or with bytes after its last vector;
+  - a vector whose length is not the header's instrument count (`candles`) or the frame's strike count (`candle-chain`);
+  - a stamp equal to or before the last kept frame's, a stamp not on a whole minute, or one off the file's IST date;
+  - a value not 0 whose flag is off;
+  - a flag bit the schema does not define: above 2 on a chain's spot or VIX candle, above 4 in a version 1 file;
+  - strikes not strictly ascending, none, more than 101, or not the axis of the day's first kept frame.
+
+### Candle days, from names alone
+
+`ssp-core::candles` lists an underlying's candle days from the tree's names, without opening a file:
+- **An index** (a name the catalogue lists as one, Q-96): the dates of the files under `CHAIN/<EXCHANGE>/<NAME>/` and `INDEX/<EXCHANGE>/<NAME>/`, each with whether it has a chain, a spot and VIX. A day is listed when it has a chain or a spot.
+- **A stock:** every date of `EQUITY/NSE/`. Whether that day's header lists the stock is known only by reading the file, which a replay does when it opens.
+- **Skipped and counted:** `partial`, `misnamed` and `wrong_year`, as above. A folder that cannot be listed is named, and its days are missing. An unclassified name gets no days, with the reason.
 
 ## 4. The reader: `ssp-core`'s `candles` module
 
-Written only once tickvault's files exist (BAR-4); this is how it will work.
+**D73 builds it for the replay, display only:**
+- **Decode** §3's files as a zstd stream, checking every frame as it comes, and hold only the rows asked for: of an EQUITY day, about 2,000 stocks, the one stock's row.
+- **A candle day as the replay's columns:** a chain day becomes the replay's `DayColumns` through `archive::chain::assembly::DayAssembly`; a spot-only day holds the spot from its INDEX file and VIX from India VIX's INDEX file of the day, with no legs; a stock's day becomes a one-row STOCKS `MatrixDay` through `MatrixAssembly` and `SourceDays::new`. **Each frame is stamped at its candle's close,** start + 60 s, so the replay's clock, state, chain view and series run unchanged and see nothing before a close (rule 6). The spot's, VIX's and each leg's last price is the candle's close; open, high, low, volume and open interest are kept beside it for the series; an unknown value stays `None`; the strike axis and the expiry are the header's.
+- **No security ids** (Q-95): nothing reads or writes the registry for a candle day, and its answers name the FYERS symbol where the file has one.
+- **Never mix sources:** a candle day reads only candle files, even on a date the archive holds as well, and every answer about it says `"source": "candles"`.
+- **`ssp-app check candles`** decodes a folder's files and reports frames, refusals by kind, bytes, decode time and `VmHWM`, exiting 1 when a file is refused.
 
-- **Discover** (in `ssp-app` only; the feed reads the result): walk `/data/candles` (or read the manifests), parse the paths, read the headers, and build an index of `(security_id, timeframe) → [(trading date, file)]`. It is refreshed when a folder's mtime changes; tickvault's tree is never written (rule 4).
-- **Map to security ids (SID-2):** each header gives the canonical key of [security-id-plan](security-id-plan.md) §2:
-  - `IDX:<exchange>:<underlying>`;
-  - `EQ:NSE:<tradingsymbol>`;
-  - `FUT:<exchange>:<underlying>:<expiry>`;
-  - `OPT:<exchange>:<underlying>:<expiry>:<strike paise>:<CE|PE>`.
+**C1 builds the rest on it, after Q-94:** `bars(security_id, timeframe, from, to)` returning the candles whose close is at or before the clock's `to`, across as many daily files as a range needs, a gap returned as a gap; the simulator's OHLC and hybrid modes ([simulator](../../engine/next/simulator.md) §2), the feed ([feed-api-plan](feed-api-plan.md)) and `GET /api/v1/market/bars?source=candles` read it. A candle series and a derived series (BAR-3) of one security stay different sources, each answer naming its own.
 
-  A key seen first in a candle file gets its id the same way as one seen in the archive, appended to the registry. The `instrument_token` is stored as an attribute with its days, never as identity. An option in candles and the same option in a chain file are **one security**.
-- **Decode:**
-  - Stream the zstd and check every frame: tag, length, ascending, on the file's date, aligned, `low ≤ open, close ≤ high`, and `oi` present exactly when `has_oi`.
-  - **Refuse** a file that fails, naming the file and the frame; never repair it (rule 5).
-  - A day's file is small (a 1-minute day is at most 390 frames, 09:15 to 15:45, the longest session in force from 2026-12-07), so it is decoded whole, and a run's days are kept in an in-memory LRU cache.
-- **Serve:** `bars(security_id, timeframe, from, to)` returns the candles whose **close** (`start + step_seconds`) is at or before the clock's time `to`, across as many daily files as the range needs. A strategy at second *t* therefore sees only finished candles (rule 6), and a gap is returned as a gap. Its users:
-  - the simulator's OHLC mode and the hybrid mode ([simulator](../../engine/next/simulator.md) §2);
-  - the feed ([feed-api-plan](feed-api-plan.md));
-  - the dashboard's charts (`GET /api/v1/market/bars?source=candles`).
-- **Never mix sources silently:** a candle series and a derived series (BAR-3) for the same security are different sources, and every response names its source.
+## 5. What answers what, until each part is built
 
-## 5. Until tickvault has written the files
-
-- `SSP_CANDLES_DIR` is empty and `/data/candles` is not mounted; the `candles` module reports `unconfigured`.
-- OHLC and hybrid runs answer **`422 unconfigured` — "no candle data"** ([http-api](../../plans/next/http-api.md) §4), and the dashboard disables those modes with the same words ([dashboard](../../plans/next/dashboard.md) §2). The feed answers the same for `source=candles` ([feed-api-plan](feed-api-plan.md) §4).
-- **No candle reader is written yet.** When tickvault's files exist:
-  1. The operator copies a few files of each segment and timeframe as fixtures.
-  2. §3 is corrected to what they hold (rule 20). A change to the decided contract is recorded in the decisions file, not made silently.
-  3. The module is built and tested against those files (§6), then mounted.
+- **With `SSP_CANDLES_DIR` unset** (the live stack until the operator mounts the root), `GET /api/v1/market/candle-days` and a replay asked for `"source": "candles"` answer **`422 unconfigured` "no candle data"** ([http-api](../../plans/next/http-api.md) §7, §8), and the picker offers no candle day. Everything else works.
+- **A strategy on a candle day** answers `422 unconfigured`, naming the OHLC data mode it needs (ENG-3), until Q-94 is answered: D73 shows candles and fills nothing.
+- **IV and VWAP lines on a candle day** answer `400`, naming the candle day, until Q-97 is answered; the chain shows FYERS' own IV and delta, labelled FYERS.
+- **Until C1:** an OHLC or hybrid run answers `422 unconfigured` "no candle data" ([http-api](../../plans/next/http-api.md) §4), the dashboard disables those modes with the same words ([dashboard](../../plans/next/dashboard.md) §2), and the feed and `GET /api/v1/market/bars` answer the same for `source=candles` ([feed-api-plan](feed-api-plan.md) §4).
 
 ## 6. Tests
 
-In `tests/unit/core/candles/` (the feed's answer to a gap, in `tests/integration/feed/`), written against tickvault's real files:
+In `tests/unit/core/candles/` (the routes' in `tests/integration/app/`):
 
-- **Golden files from tickvault's writer.** These are copied to `tests/fixtures/candles/` by the operator, since the candles are unreadable as `beonedge`; a few days per segment and timeframe. Every frame decodes, and the counts and first and last timestamps match tickvault's own summary or scan. A fixture written by this project's encoder from its own reading of the spec proves nothing on its own (RULES.md rule 12); hand-built malformed files are used only for the refusal tests.
-- **Refusals.** Each of these is refused with the file and frame named:
-  - a wrong tag or a short frame;
-  - a descending or duplicate timestamp;
-  - a timestamp off the file's date, or misaligned;
-  - `high < low`;
-  - OI present when `has_oi = 0`;
-  - an unknown schema version.
-- **Look-ahead:** at second *t*, a candle whose close is after *t* is never returned, including the day's last partial candle; today's 1d candle is never visible today.
-- **Identity:** the same option in a candle file and in a chain file gets one security id; a recycled `instrument_token` on another contract does not merge them.
-- **Across days:** a range spanning several daily files returns their candles in order, with no candle lost or repeated at a day boundary.
-- **Gaps:** a missing minute stays missing in `bars()` and in the feed's response.
+- **Fixtures from the writers themselves.** `tests/fixtures/candles/` is generated by `tools/fyers`' own encoders (`candles.encode` at versions 1 and 2, `chainfile.encode_chain`, `groups.path`), the code that writes the files on `beonedge`, so the fixtures carry the real files' bytes without copying FYERS data to `falcon`. Every frame decodes, and the counts, first and last stamps and flag tallies match the Python decoder's manifest. Hand-built malformed copies serve only the refusal tests.
+- **Refusals:** each of §3's refusals, whole-file and per-frame, has a test seen failing first, naming the file and the frame.
+- **Unknown stays unknown:** a value whose flag is off is `None`, for every price, volume, open interest, IV and Greek; a version 1 file's Greeks are `None`.
+- **Look-ahead:** the replay at 09:15:59 holds no 09:15 candle, and at 09:16:00 it does; at second *t* no candle closing after *t* is served by any route.
+- **The calendar:** a `.partial`, a misnamed file and a file under another year are skipped and counted; a spot-only day is listed with no chain.
+- **Gaps:** a missing minute stays missing in the replay's grid and series, and a full day has no gap.
+- **For C1:** across days, a range spanning several daily files returns their candles in order, with none lost or repeated at a day boundary; the same option in a candle file and a chain file gets one security id once Q-95 allows ids.
