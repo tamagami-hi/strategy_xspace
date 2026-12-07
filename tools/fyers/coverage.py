@@ -94,6 +94,6 @@ def covered(
         return None
     wanted = steps if wants_coarser(covers[0], contract) else steps[:1]
     held = covers[: len(wanted)]
-    if [cover.step for cover in held] != [step.name for step in wanted]:
+    if [cover.step for cover in held] != [step.name for step in wanted[: len(held)]]:
         return None
-    return None if any(cover.stopped == "refused" for cover in held) else held
+    return None if any(cover.stopped == "refused" for cover in held[:-1]) else held

@@ -1,28 +1,21 @@
-import json
 import threading
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 
-from tools.fyers.answers import (
-    ApiError,
-    Refusal,
-    candle_times,
-    contract_lists,
-    expiry_lists,
-)
-from tools.fyers.client import RETRIES, Answer, FyersClient
+from tools.fyers.answers import contract_lists, expiry_lists
+from tools.fyers.client import FyersClient
 from tools.fyers.coverage import coverage_record, covered, gap_entry
+from tools.fyers.fetching import Collected, Fetching, Summary, times_of
 from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
-from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, REFUSED, greekless
+from tools.fyers.greeks import GREEKS, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
-from tools.fyers.ladder import STEPS, Cover, Fetch, Step, climb
+from tools.fyers.ladder import STEPS, Cover, Step, climb
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import ErrorLog, Raw, relative
-from tools.fyers.reread import parser_pool, reread
+from tools.fyers.reread import parser_pool
 from tools.fyers.universe import (
     EXPIRED_FROM,
     REFERENCE,
@@ -32,30 +25,14 @@ from tools.fyers.universe import (
     stages,
 )
 
-PROGRESS_EVERY = 100
 CONTRACT_KINDS = frozenset({"future", "option"})
 SKIPPED = "skipped"
 ONE_DAY = timedelta(days=1)
 GAP_STEPS = ("1MIN", "1DAY")
+REFERENCE_KIND = "index"
 
 
-def key_of(*parts: str) -> str:
-    return "/".join(part for part in parts if part)
-
-
-def candles_in(body: dict) -> int:
-    return len(candle_times(body))
-
-
-@dataclass(frozen=True)
-class Summary:
-    fetched: int = 0
-    reused: int = 0
-    failed: int = 0
-    covered: int = 0
-
-
-class Backfill:
+class Backfill(Fetching):
     def __init__(
         self,
         client: FyersClient,
@@ -84,71 +61,6 @@ class Backfill:
         self.greekless: frozenset[tuple[str, str]] = frozenset()
         self.failed_before: frozenset[str] = frozenset()
 
-    def tally(self, **change: int) -> None:
-        with self.lock:
-            added = {n: getattr(self.summary, n) + k for n, k in change.items()}
-            self.summary = replace(self.summary, **added)
-            if change.get("fetched") and self.summary.fetched % PROGRESS_EVERY == 0:
-                self.say(f"{self.summary.fetched} requests fetched")
-
-    def answer_of(
-        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> tuple[dict, bool]:
-        text = self.raw.text(key)
-        if text is not None:
-            self.tally(reused=1)
-            return json.loads(text), False
-        got = call()
-        counted = count(got.body)
-        with self.lock:
-            self.raw.keep(key, got.text, got.body.get("s"), counted)
-        self.tally(fetched=1)
-        return got.body, True
-
-    def asked(
-        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> tuple[dict | None, bool]:
-        try:
-            return self.answer_of(key, call, count)
-        except ApiError as error:
-            self.failed_on(key, error)
-            return None, False
-
-    def failed_on(self, key: str, error: ApiError) -> None:
-        with self.lock:
-            self.errors.record(key, error.code, error.message)
-        self.tally(failed=1)
-
-    def with_greeks(
-        self, key: str, plain: str, call: Callable[[bool], Answer]
-    ) -> tuple[dict | None, bool]:
-        if self.raw.status(key) != REFUSED:
-            try:
-                return self.answer_of(key, lambda: call(True), candles_in)
-            except Refusal as error:
-                self.refused(key, error)
-            except ApiError as error:
-                self.failed_on(key, error)
-                return None, False
-        return self.asked(plain, lambda: call(False), candles_in)
-
-    def refused(self, key: str, error: ApiError) -> None:
-        marker = {"s": REFUSED, "code": error.code, "message": error.message}
-        with self.lock:
-            self.errors.record(key, error.code, error.message)
-            self.raw.keep(key, json.dumps(marker), REFUSED, 0)
-
-    def reused(self, key: str) -> list[int] | None:
-        times = reread(self.pool, self.raw, key, self.say)
-        if times is not None:
-            self.tally(reused=1)
-        return times
-
-    def ask(
-        self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> dict | None:
-        return self.asked(key, call, count)[0]
-
     def guarded(self, job: tuple) -> None:
         if self.stopping.is_set():
             return
@@ -171,55 +83,6 @@ class Backfill:
         finally:
             pool.shutdown(wait=True, cancel_futures=True)
 
-    def fetcher(
-        self,
-        symbol: str,
-        endpoint: str,
-        collected: dict[str, list[int]],
-        fresh: set[str] | None = None,
-        place: str = "",
-    ) -> Fetch:
-        def call(
-            step: Step, start: int, end: int, retries: int, greeks: bool = False
-        ) -> Answer:
-            if endpoint in EXPIRED_ENDPOINTS:
-                return self.client.expired_history(
-                    symbol, step.resolution, start, end, greeks, retries
-                )
-            return self.client.history(
-                symbol, step.resolution, start, end, endpoint == "history-oi", retries
-            )
-
-        def fetch(step: Step, start: int, end: int) -> list[int] | None:
-            window = f"{start}-{end}"
-            key = key_of(step.name, endpoint, place, symbol, window)
-            retries = 0 if key in self.failed_before else RETRIES
-            if endpoint == GREEKS:
-                plain = key_of(step.name, "expired", place, symbol, window)
-                times = self.reused(key if self.raw.status(key) != REFUSED else plain)
-                if times is None:
-                    body, fetched = self.with_greeks(
-                        key,
-                        plain,
-                        lambda greeks: call(step, start, end, retries, greeks),
-                    )
-            else:
-                times = self.reused(key)
-                if times is None:
-                    body, fetched = self.asked(
-                        key, lambda: call(step, start, end, retries), candles_in
-                    )
-            if times is None:
-                if fresh is not None and fetched:
-                    fresh.add(step.name)
-                if body is None:
-                    return None
-                times = candle_times(body)
-            collected.setdefault(step.name, []).extend(times)
-            return times
-
-        return fetch
-
     def reference_days(self, exchange: str, step: str) -> frozenset[date]:
         with self.lock:
             return self.reference_held(exchange, step)
@@ -227,19 +90,30 @@ class Backfill:
     def reference_held(self, exchange: str, step: str) -> frozenset[date]:
         if (exchange, step) not in self.references:
             symbol = REFERENCE.get(exchange)
-            collected: dict[str, list[int]] = {}
-            if symbol is not None:
-                steps = STEPS[:1] if step == "1MIN" else STEPS
-                climb(
-                    steps,
-                    day_start(self.today),
-                    self.fetcher(symbol, "history", collected),
-                    False,
-                )
-            times = collected.get(step, [])
+            times = self.reference_times(symbol, step) if symbol is not None else []
             days = {ist_day(t) for t in times if step != "1MIN" or in_session(t)}
             self.references[(exchange, step)] = frozenset(days)
         return self.references[(exchange, step)]
+
+    def reference_times(self, symbol: str, step: str) -> list[int]:
+        steps = STEPS[:1] if step == "1MIN" else STEPS
+        boundary = day_start(self.today)
+        collected: Collected = {}
+        fetch = self.fetcher(symbol, "history", collected)
+        record = read_json(self.cover_path(REFERENCE_KIND, "", symbol))
+        held = covered(record, "history", boundary, steps, False)
+        covers = climb(steps, boundary, fetch, False, tuple(held or ()))
+        named = next(s for s in steps if s.name == step)
+        return [
+            t
+            for cover in covers
+            if cover.step == step
+            for t in times_of(cover, named, fetch, collected)
+        ]
+
+    def cover_path(self, kind: str, place: str, symbol: str) -> Path:
+        where = "/".join(part for part in (kind, place, symbol) if part)
+        return self.coverage / relative(where, ".json")
 
     def readable(self, symbol: str, place: str = "") -> bool:
         try:
@@ -266,30 +140,29 @@ class Backfill:
     ) -> list[Cover]:
         if not self.readable(symbol, place):
             return []
-        where = "/".join(part for part in (kind, place, symbol) if part)
-        path = self.coverage / relative(where, ".json")
+        path = self.cover_path(kind, place, symbol)
         contract = kind in CONTRACT_KINDS
-        held = covered(read_json(path), endpoint, boundary, steps, contract)
-        if held is not None:
-            self.tally(covered=1)
-            return held
-        collected: dict[str, list[int]] = {}
+        record = read_json(path)
+        held = tuple(covered(record, endpoint, boundary, steps, contract) or ())
+        collected: Collected = {}
         fresh: set[str] = set()
         fetch = self.fetcher(symbol, endpoint, collected, fresh, place)
-        covers = climb(steps, boundary, fetch, contract=contract)
-        exchange = exchange_of(symbol)
-        own = REFERENCE.get(exchange) == symbol
-        entries = [
-            gap_entry(
-                symbol,
-                kind,
-                step,
-                collected[step],
-                None if own else self.reference_days(exchange, step),
-            )
-            for step in GAP_STEPS
-            if collected.get(step)
-        ]
+        covers = climb(steps, boundary, fetch, contract, held)
+        if held and tuple(covers) == held:
+            self.tally(covered=1)
+            return covers
+        kept = record.get("gaps", {}) if isinstance(record, dict) else {}
+        entries = []
+        for at, cover in enumerate(covers):
+            if cover.step not in GAP_STEPS:
+                continue
+            if at < len(held) and held[at] == cover:
+                entries += [kept[cover.step]] if cover.step in kept else []
+                continue
+            step = next(s for s in steps if s.name == cover.step)
+            times = times_of(cover, step, fetch, collected)
+            if times:
+                entries.append(self.gap_of(symbol, kind, cover.step, times))
         for entry in entries:
             missing = entry["missing_days"] or entry.get("missing_minutes")
             if entry["step"] in fresh and missing:
@@ -297,6 +170,12 @@ class Backfill:
                     self.gaps.record(entry)
         write_json(path, coverage_record(symbol, kind, endpoint, covers, entries))
         return covers
+
+    def gap_of(self, symbol: str, kind: str, step: str, times: list[int]) -> dict:
+        exchange = exchange_of(symbol)
+        own = REFERENCE.get(exchange) == symbol
+        reference = None if own else self.reference_days(exchange, step)
+        return gap_entry(symbol, kind, step, times, reference)
 
     def expiries(self, underlying: str, floor: date) -> list[date]:
         found: set[date] = set()

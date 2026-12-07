@@ -61,11 +61,17 @@ def window_start(step: Step, end: int, floor: date) -> int:
     return day_start(max(first_day, floor))
 
 
-def walk(step: Step, boundary: int, fetch: Fetch, shortcut: bool = False) -> Cover:
+def walk(
+    step: Step,
+    boundary: int,
+    fetch: Fetch,
+    shortcut: bool = False,
+    held: Cover | None = None,
+) -> Cover:
     floor = day_start(SAFETY_FLOOR)
-    end = cutoff(step, boundary)
-    windows: list[Window] = []
-    first = last = None
+    windows = list(held.windows) if held else []
+    first, last = (held.first, held.last) if held else (None, None)
+    end = windows[-1].start - 1 if windows else cutoff(step, boundary)
     while end >= floor:
         start = window_start(step, end, SAFETY_FLOOR)
         times = fetch(step, start, end)
@@ -100,15 +106,23 @@ def wants_coarser(finest: Cover, contract: bool) -> bool:
 
 
 def climb(
-    steps: tuple[Step, ...], boundary: int, fetch: Fetch, contract: bool
+    steps: tuple[Step, ...],
+    boundary: int,
+    fetch: Fetch,
+    contract: bool,
+    held: tuple[Cover, ...] = (),
 ) -> list[Cover]:
     covers: list[Cover] = []
-    for step in steps:
+    for at, step in enumerate(steps):
         if covers and not wants_coarser(covers[0], contract):
             break
         if covers and covers[-1].stopped == "refused":
             break
-        cover = walk(step, boundary, fetch, shortcut=contract)
+        kept = held[at] if at < len(held) else None
+        if kept is not None and kept.stopped != "refused":
+            cover = kept
+        else:
+            cover = walk(step, boundary, fetch, shortcut=contract, held=kept)
         covers.append(cover)
         if cover.first is not None:
             boundary = min(boundary, cover.first)
