@@ -181,7 +181,8 @@ class Progress:
         pending: dict[str, list[Pending]],
         coarser_failing: list[str],
     ) -> dict:
-        firsts = [w.first for s in self.index.series.values() for w in s.kept]
+        done = self.index.done
+        firsts = [w.first for counter in done.values() for w in counter]
         firsts += [p.first for items in pending.values() for p in items]
         last = plan.toordinal() - 1
         start_day = max(CALENDAR_FLOOR, min(firsts, default=last))
@@ -192,12 +193,11 @@ class Progress:
         start = date.fromordinal(start_day)
         days = Days(start.replace(day=1).toordinal(), last)
         scope_of = owners(chosen)
-        for symbol, series in self.index.series.items():
-            scope = scope_of.get(f"{series.owner}/" if series.place else symbol)
-            for window in series.kept:
-                days.add(scope, "done", window.first, window.last, 1)
-        for window in coarser:
-            days.add(COARSER_SCOPE, "done", window.first, window.last, 1)
+        for owner, counter in done.items():
+            for window, n in counter.items():
+                days.add(scope_of.get(owner), "done", window.first, window.last, n)
+        for window, n in coarser.items():
+            days.add(COARSER_SCOPE, "done", window.first, window.last, n)
         for key in coarser_failing:
             refused = window_of(key.split("/")[-1])
             if refused is not None:

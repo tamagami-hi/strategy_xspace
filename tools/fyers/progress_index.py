@@ -1,6 +1,8 @@
 import json
+import sys
 from collections import Counter
-from dataclasses import dataclass, replace
+from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -23,63 +25,83 @@ REFERENCE_GAPS = "1MIN/NSE:NIFTY50-INDEX"
 OPTION_ENDINGS = ("CE", "PE")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Window:
     first: int
     last: int
-    candles: int
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Refusal:
     endpoint: str
     place: str
     window: Window
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Series:
     place: str
     kept: tuple[Window, ...] = ()
-    refused: tuple[Refusal, ...] = ()
 
     @property
     def owner(self) -> str:
         return self.place.split("/", 1)[0]
 
 
+@cache
 def window_of(span: str) -> Window | None:
     try:
         start, end = (int(part) for part in span.split("-"))
     except ValueError:
         return None
-    return Window(ist_day(start).toordinal(), ist_day(end).toordinal(), 0)
+    return Window(ist_day(start).toordinal(), ist_day(end).toordinal())
+
+
+def covers(kept: tuple[Window, ...], window: Window) -> bool:
+    return any(w.first <= window.first and window.last <= w.last for w in kept)
+
+
+def joined(kept: tuple[Window, ...], window: Window) -> tuple[Window, ...]:
+    first, last, apart = window.first, window.last, []
+    for held in kept:
+        if held.last + 1 < first or held.first > last + 1:
+            apart.append(held)
+        else:
+            first, last = min(first, held.first), max(last, held.last)
+    same = (first, last) == (window.first, window.last)
+    apart.append(window if same else Window(first, last))
+    return tuple(sorted(apart, key=lambda w: w.first))
+
+
+def entry_of(line: bytes) -> dict | None:
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        return None
+    if isinstance(entry, dict) and isinstance(entry.get("key"), str):
+        return entry
+    return None
 
 
 class Tail:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.offset = 0
-        self.rest = b""
 
-    def new(self) -> list[dict]:
+    def new(self) -> Iterator[dict]:
         try:
-            with self.path.open("rb") as log:
-                log.seek(self.offset)
-                data = log.read()
+            log = self.path.open("rb")
         except FileNotFoundError:
-            return []
-        self.offset += len(data)
-        *lines, self.rest = (self.rest + data).split(b"\n")
-        found = []
-        for line in lines:
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(entry, dict) and isinstance(entry.get("key"), str):
-                found.append(entry)
-        return found
+            return
+        with log:
+            log.seek(self.offset)
+            for line in log:
+                if not line.endswith(b"\n"):
+                    return
+                self.offset += len(line)
+                entry = entry_of(line)
+                if entry is not None:
+                    yield entry
 
 
 class Index:
@@ -91,6 +113,8 @@ class Index:
             for name in ("checkpoints", "errors", "gaps")
         }
         self.series: dict[str, Series] = {}
+        self.refusals: dict[str, dict[Refusal, None]] = {}
+        self.done: dict[str, Counter[Window]] = {}
         self.expiry_files: dict[str, dict[str, str]] = {}
         self.contract_counts: dict[tuple[str, str], int] = {}
         self.contract_files: dict[tuple[str, str], str] = {}
@@ -103,7 +127,7 @@ class Index:
         self.coarser_done: Counter[tuple[str, str]] = Counter()
         self.coarser_refused: set[str] = set()
         self.recorded: dict[Path, tuple[tuple[int, int], Stops | None]] = {}
-        self.coarser_windows: list[Window] = []
+        self.coarser_windows: Counter[Window] = Counter()
         self.gaps: dict[str, Counter[int]] = {}
         self.option_gaps: dict[str, Counter[int]] = {}
         self.no_session: frozenset[int] = frozenset()
@@ -136,12 +160,16 @@ class Index:
         if parts[0] != FINEST:
             owner = f"{place.split('/')[0]}/" if place else symbol
             self.coarser_done[(owner, parts[0])] += 1
-            self.coarser_windows.append(window)
+            self.coarser_windows[window] += 1
             return
-        counted = replace(window, candles=int(entry.get("candles") or 0))
-        held = self.series.get(symbol, Series(place))
-        self.started_in(place, symbol)
-        self.series[symbol] = replace(held, kept=(*held.kept, counted))
+        candles = int(entry.get("candles") or 0)
+        held = self.held(place, symbol)
+        if not covers(held.kept, window):
+            self.series[symbol] = Series(held.place, joined(held.kept, window))
+        if not candles:
+            self.ended.add(symbol)
+        owner = f"{held.owner}/" if held.place else symbol
+        self.done.setdefault(owner, Counter())[window] += 1
         if place:
             self.underlying_done[held.owner] += 1
         else:
@@ -159,9 +187,13 @@ class Index:
             self.contract_files[(parts[2], parts[3])] = str(entry.get("file", ""))
             self.distinct.pop((parts[2], parts[3]), None)
 
-    def started_in(self, place: str, symbol: str) -> None:
+    def held(self, place: str, symbol: str) -> Series:
         if place:
             self.places.setdefault(place, set()).add(symbol)
+        found = self.series.get(symbol)
+        if found is None:
+            found = self.series[symbol] = Series(sys.intern(place))
+        return found
 
     def distinct_contracts(self, underlying: str, expiry: str, read) -> int:
         key = (underlying, expiry)
@@ -186,19 +218,17 @@ class Index:
             self.coarser_refused.add(key)
             return
         place, symbol = "/".join(parts[2:-2]), parts[-2]
-        held = self.series.get(symbol, Series(place))
-        self.started_in(place, symbol)
-        refusal = Refusal(parts[1], place, window)
-        if refusal not in held.refused:
-            self.series[symbol] = replace(held, refused=(*held.refused, refusal))
+        self.held(place, symbol)
+        self.refusals.setdefault(symbol, {})[Refusal(parts[1], place, window)] = None
 
-    def failing(self, symbol: str, series: Series, day: date) -> tuple[Window, ...]:
-        if not series.refused:
+    def failing(self, symbol: str, day: date) -> tuple[Window, ...]:
+        refused = self.refusals.get(symbol)
+        if not refused:
             return ()
         stops = cache(self.stops)
         asked = [
             r.window
-            for r in series.refused
+            for r in refused
             if asks_again(
                 stops(r.place, symbol), FINEST, r.endpoint, walked_on(r.place, day)
             )
@@ -239,7 +269,7 @@ class Index:
             counter[date.fromisoformat(day).toordinal()] += 1
 
     def has_ended(self, symbol: str, series: Series, kinds: tuple[str, ...]) -> bool:
-        if symbol in self.ended or any(w.candles == 0 for w in series.kept):
+        if symbol in self.ended:
             return True
         for kind in kinds:
             where = "/".join(p for p in (kind, series.place, symbol) if p)

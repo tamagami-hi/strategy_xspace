@@ -28,7 +28,7 @@ SPAN = 100
 EXPECTED = EXPECTED_MINUTE_FROM.toordinal()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Pending:
     first: int
     last: int
@@ -89,7 +89,7 @@ class Sources:
     minis: dict[str, dict[str, Master]]
     plan: date
     read: Callable
-    by_place: dict[str, list[tuple[str, Series]]]
+    by_place: dict[str, list[str]]
     fetched: dict[str, list[int]]
     windows: dict[date, list[tuple[date, date]]]
 
@@ -103,7 +103,7 @@ def walk_pending(
     fresh: Pending,
 ) -> list[Pending]:
     series = src.index.series.get(symbol)
-    failing = () if series is None else src.index.failing(symbol, series, src.plan)
+    failing = () if series is None else src.index.failing(symbol, src.plan)
     if series is None or not (series.kept or failing):
         return [fresh]
     return series_pending(src.index, symbol, series, failing, top, kinds, spot)
@@ -117,7 +117,7 @@ def spot_pending(src: Sources, symbol: str, kind: str, requests: int) -> list[Pe
 
 def sources(index: Index, minis, plan: date, read: Callable) -> Sources:
     by_place = {
-        place: [(s, index.series[s]) for s in sorted(symbols) if s in index.series]
+        place: [s for s in sorted(symbols) if s in index.series]
         for place, symbols in index.places.items()
     }
     fetched: dict[str, list[int]] = {}
@@ -167,7 +167,7 @@ def contracts_pending(
         if left > 0:
             found.append(Pending(first, last, left, left, True))
     fresh = Pending(first, last, 1, 1, True)
-    for symbol, _ in started:
+    for symbol in started:
         found += walk_pending(src, symbol, last, CONTRACT_KINDS, False, fresh)
     return found
 
