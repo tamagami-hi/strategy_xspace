@@ -4,7 +4,6 @@ from pathlib import Path
 from tools.fyers.candles import CandleFrame, CandleHeader, Instrument, encode
 from tools.fyers.groups import Group
 from tools.fyers.kept import Kept
-from tools.fyers.names import option_parts
 from tools.fyers.rawstore import Codec
 
 CELL = 12
@@ -15,13 +14,7 @@ SOURCE = "fyers"
 def instrument_of(kept: Kept, group: Group) -> Instrument:
     if not group.underlying:
         return Instrument(kept.symbol, group.kind, "", 0, "")
-    expiry = kept.expiry.isoformat()
-    if kept.symbol.endswith("FUT"):
-        return Instrument(kept.symbol, "future", expiry, 0, "")
-    parts = option_parts(kept.symbol, group.name, kept.expiry)
-    if parts is None:
-        return Instrument(kept.symbol, "option", expiry, 0, "")
-    return Instrument(kept.symbol, "option", expiry, int(parts[0] * 100), parts[1])
+    return Instrument(kept.symbol, "future", kept.expiry.isoformat(), 0, "")
 
 
 def frames_of(

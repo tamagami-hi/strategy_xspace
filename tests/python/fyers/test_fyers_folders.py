@@ -108,7 +108,7 @@ def stage_2_run(masters, tmp_path):
         (
             [["NSE:NIFTY50-INDEX", "NIFTY"]],
             [["NSE:M&M-EQ", "M&M"], ["NSE:M_M-EQ", "M_M"]],
-            "FNO/NSE/M_M",
+            "CHAIN/NSE/M_M",
         ),
     ],
 )

@@ -2,7 +2,6 @@ import json
 from datetime import date
 
 import pytest
-from fyers_chains import keep_contract, option_row
 from fyers_wide import MASTERS, NIFTY_GAP, TODAY, world
 from fyers_world import FIXTURES, at
 from tools.fyers.backfill import Backfill
@@ -102,46 +101,6 @@ def test_a_day_without_any_answer_writes_no_file_and_india_vix_refused_writes_no
     frames_of(out, date(2026, 11, 26), date(2026, 11, 26))
     assert not (out / "1MIN/INDEX/NSE/INDIAVIX").exists()
     assert (out / "1MIN/INDEX/BSE/SENSEX/2026/2026-11-26.bin").is_file()
-
-
-@pytest.mark.parametrize(
-    ("stage", "underlying", "folder", "options", "future"),
-    [
-        (
-            2,
-            "NSE:NIFTYBANK-INDEX",
-            "BANKNIFTY",
-            ["NSE:BANKNIFTY26DEC50000CE", "NSE:BANKNIFTY26DEC50100PE"],
-            "NSE:BANKNIFTY26DECFUT",
-        ),
-        (
-            4,
-            "NSE:SBIN-EQ",
-            "SBIN",
-            ["NSE:SBIN26DEC800CE", "NSE:SBIN26DEC810PE"],
-            "NSE:SBIN26DECFUT",
-        ),
-    ],
-)
-def test_every_other_underlying_still_writes_its_all_strike_fno_day(
-    tmp_path, stage, underlying, folder, options, future
-):
-    raw = Raw(tmp_path, Plain())
-    day, expiry = date(2026, 11, 26), date(2026, 12, 29)
-    window = (date(2026, 11, 2), expiry)
-    for n, symbol in enumerate(options):
-        row = option_row(at(day, 9, 15 + n), 100 + n)
-        keep_contract(raw, underlying, expiry, symbol, window, [row])
-    row = option_row(at(day, 9, 17), 900)[:7]
-    keep_contract(raw, underlying, expiry, future, window, [row], "expired")
-    args = (tmp_path, MASTERS, (stage,), STEPS[0], day, day, Plain(), lambda line: None)
-    assert write_frames(raw, *args) == 1
-    header, frames = read(tmp_path / f"1MIN/FNO/NSE/{folder}/2026/2026-11-26.bin")
-    assert (header.segment, header.name) == ("FNO", folder)
-    assert sorted(i.symbol for i in header.instruments) == sorted([*options, future])
-    assert len(frames) == 3
-    assert not (tmp_path / "1MIN/CHAIN").exists()
-    assert not (tmp_path / "1MIN/FUTURES").exists()
 
 
 def bse_index(token, symbol, name):

@@ -52,9 +52,12 @@ def test_storage_sums_raw_answers_and_day_files_and_scales_the_sample(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"z" * size)
     (out / "_raw" / "1MIN" / "history" / "c.json.zst.partial").write_bytes(b"z" * 50)
-    day = out / "1MIN" / "INDEX" / "NSE" / "NIFTY50" / "2026-12-02.bin.zst"
-    day.parent.mkdir(parents=True)
-    day.write_bytes(b"d" * 70)
+    for segment, size in (("INDEX", 70), ("CHAIN", 20), ("FUTURES", 6), ("FNO", 4)):
+        day = (
+            out / "1MIN" / segment / "NSE" / "BANKNIFTY" / "2026" / "2026-12-02.bin.zst"
+        )
+        day.parent.mkdir(parents=True)
+        day.write_bytes(b"d" * size)
     at = datetime(2026, 12, 6, 8, 0, tzinfo=IST)
     found = measure(
         out,
@@ -68,8 +71,8 @@ def test_storage_sums_raw_answers_and_day_files_and_scales_the_sample(tmp_path):
         "raw_bytes": 400,
         "raw_files": 2,
         "raw_plain_bytes": 2400,
-        "day_bytes": 70,
-        "day_files": 1,
+        "day_bytes": 100,
+        "day_files": 4,
     }
     unknown = measure(out, lambda: at, plain_size=lambda path: None, sample_every=1)
     assert unknown["raw_plain_bytes"] is None

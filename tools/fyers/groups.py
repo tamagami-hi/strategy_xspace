@@ -8,11 +8,10 @@ from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
 from tools.fyers.names import folder_name, index_names, roots
 from tools.fyers.rawstore import relative
-from tools.fyers.universe import NIFTY, SENSEX, VIX, Stage, exchange_of, stages
+from tools.fyers.universe import VIX, Stage, exchange_of, stages
 
 CHAIN = "CHAIN"
 FUTURES = "FUTURES"
-CHAINED = frozenset({NIFTY, SENSEX})
 
 
 @dataclass(frozen=True)
@@ -90,13 +89,12 @@ def stage_groups(
             found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
     for underlying in stage.underlyings:
         name = underlyings.get(underlying) or underlying.split(":", 1)[1]
-        chained = underlying in CHAINED
         found.append(
             Group(
-                CHAIN if chained else "FNO",
+                CHAIN,
                 exchange_of(underlying),
                 name,
-                frozenset({underlying, VIX}) if chained else frozenset(),
+                frozenset({underlying, VIX}),
                 underlying,
                 "",
                 folder_name(name),
