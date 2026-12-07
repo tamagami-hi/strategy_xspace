@@ -97,6 +97,28 @@ def located(out: Path, segment: str, name: str, day: date, codec: Codec) -> Path
     return found[0] if found else None
 
 
+def fno_closes(path: Path, codec: Codec, expiry: str) -> tuple[str, dict]:
+    found = {
+        (strike, side): series
+        for (kind, held, strike, side), series in fyers_closes(path, codec).items()
+        if kind == "option" and held == expiry
+    }
+    return (expiry if found else ""), found
+
+
+def option_closes(
+    out: Path, underlying: str, day: date, expiry: str, codec: Codec
+) -> tuple[str, str, dict]:
+    chain_path = located(out, "CHAIN", underlying, day, codec)
+    if chain_path is not None:
+        held, found = chain_closes(chain_path, codec)
+        return "CHAIN", held, found if held == expiry else {}
+    fno_path = located(out, "FNO", underlying, day, codec)
+    if fno_path is not None:
+        return "FNO", *fno_closes(fno_path, codec, expiry)
+    return "", "", {}
+
+
 def check_day(
     out: Path,
     archive: Path,
@@ -121,20 +143,21 @@ def check_day(
     )
     spot, options = minute_closes(merged)
     index_path = located(out, "INDEX", underlying, day, codec)
-    chain_path = located(out, "CHAIN", underlying, day, codec)
-    if index_path is None and chain_path is None:
+    source, held, fyers_options = option_closes(
+        out, underlying, day, merged.expiry, codec
+    )
+    if index_path is None and not source:
         raise ArchiveError(f"no FYERS day for {underlying} on {day}")
     index = (
         next(iter(fyers_closes(index_path, codec).values()), {}) if index_path else {}
     )
-    expiry, chain = chain_closes(chain_path, codec) if chain_path else ("", {})
-    fyers_options = chain if expiry == merged.expiry else {}
     keys = sorted(set(options) | set(fyers_options))
     return {
         "day": day.isoformat(),
         "underlying": underlying,
         "expiry": merged.expiry,
-        "fyers_expiry": expiry,
+        "fyers_expiry": held,
+        "options_from": source,
         "schema": merged.schema,
         "torn": merged.torn,
         "refused_frames": merged.refused,
