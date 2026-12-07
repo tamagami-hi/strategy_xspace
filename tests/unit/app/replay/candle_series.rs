@@ -1,0 +1,191 @@
+use super::*;
+use serde_json::json;
+use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::layout::Underlying;
+use std::path::Path;
+use time::Date;
+use time::macros::date;
+
+const OVERLAP: Date = date!(2026 - 10 - 29);
+const MINUTES: [u64; 10] = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10];
+const STRIKES: [i64; 5] = [2_410_000, 2_415_000, 2_420_000, 2_425_000, 2_430_000];
+const CLOSE_OVER_OPEN: i64 = 40;
+
+fn opened(name: &str, date: Date) -> CandleReplayDay {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/OHLC");
+    let underlying = Underlying::from_name(name).unwrap();
+    let ltp = [Column::Price(PriceField::Ltp)];
+    CandleReplayDay::open_index(&root, underlying, date, &ltp).unwrap()
+}
+
+fn spot_open(minute: u64) -> i64 {
+    2_420_000 + 500 * minute as i64
+}
+
+fn call_open(minute: u64, k: usize) -> i64 {
+    9_000 - 2_000 * k as i64 + 10 * minute as i64
+}
+
+fn put_open(minute: u64, k: usize) -> i64 {
+    1_000 + 2_000 * k as i64 - 10 * minute as i64
+}
+
+#[test]
+fn a_spot_series_holds_each_closed_candle_with_its_symbol() {
+    let day = opened("NIFTY", OVERLAP);
+    let answer = candle_series(&day, "spot", None).unwrap();
+    let after: Vec<u64> = MINUTES.iter().map(|minute| minute * 60).collect();
+    assert_eq!(answer["after"], json!(after));
+    assert_eq!(answer["from_ts"], json!(day.second(0) * 1_000));
+    let closes: Vec<i64> = MINUTES
+        .iter()
+        .map(|m| spot_open(*m) + CLOSE_OVER_OPEN)
+        .collect();
+    let highs: Vec<i64> = MINUTES.iter().map(|m| spot_open(*m) + 150).collect();
+    let lows: Vec<i64> = MINUTES.iter().map(|m| spot_open(*m) - 100).collect();
+    let opens: Vec<i64> = MINUTES.iter().map(|m| spot_open(*m)).collect();
+    assert_eq!(answer["value"], json!(closes));
+    assert_eq!(answer["open"], json!(opens));
+    assert_eq!(answer["high"], json!(highs));
+    assert_eq!(answer["low"], json!(lows));
+    assert_eq!(answer["volume"], json!(vec![0; 10]));
+    assert_eq!(answer["oi"], json!(vec![Value::Null; 10]));
+    assert_eq!(answer["symbol"], "NSE:NIFTY50-INDEX");
+    assert_eq!(answer["source"], "candles");
+    assert_eq!(answer["step_seconds"], 60);
+}
+
+#[test]
+fn vix_is_null_in_the_minute_its_candle_is_missing() {
+    let day = opened("NIFTY", OVERLAP);
+    let answer = candle_series(&day, "vix", None).unwrap();
+    let closes: Vec<Value> = MINUTES
+        .iter()
+        .map(|m| match m {
+            8 => Value::Null,
+            m => json!(1_250 + *m as i64 + CLOSE_OVER_OPEN),
+        })
+        .collect();
+    assert_eq!(answer["value"], json!(closes));
+    assert_eq!(answer["symbol"], "NSE:INDIAVIX-INDEX");
+}
+
+#[test]
+fn a_leg_is_null_where_it_has_no_candle_or_its_flag_is_off() {
+    let day = opened("NIFTY", OVERLAP);
+    let call = candle_series(&day, "ce", Some(STRIKES[0])).unwrap();
+    let closes: Vec<Value> = MINUTES
+        .iter()
+        .map(|m| match m {
+            2 => Value::Null,
+            m => json!(call_open(*m, 0) + CLOSE_OVER_OPEN),
+        })
+        .collect();
+    assert_eq!(call["value"], json!(closes));
+    assert_eq!(call["open"][2], Value::Null);
+    assert_eq!(call["volume"][2], Value::Null);
+    assert_eq!(call["symbol"], Value::Null);
+    let minute: u64 = 1;
+    assert_eq!(call["volume"][1], json!(75 * (1 + minute % 4)));
+    assert_eq!(call["oi"][1], json!(50_000 + 75));
+    let put = candle_series(&day, "pe", Some(STRIKES[4])).unwrap();
+    assert_eq!(put["oi"][3], Value::Null);
+    assert_eq!(put["oi"][4], json!(40_000 + 4_000 + 50 * 4));
+    assert_eq!(put["value"][3], json!(put_open(3, 4) + CLOSE_OVER_OPEN));
+}
+
+#[test]
+fn a_straddle_is_both_closes_and_null_when_either_is() {
+    let day = opened("NIFTY", OVERLAP);
+    let straddle = candle_series(&day, "straddle", Some(STRIKES[0])).unwrap();
+    let both = |m: u64| call_open(m, 0) + put_open(m, 0) + 2 * CLOSE_OVER_OPEN;
+    assert_eq!(straddle["value"][0], json!(both(0)));
+    assert_eq!(straddle["value"][2], Value::Null);
+    assert_eq!(straddle["source"], "candles");
+    assert_eq!(straddle["step_seconds"], 60);
+    assert!(straddle.get("open").is_none());
+    let atm = candle_series(&day, "atm_straddle", None).unwrap();
+    let strikes: Vec<i64> = MINUTES
+        .iter()
+        .map(|m| {
+            let spot = spot_open(*m) + CLOSE_OVER_OPEN;
+            let nearest = STRIKES.iter().min_by_key(|strike| (spot - **strike).abs());
+            *nearest.unwrap()
+        })
+        .collect();
+    assert_eq!(atm["strike"], json!(strikes));
+    let k = STRIKES
+        .iter()
+        .position(|strike| *strike == strikes[0])
+        .unwrap();
+    let atm_close = call_open(0, k) + put_open(0, k) + 2 * CLOSE_OVER_OPEN;
+    assert_eq!(atm["value"][0], json!(atm_close));
+}
+
+#[test]
+fn iv_and_vwap_lines_are_not_drawn_and_a_spot_only_day_has_no_legs() {
+    let day = opened("NIFTY", OVERLAP);
+    for of in [
+        "atm_iv",
+        "ce_iv",
+        "pe_iv",
+        "straddle_vwap",
+        "atm_straddle_vwap",
+    ] {
+        let refused = candle_series(&day, of, Some(STRIKES[0])).unwrap_err();
+        assert_eq!(refused, ("of", "not drawn on a candle day (Q-97)"), "{of}");
+    }
+    let refused = candle_series(&day, "ce", Some(1)).unwrap_err();
+    assert_eq!(refused.0, "strike_paise");
+    let spot_only = opened("NIFTY", date!(2018 - 03 - 01));
+    for of in ["ce", "pe", "straddle", "atm_straddle"] {
+        let refused = candle_series(&spot_only, of, Some(STRIKES[0])).unwrap_err();
+        assert_eq!(refused, ("of", "no chain file for this day"), "{of}");
+    }
+    let vix = candle_series(&spot_only, "vix", None).unwrap();
+    assert_eq!(vix["symbol"], "NSE:INDIAVIX-INDEX");
+    assert!(vix["value"][0].is_i64(), "{vix}");
+    assert!(candle_series(&spot_only, "nothing", None).is_err());
+}
+
+#[test]
+fn the_chain_is_the_frame_closed_by_the_second_with_fyers_greeks() {
+    let day = opened("NIFTY", OVERLAP);
+    let between = day.second(1) - 1;
+    let chain = candle_chain(&day, between).unwrap();
+    assert_eq!(chain["ts"], json!(day.second(0) * 1_000));
+    assert_eq!(chain["spot_paise"], json!(spot_open(0) + CLOSE_OVER_OPEN));
+    assert_eq!(chain["source"], "candles");
+    assert_eq!(chain["greeks_source"], "fyers");
+    assert_eq!(chain["step_seconds"], 60);
+    assert_eq!(chain["expiry"], "2026-11-03");
+    assert_eq!(chain["forward_paise"], Value::Null);
+    assert_eq!(chain["risk_free_rate_ppb"], Value::Null);
+    let first = &chain["strikes"][0];
+    assert_eq!(first["strike_paise"], STRIKES[0]);
+    let call = &first["ce"];
+    assert_eq!(call["ltp_paise"], json!(call_open(0, 0) + CLOSE_OVER_OPEN));
+    assert_eq!(call["open_paise"], json!(call_open(0, 0)));
+    assert_eq!(call["high_paise"], json!(call_open(0, 0) + 150));
+    assert_eq!(call["low_paise"], json!(call_open(0, 0) - 100));
+    for unknown in ["security_id", "bid_paise", "ask_paise", "greeks_unknown"] {
+        assert_eq!(call[unknown], Value::Null, "{unknown}");
+    }
+    assert_eq!(call["iv"], json!(0.125));
+    assert_eq!(call["delta"], json!(0.75));
+    let no_greeks = &chain["strikes"][4]["ce"];
+    assert_eq!(no_greeks["iv"], Value::Null);
+    assert_eq!(no_greeks["greeks_unknown"], "fyers_none");
+    let missing = candle_chain(&day, day.second(2)).unwrap();
+    let empty = &missing["strikes"][0]["ce"];
+    for field in ["ltp_paise", "volume", "oi", "iv", "delta", "greeks_unknown"] {
+        assert_eq!(empty[field], Value::Null, "{field}");
+    }
+    let no_iv = &candle_chain(&day, day.second(4)).unwrap()["strikes"][1]["pe"];
+    assert_eq!(
+        (no_iv["iv"].clone(), no_iv["greeks_unknown"].clone()),
+        (Value::Null, json!("fyers_none"))
+    );
+    assert!(no_iv["delta"].is_f64());
+    assert!(candle_chain(&day, day.second(0) - 1).is_none());
+}

@@ -1,6 +1,7 @@
 pub mod attach;
 pub mod attach_stock;
 pub mod attached;
+pub mod candle_series;
 pub mod day;
 pub mod drive;
 pub mod ended;

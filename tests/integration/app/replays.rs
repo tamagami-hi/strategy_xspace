@@ -14,6 +14,7 @@ mod as_a_run;
 mod attached;
 mod books_end;
 mod candles;
+mod candles_series;
 mod chain;
 mod closed;
 mod day_end;

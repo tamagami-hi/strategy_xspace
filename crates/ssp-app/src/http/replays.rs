@@ -7,6 +7,7 @@ use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
+use crate::replay::candle_series::{candle_chain, candle_series};
 use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
 use crate::replay::iv::iv_asked;
@@ -42,7 +43,8 @@ pub use open::{NewReplay, open};
 
 const PING_EVERY: Duration = Duration::from_secs(15);
 const NO_CHAIN: &str = "a stock's day has no option chain";
-const NOT_YET_ON_CANDLES: &str = "not drawn on a candle day";
+const NO_CHAIN_FILE: &str = "no chain file for this day";
+const REACHED: &str = "a second of the day the replay has reached";
 const MOST_STEP_SECONDS: u64 = 3_600;
 const LAST_OF_A_SECOND: u64 = MILLIS - 1;
 
@@ -144,13 +146,17 @@ pub async fn chain(
         .as_u64()
         .unwrap_or_default();
     if !(handle.first_second * MILLIS..=reached).contains(&asked.ts) {
-        return Err(refused("ts", "a second of the day the replay has reached"));
+        return Err(refused("ts", REACHED));
     }
     let Watched::Index(underlying) = handle.watched else {
         return Err(refused("ts", NO_CHAIN));
     };
-    if let Some(ReplayDay::Candles(_)) = handle.day.upgrade() {
-        return Err(refused("ts", NOT_YET_ON_CANDLES));
+    if let Some(ReplayDay::Candles(day)) = handle.day.upgrade() {
+        let chain = day
+            .has_chain()
+            .then(|| candle_chain(&day, asked.ts / MILLIS));
+        let chain = chain.ok_or_else(|| refused("ts", NO_CHAIN_FILE))?;
+        return chain.map(Json).ok_or_else(|| refused("ts", REACHED));
     }
     let by = asked.ts / MILLIS * MILLIS + LAST_OF_A_SECOND;
     Ok(Json(chain_at(&state, underlying, by).await?))
@@ -193,7 +199,7 @@ pub async fn series(
         ReplayDay::Stock(held) => held
             .series(&asked.of)
             .map(|answer| iv::named(answer, registry.as_ref(), &day, None)),
-        ReplayDay::Candles(_) => Err(("of", NOT_YET_ON_CANDLES)),
+        ReplayDay::Candles(held) => candle_series(held, &asked.of, asked.strike_paise),
     });
     let answer = read.await.map_err(ApiError::internal)?;
     answer
