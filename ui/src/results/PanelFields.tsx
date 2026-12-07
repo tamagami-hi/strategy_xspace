@@ -4,6 +4,7 @@ import { DTES, WEEKDAYS } from '../builder/draft'
 import { Chips, Choose, Text } from '../builder/fields'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import { regimeName } from '../format/regimes'
+import { SpecialSessionsField } from '../pages/runs/SpecialSessionsField'
 import styles from '../styles/results.module.css'
 import { type PanelState, regimeChoices } from './panelState'
 
@@ -135,6 +136,7 @@ export function DayFields({ run, state, update }: FieldProps & { run: string }) 
         onChange={(weekdays) => update({ weekdays })}
       />
       <Text label="Excluded dates" value={state.excluded} onChange={(excluded) => update({ excluded })} />
+      <SpecialSessionsField value={state.special} onChange={(special) => update({ special })} />
       <RegimeFields run={run} state={state} update={update} />
     </>
   )

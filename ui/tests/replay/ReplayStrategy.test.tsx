@@ -252,4 +252,13 @@ describe('a strategy in the replay', () => {
     expect(screen.getByText('No strategy is attached, so there are no positions or P&L.')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Net so far' })).not.toBeInTheDocument()
   })
+
+  it("attaches a run's choice to leave special sessions out", async () => {
+    const leftOut = { 'GET /api/v1/runs/run1': json({ ...RUN, special_sessions: 'leave_out' }) }
+    const { sent } = renderAt(RUN_PATH, replayRoutes(leftOut))
+    await screen.findByText("Attaches the run's strategy: straddle, version 2")
+    await pressWatch()
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ strategy: { special_sessions: 'leave_out' } })
+  })
 })

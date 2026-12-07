@@ -222,8 +222,11 @@ export function useApply(id: string) {
   const token = useToken()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (settings: SettingsBody) =>
-      sendJson<Applied>('POST', `/api/v1/runs/${id}/adjustments`, await token(), { settings }),
+    mutationFn: async ({ special_sessions: special, ...settings }: SettingsBody) =>
+      sendJson<Applied>('POST', `/api/v1/runs/${id}/adjustments`, await token(), {
+        settings,
+        ...(special === undefined ? {} : { special_sessions: special }),
+      }),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ['runs', id, 'adjustments'] }),

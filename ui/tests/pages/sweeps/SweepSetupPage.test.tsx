@@ -296,4 +296,13 @@ describe('the sweep form', () => {
     await waitFor(() => expect(router.state.location.search).toMatchObject({ strategy: 's1' }))
     expect(router.state.location.pathname).toBe('/sweeps/new')
   })
+
+  it('posts a sweep that leaves special sessions out', async () => {
+    const { sent, router } = renderAt(SETUP, routes())
+    await ready()
+    await userEvent.selectOptions(screen.getByLabelText('Special sessions'), 'leave_out')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(sweepRequests(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
+  })
 })

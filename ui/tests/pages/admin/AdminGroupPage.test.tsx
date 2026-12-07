@@ -15,6 +15,7 @@ const GROUPS = {
     ['/admin/lot-days', 'Lots by day'],
     ['/admin/storage', 'Store'],
     ['/admin/holidays', 'Holidays'],
+    ['/admin/special-sessions', 'Special sessions'],
     ['/admin/events', 'Events'],
   ],
   'Costs and rates': [

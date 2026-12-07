@@ -184,4 +184,17 @@ describe('the hold-out', () => {
     const { panel } = await opened({ [`GET ${STRATEGY}/holdout`]: json(LOCKED), 'GET /api/v1/brokerage-plans': plans })
     expect(await panel.findByRole('option', { name: 'the flat plan' })).toBeInTheDocument()
   })
+
+  it('spends the hold-out leaving special sessions out when asked', async () => {
+    const { sent, panel, router } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await userEvent.selectOptions(panel.getByLabelText('Special sessions'), 'leave_out')
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs/r9'))
+    expect(changes(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
+  })
 })

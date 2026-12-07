@@ -17,7 +17,7 @@ import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
 import { LostDays } from './LostDays'
 import { type Jump, OverviewTab } from './OverviewTab'
-import { baseSettings, settingsText } from './panelState'
+import { baseSettings, settingsText, withChoice } from './panelState'
 import { StatisticsTab } from './StatisticsTab'
 import type { FamilyTrials } from './tileViews'
 import { TradesTab } from './TradesTab'
@@ -169,7 +169,7 @@ export function RunView({ state }: { state: RunViewState }) {
     <>
       {owner && <AdjustDrawer state={state} />}
       <div className={styles.viewLine}>
-        <ViewName name={viewTitle(view, row ? settingsText(row.settings) : null)} metrics={shown} />
+        <ViewName name={viewTitle(view, row ? settingsText(withChoice(row)) : null)} metrics={shown} />
         {applied && applied.adjustment_id === view && (
           <p role="status" className={styles.note}>
             {outcome(applied)}

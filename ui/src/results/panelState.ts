@@ -1,9 +1,10 @@
 import { type SettingsBody, typedDte } from '../api/queries/results'
-import type { AdjustmentRow, DayRow, RunDetail, Settings } from '../api/types'
+import type { AdjustmentRow, Applied, DayRow, RunDetail, Settings, SpecialSessions } from '../api/types'
 import { DTES, WEEKDAYS, type Weekday, paise } from '../builder/draft'
 import { counted } from '../format/counts'
 import { percentOfPpb, vixText } from '../format/numbers'
 import { regimeName } from '../format/regimes'
+import { specialChosen } from '../pages/runs/setup'
 import type { KeptDays } from './tradeFilters'
 
 const PPB_PER_PERCENT = 10_000_000
@@ -35,6 +36,7 @@ export interface PanelState {
   weekdays: Weekday[]
   excluded: string
   regimes: Record<string, string[]>
+  special: SpecialSessions
 }
 
 export function ppbOf(text: string) {
@@ -46,10 +48,18 @@ export function ppbOf(text: string) {
   return Number(whole) * PPB_PER_PERCENT + Number(fraction.padEnd(PERCENT_PLACES, '0'))
 }
 
-export function baseSettings({ base_view: { filters, slippage } }: Pick<RunDetail, 'base_view'>): Settings {
+export function withChoice(view: Pick<AdjustmentRow | Applied, 'settings' | 'special_sessions'>): Settings {
+  return { ...view.settings, special_sessions: view.special_sessions ?? 'include' }
+}
+
+export function baseSettings({
+  base_view: { filters, slippage },
+  special_sessions: special,
+}: Pick<RunDetail, 'base_view' | 'special_sessions'>): Settings {
   const percent = slippage.pct_of_premium
   return {
     ...NO_SETTINGS,
+    special_sessions: special ?? 'include',
     slippage_pct_ppb: percent === null ? null : ppbOf(String(percent)),
     vix: filters.vix,
     dte: filters.dte,
@@ -85,6 +95,7 @@ export function stateOf(settings: Settings): PanelState {
     weekdays: weekdays === null ? [...WEEKDAYS] : WEEKDAYS.filter((each) => weekdays.includes(each)),
     excluded: (settings.excluded_dates ?? []).join(', '),
     regimes: settings.regimes ?? {},
+    special: settings.special_sessions ?? 'include',
   }
 }
 
@@ -137,6 +148,7 @@ export function settingsOf(state: PanelState, slippageOnly: boolean): SettingsBo
     weekdays: state.weekdays.length === WEEKDAYS.length ? null : WEEKDAYS.filter((day) => state.weekdays.includes(day)),
     excluded_dates: dates.length > 0 ? [...dates].sort() : null,
     regimes: chosenRegimes(state.regimes),
+    ...specialChosen(state.special),
   }
 }
 
@@ -158,6 +170,7 @@ function canonical(settings: Settings, slippageOnly: boolean) {
     weekdays && WEEKDAYS.filter((day) => weekdays.includes(day)),
     dates && [...dates].sort(),
     sortedRegimes,
+    settings.special_sessions ?? 'include',
   ]
   return JSON.stringify(slippageOnly ? slippage : [...slippage, ...days])
 }
@@ -182,7 +195,7 @@ export function matchOf(
   if (base !== null && canonical(base, slippageOnly) === wanted) {
     return 'base'
   }
-  return rows.find((row) => canonical(row.settings, slippageOnly) === wanted)?.adjustment_id ?? null
+  return rows.find((row) => canonical(withChoice(row), slippageOnly) === wanted)?.adjustment_id ?? null
 }
 
 export function regimeChoices(days: Pick<DayRow, 'regime_labels'>[]) {
@@ -217,5 +230,6 @@ export function settingsText(settings: Settings) {
     weekdays === null ? 'every weekday' : weekdays.join(', '),
     ...(dates === null ? [] : [datesText(dates)]),
     ...Object.entries(regimes ?? {}).map(([kind, labels]) => `${regimeName(kind)} ${labels.join(', ')}`),
+    ...(settings.special_sessions === 'leave_out' ? ['special sessions left out'] : []),
   ].join('; ')
 }

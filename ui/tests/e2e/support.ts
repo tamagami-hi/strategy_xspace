@@ -18,6 +18,7 @@ export interface RunSetup {
   benchmark?: string
   plan?: string
   slippage?: string
+  special?: 'include' | 'leave_out'
 }
 
 export function menu(page: Page) {
@@ -112,7 +113,7 @@ export async function declareParameter(page: Page, number: number, name: string,
   await parameter.getByLabel('Sweep values').fill(values)
 }
 
-export async function startTheRun(page: Page, { from, to, capital, benchmark, plan }: RunSetup = {}) {
+export async function startTheRun(page: Page, { from, to, capital, benchmark, plan, special }: RunSetup = {}) {
   await expect(page.getByRole('heading', { name: /^Run .*, version \d+$/ })).toBeVisible()
   if (from !== undefined) {
     await page.getByLabel('From', { exact: true }).fill(from)
@@ -128,6 +129,9 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
   }
   if (plan !== undefined) {
     await page.getByRole('combobox', { name: 'Brokerage plan' }).selectOption({ label: plan })
+  }
+  if (special !== undefined) {
+    await page.getByRole('combobox', { name: 'Special sessions' }).selectOption(special)
   }
   await roomForJobs(page, RUN_JOBS)
   const started = startedJob(page, 'runs')

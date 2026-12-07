@@ -19,6 +19,7 @@ const ADMIN_PAGES = [
   '/admin/costs',
   '/admin/rates',
   '/admin/holidays',
+  '/admin/special-sessions',
   '/admin/events',
   '/admin/settings',
   '/admin/health',

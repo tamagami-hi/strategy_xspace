@@ -4,7 +4,7 @@ import { Menu } from '../components/Menu'
 import { ChevronDownIcon } from '../components/icons'
 import { tradesText } from '../format/positions'
 import styles from '../styles/results.module.css'
-import { settingsText } from './panelState'
+import { settingsText, withChoice } from './panelState'
 import { valueText } from './Tiles'
 
 export const BASE_VIEW = 'Base view'
@@ -29,7 +29,7 @@ export function ViewPicker({ run, view, onView }: { run: string; view: string; o
       button={
         <>
           <span className={styles.pickerText}>
-            View: {view === 'base' || !shown ? BASE_VIEW : settingsText(shown.settings)}
+            View: {view === 'base' || !shown ? BASE_VIEW : settingsText(withChoice(shown))}
           </span>
           <ChevronDownIcon />
         </>
@@ -42,7 +42,7 @@ export function ViewPicker({ run, view, onView }: { run: string; view: string; o
           onSelect: () => onView('base'),
         },
         ...rows.map((row) => ({
-          label: settingsText(row.settings),
+          label: settingsText(withChoice(row)),
           detail: detailOf(row),
           checked: view === row.adjustment_id,
           onSelect: () => onView(row.adjustment_id),

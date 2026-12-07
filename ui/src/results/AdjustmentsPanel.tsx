@@ -7,7 +7,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { DayFields, SlippageFields, VixFields } from './PanelFields'
-import { NO_SETTINGS, matchOf, settingsOf, stateOf, withKept } from './panelState'
+import { NO_SETTINGS, matchOf, settingsOf, stateOf, withChoice, withKept } from './panelState'
 import type { FamilyTrials } from './tileViews'
 import type { KeptDays } from './tradeFilters'
 
@@ -32,9 +32,10 @@ function seedOf(view: string, base: Settings | null, rows: AdjustmentRow[], appl
     return base ?? NO_SETTINGS
   }
   if (applied?.adjustment_id === view) {
-    return applied.settings
+    return withChoice(applied)
   }
-  return rows.find((row) => row.adjustment_id === view)?.settings ?? null
+  const row = rows.find((each) => each.adjustment_id === view)
+  return row ? withChoice(row) : null
 }
 
 function slippageReason(strategyType: string | null) {

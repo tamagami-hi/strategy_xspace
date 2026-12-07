@@ -8,7 +8,7 @@ import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
 import { istTime } from '../format/time'
 import { kindsTraded } from '../pages/runs/planCover'
-import { delayOf } from '../pages/runs/setup'
+import { delayOf, specialChosen } from '../pages/runs/setup'
 
 export interface Picked {
   strategy: string
@@ -62,6 +62,7 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
       capital_paise: capital,
       ...planOf(runPlan(run)),
       include_untrusted_days: run.include_untrusted_days,
+      ...specialChosen(run.special_sessions ?? 'include'),
     },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,

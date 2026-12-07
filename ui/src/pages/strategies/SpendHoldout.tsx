@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { usePlanChoices, useVersion } from '../../api/queries/runs'
 import { useSpendHoldout } from '../../api/queries/strategies'
-import type { FillModel } from '../../api/types'
+import type { FillModel, SpecialSessions } from '../../api/types'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { paise } from '../../builder/draft'
@@ -12,7 +12,8 @@ import layout from '../../styles/setup.module.css'
 import { FillDelayField } from '../runs/FillDelayField'
 import { PlanCover } from '../runs/PlanCover'
 import { kindsTraded } from '../runs/planCover'
-import { delayOf, modelChosen } from '../runs/setup'
+import { delayOf, modelChosen, specialChosen } from '../runs/setup'
+import { SPECIAL_NOTE, SpecialSessionsField } from '../runs/SpecialSessionsField'
 import { Confirm } from './Confirm'
 import { ReadFailure } from '../../components/ReadFailure'
 
@@ -33,6 +34,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const [capital, setCapital] = useState('')
   const [plan, setPlan] = useState('')
   const [untrusted, setUntrusted] = useState(false)
+  const [special, setSpecial] = useState<SpecialSessions>('include')
   const capitalPaise = paise(capital)
   const delay = delayOf(fill)
   const range = `${holdout.from_date} to ${holdout.to_date}`
@@ -50,6 +52,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
     capital_paise: typeof capitalPaise === 'number' ? capitalPaise : null,
     brokerage_plan_id: plan === '' ? null : Number(plan),
     include_untrusted_days: untrusted,
+    ...specialChosen(special),
   })
   return (
     <>
@@ -97,6 +100,10 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
         <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
         Include days whose strike axis may be wrong
       </label>
+      <div className={layout.fields}>
+        <SpecialSessionsField value={special} onChange={setSpecial} />
+      </div>
+      <p className={styles.note}>{SPECIAL_NOTE}</p>
       <p className={styles.note}>One run over {range}, per second. OHLC and hybrid: no candle data yet.</p>
       <Confirm
         action="Spend the hold-out"

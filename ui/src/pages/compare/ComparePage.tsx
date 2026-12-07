@@ -14,7 +14,7 @@ import { tradeUnit, tradesText } from '../../format/positions'
 import { UNDEFINED } from '../../format/undefinedFor'
 import { isOpen, metricOf, valueText } from '../../results/Tiles'
 import { correlationText, pairsOf } from '../../results/correlation'
-import { settingsText } from '../../results/panelState'
+import { settingsText, withChoice } from '../../results/panelState'
 import { TRADE_FIGURES } from '../../results/tips'
 import styles from '../../styles/results.module.css'
 import { problemsOf } from '../admin/Problems'
@@ -68,7 +68,7 @@ function ViewChooser({ id, chosen, onChoose }: { id: string; chosen: string | un
     <Choose
       label={run.data.name}
       value={chosen ?? run.data.current_adjustment_id ?? 'base'}
-      options={[['base', 'Base view'], ...rows.map((row) => [row.adjustment_id, settingsText(row.settings)] as const)]}
+      options={[['base', 'Base view'], ...rows.map((row) => [row.adjustment_id, settingsText(withChoice(row))] as const)]}
       onChange={onChoose}
     />
   )

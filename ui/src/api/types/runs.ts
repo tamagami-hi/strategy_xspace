@@ -1,3 +1,4 @@
+import type { SpecialSessions } from './adjustments'
 import type { FillModel, Job, Metrics, VixRule } from '../types'
 import type { AnalysisListItem } from './analysisList'
 
@@ -82,6 +83,7 @@ export interface RunFieldsBody {
   capital_paise: number | null
   brokerage_plan_id: number | null
   include_untrusted_days: boolean
+  special_sessions?: SpecialSessions
 }
 export interface RunBody extends RunFieldsBody {
   benchmark_sharpe?: number | null

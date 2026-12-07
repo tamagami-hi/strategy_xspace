@@ -1,3 +1,4 @@
+import type { SpecialSessions } from './types/adjustments'
 import type { Counted, TradeUnit } from './types/positions'
 export type ServiceStatus = 'ok' | 'unconfigured'
 
@@ -76,6 +77,19 @@ export interface HolidayRow {
   exchange: 'NSE' | 'BSE'
   description: string
   source: string
+  entered_by: { username: string }
+  entered_ts: number
+}
+export interface SpecialSessionRow {
+  id: number
+  date: string
+  exchange: 'NSE' | 'BSE'
+  segment: 'fo' | 'cm'
+  open: string
+  close: string
+  label: string
+  source: string
+  note: string
   entered_by: { username: string }
   entered_ts: number
 }
@@ -275,6 +289,7 @@ export interface RunDetail {
   capital_paise: number | null
   benchmark_sharpe: number | null
   base_view: { filters: BaseFilters; slippage: { pct_of_premium: number | null } }
+  special_sessions?: SpecialSessions
   status: string
   current_adjustment_id: string | null
   days_done: number | null
@@ -373,4 +388,4 @@ export interface EventRow {
   detail: unknown
 }
 export type { BreakdownBy, BreakdownRow } from './types/breakdown'
-export type { Settings, AdjustmentRow, Applied } from './types/adjustments'
+export type { Settings, AdjustmentRow, Applied, SpecialSessions } from './types/adjustments'

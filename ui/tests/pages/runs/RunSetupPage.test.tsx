@@ -231,4 +231,20 @@ describe('run setup', () => {
     expect(await screen.findByRole('option', { name: /the flat plan/ })).toBeInTheDocument()
     expect(sent.some((each) => each.path.includes('/admin/'))).toBe(false)
   })
+
+  it('starts the run leaving special sessions out when asked, and says what that means', async () => {
+    const { sent, router } = renderAt(SETUP, {
+      ...STRATEGY,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
+    const choice = screen.getByLabelText('Special sessions')
+    expect(choice).toHaveValue('include')
+    expect(screen.getByText(/a day the admin entered with hours of its own, such as Muhurat/)).toBeInTheDocument()
+    await userEvent.selectOptions(choice, 'leave_out')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(changes(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
+  })
 })

@@ -13,6 +13,7 @@ import { SourceCalendar } from './DayCalendar'
 import { type Backing, type RunForm, benchmarkOf, daySources, underlyingOf } from './setup'
 import { SetupProblems, SetupSection, SetupWarning } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
+import { SPECIAL_NOTE, SpecialSessionsField } from './SpecialSessionsField'
 import type { DteQuestion } from './useSetup'
 
 const BENCHMARK_NOTE =
@@ -72,6 +73,10 @@ export function RangeSection({
           />
         </label>
       </div>
+      <div className={layout.fields}>
+        <SpecialSessionsField value={form.specialSessions} onChange={(specialSessions) => onChange({ specialSessions })} />
+      </div>
+      <p className={styles.note}>{SPECIAL_NOTE}</p>
       {found.instruments.map((instrument) => (
         <p key={instrument.instrument} className={styles.note}>
           {instrumentText(underlyingOf(spec).name, instrument)}

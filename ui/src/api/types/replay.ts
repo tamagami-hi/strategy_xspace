@@ -1,3 +1,4 @@
+import type { SpecialSessions } from './adjustments'
 import type { ErrorEnvelope, FillModel, Metric, MetricKey, RunDetail } from '../types'
 import type { Unknowns } from './unknowns'
 
@@ -18,6 +19,7 @@ export interface ReplayStrategy {
   capital_paise: number | null
   brokerage_plan_id?: number
   include_untrusted_days?: boolean
+  special_sessions?: SpecialSessions
 }
 export interface NewReplay {
   date: string

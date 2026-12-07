@@ -1,5 +1,5 @@
 import type { Range } from '../../api/queries/strategies'
-import type { Catalogue, InstrumentEntry, PlanRow } from '../../api/types'
+import type { Catalogue, InstrumentEntry, PlanRow, SpecialSessions } from '../../api/types'
 import type { DataMode, RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
 import { paise } from '../../builder/draft'
 
@@ -17,6 +17,7 @@ export interface RunForm {
   benchmark: string
   plan: string
   includeUntrusted: boolean
+  specialSessions: SpecialSessions
 }
 
 export const EMPTY_FORM: RunForm = {
@@ -30,6 +31,7 @@ export const EMPTY_FORM: RunForm = {
   benchmark: '',
   plan: '',
   includeUntrusted: false,
+  specialSessions: 'include',
 }
 
 export function withPlansKnown(form: RunForm, plans: PlanRow[] | undefined): RunForm {
@@ -154,6 +156,10 @@ export function benchmarkOf(text: string) {
   return Number.isFinite(value) ? { value, problem: null } : { value: null, problem: 'The benchmark is a number, such as 1.5' }
 }
 
+export function specialChosen(choice: SpecialSessions) {
+  return choice === 'leave_out' ? { special_sessions: choice } : {}
+}
+
 export function fieldsOf(form: RunForm, range: Range, capital: number | null): RunFieldsBody {
   return {
     date_from: range.from,
@@ -165,6 +171,7 @@ export function fieldsOf(form: RunForm, range: Range, capital: number | null): R
     capital_paise: capital,
     brokerage_plan_id: form.plan === '' ? null : Number(form.plan),
     include_untrusted_days: form.includeUntrusted,
+    ...specialChosen(form.specialSessions),
   }
 }
 

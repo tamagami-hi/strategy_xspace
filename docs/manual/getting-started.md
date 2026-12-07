@@ -36,7 +36,9 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Help | Docs | these manuals |
 | Account | Change password | your app password |
 
-An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Registry and archive, Store, Holidays, Events), **Costs and rates** (Lot sizes, Charges, Sessions, Brokerage plans, Repo rate) and **System** (All jobs, Settings, Service health).
+An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Registry and archive, Lots by day, Store, Holidays, Special sessions, Events), **Costs and rates** (Lot sizes, Charges, Sessions, Brokerage plans, Repo rate) and **System** (All jobs, Settings, Service health).
+
+**Special sessions** (an admin's page under Market data) holds the sessions an exchange keeps on one date with hours of their own, such as the Muhurat session: its date, exchange, segment (`fo` or `cm`), open, close, a label and its source. A run over that date trades in those hours, unless it leaves special sessions out.
 
 ## A first strategy
 
@@ -57,7 +59,7 @@ Common fields come first, and the rest sit under **More options**. **Validate** 
 
 **New run** (or Set up a run on the strategy's page) has these sections:
 
-- **The range:** the days to test, with calendars of the days the archive holds for every instrument the strategy trades. **Start** stays off, with the reason, while the range cannot be backtested.
+- **The range:** the days to test, with calendars of the days the archive holds for every instrument the strategy trades. **Start** stays off, with the reason, while the range cannot be backtested. **Special sessions** includes or leaves out the days the admin entered with hours of their own, such as the Muhurat session: included (the default), such a day is traded in its own hours; left out, it is a filtered day named `special_sessions`. A sweep and a hold-out's spend offer the same choice.
 - **The run:** the fill model and the fill delay (below); the capital, which the ratios are worked out on; and a brokerage plan, or none.
 - **The benchmark:** an optional annual Sharpe ratio to measure the result against.
 - **The base view:** the strategy's own filters and slippage percentage, shown read-only.
@@ -80,7 +82,7 @@ A run's result opens on **Overview**: the headline tiles (net P&L, win rate, pro
 
 **Trades count positions** (ANA-33). A position is a book's round trip from flat to flat: the strategy's legs together, or each side's own with `books: "per_side"`. A straddle whose call stops and re-enters while its put is held is one position; a put credit spread and the call credit after it, each its own book, are two; an exit and an entry in the same second are two. The Trades tile reads the positions with the legs beside (for example *70 positions, 140 legs*), and the win rate, profit factor, expectancy, largest win and loss, streaks, edge ratio, holding time, cost per trade, P&L per lot and the Monte Carlo drawdowns all count positions: each tip says so. A single-leg strategy's figures are what they were. A run kept before positions shows them without a rerun; one whose strategy no longer validates stays counted by leg and its tips say so. An analysis kept before positions marks its trade numbers *counted by leg*: ask for it again to count positions. In a sweep each trial names its unit, and a trade objective ranks trials only against those counted the same way.
 
-**Views and adjustments.** A result is read under a view. The **base view** applies the strategy's own filters and slippage percentage. For an intraday strategy the run trades every day and the filters are applied afterwards, so you can change them without running again: **Adjust** opens the filters (DTE, weekdays, excluded dates, regimes, India VIX) and the slippage percentage, and **Apply** records the new settings as an adjustment and switches the page to it. For a BTST or positional strategy only the slippage can be adjusted. The view picker switches between the base view and every adjustment. Each new adjustment counts as one more trial of the strategy, because trying settings is a search ([sweeps.md](sweeps.md#the-trial-ledger-why-every-trial-counts)).
+**Views and adjustments.** A result is read under a view. The **base view** applies the strategy's own filters and slippage percentage. For an intraday strategy the run trades every day and the filters are applied afterwards, so you can change them without running again: **Adjust** opens the filters (DTE, weekdays, excluded dates, special sessions, regimes, India VIX) and the slippage percentage, and **Apply** records the new settings as an adjustment and switches the page to it. For a BTST or positional strategy only the slippage can be adjusted. The view picker switches between the base view and every adjustment. Each new adjustment counts as one more trial of the strategy, because trying settings is a search ([sweeps.md](sweeps.md#the-trial-ledger-why-every-trial-counts)).
 
 The owner can also **Share** a run, from the run's own **Share** or from the Share page, and **Remove** a share. A strategy is not shared: a copy is given instead, which becomes the other user's own strategy and names you.
 
