@@ -22,7 +22,7 @@ EXPIRES = "1796292000"
 INVALID_SYMBOL = {"s": "error", "code": -300, "message": "Invalid symbol provided"}
 
 
-def expiring_masters() -> dict:
+def expiring_master_text() -> str:
     row = (FIXTURES / "master_BSE_FO.csv").read_text().splitlines()[0]
     put = (
         row.replace("121226120435000", "121226120335001")
@@ -39,8 +39,11 @@ def expiring_masters() -> dict:
         .replace("BSE:SENSEX2612482000CE", FUTURE)
         .replace(",82000.0,CE,", ",0.0,XX,")
     )
-    text = f"{row}\n{put}\n{future}\n"
-    return {**MASTERS, "BSE_FO": parse(text)}
+    return f"{row}\n{put}\n{future}\n"
+
+
+def expiring_masters() -> dict:
+    return {**MASTERS, "BSE_FO": parse(expiring_master_text())}
 
 
 def expiring() -> Walled:

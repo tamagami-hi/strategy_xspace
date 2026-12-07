@@ -1,8 +1,12 @@
 from datetime import date
 
 from tools.fyers.gaps import missing_by_day, runs, weekdays_without
+from tools.fyers.greeks import EXPIRED_ENDPOINTS
 from tools.fyers.ist import in_session, ist_day
 from tools.fyers.ladder import Cover, Step, Window, cutoff, wants_coarser
+
+SPOT_ENDPOINTS = frozenset({"history"})
+LIVE_ENDPOINTS = frozenset({"history-oi"})
 
 
 def gap_entry(
@@ -97,3 +101,13 @@ def covered(
     if [cover.step for cover in held] != [step.name for step in wanted[: len(held)]]:
         return None
     return None if any(cover.stopped == "refused" for cover in held[:-1]) else held
+
+
+def walked_on(place: str, day: date) -> frozenset[str] | None:
+    if not place:
+        return SPOT_ENDPOINTS
+    try:
+        expiry = date.fromisoformat(place.rsplit("/", 1)[-1])
+    except ValueError:
+        return None
+    return LIVE_ENDPOINTS if expiry > day else EXPIRED_ENDPOINTS

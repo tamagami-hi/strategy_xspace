@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 from tools.fyers.answers import FyersError, contract_lists, expiry_lists
+from tools.fyers.coverage import walked_on
 from tools.fyers.greeks import REFUSED
 from tools.fyers.ist import ist_day
 from tools.fyers.rawstore import relative
@@ -23,10 +24,17 @@ class Window:
 
 
 @dataclass(frozen=True)
+class Refusal:
+    endpoint: str
+    place: str
+    window: Window
+
+
+@dataclass(frozen=True)
 class Series:
     place: str
     kept: tuple[Window, ...] = ()
-    refused: tuple[Window, ...] = ()
+    refused: tuple[Refusal, ...] = ()
 
     @property
     def owner(self) -> str:
@@ -169,10 +177,20 @@ class Index:
         if parts[0] != FINEST:
             self.coarser_refused.add(key)
             return
-        held = self.series.get(parts[-2], Series("/".join(parts[2:-2])))
-        self.started_in("/".join(parts[2:-2]), parts[-2])
-        if window not in held.refused:
-            self.series[parts[-2]] = replace(held, refused=(*held.refused, window))
+        place, symbol = "/".join(parts[2:-2]), parts[-2]
+        held = self.series.get(symbol, Series(place))
+        self.started_in(place, symbol)
+        refusal = Refusal(parts[1], place, window)
+        if refusal not in held.refused:
+            self.series[symbol] = replace(held, refused=(*held.refused, refusal))
+
+    def failing(self, series: Series, day: date) -> tuple[Window, ...]:
+        asked = []
+        for refusal in series.refused:
+            walked = walked_on(refusal.place, day)
+            if walked is None or refusal.endpoint in walked:
+                asked.append(refusal.window)
+        return tuple(dict.fromkeys(asked))
 
     def gap(self, entry: dict) -> None:
         if entry["key"] == REFERENCE_GAPS and "weekdays_without_candles" in entry:

@@ -60,12 +60,13 @@ def series_pending(
     index: Index,
     symbol: str,
     series: Series,
+    failing: tuple[Window, ...],
     top: int,
     kinds: tuple[str, ...],
     spot: bool,
 ) -> list[Pending]:
     ended = index.has_ended(symbol, series, kinds)
-    oldest = min(w.first for w in (*series.kept, *series.refused))
+    oldest = min(w.first for w in (*series.kept, *failing))
     if ended:
         lo = oldest
     elif spot and oldest > EXPECTED:
@@ -74,21 +75,11 @@ def series_pending(
         lo = oldest - SPAN
     found = []
     for first, last in uncovered(lo, top, series.kept):
-        refused = [w for w in series.refused if w.first <= last and w.last >= first]
+        refused = [w for w in failing if w.first <= last and w.last >= first]
         open_end = not ended and first == lo
         requests = beyond(oldest, spot) if open_end else max(1, len(refused))
         found.append(Pending(first, last, 1, requests, open_end, bool(refused)))
     return found
-
-
-def spot_pending(
-    index: Index, symbol: str, kind: str, plan: date, requests: int
-) -> list[Pending]:
-    top = plan.toordinal() - 1
-    series = index.series.get(symbol)
-    if series is None:
-        return [Pending(EXPECTED, top, 1, requests, True)]
-    return series_pending(index, symbol, series, top, (kind,), spot=True)
 
 
 @dataclass(frozen=True)
@@ -100,6 +91,27 @@ class Sources:
     by_place: dict[str, list[tuple[str, Series]]]
     fetched: dict[str, list[int]]
     windows: dict[date, list[tuple[date, date]]]
+
+
+def walk_pending(
+    src: Sources,
+    symbol: str,
+    top: int,
+    kinds: tuple[str, ...],
+    spot: bool,
+    fresh: Pending,
+) -> list[Pending]:
+    series = src.index.series.get(symbol)
+    failing = () if series is None else src.index.failing(series, src.plan)
+    if series is None or not (series.kept or failing):
+        return [fresh]
+    return series_pending(src.index, symbol, series, failing, top, kinds, spot)
+
+
+def spot_pending(src: Sources, symbol: str, kind: str, requests: int) -> list[Pending]:
+    top = src.plan.toordinal() - 1
+    fresh = Pending(EXPECTED, top, 1, requests, True)
+    return walk_pending(src, symbol, top, (kind,), True, fresh)
 
 
 def sources(index: Index, minis, plan: date, read: Callable) -> Sources:
@@ -153,8 +165,9 @@ def contracts_pending(
         left = listed - len(started)
         if left > 0:
             found.append(Pending(first, last, left, left, True))
-    for symbol, series in started:
-        found += series_pending(src.index, symbol, series, last, CONTRACT_KINDS, False)
+    fresh = Pending(first, last, 1, 1, True)
+    for symbol, _ in started:
+        found += walk_pending(src, symbol, last, CONTRACT_KINDS, False, fresh)
     return found
 
 
@@ -191,24 +204,25 @@ def underlying_pending(src: Sources, underlying: str) -> list[Pending]:
         guess = per_expiry(src.fetched.get(underlying, []), listed_today)
         for expiry in sorted(expiries):
             found += contracts_pending(src, underlying, expiry, guess)
-    top = src.plan.toordinal() - 1
     for contract in active_contracts(
         src.minis.get(underlying, {}), underlying, src.plan
     ):
-        series = src.index.series.get(contract.symbol)
-        if series is None:
-            found.append(Pending(top - SPAN + 1, top, 1, 1, True))
-            continue
+        top = last_day(contract.expiry, src.plan)
+        fresh = Pending(top - SPAN + 1, top, 1, 1, True)
         kinds = (contract.kind,)
-        found += series_pending(src.index, contract.symbol, series, top, kinds, False)
+        found += walk_pending(src, contract.symbol, top, kinds, False, fresh)
     return found
+
+
+def last_day(expiry: date, plan: date) -> int:
+    return expiry.toordinal() if expiry <= plan else plan.toordinal() - 1
 
 
 def stage_pending(src: Sources, stage: Stage) -> list[Pending]:
     found = []
     requests = spot_windows(src.plan)
     for symbol in stage.spots:
-        found += spot_pending(src.index, symbol, stage.spot_kind, src.plan, requests)
+        found += spot_pending(src, symbol, stage.spot_kind, requests)
     for underlying in stage.underlyings:
         found += underlying_pending(src, underlying)
     return found
