@@ -46,19 +46,30 @@ def option_parts(symbol: str, root: str, expiry: date) -> tuple[Decimal, str] | 
     return None
 
 
-def root_of(masters: dict[str, Master], underlying: str) -> str | None:
+def roots(masters: dict[str, Master]) -> dict[str, str]:
     by_token = tokens(masters)
+    found: dict[str, str] = {}
     for item in derivatives(masters):
-        if by_token.get(item.underlying_token) == underlying:
-            return item.underlying
-    return None
+        underlying = by_token.get(item.underlying_token)
+        if underlying is not None:
+            found.setdefault(underlying, item.underlying)
+    return found
+
+
+def root_of(masters: dict[str, Master], underlying: str) -> str | None:
+    return roots(masters).get(underlying)
+
+
+def index_names(masters: dict[str, Master]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for item in listings(masters, "NSE_CM", "BSE_CM"):
+        if item.kind == INDEX and item.underlying:
+            found.setdefault(item.symbol, item.underlying)
+    return found
 
 
 def index_name(masters: dict[str, Master], symbol: str) -> str | None:
-    for item in listings(masters, "NSE_CM", "BSE_CM"):
-        if item.symbol == symbol and item.kind == INDEX and item.underlying:
-            return item.underlying
-    return None
+    return index_names(masters).get(symbol)
 
 
 def folder_name(name: str) -> str:

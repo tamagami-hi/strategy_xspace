@@ -27,9 +27,9 @@ from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
-from tools.fyers.names import folder_name, index_name, option_parts, root_of
+from tools.fyers.names import folder_name, index_names, option_parts, roots
 from tools.fyers.rawstore import Codec, Raw, relative
-from tools.fyers.universe import exchange_of, stages
+from tools.fyers.universe import Stage, exchange_of, stages
 
 CONTRACT_ENDPOINTS = frozenset({"expired", GREEKS, "history-oi"})
 GREEK_FLAGS = {
@@ -113,7 +113,7 @@ def holdings(group: Group) -> str:
     return group.underlying or ", ".join(sorted(group.symbols))
 
 
-def refuse_shared_folders(found: list[Group]) -> list[Group]:
+def refuse_shared_folders(found: list[Group]) -> None:
     held: dict[tuple[str, str, str], Group] = {}
     for group in found:
         place = (group.segment, group.exchange, group.folder)
@@ -123,48 +123,54 @@ def refuse_shared_folders(found: list[Group]) -> list[Group]:
                 f"{'/'.join(place)} would hold both {other.name!r} ({holdings(other)})"
                 f" and {group.name!r} ({holdings(group)}); no day file is written"
             )
+
+
+def stage_groups(
+    stage: Stage, indices: dict[str, str], underlyings: dict[str, str]
+) -> list[Group]:
+    found: list[Group] = []
+    if stage.spot_kind == "index":
+        for symbol in stage.spots:
+            name = indices.get(symbol) or symbol.split(":", 1)[1]
+            found.append(
+                Group(
+                    "INDEX",
+                    exchange_of(symbol),
+                    name,
+                    frozenset({symbol}),
+                    "",
+                    "index",
+                    folder_name(name),
+                )
+            )
+    else:
+        for exchange in sorted({exchange_of(s) for s in stage.spots}):
+            members = frozenset(s for s in stage.spots if exchange_of(s) == exchange)
+            found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
+    for underlying in stage.underlyings:
+        name = underlyings.get(underlying) or underlying.split(":", 1)[1]
+        found.append(
+            Group(
+                "FNO",
+                exchange_of(underlying),
+                name,
+                frozenset(),
+                underlying,
+                "",
+                folder_name(name),
+            )
+        )
     return found
 
 
 def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
-    found: list[Group] = []
-    for stage in stages(masters):
-        if stage.number not in numbers:
-            continue
-        if stage.spot_kind == "index":
-            for symbol in stage.spots:
-                name = index_name(masters, symbol) or symbol.split(":", 1)[1]
-                found.append(
-                    Group(
-                        "INDEX",
-                        exchange_of(symbol),
-                        name,
-                        frozenset({symbol}),
-                        "",
-                        "index",
-                        folder_name(name),
-                    )
-                )
-        else:
-            for exchange in sorted({exchange_of(s) for s in stage.spots}):
-                members = frozenset(
-                    s for s in stage.spots if exchange_of(s) == exchange
-                )
-                found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
-        for underlying in stage.underlyings:
-            name = root_of(masters, underlying) or underlying.split(":", 1)[1]
-            found.append(
-                Group(
-                    "FNO",
-                    exchange_of(underlying),
-                    name,
-                    frozenset(),
-                    underlying,
-                    "",
-                    folder_name(name),
-                )
-            )
-    return refuse_shared_folders(found)
+    indices, underlyings = index_names(masters), roots(masters)
+    every = {
+        stage.number: stage_groups(stage, indices, underlyings)
+        for stage in stages(masters)
+    }
+    refuse_shared_folders([group for found in every.values() for group in found])
+    return [group for n, found in every.items() if n in numbers for group in found]
 
 
 def instrument_of(kept: Kept, group: Group) -> Instrument:
