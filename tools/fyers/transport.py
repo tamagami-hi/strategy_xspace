@@ -1,4 +1,5 @@
 import gzip
+import http.client
 import urllib.error
 import urllib.request
 import zlib
@@ -39,6 +40,12 @@ def send(method: str, url: str, headers: dict, body: bytes | None) -> Reply:
     try:
         status, encoding, answer = received(request)
         return Reply(status, unpacked(answer, encoding))
-    except (urllib.error.URLError, OSError, EOFError, zlib.error) as error:
+    except (
+        urllib.error.URLError,
+        OSError,
+        EOFError,
+        zlib.error,
+        http.client.HTTPException,
+    ) as error:
         reason = getattr(error, "reason", error)
         raise NetworkError(f"{method} {urlsplit(url).path} failed: {reason}") from None

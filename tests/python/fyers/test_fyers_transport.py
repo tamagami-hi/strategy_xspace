@@ -25,6 +25,14 @@ class Fyers(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write((self.headers["Accept-Encoding"] or "").encode())
             return
+        if self.path.startswith("/short"):
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+            self.wfile.write(b'{"s": "ok", "can')
+            self.wfile.flush()
+            self.close_connection = True
+            return
         if self.path.startswith("/gzip-broken"):
             self.packed(200, b"not gzip at all")
             return
@@ -139,3 +147,8 @@ def test_a_gzip_answer_that_does_not_unpack_is_a_network_error_naming_the_path(s
     with pytest.raises(NetworkError, match="/gzip-broken") as failed:
         send("GET", f"{server}/gzip-broken?symbol=SECRETLESS", {}, None)
     assert "symbol=" not in str(failed.value)
+
+
+def test_an_answer_cut_short_is_a_network_error_asked_again(server):
+    with pytest.raises(NetworkError, match="/short"):
+        send("GET", f"{server}/short", {}, None)
