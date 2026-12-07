@@ -1,7 +1,7 @@
 pub use crate::cli_candles::CandlesArgs;
 use crate::cli_candles::parse_candles;
-pub use crate::cli_run::RunArgs;
 use crate::cli_run::parse_run;
+pub use crate::cli_run::{CandleArgs, RunArgs};
 pub use crate::cli_signature::SignatureArgs;
 use crate::cli_signature::parse_signature;
 use crate::cli_span::parse_span;
@@ -20,6 +20,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
+                         [--candles <dir> --path <colour|low_first|high_first> \
+                         --slippage-paise <n> [--iv <fyers|black76>]] \
                          | check store --archive <dir> --registry <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \
@@ -103,6 +105,8 @@ pub enum UsageError {
     MissingSpan,
     #[error("check candles needs --candles")]
     MissingCandles,
+    #[error("check run --attribution reads the archive's quotes, which a --candles run has not")]
+    AttributionOnCandles,
     #[error("--kind is none of i1, i2, i3, i4, i5 or s: {0}")]
     BadKind(String),
     #[error("--leg is not a contract and its units, such as NIFTY:2026-11-09:24000:CE:-65: {0}")]

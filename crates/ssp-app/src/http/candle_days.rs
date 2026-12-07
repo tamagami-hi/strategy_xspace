@@ -15,7 +15,8 @@ use std::path::PathBuf;
 pub(crate) const INDEX: &str = "index";
 pub(crate) const STOCK: &str = "stock";
 const NO_CANDLE_DATA: &str = "no candle data";
-const CATALOGUE_UNBUILT: &str = "the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread";
+pub(crate) const CATALOGUE_UNBUILT: &str =
+    "the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread";
 const SOURCES: &str = "index:<NAME> or stock:<SYMBOL>";
 const SKIPS: [Skip; 3] = [Skip::Partial, Skip::Misnamed, Skip::WrongYear];
 

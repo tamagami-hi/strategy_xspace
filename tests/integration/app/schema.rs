@@ -67,7 +67,7 @@ const DATA_MODEL: [(&str, &str); 27] = [
             "window_index int4, current_adjustment_id uuid, metrics jsonb, days_total int4, ",
             "days_done int4, error text, created_at timestamptz, started_at timestamptz, ",
             "finished_at timestamptz, results_bytes int8, benchmark_sharpe float8, ",
-            "fill_delay_seconds int4, special_sessions text",
+            "fill_delay_seconds int4, special_sessions text, candles jsonb",
         ),
     ),
     (

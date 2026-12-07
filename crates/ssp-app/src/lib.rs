@@ -26,6 +26,7 @@ pub mod jobs;
 pub mod register;
 pub mod register_report;
 pub mod replay;
+pub mod run_candles;
 mod signature;
 mod uncommitted;
 
@@ -153,6 +154,7 @@ pub async fn run_with(
                 lot_master_url: config.lot_master_url.clone(),
                 cache: config.cache_dir.clone(),
                 span: config.span_dir.clone(),
+                candles: config.candles_dir.clone(),
             };
             let started = start_jobs(pool, &runtime, &catalogues, sources, app_data, optional);
             Some(started.await?)
@@ -204,6 +206,7 @@ struct Optional {
     lot_master_url: Option<String>,
     cache: Option<PathBuf>,
     span: Option<PathBuf>,
+    candles: Option<PathBuf>,
 }
 
 async fn start_jobs(
@@ -218,6 +221,7 @@ async fn start_jobs(
         lot_master_url,
         cache: cache_dir,
         span,
+        candles,
     } = optional;
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::RegistryCheck).await? {
@@ -242,6 +246,7 @@ async fn start_jobs(
         archive: archive.clone(),
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
+        candles,
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
     });

@@ -1,37 +1,25 @@
 use crate::catalogue::Catalogues;
 use crate::clock::Clock;
-use crate::db::runs::{self, RunRow};
-use crate::db::{strategies, tables, trials};
+use crate::db::runs;
+use crate::db::{strategies, trials};
 use crate::jobs::analysis;
-use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS};
+pub(crate) use crate::jobs::builder_tables::Tables;
+use crate::jobs::builder_tables::summary_of;
+use crate::jobs::builder_work::{OnArchive, Source, Work};
 pub(crate) use crate::jobs::fields::fields_of;
-use crate::jobs::market;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
-use crate::jobs::transcode::LIMIT_BYTES;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
-use ssp_core::archive::layout::{Underlying, list_chain_days};
-use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
-use ssp_core::backtest::matrix;
+use ssp_core::backtest::Accepted;
+use ssp_core::backtest::input::{Progress, RunFields};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use ssp_core::backtest::{self, Accepted, Extras, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
-use ssp_core::costs::brokerage::Plan;
-use ssp_core::metrics::report::UNVERIFIED_RATES;
-use ssp_core::registry::market::MarketRow;
-use ssp_core::registry::minutes::MinuteRow;
-use ssp_core::registry::register::source_of;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
-use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::spec::validate::validate;
-use ssp_core::store::day_source::StoreAccess;
-use ssp_core::tables::{
-    BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
-};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -46,6 +34,7 @@ pub struct Builder {
     pub archive: PathBuf,
     pub app_data: PathBuf,
     pub cache: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
     pub catalogues: Arc<Catalogues>,
     pub clock: Arc<dyn Clock>,
 }
@@ -91,51 +80,6 @@ pub(crate) fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-struct Charged {
-    charges: Vec<ChargeRow>,
-    brokerage: Vec<BrokeragePlanRow>,
-    lot_sizes: Vec<LotSizeRow>,
-}
-
-pub(crate) struct Tables {
-    pub(crate) sessions: Vec<SessionRow>,
-    pub(crate) lot_sizes: Vec<LotSizeRow>,
-    pub(crate) charges: Vec<ChargeRow>,
-    pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
-    pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
-    pub(crate) market_rows: Vec<MarketRow>,
-    pub(crate) minute_rows: Vec<MinuteRow>,
-    pub(crate) holidays: Vec<HolidayRow>,
-}
-
-fn summary_of(
-    summary: &RunSummary,
-    folder: &str,
-    bytes: Option<u64>,
-    charged: &Charged,
-) -> Result<Value, String> {
-    let unverified = summary
-        .metrics
-        .labels
-        .iter()
-        .any(|label| label == UNVERIFIED_RATES);
-    let used = &summary.rows;
-    Ok(json!({
-        "folder": folder,
-        "days_total": summary.days_total,
-        "days_traded": summary.days_traded,
-        "left_out": serde_json::to_value(&summary.left_out).map_err(text)?,
-        "metrics": serde_json::to_value(&summary.metrics).map_err(text)?,
-        "rows": serde_json::to_value(used).map_err(text)?,
-        CHARGE_ROWS: charged::charges_used(&charged.charges, &used.charges)?,
-        BROKERAGE_ROWS: charged::brokerage_used(&charged.brokerage, &used.brokerage)?,
-        LOT_SIZE_ROWS: charged::lots_used(&charged.lot_sizes, &used.lot_sizes)?,
-        "unknown_charges": summary.unknown_charges,
-        "cost_rows_unverified": unverified,
-        "results_bytes": bytes,
-    }))
-}
-
 pub fn handler(builder: Arc<Builder>) -> Handler {
     Arc::new(move |job| {
         let builder = builder.clone();
@@ -144,86 +88,6 @@ pub fn handler(builder: Arc<Builder>) -> Handler {
 }
 
 impl Builder {
-    pub(crate) fn store_of(&self, fields: &RunFields) -> Option<StoreAccess> {
-        self.cache.as_ref().map(|cache| StoreAccess {
-            cache: cache.clone(),
-            limit: LIMIT_BYTES,
-            allow_untrusted: fields.include_untrusted_days,
-        })
-    }
-
-    pub(crate) async fn tables(&self, run: &RunRow, document: &Document) -> Result<Tables, String> {
-        let pool = &self.pool;
-        let underlying = Underlying::from_name(matrix::name(document));
-        let market_rows = underlying.map_or_else(Vec::new, |underlying| {
-            market::market_rows(&self.app_data, underlying)
-        });
-        let minute_rows = underlying.map_or_else(Vec::new, |underlying| {
-            market::minute_rows(&self.app_data, underlying)
-        });
-        let plan = match run.brokerage_plan_id {
-            None => None,
-            Some(plan) => Some(
-                tables::brokerage_plan(pool, plan)
-                    .await
-                    .map_err(text)?
-                    .ok_or("the run's brokerage plan is gone")?,
-            ),
-        };
-        Ok(Tables {
-            sessions: tables::sessions(pool).await.map_err(text)?,
-            lot_sizes: tables::lot_sizes(pool).await.map_err(text)?,
-            charges: tables::charges(pool).await.map_err(text)?,
-            plan,
-            risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
-            market_rows,
-            minute_rows,
-            holidays: tables::holidays(pool).await.map_err(text)?,
-        })
-    }
-
-    pub(crate) async fn awaiting(
-        &self,
-        job: &JobRow,
-        document: &Document,
-        fields: &RunFields,
-    ) -> Result<bool, String> {
-        let Named::Index { name } = &document.underlying else {
-            return Ok(false);
-        };
-        let Some(underlying) = Underlying::from_name(name) else {
-            return Ok(false);
-        };
-        let registry = self.catalogues.registry().unwrap_or_default();
-        let listing = list_chain_days(&self.archive, Some(underlying)).map_err(text)?;
-        let source = source_of(underlying);
-        let pending = listing.days.iter().any(|day| {
-            (fields.date_from..=fields.date_to).contains(&day.date)
-                && !registry.is_registered(day.date, &source)
-        });
-        if !pending {
-            return Ok(false);
-        }
-        let last = queue::last_finished(&self.pool, Kind::RegistryCheck)
-            .await
-            .map_err(text)?;
-        if last.is_some_and(|last| last >= job.created_at) {
-            return Ok(false);
-        }
-        if !queue::has_pending(&self.pool, Kind::RegistryCheck)
-            .await
-            .map_err(text)?
-        {
-            let mut connection = self.pool.acquire().await.map_err(text)?;
-            let target = json!({ "for_run": run_of(job) });
-            let now = self.clock.now();
-            queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now)
-                .await
-                .map_err(text)?;
-        }
-        Ok(true)
-    }
-
     async fn attempt(&self, job: JobRow) -> Result<Outcome, String> {
         let id = run_of(&job).ok_or("the job names no run")?;
         let pool = &self.pool;
@@ -239,85 +103,39 @@ impl Builder {
             .document
             .ok_or("the saved strategy version no longer validates")?;
         let fields = fields_of(&run)?;
-        if self.awaiting(&job, &document, &fields).await? {
+        let on_candles = self.on_candles(&run, &fields)?;
+        if on_candles.is_none() && self.awaiting(&job, &document, &fields).await? {
             return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
         }
-        let query = Query {
-            from: Some(fields.date_from),
-            to: Some(fields.date_to),
-            include_untrusted_days: fields.include_untrusted_days,
+        let source = match on_candles {
+            Some(source) => source,
+            None => self.archive_source(&fields)?,
         };
-        let catalogue = self
-            .catalogues
-            .answer(&query)
-            .ok_or("the catalogue is not built")?;
-        let registry = self
-            .catalogues
-            .registry()
-            .ok_or("the registry is not read")?;
-        let Tables {
-            sessions,
-            lot_sizes,
-            charges,
-            plan,
-            risk_free_rates,
-            market_rows,
-            minute_rows,
-            holidays,
-        } = self.tables(&run, &document).await?;
-        let store = self.store_of(&fields);
+        let tables = self.tables(&run, &document).await?;
+        let charged = tables.charged();
         let parent = runs_folder(&self.app_data, run.owner_id);
         let partial = PartialFolder::replace(&parent, &id.to_string()).map_err(text)?;
-        let charged = Charged {
-            charges: charges.clone(),
-            brokerage: plan
-                .as_ref()
-                .map(|(_, rows)| rows.clone())
-                .unwrap_or_default(),
-            lot_sizes: lot_sizes.clone(),
-        };
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<Progress>);
-        let archive = self.archive.clone();
-        let accepted = accepted_of(&job.target.0);
-        let strategy = StrategyVersion {
-            strategy_id: run.strategy_id.to_string(),
-            version: run.strategy_version as u32,
+        let work = Work {
+            document,
+            strategy: StrategyVersion {
+                strategy_id: run.strategy_id.to_string(),
+                version: run.strategy_version as u32,
+            },
+            fields,
+            tables,
+            source,
+            archive: self.archive.clone(),
+            accepted: accepted_of(&job.target.0),
+            folder: partial.path().to_path_buf(),
         };
-        let folder = partial.path().to_path_buf();
         let mut task = tokio::task::spawn_blocking(move || {
-            let brokerage = plan.as_ref().map(|(name, rows)| Plan { name, rows });
-            let input = RunInput {
-                document: &document,
-                strategy: &strategy,
-                fields,
-                brokerage,
-                archive: &archive,
-                registry: &registry,
-                tables: AdminRows {
-                    sessions: &sessions,
-                    lot_sizes: &lot_sizes,
-                    charges: &charges,
-                    holidays: &holidays,
-                },
-                catalogue: &catalogue,
-                folder: &folder,
-                store: store.as_ref(),
-            };
             let mut report = |step: &Progress| {
                 progress.send_replace(Some(*step));
             };
-            let extras = Extras {
-                accepted,
-                risk_free_rates: &risk_free_rates,
-                market_rows: &market_rows,
-                minute_rows: &minute_rows,
-                ..Extras::default()
-            };
-            storage::run_into(partial, || {
-                backtest::run_with(&input, &extras, &mut report, &stop)
-            })
+            storage::run_into(partial, || work.run(&mut report, &stop))
         });
         let mut listening = true;
         let ran = loop {
@@ -342,6 +160,25 @@ impl Builder {
             .ok();
         let done = summary_of(&summary, &relative, bytes, &charged)?;
         Ok(Outcome::Done(Some(done)))
+    }
+
+    fn archive_source(&self, fields: &RunFields) -> Result<Source, String> {
+        let query = Query {
+            from: Some(fields.date_from),
+            to: Some(fields.date_to),
+            include_untrusted_days: fields.include_untrusted_days,
+        };
+        Ok(Source::Archive(Box::new(OnArchive {
+            catalogue: self
+                .catalogues
+                .answer(&query)
+                .ok_or("the catalogue is not built")?,
+            registry: self
+                .catalogues
+                .registry()
+                .ok_or("the registry is not read")?,
+            store: self.store_of(fields),
+        })))
     }
 
     async fn report(&self, job: &JobRow, run: Uuid, step: &Progress) {

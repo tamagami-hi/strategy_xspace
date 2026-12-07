@@ -341,3 +341,54 @@ async fn a_run_stored_with_a_fill_delay_reads_as_the_previous_release_reads_it()
     assert_eq!(sqlstate(negative.unwrap_err()), CHECK_VIOLATION);
     database.drop(Some(pool)).await;
 }
+
+const PREVIOUS_RUN_SELECT: &str = "select r.id, r.owner_id, u.username, r.strategy_id, s.name, \
+    r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
+    r.fill_model, r.fill_delay_seconds, r.capital_paise, r.benchmark_sharpe, r.brokerage_plan_id, \
+    r.include_untrusted_days, r.special_sessions, r.holdout_spent, r.rate_table_as_of, \
+    r.cost_rows_unverified, r.status, r.current_adjustment_id, r.sweep_id, r.metrics, \
+    r.days_total, r.days_done, r.error, r.created_at, r.started_at, r.finished_at \
+    from runs r join users u on u.id = r.owner_id join strategies s on s.id = r.strategy_id \
+    where r.id = any($1)";
+
+#[tokio::test]
+async fn the_previous_release_inserts_and_reads_runs_beside_their_candles() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let owner = user(&pool, "carol").await.unwrap();
+    let strategy = strategy(&pool, owner).await;
+    let inserted = run(&pool, owner, strategy, "per_second").await;
+    assert!(
+        inserted.is_ok(),
+        "the previous release's insert: {inserted:?}"
+    );
+    let (previous, ohlc) = (
+        inserted.unwrap(),
+        run(&pool, owner, strategy, "ohlc").await.unwrap(),
+    );
+    let candles = serde_json::json!({"path": "colour", "slippage_paise": 50, "iv": null});
+    let set = |id: Uuid, value: serde_json::Value| {
+        sqlx::query("update runs set candles = $2 where id = $1")
+            .bind(id)
+            .bind(value)
+            .execute(&pool)
+    };
+    set(ohlc, candles.clone()).await.unwrap();
+    let read = sqlx::query(PREVIOUS_RUN_SELECT)
+        .bind(vec![previous, ohlc])
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(read.len(), 2);
+    let stored: Vec<Option<serde_json::Value>> =
+        sqlx::query_scalar("select candles from runs where id = any($1) order by id")
+            .bind(vec![previous, ohlc])
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, [None, Some(candles.clone())]);
+    let refused = set(previous, candles).await.unwrap_err();
+    assert_eq!(sqlstate(refused), CHECK_VIOLATION);
+    let not_an_object = set(ohlc, serde_json::json!("colour")).await.unwrap_err();
+    assert_eq!(sqlstate(not_an_object), CHECK_VIOLATION);
+    database.drop(Some(pool)).await;
+}

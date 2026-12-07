@@ -201,6 +201,10 @@ async fn the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made() {
         let mut body = run_body(strategy, "2026-09-01", "2026-10-29");
         body["data_mode"] = json!(mode);
         body["bar_timeframe"] = timeframe;
+        if mode == "ohlc" {
+            body["fill_model"] = json!("next_bar_open");
+            body["candles"] = json!({ "path": "colour", "slippage_paise": 50 });
+        }
         body
     };
     for (mode, timeframe) in [("per_second", json!("5m")), ("ohlc", Value::Null)] {

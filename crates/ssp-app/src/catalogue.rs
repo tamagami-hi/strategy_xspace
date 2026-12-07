@@ -1,9 +1,10 @@
 use crate::auth::login::unix_ms;
 use crate::db::tables;
 use sqlx::PgPool;
-use ssp_core::archive::layout::INDICES;
+use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
+use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue};
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
@@ -46,6 +47,17 @@ fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay
         Err(error) => return Err(error.into()),
     };
     Ok((days, registry))
+}
+
+pub fn on_candle_files(
+    inputs: &CandleInputs<'_>,
+    name: &str,
+    query: &Query,
+    as_of_ts: u64,
+) -> Result<Catalogue, String> {
+    let underlying =
+        Underlying::from_name(name).ok_or_else(|| format!("{name} is not an underlying's name"))?;
+    Ok(candle_catalogue(inputs, underlying, query, as_of_ts))
 }
 
 impl Catalogues {
@@ -103,5 +115,25 @@ impl Catalogues {
             sessions: &read.sessions,
         };
         Some(build_catalogue(&inputs, query, read.built_ts))
+    }
+
+    pub fn on_candles(
+        &self,
+        root: &Path,
+        name: &str,
+        query: &Query,
+    ) -> Option<Result<Catalogue, String>> {
+        let read = self
+            .current
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        let inputs = CandleInputs {
+            root,
+            lot_sizes: &read.lot_sizes,
+            charges: &read.charges,
+            sessions: &read.sessions,
+        };
+        Some(on_candle_files(&inputs, name, query, read.built_ts))
     }
 }

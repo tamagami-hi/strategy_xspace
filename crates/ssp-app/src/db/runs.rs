@@ -23,6 +23,7 @@ pub struct NewRun<'a> {
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
     pub special_sessions: &'a str,
+    pub candles: Option<Value>,
     pub holdout_spent: bool,
 }
 
@@ -46,6 +47,7 @@ pub struct RunRow {
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: bool,
     pub special_sessions: String,
+    pub candles: Option<Json<Value>>,
     pub holdout_spent: bool,
     pub rate_table_as_of: Option<OffsetDateTime>,
     pub cost_rows_unverified: Option<bool>,
@@ -74,7 +76,7 @@ macro_rules! run_select {
         "select r.id, r.owner_id, u.username as owner_username, r.strategy_id, s.name as strategy_name, \
          r.strategy_version, r.name, r.date_from, r.date_to, r.data_mode, r.bar_timeframe, \
          r.fill_model, r.fill_delay_seconds, r.capital_paise, r.benchmark_sharpe, r.brokerage_plan_id, \
-         r.include_untrusted_days, r.special_sessions, \
+         r.include_untrusted_days, r.special_sessions, r.candles, \
          r.holdout_spent, r.rate_table_as_of, r.cost_rows_unverified, r.status, r.current_adjustment_id, \
          r.sweep_id, r.metrics, r.days_total, r.days_done, r.error, r.created_at, r.started_at, \
          r.finished_at from runs r join users u on u.id = r.owner_id \
@@ -92,8 +94,8 @@ pub async fn insert(
         "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
          date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
          include_untrusted_days, holdout_spent, status, created_at, benchmark_sharpe, \
-         fill_delay_seconds, special_sessions) values ($1, $2, $3, $4, $5, 'run', $6, $7, $8, $9, \
-         $10, $11, $12, $13, $14, 'queued', $15, $16, $17, $18)",
+         fill_delay_seconds, special_sessions, candles) values ($1, $2, $3, $4, $5, 'run', $6, $7, \
+         $8, $9, $10, $11, $12, $13, $14, 'queued', $15, $16, $17, $18, $19)",
     )
     .bind(id)
     .bind(run.owner)
@@ -113,6 +115,7 @@ pub async fn insert(
     .bind(run.benchmark_sharpe)
     .bind(run.fill_delay_seconds)
     .bind(run.special_sessions)
+    .bind(run.candles.as_ref().map(Json))
     .execute(connection)
     .await?;
     Ok(id)

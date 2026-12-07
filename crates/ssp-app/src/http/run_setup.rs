@@ -6,12 +6,17 @@ use crate::db::runs::{self, NewRun};
 use crate::db::strategies;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
+use crate::http::run_ohlc::{
+    Purpose, candle_catalogue, candles_asked, refused_on_candles, whole_runs_only,
+};
 use crate::http::strategies::NAME_CHARS;
+use crate::run_candles::RunCandles;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use ssp_core::backtest::Accepted;
 use ssp_core::catalogue::build::Query;
+use ssp_core::catalogue::object::Catalogue;
 use ssp_core::results::settings::SpecialSessions;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::issue::Issue;
@@ -49,6 +54,8 @@ pub struct NewRunBody {
     pub special_sessions: SpecialSessions,
     #[serde(default)]
     pub accepted_warnings: Vec<String>,
+    #[serde(default)]
+    pub candles: Option<Value>,
 }
 
 pub(crate) struct Asked {
@@ -57,6 +64,7 @@ pub(crate) struct Asked {
     pub(crate) mode: DataMode,
     pub(crate) timeframe: Option<BarTimeframe>,
     pub(crate) fill: Fill,
+    pub(crate) candles: Option<RunCandles>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,6 +138,10 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
             "next_bar_open fills at a bar's open, which a per_second run has not",
         ));
     }
+    if body.fill_model != NEXT_BAR_OPEN && mode == Some(DataMode::Ohlc) {
+        problems.push(detail("fill_model", "an ohlc run fills by next_bar_open"));
+    }
+    let candles = candles_asked(body.candles.as_ref(), mode, &mut problems);
     if let Some((path, problem)) = capital_refused(body.capital_paise) {
         problems.push(detail(path, problem));
     }
@@ -146,6 +158,7 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
                 mode,
                 timeframe,
                 fill,
+                candles,
             })
         }
         _ => Err(ApiError::validation("the run is refused", problems)),
@@ -166,12 +179,28 @@ fn issues_of(issues: &[Issue]) -> Vec<Value> {
         .collect()
 }
 
-fn backed(state: &AppState, document: &Document, query: &Query) -> Result<(), ApiError> {
-    let catalogue = state.catalogues.answer(query).ok_or_else(|| {
-        ApiError::unconfigured("the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread")
-    })?;
-    let Some(entry) = listed(document, &catalogue) else {
-        let details = issues_of(&check_underlying(document, &catalogue));
+async fn backed(
+    state: &AppState,
+    document: &Document,
+    asked: &Asked,
+    query: Query,
+) -> Result<(), ApiError> {
+    let catalogue = match asked.mode {
+        DataMode::Ohlc => candle_catalogue(state, document, query).await?,
+        DataMode::PerSecond | DataMode::Hybrid => {
+            state.catalogues.answer(&query).ok_or_else(|| {
+                ApiError::unconfigured(
+                    "the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread",
+                )
+            })?
+        }
+    };
+    backed_by(document, &catalogue)
+}
+
+fn backed_by(document: &Document, catalogue: &Catalogue) -> Result<(), ApiError> {
+    let Some(entry) = listed(document, catalogue) else {
+        let details = issues_of(&check_underlying(document, catalogue));
         return Err(ApiError::cannot_run(
             "the strategy cannot run as asked",
             details,
@@ -222,15 +251,16 @@ pub(crate) async fn prepared(
     caller: &Caller,
     body: &NewRunBody,
 ) -> Result<Prepared, ApiError> {
-    prepared_for(state, caller, body, None).await
+    prepared_for(state, caller, body, Purpose::Run).await
 }
 
 pub(crate) async fn prepared_for(
     state: &AppState,
     caller: &Caller,
     body: &NewRunBody,
-    spending: Option<Uuid>,
+    purpose: Purpose,
 ) -> Result<Prepared, ApiError> {
+    whole_runs_only(purpose, &body.data_mode)?;
     let asked = checked_fields(state, body).await?;
     let pool = state.pool()?;
     if !caller::owns_strategy(pool, caller, body.strategy_id).await? {
@@ -252,12 +282,16 @@ pub(crate) async fn prepared_for(
             issues,
         ));
     }
-    if asked.mode != DataMode::PerSecond {
-        return Err(ApiError::unconfigured(format!(
-            "an {} run needs broker candles, which tickvault does not write yet (BAR-4)",
-            asked.mode.name()
-        )));
+    match asked.mode {
+        DataMode::PerSecond => {}
+        DataMode::Ohlc => refused_on_candles(state, &document, asked.candles, asked.timeframe)?,
+        DataMode::Hybrid => {
+            return Err(ApiError::unconfigured(
+                "a hybrid run waits on C1's later tasks",
+            ));
+        }
     }
+    let spending = purpose.spending();
     if let Some((from, to)) =
         runs::holdout_touching(pool, body.strategy_id, asked.from, asked.to, spending).await?
     {
@@ -269,7 +303,7 @@ pub(crate) async fn prepared_for(
         to: Some(asked.to),
         include_untrusted_days,
     };
-    backed(state, &document, &query)?;
+    backed(state, &document, &asked, query).await?;
     Ok(Prepared {
         asked,
         document,
@@ -320,6 +354,7 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: prepared.include_untrusted_days,
         special_sessions: body.special_sessions.name(),
+        candles: asked.candles.map(|candles| candles.stored()),
         holdout_spent: false,
     }
 }

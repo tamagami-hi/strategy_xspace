@@ -1,4 +1,7 @@
 use super::*;
+use crate::run_candles::RunCandles;
+use ssp_core::candles::iv::IvForm;
+use ssp_core::candles::path::PathOrder;
 use time::macros::date;
 
 const ALL: [&str; 20] = [
@@ -50,6 +53,7 @@ fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
         adjustment: Some(PathBuf::from("vix.json")),
         data: Some(PathBuf::from("d")),
         cache: Some(PathBuf::from("c")),
+        candles: None,
         attribution: false,
     };
     assert_eq!(run_with(&ALL), Ok(Command::CheckRun(every.clone())));
@@ -141,4 +145,100 @@ fn check_run_takes_attribution_once_and_it_takes_no_value() {
     assert!(args.attribution);
     flags.push("--attribution");
     assert_eq!(run_with(&flags), Err(UsageError::Repeated("--attribution")));
+}
+
+fn with_candles(extra: &[&str]) -> Result<Command, UsageError> {
+    let mut flags = ALL.to_vec();
+    flags.extend_from_slice(extra);
+    run_with(&flags)
+}
+
+fn candles_of(command: Result<Command, UsageError>) -> Option<CandleArgs> {
+    match command {
+        Ok(Command::CheckRun(args)) => args.candles,
+        other => panic!("not a run: {other:?}"),
+    }
+}
+
+#[test]
+fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
+    let given = [
+        "--candles",
+        "k",
+        "--path",
+        "low_first",
+        "--slippage-paise",
+        "50",
+    ];
+    let want = CandleArgs {
+        root: PathBuf::from("k"),
+        candles: RunCandles {
+            path: PathOrder::LowFirst,
+            slippage_paise: 50,
+            iv: None,
+        },
+    };
+    assert_eq!(candles_of(with_candles(&given)), Some(want.clone()));
+    let mut with_iv = given.to_vec();
+    with_iv.extend_from_slice(&["--iv", "fyers"]);
+    let fyers = CandleArgs {
+        candles: RunCandles {
+            iv: Some(IvForm::Fyers),
+            ..want.candles
+        },
+        ..want
+    };
+    assert_eq!(candles_of(with_candles(&with_iv)), Some(fyers));
+}
+
+#[test]
+fn a_candle_run_takes_no_default_and_no_attribution() {
+    let root = ["--candles", "k"];
+    assert_eq!(
+        with_candles(&[&root[..], &["--slippage-paise", "50"]].concat()),
+        Err(UsageError::MissingRunFlag("--path"))
+    );
+    assert_eq!(
+        with_candles(&[&root[..], &["--path", "colour"]].concat()),
+        Err(UsageError::MissingRunFlag("--slippage-paise"))
+    );
+    assert_eq!(
+        with_candles(&["--path", "colour", "--slippage-paise", "50"]),
+        Err(UsageError::MissingRunFlag("--candles"))
+    );
+    let named = [
+        "--candles",
+        "k",
+        "--path",
+        "colour",
+        "--slippage-paise",
+        "50",
+    ];
+    for (flag, value) in [
+        ("--path", "zigzag"),
+        ("--slippage-paise", "-1"),
+        ("--slippage-paise", "0.5"),
+        ("--iv", "vix"),
+    ] {
+        let mut flags = named.to_vec();
+        let at = flags.iter().position(|each| *each == flag);
+        match at {
+            Some(at) => flags[at + 1] = value,
+            None => flags.extend_from_slice(&[flag, value]),
+        }
+        let refused = UsageError::BadStoreValue {
+            flag,
+            value: value.to_string(),
+        };
+        assert_eq!(with_candles(&flags), Err(refused), "{flag} {value}");
+    }
+    let mut attributed = named.to_vec();
+    attributed.push("--attribution");
+    assert_eq!(
+        with_candles(&attributed),
+        Err(UsageError::AttributionOnCandles)
+    );
+    for flag in ["--candles", "--path", "--slippage-paise", "--iv"] {
+        assert!(USAGE.contains(flag), "{flag}");
+    }
 }

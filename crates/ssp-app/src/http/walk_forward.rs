@@ -7,7 +7,8 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
 use crate::http::limits::admission::admit;
-use crate::http::run_setup::{new_run, prepared, still_clear};
+use crate::http::run_ohlc::Purpose;
+use crate::http::run_setup::{new_run, prepared_for, still_clear};
 use crate::http::sweeps::{
     SweepBody, checked_body, chosen_view, most_trials, parameters_view, planned, run_fields_of,
     target_of,
@@ -144,7 +145,7 @@ pub async fn create(
     let caller = Caller::of(&signed);
     let groups = body.unknown.remove("cpcv_groups");
     checked_body(&body)?;
-    let prepared = prepared(&state, &caller, &body.run).await?;
+    let prepared = prepared_for(&state, &caller, &body.run, Purpose::WalkForward).await?;
     let days = trading_days(&state, prepared.asked.from, prepared.asked.to).await?;
     let groups = groups_of(groups, days.len())?;
     let id = Uuid::now_v7();

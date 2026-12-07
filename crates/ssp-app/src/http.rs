@@ -28,6 +28,7 @@ pub mod replays;
 pub mod results;
 pub mod rows;
 pub mod run_delete;
+pub mod run_ohlc;
 pub mod run_setup;
 pub mod runs;
 pub mod shares;

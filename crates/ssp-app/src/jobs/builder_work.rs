@@ -1,0 +1,141 @@
+use crate::auth::login::unix_ms;
+use crate::catalogue::on_candle_files;
+use crate::db::runs::RunRow;
+use crate::jobs::builder::Builder;
+use crate::jobs::builder_tables::Tables;
+use crate::run_candles::RunCandles;
+use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
+use ssp_core::backtest::matrix;
+use ssp_core::backtest::{self, Accepted, Extras, RunError, RunInput, RunSummary};
+use ssp_core::catalogue::build::Query;
+use ssp_core::catalogue::candles::CandleInputs;
+use ssp_core::catalogue::object::Catalogue;
+use ssp_core::costs::brokerage::Plan;
+use ssp_core::registry::table::Registry;
+use ssp_core::results::view::StrategyVersion;
+use ssp_core::spec::document::Document;
+use ssp_core::spec::series::DataMode;
+use ssp_core::store::day_source::StoreAccess;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+
+pub const NO_CANDLE_ROOT: &str = "an ohlc run reads the candle files, and SSP_CANDLES_DIR is unset";
+
+pub(crate) struct OnArchive {
+    pub(crate) catalogue: Catalogue,
+    pub(crate) registry: Registry,
+    pub(crate) store: Option<StoreAccess>,
+}
+
+pub(crate) enum Source {
+    Archive(Box<OnArchive>),
+    Candles {
+        root: PathBuf,
+        candles: RunCandles,
+        as_of_ts: u64,
+    },
+}
+
+pub(crate) struct Work {
+    pub(crate) document: Document,
+    pub(crate) strategy: StrategyVersion,
+    pub(crate) fields: RunFields,
+    pub(crate) tables: Tables,
+    pub(crate) source: Source,
+    pub(crate) archive: PathBuf,
+    pub(crate) accepted: Accepted,
+    pub(crate) folder: PathBuf,
+}
+
+impl Builder {
+    pub(crate) fn on_candles(
+        &self,
+        run: &RunRow,
+        fields: &RunFields,
+    ) -> Result<Option<Source>, String> {
+        if fields.data_mode != DataMode::Ohlc {
+            return Ok(None);
+        }
+        let root = self.candles.clone().ok_or(NO_CANDLE_ROOT)?;
+        let stored = run
+            .candles
+            .as_ref()
+            .ok_or("the ohlc run stores no candles")?;
+        let candles = RunCandles::parse(&stored.0).map_err(|refused| {
+            let members: Vec<&str> = refused.iter().map(|refusal| refusal.member).collect();
+            format!("the run's candles are refused at {}", members.join(", "))
+        })?;
+        Ok(Some(Source::Candles {
+            root,
+            candles,
+            as_of_ts: unix_ms(self.clock.now()).max(0) as u64,
+        }))
+    }
+}
+
+impl Work {
+    pub(crate) fn run(
+        &self,
+        progress: &mut dyn FnMut(&Progress),
+        stop: &AtomicBool,
+    ) -> Result<RunSummary, RunError> {
+        let tables = &self.tables;
+        let extras = Extras {
+            accepted: self.accepted,
+            risk_free_rates: &tables.risk_free_rates,
+            market_rows: &tables.market_rows,
+            minute_rows: &tables.minute_rows,
+            ..Extras::default()
+        };
+        let unread = Registry::default();
+        let candle_catalogue;
+        let (catalogue, registry, store) = match &self.source {
+            Source::Archive(on) => (&on.catalogue, &on.registry, on.store.as_ref()),
+            Source::Candles { root, as_of_ts, .. } => {
+                candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
+                (&candle_catalogue, &unread, None)
+            }
+        };
+        let input = RunInput {
+            document: &self.document,
+            strategy: &self.strategy,
+            fields: self.fields,
+            brokerage: tables.plan.as_ref().map(|(name, rows)| Plan { name, rows }),
+            archive: &self.archive,
+            registry,
+            tables: AdminRows {
+                sessions: &tables.sessions,
+                lot_sizes: &tables.lot_sizes,
+                charges: &tables.charges,
+                holidays: &tables.holidays,
+            },
+            catalogue,
+            folder: &self.folder,
+            store,
+        };
+        match &self.source {
+            Source::Archive(_) => backtest::run_with(&input, &extras, progress, stop),
+            Source::Candles { root, candles, .. } => {
+                backtest::run_on_candles(&input, &candles.on(root), &extras, progress, stop)
+            }
+        }
+    }
+
+    fn candle_catalogue(&self, root: &Path, as_of_ts: u64) -> Result<Catalogue, RunError> {
+        let tables = &self.tables;
+        let fields = &self.fields;
+        let query = Query {
+            from: Some(fields.date_from),
+            to: Some(fields.date_to),
+            include_untrusted_days: fields.include_untrusted_days,
+        };
+        let inputs = CandleInputs {
+            root,
+            lot_sizes: &tables.lot_sizes,
+            charges: &tables.charges,
+            sessions: &tables.sessions,
+        };
+        on_candle_files(&inputs, matrix::name(&self.document), &query, as_of_ts)
+            .map_err(RunError::Unsupported)
+    }
+}

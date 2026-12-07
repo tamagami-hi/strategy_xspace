@@ -51,6 +51,7 @@ async fn run_and_its_job(pool: &PgPool, owner: Uuid) -> (Uuid, Uuid) {
         brokerage_plan_id: None,
         include_untrusted_days: false,
         special_sessions: "include",
+        candles: None,
         holdout_spent: false,
     };
     let mut connection = pool.acquire().await.unwrap();

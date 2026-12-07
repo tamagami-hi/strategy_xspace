@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 pub struct Report {
     pub archive: String,
     pub registry: String,
+    pub candles: Option<Value>,
     pub strategy: String,
     pub version: &'static str,
     pub underlying: Option<String>,

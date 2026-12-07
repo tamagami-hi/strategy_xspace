@@ -11,7 +11,8 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::limits::admission::admit;
-use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared, still_clear};
+use crate::http::run_ohlc::Purpose;
+use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared_for, still_clear};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
@@ -194,7 +195,7 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     checked_body(&body)?;
     let caller = Caller::of(&signed);
-    let prepared = prepared(&state, &caller, &body.run).await?;
+    let prepared = prepared_for(&state, &caller, &body.run, Purpose::Sweep).await?;
     let id = Uuid::now_v7();
     let plan = planned(&state, &body, &prepared, id).await?;
     let mut trials = Vec::with_capacity(plan.picks.len());

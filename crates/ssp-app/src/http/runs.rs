@@ -152,6 +152,7 @@ pub async fn read(
         "brokerage_plan_id": row.brokerage_plan_id,
         "include_untrusted_days": row.include_untrusted_days,
         "special_sessions": row.special_sessions,
+        "candles": row.candles.as_ref().map(|candles| &candles.0),
         "holdout_spent": row.holdout_spent,
         "family_trials_before": before,
         "base_view": { "filters": spec["filters"], "slippage": spec["slippage"] },

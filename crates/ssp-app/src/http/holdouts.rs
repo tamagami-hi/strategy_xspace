@@ -9,6 +9,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
 use crate::http::limits::admission::admit;
+use crate::http::run_ohlc::Purpose;
 use crate::http::run_setup::{NewRunBody, new_run, prepared_for, still_there};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::queue::{self, Kind};
@@ -128,6 +129,7 @@ fn run_body(body: SpendBody, row: &HoldoutRow) -> NewRunBody {
         include_untrusted_days: body.include_untrusted_days,
         special_sessions: body.special_sessions,
         accepted_warnings: body.accepted_warnings,
+        candles: None,
     }
 }
 
@@ -147,7 +149,7 @@ pub async fn spend(
         return Err(spent());
     }
     let asked = run_body(body, &row);
-    let prepared = prepared_for(&state, &caller, &asked, Some(id)).await?;
+    let prepared = prepared_for(&state, &caller, &asked, Purpose::Spend(id)).await?;
     let run = NewRun {
         holdout_spent: true,
         ..new_run(&asked, &prepared, caller.id)

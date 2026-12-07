@@ -1,4 +1,5 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
+use crate::catalogue::on_candle_files;
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
 use crate::check_attribution::read_steps;
 use crate::check_run_files::{Files, adjusted};
@@ -14,9 +15,11 @@ use ssp_core::backtest::input::{
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::session::traded_underlying;
-use ssp_core::backtest::{Extras, RunInput, RunSummary, run_with};
+use ssp_core::backtest::{Extras, RunInput, RunSummary, run_on_candles, run_with};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
+use ssp_core::catalogue::candles::CandleInputs;
+use ssp_core::catalogue::object::Catalogue;
 use ssp_core::metrics::report::Metrics;
 use ssp_core::metrics::value::Value as MetricValue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
@@ -26,7 +29,7 @@ use ssp_core::results::json::read_json;
 use ssp_core::results::settings::{Settings, SpecialSessions};
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::spec::document::Document;
-use ssp_core::spec::series::DataMode;
+use ssp_core::spec::series::{BarTimeframe, DataMode};
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
@@ -57,6 +60,11 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
     let mut report = Report {
         archive: args.archive.display().to_string(),
         registry: args.registry.display().to_string(),
+        candles: args.candles.as_ref().map(|on| {
+            let mut stored = on.candles.stored();
+            stored["root"] = on.root.display().to_string().into();
+            stored
+        }),
         strategy: args.strategy.display().to_string(),
         version: env!("CARGO_PKG_VERSION"),
         underlying: None,
@@ -201,13 +209,46 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     Ok(())
 }
 
-fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> {
+fn fields_of(args: &RunArgs) -> RunFields {
+    let on_candles = args.candles.is_some();
+    RunFields {
+        date_from: args.from,
+        date_to: args.to,
+        data_mode: match on_candles {
+            true => DataMode::Ohlc,
+            false => DataMode::PerSecond,
+        },
+        bar_timeframe: on_candles.then_some(BarTimeframe::M1),
+        fill_model: match on_candles {
+            true => FillModel::NextBarOpen,
+            false => FillModel::NextTouch,
+        },
+        fill_delay_seconds: None,
+        capital_paise: None,
+        benchmark_sharpe: None,
+        include_untrusted_days: false,
+        special_sessions: SpecialSessions::Include,
+    }
+}
+
+fn catalogue_of(args: &RunArgs, given: &Given, query: &Query) -> Result<Catalogue, Refused> {
+    let rows = &given.rows;
+    if let Some(on) = &args.candles {
+        let inputs = CandleInputs {
+            root: &on.root,
+            lot_sizes: &rows.lot_sizes,
+            charges: &rows.charges,
+            sessions: &rows.sessions,
+        };
+        let name = matrix::name(&given.document);
+        return on_candle_files(&inputs, name, query, now_ms())
+            .map_err(|message| Refused::other("unsupported", message));
+    }
     let days = if args.archive.join(INDICES).is_dir() {
         index_days(&args.archive).map_err(|error| Refused::other("archive", error.to_string()))?
     } else {
         Vec::new()
     };
-    let rows = &given.rows;
     let inputs = Inputs {
         days: &days,
         registry: &given.registry,
@@ -215,24 +256,18 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         charges: &rows.charges,
         sessions: &rows.sessions,
     };
-    let fields = RunFields {
-        date_from: args.from,
-        date_to: args.to,
-        data_mode: DataMode::PerSecond,
-        bar_timeframe: None,
-        fill_model: FillModel::NextTouch,
-        fill_delay_seconds: None,
-        capital_paise: None,
-        benchmark_sharpe: None,
-        include_untrusted_days: false,
-        special_sessions: SpecialSessions::Include,
-    };
+    Ok(build_catalogue(&inputs, query, now_ms()))
+}
+
+fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> {
+    let rows = &given.rows;
+    let fields = fields_of(args);
     let query = Query {
         from: Some(fields.date_from),
         to: Some(fields.date_to),
         include_untrusted_days: fields.include_untrusted_days,
     };
-    let catalogue = build_catalogue(&inputs, &query, now_ms());
+    let catalogue = catalogue_of(args, given, &query)?;
     let written = |error: io::Error| Refused::other("results", error.to_string());
     let partial = PartialFolder::create(&args.out, RUN_FOLDER).map_err(written)?;
     let underlying = Underlying::from_name(matrix::name(&given.document));
@@ -277,8 +312,15 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         minute_rows: &minute_rows,
         ..Extras::default()
     };
-    let summary = run_with(&input, &extras, &mut progress, &AtomicBool::new(false))
-        .map_err(|error| Refused::of(&error))?;
+    let stop = AtomicBool::new(false);
+    let summary = match &args.candles {
+        None => run_with(&input, &extras, &mut progress, &stop),
+        Some(on) => {
+            let candles = on.candles.on(&on.root);
+            run_on_candles(&input, &candles, &extras, &mut progress, &stop)
+        }
+    }
+    .map_err(|error| Refused::of(&error))?;
     Ok((summary, partial.finish().map_err(written)?))
 }
 
