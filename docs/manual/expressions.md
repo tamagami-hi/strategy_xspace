@@ -63,7 +63,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `combined_premium` | price series | the open legs' LTPs per unit, sold less bought; unknown with no leg open |
 | `mtm` | price series | the strategy's MTM: the day's realised plus open gross P&L |
 | `bar(s, "5m")` | bars | derived bars of `s`, timeframe `1m` `3m` `5m` `10m` `15m` `30m` `60m` `1d`; `s` is `spot`, a `future(…)`, an `option("strike:…", …)` (a relative strike has no one contract) or a `straddle(ref)` with any `ref` `straddle()` takes. Fields `.open` `.high` `.low` `.close` `.volume`. A bar holds the frames after its start up to and including its end (the 09:15 one-minute bar is 09:15:01 to 09:16:00) and is seen from its end. **A straddle's bars** are of the one series `straddle(ref)` reads each second, even while its strike moves, so a bar's close at its end second is `straddle(ref)` then. Where `straddle(ref)` is unknown at the end second (an `"atm+N"` off the frame's axis, a leg unpriced), the bar closes at the last known value in its window and is flagged gapped, as every derived bar does. A straddle has no volume of its own: its `.volume` is unknown, `vwap()` of it is refused (use `straddle_vwap`), and `candles()`, `pivot()`, `oi_change()`, `iv()` and `delta()` refuse a straddle |
-| `candles(s, "5m")` | bars | broker candles: refused in a `per_second` run, the only data mode that runs, so not usable today |
+| `candles(s, "5m")` | bars | broker candles: refused in a `per_second` run and, until C1's later part, in an `ohlc` run ([below](#in-an-ohlc-run)), so not usable today |
 | `time` | time | the second's time of day |
 | `dte` | number | the day's DTE, calendar days to expiry |
 | `weekday` | string | `"mon"` to `"sun"` |
@@ -126,6 +126,29 @@ How it is worked out:
 
 It is unknown before 09:15 + `settle`, with fewer than `days` complete earlier sessions in the table, with fewer than 7 minutes to fit, or before today has a completed move; on a stock it is `E_INDICATOR_INPUT`. A minute is read only after it has ended. **Read k as a scale, not a probability:** *s*(*m*) is a mean absolute move rather than a standard deviation, and the rise is measured from the window's lowest point, so the score is positive whenever the series is off its low and has no normal tail. Find a threshold on data: sweep it, and compare its entries with entries made at random times ([sweeps.md](sweeps.md#using-sweeps-well)).
 
+## In an OHLC run
+
+A run in the `ohlc` data mode (C1, planned and not yet built; [simulator](../engine/next/simulator.md) §2, "An OHLC run") reads FYERS' 1-minute candles, each walked as four frames: the open at 15 s past the minute's start, the two extremes at 30 and 45 s, and the close at the next minute's start, the second it becomes visible. The extremes come in the spot's order, the low first in a green minute and the high first in a red one, or as the run's `path` fixes them, and every option follows the spot by its side: at the spot's high frame a call reads its high and a put its low. Expressions read those frames as they read seconds:
+
+- **Every series samples every frame,** four times a minute: `spot`, `straddle(…)`, an option's `.ltp`, `leg().premium`, `mtm`, `vix` (India VIX walks its own candle). `time` is the frame's time, so `time >= 10:00:00` is first true at the 09:59 candle's close.
+- **Lengths count frames,** and state on frames starts afresh each day. `ema(straddle("atm"), 356)` is 356 frames, 89 minutes; a length written for seconds means something else here, and is translated by hand (× 4 ÷ 60).
+- **A duration is a window of seconds, a whole multiple of 15 s;** any other is refused. `ago(spot, 15m)` is the frame 15 minutes back, and a 15 s window holds one frame, the one before: `last_when(c, 1, 15s)` is whether `c` held at the previous frame, as `x[1]` is the previous frame's value.
+- **`atm_iv` is known at close frames only,** worked from the closes as the run's `iv` says (`black76`, Black-76 on the closes, or `fyers`, FYERS' own IV). At the open and extreme frames it is unknown, and so is anything worked from it, `spike("atm_iv", …)` included. So `lowest`, `highest` and `last_when` over it see the closes alone, while `atm_iv[1]` or `ago(atm_iv, 15s)` at a close reads the unknown frame before it: write `ago(atm_iv, 1m)` for the previous close.
+- **An entry is judged at close frames only,** its rising edge measured from the last close: a condition true only at an open or an extreme frame never enters. **An exit condition is judged at every frame.**
+- **`spike()`** learns its profile from minute rows worked out from the candle files, each minute's close, and today's minute is its close.
+
+**Refused at run creation** (`E_SERIES_FOR_MODE`, with the reason), beside `bar()` and `candle_close` above and what the document itself may not ask on candles ([simulator](../engine/next/simulator.md) §2):
+
+| Refused | Why |
+| --- | --- |
+| `.bid`, `.ask`, `.mid` | a candle holds no quote |
+| `straddle_vwap()`, `vwap()` | a VWAP from minute volume would not be the per-second line; it waits for Q-97 |
+| `iv()`, `delta()`, `.iv`, `.delta` | on candles only `atm_iv` is worked out |
+| `iv_rank()` | it is built from the archive's daily table |
+| `.oi`, `.volume`, `pcr()`, `oi_change()` | an `ohlc` run opens no OI or volume |
+| `future()`, `candles()` | not read by C1's first part, which reads an index's chain and spot alone |
+| a duration that is not a whole multiple of 15 s | no frame falls inside 15 s |
+
 ## Parameters inside an expression
 
 `param("name")` folds to the trial's value when the expression is compiled, so a sweep reaches inside an expression ([sweeps.md](sweeps.md)). A parameter whose value is a JSON number is a number; a string `"HH:MM:SS"` is a time; a string such as `"15m"` is a duration; any other string is a string.
@@ -156,7 +179,7 @@ Each message gives the character offset, counted from 0, and what was expected.
 | `E_EXPR_PARSE` | `expected ')'`, `expected a value`, a time such as `25:00:00`, an unclosed string, more than 1,024 tokens |
 | `E_EXPR_TYPE` | `nothing is named foo`; `sma takes 2 argument(s)`; `no parameter is named k`; `no leg has the id x`; `a bar series needs .open .high .low .close or .volume`; `bars need one contract: a relative strike moves every second`; `24987.355 is not rupees of at most 2 decimal places`; `these numbers do not come to rupees of at most 2 decimal places` (`spot > 100 / 3`); `these two values cannot be compared`; `first_known takes 2 to 8 arguments`; `first_known takes all prices or all numbers`; `last_when keeps a price or a number`; `at_lowest compares prices or numbers`; `expected a duration`; `a straddle is two contracts: expected spot, future(…) or option(…)`; `a broker has no candles of a straddle: use bar(straddle(…), …)`; `a condition is true or false` (an entry or exit that is a number); `a level's expression is a number of paise` (an `expr_at_entry` that is a condition) |
 | `E_INDICATOR_INPUT` | `expected a whole length from 1 to 1000000`; `expected a positive duration`; `an index has no volume` (`vwap` on an index's spot); `atr reads a bar series`; `a straddle has no volume of its own: use straddle_vwap(…)`; `last_when reads a series` (every argument a constant or a scalar); `spike reads an index's per-minute market table` (a stock); `macd's fast length is below its slow one`; `a sample deviation needs 2 returns` |
-| `E_SERIES_FOR_MODE` | at run creation: a `bar()` or `candle_close` in an `ohlc` run, or `candles()` in a `per_second` run |
+| `E_SERIES_FOR_MODE` | at run creation: a `bar()` or `candle_close` in an `ohlc` run, `candles()` in a `per_second` run, and what an `ohlc` run cannot back ([In an OHLC run](#in-an-ohlc-run)), each with its reason |
 
 ## Worked examples
 

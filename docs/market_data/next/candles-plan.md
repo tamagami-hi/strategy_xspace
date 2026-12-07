@@ -175,12 +175,19 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 - **Never mix sources:** a candle day reads only candle files, even on a date the archive holds as well, and every answer about it says `"source": "candles"`.
 - **`ssp-app check candles`** decodes a folder's files and reports frames, refusals by kind, bytes, decode time and `VmHWM`, exiting 1 when a file is refused.
 
-**C1 builds the rest on it, after Q-94:** `bars(security_id, timeframe, from, to)` returning the candles whose close is at or before the clock's `to`, across as many daily files as a range needs, a gap returned as a gap; the simulator's OHLC and hybrid modes ([simulator](../../engine/next/simulator.md) §2), the feed ([feed-api-plan](feed-api-plan.md)) and `GET /api/v1/market/bars?source=candles` read it. A candle series and a derived series (BAR-3) of one security stay different sources, each answer naming its own.
+**C1's first part, the `ohlc` run (SIM-16, planned 2026-12-08; [simulator](../../engine/next/simulator.md) §2, "An OHLC run"), adds to it:**
+- **A path day** (`candles::path`, `path_day`, `path_source`): a chain day walked as four frames a minute, the open, the two extremes in the spot's order and the close, stamped at the minute's start *s* + 15, 30, 45 and 60 s, each option taking its high or low by its side at the spot's extreme frames; built through `DayAssembly` like D73's replay day, last prices only, and opened through `Opens` over the candle calendar. A flagged-off or missing candle leaves its instrument unknown at all four frames. Its size follows `DayColumns`' formula ([simulator](../../engine/next/simulator.md) §2) with the last price alone: a 101-strike, 375-minute day of 1,500 frames is under 2 MiB.
+- **`chain_header`** (`candles::read`): a day's header record alone, for the catalogue's chain expiries and lots without decoding the frames.
+- **FYERS IV** (`candles::iv`): each minute's IV by strike and side, unknown where its flag is off, for an `ohlc` run's `atm_iv` in the `fyers` form.
+- **Minute rows from a path day** (`registry::minutes::minute_rows`): spike's per-minute table worked from the candle files for the run alone, each minute's close, never stored and never mixed with the archive's.
+- **No security ids** still (Q-95): an `ohlc` run numbers its own instruments and writes them as `instruments.json` ([data-model](../../plans/next/data-model.md) §3).
+
+**C1's later part builds the rest on it:** `bars(security_id, timeframe, from, to)` returning the candles whose close is at or before the clock's `to`, across as many daily files as a range needs, a gap returned as a gap; the simulator's hybrid mode and `ohlc` runs of other timeframes ([simulator](../../engine/next/simulator.md) §2), the feed ([feed-api-plan](feed-api-plan.md)) and `GET /api/v1/market/bars?source=candles` read it. A candle series and a derived series (BAR-3) of one security stay different sources, each answer naming its own.
 
 ## 5. What answers what, until each part is built
 
 - **With `SSP_CANDLES_DIR` unset** (the live stack until the operator mounts the root), `GET /api/v1/market/candle-days` and a replay asked for `"source": "candles"` answer **`422 unconfigured` "no candle data"** ([http-api](../../plans/next/http-api.md) §7, §8), and the picker offers no candle day. Everything else works.
-- **A strategy on a candle day** answers `422 unconfigured`, naming the OHLC data mode it needs (ENG-3), until Q-94 is answered: D73 shows candles and fills nothing.
+- **A strategy on a candle day** answers `422 unconfigured`, naming the OHLC data mode it needs (ENG-3): D73 shows candles and fills nothing, and a strategy on a candle replay day is a task of C1's after its `ohlc` run (SIM-16).
 - **IV and VWAP lines on a candle day** answer `400`, naming the candle day, until Q-97 is answered; the chain shows FYERS' own IV and delta, labelled FYERS.
 - **Until C1:** an OHLC or hybrid run answers `422 unconfigured` "no candle data" ([http-api](../../plans/next/http-api.md) §4), the dashboard disables those modes with the same words ([dashboard](../../plans/next/dashboard.md) §2), and the feed and `GET /api/v1/market/bars` answer the same for `source=candles` ([feed-api-plan](feed-api-plan.md) §4).
 
@@ -194,4 +201,5 @@ In `tests/unit/core/candles/` (the routes' in `tests/integration/app/`):
 - **Look-ahead:** the replay at 09:15:59 holds no 09:15 candle, and at 09:16:00 it does; at second *t* no candle closing after *t* is served by any route.
 - **The calendar:** a `.partial`, a misnamed file and a file under another year are skipped and counted; a spot-only day is listed with no chain.
 - **Gaps:** a missing minute stays missing in the replay's grid and series, and a full day has no gap.
-- **For C1:** across days, a range spanning several daily files returns their candles in order, with none lost or repeated at a day boundary; the same option in a candle file and a chain file gets one security id once Q-95 allows ids.
+- **For C1's `ohlc` run:** the path day's frames, stamps, sides and sizes, FYERS IV and minute rows, as [simulator](../../engine/next/simulator.md) §11 lists them.
+- **For C1's later part:** across days, a range spanning several daily files returns their candles in order, with none lost or repeated at a day boundary; the same option in a candle file and a chain file gets one security id once Q-95 allows ids.
