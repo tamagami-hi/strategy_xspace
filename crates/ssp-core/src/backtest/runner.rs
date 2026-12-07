@@ -1,10 +1,11 @@
 use super::carry::Holding;
 use super::day::{DayRun, DaySetup, Start};
 use super::days::{Simulated, annualised_on};
-use super::expressions::{Warm, warm_day};
+use super::expressions::{Warm, WarmStart, warm_begin, warm_end, warm_take};
 use super::input::{LeftOut, RunError, RunInput};
 use super::prior::Past;
 use super::vix::VixDay;
+use super::warm::Warms;
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::SourceDays;
 use crate::registry::market::MarketRow;
@@ -20,6 +21,12 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use time::Date;
+
+pub(super) struct Today<'a> {
+    setup: DaySetup<'a>,
+    run: DayRun<'a, Arc<SourceDays>>,
+    warm: Option<WarmStart>,
+}
 
 pub(super) struct Runner<'a> {
     pub(super) input: &'a RunInput<'a>,
@@ -40,6 +47,7 @@ pub(super) struct Runner<'a> {
     pub(super) fresh: Option<Expressions>,
     pub(super) entries_end: Option<u64>,
     pub(super) pricing: Option<&'a WavePricing>,
+    pub(super) today: Option<Today<'a>>,
 }
 
 impl<'a> Runner<'a> {
@@ -93,13 +101,7 @@ impl<'a> Runner<'a> {
         self.document.strategy_type == StrategyType::Intraday
     }
 
-    pub(super) fn day(
-        &mut self,
-        day: Arc<SourceDays>,
-        vix: VixDay,
-        stop: &AtomicBool,
-        final_day: bool,
-    ) -> Result<(), RunError> {
+    pub(super) fn open(&mut self, day: Arc<SourceDays>, vix: VixDay) -> Result<(), RunError> {
         let date = day.date();
         let sessions_per_year = annualised_on(self.input, self.document, date);
         let expressions = self.expressions.map(|expressions| ExpressionDay {
@@ -122,13 +124,22 @@ impl<'a> Runner<'a> {
             self.held.take(),
         )?;
         run.note_refused(&self.past.refused_within(&self.window(date)));
-        if !self.warmed {
-            self.warmed = true;
-            if let Some(warm) = self.warm {
-                let dates = &self.archived_dates;
-                let short = warm_day(&mut run, &setup, warm.source, warm.dates, dates);
-                self.out.events.extend(short);
-            }
+        let warm = match (self.warmed, self.warm) {
+            (false, Some(warm)) => warm_begin(&mut run, warm.dates, &self.archived_dates),
+            _ => None,
+        };
+        self.warmed = true;
+        self.today = Some(Today { setup, run, warm });
+        Ok(())
+    }
+
+    pub(super) fn close(&mut self, stop: &AtomicBool, final_day: bool) -> Result<(), RunError> {
+        let Today { mut run, warm, .. } = self
+            .today
+            .take()
+            .expect("a runner closes only the day it opened");
+        if let Some(warm) = warm {
+            self.out.events.extend(warm_end(&mut run, warm));
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
         self.held = held;
@@ -184,5 +195,23 @@ impl<'a> Runner<'a> {
             entries_end: self.entries_end,
             pricing: self.pricing,
         })
+    }
+}
+
+impl Warms<SourceDays> for Runner<'_> {
+    fn short(&self) -> bool {
+        let warm = self.today.as_ref().and_then(|today| today.warm.as_ref());
+        warm.is_some_and(WarmStart::is_short)
+    }
+
+    fn take(&mut self, date: Date, opened: &Result<Arc<SourceDays>, String>) {
+        if let Some(Today {
+            setup,
+            run,
+            warm: Some(warm),
+        }) = &mut self.today
+        {
+            warm_take(run, setup, warm, date, opened.clone());
+        }
     }
 }

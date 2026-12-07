@@ -1,22 +1,20 @@
 use super::document::{Entry, LegLevel, OnUnresolvedLeg};
-use super::expressions::{Condition, Expressions, Warming};
+use super::expressions::{Condition, Expressions, WarmTracks, Warming};
 use super::levels::Bound;
 use super::regimes::regime_labels;
 use super::run_market::RunMarket;
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::values::ParamOr;
 use crate::calendar::market::Unannualised;
-use crate::clock::{Opens, unix_second};
+use crate::clock::unix_second;
 use crate::expr::{DayRange, Source, Value};
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
-use crate::view::series::PriceSeries;
-use crate::view::warmup::WarmUp;
 use crate::view::{Holds, View};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::{Arc, MutexGuard};
-use time::{Date, Time};
+use time::Date;
 
 const REALISED_VOL_UNKNOWN: &str = "realised_vol_unknown";
 
@@ -143,25 +141,33 @@ impl Strategy<'_> {
         }
     }
 
-    pub fn warm_expressions<S: Opens>(
-        &mut self,
-        source: &S,
-        dates: Vec<Date>,
-        view: &mut View<'_, Arc<S::Day>>,
-        close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
-        previous: Option<Date>,
-    ) -> Option<WarmUp>
-    where
-        Arc<S::Day>: Holds,
-    {
-        let (document, today) = (self.rules.document, self.rules.session_close);
-        let mut expressions = self.expressions()?;
-        let warming = Warming {
-            document,
-            today,
+    fn warming(&self, previous: Option<Date>) -> Warming<'_> {
+        Warming {
+            document: self.rules.document,
+            today: self.rules.session_close,
             previous,
-        };
-        Some(expressions.warm(source, dates, view, warming, close))
+        }
+    }
+
+    pub fn warm_tracks<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        previous: Option<Date>,
+    ) -> Option<WarmTracks> {
+        let warming = self.warming(previous);
+        Some(self.expressions()?.warm_tracks(view, warming))
+    }
+
+    pub fn warm_seed<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        previous: Option<Date>,
+        tracks: WarmTracks,
+    ) {
+        let warming = self.warming(previous);
+        if let Some(mut expressions) = self.expressions() {
+            expressions.warm_seed(view, warming, tracks);
+        }
     }
 
     fn read<D: Holds>(

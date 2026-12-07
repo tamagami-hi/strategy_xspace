@@ -13,9 +13,10 @@ use crate::results::events::Event;
 use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::expressions::Expressions;
+use crate::spec::expressions::WarmTracks;
 use crate::view::Holds;
 use crate::view::series::PriceSeries;
-use crate::view::warmup::WarmUp;
+use crate::view::warmup::{WarmUp, WarmWalk, warm_up};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -29,7 +30,6 @@ const WARM_COLUMNS: [Column; 2] = [
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Warm<'a> {
-    pub(super) source: &'a Sources,
     pub(super) dates: &'a [Date],
 }
 
@@ -148,6 +148,64 @@ pub fn warm_sources_at(archive: &Path, documents: &[Document]) -> Result<Sources
     })
 }
 
+#[derive(Debug)]
+pub struct WarmStart {
+    walk: WarmWalk,
+    tracks: WarmTracks,
+    previous: Option<Date>,
+}
+
+impl WarmStart {
+    pub fn is_short(&self) -> bool {
+        self.walk.is_short()
+    }
+}
+
+pub fn warm_begin<D>(
+    run: &mut DayRun<'_, Arc<D>>,
+    dates: &[Date],
+    archived: &BTreeSet<Date>,
+) -> Option<WarmStart>
+where
+    Arc<D>: Holds + Clone,
+{
+    let date = run.day.date();
+    let previous = archived.range(..date).next_back().copied();
+    let (view, strategy) = run.warm_view();
+    let tracks = strategy.warm_tracks(view, previous)?;
+    let walk = WarmWalk::begin(view, dates.iter().copied());
+    Some(WarmStart {
+        walk,
+        tracks,
+        previous,
+    })
+}
+
+pub fn warm_take<'a, D>(
+    run: &mut DayRun<'a, Arc<D>>,
+    setup: &DaySetup<'a>,
+    start: &mut WarmStart,
+    date: Date,
+    opened: Result<Arc<D>, String>,
+) where
+    Arc<D>: Holds + Clone,
+{
+    let (view, _) = run.warm_view();
+    let mut closes = |date: Date, _: &PriceSeries| session_close(setup, date);
+    start.walk.take(view, date, opened, &mut closes);
+}
+
+pub fn warm_end<D>(run: &mut DayRun<'_, Arc<D>>, start: WarmStart) -> Option<Event>
+where
+    Arc<D>: Holds + Clone,
+{
+    let date = run.day.date();
+    let (view, strategy) = run.warm_view();
+    strategy.warm_seed(view, start.previous, start.tracks);
+    let report = start.walk.finish();
+    (!report.shortages().is_empty()).then(|| shortfall(&report, date))
+}
+
 pub fn warm_day<'a, S: Opens>(
     run: &mut DayRun<'a, Arc<S::Day>>,
     setup: &DaySetup<'a>,
@@ -162,7 +220,9 @@ where
     let date = run.day.date();
     let previous = archived.range(..date).next_back().copied();
     let (view, strategy) = run.warm_view();
-    let report = strategy.warm_expressions(source, dates.to_vec(), view, closes, previous)?;
+    let tracks = strategy.warm_tracks(view, previous)?;
+    let report = warm_up(source, dates.to_vec(), view, closes);
+    strategy.warm_seed(view, previous, tracks);
     (!report.shortages().is_empty()).then(|| shortfall(&report, date))
 }
 

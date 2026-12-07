@@ -5,6 +5,7 @@ use super::runner::Runner;
 use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
+use super::warm::walk;
 use super::window::warm_windows;
 use crate::adjust::view::run_settings;
 use crate::calendar::market::{Unannualised, sessions_before};
@@ -21,6 +22,7 @@ use crate::results::trades::Trade;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::ExpressionDay;
 use crate::tables::RiskFreeRateRow;
+use crate::view::warmup::newest_first;
 use crate::view::wave_pricing::WavePricing;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -166,10 +168,7 @@ pub fn simulate_wave(
             }),
             market_rows: wave.market_rows,
             minute_rows: wave.minute_rows,
-            warm: warms.then_some(Warm {
-                source: &warm_source,
-                dates: &warm_dates,
-            }),
+            warm: warms.then_some(Warm { dates: &warm_dates }),
             warmed: false,
             fresh: state.as_ref().map(|state| {
                 let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -177,6 +176,7 @@ pub fn simulate_wave(
             }),
             entries_end: wave.entries_end.get(place).copied().flatten(),
             pricing: pricing.as_ref(),
+            today: None,
         })
         .collect();
     warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
@@ -218,7 +218,12 @@ pub fn simulate_wave(
                         let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
                         each(&mut runners, wave.threads, |runner| {
                             runner.note_named_vix(&named);
-                            runner.day(Arc::clone(&day), vix_day.clone(), stop, final_day)
+                            runner.open(Arc::clone(&day), vix_day.clone())
+                        })?;
+                        let warm = newest_first(warm_dates.iter().copied(), *date);
+                        walk(&warm_source, &warm, &mut runners, wave.threads, stop)?;
+                        each(&mut runners, wave.threads, |runner| {
+                            runner.close(stop, final_day)
                         })?
                     }
                     Err(error) => {

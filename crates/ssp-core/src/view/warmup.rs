@@ -24,35 +24,61 @@ impl WarmUp {
     }
 }
 
-pub fn warm_up<S: Opens>(
-    source: &S,
-    dates: impl IntoIterator<Item = Date>,
-    view: &mut View<'_, Arc<S::Day>>,
-    mut close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
-) -> WarmUp
-where
-    Arc<S::Day>: Holds,
-{
-    let first = view.days.date();
-    let cutoff = unix_second(first, time!(00:00)) - 1;
+pub fn newest_first(dates: impl IntoIterator<Item = Date>, first: Date) -> Vec<Date> {
     let mut dates: Vec<Date> = dates.into_iter().filter(|date| *date < first).collect();
     dates.sort_unstable_by(|a, b| b.cmp(a));
     dates.dedup();
-    view.clear_warmup();
-    let mut report = WarmUp {
-        shortages: view.warm_shortages(),
-        ..WarmUp::default()
-    };
-    for date in dates {
-        if report.shortages.is_empty() {
-            break;
+    dates
+}
+
+#[derive(Debug)]
+pub struct WarmWalk {
+    dates: Vec<Date>,
+    cutoff: u64,
+    report: WarmUp,
+}
+
+impl WarmWalk {
+    pub fn begin<D: Holds>(view: &mut View<'_, D>, dates: impl IntoIterator<Item = Date>) -> Self {
+        let first = view.days.date();
+        view.clear_warmup();
+        Self {
+            dates: newest_first(dates, first),
+            cutoff: unix_second(first, time!(00:00)) - 1,
+            report: WarmUp {
+                shortages: view.warm_shortages(),
+                ..WarmUp::default()
+            },
         }
+    }
+
+    pub fn dates(&self) -> &[Date] {
+        &self.dates
+    }
+
+    pub fn is_short(&self) -> bool {
+        !self.report.shortages.is_empty()
+    }
+
+    pub fn take<D>(
+        &mut self,
+        view: &mut View<'_, Arc<D>>,
+        date: Date,
+        opened: Result<Arc<D>, String>,
+        close: &mut impl FnMut(Date, &PriceSeries) -> Option<Time>,
+    ) where
+        Arc<D>: Holds,
+    {
+        if !self.is_short() {
+            return;
+        }
+        let report = &mut self.report;
         report.read.push(date);
-        let day = match source.open(date) {
-            Ok(day) => Arc::new(day),
+        let day = match opened {
+            Ok(day) => day,
             Err(error) => {
-                report.refused.push((date, error.to_string()));
-                continue;
+                report.refused.push((date, error));
+                return;
             }
         };
         if day.date() != date {
@@ -60,7 +86,7 @@ where
                 date,
                 format!("warm-up requested {date}, source opened {}", day.date()),
             ));
-            continue;
+            return;
         }
         let mut prior = View::new(day, view.ids);
         let mut tracks = Vec::new();
@@ -79,7 +105,7 @@ where
             let prior_id = prior.track_bars(track.series.clone(), track.timeframe, close, 0);
             tracks.push((id, prior_id));
         }
-        prior.advance(cutoff);
+        prior.advance(self.cutoff);
         for (id, prior_id) in tracks {
             if let Some(bars) = prior.bars(prior_id) {
                 view.seed_bars(id, bars);
@@ -88,7 +114,35 @@ where
         drop(prior);
         report.shortages = view.warm_shortages();
     }
-    report
+
+    pub fn finish(self) -> WarmUp {
+        self.report
+    }
+}
+
+pub fn warm_up<S: Opens>(
+    source: &S,
+    dates: impl IntoIterator<Item = Date>,
+    view: &mut View<'_, Arc<S::Day>>,
+    mut close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
+) -> WarmUp
+where
+    Arc<S::Day>: Holds,
+{
+    let mut walk = WarmWalk::begin(view, dates);
+    for date in walk.dates.clone() {
+        if !walk.is_short() {
+            break;
+        }
+        let opened = source.open(date).map(Arc::new);
+        walk.take(
+            view,
+            date,
+            opened.map_err(|error| error.to_string()),
+            &mut close,
+        );
+    }
+    walk.finish()
 }
 
 fn chain_refusal(series: &PriceSeries, active: &impl Holds, prior: &impl Holds) -> Option<String> {

@@ -23,6 +23,7 @@ pub(crate) mod support;
 mod threads;
 pub mod trials;
 pub mod vix;
+mod warm;
 mod window;
 pub mod write;
 

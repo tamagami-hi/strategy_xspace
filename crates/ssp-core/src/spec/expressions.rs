@@ -6,7 +6,6 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::backtest::vix::VixDay;
 use crate::calendar::market::Unannualised;
-use crate::clock::Opens;
 use crate::exposure::holding::date_of;
 use crate::expr::{
     Bar, BarFeed, Compared, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side,
@@ -16,11 +15,10 @@ use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
 use crate::view::straddle::StraddlePick;
 use crate::view::straddle_vwap::StraddleOf;
-use crate::view::warmup::{WarmUp, warm_up};
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 use std::num::NonZeroU16;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use time::{Date, Time};
 
 #[derive(Debug, Clone, Copy)]
@@ -156,6 +154,12 @@ fn range_of(bar: &ViewBar) -> DayRange {
 struct Track<'d> {
     document: &'d Document,
     close: Time,
+}
+
+#[derive(Debug)]
+pub struct WarmTracks {
+    conditions: Vec<Vec<Option<usize>>>,
+    sessions: Vec<(Source, Option<usize>)>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -327,22 +331,16 @@ impl Expressions {
         );
     }
 
-    pub(super) fn warm<S: Opens>(
-        &mut self,
-        source: &S,
-        dates: Vec<Date>,
-        view: &mut View<'_, Arc<S::Day>>,
+    pub(super) fn warm_tracks<D: Holds>(
+        &self,
+        view: &mut View<'_, D>,
         warming: Warming<'_>,
-        close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
-    ) -> WarmUp
-    where
-        Arc<S::Day>: Holds,
-    {
+    ) -> WarmTracks {
         let track = Track {
             document: warming.document,
             close: warming.today,
         };
-        let conditions: Vec<Vec<Option<usize>>> = self
+        let conditions = self
             .every()
             .map(|condition| {
                 let feeds = condition.feeds.iter();
@@ -351,20 +349,31 @@ impl Expressions {
                     .collect()
             })
             .collect();
-        let sessions: Vec<(Source, Option<usize>)> = self
+        let sessions = self
             .previous_sources
             .iter()
             .map(|source| (*source, track.session(view, source, 1)))
             .collect();
-        let report = warm_up(source, dates, view, close);
-        for (condition, tracks) in self.every_mut().zip(conditions) {
+        WarmTracks {
+            conditions,
+            sessions,
+        }
+    }
+
+    pub(super) fn warm_seed<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        warming: Warming<'_>,
+        tracks: WarmTracks,
+    ) {
+        for (condition, tracks) in self.every_mut().zip(tracks.conditions) {
             for (feed, track) in tracks.into_iter().enumerate() {
                 let bars = track.map_or(&[][..], |track| view.warm_bars(track));
                 let bars: Vec<Bar> = bars.iter().map(bar_of).collect();
                 condition.evaluator.warm_up(feed, &bars);
             }
         }
-        for (source, track) in sessions {
+        for (source, track) in tracks.sessions {
             let warmed = track.and_then(|track| view.warm_bars(track).last());
             let of_previous = |bar: &&ViewBar| {
                 warming
@@ -375,6 +384,5 @@ impl Expressions {
                 self.previous.insert(source, range_of(bar));
             }
         }
-        report
     }
 }
