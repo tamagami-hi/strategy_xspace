@@ -114,10 +114,10 @@ def vix_world(since: date) -> Wide:
     return wide
 
 
-def run(send, out, steps=STEPS[:1]):
+def run(send, out, steps=STEPS[:1], masters=MASTERS):
     raw = Counting(out, Plain())
     client = FyersClient(send, TOKEN, Direct(), sleep=lambda seconds: None)
-    job = Backfill(client, raw, out, MASTERS, lambda line: None)
+    job = Backfill(client, raw, out, masters, lambda line: None)
     return job.run((1,), steps, TODAY), raw
 
 

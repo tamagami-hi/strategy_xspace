@@ -201,34 +201,47 @@ class Backfill(Fetching):
         options, futures = contract_lists(body)
         return [(s, "future") for s in futures] + [(s, "option") for s in options]
 
+    def expired_job(
+        self, symbol: str, kind: str, underlying: str, expiry: date, steps: tuple
+    ) -> tuple:
+        endpoint = GREEKS if kind == "option" else "expired"
+        boundary = day_start(expiry + ONE_DAY)
+        return (symbol, kind, endpoint, boundary, steps, f"{underlying}/{expiry}")
+
     def derivatives(self, underlying: str, steps: tuple[Step, ...]) -> list[tuple]:
         self.say(f"{underlying}: contracts")
         if not self.readable(underlying):
             return []
         floor = EXPIRED_FROM.get(exchange_of(underlying))
-        later: list[tuple] = []
-        jobs: list[tuple] = []
-        for expiry in self.expiries(underlying, floor) if floor else []:
-            boundary = day_start(expiry + ONE_DAY)
-            place = f"{underlying}/{expiry}"
-            for symbol, kind in self.contract_list(underlying, expiry):
-                endpoint = GREEKS if kind == "option" else "expired"
-                job = (symbol, kind, endpoint, boundary, steps, place)
-                waits = kind == "option" and (place, symbol) in self.greekless
-                (later if waits else jobs).append(job)
-        active = [
+        listed = [
+            self.expired_job(symbol, kind, underlying, expiry, steps)
+            for expiry in (self.expiries(underlying, floor) if floor else [])
+            for symbol, kind in self.contract_list(underlying, expiry)
+        ]
+        current = active_contracts(self.masters, underlying, self.today)
+        expired = [
+            self.expired_job(c.symbol, c.kind, underlying, c.expiry, steps)
+            for c in current
+            if c.expiry <= self.today
+        ] + listed
+        live = [
             (
-                contract.symbol,
-                contract.kind,
+                c.symbol,
+                c.kind,
                 "history-oi",
                 day_start(self.today),
                 steps,
-                f"{underlying}/{contract.expiry}",
+                f"{underlying}/{c.expiry}",
             )
-            for contract in active_contracts(self.masters, underlying, self.today)
+            for c in current
+            if c.expiry > self.today
         ]
-        self.each(jobs + active)
-        return later
+        self.each([job for job in expired if not self.waits(job)] + live)
+        return [job for job in expired if self.waits(job)]
+
+    def waits(self, job: tuple) -> bool:
+        symbol, kind, *_, place = job
+        return kind == "option" and (place, symbol) in self.greekless
 
     def run(
         self, numbers: tuple[int, ...], steps: tuple[Step, ...], today: date
