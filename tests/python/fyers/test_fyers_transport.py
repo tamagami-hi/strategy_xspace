@@ -1,3 +1,4 @@
+import gzip
 import json
 import socket
 import threading
@@ -6,9 +7,34 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from tools.fyers.transport import NetworkError, send
 
+PACKED = {"s": "ok", "candles": [[1621814400, 1.5, 2.5, 1.0, 2.0, 100]] * 50}
+
 
 class Fyers(BaseHTTPRequestHandler):
+    def packed(self, status, payload):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_GET(self):
+        if self.path.startswith("/encoding"):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write((self.headers["Accept-Encoding"] or "").encode())
+            return
+        if self.path.startswith("/gzip-broken"):
+            self.packed(200, b"not gzip at all")
+            return
+        if self.path.startswith("/gzip-refused"):
+            body = json.dumps({"s": "error", "code": -50, "message": "no data"})
+            self.packed(422, gzip.compress(body.encode()))
+            return
+        if self.path.startswith("/gzip"):
+            self.packed(200, gzip.compress(json.dumps(PACKED).encode()))
+            return
         if self.path.startswith("/agent"):
             self.send_response(200)
             self.end_headers()
@@ -83,4 +109,33 @@ def test_an_unreachable_host_is_a_network_error_naming_only_the_path():
         port = probe.getsockname()[1]
     with pytest.raises(NetworkError, match="/data/history") as failed:
         send("GET", f"http://127.0.0.1:{port}/data/history?symbol=SECRETLESS", {}, None)
+    assert "symbol=" not in str(failed.value)
+
+
+def test_every_request_asks_for_a_gzip_answer(server):
+    assert send("GET", f"{server}/encoding", {}, None).text == "gzip"
+
+
+def test_a_gzip_answer_is_returned_as_the_json_it_holds(server):
+    reply = send("GET", f"{server}/gzip?symbol=x", {"Authorization": "a:b"}, None)
+    assert reply.status == 200
+    assert reply.text == json.dumps(PACKED)
+
+
+def test_a_gzip_error_answer_is_returned_as_the_json_it_holds(server):
+    reply = send("GET", f"{server}/gzip-refused", {}, None)
+    assert reply.status == 422
+    assert json.loads(reply.text) == {"s": "error", "code": -50, "message": "no data"}
+
+
+def test_a_plain_answer_is_returned_as_it_came_though_gzip_was_asked(server):
+    reply = send(
+        "GET", f"{server}/data/history?symbol=x", {"Authorization": "a:b"}, None
+    )
+    assert reply.text == json.dumps({"s": "ok", "auth": "a:b"})
+
+
+def test_a_gzip_answer_that_does_not_unpack_is_a_network_error_naming_the_path(server):
+    with pytest.raises(NetworkError, match="/gzip-broken") as failed:
+        send("GET", f"{server}/gzip-broken?symbol=SECRETLESS", {}, None)
     assert "symbol=" not in str(failed.value)
