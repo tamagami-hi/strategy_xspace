@@ -7,6 +7,7 @@ import { Fields, Panel, Submit } from './Panel'
 import { Problems, field } from './Problems'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
+const NONE_ENTERED = 'No holiday is entered, so the session holds work on every weekday.'
 interface NewHoliday {
   date: string
   exchange: string
@@ -64,43 +65,39 @@ export function AdminHolidaysPage() {
       </form>
       <Problems error={add.error ?? remove.error} />
       <Panel title="Exchange holidays">
-        {holidays.data !== undefined && rows.length === 0 ? (
-          <p>No holiday is entered, so the session holds work on every weekday.</p>
-        ) : (
-          <WideTable>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Exchange</th>
-                <th>Description</th>
-                <th>Source</th>
-                <th />
+        <WideTable empty={holidays.data !== undefined && rows.length === 0 ? NONE_ENTERED : undefined}>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Exchange</th>
+              <th>Description</th>
+              <th>Source</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.date}</td>
+                <td>{row.exchange}</td>
+                <td>{row.description}</td>
+                <td>{row.source}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      ask(`Remove the ${row.exchange} holiday on ${row.date}, ${row.description}.`, () =>
+                        remove.mutate(row),
+                      )
+                    }
+                  >
+                    Remove {row.exchange} {row.date}
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.date}</td>
-                  <td>{row.exchange}</td>
-                  <td>{row.description}</td>
-                  <td>{row.source}</td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        ask(`Remove the ${row.exchange} holiday on ${row.date}, ${row.description}.`, () =>
-                          remove.mutate(row),
-                        )
-                      }
-                    >
-                      Remove {row.exchange} {row.date}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </WideTable>
-        )}
+            ))}
+          </tbody>
+        </WideTable>
       </Panel>
       {question}
     </section>

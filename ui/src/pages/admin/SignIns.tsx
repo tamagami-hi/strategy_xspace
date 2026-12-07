@@ -1,18 +1,14 @@
 import { useSignIns } from '../../api/queries/admin'
 import { istDateTime } from '../../format/time'
-import styles from '../../styles/admin.module.css'
 import { Problems } from './Problems'
 import { WideTable } from './WideTable'
 
 export function SignIns({ username }: { username: string }) {
   const { rows, read, error } = useSignIns(username)
-  if (read && rows.length === 0) {
-    return <p className={styles.note}>No sign-in is recorded</p>
-  }
   return (
     <>
       <Problems error={error} />
-      <WideTable label={`Sign-ins of ${username}`}>
+      <WideTable label={`Sign-ins of ${username}`} empty={read && rows.length === 0 ? 'No sign-in is recorded' : undefined}>
         <thead>
           <tr>
             <th>When</th>

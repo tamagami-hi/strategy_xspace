@@ -99,30 +99,26 @@ export function AdminRatesPage() {
       )}
       <Problems error={correct.error} />
       <Panel title="The RBI repo rate">
-        {rates.data !== undefined && rows.length === 0 ? (
-          <p className={styles.note}>No rate is entered</p>
-        ) : (
-          <WideTable>
-            <thead>
-              <tr>
-                <th>From</th>
-                <th className={styles.figure}>Rate</th>
-                <th>Entered by</th>
-                <th>Note</th>
+        <WideTable empty={rates.data !== undefined && rows.length === 0 ? 'No rate is entered' : undefined}>
+          <thead>
+            <tr>
+              <th>From</th>
+              <th className={styles.figure}>Rate</th>
+              <th>Entered by</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.effective_from}</td>
+                <td className={styles.figure}>{row.rate_pct}%</td>
+                <td>{row.entered_by.username}</td>
+                <td>{row.note ?? ''}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.effective_from}</td>
-                  <td className={styles.figure}>{row.rate_pct}%</td>
-                  <td>{row.entered_by.username}</td>
-                  <td>{row.note ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </WideTable>
-        )}
+            ))}
+          </tbody>
+        </WideTable>
       </Panel>
       {question}
     </section>

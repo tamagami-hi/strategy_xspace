@@ -12,7 +12,8 @@ type Item = Record<string, unknown>
 
 interface View {
   name: string
-  table: string
+  shows: string
+  empty: boolean
   long: boolean
   open: (page: Page, made: Made) => Promise<unknown>
 }
@@ -54,13 +55,24 @@ async function tab(page: Page, path: string, name: string) {
   await page.getByRole('tab', { name, exact: true }).click()
 }
 
+const NO_HOLIDAY = 'No holiday is entered, so the session holds work on every weekday.'
+const NO_SPECIAL_SESSION = 'No special session is entered, so every day runs in the regular session in force.'
+
 const VIEWS: readonly View[] = [
-  { name: 'Sweeps', table: 'Sweeps', long: false, open: (page) => page.goto('/sweeps') },
-  { name: 'Brokerage plans', table: 'Brokerage plans', long: false, open: (page) => page.goto('/admin/costs/plans') },
-  { name: 'Shared with me, empty', table: '', long: false, open: (page) => page.goto('/shared') },
-  { name: 'Runs', table: 'Runs', long: true, open: (page) => page.goto('/runs') },
-  { name: 'Days', table: 'Days', long: true, open: (page, made) => tab(page, made.run, 'Days') },
-  { name: "A sweep's trials", table: 'Trials', long: true, open: (page, made) => tab(page, made.sweep, 'Summary') },
+  { name: 'Sweeps', shows: 'Sweeps', empty: false, long: false, open: (page) => page.goto('/sweeps') },
+  { name: 'Brokerage plans', shows: 'Brokerage plans', empty: false, long: false, open: (page) => page.goto('/admin/costs/plans') },
+  { name: 'Shared with me, empty', shows: 'Nothing is shared with you', empty: true, long: false, open: (page) => page.goto('/shared') },
+  { name: 'Holidays, empty', shows: NO_HOLIDAY, empty: true, long: false, open: (page) => page.goto('/admin/holidays') },
+  {
+    name: 'Special sessions, empty',
+    shows: NO_SPECIAL_SESSION,
+    empty: true,
+    long: false,
+    open: (page) => page.goto('/admin/special-sessions'),
+  },
+  { name: 'Runs', shows: 'Runs', empty: false, long: true, open: (page) => page.goto('/runs') },
+  { name: 'Days', shows: 'Days', empty: false, long: true, open: (page, made) => tab(page, made.run, 'Days') },
+  { name: "A sweep's trials", shows: 'Trials', empty: false, long: true, open: (page, made) => tab(page, made.sweep, 'Summary') },
 ]
 
 interface Served {
@@ -82,6 +94,8 @@ const SERVED: readonly Served[] = [
   { path: /\/api\/v1\/sweeps\?limit=/, count: FEW, field: 'items', copy: keyed('id') },
   { path: /\/api\/v1\/admin\/brokerage-plans$/, count: FEW, field: 'items', copy: keyed('id') },
   { path: /\/api\/v1\/shared\?limit=/, count: 0, field: 'items', copy: keyed('run_id') },
+  { path: /\/api\/v1\/admin\/holidays$/, count: 0, field: 'items', copy: keyed('id') },
+  { path: /\/api\/v1\/admin\/special-sessions$/, count: 0, field: 'items', copy: keyed('id') },
   { path: /\/api\/v1\/runs\?limit=/, count: MANY, field: 'items', copy: keyed('id') },
   { path: /\/api\/v1\/runs\/[^/]+\/daily\?/, count: MANY, field: 'days', copy: (first, at) => ({ ...first, date: dayAfter(first.date, at) }) },
   { path: /\/api\/v1\/sweeps\/[^/]+\/trials\?/, count: MANY, field: 'items', copy: keyed('trial_index') },
@@ -111,8 +125,12 @@ async function aPlanEntered(page: Page) {
   expect(entered.status()).toBe(201)
 }
 
+function panelOf(page: Page, view: View) {
+  return view.empty ? page.getByText(view.shows, { exact: true }) : page.getByRole('table', { name: view.shows })
+}
+
 async function shown(page: Page, view: View) {
-  const panel = view.table === '' ? page.getByText('Nothing is shared with you') : page.getByRole('table', { name: view.table })
+  const panel = panelOf(page, view)
   await expect(panel).toBeVisible()
   if (view.long) {
     await expect(panel).toHaveAttribute('aria-rowcount', String(MANY + 1))
@@ -121,8 +139,7 @@ async function shown(page: Page, view: View) {
 }
 
 function measure(page: Page, view: View): Promise<Measured> {
-  const panel = view.table === '' ? page.getByText('Nothing is shared with you') : page.getByRole('table', { name: view.table })
-  return panel.evaluate((element) => {
+  return panelOf(page, view).evaluate((element) => {
     window.scrollTo(0, (document.scrollingElement as HTMLElement).scrollHeight)
     const box = element.parentElement as HTMLElement
     const main = element.closest('main') as HTMLElement

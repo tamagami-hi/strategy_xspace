@@ -20,6 +20,7 @@ interface NewSpecialSession {
 }
 
 const PATH = '/api/v1/admin/special-sessions'
+const NONE_ENTERED = 'No special session is entered, so every day runs in the regular session in force.'
 
 function named(row: { exchange: string; segment: string }) {
   return `${row.exchange} ${row.segment}`
@@ -102,45 +103,41 @@ export function AdminSpecialSessionsPage() {
       </form>
       <Problems error={add.error ?? remove.error} />
       <Panel title="Special sessions">
-        {sessions.data !== undefined && rows.length === 0 ? (
-          <p>No special session is entered, so every day runs in the regular session in force.</p>
-        ) : (
-          <WideTable>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Exchange</th>
-                <th>Hours</th>
-                <th>Label</th>
-                <th>Source</th>
-                <th />
+        <WideTable empty={sessions.data !== undefined && rows.length === 0 ? NONE_ENTERED : undefined}>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Exchange</th>
+              <th>Hours</th>
+              <th>Label</th>
+              <th>Source</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.date}</td>
+                <td>{named(row)}</td>
+                <td>{`${row.open} to ${row.close}`}</td>
+                <td>{row.label}</td>
+                <td>{row.source}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      ask(`Remove the ${named(row)} special session on ${row.date}, ${row.label}.`, () =>
+                        remove.mutate(row),
+                      )
+                    }
+                  >
+                    Remove {named(row)} {row.date}
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.date}</td>
-                  <td>{named(row)}</td>
-                  <td>{`${row.open} to ${row.close}`}</td>
-                  <td>{row.label}</td>
-                  <td>{row.source}</td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        ask(`Remove the ${named(row)} special session on ${row.date}, ${row.label}.`, () =>
-                          remove.mutate(row),
-                        )
-                      }
-                    >
-                      Remove {named(row)} {row.date}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </WideTable>
-        )}
+            ))}
+          </tbody>
+        </WideTable>
       </Panel>
       {question}
     </section>
