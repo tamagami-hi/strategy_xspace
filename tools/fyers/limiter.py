@@ -68,8 +68,9 @@ class Daily:
 
 def blocked(count: int) -> DayBlocked:
     return DayBlocked(
-        f"FYERS answered rate-limit {count} times today; stopped before a third "
-        "breach blocks the day. Run download again tomorrow; it resumes."
+        f"{count} rate-limit breaches today, each burst of rate-limit answers "
+        "counted once; stopped before a third breach blocks the day. Run download "
+        "again tomorrow; it resumes."
     )
 
 

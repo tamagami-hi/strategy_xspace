@@ -244,7 +244,7 @@ def test_download_the_first_stage_then_status(tmp_path):
     assert f"Masters: {TODAY}" in run.text
     assert "By step: 1MIN" in run.text
     assert "Failing: 1 request, asked again on the next download" in run.text
-    assert "Rate-limit answers today: 0" in run.text
+    assert "Rate-limit breaches today: 0 (a run stops at 2)" in run.text
     assert "missing in 2 series (_state/gaps.jsonl)" in run.text
 
 
@@ -268,6 +268,7 @@ def test_a_second_rate_limit_answer_stops_the_day(tmp_path):
     run.masters()
     assert run("download") == 4
     assert "tomorrow" in run.text
+    assert "2 rate-limit breaches today" in run.text
 
 
 def test_a_login_over_the_forwarded_port_saves_the_token(tmp_path):

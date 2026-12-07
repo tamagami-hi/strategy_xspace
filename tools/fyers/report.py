@@ -91,7 +91,7 @@ def download_lines(
             f"{re_ask_windows(raw)} windows asked again with them"
         ),
         f"Requests today: {spent} (a run stops at {DAILY_STOP}; FYERS allows 500000)",
-        f"Rate-limit answers today: {breaches} (a run stops at {STOP_AT_BREACHES})",
+        f"Rate-limit breaches today: {breaches} (a run stops at {STOP_AT_BREACHES})",
     ]
 
 

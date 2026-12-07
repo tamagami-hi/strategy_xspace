@@ -91,7 +91,7 @@ def test_two_bursts_apart_count_two_and_the_second_stops_every_worker(tmp_path):
     stopped = burst(pace)
     assert len(stopped) == WORKERS
     assert all(isinstance(result, DayBlocked) for result in stopped)
-    assert all(f"rate-limit {STOP_AT_BREACHES} times" in str(e) for e in stopped)
+    assert all(f"{STOP_AT_BREACHES} rate-limit breaches" in str(e) for e in stopped)
     assert count(tmp_path) == STOP_AT_BREACHES
 
 
