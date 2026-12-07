@@ -30,10 +30,10 @@ const NIFTY_DAYS: [Date; 5] = [
 ];
 
 const BANKNIFTY_DAY: Date = date!(2026 - 09 - 01);
-const SESSION_MINUTES: u64 = 385;
+pub const SESSION_MINUTES: u64 = 385;
 const SEPTEMBER_1: Date = date!(2026 - 09 - 01);
-const OCTOBER_29: Date = date!(2026 - 10 - 29);
-type Check = (Value, String, Option<Value>);
+pub const OCTOBER_29: Date = date!(2026 - 10 - 29);
+pub type Check = (Value, String, Option<Value>);
 
 fn named(name: &str) -> Underlying {
     Underlying::from_name(name).unwrap()
@@ -45,7 +45,7 @@ fn rows(data: &Path, name: &str) -> Vec<MarketRow> {
     read_table::<MarketRow>(&file).unwrap()
 }
 
-fn row(data: &Path, name: &str, date: Date) -> MarketRow {
+pub fn row(data: &Path, name: &str, date: Date) -> MarketRow {
     let rows = rows(data, name);
     rows.into_iter().find(|row| row.date == date).unwrap()
 }
@@ -66,7 +66,7 @@ fn every_day() -> Vec<SourceDay> {
     nifty.chain([banknifty]).collect()
 }
 
-async fn expected(app: &TestApp, archive: &Path) -> tempfile::TempDir {
+pub async fn expected(app: &TestApp, archive: &Path) -> tempfile::TempDir {
     let sessions = tables::sessions(&app.pool).await.unwrap();
     let rates = tables::risk_free_rates(&app.pool).await.unwrap();
     let folder = tempfile::tempdir().unwrap();
@@ -74,7 +74,7 @@ async fn expected(app: &TestApp, archive: &Path) -> tempfile::TempDir {
     folder
 }
 
-async fn registry_checks(app: &TestApp) -> Vec<Check> {
+pub async fn registry_checks(app: &TestApp) -> Vec<Check> {
     sqlx::query_as(
         "select target, status, progress from jobs where kind = 'registry_check' \
          order by created_at, id",
@@ -84,7 +84,7 @@ async fn registry_checks(app: &TestApp) -> Vec<Check> {
     .unwrap()
 }
 
-async fn settled(app: &TestApp, count: usize) -> Vec<Check> {
+pub async fn settled(app: &TestApp, count: usize) -> Vec<Check> {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
         let checks = registry_checks(app).await;
@@ -99,11 +99,11 @@ async fn settled(app: &TestApp, count: usize) -> Vec<Check> {
     }
 }
 
-fn market(check: &Check) -> &Value {
+pub fn market(check: &Check) -> &Value {
     &check.2.as_ref().unwrap()["market"]
 }
 
-async fn start(archive: &Path) -> TestApp {
+pub async fn start(archive: &Path) -> TestApp {
     let root = archive.to_str().unwrap();
     TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await
 }

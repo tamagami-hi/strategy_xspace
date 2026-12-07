@@ -78,6 +78,7 @@ mod margin_follow;
 mod margin_refused;
 mod market_data;
 mod market_days;
+mod market_days_sessions;
 mod market_open;
 mod market_read;
 mod market_read_margin;

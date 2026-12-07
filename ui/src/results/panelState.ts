@@ -221,7 +221,16 @@ function datesText(dates: string[]) {
   return `${counted(dates.length, 'dates')} excluded`
 }
 
-export function settingsText(settings: Settings) {
+export const NO_SPECIAL_SESSION = 'no special session in the run to leave out'
+
+function specialText(settings: Settings, labels: string[]) {
+  if (settings.special_sessions !== 'leave_out') {
+    return []
+  }
+  return [labels.includes(NO_SPECIAL_SESSION) ? NO_SPECIAL_SESSION : 'special sessions left out']
+}
+
+export function settingsText(settings: Settings, labels: string[] = []) {
   const { slippage_pct_ppb: ppb, slippage_scope: scope, dte, weekdays, excluded_dates: dates, regimes } = settings
   return [
     ppb === null ? 'slippage unset' : `slippage ${percentOfPpb(ppb)}%${SCOPE_TEXT[scope]}`,
@@ -230,6 +239,6 @@ export function settingsText(settings: Settings) {
     weekdays === null ? 'every weekday' : weekdays.join(', '),
     ...(dates === null ? [] : [datesText(dates)]),
     ...Object.entries(regimes ?? {}).map(([kind, labels]) => `${regimeName(kind)} ${labels.join(', ')}`),
-    ...(settings.special_sessions === 'leave_out' ? ['special sessions left out'] : []),
+    ...specialText(settings, labels),
   ].join('; ')
 }

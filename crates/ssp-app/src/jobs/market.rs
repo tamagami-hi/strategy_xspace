@@ -1,7 +1,8 @@
 use crate::db::tables;
+use crate::jobs::queue::{self, Kind};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
 use ssp_core::registry::market::{MarketRow, market_file, write_market_days};
 use ssp_core::registry::minutes::{
@@ -15,7 +16,7 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use time::Date;
+use time::{Date, OffsetDateTime};
 
 pub const MARKET_DAYS: &str = "market_days";
 
@@ -48,6 +49,15 @@ struct Asked {
 pub fn target(span: Span) -> Value {
     let to = span.to.map(|to| to.to_string());
     json!({ MARKET_DAYS: { "from": span.from.to_string(), "to": to } })
+}
+
+pub async fn write_again(
+    connection: &mut PgConnection,
+    span: Span,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    queue::enqueue(connection, None, Kind::RegistryCheck, &target(span), now).await?;
+    Ok(())
 }
 
 pub fn span_of(target: &Value) -> Result<Option<Span>, String> {

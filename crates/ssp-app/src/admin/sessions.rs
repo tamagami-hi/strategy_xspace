@@ -6,6 +6,7 @@ use crate::db::cost_rows::{self, CostTable, MarketSessionRow, NewMarketSession};
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids};
+use crate::jobs::market::{self, Span};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -13,7 +14,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::Segment;
-use time::Time;
+use time::{Date, Time};
 
 const KIND: &str = "session";
 
@@ -135,6 +136,26 @@ fn key(session: &NewMarketSession<'_>) -> String {
     )
 }
 
+type Hours<'a> = (&'a str, &'a str, Time, Time, Option<Time>, Date);
+
+fn hours_of(row: &MarketSessionRow) -> Hours<'_> {
+    (
+        row.exchange.as_str(),
+        row.segment.as_str(),
+        row.open,
+        row.close,
+        row.expiring_index_close,
+        row.effective_from,
+    )
+}
+
+fn from_on(date: Date) -> Span {
+    Span {
+        from: date,
+        to: None,
+    }
+}
+
 pub async fn list(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
     let rows = cost_rows::sessions(state.pool()?).await?;
     let items: Vec<Value> = rows.iter().map(view).collect();
@@ -166,6 +187,8 @@ pub async fn add(
         Some(entered.clone()),
     )
     .await?;
+    let from = session.effective_from;
+    market::write_again(&mut transaction, from_on(from), state.clock.now()).await?;
     transaction.commit().await?;
     rebuild_catalogue(&state).await;
     Ok((StatusCode::CREATED, Json(entered)))
@@ -200,6 +223,10 @@ pub async fn change_row(
         changed,
     )
     .await?;
+    if hours_of(&was) != hours_of(&row) {
+        let from = was.effective_from.min(row.effective_from);
+        market::write_again(&mut transaction, from_on(from), state.clock.now()).await?;
+    }
     transaction.commit().await?;
     rebuild_catalogue(&state).await;
     Ok(Json(now))

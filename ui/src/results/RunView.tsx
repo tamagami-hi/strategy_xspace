@@ -169,7 +169,7 @@ export function RunView({ state }: { state: RunViewState }) {
     <>
       {owner && <AdjustDrawer state={state} />}
       <div className={styles.viewLine}>
-        <ViewName name={viewTitle(view, row ? settingsText(withChoice(row)) : null)} metrics={shown} />
+        <ViewName name={viewTitle(view, row ? settingsText(withChoice(row), row.metrics.labels) : null)} metrics={shown} />
         {applied && applied.adjustment_id === view && (
           <p role="status" className={styles.note}>
             {outcome(applied)}

@@ -18,6 +18,7 @@ pub const LIMITS_BEFORE_SLIPPAGE: &str = "risk limits acted on P&L before the sl
 pub const OPTIMISTIC_FILLS: &str = "optimistic fill model";
 pub const DTE_NOT_APPLIED: &str = "DTE filter not applied: an equity has no expiry";
 pub const SHARPE_OF_PNL: &str = "Sharpe of P&L";
+pub const NO_SPECIAL_SESSION: &str = "no special session in the run to leave out";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewFacts {

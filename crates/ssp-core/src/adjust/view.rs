@@ -1,4 +1,4 @@
-use super::filters::{kept, removed_on};
+use super::filters::{SPECIAL_SESSIONS, kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, trade_kind};
 use crate::costs::charges::Tables;
@@ -10,7 +10,7 @@ use crate::metrics::cost_figures::component_totals;
 use crate::metrics::intraday::{FillCost, intraday_max_drawdown};
 use crate::metrics::joint::RunFiles;
 use crate::metrics::positions::{Books, positions};
-use crate::metrics::report::{Metrics, ViewBasis, ViewFacts, compute};
+use crate::metrics::report::{Metrics, NO_SPECIAL_SESSION, ViewBasis, ViewFacts, compute};
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
@@ -182,7 +182,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         intraday: run.intraday,
     };
     let counted = positions(&trades, &run.books, &files);
-    let metrics = compute(
+    let mut metrics = compute(
         &days,
         &counted,
         ViewFacts {
@@ -201,6 +201,10 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
             intraday_max_drawdown: intraday_max_drawdown(stored.path, &days, &costs),
         },
     );
+    let left_out = settings.special_sessions == SpecialSessions::LeaveOut;
+    if left_out && !record.removed_days.contains_key(SPECIAL_SESSIONS) {
+        metrics.labels.push(NO_SPECIAL_SESSION.to_string());
+    }
     Adjusted {
         days,
         trades,

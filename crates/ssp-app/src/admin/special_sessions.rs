@@ -7,6 +7,7 @@ use crate::db::special_sessions::{self, NewSpecialSession, SpecialSessionRow};
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids};
+use crate::jobs::market::{self, Span};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -14,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::Segment;
-use time::Time;
+use time::{Date, Time};
 
 const KIND: &str = "special_session";
 
@@ -44,6 +45,13 @@ pub fn view(row: &SpecialSessionRow) -> Value {
         "entered_by": { "username": row.entered_by_username },
         "entered_ts": unix_ms(row.entered_at),
     })
+}
+
+fn the_day(date: Date) -> Span {
+    Span {
+        from: date,
+        to: Some(date),
+    }
 }
 
 fn time_of(field: &str, text: &str, problems: &mut Vec<Detail>) -> Option<Time> {
@@ -128,6 +136,7 @@ pub async fn add(
         Some(entered.clone()),
     )
     .await?;
+    market::write_again(&mut transaction, the_day(session.date), now).await?;
     transaction.commit().await?;
     rebuild_catalogue(&state).await;
     Ok((StatusCode::CREATED, Json(entered)))
@@ -156,6 +165,7 @@ pub async fn remove(
         Some(removed),
     )
     .await?;
+    market::write_again(&mut transaction, the_day(row.date), state.clock.now()).await?;
     transaction.commit().await?;
     rebuild_catalogue(&state).await;
     Ok(StatusCode::NO_CONTENT)

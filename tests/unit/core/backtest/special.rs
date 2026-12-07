@@ -1,8 +1,10 @@
 use crate::adjust::view::run_settings;
+use crate::backtest::holds::support::{self as hold, btst};
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::backtest::support::{Bench, edited, fields, session};
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
+use crate::metrics::report::{METRICS_FILE, Metrics, NO_SPECIAL_SESSION};
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::json::read_json;
@@ -195,4 +197,46 @@ fn a_leave_out_inside_the_run_stands_aside_on_the_special_day_alone() {
     let include = run_settings(&document, SpecialSessions::Include);
     let kept = bench.simulate(&document, range, Some(&include));
     assert_eq!(statuses(&kept.days), statuses(&after.days));
+}
+
+#[test]
+fn a_btst_run_that_leaves_special_sessions_out_stands_aside_on_the_special_day() {
+    let mut bench = Bench::holds("steady");
+    bench.sessions.push(SessionRow {
+        on_date: Some(hold::FIRST),
+        ..session(SPECIAL_ID, Exchange::Nse, time!(15:40), hold::FIRST)
+    });
+    let simulated = |choice: SpecialSessions| {
+        let mut asked = fields(hold::FIRST, hold::NEXT);
+        asked.special_sessions = choice;
+        bench.simulate(&btst(), asked, None)
+    };
+    let left_out = simulated(SpecialSessions::LeaveOut);
+    assert_eq!(left_out.days[0].date, hold::FIRST);
+    assert_eq!(left_out.days[0].status, DayStatus::Filtered);
+    assert!(decided_on(&left_out.fills, hold::FIRST).is_empty());
+    let filters: Vec<Value> = left_out
+        .events
+        .iter()
+        .filter(|event| event.date == hold::FIRST && event.kind == "skip_filter")
+        .map(|event| serde_json::from_str::<Value>(&event.detail).unwrap()["filter"].clone())
+        .collect();
+    assert_eq!(filters, [json!("special_sessions")]);
+    assert_eq!(left_out.special_days, BTreeSet::from([hold::FIRST]));
+    let included = simulated(SpecialSessions::Include);
+    assert_eq!(included.days[0].status, DayStatus::Traded);
+    let entered = decided_on(&included.fills, hold::FIRST);
+    assert_eq!(entered.first().map(|fill| fill.1), Some(FillReason::Entry));
+}
+
+#[test]
+fn a_leave_out_view_that_removes_no_day_says_so_in_its_labels() {
+    let labels = |bench: &Bench| {
+        let (folder, _) = ran(bench, SpecialSessions::LeaveOut);
+        let metrics: Metrics = read_json(&folder.path().join(METRICS_FILE)).unwrap();
+        metrics.labels
+    };
+    let named = NO_SPECIAL_SESSION.to_string();
+    assert!(labels(&Bench::examples()).contains(&named));
+    assert!(!labels(&with_special()).contains(&named));
 }

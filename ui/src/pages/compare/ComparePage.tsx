@@ -68,7 +68,7 @@ function ViewChooser({ id, chosen, onChoose }: { id: string; chosen: string | un
     <Choose
       label={run.data.name}
       value={chosen ?? run.data.current_adjustment_id ?? 'base'}
-      options={[['base', 'Base view'], ...rows.map((row) => [row.adjustment_id, settingsText(withChoice(row))] as const)]}
+      options={[['base', 'Base view'], ...rows.map((row) => [row.adjustment_id, settingsText(withChoice(row), row.metrics.labels)] as const)]}
       onChange={onChoose}
     />
   )

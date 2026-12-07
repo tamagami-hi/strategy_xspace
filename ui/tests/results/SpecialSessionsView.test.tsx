@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Settings } from '../../src/api/types'
 import { AdjustmentsPanel } from '../../src/results/AdjustmentsPanel'
-import { baseSettings, settingsText } from '../../src/results/panelState'
+import { NO_SPECIAL_SESSION, baseSettings, settingsText } from '../../src/results/panelState'
 import { ViewPicker } from '../../src/results/ViewPicker'
 import { changes, json, me, renderWithClient, serve } from '../pages/admin/serve'
 import { metrics } from './fixtures'
@@ -97,5 +97,17 @@ describe('special sessions in a view', () => {
     serve({ 'GET /api/v1/auth/me': me(), [`GET ${ADJUSTMENTS}`]: json({ current_adjustment_id: null, items: [LEFT_OUT] }) })
     renderWithClient(<ViewPicker run="r1" view="a2" onView={vi.fn()} />)
     expect(await screen.findByText(/special sessions left out/)).toBeInTheDocument()
+  })
+
+  it('names a leave-out view that removed no day by what it removed', async () => {
+    const leaveOut: Settings = { ...NONE, special_sessions: 'leave_out' }
+    expect(settingsText(leaveOut, [NO_SPECIAL_SESSION])).toContain(NO_SPECIAL_SESSION)
+    expect(settingsText(leaveOut, [NO_SPECIAL_SESSION])).not.toContain('special sessions left out')
+    expect(settingsText(NONE, [NO_SPECIAL_SESSION])).not.toContain('special session')
+    const removedNone = { ...LEFT_OUT, metrics: { ...metrics(-1041001, 7, [NO_SPECIAL_SESSION]), family_trials: 2 } }
+    serve({ 'GET /api/v1/auth/me': me(), [`GET ${ADJUSTMENTS}`]: json({ current_adjustment_id: null, items: [removedNone] }) })
+    renderWithClient(<ViewPicker run="r1" view="a2" onView={vi.fn()} />)
+    expect(await screen.findByText(/View: .*no special session in the run to leave out/)).toBeInTheDocument()
+    expect(screen.queryByText(/special sessions left out/)).not.toBeInTheDocument()
   })
 })

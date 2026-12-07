@@ -29,7 +29,7 @@ export function ViewPicker({ run, view, onView }: { run: string; view: string; o
       button={
         <>
           <span className={styles.pickerText}>
-            View: {view === 'base' || !shown ? BASE_VIEW : settingsText(withChoice(shown))}
+            View: {view === 'base' || !shown ? BASE_VIEW : settingsText(withChoice(shown), shown.metrics.labels)}
           </span>
           <ChevronDownIcon />
         </>
@@ -42,7 +42,7 @@ export function ViewPicker({ run, view, onView }: { run: string; view: string; o
           onSelect: () => onView('base'),
         },
         ...rows.map((row) => ({
-          label: settingsText(withChoice(row)),
+          label: settingsText(withChoice(row), row.metrics.labels),
           detail: detailOf(row),
           checked: view === row.adjustment_id,
           onSelect: () => onView(row.adjustment_id),

@@ -7,7 +7,6 @@ use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids};
 use crate::jobs::market::{self, Span};
-use crate::jobs::queue::{self, Kind};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -98,10 +97,7 @@ async fn write_days_again(
         from: effective_from,
         to: next.and_then(Date::previous_day),
     };
-    let target = market::target(span);
-    let now = state.clock.now();
-    queue::enqueue(transaction, None, Kind::RegistryCheck, &target, now).await?;
-    Ok(())
+    market::write_again(transaction, span, state.clock.now()).await
 }
 
 async fn record(
