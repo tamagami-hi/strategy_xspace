@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useChartTheme } from '../../charts/chartTheme'
-import { IST_SHIFT_S } from '../../charts/chartTime'
 import { FillTip } from '../../charts/FillTip'
 import { type Mark, tipLines } from '../../charts/fillMarks'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
 import type { LevelBook } from '../levelBook'
-import { type Candle, type Drawn, type LineAt, NOTHING_DRAWN, advance, candleEnd, originOf, seconds, spaced } from './candles'
+import { type Candle, type Drawn, NOTHING_DRAWN, advance, originOf, seconds, spaced } from './candles'
+import { advanceCandles, paneWidth } from './candleDay'
 import { daySlots } from './dayFrame'
-import { type DaySeries, reachedBy } from './daySeries'
 import { SLOTS } from './indicatorLines'
-import { Legend, type LegendVwap, type Reading } from './Legend'
-import { ALL_LAYERS, type PaneLook, type Style, WIDTHS, type Width } from './layouts'
+import { Legend } from './Legend'
+import { ALL_LAYERS, type PaneLook, type Width } from './layouts'
 import { type ConditionChart, type PaneLevels, blankSeries, mtmSeries } from './paneLevels'
 import { boxLines } from './boxes'
 import { floorOf } from './priceFloor'
@@ -27,18 +26,13 @@ import { type ChartSource, hasOwnPrice, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
 import { useHandMoves } from './useHandMoves'
 import { IndicatorPicker } from './IndicatorPicker'
-import { type ShownVwap, usePaneIndicators } from './usePaneIndicators'
+import { usePaneIndicators } from './usePaneIndicators'
+import { PaneButtons, Timeframe } from './PaneTools'
+import { grownBy, legendVwapOf, readingOf } from './paneReading'
 
 const SECOND_MS = 1000
-const STYLES: readonly (readonly [Style, string, string])[] = [
-  ['candles', 'Candles', 'M7 4v3M7 17v3M5 7h4v10H5zM17 3v5M17 15v6M15 8h4v7h-4z'],
-  ['line', 'Line', 'm3 17 5-6 4 4 9-10'],
-]
-const TO_LATEST = 'M5 5l7 7-7 7M13 5l7 7-7 7'
-const TO_FIT = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
-const FIT_TITLE = 'Fit: frame the whole day, its bars drawn in as they come, and fit their prices; a drag, a zoom or Latest turns it off'
-const RULER = 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'
-const MEASURE_TITLE = 'Measure: drag from one point to another, or hold Shift and drag; Escape clears it'
+const NO_VWAP = ['vwap'] as const
+const NONE_HIDDEN: readonly never[] = []
 
 export interface PaneProps {
   name: string
@@ -66,98 +60,6 @@ interface Progress {
   key: string
   drawn: Drawn
   candles: Candle[]
-}
-
-function Glyph({ path }: { path: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={styles.glyph} aria-hidden="true" focusable="false">
-      <path d={path} />
-    </svg>
-  )
-}
-
-const ONE_SECOND_ONLY = "a condition's chart draws its lines at the second the engine read them"
-
-function Timeframe({ compact, width, off, onWidth }: { compact: boolean; width: Width; off: boolean; onWidth: (width: Width) => void }) {
-  const title = off ? ONE_SECOND_ONLY : undefined
-  if (compact) {
-    return (
-      <select aria-label="Timeframe" title={title} disabled={off} className={styles.timeframe} value={width} onChange={(event) => onWidth(Number(event.target.value) as Width)}>
-        {WIDTHS.map(([each, text]) => (
-          <option key={each} value={each}>
-            {text}
-          </option>
-        ))}
-      </select>
-    )
-  }
-  return (
-    <div role="group" aria-label="Timeframe" title={title} className={styles.group}>
-      {WIDTHS.map(([each, text]) => (
-        <button key={each} type="button" aria-pressed={each === width} disabled={off} onClick={() => onWidth(each)}>
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function styleOf({ width, style }: PaneLook): Style {
-  return width === 1 ? 'line' : style
-}
-
-function grownBy(candles: Candle[], changed: readonly Candle[]) {
-  const first = changed.at(0)
-  const kept = first !== undefined && candles.at(-1)?.start === first.start ? candles.slice(0, -1) : candles
-  return [...kept, ...changed]
-}
-
-function strikeAt(series: DaySeries, ts: number) {
-  return series.strike?.[reachedBy(series.ts, ts) - 1] ?? null
-}
-
-function valueAt(points: readonly LineAt[], ts: number) {
-  let low = 0
-  let high = points.length
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2)
-    if (points[middle].ts < ts) {
-      low = middle + 1
-    } else {
-      high = middle
-    }
-  }
-  return points[low]?.ts === ts ? points[low].value : undefined
-}
-
-function legendVwapOf(vwap: ShownVwap | null, reading: Reading | null, colour: string): LegendVwap | undefined {
-  if (vwap === null || (reading === null && vwap.failed === null)) {
-    return undefined
-  }
-  const value = reading === null ? undefined : valueAt(vwap.points, reading.candle.start)
-  const titled = vwap.title === undefined ? {} : { title: vwap.title }
-  return { value, colour, failed: vwap.failed, ...titled }
-}
-
-function readingOf(
-  candles: readonly Candle[],
-  series: DaySeries | undefined,
-  width: number,
-  position: number,
-  pointed: Pointed | null,
-): Reading | null {
-  const start = pointed === null ? null : (pointed.time - IST_SHIFT_S) * SECOND_MS
-  const found = start === null ? -1 : candles.findLastIndex((candle) => candle.start <= start)
-  const at = found === -1 ? candles.length - 1 : found
-  const candle = candles.at(at)
-  if (candle === undefined || series === undefined) {
-    return null
-  }
-  return {
-    candle,
-    before: at > 0 ? candles[at - 1].close : null,
-    strike: strikeAt(series, Math.min(candleEnd(candle, width), position)),
-  }
 }
 
 export function ChartPane({
@@ -196,12 +98,14 @@ export function ChartPane({
   )
   const seriesData = mtm ?? series.data
   const layers = look.layers ?? ALL_LAYERS
-  const style = styleOf(look)
+  const step = session.grid.step_seconds ?? 1
+  const chosenWidth = paneWidth(look.width, step)
+  const width = source.kind === 'condition' ? 1 : chosenWidth
+  const style = chosenWidth === 1 ? 'line' : look.style
   const origin = originOf(session.grid.first_ts)
   const lastTs = session.grid.last_ts
   const label = sourceName(source, session.underlying)
-  const key = `${sourceKey(source)} ${look.width} ${style}`
-  const width = source.kind === 'condition' ? 1 : look.width
+  const key = `${sourceKey(source)} ${chosenWidth} ${style}`
   const fit = look.fit === true
   const setFit = (next: boolean) => onLook({ ...look, fit: next })
   useHandMoves(frame, fit, measuring, () => setFit(false))
@@ -253,7 +157,7 @@ export function ChartPane({
     }
     const fresh = before.key !== key || position < before.drawn.to
     const from = fresh ? NOTHING_DRAWN : before.drawn
-    const grown = advance(seriesData, width, origin, from, position)
+    const grown = step > 1 ? advanceCandles(seriesData, width, origin, from, position) : advance(seriesData, width, origin, from, position)
     const held = grownBy(fresh ? [] : before.candles, grown.changed)
     const bars = spaced(grown.changed, from.last?.start ?? null, width)
     if (style === 'candles') {
@@ -265,7 +169,7 @@ export function ChartPane({
     }
     progress.current = { key, drawn: grown.drawn, candles: held }
     setCandles(held)
-  }, [seriesData, key, style, width, origin, position])
+  }, [seriesData, key, style, width, origin, position, step])
 
   useEffect(() => {
     if (fit) {
@@ -317,58 +221,40 @@ export function ChartPane({
           spot={spot}
           legs={legs}
           chained={session.chain !== null}
+          candles={step > 1}
+          noChain={session.noChain ?? null}
           futures={futures}
           strategy={strategy}
           conditions={conditions}
           books={books}
           onSource={onSource}
         />
-        <Timeframe compact={compact} width={width} off={source.kind === 'condition'} onWidth={(next) => onLook({ ...look, width: next })} />
+        <Timeframe compact={compact} width={width as Width} off={source.kind === 'condition'} step={step} onWidth={(next) => onLook({ ...look, width: next })} />
         <IndicatorPicker
           chosen={look.indicators ?? []}
           unavailable={unavailable}
+          hidden={step > 1 ? NO_VWAP : NONE_HIDDEN}
           onChosen={(indicators) => onLook({ ...look, indicators })}
           lines={lines.choices}
           linesOn={lines.on}
           onLines={(strategyLines) => onLook({ ...look, strategyLines })}
         />
         {strategy && <StrategyLayers layers={layers} onLayers={(next) => onLook({ ...look, layers: next })} />}
-        <div role="group" aria-label="Drawn as" className={styles.group}>
-          {STYLES.map(([each, text, path]) => (
-            <button
-              key={each}
-              type="button"
-              aria-label={text}
-              title={text}
-              aria-pressed={each === style}
-              disabled={width === 1}
-              onClick={() => onLook({ ...look, style: each })}
-            >
-              <Glyph path={path} />
-            </button>
-          ))}
-        </div>
-        <div className={styles.group}>
-          <button
-            type="button"
-            aria-label="Latest"
-            title="Go to the latest bar"
-            onClick={() => {
-              chart.current?.latest()
-              if (fit) {
-                setFit(false)
-              }
-            }}
-          >
-            <Glyph path={TO_LATEST} />
-          </button>
-          <button type="button" aria-label="Fit" title={FIT_TITLE} aria-pressed={fit} onClick={() => setFit(!fit)}>
-            <Glyph path={TO_FIT} />
-          </button>
-          <button type="button" aria-label="Measure" title={MEASURE_TITLE} aria-pressed={measuring} onClick={() => setMeasuring(!measuring)}>
-            <Glyph path={RULER} />
-          </button>
-        </div>
+        <PaneButtons
+          style={style}
+          width={width}
+          fit={fit}
+          measuring={measuring}
+          onStyle={(next) => onLook({ ...look, style: next })}
+          onLatest={() => {
+            chart.current?.latest()
+            if (fit) {
+              setFit(false)
+            }
+          }}
+          onFit={setFit}
+          onMeasuring={setMeasuring}
+        />
       </div>
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
@@ -380,6 +266,7 @@ export function ChartPane({
           width={width}
           position={position}
           candles={style === 'candles'}
+          step={step}
           vwap={vwapRead}
           strikeSlot={seriesData?.strike != null}
           lines={legendLines}

@@ -11,6 +11,7 @@ export type GreeksUnknown =
   | 'under_intrinsic'
   | 'over_upper_bound'
   | 'solver'
+  | 'fyers_none'
 export interface ChainSide {
   security_id: number
   ltp_paise: number | null
@@ -35,6 +36,9 @@ export interface Chain {
   forward_paise: number | null
   risk_free_rate_ppb: number | null
   strikes: ChainStrike[]
+  source?: 'candles'
+  greeks_source?: 'fyers'
+  step_seconds?: number
 }
 export interface MarketDay {
   date: string

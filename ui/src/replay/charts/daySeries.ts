@@ -4,11 +4,18 @@ const SECOND_MS = 1000
 const HUNDREDTHS = 100
 const LAST_OF_A_SECOND_MS = SECOND_MS - 1
 
+type Values = readonly (number | null)[]
+
 export interface DaySeries {
   ts: readonly number[]
-  value: readonly (number | null)[]
-  strike: readonly (number | null)[] | null
+  value: Values
+  strike: Values | null
   security?: number
+  open?: Values
+  high?: Values
+  low?: Values
+  volume?: Values
+  step?: number
 }
 
 export interface ReplaySeriesReply {
@@ -17,6 +24,14 @@ export interface ReplaySeriesReply {
   value: (number | null)[]
   strike?: (number | null)[]
   security_id?: number
+  open?: (number | null)[]
+  high?: (number | null)[]
+  low?: (number | null)[]
+  volume?: (number | null)[]
+  oi?: (number | null)[]
+  symbol?: string | null
+  source?: 'candles'
+  step_seconds?: number
 }
 
 function hundredth(value: number | null) {
@@ -30,7 +45,24 @@ function lastOfEachSecond({ ts, value, strike }: DaySeries): DaySeries {
     : { ts: kept.map((at) => ts[at]), value: kept.map((at) => value[at]), strike: strike && kept.map((at) => strike[at]) }
 }
 
+function candleSeries(reply: ReplaySeriesReply, step: number): DaySeries {
+  const { open, high, low, volume } = reply
+  return {
+    ts: reply.after.map((after) => reply.from_ts + after * SECOND_MS),
+    value: reply.value.map(hundredth),
+    strike: reply.strike ?? null,
+    step,
+    ...(open && { open: open.map(hundredth) }),
+    ...(high && { high: high.map(hundredth) }),
+    ...(low && { low: low.map(hundredth) }),
+    ...(volume && { volume }),
+  }
+}
+
 export function daySeries(reply: ReplaySeriesReply): DaySeries {
+  if (reply.step_seconds !== undefined) {
+    return candleSeries(reply, reply.step_seconds)
+  }
   const series = lastOfEachSecond({
     ts: reply.after.map((after) => reply.from_ts + after * SECOND_MS),
     value: reply.value.map(hundredth),

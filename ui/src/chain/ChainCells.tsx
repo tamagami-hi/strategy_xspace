@@ -13,6 +13,7 @@ export interface ChainPick {
 }
 
 const NO_RATE = 'no rate entered'
+const NOT_IN_CANDLES = 'not in candles'
 const CONTRACTS = new Intl.NumberFormat('en-IN')
 
 export function money(paise: number | null | undefined) {
@@ -105,12 +106,14 @@ export function SideCells({
   side,
   itm,
   rateEntered,
+  candles = false,
   onPick,
 }: {
   row: ChainStrike
   side: OptionSide
   itm: boolean
   rateEntered: boolean
+  candles?: boolean
   onPick?: (pick: ChainPick) => void
 }) {
   const cell = side === 'CE' ? row.ce : row.pe
@@ -119,8 +122,8 @@ export function SideCells({
   const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} shade={shade} />
   const book = (
     <>
-      <td {...shade}>{money(cell?.bid_paise)}</td>
-      <td {...shade}>{money(cell?.ask_paise)}</td>
+      <td {...shade}>{candles ? NOT_IN_CANDLES : money(cell?.bid_paise)}</td>
+      <td {...shade}>{candles ? NOT_IN_CANDLES : money(cell?.ask_paise)}</td>
     </>
   )
   const price = <PriceCell row={row} side={side} cell={cell} shade={shade} onPick={onPick} />

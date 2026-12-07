@@ -116,13 +116,14 @@ function securitiesOf(underlying: string, kind: 'FUT' | 'IDX', date: string) {
   return getJson<Page<Instrument>>(`${MARKET}/instruments?${asked}`)
 }
 
-export function useFutures(underlying: string, date: string) {
+export function useFutures(underlying: string, date: string, enabled = true) {
   return useQuery({
     queryKey: ['market', 'futures', underlying, date],
     queryFn: async () => {
       const page = await securitiesOf(underlying, 'FUT', date)
       return page.items.toSorted((left, right) => (left.expiry ?? '').localeCompare(right.expiry ?? ''))
     },
+    enabled,
     staleTime: Number.POSITIVE_INFINITY,
   })
 }

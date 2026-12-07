@@ -36,8 +36,17 @@ const NO_AVERAGES: AverageLine[] = []
 const NOTHING_CHOSEN: Readonly<Record<number, ChartSource>> = {}
 const NO_FUTURES: readonly Instrument[] = []
 
-function firstSources(chained: boolean, strikes: readonly number[], spot: number | null, futures: readonly Instrument[]): ChartSource[] {
+function firstSources(
+  chained: boolean,
+  strikes: readonly number[],
+  spot: number | null,
+  futures: readonly Instrument[],
+  spotOnly: boolean,
+): ChartSource[] {
   const ahead: ChartSource[] = futures.map((security) => ({ kind: 'future', security }))
+  if (spotOnly) {
+    return [{ kind: 'spot' }, { kind: 'vix' }]
+  }
   if (!chained) {
     return [{ kind: 'spot' }, ...ahead]
   }
@@ -87,11 +96,12 @@ function useSources(session: ReplaySession, spot: number | null, futures: readon
   const chained = session.chain !== null
   const strikes = session.chain?.strikes ?? NO_STRIKES
   const known = futures ?? NO_FUTURES
-  const [first, setFirst] = useState<readonly ChartSource[]>(() => taken ?? firstSources(chained, strikes, spot, known))
+  const spotOnly = typeof session.noChain === 'string'
+  const [first, setFirst] = useState<readonly ChartSource[]>(() => taken ?? firstSources(chained, strikes, spot, known, spotOnly))
   const settles = taken === null && spot !== null && futures !== undefined
   useEffect(() => {
     if (settles) {
-      const settled = firstSources(chained, strikes, spot, known)
+      const settled = firstSources(chained, strikes, spot, known, spotOnly)
       setFirst(settled)
       replayStore.takeFirst(session.id, settled)
     }
@@ -125,8 +135,9 @@ export function ChartGrid({
 }) {
   const position = state?.ts ?? session.grid.first_ts
   const spot = state?.spot_paise ?? null
-  const futuresRead = useFutures(session.underlying, session.date)
-  const futures = futuresRead.isError ? NO_FUTURES : futuresRead.data
+  const candles = session.source === 'candles'
+  const futuresRead = useFutures(session.underlying, session.date, !candles)
+  const futures = futuresRead.isError || candles ? NO_FUTURES : futuresRead.data
   const sources = useSources(session, spot, futures)
   const legs = useMemo(() => legsOf(state, instruments), [state?.positions, state?.closed, instruments])
   useEffect(() => {

@@ -26,6 +26,8 @@ const VOLATILITIES: [string, string][] = [
   ['pe_iv', 'PE IV at a strike'],
 ]
 const NO_CHAIN = 'no option chain on a stock'
+const NO_CANDLE_FUTURE = 'no future on a candle day'
+const NO_OTHER_ON_CANDLES = 'Another security, not on a candle day'
 
 const SIDES = { sell: '\u25bc Sell', buy: '\u25b2 Buy' } as const
 
@@ -91,9 +93,9 @@ function chosenOf(source: ChartSource, searching: boolean) {
   return source.kind === 'future' ? `${FUTURE}${source.security.security_id}` : source.kind
 }
 
-function ChainGroup({ label, chained, options }: { label: string; chained: boolean; options: [string, string][] }) {
+function ChainGroup({ label, chained, noChain, options }: { label: string; chained: boolean; noChain: string | null; options: [string, string][] }) {
   return (
-    <optgroup label={chained ? label : `${label}, ${NO_CHAIN}`}>
+    <optgroup label={chained ? label : `${label}, ${noChain ?? NO_CHAIN}`}>
       {options.map(([value, text]) => (
         <option key={value} value={value} disabled={!chained}>
           {text}
@@ -103,12 +105,12 @@ function ChainGroup({ label, chained, options }: { label: string; chained: boole
   )
 }
 
-function FutureGroup({ futures }: { futures: readonly Instrument[] }) {
+function FutureGroup({ futures, candles }: { futures: readonly Instrument[]; candles: boolean }) {
   return (
     <optgroup label="Futures">
       {futures.length === 0 && (
         <option value="" disabled>
-          no future of the day
+          {candles ? NO_CANDLE_FUTURE : 'no future of the day'}
         </option>
       )}
       {futures.map((each) => (
@@ -128,6 +130,8 @@ export function SourcePicker({
   spot,
   legs,
   chained,
+  candles = false,
+  noChain = null,
   futures,
   strategy = false,
   conditions = [],
@@ -141,6 +145,8 @@ export function SourcePicker({
   spot: number | null
   legs: readonly LegChoice[]
   chained: boolean
+  candles?: boolean
+  noChain?: string | null
   futures: readonly Instrument[]
   strategy?: boolean
   conditions?: readonly ConditionChart[]
@@ -182,10 +188,10 @@ export function SourcePicker({
           <option value="spot">{sourceName({ kind: 'spot' }, underlying)}</option>
           <option value="vix">India VIX</option>
         </optgroup>
-        <FutureGroup futures={futures} />
-        <ChainGroup label="Straddle" chained={chained} options={STRADDLES} />
-        <ChainGroup label="Option" chained={chained} options={OPTIONS} />
-        <ChainGroup label="Implied volatility" chained={chained} options={VOLATILITIES} />
+        <FutureGroup futures={futures} candles={candles} />
+        <ChainGroup label="Straddle" chained={chained} noChain={noChain} options={STRADDLES} />
+        <ChainGroup label="Option" chained={chained} noChain={noChain} options={OPTIONS} />
+        {!candles && <ChainGroup label="Implied volatility" chained={chained} noChain={noChain} options={VOLATILITIES} />}
         {strategy && (
           <optgroup label="The strategy">
             <option value="strategy_mtm">{sourceName({ kind: 'strategy_mtm' }, underlying)}</option>
@@ -206,7 +212,9 @@ export function SourcePicker({
           </optgroup>
         )}
         <optgroup label="Elsewhere">
-          <option value={SECURITY}>Another security</option>
+          <option value={SECURITY} disabled={candles}>
+            {candles ? NO_OTHER_ON_CANDLES : 'Another security'}
+          </option>
         </optgroup>
       </select>
       {'strike' in source && !searching && (

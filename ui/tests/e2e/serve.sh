@@ -20,6 +20,8 @@ printf '%s\n' "$name" > "$named"
 export SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name"
 export SSP_APP_DATA_DIR="$data"
 export SSP_SPAN_DIR="$data-span"
+candles="$SSP_HOME/tests/fixtures/candles/OHLC"
+[ -d "$candles/1MIN" ] && export SSP_CANDLES_DIR="$candles"
 node "$SSP_HOME/ui/tests/e2e/spanDays.mjs" "$SSP_SPAN_DIR" || exit 1
 node "$SSP_HOME/ui/tests/e2e/lotMaster.mjs" &
 master=$!

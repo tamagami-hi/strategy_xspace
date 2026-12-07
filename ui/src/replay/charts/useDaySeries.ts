@@ -18,7 +18,7 @@ async function read(session: ReplaySession, source: ChartSource): Promise<DaySer
   if (source.kind === 'security' || source.kind === 'future') {
     return securityRead(session, source.security)
   }
-  if (source.kind === 'vix' && session.chain === null) {
+  if (source.kind === 'vix' && session.chain === null && session.source !== 'candles') {
     const vix = await readIndiaVix(session.date)
     if (vix === null) {
       throw new Error(NO_VIX)

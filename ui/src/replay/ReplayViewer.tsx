@@ -85,7 +85,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const panelShown = held?.session.id === id ? held.panel : attached !== null
   const setPanelShown = (shown: boolean) => replayStore.showPanel(id, shown)
   const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
-  useKeys(moves)
+  useKeys(moves, grid.step_seconds ?? 1)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const [refusals, setRefusals] = useState(0)
   const ending = useDismissal(view.end !== null)
@@ -109,7 +109,9 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
         </button>
         <div className={styles.tools}>
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
-          {session.chain && <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} />}
+          {(session.chain || session.noChain) && (
+            <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} noChain={session.noChain ?? null} />
+          )}
           <button type="button" aria-pressed={panelShown} onClick={() => setPanelShown(!panelShown)}>
             <Either on={panelShown} yes="Hide panel" no="Show panel" />
           </button>

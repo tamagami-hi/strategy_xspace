@@ -12,6 +12,7 @@ import { useVolume } from './useVolume'
 export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
 export const ATM_VWAP_TITLE = "The ATM straddle's VWAP follows the ATM strike minute by minute, one total for the day"
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
+export const NOT_ON_CANDLES = 'VWAP is not drawn on a candle day (Q-97).'
 const NONE: readonly IndicatorKey[] = []
 
 interface Drawn {
@@ -59,7 +60,10 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   return series?.security ?? null
 }
 
-export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined): string | null {
+export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined, candles = false): string | null {
+  if (candles) {
+    return NOT_ON_CANDLES
+  }
   if (straddleOf(source) !== null || tradedOf(source, series) !== null) {
     return null
   }
@@ -67,10 +71,10 @@ export function vwapUnavailable(source: ChartSource, series: DaySeries | undefin
 }
 
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, position }: PaneIndicators) {
-  const wantsVwap = chosen.includes('vwap')
   const straddle = straddleOf(source)
   const traded = tradedOf(source, series)
-  const reason = vwapUnavailable(source, series)
+  const reason = vwapUnavailable(source, series, session.source === 'candles')
+  const wantsVwap = chosen.includes('vwap') && reason === null
   const volume = useVolume(session, wantsVwap ? traded : null)
   const served = useStraddleVwap(session, wantsVwap ? straddle : null)
   const tally = useRef(createMinuteTally())

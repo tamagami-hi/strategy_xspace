@@ -19,6 +19,8 @@ export interface LegendVwap {
 
 const PERCENT = 100
 const EMPTY = '\u00a0'
+const VOLUME = new Intl.NumberFormat('en-IN')
+const WIDEST_VOLUME = 'Vol 99,99,99,999'
 
 function toneOf(change: number) {
   return change === 0 ? undefined : change > 0 ? 'gain' : 'loss'
@@ -38,6 +40,31 @@ function vwapText({ value }: LegendVwap) {
 
 function gapText(seconds: number, width: number) {
   return `${seconds} of ${width} seconds captured`
+}
+
+function mergedText(seconds: number, width: number, step: number) {
+  const held = seconds / step
+  const whole = width / step
+  return held === whole ? `merged from ${whole} minute candles` : `merged from ${held} of ${whole} minute candles`
+}
+
+function GapSlot({ candle, width, position, step }: { candle: Candle; width: number; position: number; step: number }) {
+  const merging = step > 1
+  const widest = merging ? mergedText(width - step, width, step) : gapText(width - 1, width)
+  const shown = merging ? mergedText(candle.seconds, width, step) : isGapped(candle, width, position) ? gapText(candle.seconds, width) : EMPTY
+  return (
+    <span className={`${styles.legendNote} ${styles.legendMore} ${styles.legendGap}`} style={{ minWidth: `${widest.length}ch` }}>
+      {shown}
+    </span>
+  )
+}
+
+function VolumeSlot({ volume }: { volume: number | null }) {
+  return (
+    <span className={`${styles.legendNote} ${styles.legendMore} ${styles.legendGap}`} style={{ minWidth: `${WIDEST_VOLUME.length}ch` }}>
+      {`Vol ${volume === null ? 'unknown' : VOLUME.format(volume)}`}
+    </span>
+  )
 }
 
 function LineRows({ lines }: { lines: readonly LegendLine[] }) {
@@ -77,6 +104,7 @@ export function Legend({
   width,
   position,
   candles,
+  step = 1,
   vwap,
   strikeSlot = false,
   lines = [],
@@ -87,6 +115,7 @@ export function Legend({
   width: number
   position: number
   candles: boolean
+  step?: number
   vwap?: LegendVwap
   strikeSlot?: boolean
   lines?: readonly LegendLine[]
@@ -105,7 +134,7 @@ export function Legend({
   }
   const { candle, before, strike } = reading
   const change = before === null || before === 0 ? null : candle.close - before
-  const gapped = candles && width > 1
+  const gapped = candles && width > step
   return (
     <>
       <p className={styles.legend}>
@@ -130,11 +159,8 @@ export function Legend({
         {change === null || before === null ? EMPTY : changeText(change, before)}
       </span>
       {vwap !== undefined && <VwapSlot vwap={vwap} />}
-      {gapped && (
-        <span className={`${styles.legendNote} ${styles.legendMore} ${styles.legendGap}`} style={{ minWidth: `${gapText(width - 1, width).length}ch` }}>
-          {isGapped(candle, width, position) ? gapText(candle.seconds, width) : EMPTY}
-        </span>
-      )}
+      {gapped && <GapSlot candle={candle} width={width} position={position} step={step} />}
+      {candle.volume !== undefined && <VolumeSlot volume={candle.volume} />}
       </p>
       <LineRows lines={lines} />
     </>

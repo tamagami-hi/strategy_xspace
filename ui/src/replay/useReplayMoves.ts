@@ -3,7 +3,6 @@ import { useReplayControl } from '../api/queries/replay'
 import type { ReplayControl, ReplayGrid, ReplaySpeed } from '../api/types/replay'
 import type { StreamMoves } from './useReplayStream'
 
-const ONE_SECOND = 1
 const SECOND_MS = 1000
 
 export function useReplayMoves(id: string, grid: ReplayGrid, stream: StreamMoves) {
@@ -67,7 +66,7 @@ export function useReplayMoves(id: string, grid: ReplayGrid, stream: StreamMoves
     toggle: () => tell({ action: stream.isPlaying() ? 'pause' : 'play' }),
     play: () => tell({ action: 'play' }),
     pause: () => tell({ action: 'pause' }),
-    step: () => tell({ action: 'step', seconds: ONE_SECOND }),
+    step: () => tell({ action: 'step', seconds: grid.step_seconds ?? 1 }),
     speed: (speed: ReplaySpeed) => tell({ action: 'speed', speed }),
   }
 }

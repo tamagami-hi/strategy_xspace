@@ -10,6 +10,7 @@ export interface Candle {
   low: number
   close: number
   seconds: number
+  volume?: number | null
 }
 
 export interface Drawn {

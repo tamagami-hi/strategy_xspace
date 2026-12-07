@@ -8,9 +8,20 @@ import { useChainFeed } from './useChainFeed'
 
 export const CHAIN_TITLE = 'The option chain at this second'
 
-export function ChainPanel({ replay, version, ts }: { replay: string; version: number | null; ts: number }) {
+function sentence(words: string) {
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`
+}
+
+interface ChainPanelProps {
+  replay: string
+  version: number | null
+  ts: number
+  noChain?: string | null
+}
+
+export function ChainPanel({ replay, version, ts, noChain = null }: ChainPanelProps) {
   const [open, setOpen] = useState(false)
-  const { chain, problem } = useChainFeed(replay, open, version, ts)
+  const { chain, problem } = useChainFeed(replay, open && noChain === null, version, ts)
   return (
     <>
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -19,7 +30,8 @@ export function ChainPanel({ replay, version, ts }: { replay: string; version: n
       <Drawer label={CHAIN_TITLE} wide open={open} onClose={() => setOpen(false)}>
         <section className={styles.chain} aria-label={CHAIN_TITLE}>
           <Problems error={problem} />
-          {version === null && <p className={styles.note}>Waiting for the first state of the session</p>}
+          {noChain !== null && <p className={styles.note}>{sentence(noChain)}</p>}
+          {noChain === null && version === null && <p className={styles.note}>Waiting for the first state of the session</p>}
           {chain && (
             <>
               <p className={styles.note}>The chain at {istSeconds(chain.ts)} IST</p>

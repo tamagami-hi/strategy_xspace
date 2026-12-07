@@ -41,8 +41,26 @@ function FillTicks({ grid, fills }: { grid: ReplayGrid; fills: readonly ReplayFi
   ))
 }
 
-function gridText({ seconds, gaps }: ReplayGrid) {
-  return `${counted(seconds, 'seconds')} captured, ${counted(gaps.length, 'gaps')}`
+function gridText({ seconds, gaps, step_seconds: step }: ReplayGrid) {
+  const held = step === undefined ? `${counted(seconds, 'seconds')} captured` : `${counted(seconds, 'minutes')} of candles`
+  return `${held}, ${counted(gaps.length, 'gaps')}`
+}
+
+function KeysText({ candles }: { candles: boolean }) {
+  return (
+    <>
+      <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> move {candles ? 'a minute' : 'a second'}, with <kbd>Shift</kbd> {candles ? 'five minutes' : 'a minute'}.
+    </>
+  )
+}
+
+function StepButton({ candles, playing, onStep }: { candles: boolean; playing: boolean; onStep: () => void }) {
+  const name = candles ? 'Step one minute' : 'Step one second'
+  return (
+    <button type="button" aria-label={name} title={name} disabled={playing} onClick={onStep}>
+      {candles ? 'Step 1m' : '+1s'}
+    </button>
+  )
 }
 
 function SeekSlider({
@@ -74,7 +92,7 @@ function SeekSlider({
         aria-valuetext={`${istSeconds(shown)} IST`}
         min={grid.first_ts}
         max={grid.last_ts}
-        step={SECOND_MS}
+        step={(grid.step_seconds ?? 1) * SECOND_MS}
         value={shown}
         onChange={(event) => setDraft(Number(event.target.value))}
         onPointerUp={commit}
@@ -101,6 +119,7 @@ export function Transport({
 }) {
   const ts = state?.ts ?? grid.first_ts
   const playing = state?.playing ?? false
+  const candles = grid.step_seconds !== undefined && grid.step_seconds > 1
   const jump = ([seconds, name, text]: (typeof JUMPS)[number]) => (
     <button key={seconds} type="button" aria-label={name} title={name} onClick={() => moves.by(seconds)}>
       {text}
@@ -113,9 +132,7 @@ export function Transport({
         <button ref={playRef} type="button" data-variant="primary" className={styles.play} onClick={playing ? moves.pause : moves.play}>
           {playing ? 'Pause' : 'Play'}
         </button>
-        <button type="button" aria-label="Step one second" title="Step one second" disabled={playing} onClick={moves.step}>
-          +1s
-        </button>
+        <StepButton candles={candles} playing={playing} onStep={moves.step} />
         {JUMPS.slice(2).map(jump)}
       </div>
       <div role="group" aria-label="Speed" className={styles.speeds}>
@@ -131,7 +148,7 @@ export function Transport({
         <span className={styles.edge}>{istSeconds(grid.last_ts)}</span>
       </div>
       <p className={styles.gridText}>
-        {gridText(grid)}. <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> move a second, with <kbd>Shift</kbd> a minute.
+        {gridText(grid)}. <KeysText candles={candles} />
         <span className={styles.key} data-shown={fills.length > 0}>
           {' ▲ buy, ▼ sell; point at a mark for its fills.'}
         </span>

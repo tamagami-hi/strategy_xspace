@@ -10,6 +10,11 @@ export type { ChainPick, OptionSide } from './ChainCells'
 
 const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
+const FYERS_GREEKS: readonly string[] = ['IV', 'Delta']
+
+function headerText(name: string, fyers: boolean) {
+  return fyers && FYERS_GREEKS.includes(name) ? `${name}, FYERS` : name
+}
 
 export function atmStrike(chain: Chain) {
   const { spot_paise: spot, strikes } = chain
@@ -44,24 +49,26 @@ function StrikeRow({
   marks,
   spot,
   rateEntered,
+  candles,
   onPick,
 }: {
   row: ChainStrike
   marks: Marks
   spot: number | null
   rateEntered: boolean
+  candles: boolean
   onPick?: (pick: ChainPick) => void
 }) {
   const strike = row.strike_paise
   const marked = [marks.atm && styles.atm, marks.pain && styles.maxPain].filter(Boolean).join(' ')
   return (
     <tr data-atm={marks.atm} data-max-pain={marks.pain} className={marked || undefined}>
-      <SideCells row={row} side="CE" itm={spot !== null && strike < spot} rateEntered={rateEntered} onPick={onPick} />
+      <SideCells row={row} side="CE" itm={spot !== null && strike < spot} rateEntered={rateEntered} candles={candles} onPick={onPick} />
       <th scope="row" className={styles.strike}>
         {formatRupees(strike)}
         <StrikeMarks {...marks} />
       </th>
-      <SideCells row={row} side="PE" itm={spot !== null && strike > spot} rateEntered={rateEntered} onPick={onPick} />
+      <SideCells row={row} side="PE" itm={spot !== null && strike > spot} rateEntered={rateEntered} candles={candles} onPick={onPick} />
     </tr>
   )
 }
@@ -79,7 +86,7 @@ function useAtmInTheMiddle(atm: number | null) {
   return scroller
 }
 
-function ChainHead() {
+function ChainHead({ fyers }: { fyers: boolean }) {
   return (
     <thead>
       <tr className={styles.sides}>
@@ -96,12 +103,12 @@ function ChainHead() {
       <tr>
         {CALL_HEADERS.map((name) => (
           <th key={`ce-${name}`} scope="col" data-side="CE">
-            {name}
+            {headerText(name, fyers)}
           </th>
         ))}
         {PUT_HEADERS.map((name) => (
           <th key={`pe-${name}`} scope="col" data-side="PE">
-            {name}
+            {headerText(name, fyers)}
           </th>
         ))}
       </tr>
@@ -120,14 +127,15 @@ export function ChainTable({
 }) {
   const atm = atmStrike(chain)
   const pain = useMemo(() => maxPain(chain), [chain])
-  const rateEntered = chain.risk_free_rate_ppb !== null
+  const fyers = chain.greeks_source === 'fyers'
+  const rateEntered = chain.risk_free_rate_ppb !== null || fyers
   const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain}>
       <ChainNotes spot={chain.spot_paise} pain={pain} />
       <div ref={scroller} className={styles.scroller} data-tall={tall}>
         <table aria-label="Option chain" className={styles.table}>
-          <ChainHead />
+          <ChainHead fyers={fyers} />
           <tbody>
             {chain.strikes.map((row) => (
               <StrikeRow
@@ -136,6 +144,7 @@ export function ChainTable({
                 marks={{ atm: row.strike_paise === atm, pain: row.strike_paise === pain.strikePaise }}
                 spot={chain.spot_paise}
                 rateEntered={rateEntered}
+                candles={chain.source === 'candles'}
                 onPick={onPick}
               />
             ))}

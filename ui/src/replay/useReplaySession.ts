@@ -21,6 +21,7 @@ export interface ReplaySession {
   attached: string | null
   plan: string | null
   source?: DaySource
+  noChain?: string | null
 }
 
 const NOT_FOUND = 404
@@ -66,7 +67,7 @@ export function useReplaySession() {
       const opened = await opening.mutateAsync(asked)
       const { date, underlying } = asked
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
-      const session = opened.source === 'candles' ? { ...kept, source: opened.source } : kept
+      const session = opened.source === 'candles' ? { ...kept, source: opened.source, noChain: opened.candles?.no_chain ?? null } : kept
       replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
     } catch (error) {
       setProblem(error as Error)
