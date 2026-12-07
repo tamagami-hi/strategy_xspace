@@ -189,3 +189,19 @@ fn the_chain_is_the_frame_closed_by_the_second_with_fyers_greeks() {
     assert!(no_iv["delta"].is_f64());
     assert!(candle_chain(&day, day.second(0) - 1).is_none());
 }
+
+#[test]
+fn a_stocks_candle_day_serves_its_spot_alone() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/OHLC");
+    let ltp = [Column::Price(PriceField::Ltp)];
+    let day = CandleReplayDay::open_stock(&root, "M&M", date!(2024 - 03 - 28), &ltp).unwrap();
+    let spot = candle_series(&day, "spot", None).unwrap();
+    assert_eq!(spot["symbol"], "NSE:M&M-EQ");
+    assert_eq!(spot["value"][0], 195_000 + CLOSE_OVER_OPEN);
+    assert_eq!(spot["volume"][0], 1_000);
+    for of in ["vix", "ce", "straddle"] {
+        let refused = candle_series(&day, of, None).unwrap_err();
+        assert_eq!(refused, ONLY_ITS_SPOT, "{of}");
+    }
+    assert_eq!(candle_series(&day, "atm_iv", None).unwrap_err(), NOT_DRAWN);
+}

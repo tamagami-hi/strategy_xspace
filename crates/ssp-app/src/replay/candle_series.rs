@@ -1,7 +1,9 @@
 use crate::replay::grid::MILLIS;
 use crate::replay::series::{Of, Refused, asked_of, series_view};
+use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
+use ssp_core::archive::layout::MatrixKind;
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
 
@@ -53,6 +55,12 @@ fn cells_view(
     sourced(answer, day)
 }
 
+fn is_stock(day: &CandleReplayDay) -> bool {
+    let days = day.days();
+    let first = days.matrices().first();
+    first.is_some_and(|matrix| matrix.kind() == MatrixKind::Stocks)
+}
+
 fn position_of(day: &CandleReplayDay, strike: i64) -> Option<usize> {
     day.strikes().binary_search(&strike).ok()
 }
@@ -83,6 +91,16 @@ pub fn candle_series(
 ) -> Result<Value, Refused> {
     if NOT_DRAWN_ON_CANDLES.contains(&of) {
         return Err(NOT_DRAWN);
+    }
+    if is_stock(day) {
+        return match of {
+            "spot" => Ok(cells_view(
+                day,
+                |frame| day.spot(frame),
+                Some(day.spot_symbol()),
+            )),
+            _ => Err(ONLY_ITS_SPOT),
+        };
     }
     if day.has_chain() {
         return chain_series(day, of, strike);

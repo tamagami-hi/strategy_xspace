@@ -14,7 +14,7 @@ use std::sync::Arc;
 use time::Date;
 
 pub const STOCKS: MatrixKind = MatrixKind::Stocks;
-const ONLY_ITS_SPOT: Refused = (
+pub const ONLY_ITS_SPOT: Refused = (
     "of",
     "spot: a stock's day has no option chain and no India VIX",
 );

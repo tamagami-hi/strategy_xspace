@@ -15,6 +15,7 @@ mod attached;
 mod books_end;
 mod candles;
 mod candles_series;
+mod candles_stock;
 mod chain;
 mod closed;
 mod day_end;

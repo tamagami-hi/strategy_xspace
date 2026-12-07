@@ -2,7 +2,7 @@ use super::open::{NewReplay, Watching, most_replays, session_opened};
 use super::refused;
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
-use crate::http::candle_days::{INDEX, candle_root, listed_kinds};
+use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
 use crate::http::error::ApiError;
 use crate::replay::day::{ReplayDay, Watched};
 use axum::Json;
@@ -57,23 +57,21 @@ fn candles_view(day: &CandleReplayDay, spot_only: bool) -> Value {
     })
 }
 
-async fn index_day(
-    state: &AppState,
-    underlying: Underlying,
-    date: Date,
+type Read = Result<CandleReplayDay, CandleDayError>;
+
+async fn candle_day(
+    watched: Watched,
+    read: impl FnOnce() -> Read + Send + 'static,
 ) -> Result<(Watching, Value), ApiError> {
-    let root = candle_root(state)?;
-    let read = tokio::task::spawn_blocking(move || {
-        CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES)
-    });
+    let read = tokio::task::spawn_blocking(read);
     let day = read.await.map_err(ApiError::internal)?;
     let day = day.map_err(day_refused)?;
     if day.is_empty() {
         return Err(ApiError::not_found());
     }
-    let candles = candles_view(&day, !day.has_chain());
+    let spot_only = matches!(watched, Watched::Index(_)) && !day.has_chain();
+    let candles = candles_view(&day, spot_only);
     let day = ReplayDay::Candles(Arc::new(day));
-    let watched = Watched::Index(underlying);
     Ok(((watched, day, None, Registry::default()), candles))
 }
 
@@ -83,15 +81,26 @@ pub(super) async fn open_candles(
     body: &NewReplay,
     date: Date,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    candle_root(state)?;
+    let root = candle_root(state)?;
     if body.strategy.is_some() {
         return Err(ApiError::unconfigured(WAITS_FOR_OHLC));
     }
     let most = most_replays(state).await?;
     let kinds = listed_kinds(state, &body.underlying)?;
     let index = Underlying::from_name(&body.underlying).filter(|_| kinds.contains(&INDEX));
-    let underlying = index.ok_or_else(ApiError::not_found)?;
-    let (watching, candles) = index_day(state, underlying, date).await?;
+    let (watching, candles) = match index {
+        Some(underlying) => {
+            let read = move || CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES);
+            candle_day(Watched::Index(underlying), read).await?
+        }
+        None if kinds.contains(&STOCK) => {
+            let symbol = body.underlying.clone();
+            let watched = Watched::Stock(symbol.clone());
+            let read = move || CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES);
+            candle_day(watched, read).await?
+        }
+        None => return Err(ApiError::not_found()),
+    };
     let mut answer = session_opened(state, signed, most, watching)?;
     answer["source"] = json!(CANDLES);
     answer["candles"] = candles;
