@@ -3,6 +3,7 @@ use crate::costs::charges::{Trade as Charge, charge};
 use crate::costs::support::tables;
 use crate::results::fills::Side;
 use crate::sim::support::{CE, CLOSE, OPEN, PE, Script, context, order};
+use crate::tables::InstrumentKind;
 
 fn sim() -> Sim<'static> {
     Sim::new(context(), "NIFTY", 1, 1)

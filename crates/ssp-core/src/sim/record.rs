@@ -70,9 +70,7 @@ pub fn fill_row(
     let components = charged
         .as_ref()
         .map_or(ChargeComponents::default(), |charged| charged.components);
-    let delay = filled
-        .second
-        .saturating_sub(pending.ready() + context.model.latency());
+    let delay = filled.second.saturating_sub(context.model.due(pending));
     let fill = Fill {
         fill_id,
         ts: (filled.second * 1000) as i64,

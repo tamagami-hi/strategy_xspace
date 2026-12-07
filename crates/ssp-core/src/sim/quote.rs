@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{PriceField, QuantityField, Side as ChainSide};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side as ChainSide};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::results::fills::Side;
@@ -160,16 +160,29 @@ pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quot
     {
         return None;
     }
+    let price = |field| held_price(snapshot, side, field, position);
+    let quantity = |field| snapshot.held_quantity(side, field, position);
     Some(Quote {
         second: snapshot.second(),
-        ltp: snapshot.price(side, PriceField::Ltp, position),
-        bid: snapshot.price(side, PriceField::Bid, position),
-        ask: snapshot.price(side, PriceField::Ask, position),
-        bid_qty: snapshot.quantity(side, QuantityField::BidQty, position),
-        ask_qty: snapshot.quantity(side, QuantityField::AskQty, position),
-        oi: snapshot.held_quantity(side, QuantityField::Oi, position),
-        volume: snapshot.held_quantity(side, QuantityField::Volume, position),
+        ltp: price(PriceField::Ltp),
+        bid: price(PriceField::Bid),
+        ask: price(PriceField::Ask),
+        bid_qty: quantity(QuantityField::BidQty).unwrap_or(0),
+        ask_qty: quantity(QuantityField::AskQty).unwrap_or(0),
+        oi: quantity(QuantityField::Oi),
+        volume: quantity(QuantityField::Volume),
     })
+}
+
+fn held_price(
+    snapshot: &Snapshot<'_>,
+    side: ChainSide,
+    field: PriceField,
+    position: usize,
+) -> Option<i64> {
+    let held = snapshot.columns().holds(Column::Price(field));
+    held.then(|| snapshot.price(side, field, position))
+        .flatten()
 }
 
 impl<D: Holds> Quotes for View<'_, D> {

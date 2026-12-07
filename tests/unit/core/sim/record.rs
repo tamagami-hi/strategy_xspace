@@ -19,6 +19,7 @@ fn pending() -> Pending {
         triggered: None,
         seen_waits: false,
         last_touch: None,
+        due: None,
     }
 }
 

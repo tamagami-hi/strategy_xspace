@@ -72,12 +72,13 @@ pub fn evaluate(
         });
     }
     let priced = priced_at(model, &quote, side, now);
-    if now < pending.ready() + model.latency() {
+    if now < pending.ready() + pending.latency(model) {
         if now > pending.ready() && !matches!(pending.intent, Intent::Limit { .. }) {
             pending.last_touch = priced.or(pending.last_touch);
         }
         return None;
     }
+    pending.due.get_or_insert(now);
     match pending.intent {
         Intent::Limit { price_paise } => {
             priced.filter(|filled| marketable(side, filled.price, price_paise))

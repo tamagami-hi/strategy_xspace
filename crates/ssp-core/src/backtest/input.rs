@@ -73,6 +73,16 @@ impl FillModel {
             )),
         }
     }
+
+    pub fn on_candles(self, slippage_paise: u32) -> Result<Model, RunError> {
+        match self {
+            Self::NextBarOpen => Ok(Model::Candle { slippage_paise }),
+            Self::NextTouch | Self::SameTouch | Self::Ltp => Err(RunError::Unsupported(format!(
+                "an ohlc run fills by next_bar_open, not {}: candles carry no bid, ask or second to fill at",
+                self.name()
+            ))),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

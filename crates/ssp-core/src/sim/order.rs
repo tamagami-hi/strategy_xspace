@@ -69,12 +69,17 @@ pub struct Pending {
     pub triggered: Option<Triggered>,
     pub seen_waits: bool,
     pub last_touch: Option<Filled>,
+    pub due: Option<u64>,
 }
 
 impl Pending {
     pub fn ready(&self) -> u64 {
         self.triggered
             .map_or(self.decided, |triggered| triggered.second)
+    }
+
+    pub fn latency(&self, model: Model) -> u64 {
+        model.latency_of(self.opens, self.order.reason)
     }
 
     pub fn see(&mut self, quote: Option<Quote>) {
