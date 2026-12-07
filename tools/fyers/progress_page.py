@@ -6,10 +6,12 @@ PAGE = """<!doctype html>
 <title>FYERS download</title>
 <style>
 :root { --bg: #ffffff; --fg: #1d2330; --muted: #5d6675; --line: #d9dde4;
-  --done: #2f8f5b; --part: #e0a526; --none: #e6e8ec; --gap: #c0362c; --bar: #2f6fdb; }
+  --done: #2f8f5b; --part: #e0a526; --none: #e6e8ec; --gap: #c0362c; --bar: #2f6fdb;
+  --fails: #8b5cc7; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #14171c; --fg: #e4e7ec; --muted: #9aa3b2; --line: #2c323b;
-    --done: #3fb27a; --part: #d29b22; --none: #2a2f37; --gap: #ff6b5e; --bar: #5b8ff0; }
+    --done: #3fb27a; --part: #d29b22; --none: #2a2f37; --gap: #ff6b5e; --bar: #5b8ff0;
+    --fails: #a07ee8; }
 }
 body { margin: 0; padding: 1rem 1.25rem; background: var(--bg); color: var(--fg);
   font: 14px/1.4 system-ui, sans-serif; }
@@ -30,7 +32,7 @@ table.stages td { padding: .1rem .75rem .1rem 0; }
 .d { position: relative; height: 1.4rem; border-radius: .2rem; font-size: .7rem; text-align: center;
   line-height: 1.4rem; background: transparent; }
 .c { background: var(--done); color: #fff; } .p { background: var(--part); color: #111; }
-.n { background: var(--none); } .h { background: transparent; color: var(--muted); text-decoration: line-through; }
+.n { background: var(--none); } .f { background: var(--fails); color: #fff; } .h { background: transparent; color: var(--muted); text-decoration: line-through; }
 .g::after { content: ""; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px;
   border-radius: 50%; background: var(--gap); }
 #problems { color: var(--gap); }
@@ -52,6 +54,7 @@ one request each, and each spot is counted back to 2017-07-03.</p>
 <p class="legend">
 <span><i class="sw c"></i>complete: every planned request covering the day is kept</span>
 <span><i class="sw p"></i>partial</span><span><i class="sw n"></i>not started</span>
+<span><i class="sw f"></i>only FYERS fails: every request still missing for the day was refused or errored when last asked (asked again each run)</span>
 <span class="muted">struck out: no NIFTY candles (a holiday)</span>
 <span><i class="sw" style="background:var(--gap)"></i>dot: a gap logged in a spot, future or stock</span>
 </p>
@@ -86,7 +89,7 @@ function cell(snap, scope, i, day) {
   el.textContent = day.getUTCDate();
   const parts = [day.toISOString().slice(0, 10)];
   if (state === "h") parts.push("no NIFTY candles");
-  else if (state !== ".") parts.push({c: "complete", p: "partial", n: "not started"}[state],
+  else if (state !== ".") parts.push({c: "complete", p: "partial", n: "not started", f: "only FYERS fails"}[state],
     fmt(s.done[i]) + " kept", fmt(s.pending[i]) + " to go" + (s.refused[i] ? " (" + s.refused[i] + " refused)" : ""));
   if (s.gaps[i]) parts.push("gaps in " + s.gaps[i] + " spot, future or stock series");
   if (s.option_gaps[i]) parts.push(s.option_gaps[i] + " options miss minutes");

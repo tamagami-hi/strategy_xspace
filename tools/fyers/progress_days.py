@@ -27,6 +27,7 @@ RATE_SECONDS = 600
 SATURDAY = 5
 COARSER = tuple(step.name for step in STEPS[1:])
 PARTS = ("done", "pending", "refused", "gaps", "option_gaps")
+FAILING = "failing"
 
 
 def plan_day(out: Path, index: Index, now: datetime) -> date:
@@ -52,7 +53,9 @@ def owners(chosen: tuple[Stage, ...]) -> dict[str, str]:
 class Days:
     def __init__(self, base: int, last: int) -> None:
         self.base, self.size = base, last - base + 1
-        self.diff = {(s, p): [0] * (self.size + 1) for s in SCOPES for p in PARTS}
+        self.diff = {
+            (s, p): [0] * (self.size + 1) for s in SCOPES for p in (*PARTS, FAILING)
+        }
 
     def add(self, scope: str | None, part: str, first: int, last: int, n: int) -> None:
         a, b = max(first, self.base) - self.base, min(last - self.base, self.size - 1)
@@ -70,11 +73,15 @@ class Days:
         return found
 
 
-def state(day: int, done: int, pending: int, no_session: frozenset[int]) -> str:
+def state(
+    day: int, done: int, pending: int, failing: int, no_session: frozenset[int]
+) -> str:
     if date.fromordinal(day).weekday() >= SATURDAY:
         return "."
     if day in no_session:
         return "h"
+    if pending and failing == pending:
+        return "f"
     if done and not pending:
         return "c"
     if done:
@@ -193,6 +200,7 @@ class Progress:
                 days.add(scope, "pending", item.first, item.last, item.cover)
                 if item.refused:
                     days.add(scope, "refused", item.first, item.last, item.cover)
+                    days.add(scope, FAILING, item.first, item.last, item.cover)
         for part, table in (
             ("gaps", self.index.gaps),
             ("option_gaps", self.index.option_gaps),
@@ -208,9 +216,10 @@ class Progress:
 
     def scope(self, days: Days, scope: str) -> dict:
         found = {part: days.totals(scope, part) for part in PARTS}
+        counts = zip(found["done"], found["pending"], days.totals(scope, FAILING))
         found["states"] = "".join(
-            state(days.base + i, done, pend, self.index.no_session)
-            for i, (done, pend) in enumerate(zip(found["done"], found["pending"]))
+            state(days.base + i, done, pend, fail, self.index.no_session)
+            for i, (done, pend, fail) in enumerate(counts)
         )
         return found
 
