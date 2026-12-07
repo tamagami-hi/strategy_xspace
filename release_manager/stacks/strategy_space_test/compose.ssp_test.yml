@@ -7,8 +7,8 @@
 # Driven by ssp_test.sh from the operator's machine, never by the release
 # pipeline. ssp_test.sh exports every ${SSP_*} below (the archive, the SPAN
 # folder and the uid from the live paths.json, the version from `up VERSION`,
-# the market data folders its own) and refuses this file unless every name,
-# port and mount is the test's own.
+# the market data folders and the candle root its own) and refuses this file
+# unless every name, port and mount is the test's own.
 #
 # Host network, bound to 127.0.0.1: the app runs without Cloudflare Access
 # (SSP_REQUIRE_ACCESS=false, the development sign-in), which it allows only on
@@ -25,7 +25,9 @@
 #
 # No feed, no replay store and no lot refresh: runs read the archive (the
 # store's fallback), and the admin tables are copied once from the newest live
-# pre-deploy dump. The caps are small so the box keeps its capture: 4 cores and
+# pre-deploy dump. The FYERS candle files (D73) are read-only at /data/candles,
+# where the app reads them as SSP_CANDLES_DIR; the live stack mounts none yet.
+# The caps are small so the box keeps its capture: 4 cores and
 # 6.5 GiB in all, and the admin's market-hours hold stays on, so jobs wait for
 # the close.
 #
@@ -100,6 +102,7 @@ services:
       SSP_HTTP_ADDR: 127.0.0.1:47460
       SSP_ARCHIVE_DIR: /data/archive
       SSP_SPAN_DIR: /data/span
+      SSP_CANDLES_DIR: /data/candles
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "false"
       TZ: Asia/Kolkata
@@ -126,6 +129,15 @@ services:
       - type: bind
         source: ${SSP_SPAN_ROOT:?SSP_SPAN_ROOT must be set by ssp_test.sh}
         target: /data/span
+        read_only: true
+        bind:
+          create_host_path: false
+      # The FYERS candle files, the OHLC root tools/fyers writes as beonedge
+      # (folders 775, files 664), read as other: read-only, never made by
+      # docker, and checked by ssp_test.sh up before it starts anything.
+      - type: bind
+        source: ${SSP_CANDLES_ROOT:?SSP_CANDLES_ROOT must be set by ssp_test.sh}
+        target: /data/candles
         read_only: true
         bind:
           create_host_path: false

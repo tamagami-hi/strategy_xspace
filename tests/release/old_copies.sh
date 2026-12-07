@@ -347,8 +347,8 @@ check "with the rollback releases it keeps" "$(calls "$SHARED/_ssp_deploy.sh" 'r
 only_warns="$(awk '/ssp_remove_old_copies .* remove \$\(ssp_rollback_versions\)/{getline; print}' "$SHARED/_ssp_deploy.sh")"
 holds "and a failure there only warns" "$only_warns" "|| warn"
 check "the deploy reports them without deploying" "$(calls "$SHARED/_ssp_deploy.sh" '--old-copies)')" 1
-check "the test stack reports or removes its own" "$(calls "$TEST_STACK/ssp_test.sh" 'ssp_remove_old_copies "ssp-app:')" 1
+check "the test stack reports or removes its own" "$(calls "$TEST_STACK/_ssp_test_ops.sh" 'ssp_remove_old_copies "ssp-app:')" 1
 check "the live entry point loads the functions" "$(calls "$STACK/strategy_space_deploy.sh" 'source "$HERE/_ssp_data_home.sh"')" 1
-lacks "never with sudo" "$(cat "$SHARED/_ssp_data_home.sh" "$SHARED/_ssp_deploy.sh" "$TEST_STACK/ssp_test.sh" | grep -v '^ *#')" "sudo "
+lacks "never with sudo" "$(cat "$SHARED/_ssp_data_home.sh" "$SHARED/_ssp_deploy.sh" "$TEST_STACK"/*ssp_test*.sh | grep -v '^ *#')" "sudo "
 
 exit "$FAILED"
