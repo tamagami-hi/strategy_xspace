@@ -21,6 +21,7 @@ MONTHS = (
 )
 WEEKLY_MONTHS = "123456789OND"
 STRIKE = re.compile(r"^(\d+(?:\.\d+)?)(CE|PE)$")
+UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
 def weekly_code(day: date) -> str:
@@ -58,3 +59,7 @@ def index_name(masters: dict[str, Master], symbol: str) -> str | None:
         if item.symbol == symbol and item.kind == INDEX and item.underlying:
             return item.underlying
     return None
+
+
+def folder_name(name: str) -> str:
+    return UNSAFE.sub("_", name)

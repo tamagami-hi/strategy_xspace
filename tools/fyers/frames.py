@@ -27,7 +27,7 @@ from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
-from tools.fyers.names import index_name, option_parts, root_of
+from tools.fyers.names import folder_name, index_name, option_parts, root_of
 from tools.fyers.rawstore import Codec, Raw, relative
 from tools.fyers.universe import exchange_of, stages
 
@@ -63,6 +63,7 @@ class Group:
     symbols: frozenset[str]
     underlying: str
     kind: str
+    folder: str
 
     def selects(self, kept: Kept) -> bool:
         if self.underlying:
@@ -77,7 +78,7 @@ class Group:
             step.name,
             self.segment,
             self.exchange,
-            self.name,
+            self.folder,
             f"{day:%Y}",
             f"{day}",
         ]
@@ -108,6 +109,23 @@ def parse_key(key: str, step: Step) -> Kept | None:
     return None
 
 
+def holdings(group: Group) -> str:
+    return group.underlying or ", ".join(sorted(group.symbols))
+
+
+def refuse_shared_folders(found: list[Group]) -> list[Group]:
+    held: dict[tuple[str, str, str], Group] = {}
+    for group in found:
+        place = (group.segment, group.exchange, group.folder)
+        other = held.setdefault(place, group)
+        if other != group:
+            raise CandleError(
+                f"{'/'.join(place)} would hold both {other.name!r} ({holdings(other)})"
+                f" and {group.name!r} ({holdings(group)}); no day file is written"
+            )
+    return found
+
+
 def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
     found: list[Group] = []
     for stage in stages(masters):
@@ -124,6 +142,7 @@ def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
                         frozenset({symbol}),
                         "",
                         "index",
+                        folder_name(name),
                     )
                 )
         else:
@@ -131,13 +150,21 @@ def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
                 members = frozenset(
                     s for s in stage.spots if exchange_of(s) == exchange
                 )
-                found.append(Group("EQUITY", exchange, "", members, "", "equity"))
+                found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
         for underlying in stage.underlyings:
             name = root_of(masters, underlying) or underlying.split(":", 1)[1]
             found.append(
-                Group("FNO", exchange_of(underlying), name, frozenset(), underlying, "")
+                Group(
+                    "FNO",
+                    exchange_of(underlying),
+                    name,
+                    frozenset(),
+                    underlying,
+                    "",
+                    folder_name(name),
+                )
             )
-    return found
+    return refuse_shared_folders(found)
 
 
 def instrument_of(kept: Kept, group: Group) -> Instrument:
@@ -294,7 +321,7 @@ def write_frames(
             / "_state"
             / "spill"
             / relative(
-                f"{step.name}/{group.segment}/{group.exchange}/{group.name or 'ALL'}",
+                f"{step.name}/{group.segment}/{group.exchange}/{group.folder or 'ALL'}",
                 "",
             )
         )

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from fyers_wide import GAPPY, MASTERS, NIFTY_GAP, TODAY, world
-from fyers_world import at
+from fyers_world import FIXTURES, at
 from tools.fyers.backfill import Backfill
 from tools.fyers.candles import (
     FLAG_DELTA,
@@ -16,12 +16,15 @@ from tools.fyers.candles import (
     FLAG_THETA,
     FLAG_VEGA,
     FLAG_VOLUME,
+    CandleError,
     decode,
 )
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
 from tools.fyers.frames import write_frames
+from tools.fyers.ist import day_end, day_start
 from tools.fyers.ladder import SAFETY_FLOOR, STEPS, window_start
+from tools.fyers.masters import parse
 from tools.fyers.rawstore import Raw
 
 TOKEN = Token("SPXXXXE7-100", "eyJ.access", None, None)
@@ -280,3 +283,51 @@ def test_an_answer_the_frames_cannot_read_is_refused_with_a_message(out):
     header, _ = read(out / "1MIN/FNO/NSE/NIFTY/2026/2026-11-26.bin")
     assert GAPPY not in [i.symbol for i in header.instruments]
     assert "NSE:NIFTY26D0125000CE" in [i.symbol for i in header.instruments]
+
+
+def bse_index(token, symbol, name):
+    session = "0915-1530|1815-1915:"
+    return f"{token},{name},10,1,0.01,,{session},2026-12-03,,{symbol},12,10,{token},{name},{token},0,XX,,,0,0"
+
+
+def with_bse_indices(*lines):
+    text = (FIXTURES / "master_BSE_CM.csv").read_text() + "\n".join(lines) + "\n"
+    return {**MASTERS, "BSE_CM": parse(text)}
+
+
+def keep_one_minute(raw, symbol, day):
+    body = {"s": "ok", "candles": [[at(day, 9, 15), 10.0, 11.0, 9.0, 10.5, 7]]}
+    key = f"1MIN/history/{symbol}/{day_start(day)}-{day_end(day)}"
+    raw.keep(key, json.dumps(body), "ok", 1)
+
+
+def test_an_index_whose_master_name_has_a_space_is_written_under_a_safe_folder(
+    tmp_path,
+):
+    masters = with_bse_indices(bse_index(99, "BSE:SMEIPO-INDEX", "SME IPO"))
+    day = date(2026, 10, 14)
+    raw = Raw(tmp_path, Plain())
+    keep_one_minute(raw, "BSE:SMEIPO-INDEX", day)
+    args = (tmp_path, masters, (2,), STEPS[0], day, day, Plain(), lambda line: None)
+    assert write_frames(raw, *args) == 1
+    header, frames = read(tmp_path / "1MIN/INDEX/BSE/SME_IPO/2026/2026-10-14.bin")
+    assert (header.segment, header.exchange, header.name) == ("INDEX", "BSE", "SME IPO")
+    assert [i.symbol for i in header.instruments] == ["BSE:SMEIPO-INDEX"]
+    assert frames[0].close[0] == 1050
+
+
+def test_two_names_that_would_share_one_folder_are_refused_before_any_is_written(
+    tmp_path,
+):
+    masters = with_bse_indices(
+        bse_index(98, "BSE:SMEANDIPO-INDEX", "SME&IPO"),
+        bse_index(99, "BSE:SMEIPO-INDEX", "SME IPO"),
+    )
+    day = date(2026, 10, 14)
+    raw = Raw(tmp_path, Plain())
+    for symbol in ("BSE:SMEANDIPO-INDEX", "BSE:SMEIPO-INDEX"):
+        keep_one_minute(raw, symbol, day)
+    args = (tmp_path, masters, (2,), STEPS[0], day, day, Plain(), lambda line: None)
+    with pytest.raises(CandleError, match=r"INDEX/BSE/SME_IPO.*SME&IPO.*SME IPO"):
+        write_frames(raw, *args)
+    assert not (tmp_path / "1MIN").exists()
