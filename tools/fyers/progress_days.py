@@ -162,6 +162,7 @@ class Progress:
             "current": next((n for n, items in pending.items() if items), "all"),
             "requests": self.requests(now),
             "storage": self.storage.latest,
+            "storage_failed": self.storage.failed,
             **self.calendar(plan, chosen, pending),
         }
 

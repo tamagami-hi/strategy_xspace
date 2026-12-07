@@ -66,12 +66,17 @@ function rate(r) {
     : fmt(r.per_minute) + " requests a minute over the last " + r.over_minutes + " min";
   return pace + "; " + fmt(r.today) + " requests on " + r.date + ".";
 }
-function storage(st) {
-  if (!st) return "Storage: measuring the folders (the first count takes a few minutes after the page opens).";
-  return "Storage, measured at " + st.at.slice(11, 16) + " (again every 10 min): raw answers " + gb(st.raw_bytes) +
+const when = (iso, day) => (iso.slice(0, 10) === day ? "" : iso.slice(0, 10) + " ") + iso.slice(11, 16);
+function storage(st, failed, day) {
+  const fault = failed ? "the count from " + when(failed.started, day) + " failed at " + when(failed.at, day) +
+    ": " + failed.why + "; the next starts 10 min later." : "";
+  if (!st) return "Storage: " + (fault || "the first count of the folders is running; its figures show here when it ends.");
+  return "Storage, counted from " + when(st.started, day) + " to " + when(st.at, day) +
+    " (the next count starts 10 min after one ends): raw answers " + gb(st.raw_bytes) +
     " compressed in " + fmt(st.raw_files) + " files" +
     (st.raw_plain_bytes === null ? "" : ", about " + gb(st.raw_plain_bytes) + " uncompressed (from 1 file in 100)") +
-    "; .bin day files " + gb(st.day_bytes) + " in " + fmt(st.day_files) + " files; " + gb(st.raw_bytes + st.day_bytes) + " in all.";
+    "; .bin day files " + gb(st.day_bytes) + " in " + fmt(st.day_files) + " files; " + gb(st.raw_bytes + st.day_bytes) + " in all." +
+    (fault ? " Since then " + fault : "");
 }
 function cell(snap, scope, i, day) {
   const s = snap.scopes[scope];
@@ -127,7 +132,7 @@ function render(snap) {
   document.getElementById("when").textContent = "Plan day " + snap.plan_day + ", masters " + (snap.masters || "none") +
     ", read " + snap.at + "; the next reading shows as soon as it is ready.";
   document.getElementById("rate").textContent = rate(snap.requests);
-  document.getElementById("storage").textContent = storage(snap.storage);
+  document.getElementById("storage").textContent = storage(snap.storage, snap.storage_failed, snap.at.slice(0, 10));
   document.getElementById("stages").innerHTML = "";
   for (const s of snap.stages) {
     const row = document.getElementById("stages").insertRow();

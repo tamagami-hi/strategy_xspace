@@ -57,9 +57,13 @@ def test_storage_sums_raw_answers_and_day_files_and_scales_the_sample(tmp_path):
     day.write_bytes(b"d" * 70)
     at = datetime(2026, 12, 6, 8, 0, tzinfo=IST)
     found = measure(
-        out, at, plain_size=lambda path: 6 * path.stat().st_size, sample_every=1
+        out,
+        lambda: at,
+        plain_size=lambda path: 6 * path.stat().st_size,
+        sample_every=1,
     )
     assert found == {
+        "started": "2026-12-06T08:00:00+05:30",
         "at": "2026-12-06T08:00:00+05:30",
         "raw_bytes": 400,
         "raw_files": 2,
@@ -67,5 +71,5 @@ def test_storage_sums_raw_answers_and_day_files_and_scales_the_sample(tmp_path):
         "day_bytes": 70,
         "day_files": 1,
     }
-    unknown = measure(out, at, plain_size=lambda path: None, sample_every=1)
+    unknown = measure(out, lambda: at, plain_size=lambda path: None, sample_every=1)
     assert unknown["raw_plain_bytes"] is None
