@@ -158,7 +158,8 @@ class Progress:
         src = sources(self.index, minis, plan, read or unreadable)
         pending = {str(s.number): stage_pending(src, s) for s in chosen}
         summary = [summarise(s, src, pending[str(s.number)]) for s in chosen]
-        summary.append(coarser_summary(self.index, chosen))
+        coarser = self.index.coarser_failing(plan)
+        summary.append(coarser_summary(self.index, chosen, coarser))
         return {
             "at": now.astimezone(IST).isoformat(timespec="seconds"),
             "plan_day": plan.isoformat(),
@@ -170,10 +171,16 @@ class Progress:
             "requests": self.requests(now),
             "storage": self.storage.latest,
             "storage_failed": self.storage.failed,
-            **self.calendar(plan, chosen, pending),
+            **self.calendar(plan, chosen, pending, coarser),
         }
 
-    def calendar(self, plan: date, chosen, pending: dict[str, list[Pending]]) -> dict:
+    def calendar(
+        self,
+        plan: date,
+        chosen,
+        pending: dict[str, list[Pending]],
+        coarser_failing: list[str],
+    ) -> dict:
         firsts = [w.first for s in self.index.series.values() for w in s.kept]
         firsts += [p.first for items in pending.values() for p in items]
         last = plan.toordinal() - 1
@@ -191,7 +198,7 @@ class Progress:
                 days.add(scope, "done", window.first, window.last, 1)
         for window in coarser:
             days.add(COARSER_SCOPE, "done", window.first, window.last, 1)
-        for key in self.index.coarser_refused:
+        for key in coarser_failing:
             refused = window_of(key.split("/")[-1])
             if refused is not None:
                 days.add(COARSER_SCOPE, "refused", refused.first, refused.last, 1)
@@ -244,13 +251,15 @@ def summarise(stage: Stage, src: Sources, items: list[Pending]) -> dict:
     }
 
 
-def coarser_summary(index: Index, chosen: tuple[Stage, ...]) -> dict:
+def coarser_summary(
+    index: Index, chosen: tuple[Stage, ...], failing: list[str]
+) -> dict:
     done = sum(index.coarser_done.values())
     spots = {s for stage in chosen for s in stage.spots}
     left = sum(
         1 for s in spots for step in COARSER if not index.coarser_done[(s, step)]
     )
-    refused = len(index.coarser_refused)
+    refused = len(failing)
     return {
         "number": 5,
         "name": "coarser steps, before 1 minute starts",

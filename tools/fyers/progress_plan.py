@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import mean, median
 
+from tools.fyers.coverage import CONTRACT_KINDS
 from tools.fyers.estimate import (
     EXPECTED_MINUTE_FROM,
     guessed_contracts,
@@ -12,7 +13,7 @@ from tools.fyers.estimate import (
     todays,
 )
 from tools.fyers.masters import Master
-from tools.fyers.progress_index import CONTRACT_KINDS, Index, Series, Window
+from tools.fyers.progress_index import Index, Series, Window
 from tools.fyers.universe import (
     EXPIRED_FROM,
     Stage,
@@ -102,7 +103,7 @@ def walk_pending(
     fresh: Pending,
 ) -> list[Pending]:
     series = src.index.series.get(symbol)
-    failing = () if series is None else src.index.failing(series, src.plan)
+    failing = () if series is None else src.index.failing(symbol, series, src.plan)
     if series is None or not (series.kept or failing):
         return [fresh]
     return series_pending(src.index, symbol, series, failing, top, kinds, spot)

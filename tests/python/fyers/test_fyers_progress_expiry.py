@@ -25,14 +25,15 @@ def vix_served(wide: Wide) -> Wide:
     return wide
 
 
-def masters_kept(out) -> None:
+def masters_kept(out, bse_fo: str | None = None) -> None:
     folder = out / "_raw" / "masters" / TODAY.isoformat()
     folder.mkdir(parents=True)
     for name in NAMES:
         (folder / f"{name}.csv").write_text(
             (FIXTURES / f"master_{name}.csv").read_text()
         )
-    (folder / "BSE_FO.csv").write_text(expiring_master_text())
+    if bse_fo is not None:
+        (folder / "BSE_FO.csv").write_text(bse_fo)
 
 
 def refused_as_live(out) -> None:
@@ -44,12 +45,16 @@ def refused_as_live(out) -> None:
         append_line(out / "_state" / "errors.jsonl", line)
 
 
-def test_a_contract_kept_on_the_expired_endpoint_counts_as_kept(tmp_path):
-    masters_kept(tmp_path)
+def kept_expiring(out):
+    masters_kept(out, expiring_master_text())
     fyers = expiring()
     vix_served(fyers.wide)
-    run(fyers.send, tmp_path, masters=expiring_masters())
-    before = snapshot(tmp_path)
+    run(fyers.send, out, masters=expiring_masters())
+    return out
+
+
+def test_a_contract_kept_on_the_expired_endpoint_counts_as_kept(tmp_path):
+    before = snapshot(kept_expiring(tmp_path))
     refused_as_live(tmp_path)
     after = snapshot(tmp_path)
     assert stage(after, 1)["refused"] == stage(before, 1)["refused"]
@@ -61,7 +66,7 @@ def test_a_contract_kept_on_the_expired_endpoint_counts_as_kept(tmp_path):
 def test_an_expiry_day_contract_not_kept_yet_is_planned_on_the_expired_walk(
     tmp_path,
 ):
-    masters_kept(tmp_path)
+    masters_kept(tmp_path, expiring_master_text())
     run(vix_served(world()).send, tmp_path, masters=MASTERS)
     refused_as_live(tmp_path)
     snap = snapshot(tmp_path)

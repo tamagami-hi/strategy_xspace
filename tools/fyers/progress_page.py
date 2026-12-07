@@ -49,12 +49,14 @@ table.stages td { padding: .1rem .75rem .1rem 0; }
 <div id="problems"></div>
 <p class="muted">~ marks an estimate: until an underlying's expiry and contract lists are fetched,
 an expiry's contracts are guessed as the mean of that underlying's fetched lists (today's master before any is fetched),
-one request each, and each spot is counted back to 2017-07-03.</p>
+one request each, and each spot is counted back to 2017-07-03.
+A series' windows before its first day on FYERS, where FYERS refuses its oldest windows, are not planned,
+nor are refusals on an endpoint the download no longer asks.</p>
 <label>Calendar for <select id="scope"></select></label>
 <p class="legend">
 <span><i class="sw c"></i>complete: every planned request covering the day is kept</span>
 <span><i class="sw p"></i>partial</span><span><i class="sw n"></i>not started</span>
-<span><i class="sw f"></i>only FYERS fails: every request still missing for the day was refused or errored when last asked (asked again each run)</span>
+<span><i class="sw f"></i>only FYERS fails: every request still missing for the day was refused or errored when last asked, and is asked again on the next download</span>
 <span class="muted">struck out: no NIFTY candles (a holiday)</span>
 <span><i class="sw" style="background:var(--gap)"></i>dot: a gap logged in a spot, future or stock</span>
 </p>
@@ -141,7 +143,7 @@ function render(snap) {
     const row = document.getElementById("stages").insertRow();
     row.insertCell().textContent = "Stage " + s.number + ": " + s.name;
     row.insertCell().textContent = fmt(s.done) + " of " + (s.at_least ? "at least " : s.estimated ? "~" : "") + fmt(s.planned) +
-      (s.refused ? ", " + fmt(s.refused) + " refused (asked again each run)" : "") +
+      (s.refused ? ", " + fmt(s.refused) + " refused, asked again on the next download" : "") +
       (s.expiries ? "; contract lists fetched for " + fmt(s.lists) + " of " + fmt(s.expiries) + " expiries listed" : "");
   }
   document.getElementById("problems").textContent = snap.problems.join(" ");

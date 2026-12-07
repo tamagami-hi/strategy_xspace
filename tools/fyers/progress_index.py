@@ -2,10 +2,18 @@ import json
 from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cache
 from pathlib import Path
 
 from tools.fyers.answers import FyersError, contract_lists, expiry_lists
-from tools.fyers.coverage import walked_on
+from tools.fyers.coverage import (
+    Stops,
+    asks_again,
+    key_asked_again,
+    record_paths,
+    stops_in,
+    walked_on,
+)
 from tools.fyers.greeks import REFUSED
 from tools.fyers.ist import ist_day
 from tools.fyers.rawstore import relative
@@ -13,7 +21,6 @@ from tools.fyers.rawstore import relative
 FINEST = "1MIN"
 REFERENCE_GAPS = "1MIN/NSE:NIFTY50-INDEX"
 OPTION_ENDINGS = ("CE", "PE")
-CONTRACT_KINDS = ("option", "future")
 
 
 @dataclass(frozen=True)
@@ -95,6 +102,7 @@ class Index:
         self.underlying_done: Counter[str] = Counter()
         self.coarser_done: Counter[tuple[str, str]] = Counter()
         self.coarser_refused: set[str] = set()
+        self.recorded: dict[Path, tuple[tuple[int, int], Stops | None]] = {}
         self.coarser_windows: list[Window] = []
         self.gaps: dict[str, Counter[int]] = {}
         self.option_gaps: dict[str, Counter[int]] = {}
@@ -184,13 +192,36 @@ class Index:
         if refusal not in held.refused:
             self.series[symbol] = replace(held, refused=(*held.refused, refusal))
 
-    def failing(self, series: Series, day: date) -> tuple[Window, ...]:
-        asked = []
-        for refusal in series.refused:
-            walked = walked_on(refusal.place, day)
-            if walked is None or refusal.endpoint in walked:
-                asked.append(refusal.window)
+    def failing(self, symbol: str, series: Series, day: date) -> tuple[Window, ...]:
+        if not series.refused:
+            return ()
+        stops = cache(self.stops)
+        asked = [
+            r.window
+            for r in series.refused
+            if asks_again(
+                stops(r.place, symbol), FINEST, r.endpoint, walked_on(r.place, day)
+            )
+        ]
         return tuple(dict.fromkeys(asked))
+
+    def coarser_failing(self, day: date) -> list[str]:
+        stops = cache(self.stops)
+        return [key for key in self.coarser_refused if key_asked_again(key, day, stops)]
+
+    def stops(self, place: str, symbol: str) -> Stops | None:
+        for path in record_paths(self.out / "_coverage", place, symbol):
+            try:
+                found = path.stat()
+            except OSError:
+                continue
+            stamp = (found.st_mtime_ns, found.st_size)
+            held = self.recorded.get(path)
+            if held is None or held[0] != stamp:
+                held = (stamp, stops_in(path))
+                self.recorded[path] = held
+            return held[1]
+        return None
 
     def gap(self, entry: dict) -> None:
         if entry["key"] == REFERENCE_GAPS and "weekdays_without_candles" in entry:

@@ -1,13 +1,22 @@
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
+from functools import cache, partial
 from pathlib import Path
 
+from tools.fyers.coverage import key_asked_again, recorded_stops
 from tools.fyers.credentials import CredentialError, load_token
 from tools.fyers.gaps import GapLog
 from tools.fyers.greeks import REFUSED, greekless, re_ask_windows
 from tools.fyers.ist import IST
 from tools.fyers.limiter import DAILY_STOP, STOP_AT_BREACHES, Breaches, Daily
 from tools.fyers.rawstore import ErrorLog, Raw
+from tools.fyers.sources import begun_on
+
+SKIPPED = "skipped"
+NOT_ASKED = (
+    "(before a series' first day on FYERS, or on an endpoint the download "
+    "no longer asks)"
+)
 
 
 def plural(count: int, word: str) -> str:
@@ -28,8 +37,20 @@ def latest(entries: list[dict]) -> dict[str, dict]:
     return {entry["key"]: entry for entry in entries if "key" in entry}
 
 
+def refused_lines(out: Path, done: set[str], day: date) -> list[str]:
+    errors = latest(ErrorLog(out / "_state" / "errors.jsonl").entries())
+    refused = [k for k in errors if k not in done and k != SKIPPED]
+    stops = cache(partial(recorded_stops, out / "_coverage"))
+    failing = [k for k in refused if key_asked_again(k, day, stops)]
+    settled = len(refused) - len(failing)
+    return [
+        f"Failing: {plural(len(failing), 'request')}, asked again on the next download",
+        f"Not asked again: {plural(settled, 'refused request')} {NOT_ASKED}",
+    ]
+
+
 def download_lines(
-    out: Path, raw: Raw, now: datetime, masters_day: object
+    out: Path, raw: Raw, now: datetime, masters_day: object, run_day: date | None
 ) -> list[str]:
     kept = raw.entries()
     steps = Counter(entry["key"].split("/")[0] for entry in kept)
@@ -37,20 +58,17 @@ def download_lines(
     candles = sum(entry.get("candles", 0) for entry in kept)
     done = {entry["key"] for entry in kept}
     state = out / "_state"
-    errors = latest(ErrorLog(state / "errors.jsonl").entries())
-    failing = [k for k in errors if k not in done and k != "skipped"]
+    today = now.astimezone(IST).date()
+    day = run_day or begun_on(raw) or today
     gaps = [e for e in latest(GapLog(state / "gaps.jsonl").entries()).values()]
     minutes = sum(e.get("missing_minutes", 0) for e in gaps)
     whole = sum(len(e.get("missing_days", [])) for e in gaps)
     root = out / "_coverage"
     covered = Counter(p.relative_to(root).parts[0] for p in root.rglob("*.json"))
-    today = now.astimezone(IST).date()
     breaches = Breaches(state / "limits.json").today(today)
     spent = Daily(state / "requests.json").today(today)
     skipped = sum(
-        1
-        for e in ErrorLog(state / "errors.jsonl").entries()
-        if e.get("key") == "skipped"
+        1 for e in ErrorLog(state / "errors.jsonl").entries() if e.get("key") == SKIPPED
     )
     return [
         f"Masters: {masters_day or 'none yet; run masters'}",
@@ -62,7 +80,7 @@ def download_lines(
         "By step: " + ", ".join(f"{name} {n}" for name, n in sorted(steps.items())),
         "Instruments covered: "
         + ", ".join(f"{k} {n}" for k, n in sorted(covered.items())),
-        f"Failing: {plural(len(failing), 'request')}, asked again on the next download",
+        *refused_lines(out, done, day),
         (
             f"Gaps: {minutes} minutes and {plural(whole, 'whole day')} missing "
             f"in {len(gaps)} series (_state/gaps.jsonl)"
@@ -84,7 +102,7 @@ def status(
     now: datetime,
     repository: Path,
     masters_day: object = None,
-    run_day: object = None,
+    run_day: date | None = None,
 ) -> str:
     lines = [token_line(token, now, repository)]
     if out is None or raw is None:
@@ -95,5 +113,5 @@ def status(
         lines.append(
             f"Run date: {run_day or 'not pinned yet; the first download pins today'}"
         )
-        lines.extend(download_lines(out, raw, now, masters_day))
+        lines.extend(download_lines(out, raw, now, masters_day, run_day))
     return "\n".join(lines)
