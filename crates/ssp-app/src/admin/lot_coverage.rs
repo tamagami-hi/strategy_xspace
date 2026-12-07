@@ -1,4 +1,5 @@
 use crate::auth::login::unix_ms;
+use crate::db::lot_days::LotSource;
 use crate::db::lot_lists::FileRead;
 use serde_json::{Value, json};
 use ssp_core::calendar::market::is_trading_day;
@@ -13,7 +14,25 @@ pub struct CoveredDay {
     pub market_day: bool,
     pub nse: Option<Value>,
     pub dhan: Option<Value>,
+    pub stands: Option<LotSource>,
     pub disagreements: i64,
+}
+
+#[derive(Default)]
+struct Read<'a> {
+    nse: Option<&'a FileRead>,
+    dhan: Option<&'a FileRead>,
+}
+
+impl Read<'_> {
+    fn stands(&self) -> Option<LotSource> {
+        let read = |file: Option<&FileRead>| file.is_some_and(|file| file.error.is_none());
+        if read(self.dhan) {
+            Some(LotSource::Dhan)
+        } else {
+            read(self.nse).then_some(LotSource::Nse)
+        }
+    }
 }
 
 impl CoveredDay {
@@ -23,6 +42,7 @@ impl CoveredDay {
             "market_day": self.market_day,
             "nse": self.nse,
             "dhan": self.dhan,
+            "stands": self.stands.map(LotSource::name),
             "disagreements": self.disagreements,
         })
     }
@@ -44,12 +64,12 @@ pub fn covered_days(
     holidays: &[HolidayRow],
     today: Date,
 ) -> Vec<CoveredDay> {
-    let mut by_day: BTreeMap<Date, (Option<Value>, Option<Value>)> = BTreeMap::new();
+    let mut by_day: BTreeMap<Date, Read<'_>> = BTreeMap::new();
     for file in files {
         let held = by_day.entry(file.day).or_default();
         match file.source.as_str() {
-            "nse" => held.0 = Some(file_view(file)),
-            _ => held.1 = Some(file_view(file)),
+            "nse" => held.nse = Some(file),
+            _ => held.dhan = Some(file),
         }
     }
     let disagreeing: BTreeMap<Date, i64> = disagreeing.iter().copied().collect();
@@ -66,13 +86,14 @@ pub fn covered_days(
     let mut date = first;
     while date <= last {
         let market_day = is_trading_day(holidays, Exchange::Nse, date);
-        let (nse, dhan) = by_day.remove(&date).unwrap_or_default();
-        if market_day || nse.is_some() || dhan.is_some() {
+        let read = by_day.remove(&date).unwrap_or_default();
+        if market_day || read.nse.is_some() || read.dhan.is_some() {
             days.push(CoveredDay {
                 date,
                 market_day,
-                nse,
-                dhan,
+                nse: read.nse.map(file_view),
+                dhan: read.dhan.map(file_view),
+                stands: read.stands(),
                 disagreements: disagreeing.get(&date).copied().unwrap_or(0),
             });
         }

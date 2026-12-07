@@ -24,9 +24,10 @@ const read = (lots: number, error: string | null = null) => ({
 })
 
 const coverage = page([
-  { date: '2026-10-29', market_day: true, nse: read(812), dhan: read(1104), disagreements: 1 },
-  { date: '2026-10-28', market_day: true, nse: read(0, 'no FUTSTK row'), dhan: read(7), disagreements: 0 },
-  { date: '2026-10-27', market_day: true, nse: null, dhan: null, disagreements: 0 },
+  { date: '2026-10-29', market_day: true, nse: read(812), dhan: read(1104), stands: 'dhan', disagreements: 1 },
+  { date: '2026-10-28', market_day: true, nse: read(0, 'no FUTSTK row'), dhan: read(7), stands: 'dhan', disagreements: 0 },
+  { date: '2026-10-27', market_day: true, nse: read(790), dhan: null, stands: 'nse', disagreements: 0 },
+  { date: '2026-10-26', market_day: true, nse: null, dhan: null, stands: null, disagreements: 0 },
 ])
 
 const FAILED = json({ error: { code: 'internal', message: 'the service is unavailable' } }, 500)
@@ -43,8 +44,8 @@ const reliance = {
   underlying: 'RELIANCE',
   instrument_kind: 'stock_future',
   expiry_date: '2026-12-29',
-  lot_size: 400,
-  source: 'nse',
+  lot_size: 500,
+  source: 'dhan',
   nse_lot: 400,
   nse_date: '2026-10-28',
   dhan_lot: 500,
@@ -57,7 +58,7 @@ const lots = page([
     instrument_kind: 'index_option',
     expiry_date: '2026-11-03',
     lot_size: 65,
-    source: 'nse',
+    source: 'dhan',
     nse_lot: 65,
     nse_date: '2026-10-29',
     dhan_lot: 65,
@@ -124,18 +125,19 @@ function table(name: string) {
 }
 
 describe('AdminLotDaysPage', () => {
-  it("opens on the latest day read and shows each lot's source and a disagreement", async () => {
+  it("opens on the latest day read and shows each lot's source, Dhan's standing over a differing NSE lot", async () => {
     renderAt('/admin/lot-days', routes)
     expect(await screen.findByRole('heading', { level: 1, name: 'Lots by day' })).toBeInTheDocument()
     const day = await table('Lots on 2026-10-29')
     const rows = await within(day).findAllByRole('row')
     expect(rows.map((row) => row.textContent)).toEqual([
       'UnderlyingKindExpiryLotSourceNSEDhanDisagreement',
-      'NIFTYIndex option2026-11-0365NSE and Dhan6565',
-      "RELIANCEStock future2026-12-29400NSE, Dhan differs400 from 2026-10-28500NSE 400, Dhan 500: NSE's stands",
+      'NIFTYIndex option2026-11-0365Dhan and NSE6565',
+      "RELIANCEStock future2026-12-29500Dhan, NSE differs400 from 2026-10-28500NSE 400, Dhan 500: Dhan's stands",
       'RELIANCECashnone1Dhan1',
     ])
     expect(screen.getByLabelText('Day')).toHaveValue('2026-10-29')
+    expect(screen.getByText(/NSE's file is matched against it: where the two differ, Dhan's stands/)).toBeInTheDocument()
   })
 
   it('lists only the disagreements when asked', async () => {
@@ -147,15 +149,16 @@ describe('AdminLotDaysPage', () => {
     await waitFor(() => expect(within(day).getAllByRole('row')).toHaveLength(2))
   })
 
-  it('shows the coverage newest first with what each source gave and a refused file', async () => {
+  it('shows the coverage newest first with what each source gave, which stands and a refused file', async () => {
     renderAt('/admin/lot-days', routes)
     const covered = await table('Coverage by source')
     const rows = within(covered).getAllByRole('row').map((row) => row.textContent)
     expect(rows).toEqual([
-      'DayNSEDhanDisagreements',
-      '2026-10-29812 lots1,104 lots1',
-      '2026-10-28refused: no FUTSTK row7 lots',
-      '2026-10-27not readnot read',
+      'DayNSEDhanStandsDisagreements',
+      '2026-10-29812 lots1,104 lotsDhan1',
+      '2026-10-28refused: no FUTSTK row7 lotsDhan',
+      '2026-10-27790 lotsnot readNSE',
+      '2026-10-26not readnot read',
     ])
     expect(within(covered).getByText('refused: no FUTSTK row')).toHaveClass(/problem/)
   })
@@ -226,7 +229,7 @@ describe('AdminLotDaysPage', () => {
   })
 
   it('opens on the latest day read even when newer days were not read', async () => {
-    const newest = { date: '2026-10-30', market_day: true, nse: null, dhan: null, disagreements: 0 }
+    const newest = { date: '2026-10-30', market_day: true, nse: null, dhan: null, stands: null, disagreements: 0 }
     const first = { ...coverage, items: [newest, ...coverage.items], next_cursor: 'older', total: 40 }
     renderAt('/admin/lot-days', { ...routes, [COVERAGE]: json(first) })
     expect(await table('Lots on 2026-10-29')).toBeInTheDocument()

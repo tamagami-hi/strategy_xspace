@@ -45,9 +45,9 @@ fn after_of(key: &str) -> Option<After> {
 }
 
 fn lot_view(row: DayLot) -> Value {
-    let (lot_size, source) = match (row.nse, row.dhan) {
-        (Some(lot), _) => (Some(lot), Some("nse")),
-        (None, Some(lot)) => (Some(lot), Some("dhan")),
+    let (lot_size, source) = match (row.dhan, row.nse) {
+        (Some(lot), _) => (Some(lot), Some("dhan")),
+        (None, Some(lot)) => (Some(lot), Some("nse")),
         (None, None) => (None, None),
     };
     let disagrees = matches!((row.nse, row.dhan), (Some(nse), Some(dhan)) if nse != dhan);

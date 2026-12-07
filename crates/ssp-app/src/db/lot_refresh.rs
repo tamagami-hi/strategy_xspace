@@ -8,7 +8,7 @@ use ssp_core::tables::LotSizeRow;
 use std::collections::BTreeSet;
 use time::OffsetDateTime;
 
-pub const NOTE: &str = "kept current from each day's lots, NSE's before Dhan's (SIM-8)";
+pub const NOTE: &str = "kept current from each day's lots, Dhan's before NSE's (SIM-8)";
 
 pub fn system_event(action: &str, detail: Value) -> AuditEvent<'_> {
     AuditEvent {

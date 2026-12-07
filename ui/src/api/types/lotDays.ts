@@ -5,14 +5,15 @@ export interface LotDayFile {
   read_ts: number
   error: string | null
 }
+export type LotSource = 'nse' | 'dhan'
 export interface CoveredDay {
   date: string
   market_day: boolean
   nse: LotDayFile | null
   dhan: LotDayFile | null
+  stands: LotSource | null
   disagreements: number
 }
-export type LotSource = 'nse' | 'dhan'
 export interface DayLot {
   underlying: string
   instrument_kind: string

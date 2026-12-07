@@ -4,7 +4,9 @@ use crate::lot_refresh::audited;
 use aws_lc_rs::digest::{SHA256, digest};
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use ssp_app::db::tables;
 use ssp_app::jobs::queue::{self, Kind};
+use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration as Wait;
@@ -12,7 +14,9 @@ use tempfile::TempDir;
 use time::macros::date;
 use time::{Date, Duration, OffsetDateTime};
 
+mod nse_days;
 mod reading;
+mod rederived;
 mod routes;
 mod standing;
 
@@ -128,6 +132,34 @@ pub async fn files_read(app: &TestApp, source: &str, count: i64) {
 pub async fn looked_again(app: &TestApp) {
     app.clock.advance(Duration::minutes(1));
     tokio::time::sleep(Wait::from_millis(150)).await;
+}
+
+pub struct InForce<'a> {
+    pub underlying: &'a str,
+    pub kind: InstrumentKind,
+    pub expiry: Date,
+    pub lot: i32,
+}
+
+pub async fn kept_until(app: &TestApp, wanted: InForce<'_>) -> Vec<LotSizeRow> {
+    let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
+    loop {
+        let rows = tables::lot_sizes(&app.pool).await.unwrap();
+        let found = lot_size_in_force(&rows, wanted.underlying, wanted.kind, wanted.expiry)
+            .map(|row| row.lot_size);
+        if found == Some(wanted.lot) {
+            return rows;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "{} {} {} is {found:?}, not {}",
+            wanted.underlying,
+            wanted.kind.name(),
+            wanted.expiry,
+            wanted.lot
+        );
+        looked_again(app).await;
+    }
 }
 
 pub type DayRow = (String, String, Option<Date>, i32);
@@ -257,6 +289,13 @@ async fn a_lot_nse_revises_is_kept_current_in_lot_sizes_by_first_expiry() {
     registered(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
+    let revised = InForce {
+        underlying: "NIFTY",
+        kind: InstrumentKind::IndexOption,
+        expiry: date!(2027 - 01 - 26),
+        lot: 75,
+    };
+    kept_until(&app, revised).await;
     let added: Vec<(String, String, i32, Date, String, bool)> = sqlx::query_as(
         "select underlying, instrument_kind, lot_size, first_expiry, source, verified \
          from lot_sizes where source like 'nse %'",

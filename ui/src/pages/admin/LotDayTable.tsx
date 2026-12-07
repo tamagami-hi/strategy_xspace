@@ -16,7 +16,7 @@ const KINDS: Record<string, string> = {
   equity: 'Cash',
 }
 
-const SOURCES = { nse: 'NSE', dhan: 'Dhan' } as const
+export const SOURCES = { nse: 'NSE', dhan: 'Dhan' } as const
 
 function lotText(lot: number | null) {
   return lot === null ? '' : countText(lot)
@@ -29,7 +29,7 @@ function nseText(row: DayLot, day: string) {
 
 export function sourceText(row: DayLot) {
   if (row.nse_lot !== null && row.dhan_lot !== null) {
-    return row.disagrees ? 'NSE, Dhan differs' : 'NSE and Dhan'
+    return row.disagrees ? 'Dhan, NSE differs' : 'Dhan and NSE'
   }
   return row.source === null ? '' : SOURCES[row.source]
 }
@@ -40,7 +40,7 @@ function disagreement(row: DayLot) {
   }
   return (
     <span className={styles.problem}>
-      NSE {lotText(row.nse_lot)}, Dhan {lotText(row.dhan_lot)}: NSE's stands
+      NSE {lotText(row.nse_lot)}, Dhan {lotText(row.dhan_lot)}: Dhan's stands
     </span>
   )
 }
@@ -61,7 +61,7 @@ function rowKey(row: DayLot) {
 }
 
 const ABOUT =
-  "NSE's contract file gives each stored day's NSE contracts. Dhan's file, downloaded at 09:00 each market day, gives BSE contracts, cash lots and an NSE contract on a day NSE's file is missing. Where both give a lot, NSE's stands."
+  "Dhan's file, downloaded at 09:00 each market day, gives the lot of every contract it lists, NSE's and BSE's, and each stock's cash lot. NSE's file is matched against it: where the two differ, Dhan's stands. On a day with no Dhan file, or for a contract Dhan does not list, NSE's lot stands where its MinLot and NewBrdLotQty agree."
 
 export function LotDayTable({
   day,

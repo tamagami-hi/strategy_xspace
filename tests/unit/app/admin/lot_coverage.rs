@@ -67,3 +67,31 @@ fn a_file_read_on_a_day_off_is_listed_as_no_market_day() {
 fn nothing_read_lists_nothing() {
     assert!(covered_days(&[], &[], &[], date!(2026 - 12 - 01)).is_empty());
 }
+
+#[test]
+fn dhan_stands_on_a_day_its_file_was_read_and_nse_on_a_day_only_nse_s_was() {
+    let files = [
+        read("nse", date!(2026 - 11 - 26), 800, None),
+        read("nse", date!(2026 - 11 - 27), 800, None),
+        read("dhan", date!(2026 - 11 - 27), 1100, None),
+        read("nse", date!(2026 - 12 - 01), 800, None),
+        read("dhan", date!(2026 - 12 - 01), 0, Some("no OPTIDX row")),
+        read("nse", date!(2026 - 12 - 02), 0, Some("no FUTSTK row")),
+    ];
+    let days = covered_days(&files, &[], &[], date!(2026 - 12 - 03));
+    let stands: Vec<(Date, Value)> = days
+        .iter()
+        .map(|day| (day.date, day.view()["stands"].clone()))
+        .collect();
+    assert_eq!(
+        stands,
+        [
+            (date!(2026 - 11 - 26), Value::from("nse")),
+            (date!(2026 - 11 - 27), Value::from("dhan")),
+            (date!(2026 - 11 - 30), Value::Null),
+            (date!(2026 - 12 - 01), Value::from("nse")),
+            (date!(2026 - 12 - 02), Value::Null),
+            (date!(2026 - 12 - 03), Value::Null),
+        ]
+    );
+}

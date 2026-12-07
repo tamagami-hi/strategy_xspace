@@ -3,6 +3,7 @@ import { type Pages, rowsOf } from '../../api/queries/admin'
 import type { CoveredDay, LotDayFile } from '../../api/types/lotDays'
 import { countText, counted } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
+import { SOURCES } from './LotDayTable'
 import { More } from './More'
 import { Panel } from './Panel'
 import { WideTable } from './WideTable'
@@ -40,6 +41,7 @@ export function LotCoverage({
                 <th>Day</th>
                 <th>NSE</th>
                 <th>Dhan</th>
+                <th>Stands</th>
                 <th className={styles.figure}>Disagreements</th>
               </tr>
             </thead>
@@ -54,6 +56,7 @@ export function LotCoverage({
                   </td>
                   <FileCell file={day.nse} marketDay={day.market_day} />
                   <FileCell file={day.dhan} marketDay={day.market_day} />
+                  <td>{day.stands === null ? '' : SOURCES[day.stands]}</td>
                   <td className={styles.figure}>{day.disagreements === 0 ? '' : countText(day.disagreements)}</td>
                 </tr>
               ))}

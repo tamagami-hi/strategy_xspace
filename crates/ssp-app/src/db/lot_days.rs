@@ -219,7 +219,7 @@ pub async fn disagreements(
 const STANDING: &str = "select distinct on (underlying, instrument_kind, expiry) \
     underlying, instrument_kind, expiry, lot_size, source, file_name, day from lot_days \
     where expiry is not null and underlying = any($1) \
-    order by underlying, instrument_kind, expiry, source = 'nse' desc, day desc";
+    order by underlying, instrument_kind, expiry, day desc, source = 'dhan' desc";
 
 const EQUITIES: &str = "select underlying, instrument_kind, expiry, lot_size, source, \
     file_name, day from lot_days where instrument_kind = 'equity' and underlying = any($1) \
