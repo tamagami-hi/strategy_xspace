@@ -20,6 +20,15 @@ pub struct RunDays {
     pub left_out: BTreeMap<Date, LeftOut>,
 }
 
+impl RunDays {
+    pub fn run_dates(&self) -> Vec<Date> {
+        let opened = self.dates.iter().copied();
+        opened
+            .filter(|date| !self.left_out.contains_key(date))
+            .collect()
+    }
+}
+
 pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, RunError> {
     let fields = input.fields;
     let listing = list_chain_days(input.archive, None)

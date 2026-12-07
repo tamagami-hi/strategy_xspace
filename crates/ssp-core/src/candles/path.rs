@@ -54,6 +54,14 @@ pub enum PathOrder {
 }
 
 impl PathOrder {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Colour => "colour",
+            Self::LowFirst => "low_first",
+            Self::HighFirst => "high_first",
+        }
+    }
+
     pub fn walk(self, guide: &Cell) -> Walk {
         match self {
             Self::LowFirst => LOW_FIRST,

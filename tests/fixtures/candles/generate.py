@@ -6,15 +6,17 @@ writers need:
     /usr/bin/python3.14 tests/fixtures/candles/generate.py \
         --tickvault /home/nethunter07/PROJECTS/market_data_dwndr
 
-It replaces OHLC/, PATH/, broken/ and manifest.json beside itself and writes
-nothing else outside its temporary folder. OHLC/ is an OHLC root as `frames`
-lays it out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its days; PATH/ is
-C1's NIFTY week for an ohlc run, path_days.py its days; broken/<case>/ is
-one hand-broken file each, broken_cases.py its cases. The manifest holds what
-the writers' own Python decoders read back from each file (header, stamps,
-flag tallies and sums, OHLC/'s under "files" and PATH/'s under "path_files"),
-the file's and its body's sha256, and, with
---tickvault, what tickvault's scan_frames finds in the body. Run again, it
+It replaces OHLC/, PATH/, RUN/, RUN_B/, broken/ and manifest.json beside
+itself and writes nothing else outside its temporary folder. OHLC/ is an OHLC
+root as `frames` lays it out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its
+days; PATH/ is C1's NIFTY week of four-frame minutes, path_days.py its days;
+RUN/ and RUN_B/ are C1's week for an ohlc run's fills, run_days.py its days;
+broken/<case>/ is one hand-broken file each, broken_cases.py its cases. The
+manifest holds what the writers' own Python decoders read back from each file
+(header, stamps, flag tallies and sums; OHLC/'s under "files", PATH/'s, RUN/'s
+and RUN_B/'s under "path_files", "run_files" and "run_b_files"), the file's
+and its body's sha256, and, with --tickvault, what tickvault's scan_frames
+finds in the body. Run again, it
 writes the same bytes; tests/python/fyers/test_candle_fixtures.py checks
 that, and under Python 3.13 checks the bodies through a plain codec.
 """
@@ -43,7 +45,8 @@ COMMAND = (
     "/usr/bin/python3.14 tests/fixtures/candles/generate.py "
     "--tickvault /home/nethunter07/PROJECTS/market_data_dwndr"
 )
-TOPS = ("OHLC", "PATH", "broken")
+TOPS = ("OHLC", "PATH", "RUN", "RUN_B", "broken")
+LISTS = ("files", "path_files", "run_files", "run_b_files")
 OUTPUTS = (*TOPS, "manifest.json")
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
 SUMS = ("open", "high", "low", "close", "volume", "oi")
@@ -187,14 +190,18 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
     ohlc = out / "OHLC"
     written = days.write_all(ohlc, codec)
     week = sibling("path_days").write_all(out / "PATH", codec, days)
+    runs = sibling("run_days")
+    run = runs.write_all(out / "RUN", codec, days, "RUN")
+    run_b = runs.write_all(out / "RUN_B", codec, days, "RUN_B")
     skipped = days.write_skipped(ohlc, codec)
     with tempfile.TemporaryDirectory(dir=out) as scratch:
-        files = [file_entry(out, p, codec, tickvault, Path(scratch)) for p in written]
-        path_files = [file_entry(out, p, codec, tickvault, Path(scratch)) for p in week]
+        listed = [
+            [file_entry(out, p, codec, tickvault, Path(scratch)) for p in paths]
+            for paths in (written, week, run, run_b)
+        ]
     return {
         "command": COMMAND,
-        "files": files,
-        "path_files": path_files,
+        **dict(zip(LISTS, listed, strict=True)),
         "skipped": [
             {
                 "path": p.relative_to(out).as_posix(),
@@ -208,7 +215,7 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
 
 
 def listed(manifest: dict) -> dict[str, str]:
-    entries = manifest["files"] + manifest["path_files"] + manifest["skipped"]
+    entries = [e for key in (*LISTS, "skipped") for e in manifest[key]]
     found = {e["path"]: e["sha256"] for e in entries}
     for case in manifest["broken"]:
         found[f"{case['root']}/{case['path']}"] = case["sha256"]
@@ -259,6 +266,7 @@ def main() -> None:
             shutil.move(stage / name, target)
     print(
         f"{len(manifest['files'])} days, {len(manifest['path_files'])} path-week days, "
+        f"{len(manifest['run_files']) + len(manifest['run_b_files'])} run-week days, "
         f"{len(manifest['skipped'])} skipped files, "
         f"{len(manifest['broken'])} broken copies in {args.out}"
     )

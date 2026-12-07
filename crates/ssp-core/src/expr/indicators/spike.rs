@@ -83,6 +83,10 @@ pub(crate) struct Spike {
 }
 
 impl Spike {
+    pub(crate) fn rule(&self) -> SpikeRule {
+        self.rule
+    }
+
     pub(crate) fn new(rule: SpikeRule, part: SpikePart) -> Self {
         let reach = match part {
             SpikePart::Up => Reach::Lowest,

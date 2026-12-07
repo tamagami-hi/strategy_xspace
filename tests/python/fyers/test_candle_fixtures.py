@@ -56,7 +56,7 @@ def test_an_unlisted_file_fails_the_check(tmp_path):
 def test_the_bodies_and_readings_regenerate_through_a_plain_codec(tmp_path):
     module = generator()
     again = json.loads(json.dumps(module.build(tmp_path, module.Plain())))
-    for key in ("files", "path_files"):
+    for key in module.LISTS:
         assert [without(e, RECOMPRESSED) for e in again[key]] == [
             without(e, RECOMPRESSED) for e in MANIFEST[key]
         ]

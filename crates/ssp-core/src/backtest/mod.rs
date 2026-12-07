@@ -1,5 +1,8 @@
+pub mod candle;
+mod candle_run;
 mod carry;
 pub mod day;
+mod day_reads;
 pub mod days;
 pub mod expressions;
 mod finish;
@@ -9,6 +12,9 @@ mod level_defs;
 mod level_parts;
 mod level_reads;
 pub mod matrix;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_support.rs"]
+pub(crate) mod ohlc_support;
 pub mod prior;
 mod purge;
 pub mod record;
@@ -23,10 +29,13 @@ pub(crate) mod support;
 mod threads;
 pub mod trials;
 pub mod vix;
+mod walk;
 mod warm;
 mod window;
 pub mod write;
 
+pub use candle::CandleRun;
+pub use candle_run::run_on_candles;
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
 

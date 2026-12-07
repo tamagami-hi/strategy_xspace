@@ -1,6 +1,7 @@
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::Unclassified;
 use crate::candles::error::CandleFileError;
+use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::path_columns;
@@ -36,12 +37,18 @@ impl PathDayError {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Walked {
+    pub iv: Option<IvForm>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathSource {
     root: PathBuf,
     underlying: Underlying,
     exchange: Exchange,
     order: PathOrder,
+    iv: Option<IvForm>,
 }
 
 impl PathSource {
@@ -59,17 +66,34 @@ impl PathSource {
             underlying,
             exchange,
             order,
+            iv: None,
         })
     }
 
+    pub fn with_iv(self, iv: Option<IvForm>) -> Self {
+        Self { iv, ..self }
+    }
+
+    pub fn underlying(&self) -> Underlying {
+        self.underlying
+    }
+
+    pub fn iv(&self) -> Option<IvForm> {
+        self.iv
+    }
+
+    pub fn walk(&self, day: &ChainDay) -> SourceDays {
+        let columns = path_columns(day, self.underlying, self.order);
+        let walked = SourceDays::new(day.place.date, Some(columns), Vec::new());
+        let walked = match self.iv {
+            Some(IvForm::Fyers) => walked.with_candle_iv(CandleIv::of(day)),
+            _ => walked,
+        };
+        walked.with_walked(Walked { iv: self.iv })
+    }
+
     pub fn place(&self, date: Date) -> Place {
-        Place {
-            timeframe: Timeframe::MINUTE,
-            segment: Segment::Chain,
-            exchange: self.exchange,
-            folder: Some(folder_name(self.underlying.name())),
-            date,
-        }
+        chain_place(self.exchange, self.underlying, date)
     }
 
     pub fn read(&self, date: Date) -> Result<ChainDay, PathDayError> {
@@ -89,13 +113,21 @@ impl PathSource {
     }
 }
 
+pub fn chain_place(exchange: Exchange, underlying: Underlying, date: Date) -> Place {
+    Place {
+        timeframe: Timeframe::MINUTE,
+        segment: Segment::Chain,
+        exchange,
+        folder: Some(folder_name(underlying.name())),
+        date,
+    }
+}
+
 impl Opens for PathSource {
     type Day = SourceDays;
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let day = self.read(date)?;
-        let columns = path_columns(&day, self.underlying, self.order);
-        Ok(SourceDays::new(date, Some(columns), Vec::new()))
+        Ok(self.walk(&self.read(date)?))
     }
 }
 

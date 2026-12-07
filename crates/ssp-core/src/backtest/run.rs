@@ -135,6 +135,30 @@ fn dte_event(date: Date) -> Event {
 
 pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
     let fields = &input.fields;
+    let document = checked(input, accepted)?;
+    if fields.data_mode != DataMode::PerSecond {
+        return Err(RunError::Unsupported(format!(
+            "an {} run waits on tickvault's candle files (BAR-4)",
+            fields.data_mode.name()
+        )));
+    }
+    fields.fill_model.per_second(fields.fill_delay_seconds)?;
+    backtestable(input, &document)?;
+    Ok(document)
+}
+
+pub(super) fn backtestable(input: &RunInput<'_>, document: &Document) -> Result<(), RunError> {
+    let held = listed(document, input.catalogue)
+        .map(|entry| reasons(document, entry))
+        .unwrap_or_default();
+    match held.is_empty() {
+        true => Ok(()),
+        false => Err(RunError::NotBacktestable(held)),
+    }
+}
+
+pub(super) fn checked(input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
+    let fields = &input.fields;
     check_catalogue(fields, input.catalogue)?;
     let given = input.document;
     let Some(document) = resolve(given, &defaults(&given.parameters)) else {
@@ -165,19 +189,6 @@ pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Documen
         return Err(RunError::Invalid(vec![warning]));
     }
     super::matrix::supported(input, &document)?;
-    if fields.data_mode != DataMode::PerSecond {
-        return Err(RunError::Unsupported(format!(
-            "an {} run waits on tickvault's candle files (BAR-4)",
-            fields.data_mode.name()
-        )));
-    }
-    fields.fill_model.per_second(fields.fill_delay_seconds)?;
-    let held = entry
-        .map(|entry| reasons(&document, entry))
-        .unwrap_or_default();
-    if !held.is_empty() {
-        return Err(RunError::NotBacktestable(held));
-    }
     Ok(document)
 }
 
@@ -266,6 +277,8 @@ pub(super) fn record(
         special_sessions: fields.special_sessions,
         special_days: (!simulated.special_days.is_empty())
             .then(|| simulated.special_days.iter().copied().collect()),
+        candles: None,
+        chain_expiries: None,
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

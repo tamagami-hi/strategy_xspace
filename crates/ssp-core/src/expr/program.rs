@@ -3,7 +3,7 @@ use super::compared::Compared;
 use super::env::Env;
 use super::error::ExprError;
 use super::evaluator::Evaluator;
-use super::market::{Source, Strike};
+use super::market::{MinuteSeries, Source, Strike};
 use super::op::{Op, Slot};
 use super::parser::parse;
 use super::value::ValueType;
@@ -96,6 +96,22 @@ impl Program {
 
     pub fn comparisons(&self) -> &[Compared] {
         &self.compared
+    }
+
+    pub fn minute_reads(&self) -> Vec<(MinuteSeries, usize)> {
+        let rules = self.slots.iter().filter_map(|slot| match &slot.op {
+            Op::Spike(_, spike) => Some(spike.rule()),
+            _ => None,
+        });
+        rules.map(|rule| (rule.series, rule.days)).collect()
+    }
+
+    pub fn reads_atm_iv(&self) -> bool {
+        let spiked = self
+            .minute_reads()
+            .iter()
+            .any(|(series, _)| *series == MinuteSeries::AtmIv);
+        spiked || self.slots.iter().any(|slot| matches!(slot.op, Op::AtmIv))
     }
 
     pub fn annualises(&self) -> bool {

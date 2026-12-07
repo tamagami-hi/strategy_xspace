@@ -25,6 +25,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let spot_open = super::matrix::spot(&self.day, document, self.window.open, true);
         let spot_close = super::matrix::spot(&self.day, document, self.window.close, false);
         let captured = super::matrix::captured(&self.day, document, self.window);
+        let uncovered = super::candle::uncovered(&self.day, self.window);
         let DayRun {
             day,
             vix,
@@ -113,12 +114,14 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             regime_labels: outcome.regime_labels.clone(),
             spot_open,
             spot_close,
-            gaps: i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)
-                - captured as i32,
-            data_source: Some(if day.is_from_store() {
-                DataSource::Store
-            } else {
-                DataSource::Archive
+            gaps: uncovered.unwrap_or_else(|| {
+                i32::try_from(window.end.saturating_sub(window.start)).unwrap_or(i32::MAX)
+                    - captured as i32
+            }),
+            data_source: Some(match (day.walked(), day.is_from_store()) {
+                (Some(_), _) => DataSource::Candles,
+                (None, true) => DataSource::Store,
+                (None, false) => DataSource::Archive,
             }),
         };
         let mut rows = RowsUsed::default();

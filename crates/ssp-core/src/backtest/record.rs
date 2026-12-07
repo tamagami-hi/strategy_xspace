@@ -2,10 +2,11 @@ use super::input::{LeftOut, RowsUsed};
 use crate::results::settings::{SpecialSessions, iso_date, optional_dates};
 use crate::results::view::StrategyVersion;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 pub const RUN_FILE: &str = "run.json";
+pub const INSTRUMENTS_FILE: &str = "instruments.json";
 pub const ANALYSIS_DIR: &str = "analysis";
 pub const BASE_VIEW: &str = "base";
 
@@ -42,5 +43,27 @@ pub struct RunRecord {
         with = "optional_dates"
     )]
     pub special_days: Option<Vec<Date>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candles: Option<CandlesRecord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chain_expiries: Option<BTreeMap<String, String>>,
     pub ssp_core_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CandlesRecord {
+    pub path: String,
+    pub slippage_paise: u32,
+    pub iv: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstrumentRecord {
+    pub id: u32,
+    pub key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Instruments {
+    pub instruments: Vec<InstrumentRecord>,
 }

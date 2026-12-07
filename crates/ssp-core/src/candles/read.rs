@@ -120,6 +120,46 @@ pub fn read_chain(root: &Path, place: &Place) -> Result<ChainDay, CandleFileErro
     })
 }
 
+pub fn chain_header(root: &Path, place: &Place) -> Result<ChainHeader, CandleFileError> {
+    let (_, header) = first_record(root, place, |payload| parse_chain_header(payload, place))?;
+    Ok(header)
+}
+
+fn first_record<H>(
+    root: &Path,
+    place: &Place,
+    header_of: impl FnOnce(&[u8]) -> Result<H, CandleFileError>,
+) -> Result<(Opened, H), CandleFileError> {
+    let opened = source::open(&root.join(place.relative()))
+        .map_err(|error| CandleFileError::Read(error.to_string()))?;
+    let compressed_bytes = opened.compressed_bytes;
+    let mut framer = Framer::new(opened.reader);
+    let header = match framer
+        .next_step()
+        .map_err(|e| CandleFileError::streaming(&e))?
+    {
+        Step::End => return Err(CandleFileError::Empty),
+        Step::Torn(torn) => {
+            return Err(CandleFileError::TornTail {
+                offset: torn.offset,
+            });
+        }
+        Step::Record(record) => header_of(record.payload)?,
+    };
+    Ok((
+        Opened {
+            framer,
+            compressed_bytes,
+        },
+        header,
+    ))
+}
+
+struct Opened {
+    framer: Framer<source::Reader>,
+    compressed_bytes: u64,
+}
+
 pub(super) trait Stamped {
     fn timestamp_ms(&self) -> u64;
 }
@@ -143,25 +183,17 @@ fn walk<H, F: Stamped>(
     mut decode: impl FnMut(&H, &[u8]) -> Result<F, CandleRefusal>,
     mut keep: impl FnMut(&F) -> Result<(), CandleRefusal>,
 ) -> Result<(H, Reading<F>), CandleFileError> {
-    let opened = source::open(&root.join(place.relative()))
-        .map_err(|error| CandleFileError::Read(error.to_string()))?;
-    let mut framer = Framer::new(opened.reader);
-    let header = match framer
-        .next_step()
-        .map_err(|e| CandleFileError::streaming(&e))?
-    {
-        Step::End => return Err(CandleFileError::Empty),
-        Step::Torn(torn) => {
-            return Err(CandleFileError::TornTail {
-                offset: torn.offset,
-            });
-        }
-        Step::Record(record) => header_of(record.payload)?,
-    };
+    let (
+        Opened {
+            mut framer,
+            compressed_bytes,
+        },
+        header,
+    ) = first_record(root, place, header_of)?;
     let mut reading = Reading {
         frames: Vec::new(),
         refused: BTreeMap::new(),
-        compressed_bytes: opened.compressed_bytes,
+        compressed_bytes,
         body_bytes: 0,
     };
     let mut last: Option<u64> = None;

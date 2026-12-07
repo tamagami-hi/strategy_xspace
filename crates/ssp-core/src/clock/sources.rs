@@ -6,6 +6,7 @@ use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
 use crate::candles::iv::CandleIv;
+use crate::candles::path_source::Walked;
 use crate::clock::{ClockError, Opens, within_budget};
 use std::path::PathBuf;
 use time::Date;
@@ -38,6 +39,7 @@ pub struct SourceDays {
     matrices: Vec<MatrixDay>,
     from_store: bool,
     candle_iv: Option<CandleIv>,
+    walked: Option<Walked>,
 }
 
 impl SourceDays {
@@ -48,6 +50,7 @@ impl SourceDays {
             matrices,
             from_store: false,
             candle_iv: None,
+            walked: None,
         }
     }
 
@@ -64,6 +67,17 @@ impl SourceDays {
 
     pub fn candle_iv(&self) -> Option<&CandleIv> {
         self.candle_iv.as_ref()
+    }
+
+    pub fn with_walked(self, walked: Walked) -> Self {
+        Self {
+            walked: Some(walked),
+            ..self
+        }
+    }
+
+    pub fn walked(&self) -> Option<Walked> {
+        self.walked
     }
 
     pub fn is_from_store(&self) -> bool {
@@ -131,6 +145,7 @@ impl Opens for Sources {
             matrices: built,
             from_store: false,
             candle_iv: None,
+            walked: None,
         })
     }
 }

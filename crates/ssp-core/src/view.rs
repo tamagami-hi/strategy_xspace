@@ -12,6 +12,7 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::candles::iv::{CandleIv, SeenIv};
+use crate::candles::path_source::Walked;
 use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
@@ -35,6 +36,10 @@ pub trait Holds {
     }
 
     fn candle_iv(&self) -> Option<&CandleIv> {
+        None
+    }
+
+    fn walked(&self) -> Option<Walked> {
         None
     }
 }
@@ -72,6 +77,10 @@ impl Holds for Arc<SourceDays> {
 
     fn candle_iv(&self) -> Option<&CandleIv> {
         SourceDays::candle_iv(self)
+    }
+
+    fn walked(&self) -> Option<Walked> {
+        SourceDays::walked(self)
     }
 }
 

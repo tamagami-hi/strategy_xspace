@@ -12,6 +12,7 @@ use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::settings::Settings;
+use crate::sim::fill::Model;
 use crate::spec::breakout::{DayRange, prior_dates, prior_range};
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::expressions::{ExpressionDay, Expressions};
@@ -47,6 +48,7 @@ pub(super) struct Runner<'a> {
     pub(super) fresh: Option<Expressions>,
     pub(super) entries_end: Option<u64>,
     pub(super) pricing: Option<&'a WavePricing>,
+    pub(super) model: Model,
     pub(super) today: Option<Today<'a>>,
 }
 
@@ -179,13 +181,12 @@ impl<'a> Runner<'a> {
         prior_range: DayRange,
     ) -> Result<DaySetup<'a>, RunError> {
         let input = self.input;
-        let fields = input.fields;
         Ok(DaySetup {
             document: self.document,
             registry: input.registry,
             tables: input.tables,
             brokerage: input.brokerage,
-            model: fields.fill_model.per_second(fields.fill_delay_seconds)?,
+            model: self.model,
             in_run: self.in_run,
             risk_free_rates: self.risk_free_rates,
             prior_range,

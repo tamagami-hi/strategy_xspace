@@ -15,6 +15,15 @@ pub enum IvForm {
     Black76,
 }
 
+impl IvForm {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Fyers => "fyers",
+            Self::Black76 => "black76",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CandleIv {
     closes: Vec<u64>,

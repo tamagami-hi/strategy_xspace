@@ -1,0 +1,194 @@
+use crate::archive::chain::columns::Side as ChainSide;
+use crate::archive::layout::Underlying;
+use crate::backtest::ohlc_support::{
+    OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
+};
+use crate::backtest::record::{INSTRUMENTS_FILE, Instruments, RUN_FILE};
+use crate::backtest::support::{Bench, example, fields, files_in, read_only};
+use crate::candles::path::PathOrder;
+use crate::candles::support::path_week;
+use crate::registry::key::{Index, Key};
+use crate::registry::record::{KeyRecord, Record};
+use crate::registry::table::Registry;
+use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
+use crate::results::fills::{FILLS_FILE, Fill};
+use crate::results::json::read_json;
+use crate::results::table::read_table;
+use serde_json::{Value, json};
+use std::fs;
+use std::path::Path;
+use time::macros::date;
+
+fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
+    files_in(folder)
+        .into_iter()
+        .map(|file| {
+            let bytes = fs::read(folder.join(&file)).unwrap();
+            (file, bytes)
+        })
+        .collect()
+}
+
+fn other_ids() -> Registry {
+    let index = Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap();
+    let mut registry = Registry::default();
+    for (id, strike_paise) in [(1, 2_500_000), (2, 2_480_000)] {
+        let key = Key::IndexOption {
+            index,
+            expiry: date!(2026 - 08 - 04),
+            strike_paise,
+            side: ChainSide::Put,
+        };
+        registry.apply(&Record::Key(KeyRecord { id, key })).unwrap();
+    }
+    registry
+}
+
+#[test]
+fn fills_carry_the_runs_own_ids_and_instruments_json_spells_each() {
+    let root = run_week();
+    let mut bench = OhlcBench::new();
+    bench.registry = other_ids();
+    let stored = bench.archive.join("registry.v1.log");
+    fs::write(&stored, b"a stored registry the run must not touch").unwrap();
+    let before = fs::read(&stored).unwrap();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let ids: Vec<(u16, u32)> = fills
+        .iter()
+        .map(|fill| (fill.leg, fill.security_id))
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            (0, 12),
+            (1, 4),
+            (0, 12),
+            (1, 4),
+            (0, 12),
+            (1, 4),
+            (0, 12),
+            (1, 4)
+        ]
+    );
+    let spelled: Instruments = read_json(&folder.path().join(INSTRUMENTS_FILE)).unwrap();
+    let spelled: Vec<(u32, String)> = spelled
+        .instruments
+        .into_iter()
+        .map(|instrument| (instrument.id, instrument.key))
+        .collect();
+    assert_eq!(
+        spelled,
+        [
+            (4, "OPT:NFO:NIFTY:2026-08-04:2480000:PE".to_string()),
+            (12, "OPT:NFO:NIFTY:2026-08-04:2500000:PE".to_string()),
+        ]
+    );
+    assert_eq!(fs::read(&stored).unwrap(), before);
+}
+
+#[test]
+fn an_ohlc_run_json_names_its_candles_and_each_days_chain_expiry() {
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) =
+        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::LowFirst));
+    let summary = result.unwrap();
+    let run: Value =
+        serde_json::from_slice(&fs::read(folder.path().join(RUN_FILE)).unwrap()).unwrap();
+    assert_eq!(
+        (&run["data_mode"], &run["bar_timeframe"], &run["fill_model"]),
+        (&json!("ohlc"), &json!("1m"), &json!("next_bar_open"))
+    );
+    assert_eq!(
+        run["candles"],
+        json!({ "path": "low_first", "slippage_paise": 50, "iv": null })
+    );
+    assert_eq!(
+        run["chain_expiries"],
+        json!({ "2026-07-29": "2026-08-04", "2026-07-30": "2026-08-04" })
+    );
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    let sources: Vec<_> = days.iter().map(|day| day.data_source).collect();
+    assert_eq!(sources, [Some(DataSource::Candles); 2]);
+    assert!(summary.metrics.labels.contains(
+        &"OHLC 1m (FYERS): path low_first, slippage ₹0.50 per unit a fill, IV not read; fills approximate (no quotes)"
+            .to_string()
+    ));
+}
+
+#[test]
+fn the_same_ohlc_run_twice_writes_the_same_bytes() {
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let bench = OhlcBench::new();
+    let (first, done) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    done.unwrap();
+    let (second, done) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    done.unwrap();
+    assert_eq!(bytes_of(first.path()), bytes_of(second.path()));
+}
+
+#[test]
+fn a_per_second_run_writes_no_candle_keys_and_no_instruments() {
+    let bench = Bench::examples();
+    let (folder, result) = bench.run(
+        &example(),
+        fields(date!(2026 - 10 - 20), date!(2026 - 10 - 28)),
+    );
+    result.unwrap();
+    let run: Value =
+        serde_json::from_slice(&fs::read(folder.path().join(RUN_FILE)).unwrap()).unwrap();
+    assert!(run.get("candles").is_none() && run.get("chain_expiries").is_none());
+    assert!(!folder.path().join(INSTRUMENTS_FILE).exists());
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    assert!(
+        days.iter()
+            .all(|day| day.data_source.is_none() || day.data_source == Some(DataSource::Archive))
+    );
+}
+
+#[test]
+fn on_dates_the_archive_also_holds_only_the_candle_files_are_read() {
+    let root = path_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(date!(2026 - 08 - 31), date!(2026 - 09 - 01));
+    let archived = Bench::archive();
+    let mut beside = OhlcBench::new();
+    beside.archive = archived.archive.clone();
+    let alone = OhlcBench::new();
+    let (with_archive, done) = beside.run(&document, fields, &candles(&root, PathOrder::Colour));
+    done.unwrap();
+    let (without, done) = alone.run(&document, fields, &candles(&root, PathOrder::Colour));
+    done.unwrap();
+    let fills: Vec<Fill> = read_table(&with_archive.path().join(FILLS_FILE)).unwrap();
+    assert!(!fills.is_empty());
+    assert_eq!(bytes_of(with_archive.path()), bytes_of(without.path()));
+}
+
+fn gaps_of(root: &Path, from: time::Date, to: time::Date) -> Vec<Option<i32>> {
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(from, to);
+    let (folder, result) =
+        OhlcBench::new().run(&document, fields, &candles(root, PathOrder::Colour));
+    result.unwrap();
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    days.iter()
+        .map(|day| day.data_source.map(|_| day.gaps))
+        .collect()
+}
+
+#[test]
+fn a_candle_days_gaps_are_the_window_seconds_its_frames_do_not_cover() {
+    assert_eq!(
+        gaps_of(&run_week(), WEDNESDAY, THURSDAY),
+        [Some(0), Some(0)]
+    );
+    let monday = date!(2026 - 08 - 31);
+    assert_eq!(gaps_of(&path_week(), monday, monday), [Some(60)]);
+}

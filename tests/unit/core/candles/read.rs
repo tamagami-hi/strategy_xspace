@@ -3,7 +3,8 @@ use crate::candles::frame::Cell;
 use crate::candles::header::Schema;
 use crate::candles::names::Timeframe;
 use crate::candles::support::{
-    EQUITY_V1, EQUITY_V2, OVERLAP_CHAIN, assert_tally, manifest, number, ohlc, path_week, place,
+    EQUITY_V1, EQUITY_V2, OVERLAP_CHAIN, assert_tally, candle_fixtures, manifest, number, ohlc,
+    path_week, place,
 };
 use serde_json::Value;
 use std::mem::size_of;
@@ -101,6 +102,13 @@ fn every_fixture_day_decodes_to_the_python_decoders_manifest() {
 #[test]
 fn every_path_week_day_decodes_to_the_python_decoders_manifest() {
     check_listed("path_files", "PATH/", &path_week(), 14);
+}
+
+#[test]
+fn every_run_week_day_decodes_to_the_python_decoders_manifest() {
+    let fixtures = candle_fixtures();
+    check_listed("run_files", "RUN/", &fixtures.join("RUN"), 10);
+    check_listed("run_b_files", "RUN_B/", &fixtures.join("RUN_B"), 10);
 }
 
 fn check_listed(key: &str, top: &str, root: &Path, count: usize) {

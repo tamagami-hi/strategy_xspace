@@ -1,0 +1,197 @@
+use super::days::{Simulated, Wave};
+use super::expressions::{Warm, expression_states, warm_dates, warm_sources};
+use super::input::{HeldDay, LeftOut, Progress, RunError, RunInput};
+use super::prior::Past;
+use super::runner::Runner;
+use super::session::RunDays;
+use super::threads::each;
+use super::vix::{VixDay, VixSource};
+use super::warm::walk;
+use super::window::warm_windows;
+use crate::adjust::view::run_settings;
+use crate::calendar::market::Unannualised;
+use crate::clock::sources::SourceDays;
+use crate::clock::{Clock, Opens};
+use crate::results::settings::Settings;
+use crate::spec::document::StrategyType;
+use crate::spec::expressions::ExpressionDay;
+use crate::view::warmup::newest_first;
+use crate::view::wave_pricing::WavePricing;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use crate::sim::fill::Model;
+
+const PROGRESS_EVERY: Duration = Duration::from_secs(1);
+
+pub(super) struct Feed<S: Opens<Day = SourceDays>> {
+    pub(super) days: RunDays,
+    pub(super) clock: Clock<S>,
+    pub(super) vix: VixSource,
+    pub(super) named: Vec<(String, VixSource)>,
+    pub(super) model: Model,
+}
+
+pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
+    input: &RunInput<'_>,
+    wave: &Wave<'_>,
+    feed: Feed<S>,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<Vec<Simulated>, RunError> {
+    let document = wave
+        .documents
+        .first()
+        .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
+    let Feed {
+        days:
+            RunDays {
+                archived_dates,
+                dates,
+                mut days,
+                mut left_out,
+            },
+        mut clock,
+        mut vix,
+        named: mut named_vix,
+        model,
+    } = feed;
+    let special_sessions = input.fields.special_sessions;
+    let settings: Vec<Settings> = wave
+        .documents
+        .iter()
+        .map(|document| run_settings(document, special_sessions))
+        .collect();
+    let archived_dates = Arc::new(archived_dates);
+    let states = expression_states(wave.documents)?;
+    let warm_source = warm_sources(input, wave.documents)?;
+    let warms = states.iter().flatten().any(|state| {
+        let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
+        held.needs_warm_up()
+    });
+    let warm_dates = if warms {
+        warm_dates(input, document)?
+    } else {
+        Vec::new()
+    };
+    let pricing = (wave.documents.len() > 1).then(WavePricing::default);
+    let mut runners: Vec<Runner<'_>> = wave
+        .documents
+        .iter()
+        .zip(&settings)
+        .zip(&states)
+        .enumerate()
+        .map(|(place, ((document, settings), state))| Runner {
+            input,
+            document,
+            in_run: if document.strategy_type == StrategyType::Intraday {
+                wave.in_run
+            } else {
+                Some(settings)
+            },
+            risk_free_rates: wave.risk_free_rates,
+            keep_equity: wave.keep_equity,
+            out: Simulated::default(),
+            realised_before: Some(0),
+            held: None,
+            archived_dates: Arc::clone(&archived_dates),
+            past: Past::default(),
+            expressions: state.as_ref().map(|state| ExpressionDay {
+                state,
+                sessions_per_year: Err(Unannualised::NoSessions),
+            }),
+            market_rows: wave.market_rows,
+            minute_rows: wave.minute_rows,
+            warm: warms.then_some(Warm { dates: &warm_dates }),
+            warmed: false,
+            fresh: state.as_ref().map(|state| {
+                let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
+                held.clone()
+            }),
+            entries_end: wave.entries_end.get(place).copied().flatten(),
+            pricing: pricing.as_ref(),
+            model,
+            today: None,
+        })
+        .collect();
+    warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
+    let total = dates.len() as u32;
+    let mut largest = None;
+    let mut reported: Option<Instant> = None;
+    for (done, date) in dates.iter().enumerate() {
+        if stop.load(Ordering::Relaxed) {
+            return Err(RunError::Stopped);
+        }
+        let final_day = done + 1 == dates.len();
+        match left_out.remove(date) {
+            Some(out) => {
+                let day = days.remove(date);
+                for runner in &mut runners {
+                    runner.left_out(out.clone(), day.clone(), final_day);
+                }
+            }
+            None => {
+                let (_, opened) = clock
+                    .next_day_or_stop(stop)
+                    .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;
+                if stop.load(Ordering::Relaxed) {
+                    return Err(RunError::Stopped);
+                }
+                let vix_day = vix.next_sources(opened.as_ref().ok(), stop)?;
+                let named = named_vix
+                    .iter_mut()
+                    .map(|(name, source)| {
+                        let day = source.next_sources(opened.as_ref().ok(), stop)?;
+                        Ok((name.clone(), day))
+                    })
+                    .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;
+                if let Ok(day) = &opened {
+                    largest = HeldDay::larger(largest, *date, day.heap_bytes());
+                }
+                match opened {
+                    Ok(day) => {
+                        let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
+                        each(&mut runners, wave.threads, |runner| {
+                            runner.note_named_vix(&named);
+                            runner.open(Arc::clone(&day), vix_day.clone())
+                        })?;
+                        let warm = newest_first(warm_dates.iter().copied(), *date);
+                        walk(&warm_source, &warm, &mut runners, wave.threads, stop)?;
+                        each(&mut runners, wave.threads, |runner| {
+                            runner.close(stop, final_day)
+                        })?
+                    }
+                    Err(error) => {
+                        let out = LeftOut::of_failed_open(*date, error)?;
+                        for runner in &mut runners {
+                            runner.left_out(out.clone(), None, final_day);
+                        }
+                    }
+                }
+            }
+        }
+        if final_day || reported.is_none_or(|last| last.elapsed() >= PROGRESS_EVERY) {
+            reported = Some(Instant::now());
+            let pnl_paise = match runners.as_slice() {
+                [runner] => runner
+                    .out
+                    .days
+                    .iter()
+                    .filter(|day| !day.status.is_gap())
+                    .try_fold(0i64, |sum, day| sum.checked_add(day.net_pnl?)),
+                _ => None,
+            };
+            progress(&Progress {
+                days_done: done as u32 + 1,
+                days_total: total,
+                pnl_paise,
+            });
+        }
+    }
+    let simulated = runners.into_iter().map(|runner| Simulated {
+        largest_day: largest,
+        ..runner.out
+    });
+    Ok(simulated.collect())
+}
