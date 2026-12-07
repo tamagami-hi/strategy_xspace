@@ -1,9 +1,17 @@
 import json
+from bisect import bisect_left
 from datetime import date
+from itertools import pairwise
 
 import pytest
 from tools.fyers.answers import RateLimited
-from tools.fyers.limiter import BACKOFF_SECONDS, Breaches, DayBlocked, Limiter
+from tools.fyers.limiter import (
+    BACKOFF_SECONDS,
+    START_GAP_SECONDS,
+    Breaches,
+    DayBlocked,
+    Limiter,
+)
 
 DAY = date(2026, 12, 3)
 
@@ -34,6 +42,61 @@ def test_calls_are_spaced_so_no_minute_holds_more_than_400(tmp_path):
     busiest = max(sum(1 for s in starts if t <= s < t + 60) for t in starts)
     assert busiest <= 400
     assert starts[-1] - starts[0] == pytest.approx(1199 * 0.15)
+
+
+def capped(tmp_path, time, per_minute):
+    return Limiter(
+        Breaches(tmp_path / "limits.json"),
+        lambda: DAY,
+        time.clock,
+        time.sleep,
+        per_minute=per_minute,
+    )
+
+
+@pytest.mark.parametrize("per_minute", [300, 400, 500])
+def test_no_two_starts_are_closer_than_the_start_gap_and_the_minute_cap_holds(
+    tmp_path, per_minute
+):
+    time = FakeTime()
+    pace = capped(tmp_path, time, per_minute)
+    starts = []
+    for _ in range(3 * per_minute):
+        pace.run(lambda: starts.append(time.now))
+    gaps = [later - earlier for earlier, later in pairwise(starts)]
+    assert min(gaps) >= START_GAP_SECONDS - 1e-9
+    busiest = max(bisect_left(starts, t + 60) - n for n, t in enumerate(starts))
+    assert busiest <= per_minute
+    assert busiest <= 60 / START_GAP_SECONDS
+
+
+def test_eight_workers_take_slots_at_least_the_start_gap_apart(tmp_path):
+    import threading
+    import time as real
+
+    still = FakeTime()
+    slots = []
+    guard = threading.Lock()
+
+    def yielding_sleep(seconds):
+        with guard:
+            slots.append(seconds)
+        real.sleep(0.001)
+
+    pace = capped(tmp_path, still, 500)
+    pace.sleep = yielding_sleep
+
+    def worker():
+        for _ in range(20):
+            pace.run(lambda: "candles")
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    expected = [round(START_GAP_SECONDS * n, 6) for n in range(1, 160)]
+    assert sorted(round(s, 6) for s in slots) == expected
 
 
 def test_a_rate_limit_answer_waits_out_the_minute_and_tries_again(tmp_path):

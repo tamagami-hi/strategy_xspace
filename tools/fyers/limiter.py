@@ -10,6 +10,7 @@ from tools.fyers.answers import RateLimited
 from tools.fyers.files import write_json
 
 PER_MINUTE = 400
+START_GAP_SECONDS = 0.125
 BACKOFF_SECONDS = 65
 STOP_AT_BREACHES = 2
 DAILY_STOP = 490_000
@@ -87,7 +88,7 @@ class Limiter:
         self.today = today
         self.clock = clock
         self.sleep = sleep
-        self.interval = SECONDS_A_MINUTE / per_minute
+        self.interval = max(SECONDS_A_MINUTE / per_minute, START_GAP_SECONDS)
         self.next_at: float | None = None
         self.paused_until = float("-inf")
         self.lock = threading.Lock()
