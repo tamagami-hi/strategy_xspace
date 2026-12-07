@@ -45,6 +45,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | 2026-11-04 | [b2-store.md](reports/2026-11-04/b2-store.md) | B2's targets on `beonedge` at each encoding, and the encoding chosen. |
 | 2026-11-04 | [b10-feed.md](reports/2026-11-04/b10-feed.md) | B10's evidence on `beonedge`: every documented example from the archive and the store, `underlyings`, and the large requests. |
 | 2026-11-05 | [signature.md](reports/2026-11-05/signature.md) and [its output](reports/2026-11-05/signature.json) | The signature plot on the whole archive, 44 sessions per index, by `ssp-app check signature`: what 1-second sampling of each index's spot carries, in plain words, with the command and the limits. |
+| 2026-12-08 | [d74-rebuild-check.md](reports/2026-12-08/d74-rebuild-check.md) | D74's check: the admin registry check on the test stack (716 source-days reproduced, none withdrawn); `check register` on a copy of its registry, with BANKEX 2026-08-10 withheld by a separate bind-mounted folder, failing at that day without the list and reproducing 715 source-days with 1 taken as withdrawn with it; the previous release ignores the list. |
 
 ### completed/: built
 
