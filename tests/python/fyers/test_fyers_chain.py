@@ -165,33 +165,46 @@ def test_a_spot_halfway_between_two_strikes_takes_the_higher_as_tickvault_rounds
     assert frames[0].strikes == (2_500_000, 2_505_000)
 
 
-def test_a_strike_is_listed_on_a_day_once_it_has_traded_by_then(tmp_path):
+def keep_strike(raw, strike, windows):
+    for side in ("CE", "PE"):
+        symbol = option_symbol(NIFTY, "NIFTY", NEAR, strike, side)
+        for window, stamps in windows:
+            rows = [option_row(stamp, strike // 100) for stamp in stamps]
+            keep_contract(raw, NIFTY, NEAR, symbol, window, rows)
+
+
+def test_a_strike_first_trading_during_a_day_joins_the_axis_the_next_day(tmp_path):
     raw = Raw(tmp_path, Plain())
     for day in (DAY, NEXT):
-        keep_index(raw, NIFTY, day, {at(day, 9, 15): 25_000.0})
-    keep_chain(raw, NIFTY, "NIFTY", NEAR, [25_000], (EARLIER, DAY, NEXT))
-    keep_chain(raw, NIFTY, "NIFTY", NEAR, [25_050], (NEXT,))
-    for side in ("CE", "PE"):
-        symbol = option_symbol(NIFTY, "NIFTY", NEAR, 24_950, side)
-        october = (date(2026, 10, 1), date(2026, 10, 31))
-        keep_contract(
-            raw,
-            NIFTY,
-            NEAR,
-            symbol,
-            october,
-            [option_row(at(date(2026, 10, 20), 10, 0), 300)],
+        keep_index(
+            raw, NIFTY, day, {at(day, 9, 15): 25_000.0, at(day, 14, 0): 25_010.0}
         )
-        later = [option_row(at(NEXT, 9, 15), 301)]
-        keep_contract(raw, NIFTY, NEAR, symbol, (date(2026, 11, 1), NEAR), later)
+    keep_chain(raw, NIFTY, "NIFTY", NEAR, [25_000], (EARLIER, DAY, NEXT))
+    life = (date(2026, 11, 2), NEAR)
+    keep_strike(raw, 25_050, [(life, [at(DAY, 14, 0), at(NEXT, 9, 16)])])
     run(tmp_path, DAY, NEXT)
     _, today = read_chain_day(tmp_path, "NSE", "NIFTY", DAY)
     _, tomorrow = read_chain_day(tmp_path, "NSE", "NIFTY", NEXT)
-    assert today[0].strikes == (2_495_000, 2_500_000)
-    assert set(today[0].calls.flags) == {0, EVERY}
-    assert today[0].calls.flags[0] == 0
-    assert tomorrow[0].strikes == (2_495_000, 2_500_000, 2_505_000)
-    assert tomorrow[0].calls.close[0] == 30_100
+    assert {f.strikes for f in today} == {(2_500_000,)}
+    assert {f.strikes for f in tomorrow} == {(2_500_000, 2_505_000)}
+    late = next(f for f in tomorrow if f.timestamp_unix_ms == at(NEXT, 9, 16) * 1000)
+    assert late.calls.close[1] == 25_000
+
+
+def test_a_strike_traded_in_the_first_spot_minute_or_an_earlier_window_is_on_it(
+    tmp_path,
+):
+    raw = Raw(tmp_path, Plain())
+    keep_index(raw, NIFTY, DAY, {at(DAY, 9, 15): 25_000.0})
+    life = (date(2026, 11, 2), NEAR)
+    keep_strike(raw, 25_000, [(life, [at(DAY, 9, 15)])])
+    keep_strike(raw, 25_050, [(life, [at(DAY, 9, 16)])])
+    october = (date(2026, 10, 1), date(2026, 10, 31))
+    keep_strike(raw, 24_950, [(october, [at(date(2026, 10, 20), 10, 0)]), (life, [])])
+    run(tmp_path)
+    _, frames = read_chain_day(tmp_path, "NSE", "NIFTY", DAY)
+    assert {f.strikes for f in frames} == {(2_495_000, 2_500_000)}
+    assert frames[0].calls.flags == (0, EVERY)
 
 
 def test_the_vix_candle_rides_in_each_frame_it_has_one_for(nifty):

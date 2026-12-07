@@ -19,7 +19,7 @@ from tools.fyers.dayfile import (
     write_day,
 )
 from tools.fyers.groups import FUTURES, Group
-from tools.fyers.ist import day_end, day_start, days
+from tools.fyers.ist import day_start, days
 from tools.fyers.kept import Kept, Seen, inside, preferred, spill
 from tools.fyers.ladder import Step
 from tools.fyers.names import option_parts
@@ -102,13 +102,14 @@ def side(table: dict, symbols: list[str | None], stamp: int) -> Side:
     return Side(*(tuple(cell[i] for cell in cells) for i in range(CELL)))
 
 
-def listed_on(book: Book, held: Day, expiry: date) -> dict[str, tuple[int, str]]:
-    end = day_end(held.day)
+def listed_by(
+    book: Book, held: Day, expiry: date, opened: int
+) -> dict[str, tuple[int, str]]:
     return {
         symbol: place
         for symbol, place in book.contracts[expiry].items()
         if symbol in book.earlier
-        or (symbol in held.seen and held.seen[symbol].first <= end)
+        or (symbol in held.seen and held.seen[symbol].first <= opened)
     }
 
 
@@ -127,11 +128,12 @@ def chain_of(
     if expiry not in book.contracts:
         say(f"{named}: the nearest expiry {expiry} has no kept option answers")
         return None
-    listed = listed_on(book, held, expiry)
+    opened = min(spot)
+    listed = listed_by(book, held, expiry, opened)
     if not listed:
         say(f"{named}: no strike of {expiry} had traded by then; no chain file")
         return None
-    atm, axis = window(sorted({s for s, _ in listed.values()}), spot[min(spot)][1])
+    atm, axis = window(sorted({s for s, _ in listed.values()}), spot[opened][1])
     by_place = {place: symbol for symbol, place in listed.items()}
     calls = [by_place.get((strike, "CE")) for strike in axis]
     puts = [by_place.get((strike, "PE")) for strike in axis]
