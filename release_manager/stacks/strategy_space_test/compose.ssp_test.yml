@@ -112,6 +112,10 @@ services:
       SSP_MAX_BUILDER_JOBS: "1"
       SSP_MAX_ANALYSIS_JOBS: "1"
       SSP_MAX_REPLAYS_PER_USER: "1"
+      # Dhan's public scrip master, as .env.example holds it for live (no
+      # credential): the app downloads it each market day from 09:00 IST and
+      # its lots stand there (SIM-8, D64), so the test reads lots as live does.
+      SSP_LOT_MASTER_URL: https://images.dhan.co/api-data/api-scrip-master-detailed.csv
       SSP_DATABASE_URL:
       SSP_ADMIN_USERNAME:
       SSP_ADMIN_PASSWORD:

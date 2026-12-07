@@ -19,6 +19,7 @@
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
 | Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
 | Admin tables | copied once, at the first start, from the newest live pre-deploy dump | entered by the admin |
+| Lots by day | NSE's contract file from the SPAN folder, and Dhan's public scrip master (`SSP_LOT_MASTER_URL` set in the compose file, no credential) downloaded by the app's own `lot_refresh` each market day from 09:00 IST into its `lots/`; Dhan's lot stands where it was read (SIM-8, D64). Before 2026-12-07 the test stack had no `SSP_LOT_MASTER_URL`, so it never read Dhan's file and showed NSE's days only | the same, `SSP_LOT_MASTER_URL` from the `.env` |
 | Analysis limits | the live `.env`'s `SSP_WORKER_CPU_SECONDS` and `SSP_WORKER_WALL_SECONDS`, read at each `up` (DEP-11): 120 and 300 seconds on 2026-11-30; one unset on live stays unset, the worker's default | the same `.env` |
 | Jobs | one builder job and one analysis at a time; the market-hours hold on, so every job waits for the close | the admin's settings |
 | Its folder | `/srv/backup/STRATEGY_SPACE/test` (`beonedge`, 750) | `/srv/dev_stack/STRATEGY_SPACE/strategy_space` |
