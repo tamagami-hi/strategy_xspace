@@ -38,7 +38,7 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 
 An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Registry and archive, Lots by day, Store, Holidays, Special sessions, Events), **Costs and rates** (Lot sizes, Charges, Sessions, Brokerage plans, Repo rate) and **System** (All jobs, Settings, Service health).
 
-**Special sessions** (an admin's page under Market data) holds the sessions an exchange keeps on one date with hours of their own, such as the Muhurat session: its date, exchange, segment (`fo` or `cm`), open, close, a label and its source. A run over that date trades in those hours, unless it leaves special sessions out.
+**Special sessions** (an admin's page under Market data) holds the sessions an exchange keeps on one date with hours of their own, such as the Muhurat session: its date, exchange, segment (`fo` or `cm`), open, close, a label and its source. A run over that date trades in those hours, unless it leaves special sessions out. Entering or removing one writes that date's stored market rows again, so the per-minute table reads its hours; a view that leaves special sessions out of a run that met none says so.
 
 ## A first strategy
 
