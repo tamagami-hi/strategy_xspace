@@ -1,3 +1,6 @@
+#[path = "side_stop_rules.rs"]
+mod side_stop_rules;
+
 use super::book_replay::{Replayed, at};
 use super::books::{CALL_EXPR, PUT_EXPR, per_side, premium_stop, shorts, with};
 use super::condition_sides::{PUT_DAY, leg, run, side};
@@ -10,36 +13,42 @@ use time::macros::time;
 
 const HAND_OVER: &str = "time >= 10:05:00";
 
-fn own_stop(side: Value, pct: Option<i64>) -> Value {
-    match pct {
-        Some(pct) => with(
-            side,
-            "stop_loss",
-            json!({ "type": "premium_pct", "value": pct }),
-        ),
+fn premium(pct: i64) -> Value {
+    json!({ "type": "premium_pct", "value": pct })
+}
+
+fn own_stop(side: Value, stop: Option<Value>) -> Value {
+    match stop {
+        Some(stop) => with(side, "stop_loss", stop),
         None => side,
     }
 }
 
-fn pair(overall: Option<i64>, put: Option<i64>, call: Option<i64>, call_expr: &str) -> Document {
+fn pair_under(risk: Value, put: Option<Value>, call: Option<Value>, call_expr: &str) -> Document {
     let put_side = own_stop(side(PUT_EXPR, &["pe_short"]), put);
     let call_side = own_stop(side(call_expr, &["ce_short"]), call);
-    shorts(put_side, call_side, |doc| {
-        let mut risk = premium_stop(overall.unwrap_or(10));
-        if overall.is_none() {
-            risk["stop_loss"] = Value::Null;
-        }
-        doc["overall_risk"] = risk;
-    })
+    shorts(put_side, call_side, |doc| doc["overall_risk"] = risk)
 }
 
-fn alone(id: &str, option: &str, expr: &str, pct: i64) -> Vec<Row> {
+fn pair(overall: Option<i64>, put: Option<i64>, call: Option<i64>, call_expr: &str) -> Document {
+    let mut risk = premium_stop(overall.unwrap_or(10));
+    if overall.is_none() {
+        risk["stop_loss"] = Value::Null;
+    }
+    pair_under(risk, put.map(premium), call.map(premium), call_expr)
+}
+
+fn alone_under(id: &str, option: &str, expr: &str, risk: Value) -> Vec<Row> {
     let legs = vec![leg(id, option, "sell", "ATM")];
     let document = per_side(legs, vec![side(expr, &[id])], |doc| {
         doc["entry"].as_object_mut().unwrap().remove("books");
-        doc["overall_risk"] = premium_stop(pct);
+        doc["overall_risk"] = risk;
     });
     run(&document, PUT_DAY, PUT_DAY)
+}
+
+fn alone(id: &str, option: &str, expr: &str, pct: i64) -> Vec<Row> {
+    alone_under(id, option, expr, premium_stop(pct))
 }
 
 fn together(put: Vec<Row>, call: Vec<Row>) -> Vec<Row> {
