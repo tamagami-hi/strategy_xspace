@@ -21,7 +21,7 @@ The reference is computed in Python with no engine code, from the replay's per-s
 - **Entry:** the first bar that closes below the VWAP, while a jump lies among the 30 bars before it.
 - **Side:** the latest jump's spot close less the spot close at its low.
 
-Script: `.temp/teststack-entry/jumprule_reference.py`, run with `ssp_test.sh drive --file … -- study jumprule_reference.py`.
+Script: `.temp/studies/teststack-entry/jumprule_reference.py`, run with `ssp_test.sh drive --file … -- study jumprule_reference.py`.
 
 ## Result
 
