@@ -1,0 +1,141 @@
+import json
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+
+from tools.fyers.answers import FIXED_COLUMNS, ApiError, columns, rows
+from tools.fyers.candles import (
+    FLAG_DELTA,
+    FLAG_GAMMA,
+    FLAG_IV,
+    FLAG_OI,
+    FLAG_PRESENT,
+    FLAG_THETA,
+    FLAG_VEGA,
+    FLAG_VOLUME,
+    CandleError,
+    paise,
+)
+from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
+from tools.fyers.ist import day_end, day_start
+from tools.fyers.ladder import Step
+from tools.fyers.rawstore import Raw
+
+CONTRACT_ENDPOINTS = frozenset({"expired", GREEKS, "history-oi"})
+GREEK_FLAGS = {
+    "iv": FLAG_IV,
+    "delta": FLAG_DELTA,
+    "gamma": FLAG_GAMMA,
+    "theta": FLAG_THETA,
+    "vega": FLAG_VEGA,
+}
+
+
+@dataclass(frozen=True)
+class Kept:
+    key: str
+    endpoint: str
+    underlying: str
+    expiry: date | None
+    symbol: str
+    start: int
+    end: int
+
+
+def parse_key(key: str, step: Step) -> Kept | None:
+    parts = key.split("/")
+    if parts[0] != step.name or len(parts) < 4:
+        return None
+    endpoint = parts[1]
+    try:
+        start, end = (int(n) for n in parts[-1].split("-"))
+        if endpoint in CONTRACT_ENDPOINTS and len(parts) == 6:
+            return Kept(
+                key,
+                endpoint,
+                parts[2],
+                date.fromisoformat(parts[3]),
+                parts[4],
+                start,
+                end,
+            )
+        if endpoint == "history" and len(parts) == 4:
+            return Kept(key, endpoint, "", None, parts[2], start, end)
+    except ValueError:
+        return None
+    return None
+
+
+def kept_index(raw: Raw, step: Step) -> list[Kept]:
+    return [
+        k
+        for e in raw.entries()
+        if e.get("s") != REFUSED and (k := parse_key(e["key"], step)) is not None
+    ]
+
+
+def inside(kept: list[Kept], first: date, last: date) -> list[Kept]:
+    return [k for k in kept if k.start <= day_end(last) and k.end >= day_start(first)]
+
+
+def preferred(kept: list[Kept]) -> list[Kept]:
+    answered = {(k.symbol, k.start, k.end) for k in kept if k.endpoint == GREEKS}
+    return [
+        k
+        for k in kept
+        if k.endpoint != "expired" or (k.symbol, k.start, k.end) not in answered
+    ]
+
+
+def measure(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def count(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return int(value) if value >= 0 and value == int(value) else None
+
+
+def candle_rows(body: dict) -> list[list]:
+    named = columns(body)
+    missing = [name for name in FIXED_COLUMNS if name not in named]
+    if missing:
+        raise ApiError(None, f"the answer's columns lack {', '.join(missing)}")
+    at = {name: named.index(name) for name in FIXED_COLUMNS}
+    oi = named.index("open_interest") if "open_interest" in named else len(named)
+    greek_at = {GREEK_NAMES[n]: i for i, n in enumerate(named) if n in GREEK_NAMES}
+    found = []
+    for row in rows(body):
+        try:
+            prices = [paise(row[at[name]]) for name in ("open", "high", "low", "close")]
+        except CandleError:
+            continue
+        volume = count(row[at["volume"]])
+        interest = count(row[oi]) if len(row) > oi else None
+        flags = FLAG_PRESENT | (FLAG_VOLUME if volume is not None else 0)
+        flags |= FLAG_OI if interest is not None else 0
+        greeks = []
+        for name, flag in GREEK_FLAGS.items():
+            value = measure(row[greek_at[name]]) if name in greek_at else None
+            flags |= flag if value is not None else 0
+            greeks.append(value or 0.0)
+        stamp = row[at["timestamp"]]
+        found.append([stamp, flags, *prices, volume or 0, interest or 0, *greeks])
+    return found
+
+
+def readable_rows(
+    raw: Raw, item: Kept, say: Callable[[str], None]
+) -> list[list] | None:
+    text = raw.text(item.key)
+    if text is None:
+        return None
+    try:
+        return candle_rows(json.loads(text))
+    except (ApiError, ValueError) as error:
+        say(f"refused {item.key}: {error}; its candles are not written")
+        return None
