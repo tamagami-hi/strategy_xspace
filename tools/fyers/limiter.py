@@ -101,28 +101,37 @@ class Limiter:
     def run(self, call: Callable[[], dict]) -> dict:
         self.check()
         while True:
-            self.wait()
+            started = self.wait()
             try:
                 return call()
             except RateLimited:
-                self.breached()
+                self.breached(started)
 
-    def breached(self) -> None:
+    def breached(self, started: float) -> None:
         with self.lock:
-            now = self.clock()
-            if now < self.paused_until:
-                return
-            count = self.breaches.add(self.today())
-            if count >= STOP_AT_BREACHES:
-                raise blocked(count) from None
-            self.paused_until = now + BACKOFF_SECONDS
+            if started < self.paused_until:
+                count = self.breaches.today(self.today())
+            else:
+                count = self.breaches.add(self.today())
+                self.paused_until = self.clock() + BACKOFF_SECONDS
+        if count >= STOP_AT_BREACHES:
+            raise blocked(count) from None
 
-    def wait(self) -> None:
+    def reserve(self) -> tuple[float, float]:
         with self.lock:
             now = self.clock()
             start = max(now, self.paused_until, self.next_at or now)
             self.next_at = start + self.interval
-            if self.daily is not None:
-                self.daily.spend(self.today())
-        if start > now:
-            self.sleep(start - now)
+            return now, start
+
+    def wait(self) -> float:
+        while True:
+            now, start = self.reserve()
+            if start > now:
+                self.sleep(start - now)
+            with self.lock:
+                self.check()
+                if start >= self.paused_until:
+                    if self.daily is not None:
+                        self.daily.spend(self.today())
+                    return start
