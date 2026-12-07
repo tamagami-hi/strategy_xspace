@@ -12,6 +12,7 @@ import { DelayField } from './DelayField'
 import { type StrategyChoice, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
+export const ON_CANDLES = 'A strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (Q-94).'
 const FILL_MODELS: [FillModel, string][] = [
   ['next_touch', "next second's bid or ask"],
   ['same_touch', "the same second's bid or ask, optimistic"],
@@ -134,10 +135,12 @@ export function StrategySelect({
   choice,
   fromRun,
   underlying,
+  candles = false,
 }: {
   choice: StrategyChoice
   fromRun: boolean
   underlying: string
+  candles?: boolean
 }) {
   const { strategies, picked, onPicked, held } = choice
   if (fromRun) {
@@ -147,8 +150,8 @@ export function StrategySelect({
     <label>
       Strategy
       <select
-        value={picked.strategy}
-        disabled={held}
+        value={candles ? '' : picked.strategy}
+        disabled={held || candles}
         onChange={(event) => onPicked({ ...picked, strategy: event.target.value, version: null })}
       >
         <option value="">none, only watch the day</option>
@@ -165,15 +168,20 @@ export function StrategySettings({
   fromRun,
   underlying,
   date,
+  candles = false,
 }: {
   choice: StrategyChoice
   fromRun: boolean
   underlying: string
   date: string
+  candles?: boolean
 }) {
   const { strategies, picked, held } = choice
   const rows = strategies.data?.items ?? []
   const range = date === '' ? null : { from: date, to: date }
+  if (candles) {
+    return <p className={styles.note}>{ON_CANDLES}</p>
+  }
   if (fromRun) {
     return <RunNote choice={choice} range={range} />
   }

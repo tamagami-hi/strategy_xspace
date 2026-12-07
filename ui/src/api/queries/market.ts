@@ -1,8 +1,9 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { getJson } from '../client'
-import type { Chain, MarketDays } from '../types/market'
+import type { CandleDays, Chain, MarketDays } from '../types/market'
 
 const MARKET_DAYS = '/api/v1/market/days'
+const CANDLE_DAYS = '/api/v1/market/candle-days'
 const NAMED = ':'
 
 export function marketDaysKey(source: string | null) {
@@ -21,6 +22,13 @@ export function useMarketDays(source: string | null) {
   return useQuery({
     queryKey: marketDaysKey(source),
     queryFn: source === null ? skipToken : () => getJson<MarketDays>(`${MARKET_DAYS}?source=${sourceParam(source)}`),
+  })
+}
+
+export function useCandleDays(source: string | null) {
+  return useQuery({
+    queryKey: ['market', 'candle-days', source],
+    queryFn: source === null ? skipToken : () => getJson<CandleDays>(`${CANDLE_DAYS}?source=${sourceParam(source)}`),
   })
 }
 

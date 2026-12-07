@@ -47,3 +47,18 @@ export interface MarketDay {
 export interface MarketDays {
   days: MarketDay[]
 }
+export interface CandleDay {
+  date: string
+  spot?: boolean
+  chain?: boolean
+  vix?: boolean
+}
+export interface CandleDays {
+  source: string
+  timeframe: string
+  step_seconds: number
+  days: CandleDay[]
+  skipped: { partial: number; misnamed: number; wrong_year: number }
+  unreadable: string[]
+  reason: { code: string; message: string } | null
+}

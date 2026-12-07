@@ -1,14 +1,15 @@
 import { type FormEvent, useState } from 'react'
 import { hasOptionChain } from '../api/catalogue'
-import { useMarketDays } from '../api/queries/market'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
-import type { MarketDay } from '../api/types/replay'
+import type { NewReplay } from '../api/types/replay'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
+import { CandleNote, DaySelect, NoChainNote, SourceSelect } from './DayChoice'
 import { StrategySelect, StrategySettings } from './StrategyPicker'
+import { useDayChoice } from './useDayChoice'
 import type { OpenAsked, ReplaySession } from './useReplaySession'
-import { useStrategyChoice } from './useStrategyChoice'
+import { type Attachment, useStrategyChoice } from './useStrategyChoice'
 
 export interface ReplaySearch {
   date?: string
@@ -18,20 +19,6 @@ export interface ReplaySearch {
 
 function canReplay(entry: UnderlyingEntry) {
   return hasOptionChain(entry) || (entry.kind === 'stock' && entry.instruments.some((each) => each.instrument === 'equity'))
-}
-
-function daysOf(entry: UnderlyingEntry | undefined) {
-  if (entry === undefined) {
-    return null
-  }
-  return entry.kind === 'stock' ? 'stocks' : `index:${entry.name}`
-}
-
-function dayText({ date, in_store: stored, axis_trusted: trusted }: MarketDay) {
-  if (!trusted) {
-    return `${date} (axis untrusted, left out)`
-  }
-  return stored ? date : `${date} (not stored yet, slower)`
 }
 
 function Group({ label, entries }: { label: string; entries: readonly UnderlyingEntry[] | undefined }) {
@@ -49,24 +36,18 @@ function Group({ label, entries }: { label: string; entries: readonly Underlying
   )
 }
 
-function listedFor(entry: UnderlyingEntry | undefined, days: readonly MarketDay[]) {
-  const equity = entry?.kind === 'stock' ? entry.instruments.find((each) => each.instrument === 'equity') : undefined
-  if (!equity) {
-    return days
+function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment): NewReplay {
+  if (candles) {
+    return { date, underlying, source: 'candles' }
   }
-  const from = equity.first_date ?? ''
-  const to = equity.last_date ?? '9999-12-31'
-  return days.filter((day) => day.date >= from && day.date <= to)
+  return { date, underlying, ...(strategy ? { strategy } : {}) }
 }
 
-function newestFirst(days: MarketDay[]) {
-  return days.toSorted((left, right) => right.date.localeCompare(left.date))
-}
-
-export function watchingText({ date, underlying, attached, plan }: ReplaySession) {
+export function watchingText({ date, underlying, attached, plan, source }: ReplaySession) {
   const strategy = attached === null ? 'without a strategy' : `with ${attached}`
   const brokerage = attached === null ? '' : `, ${plan === null ? 'excl. brokerage' : `brokerage by ${plan}`}`
-  return `Watching ${date}, ${underlying}, ${strategy}${brokerage}`
+  const candles = source === 'candles' ? 'minute candles, ' : ''
+  return `Watching ${date}, ${underlying}, ${candles}${strategy}${brokerage}`
 }
 
 export function DayBar({
@@ -88,22 +69,20 @@ export function DayBar({
 }) {
   const catalogue = useUnderlyings()
   const [underlying, setUnderlying] = useState(search.underlying ?? session?.underlying ?? '')
-  const [date, setDate] = useState(search.date ?? session?.date ?? '')
   const offered = catalogue.data?.underlyings.filter(canReplay)
   const entry = offered?.find((each) => each.name === underlying)
   const stock = entry?.kind === 'stock'
-  const days = useMarketDays(daysOf(entry))
-  const choice = useStrategyChoice(search.run, underlying)
-  const listed = newestFirst([...listedFor(entry, days.data?.days ?? [])])
-  const usable = listed.some((day) => day.date === date && day.axis_trusted)
-  const { strategy, name, ready } = choice.attachment
   const fromRun = search.run !== undefined
+  const day = useDayChoice(entry, search.date ?? session?.date ?? '', !fromRun)
+  const { date, source } = day
+  const candles = source === 'candles'
+  const choice = useStrategyChoice(search.run, underlying)
+  const { name, ready } = choice.attachment
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (entry) {
-      const replay = { date, underlying, ...(strategy ? { strategy } : {}) }
-      const plan = strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
-      onOpen({ replay, attached: name, plan })
+      const plan = candles || choice.attachment.strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
+      onOpen({ replay: asked(date, underlying, candles, choice.attachment), attached: candles ? null : name, plan })
     }
   }
   return (
@@ -114,7 +93,7 @@ export function DayBar({
         </p>
       )}
       <form id={form} className={styles.form} aria-label="Open a day" hidden={!open} onSubmit={submit}>
-        <div className={styles.dayRow}>
+        <div className={styles.dayRow} data-sources={day.sources.length}>
           <label>
             Underlying
             <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
@@ -123,19 +102,10 @@ export function DayBar({
               <Group label="F&O stocks" entries={offered?.filter((each) => !hasOptionChain(each))} />
             </select>
           </label>
-          <label>
-            Day
-            <select value={date} onChange={(event) => setDate(event.target.value)}>
-              <option value="">choose one</option>
-              {listed.map((day) => (
-                <option key={day.date} value={day.date} disabled={!day.axis_trusted}>
-                  {dayText(day)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} />
-          <button type="submit" data-variant="primary" disabled={!usable || !ready || busy}>
+          <DaySelect choice={day} />
+          <SourceSelect choice={day} />
+          <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} candles={candles} />
+          <button type="submit" data-variant="primary" disabled={source === null || (!candles && !ready) || busy}>
             Watch the day
           </button>
         </div>
@@ -145,8 +115,10 @@ export function DayBar({
           </p>
         )}
         {stock && <p className={styles.note}>A stock has no option chain: its spot and futures chart, and its option charts are greyed out.</p>}
-        <StrategySettings choice={choice} fromRun={fromRun} underlying={underlying} date={date} />
-        <Problems error={catalogue.error ?? days.error} />
+        <NoChainNote choice={day} />
+        <CandleNote choice={day} />
+        <StrategySettings choice={choice} fromRun={fromRun} underlying={underlying} date={date} candles={candles} />
+        <Problems error={catalogue.error ?? day.problem} />
       </form>
     </div>
   )

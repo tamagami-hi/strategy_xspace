@@ -339,3 +339,6 @@
     height: auto;
   }
 }
+.dayRow[data-sources='2'] {
+  grid-template-columns: minmax(8rem, 11rem) minmax(11rem, 16rem) minmax(10rem, 13rem) minmax(12rem, 1fr) auto;
+}

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
-import type { NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
+import type { DaySource, NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
 import { replayStore, useKeptReplay } from './replayStore'
 
 export interface OpenAsked {
@@ -20,6 +20,7 @@ export interface ReplaySession {
   underlying: string
   attached: string | null
   plan: string | null
+  source?: DaySource
 }
 
 const NOT_FOUND = 404
@@ -64,7 +65,8 @@ export function useReplaySession() {
       const said = await closeOlder()
       const opened = await opening.mutateAsync(asked)
       const { date, underlying } = asked
-      const session = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
+      const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
+      const session = opened.source === 'candles' ? { ...kept, source: opened.source } : kept
       replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
     } catch (error) {
       setProblem(error as Error)

@@ -5,11 +5,13 @@ import type { Unknowns } from './unknowns'
 export type Gap = [number, number]
 export type ReplaySpeed = 1 | 2 | 5 | 10 | 30 | 60
 
+export type DaySource = 'seconds' | 'candles'
 export interface ReplayGrid {
   first_ts: number
   last_ts: number
   seconds: number
   gaps: Gap[]
+  step_seconds?: number
 }
 export interface ReplayStrategy {
   strategy_id: string
@@ -25,16 +27,24 @@ export interface NewReplay {
   date: string
   underlying: string
   strategy?: ReplayStrategy
+  source?: 'candles'
 }
 export interface ReplayChain {
   expiry: string
   strikes: number[]
+}
+export interface CandleFiles {
+  files: string[]
+  refused_frames: Record<string, number>
+  no_chain: string | null
 }
 export interface ReplayOpened {
   replay_id: string
   grid: ReplayGrid
   chain: ReplayChain | null
   closed_replay_id?: string | null
+  source?: 'candles'
+  candles?: CandleFiles
 }
 export interface ReplayPosition {
   leg: number
@@ -145,7 +155,7 @@ export type ReplayControl =
   | { action: 'speed'; speed: ReplaySpeed }
   | { action: 'step'; seconds: number }
 
-export type { MarketDay, MarketDays } from './market'
+export type { CandleDay, CandleDays, MarketDay, MarketDays } from './market'
 export interface Instrument {
   security_id: number
   key: string
