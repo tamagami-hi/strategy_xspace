@@ -14,6 +14,9 @@
 #   ssp_test.sh logs [SERVICE]     the last 200 lines of postgres, app or worker
 #   ssp_test.sh load BUNDLE_DIR    ship an export's app and worker images, load them
 #   ssp_test.sh admin-password     a new test admin password, kept on the server only
+#   ssp_test.sh old-copies [--remove]
+#                                  what a deploy would remove of the rehearsal's old
+#                                  copies (DEP-13); --remove removes them
 #   ssp_test.sh drive [--file F]... [--] ARGS
 #                                  tools/teststack/driver.py ARGS inside ssp-test-worker
 #
@@ -128,7 +131,7 @@ local_main() {
     [[ $# -gt 0 ]] && shift
     case "$command" in
         up|seed-move) [[ $# -eq 1 ]] || usage; sync_files; on_server "$command" "$1" ;;
-        down|status|logs|admin-password) sync_files; on_server "$command" "$@" ;;
+        down|status|logs|admin-password|old-copies) sync_files; on_server "$command" "$@" ;;
         load) [[ $# -eq 1 ]] || usage; local_load "$1" ;;
         drive) local_drive "$@" ;;
         *) usage ;;
@@ -326,6 +329,21 @@ server_up() {
 
 stop_app() { compose stop app worker; }
 
+# The rehearsal's old copies in $MOVE_FROM, which up's move marked, asked of with
+# the deploy's own code (DEP-13) through the running test image: reported, or
+# removed with --remove. No release the test can start reads them, since its
+# compose file mounts $DATA_HOME's folders, so no kept release holds them back.
+server_old_copies() {
+    local mode=report
+    case "${1:-}" in
+        '') ;;
+        --remove) mode=remove ;;
+        *) die "usage: old-copies [--remove]" ;;
+    esac
+    [[ "$SSP_VERSION" != none ]] || die "the test stack has not been started: run up first"
+    ssp_remove_old_copies "ssp-app:$SSP_VERSION" ssp-test-old-copy "$mode"
+}
+
 # The rehearsal's stand-in for the live app data folder: uid 10001's, mode 750,
 # with a copy of the test volume's market/ and registry/, made once with the
 # test app and worker stopped. The next up moves them into $DATA_HOME.
@@ -466,6 +484,7 @@ server_main() {
         status) server_status ;;
         logs) compose logs --no-color --tail 200 "$@" ;;
         admin-password) server_admin_password ;;
+        old-copies) server_old_copies "$@" ;;
         drive) server_drive "$@" ;;
         image-state) server_image_state "$@" ;;
         load-image) server_load_image "$@" ;;

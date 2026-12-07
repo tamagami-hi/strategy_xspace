@@ -14,13 +14,14 @@
 ssp_deploy_main() {
     local paths_file="$1"; shift
 
-    local ASSUME_YES=false SKIP_CHECKS=false FORCE=false RELOAD=false
+    local ASSUME_YES=false SKIP_CHECKS=false FORCE=false RELOAD=false OLD_COPIES=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --yes|-y)      ASSUME_YES=true; shift ;;
             --skip-checks) SKIP_CHECKS=true; shift ;;
             --force)       FORCE=true; shift ;;
             --reload)      RELOAD=true; shift ;;
+            --old-copies)  OLD_COPIES=true; shift ;;
             --help|-h)     ssp_deploy_usage; return 0 ;;
             *) printf 'Unknown argument: %s\n' "$1" >&2; ssp_deploy_usage >&2; return 1 ;;
         esac
@@ -32,6 +33,10 @@ ssp_deploy_main() {
 
     if [[ "$RELOAD" == true ]]; then
         ssp_reload_main "$ASSUME_YES"
+        return
+    fi
+    if [[ "$OLD_COPIES" == true ]]; then
+        ssp_old_copies_main
         return
     fi
 
@@ -145,6 +150,10 @@ ssp_deploy_main() {
     step "13/13 retention"
     # Last, deliberately: a failure above must never destroy a rollback target.
     ssp_prune_rollbacks "${P[rollback_images]}" "${P[keep_releases]}"
+    # Then the market data's old copies, once no kept release reads them (DEP-13).
+    # shellcheck disable=SC2046
+    ssp_remove_old_copies "$(ssp_image_tag app "$incoming")" ssp-old-copy remove $(ssp_rollback_versions) \
+        || warn "an old copy of the market data was not removed; the next deploy tries again"
     ssp_prune_dumps
     # shellcheck disable=SC2046
     ssp_prune_old_images "$incoming" $(ssp_rollback_versions)
@@ -191,6 +200,31 @@ ssp_reload_main() {
     ssp_summary "Reload complete" "version=$current" "log=${SSP_LOG_FILE:-<none>}"
 }
 
+# ssp_kept_after_deploy <running> — the rollback releases the next deploy keeps
+# once it has archived the running one and pruned: that one and the newest of
+# those kept now, keep_releases in all.
+ssp_kept_after_deploy() {
+    local running="$1"
+    printf '%s\n' "$running"
+    find "${P[rollback_images]}" -mindepth 1 -maxdepth 1 -type d ! -name "$running" \
+        -printf '%T@\t%f\n' 2>/dev/null | sort -rn | head -n "$(( P[keep_releases] - 1 ))" | cut -f2
+}
+
+# ssp_old_copies_main — what the next deploy would do with the market data's old
+# copies (DEP-13), asked read-only through the running release's image; nothing
+# is stopped, removed or started.
+ssp_old_copies_main() {
+    local current kept
+    title "strategy space old copies · ${P[stack]}"
+    ssp_assert_docker
+    current="$(ssp_current_version)"
+    [[ -n "$current" ]] || die "nothing is deployed yet, so there is no old copy"
+    kept="$(ssp_kept_after_deploy "$current")"
+    info "the next deploy keeps for a rollback: $(paste -sd' ' - <<<"$kept")"
+    # shellcheck disable=SC2086
+    ssp_remove_old_copies "$(ssp_image_tag app "$current")" ssp-old-copy-report report $kept
+}
+
 ssp_deploy_usage() {
     cat <<'USAGE'
 Deploy the staged release in this directory.
@@ -199,6 +233,8 @@ Deploy the staged release in this directory.
   --skip-checks   start the stack but do not gate on health
   --force         redeploy even if this version is already active
   --reload        recreate the running release's containers with the current .env
+  --old-copies    say what the next deploy would remove of the market data's
+                  old copies (DEP-13), removing nothing
   --help, -h      this message
 
 manifest.json, paths.json, checksums.sha256, the compose file and
