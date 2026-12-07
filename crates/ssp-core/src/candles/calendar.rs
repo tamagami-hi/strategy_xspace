@@ -1,0 +1,153 @@
+use crate::candles::names::{Segment, Skip, Timeframe, day_of, folder_name};
+use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use time::Date;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CandleDate {
+    pub date: Date,
+    pub spot: bool,
+    pub chain: bool,
+    pub vix: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Calendar {
+    pub days: Vec<CandleDate>,
+    pub skipped: BTreeMap<Skip, u64>,
+    pub unreadable: Vec<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{name} has no exchange classified, so no candle folder is read")]
+pub struct Unclassified {
+    pub name: String,
+}
+
+struct Walk<'r> {
+    root: &'r Path,
+    skipped: BTreeMap<Skip, u64>,
+    unreadable: Vec<PathBuf>,
+}
+
+pub fn index_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
+    let exchange = classified(UnderlyingKind::Index, name)?;
+    let vix_exchange = classified(UnderlyingKind::Index, INDIA_VIX)?;
+    let mut walk = Walk::new(root);
+    let chains = walk.dates(&group(Segment::Chain, exchange, Some(name)), true);
+    let spots = walk.dates(&group(Segment::Index, exchange, Some(name)), true);
+    let vixes = walk.dates(&group(Segment::Index, vix_exchange, Some(INDIA_VIX)), false);
+    let days = chains
+        .union(&spots)
+        .map(|date| CandleDate {
+            date: *date,
+            spot: spots.contains(date),
+            chain: chains.contains(date),
+            vix: vixes.contains(date),
+        })
+        .collect();
+    Ok(walk.into_calendar(days))
+}
+
+pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
+    let exchange = classified(UnderlyingKind::Stock, name)?;
+    let mut walk = Walk::new(root);
+    let days = walk
+        .dates(&group(Segment::Equity, exchange, None), true)
+        .into_iter()
+        .map(|date| CandleDate {
+            date,
+            spot: true,
+            chain: false,
+            vix: false,
+        })
+        .collect();
+    Ok(walk.into_calendar(days))
+}
+
+fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, Unclassified> {
+    exchange_of(kind, name).ok_or_else(|| Unclassified {
+        name: name.to_string(),
+    })
+}
+
+fn group(segment: Segment, exchange: Exchange, name: Option<&str>) -> PathBuf {
+    let mut path = PathBuf::from(Timeframe::MINUTE.folder());
+    path.push(segment.folder());
+    path.push(exchange.name());
+    if let Some(name) = name {
+        path.push(folder_name(name));
+    }
+    path
+}
+
+impl<'r> Walk<'r> {
+    fn new(root: &'r Path) -> Self {
+        Self {
+            root,
+            skipped: BTreeMap::new(),
+            unreadable: Vec::new(),
+        }
+    }
+
+    fn into_calendar(self, days: Vec<CandleDate>) -> Calendar {
+        Calendar {
+            days,
+            skipped: self.skipped,
+            unreadable: self.unreadable,
+        }
+    }
+
+    fn dates(&mut self, group: &Path, counted: bool) -> BTreeSet<Date> {
+        let mut dates = BTreeSet::new();
+        let mut skips = Vec::new();
+        for (year, is_folder) in self.entries(group) {
+            if !is_folder {
+                skips.push(Skip::Misnamed);
+                continue;
+            }
+            for (file, is_folder) in self.entries(&group.join(&year)) {
+                match (is_folder, day_of(&year, &file)) {
+                    (false, Ok(date)) => {
+                        dates.insert(date);
+                    }
+                    (false, Err(skip)) => skips.push(skip),
+                    (true, _) => skips.push(Skip::Misnamed),
+                }
+            }
+        }
+        if counted {
+            for skip in skips {
+                *self.skipped.entry(skip).or_default() += 1;
+            }
+        }
+        dates
+    }
+
+    fn entries(&mut self, folder: &Path) -> Vec<(String, bool)> {
+        let listed = fs::read_dir(self.root.join(folder)).and_then(|listing| {
+            listing
+                .map(|entry| {
+                    let entry = entry?;
+                    let is_folder = entry.file_type()?.is_dir();
+                    Ok((entry.file_name().to_string_lossy().into_owned(), is_folder))
+                })
+                .collect::<std::io::Result<Vec<_>>>()
+        });
+        match listed {
+            Ok(found) => found,
+            Err(error) if error.kind() == ErrorKind::NotFound => Vec::new(),
+            Err(_) => {
+                self.unreadable.push(folder.to_path_buf());
+                Vec::new()
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/calendar.rs"]
+mod tests;

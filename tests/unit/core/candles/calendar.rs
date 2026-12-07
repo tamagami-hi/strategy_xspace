@@ -1,0 +1,96 @@
+use super::*;
+use crate::candles::support::ohlc;
+use std::os::unix::fs::PermissionsExt;
+use time::macros::date;
+
+fn day(date: Date, spot: bool, chain: bool, vix: bool) -> CandleDate {
+    CandleDate {
+        date,
+        spot,
+        chain,
+        vix,
+    }
+}
+
+#[test]
+fn an_index_lists_its_spot_chain_and_vix_days_from_their_names() {
+    let nifty = index_days(&ohlc(), "NIFTY").unwrap();
+    assert_eq!(
+        nifty.days,
+        vec![
+            day(date!(2018 - 03 - 01), true, false, true),
+            day(date!(2018 - 03 - 02), true, false, false),
+            day(date!(2026 - 10 - 29), true, true, true),
+        ]
+    );
+    let sensex = index_days(&ohlc(), "SENSEX").unwrap();
+    assert_eq!(
+        sensex.days,
+        vec![day(date!(2024 - 03 - 28), true, true, true)]
+    );
+    assert!(sensex.skipped.is_empty() && sensex.unreadable.is_empty());
+}
+
+#[test]
+fn partial_misnamed_and_wrong_year_files_are_skipped_and_counted() {
+    let nifty = index_days(&ohlc(), "NIFTY").unwrap();
+    let skipped: Vec<(&str, u64)> = nifty.skipped.iter().map(|(s, n)| (s.name(), *n)).collect();
+    assert_eq!(
+        skipped,
+        vec![("partial", 1), ("wrong_year", 1), ("misnamed", 2)]
+    );
+    let dates: Vec<Date> = nifty.days.iter().map(|d| d.date).collect();
+    assert!(!dates.contains(&date!(2026 - 10 - 30)));
+    assert!(!dates.contains(&date!(2026 - 10 - 28)));
+}
+
+#[test]
+fn a_stock_lists_the_equity_days() {
+    let stock = stock_days(&ohlc(), "M&M").unwrap();
+    assert_eq!(
+        stock.days,
+        vec![
+            day(date!(2024 - 03 - 27), true, false, false),
+            day(date!(2024 - 03 - 28), true, false, false),
+        ]
+    );
+}
+
+#[test]
+fn an_unclassified_name_gets_no_days_and_says_why() {
+    let error = index_days(&ohlc(), "NIFTY100").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "NIFTY100 has no exchange classified, so no candle folder is read"
+    );
+}
+
+#[test]
+fn an_index_without_files_has_no_days() {
+    assert_eq!(
+        index_days(&ohlc(), "BANKNIFTY").unwrap(),
+        Calendar::default()
+    );
+}
+
+#[test]
+fn an_unreadable_folder_is_named_and_its_days_are_missing() {
+    let root = tempfile::tempdir().unwrap();
+    let chain = root.path().join("1MIN/CHAIN/NSE/NIFTY");
+    let spot = root.path().join("1MIN/INDEX/NSE/NIFTY/2026");
+    fs::create_dir_all(chain.join("2026")).unwrap();
+    fs::create_dir_all(&spot).unwrap();
+    fs::write(spot.join("2026-10-29.bin.zst"), b"").unwrap();
+    fs::set_permissions(&chain, fs::Permissions::from_mode(0o000)).unwrap();
+    let found = index_days(root.path(), "NIFTY");
+    fs::set_permissions(&chain, fs::Permissions::from_mode(0o755)).unwrap();
+    let found = found.unwrap();
+    assert_eq!(
+        found.unreadable,
+        vec![PathBuf::from("1MIN/CHAIN/NSE/NIFTY")]
+    );
+    assert_eq!(
+        found.days,
+        vec![day(date!(2026 - 10 - 29), true, false, false)]
+    );
+}
