@@ -297,6 +297,15 @@ fn the_span_folder_is_read_and_unset_leaves_the_rest_complete() {
 }
 
 #[test]
+fn the_candle_folder_is_read_and_unset_leaves_the_rest_complete() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!((&config.candles_dir, config.is_complete()), (&None, true));
+    let set = with(&[("SSP_CANDLES_DIR", "/data/candles")]);
+    let config = AppConfig::from_lookup(lookup(&set)).unwrap();
+    assert_eq!(config.candles_dir, Some(PathBuf::from("/data/candles")));
+}
+
+#[test]
 fn replay_and_trial_limits_use_only_the_planned_operational_defaults() {
     let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
     assert_eq!(

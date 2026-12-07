@@ -5,6 +5,7 @@ pub mod analysis_list;
 mod analysis_subject;
 pub mod arrow;
 pub mod breakdown;
+pub mod candle_days;
 pub mod compare;
 pub mod copies;
 mod dashboard;
@@ -72,6 +73,7 @@ pub struct AppState {
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
     pub span_dir: Option<PathBuf>,
+    pub candles_dir: Option<PathBuf>,
     pub cache_dir: Option<PathBuf>,
     pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,
@@ -296,6 +298,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/market/status", get(jobs::market_status))
         .route("/api/v1/market/underlyings", get(market::underlyings))
         .route("/api/v1/market/days", get(market_data::days))
+        .route("/api/v1/market/candle-days", get(candle_days::days))
         .route("/api/v1/market/chain", get(market_series::chain))
         .route("/api/v1/market/series", get(market_series::series))
         .route("/api/v1/market/bars", get(market_series::bars))

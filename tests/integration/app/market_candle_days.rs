@@ -1,0 +1,199 @@
+use crate::app::{Auth, Reply, TestApp};
+use crate::archive::write_day;
+use crate::replays::registered;
+use reqwest::Method;
+use serde_json::{Value, json};
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+
+const CANDLE_DAYS: &str = "/api/v1/market/candle-days";
+const NO_SKIPS: Value = Value::Null;
+const UNCLASSIFIED: &str = "NIFTYNXT50";
+
+pub fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+pub fn candle_root() -> PathBuf {
+    fixtures().join("candles/OHLC")
+}
+
+pub fn candle_archive() -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    for (from, relative) in [
+        ("archive", "INDICES/NIFTY/2026-10-29.bin.zst"),
+        ("sensex", "INDICES/SENSEX/2026-10-29.bin.zst"),
+        ("matrix", "STOCKS/2026-10-29.bin.zst"),
+        ("matrix", "STOCKS/2026-10-29.p2.bin.zst"),
+    ] {
+        let path = root.path().join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::copy(fixtures().join(from).join(relative), path).unwrap();
+    }
+    write_day(root.path(), UNCLASSIFIED, "2026-10-29", "2026-10-29", &[]);
+    root
+}
+
+pub struct CandleApp {
+    pub app: TestApp,
+    pub ann: Auth,
+    _archive: tempfile::TempDir,
+}
+
+pub async fn candle_app(candles: Option<&Path>) -> CandleApp {
+    let archive = candle_archive();
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.path().to_str()),
+        ("SSP_CANDLES_DIR", candles.and_then(Path::to_str)),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    registered(&app).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    CandleApp {
+        app,
+        ann,
+        _archive: archive,
+    }
+}
+
+async fn days(held: &CandleApp, source: &str) -> Reply {
+    let path = format!("{CANDLE_DAYS}?source={source}");
+    held.app.call(Method::GET, &path, &held.ann, None).await
+}
+
+fn skipped(partial: u64, misnamed: u64, wrong_year: u64) -> Value {
+    json!({"partial": partial, "misnamed": misnamed, "wrong_year": wrong_year})
+}
+
+fn listed(source: &str, days: Value, skips: Value) -> Value {
+    let skips = match skips {
+        Value::Null => skipped(0, 0, 0),
+        given => given,
+    };
+    json!({
+        "source": source,
+        "timeframe": "1MIN",
+        "step_seconds": 60,
+        "days": days,
+        "skipped": skips,
+        "unreadable": [],
+        "reason": null,
+    })
+}
+
+#[tokio::test]
+async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skipped() {
+    let held = candle_app(Some(&candle_root())).await;
+    let nifty = days(&held, "index:NIFTY").await;
+    assert_eq!(nifty.status, 200, "{}", nifty.text);
+    let expected = json!([
+        {"date": "2018-03-01", "spot": true, "chain": false, "vix": true},
+        {"date": "2018-03-02", "spot": true, "chain": false, "vix": false},
+        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true},
+    ]);
+    let skips = skipped(1, 2, 1);
+    assert_eq!(nifty.body, listed("index:NIFTY", expected, skips));
+    let sensex = days(&held, "index:SENSEX").await;
+    let expected = json!([{"date": "2024-03-28", "spot": true, "chain": true, "vix": true}]);
+    assert_eq!(sensex.body, listed("index:SENSEX", expected, NO_SKIPS));
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_lists_every_equity_day_whatever_its_header_holds() {
+    let held = candle_app(Some(&candle_root())).await;
+    let reply = days(&held, "stock:M%26M").await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let expected = json!([{"date": "2024-03-27"}, {"date": "2024-03-28"}]);
+    assert_eq!(reply.body, listed("stock:M&M", expected, NO_SKIPS));
+    let zydus = days(&held, "stock:ZYDUSLIFE").await;
+    assert_eq!(zydus.body["days"], reply.body["days"], "{}", zydus.text);
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_name_the_catalogue_does_not_list_gets_no_days_and_says_why() {
+    let held = candle_app(Some(&candle_root())).await;
+    for (source, kind, name) in [
+        ("index:NIFTY100", "index", "NIFTY100"),
+        ("stock:TCS", "stock", "TCS"),
+        ("index:RELIANCE", "index", "RELIANCE"),
+        ("stock:NIFTY", "stock", "NIFTY"),
+    ] {
+        let reply = days(&held, source).await;
+        assert_eq!(reply.status, 200, "{source}: {}", reply.text);
+        assert_eq!(reply.body["days"], json!([]), "{source}");
+        let message = format!(
+            "the catalogue lists no {kind} {name}; a name only the candle files hold is hidden (Q-96)"
+        );
+        let reason = json!({"code": "not_in_catalogue", "message": message});
+        assert_eq!(reply.body["reason"], reason, "{source}");
+    }
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn an_index_with_no_exchange_classified_reads_no_candle_folder() {
+    let held = candle_app(Some(&candle_root())).await;
+    let reply = days(&held, &format!("index:{UNCLASSIFIED}")).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let message = format!("{UNCLASSIFIED} has no exchange classified, so no candle folder is read");
+    let reason = json!({"code": "unclassified", "message": message});
+    assert_eq!(reply.body["reason"], reason);
+    assert_eq!(reply.body["days"], json!([]));
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn without_a_candle_folder_the_days_are_unconfigured() {
+    let held = candle_app(None).await;
+    let reply = days(&held, "index:NIFTY").await;
+    assert_eq!(reply.status, 422, "{}", reply.text);
+    assert_eq!(reply.body["error"]["code"], "unconfigured");
+    assert_eq!(reply.body["error"]["message"], "no candle data");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_source_missing_without_a_prefix_or_naming_nothing_is_refused() {
+    let held = candle_app(Some(&candle_root())).await;
+    let missing = held
+        .app
+        .call(Method::GET, CANDLE_DAYS, &held.ann, None)
+        .await;
+    assert_eq!(missing.status, 400, "{}", missing.text);
+    for source in ["NIFTY", "chain:NIFTY", "index:", "stock:"] {
+        let reply = days(&held, source).await;
+        assert_eq!(reply.status, 400, "{source}: {}", reply.text);
+        assert_eq!(
+            reply.body["error"]["details"][0]["path"], "source",
+            "{source}"
+        );
+    }
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn an_unreadable_folder_is_named_and_its_days_are_missing() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let chain = copy.path().join("1MIN/CHAIN/NSE/NIFTY/2026");
+    std::fs::set_permissions(&chain, Permissions::from_mode(0o000)).unwrap();
+    let held = candle_app(Some(copy.path())).await;
+    let reply = days(&held, "index:NIFTY").await;
+    std::fs::set_permissions(&chain, Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    assert_eq!(
+        reply.body["unreadable"],
+        json!(["1MIN/CHAIN/NSE/NIFTY/2026"])
+    );
+    let chains: Vec<&Value> = reply.body["days"].as_array().unwrap().iter().collect();
+    assert!(
+        chains.iter().all(|day| day["chain"] == false),
+        "{}",
+        reply.text
+    );
+    held.app.stop().await;
+}

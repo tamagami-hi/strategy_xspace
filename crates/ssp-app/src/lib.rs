@@ -181,6 +181,7 @@ pub async fn run_with(
         app_data: config.app_data_dir.clone(),
         lot_refresh_configured: config.lot_master_url.is_some(),
         span_dir: config.span_dir.clone(),
+        candles_dir: config.candles_dir.clone(),
         cache_dir: config.cache_dir.clone(),
         replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
