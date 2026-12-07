@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from fyers_world import at, minutes, weekdays
 from tools.fyers.ist import day_start, ist_day
-from tools.fyers.ladder import STEPS, Cover, climb, cutoff, walk
+from tools.fyers.ladder import STEPS, Cover, Refused, climb, cutoff, walk
 
 END = date(2026, 12, 2)
 BOUNDARY = day_start(END + timedelta(days=1))
@@ -20,7 +20,7 @@ class Fyers:
     def fetch(self, step, start, end):
         self.asked.append((step.name, start, end))
         if step.name in self.refuse:
-            return None
+            return Refused(None)
         return [t for t in self.held.get(step.name, []) if start <= t <= end]
 
 

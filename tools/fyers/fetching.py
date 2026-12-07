@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from tools.fyers.answers import ApiError, Refusal, candle_times
 from tools.fyers.client import RETRIES, Answer, FyersClient
 from tools.fyers.greeks import EXPIRED_ENDPOINTS, GREEKS, REFUSED
-from tools.fyers.ladder import Cover, Fetch, Step
+from tools.fyers.ladder import Cover, Fetch, Refused, Step
 from tools.fyers.rawstore import ErrorLog, Raw
 from tools.fyers.reread import reread
 
@@ -64,12 +64,12 @@ class Fetching:
 
     def asked(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
-    ) -> tuple[dict | None, bool]:
+    ) -> tuple[dict | Refused, bool]:
         try:
             return self.answer_of(key, call, count)
         except ApiError as error:
             self.failed_on(key, error)
-            return None, False
+            return Refused(error.code), False
 
     def failed_on(self, key: str, error: ApiError) -> None:
         with self.lock:
@@ -78,7 +78,7 @@ class Fetching:
 
     def with_greeks(
         self, key: str, plain: str, call: Callable[[bool], Answer]
-    ) -> tuple[dict | None, bool]:
+    ) -> tuple[dict | Refused, bool]:
         if self.raw.status(key) != REFUSED:
             try:
                 return self.answer_of(key, lambda: call(True), candles_in)
@@ -86,7 +86,7 @@ class Fetching:
                 self.refused(key, error)
             except ApiError as error:
                 self.failed_on(key, error)
-                return None, False
+                return Refused(error.code), False
         return self.asked(plain, lambda: call(False), candles_in)
 
     def refused(self, key: str, error: ApiError) -> None:
@@ -104,7 +104,8 @@ class Fetching:
     def ask(
         self, key: str, call: Callable[[], Answer], count: Callable[[dict], int]
     ) -> dict | None:
-        return self.asked(key, call, count)[0]
+        body = self.asked(key, call, count)[0]
+        return None if isinstance(body, Refused) else body
 
     def fetcher(
         self,
@@ -125,7 +126,7 @@ class Fetching:
                 symbol, step.resolution, start, end, endpoint == "history-oi", retries
             )
 
-        def fetch(step: Step, start: int, end: int) -> list[int] | None:
+        def fetch(step: Step, start: int, end: int) -> list[int] | Refused:
             window = f"{start}-{end}"
             key = key_of(step.name, endpoint, place, symbol, window)
             retries = 0 if key in self.failed_before else RETRIES
@@ -147,8 +148,8 @@ class Fetching:
             if times is None:
                 if fresh is not None and fetched:
                     fresh.add(step.name)
-                if body is None:
-                    return None
+                if isinstance(body, Refused):
+                    return body
                 times = candle_times(body)
             collected[(step.name, start, end)] = times
             return times

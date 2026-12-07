@@ -85,11 +85,24 @@ class Walled:
         return reply
 
 
+def refusal(body: dict) -> Reply:
+    return Reply(200 if body["code"] == -99 else 422, json.dumps(body))
+
+
 def blocks(symbol: str, window: tuple[int, int], body: dict) -> Callable:
     def wall(query: dict) -> Reply | None:
         if query.get("symbol") == symbol and span_of(query) == window:
-            return Reply(200 if body["code"] == -99 else 422, json.dumps(body))
+            return refusal(body)
         return None
+
+    return wall
+
+
+def minutes_from(symbol: str, day: date, body: dict = INVALID_INPUT) -> Callable:
+    def wall(query: dict) -> Reply | None:
+        if query.get("symbol") != symbol or query["resolution"] in ("1D", "1M"):
+            return None
+        return refusal(body) if span_of(query)[0] < day_start(day) else None
 
     return wall
 
