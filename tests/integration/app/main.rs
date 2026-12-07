@@ -49,6 +49,7 @@ mod builder;
 mod builder_retry;
 mod check;
 mod check_attribution;
+mod check_candles;
 mod check_run;
 mod check_signature;
 mod check_span;
