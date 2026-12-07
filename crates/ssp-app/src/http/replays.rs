@@ -30,6 +30,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
+mod candle_open;
 mod iv;
 mod margin;
 mod open;
@@ -41,6 +42,7 @@ pub use open::{NewReplay, open};
 
 const PING_EVERY: Duration = Duration::from_secs(15);
 const NO_CHAIN: &str = "a stock's day has no option chain";
+const NOT_YET_ON_CANDLES: &str = "not drawn on a candle day";
 const MOST_STEP_SECONDS: u64 = 3_600;
 const LAST_OF_A_SECOND: u64 = MILLIS - 1;
 
@@ -68,7 +70,7 @@ pub(crate) fn refused(path: &str, problem: &str) -> ApiError {
     ApiError::validation("the request is refused", vec![detail(path, problem)])
 }
 
-fn control_of(body: &ControlBody) -> Result<Control, ApiError> {
+fn control_of(body: &ControlBody, step: u64) -> Result<Control, ApiError> {
     match body.action.as_str() {
         "play" => Ok(Control::Play),
         "pause" => Ok(Control::Pause),
@@ -83,7 +85,7 @@ fn control_of(body: &ControlBody) -> Result<Control, ApiError> {
             Ok(Control::Speed(speed))
         }
         "step" => {
-            let seconds = body.seconds.unwrap_or(1);
+            let seconds = body.seconds.unwrap_or(step);
             if !(1..=MOST_STEP_SECONDS).contains(&seconds) {
                 return Err(refused("seconds", "a whole number from 1 to 3600"));
             }
@@ -147,6 +149,9 @@ pub async fn chain(
     let Watched::Index(underlying) = handle.watched else {
         return Err(refused("ts", NO_CHAIN));
     };
+    if let Some(ReplayDay::Candles(_)) = handle.day.upgrade() {
+        return Err(refused("ts", NOT_YET_ON_CANDLES));
+    }
     let by = asked.ts / MILLIS * MILLIS + LAST_OF_A_SECOND;
     Ok(Json(chain_at(&state, underlying, by).await?))
 }
@@ -188,6 +193,7 @@ pub async fn series(
         ReplayDay::Stock(held) => held
             .series(&asked.of)
             .map(|answer| iv::named(answer, registry.as_ref(), &day, None)),
+        ReplayDay::Candles(_) => Err(("of", NOT_YET_ON_CANDLES)),
     });
     let answer = read.await.map_err(ApiError::internal)?;
     answer
@@ -202,7 +208,7 @@ pub async fn control(
     Body(body): Body<ControlBody>,
 ) -> Result<Json<Value>, ApiError> {
     let handle = session_of(&state, &signed, id)?;
-    let control = control_of(&body)?;
+    let control = control_of(&body, handle.day.step_seconds())?;
     let answer = handle.control(control).await.map_err(answered)?;
     Ok(Json(json!({ "state": answer })))
 }

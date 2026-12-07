@@ -1,7 +1,7 @@
 use crate::clock::Clock;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
-use crate::replay::grid::{MILLIS, crossed};
+use crate::replay::grid::{MILLIS, crossed_every};
 use crate::replay::history::{SharedHistory, noted, rewound};
 use crate::replay::levels::{SharedLevels, kept};
 use crate::replay::margin::Booked;
@@ -71,6 +71,7 @@ pub(super) struct Session<'r, D: StepDay> {
     priced: Priced,
     stepper: Option<Stepper<'r, D>>,
     seconds: Vec<u64>,
+    step: u64,
     state: watch::Sender<Value>,
     events: broadcast::Sender<Published>,
     levels: SharedLevels,
@@ -204,7 +205,8 @@ impl<D: StepDay> Session<'_, D> {
             self.ended = false;
             return;
         }
-        for (from, to) in crossed(&self.seconds, moved.from(), moved.to()) {
+        let crossed = crossed_every(&self.seconds, moved.from(), moved.to(), self.step);
+        for (from, to) in crossed {
             self.send(
                 "gap",
                 json!({"from_ts": from * MILLIS, "to_ts": to * MILLIS}),
@@ -272,6 +274,7 @@ pub(super) type Held = Option<Option<i64>>;
 
 pub(super) struct Outlets {
     pub(super) seconds: Vec<u64>,
+    pub(super) step: u64,
     pub(super) state: watch::Sender<Value>,
     pub(super) events: broadcast::Sender<Published>,
     pub(super) levels: SharedLevels,
@@ -294,6 +297,7 @@ impl<'r, D: StepDay> Session<'r, D> {
         };
         let Outlets {
             seconds,
+            step,
             state,
             events,
             levels,
@@ -305,6 +309,7 @@ impl<'r, D: StepDay> Session<'r, D> {
             priced,
             stepper,
             seconds,
+            step,
             state,
             events,
             levels,

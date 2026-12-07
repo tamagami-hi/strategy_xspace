@@ -67,6 +67,7 @@ pub fn run(thread: Thread) {
     let switched_on = || switch.upgrade().is_some_and(|replays| replays.hold_on());
     let _forget = Forget { id, replays };
     let outlets = Outlets {
+        step: day.step_seconds(),
         seconds,
         state,
         events,
@@ -107,6 +108,16 @@ pub fn run(thread: Thread) {
                 .transpose();
             drive(
                 Session::started(replay, priced, stepped, outlets, now),
+                driver,
+            );
+        }
+        ReplayDay::Candles(candles) => {
+            let Ok(replay) = Replay::new(View::new(candles.days(), &registry)) else {
+                return;
+            };
+            let priced = Priced::of_candles(&candles);
+            drive(
+                Session::started(replay, priced, Ok(None), outlets, now),
                 driver,
             );
         }

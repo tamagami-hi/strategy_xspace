@@ -1,3 +1,4 @@
+use super::candle_open::{candles_asked, open_candles};
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
 use crate::db::settings;
@@ -32,6 +33,7 @@ use time::Date;
 pub struct NewReplay {
     pub date: String,
     pub underlying: String,
+    pub source: Option<String>,
     pub strategy: Option<AttachBody>,
 }
 
@@ -61,7 +63,7 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
     Ok((day, Some(attached)))
 }
 
-async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
+pub(super) async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     let rows = settings::snapshot(state.pool()?).await?;
     let row = rows.iter().find(|row| row.key == settings::MAX_REPLAYS);
     let most = row.and_then(|row| row.value.0.as_u64());
@@ -70,7 +72,7 @@ async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     Ok(most as usize)
 }
 
-type Watching = (Watched, ReplayDay, Option<Attached>, Registry);
+pub(super) type Watching = (Watched, ReplayDay, Option<Attached>, Registry);
 
 async fn index_day(
     state: &AppState,
@@ -157,6 +159,9 @@ pub async fn open(
     Body(body): Body<NewReplay>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let date = parse_date(&body.date).ok_or_else(|| refused("date", "not a date"))?;
+    if candles_asked(body.source.as_deref())? {
+        return open_candles(&state, &signed, &body, date).await;
+    }
     let indices = state
         .sources
         .as_ref()
@@ -166,10 +171,21 @@ pub async fn open(
     let most = most_replays(&state).await?;
     let index = Underlying::from_name(&body.underlying)
         .filter(|underlying| indices.join(underlying.name()).is_dir());
-    let (watched, day, attached, registry) = match index {
+    let watching = match index {
         Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
         None => stock_day(&state, &signed, &body, date).await?,
     };
+    let answer = session_opened(&state, &signed, most, watching)?;
+    Ok((StatusCode::CREATED, Json(answer)))
+}
+
+pub(super) fn session_opened(
+    state: &AppState,
+    signed: &SignedIn,
+    most: usize,
+    watching: Watching,
+) -> Result<Value, ApiError> {
+    let (watched, day, attached, registry) = watching;
     let opened = state.replays.open(NewSession {
         owner: signed.user.id,
         most,
@@ -190,5 +206,5 @@ pub async fn open(
     if let Some(closed) = opened.closed.first() {
         answer["closed_replay_id"] = json!(closed);
     }
-    Ok((StatusCode::CREATED, Json(answer)))
+    Ok(answer)
 }

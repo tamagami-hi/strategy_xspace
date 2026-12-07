@@ -21,7 +21,6 @@ use crate::config::resources::MOST_REPLAYS;
 use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
-use crate::replay::grid::grid_view;
 use crate::replay::history::{Kept, SharedHistory, kept_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::margin::Booked;
@@ -248,7 +247,7 @@ impl Replays {
         } = asked;
         let id = Uuid::now_v7();
         let seconds = day.seconds();
-        let (grid, chain) = (grid_view(&seconds), day.chain_view());
+        let (grid, chain) = (day.grid_view(&seconds), day.chain_view());
         let (commands, receiver) = mpsc::channel();
         let (state, watching) = watch::channel(Value::Null);
         let (events, _) = broadcast::channel(EVENTS_HELD);
