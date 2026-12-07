@@ -6,15 +6,17 @@ writers need:
     /usr/bin/python3.14 tests/fixtures/candles/generate.py \
         --tickvault /home/nethunter07/PROJECTS/market_data_dwndr
 
-It replaces OHLC/, PATH/, RUN/, RUN_B/, broken/ and manifest.json beside
+It replaces OHLC/, PATH/, RUN/, RUN_B/, RUN_CAS/, broken/ and manifest.json beside
 itself and writes nothing else outside its temporary folder. OHLC/ is an OHLC
 root as `frames` lays it out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its
 days; PATH/ is C1's NIFTY week of four-frame minutes, path_days.py its days;
 RUN/ and RUN_B/ are C1's week for an ohlc run's fills, run_days.py its days;
+RUN_CAS/ is C1's week whose spot ends before its chain, cas_days.py its days;
 broken/<case>/ is one hand-broken file each, broken_cases.py its cases. The
 manifest holds what the writers' own Python decoders read back from each file
-(header, stamps, flag tallies and sums; OHLC/'s under "files", PATH/'s, RUN/'s
-and RUN_B/'s under "path_files", "run_files" and "run_b_files"), the file's
+(header, stamps, flag tallies and sums; OHLC/'s under "files", PATH/'s, RUN/'s,
+RUN_B/'s and RUN_CAS/'s under "path_files", "run_files", "run_b_files" and
+"run_cas_files"), the file's
 and its body's sha256, and, with --tickvault, what tickvault's scan_frames
 finds in the body. Run again, it
 writes the same bytes; tests/python/fyers/test_candle_fixtures.py checks
@@ -45,8 +47,8 @@ COMMAND = (
     "/usr/bin/python3.14 tests/fixtures/candles/generate.py "
     "--tickvault /home/nethunter07/PROJECTS/market_data_dwndr"
 )
-TOPS = ("OHLC", "PATH", "RUN", "RUN_B", "broken")
-LISTS = ("files", "path_files", "run_files", "run_b_files")
+TOPS = ("OHLC", "PATH", "RUN", "RUN_B", "RUN_CAS", "broken")
+LISTS = ("files", "path_files", "run_files", "run_b_files", "run_cas_files")
 OUTPUTS = (*TOPS, "manifest.json")
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
 SUMS = ("open", "high", "low", "close", "volume", "oi")
@@ -193,11 +195,12 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
     runs = sibling("run_days")
     run = runs.write_all(out / "RUN", codec, days, "RUN")
     run_b = runs.write_all(out / "RUN_B", codec, days, "RUN_B")
+    cas = sibling("cas_days").write_all(out / "RUN_CAS", codec, days, runs)
     skipped = days.write_skipped(ohlc, codec)
     with tempfile.TemporaryDirectory(dir=out) as scratch:
         listed = [
             [file_entry(out, p, codec, tickvault, Path(scratch)) for p in paths]
-            for paths in (written, week, run, run_b)
+            for paths in (written, week, run, run_b, cas)
         ]
     return {
         "command": COMMAND,
@@ -267,6 +270,7 @@ def main() -> None:
     print(
         f"{len(manifest['files'])} days, {len(manifest['path_files'])} path-week days, "
         f"{len(manifest['run_files']) + len(manifest['run_b_files'])} run-week days, "
+        f"{len(manifest['run_cas_files'])} closing-auction-week files, "
         f"{len(manifest['skipped'])} skipped files, "
         f"{len(manifest['broken'])} broken copies in {args.out}"
     )

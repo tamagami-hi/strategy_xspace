@@ -180,7 +180,7 @@ pub fn path_minute_rows<D: Holds + Clone>(
         view.advance(day.second(last));
     }
     let origin = unix_second(date, BAR_ORIGIN);
-    (0..minutes)
+    let rows: Vec<MinuteRow> = (0..minutes)
         .map(|minute| {
             let close = view.at(origin + (u64::from(minute) + 1) * MINUTE);
             row(date, minute, |series| {
@@ -188,7 +188,16 @@ pub fn path_minute_rows<D: Holds + Clone>(
                 close_value(close.as_ref()?, series, form, seen, pricing)
             })
         })
-        .collect()
+        .collect();
+    through_last_spot(rows)
+}
+
+fn through_last_spot(rows: Vec<MinuteRow>) -> Vec<MinuteRow> {
+    let covered = rows
+        .iter()
+        .rposition(|row| row.spot.is_some())
+        .map_or(0, |last| last + 1);
+    rows.into_iter().take(covered).collect()
 }
 
 fn row(date: Date, minute: u16, value: impl Fn(MinuteSeries) -> Option<f64>) -> MinuteRow {

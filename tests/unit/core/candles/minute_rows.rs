@@ -3,14 +3,18 @@ use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::parse_date;
 use crate::archive::support::{named, write_day_file};
+use crate::backtest::support::sessions;
 use crate::candles::iv::{CandleIv, IvForm};
+use crate::candles::path::PathOrder;
+use crate::candles::path_source::PathSource;
 use crate::candles::read::read_chain;
-use crate::candles::support::{OVERLAP_CHAIN, ohlc, place};
+use crate::candles::support::{OVERLAP_CHAIN, cas_week, ohlc, place};
 use crate::clock::sources::SourceDays;
 use crate::exchange::Exchange;
 use crate::expr::MinuteSeries;
 use crate::tables::{Segment, SessionRow};
 use std::sync::Arc;
+use time::Date;
 use time::macros::{date, time};
 
 const OPEN: u64 = 1_793_245_500;
@@ -111,4 +115,65 @@ fn a_missing_minute_is_unknown_and_its_session_is_left_out_of_the_profile() {
         earlier_days(&gapped, next, MinuteSeries::Spot, 1, minutes),
         None
     );
+}
+
+const CAS_MONDAY: Date = date!(2026 - 08 - 10);
+const CAS_TUESDAY: Date = date!(2026 - 08 - 11);
+const CAS_WEDNESDAY: Date = date!(2026 - 08 - 12);
+const CAS_THURSDAY: Date = date!(2026 - 08 - 13);
+const SESSION_TO_15_40: u16 = 385;
+const SPOT_TO_15_29: usize = 375;
+
+fn cas_rows(on: Date) -> Vec<MinuteRow> {
+    let source = PathSource::new(cas_week(), named("NIFTY"), PathOrder::Colour)
+        .unwrap()
+        .with_iv(Some(IvForm::Fyers));
+    let walked = Arc::new(source.walk(&source.read(on).unwrap()));
+    let sessions = sessions();
+    let pricing = Pricing {
+        rates: &[],
+        sessions: &sessions,
+    };
+    path_minute_rows(&walked, source.iv(), pricing)
+}
+
+#[test]
+fn a_candle_days_rows_end_at_its_spots_last_candle_and_nothing_is_carried_past_it() {
+    let rows = cas_rows(CAS_MONDAY);
+    assert_eq!(rows.len(), SPOT_TO_15_29);
+    assert!(
+        rows.iter()
+            .all(|row| usize::from(row.minute) < SPOT_TO_15_29)
+    );
+    let last = &rows[SPOT_TO_15_29 - 1];
+    assert_eq!((last.minute, last.spot), (374, Some(2_500_000)));
+    let iv = (12.0 + 374.0 / 1_000.0) / 100.0;
+    assert_eq!(last.atm_iv, Some((iv + iv) / 2.0));
+}
+
+#[test]
+fn a_session_whose_spot_ends_before_its_chain_is_complete_for_spikes_profile() {
+    let rows: Vec<MinuteRow> = [CAS_MONDAY, CAS_TUESDAY]
+        .into_iter()
+        .flat_map(cas_rows)
+        .collect();
+    let lengths = |series| {
+        earlier_days(&rows, CAS_WEDNESDAY, series, 2, SESSION_TO_15_40)
+            .map(|days| days.iter().map(Vec::len).collect::<Vec<_>>())
+    };
+    let whole = Some(vec![SPOT_TO_15_29, SPOT_TO_15_29]);
+    assert_eq!(lengths(MinuteSeries::AtmIv), whole);
+    assert_eq!(lengths(MinuteSeries::Spot), whole);
+}
+
+#[test]
+fn a_spot_candle_missing_inside_the_spots_span_leaves_the_session_out() {
+    let gapped = cas_rows(CAS_WEDNESDAY);
+    assert_eq!(gapped.len(), SPOT_TO_15_29);
+    let row = &gapped[200];
+    assert_eq!((row.spot, row.atm_iv), (None, None));
+    for series in [MinuteSeries::AtmIv, MinuteSeries::Spot] {
+        let found = earlier_days(&gapped, CAS_THURSDAY, series, 1, SESSION_TO_15_40);
+        assert_eq!(found, None);
+    }
 }

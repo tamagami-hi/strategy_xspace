@@ -218,6 +218,10 @@ pub fn trailed() -> Document {
 }
 
 pub fn spiked(threshold: u32) -> Document {
+    spiked_on("spot", threshold)
+}
+
+pub fn spiked_on(series: &str, threshold: u32) -> Document {
     let mut json = put_credit();
     json["legs"] = json!([put("pe_short", "sell", "ATM")]);
     json["overall_risk"] = Value::Null;
@@ -225,7 +229,7 @@ pub fn spiked(threshold: u32) -> Document {
     json["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
     json["entry"] = json!({
         "type": "condition",
-        "expr": "spike(\"spot\", 5m, 2, 5m).up >= param(\"k\")",
+        "expr": format!("spike(\"{series}\", 5m, 2, 5m).up >= param(\"k\")"),
         "max_entries": 1
     });
     read_only(&json)

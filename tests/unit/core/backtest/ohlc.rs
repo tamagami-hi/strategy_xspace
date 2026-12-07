@@ -1,12 +1,13 @@
 use crate::backtest::ohlc_support::{
     FRIDAY, LOT, OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
-    run_week_b, spiked, trailed, with_fyers_iv,
+    run_week_b, spiked, spiked_on, trailed, with_fyers_iv,
 };
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
+use crate::candles::support::cas_week;
 use crate::clock::unix_second;
 use crate::results::fills::{Fill, FillReason, Side};
-use time::macros::time;
+use time::macros::{date, time};
 use time::{Date, Time};
 
 const SHORT: u16 = 0;
@@ -212,4 +213,33 @@ fn the_first_days_spike_reads_only_earlier_candle_days() {
     );
     assert_eq!(wednesday, on(&wild, WEDNESDAY));
     assert_eq!(on(&quiet, THURSDAY), on(&wild, THURSDAY));
+}
+
+#[test]
+fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
+    let root = cas_week();
+    let days = [
+        date!(2026 - 08 - 12),
+        date!(2026 - 08 - 13),
+        date!(2026 - 08 - 14),
+    ];
+    let fields = ohlc_fields(days[0], days[2]);
+    let run = with_fyers_iv(candles(&root, PathOrder::Colour));
+    let fills = OhlcBench::new().fills(&spiked_on("atm_iv", 0), fields, &run);
+    let entries: Vec<_> = fills
+        .iter()
+        .filter(|fill| fill.reason == FillReason::Entry)
+        .cloned()
+        .collect();
+    let at_settle = |date| {
+        (
+            at(date, time!(09:20:15)),
+            SHORT,
+            Side::Sell,
+            8_000 - 50,
+            LOT,
+            FillReason::Entry,
+        )
+    };
+    assert_eq!(seen(&entries), days.map(at_settle));
 }

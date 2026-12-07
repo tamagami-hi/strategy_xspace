@@ -121,3 +121,7 @@ pub fn assert_tally(cells: &[Cell], tally: &Value, at: &str) {
 pub fn path_week() -> PathBuf {
     candle_fixtures().join("PATH")
 }
+
+pub fn cas_week() -> PathBuf {
+    candle_fixtures().join("RUN_CAS")
+}
