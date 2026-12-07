@@ -10,6 +10,7 @@ from tools.fyers.progress_page import PAGE
 
 HOST = "127.0.0.1"
 TAKEN = 1
+GOODBYE_SECONDS = 2.0
 
 
 class Server(ThreadingHTTPServer):
@@ -61,6 +62,7 @@ def until_stdin_closes(server: Server, feed: Feed) -> None:
     while sys.stdin.buffer.readline():
         pass
     feed.stop()
+    feed.drained(GOODBYE_SECONDS)
     server.shutdown()
 
 

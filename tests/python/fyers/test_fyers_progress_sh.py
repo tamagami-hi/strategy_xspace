@@ -100,6 +100,25 @@ def test_typing_stop_closes_the_servers_stdin_and_ends_ssh(tmp_path):
     )
 
 
+def test_stop_ends_an_ssh_that_stays_up_after_the_server_has_gone(tmp_path):
+    record = tmp_path / "record"
+    lingering = f'echo "{SERVING}"\ncat >/dev/null\necho closed > "{record}.eof"\nexec sleep 60\n'
+    script, _ = start(tmp_path, lingering)
+    try:
+        assert script.stdout.readline().startswith("Type stop")
+        assert script.stdout.readline().strip() == SERVING
+        script.stdin.write("stop\n")
+        script.stdin.flush()
+        started = time.monotonic()
+        assert script.wait(timeout=20) == 0
+        assert time.monotonic() - started < 10
+    finally:
+        reap(script)
+    assert Path(f"{record}.eof").read_text().strip() == "closed"
+    assert gone(int(Path(f"{record}.pid").read_text()))
+    assert "ending it" in script.stdout.read()
+
+
 def test_ctrl_c_ends_the_script_and_leaves_no_ssh_behind(tmp_path):
     record = tmp_path / "record"
     script, _ = start(tmp_path, SERVER.format(record=record))

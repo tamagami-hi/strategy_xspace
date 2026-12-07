@@ -29,8 +29,21 @@ echo "Type stop and press Enter to end."
 exec {to_server}> >(ssh -L "${port}:127.0.0.1:${port}" -o ExitOnForwardFailure=yes "$host" "$remote" | relay)
 server=$!
 
+stop_wait_seconds=5
+
 finish() {
   exec {to_server}>&-
+  local waited=0
+  while kill -0 "$server" 2>/dev/null && [ "$waited" -lt "$stop_wait_seconds" ]; do
+    sleep 1
+    waited=$((waited + 1))
+  done
+  if kill -0 "$server" 2>/dev/null; then
+    echo "ssh was still up ${stop_wait_seconds} s after the server was told to stop (an open page keeps reconnecting); ending it."
+    pkill -TERM -P "$server" 2>/dev/null
+    wait "$server"
+    exit "${1:-0}"
+  fi
   wait "$server"
   local status=$?
   exit "${1:-$status}"

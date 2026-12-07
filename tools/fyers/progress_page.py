@@ -163,6 +163,10 @@ feed.onmessage = event => { window.last = JSON.parse(event.data); render(window.
 feed.onerror = () => {
   document.getElementById("when").textContent = "Lost the progress server; the page reconnects by itself.";
 };
+feed.addEventListener("end", () => {
+  feed.close();
+  document.getElementById("when").textContent = "The progress server stopped; run progress.sh again to see it.";
+});
 </script>
 </body>
 </html>

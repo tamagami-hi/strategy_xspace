@@ -9,6 +9,7 @@ from tools.fyers.ist import IST
 QUIET_SECONDS = 15.0
 LEAST_GAP_SECONDS = 1.0
 STILL_READING = b": still reading\n\n"
+END = b"event: end\ndata: stopped\n\n"
 
 
 class Feed:
@@ -44,6 +45,10 @@ class Feed:
         with self.changed:
             self.changed.notify_all()
 
+    def drained(self, timeout: float) -> bool:
+        with self.changed:
+            return self.changed.wait_for(lambda: self.watchers == 0, timeout)
+
     def watch(self, send: Callable[[bytes], None]) -> None:
         with self.changed:
             self.watchers += 1
@@ -58,6 +63,7 @@ class Feed:
                     )
                     number, body = self.number, self.latest
                 if self.stopped.is_set():
+                    send(END)
                     return
                 if number == seen:
                     send(STILL_READING)
@@ -67,3 +73,4 @@ class Feed:
         finally:
             with self.changed:
                 self.watchers -= 1
+                self.changed.notify_all()
