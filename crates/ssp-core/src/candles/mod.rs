@@ -5,6 +5,7 @@ pub mod frame;
 pub mod header;
 pub mod names;
 pub mod read;
+pub mod replay_day;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/support.rs"]

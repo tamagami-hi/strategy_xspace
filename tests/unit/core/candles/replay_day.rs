@@ -1,0 +1,191 @@
+use super::*;
+use crate::archive::chain::columns::QuantityField;
+use crate::archive::layout::MatrixKind;
+use crate::archive::matrix::columns::Leg;
+use crate::candles::support::ohlc;
+use crate::clock::replay::Replay;
+use crate::clock::unix_second;
+use crate::registry::table::Registry;
+use crate::view::View;
+use time::macros::{date, time};
+
+const LTP: Column = Column::Price(PriceField::Ltp);
+
+fn nifty_on(date: Date) -> CandleReplayDay {
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    CandleReplayDay::open_index(&ohlc(), nifty, date, &[LTP]).unwrap()
+}
+
+fn open_of(date: Date) -> u64 {
+    unix_second(date, time!(09:15))
+}
+
+#[test]
+fn each_frame_is_stamped_at_its_candles_close() {
+    let day = nifty_on(date!(2026 - 10 - 29));
+    let open = open_of(date!(2026 - 10 - 29));
+    assert_eq!(day.second(0), open + 60);
+    let minutes: Vec<u64> = day.seconds().iter().map(|s| (s - open) / 60).collect();
+    assert_eq!(minutes, vec![1, 2, 3, 4, 5, 7, 8, 9, 10, 11]);
+    assert_eq!(day.step_seconds(), 60);
+    assert_eq!(
+        (day.closed_by(open + 59), day.closed_by(open + 60)),
+        (None, Some(0))
+    );
+    assert_eq!(day.closed_by(open + 6 * 60 + 59), Some(4));
+}
+
+#[test]
+fn no_candle_is_seen_before_its_close() {
+    let day = nifty_on(date!(2026 - 10 - 29));
+    let ids = Registry::default();
+    let open = open_of(date!(2026 - 10 - 29));
+    let mut view = View::new(day.days(), &ids);
+    view.advance(open + 59);
+    assert!(view.latest().is_none());
+    view.advance(open + 60);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_420_040));
+    view.advance(open + 119);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_420_040));
+    view.advance(open + 120);
+    assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_420_540));
+    let replay = Replay::new(View::new(day.days(), &ids)).unwrap();
+    assert_eq!(replay.first(), open + 60);
+    assert_eq!(
+        replay.view().latest().and_then(|s| s.spot()),
+        Some(2_420_040)
+    );
+}
+
+#[test]
+fn a_chain_day_holds_the_headers_axis_and_expiry_and_each_candle_beside_its_close() {
+    let day = nifty_on(date!(2026 - 10 - 29));
+    let days = day.days();
+    let chain = days.chain().unwrap();
+    assert!(day.has_chain());
+    assert_eq!(
+        (chain.expiry_date(), day.expiry()),
+        (date!(2026 - 11 - 03), Some(date!(2026 - 11 - 03)))
+    );
+    let axis = [2_410_000, 2_415_000, 2_420_000, 2_425_000, 2_430_000];
+    assert_eq!((chain.strikes(0), day.strikes()), (&axis[..], &axis[..]));
+    assert_eq!(
+        chain.price(0, Side::Call, PriceField::Ltp, 2),
+        Some(9_000 - 4_000 + 40)
+    );
+    assert_eq!(chain.price(2, Side::Call, PriceField::Ltp, 0), None);
+    assert_eq!((chain.spot(7), chain.vix(7)), (Some(2_424_040), None));
+    assert_eq!(
+        (day.vix(7).close(), day.spot(0).high()),
+        (None, Some(2_420_150))
+    );
+    let put = day.leg(3, Side::Put, 4).unwrap();
+    assert_eq!(
+        (put.close(), put.oi()),
+        (Some(1_000 + 8_000 - 30 + 40), None)
+    );
+    assert_eq!(day.leg(0, Side::Call, 4).unwrap().iv(), None);
+    assert_eq!(day.leg(0, Side::Call, 5), None);
+    assert_eq!(
+        (day.spot_symbol(), day.vix_symbol()),
+        ("NSE:NIFTY50-INDEX", Some("NSE:INDIAVIX-INDEX"))
+    );
+    assert_eq!(
+        day.files(),
+        vec![PathBuf::from(
+            "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst"
+        )]
+    );
+    assert!(day.refused().is_empty());
+}
+
+#[test]
+fn a_day_with_a_spot_file_and_no_chain_holds_spot_and_vix_only() {
+    let day = nifty_on(date!(2018 - 03 - 01));
+    assert!(!day.has_chain());
+    assert_eq!(
+        (day.expiry(), day.strikes(), day.leg(0, Side::Call, 0)),
+        (None, &[][..], None)
+    );
+    let days = day.days();
+    let matrix = days.matrix(MatrixKind::IndexFno).unwrap();
+    assert_eq!(
+        matrix.symbols(),
+        &["NIFTY".to_string(), "INDIAVIX".to_string()]
+    );
+    assert_eq!(
+        matrix.price(0, 0, Leg::Spot, PriceField::Ltp),
+        Some(1_050_000 + 40)
+    );
+    assert_eq!(
+        matrix.price(0, 1, Leg::Spot, PriceField::Ltp),
+        Some(1_610 + 40)
+    );
+    assert_eq!(
+        (day.len(), day.vix(29).close()),
+        (30, Some(1_610 + 58 + 40))
+    );
+    assert_eq!(day.files().len(), 2);
+    let open = open_of(date!(2018 - 03 - 01));
+    assert_eq!(day.second(0), open + 60);
+    let ids = Registry::default();
+    assert_eq!(
+        Replay::new(View::new(day.days(), &ids)).unwrap().first(),
+        open + 60
+    );
+    let alone = nifty_on(date!(2018 - 03 - 02));
+    assert_eq!(alone.days().matrices()[0].symbols(), &["NIFTY".to_string()]);
+    assert_eq!((alone.vix(0).close(), alone.vix_symbol()), (None, None));
+}
+
+#[test]
+fn a_stock_day_is_its_equity_row_alone() {
+    let day = CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP]).unwrap();
+    assert_eq!((day.len(), day.spot_symbol()), (29, "NSE:M&M-EQ"));
+    let days = day.days();
+    let matrix = days.matrix(MatrixKind::Stocks).unwrap();
+    assert_eq!(matrix.symbols(), &["M&M".to_string()]);
+    assert_eq!(
+        matrix.price(0, 0, Leg::Spot, PriceField::Ltp),
+        Some(195_000 + 40)
+    );
+    let open = open_of(date!(2024 - 03 - 28));
+    assert_eq!(day.second(15), open + 17 * 60);
+    assert_eq!(day.spot(15).open(), Some(195_000 + 5 * 16));
+    let absent = CandleReplayDay::open_stock(&ohlc(), "ABSENT", date!(2024 - 03 - 28), &[LTP]);
+    let not_listed = CandleDayError::NotListed {
+        symbol: "NSE:ABSENT-EQ".to_string(),
+    };
+    assert_eq!(absent.unwrap_err(), not_listed);
+}
+
+#[test]
+fn a_101_strike_375_minute_day_holds_under_a_mebibyte_of_columns() {
+    let sensex = Underlying::from_name("SENSEX").unwrap();
+    let day = CandleReplayDay::open_index(&ohlc(), sensex, date!(2024 - 03 - 28), &[LTP]).unwrap();
+    let columns = day.days().heap_bytes();
+    assert_eq!(columns, 375 * 32 + 8 + 101 * 8 + 2 * 375 * 101 * 4);
+    assert!(columns < 1 << 20);
+    let candles = (2 * 375 + 2 * 375 * 101) * size_of::<Cell>();
+    assert_eq!(day.heap_bytes(), columns + candles);
+}
+
+#[test]
+fn what_candles_do_not_carry_is_refused_by_name() {
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    let on = date!(2026 - 10 - 29);
+    let open = |columns: &[Column]| CandleReplayDay::open_index(&ohlc(), nifty, on, columns);
+    let oi = Column::Quantity(QuantityField::Oi);
+    assert_eq!(open(&[oi]).unwrap_err(), CandleDayError::Column("oi"));
+    let bid = Column::Price(PriceField::Bid);
+    assert_eq!(open(&[bid]).unwrap_err(), CandleDayError::Column("bid"));
+    let banknifty = Underlying::from_name("BANKNIFTY").unwrap();
+    let missing = CandleReplayDay::open_index(&ohlc(), banknifty, on, &[LTP]);
+    assert!(matches!(missing, Err(CandleDayError::Missing { .. })));
+    let nifty100 = Underlying::from_name("NIFTY100").unwrap();
+    let unclassified = CandleReplayDay::open_index(&ohlc(), nifty100, on, &[LTP]);
+    assert!(matches!(
+        unclassified,
+        Err(CandleDayError::Unclassified { .. })
+    ));
+}
