@@ -17,6 +17,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::results::settings::SpecialSessions;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -39,6 +40,8 @@ pub struct SpendBody {
     pub capital_paise: Option<i64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: Option<bool>,
+    #[serde(default)]
+    pub special_sessions: SpecialSessions,
     #[serde(default)]
     pub accepted_warnings: Vec<String>,
 }
@@ -123,6 +126,7 @@ fn run_body(body: SpendBody, row: &HoldoutRow) -> NewRunBody {
         benchmark_sharpe: None,
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: body.include_untrusted_days,
+        special_sessions: body.special_sessions,
         accepted_warnings: body.accepted_warnings,
     }
 }

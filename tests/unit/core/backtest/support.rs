@@ -13,7 +13,7 @@ use crate::exchange::Exchange;
 use crate::registry::log::{LOG_FILE, read_log};
 use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
 use crate::registry::table::Registry;
-use crate::results::settings::Settings;
+use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::StrategyVersion;
 use crate::spec::document::Document;
 use crate::spec::json::parse;
@@ -56,6 +56,7 @@ pub fn session(id: i64, exchange: Exchange, close: time::Time, from: Date) -> Se
         expiring_index_close: None,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 
@@ -282,6 +283,7 @@ pub fn fields(from: Date, to: Date) -> RunFields {
         capital_paise: Some(50_000_000),
         benchmark_sharpe: None,
         include_untrusted_days: false,
+        special_sessions: SpecialSessions::Include,
     }
 }
 

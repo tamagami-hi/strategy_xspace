@@ -105,6 +105,7 @@ fn sessions() -> Vec<SessionRow> {
             expiring_index_close: None,
             effective_from: date!(2024 - 10 - 01),
             verified: false,
+            on_date: None,
         })
         .to_vec()
 }

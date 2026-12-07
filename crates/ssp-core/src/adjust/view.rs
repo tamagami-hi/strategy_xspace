@@ -1,4 +1,4 @@
-use super::filters::{kept, removed_by};
+use super::filters::{kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, trade_kind};
 use crate::costs::charges::Tables;
@@ -16,7 +16,7 @@ use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
 use crate::results::path::Stretch;
 use crate::results::positions::Position;
-use crate::results::settings::Settings;
+use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::trades::Trade;
 use crate::results::view::{RateUsed, StrategyVersion, ViewDay, ViewRecord, ViewTrade};
 use crate::spec::document::Document;
@@ -45,6 +45,7 @@ pub struct Run<'a> {
     pub strategy: StrategyVersion,
     pub intraday: bool,
     pub books: Books,
+    pub special_days: BTreeSet<Date>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -74,6 +75,13 @@ pub fn base_settings(document: &Document) -> Settings {
     }
 }
 
+pub fn run_settings(document: &Document, special_sessions: SpecialSessions) -> Settings {
+    Settings {
+        special_sessions,
+        ..base_settings(document)
+    }
+}
+
 fn sum<I: IntoIterator<Item = Option<i128>>>(parts: I) -> Option<i128> {
     parts
         .into_iter()
@@ -84,7 +92,10 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
     let removed: BTreeMap<Date, Option<&'static str>> = stored
         .days
         .iter()
-        .map(|day| (day.date, removed_by(settings, day)))
+        .map(|day| {
+            let special = run.special_days.contains(&day.date);
+            (day.date, removed_on(settings, day, special))
+        })
         .collect();
     let lost = lost_dates(stored.trades, run.intraday);
     let (gone, kept_dates): (BTreeSet<Date>, BTreeSet<Date>) = stored

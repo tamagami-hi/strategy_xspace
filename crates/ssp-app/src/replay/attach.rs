@@ -14,7 +14,7 @@ use crate::replay::day::Watched;
 use crate::replay::open_day;
 use serde::Deserialize;
 use serde_json::json;
-use ssp_core::adjust::view::base_settings;
+use ssp_core::adjust::view::run_settings;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
@@ -30,6 +30,7 @@ use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
 use ssp_core::calendar::market::{Unannualised, sessions_before};
 use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
+use ssp_core::results::settings::SpecialSessions;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{prior_dates, prior_range};
 use ssp_core::spec::document::{Document, Underlying as Traded};
@@ -59,6 +60,8 @@ pub struct AttachBody {
     pub brokerage_plan_id: Option<i64>,
     #[serde(default)]
     pub include_untrusted_days: bool,
+    #[serde(default)]
+    pub special_sessions: SpecialSessions,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -159,7 +162,7 @@ pub(crate) async fn attached_of(
     checked(&document, asked.strategy_version, watched)?;
     let traded = Underlying::from_name(name(&document));
     let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
-    let settings = base_settings(&document);
+    let settings = run_settings(&document, asked.special_sessions);
     Ok(Attached {
         document,
         strategy: StrategyVersion {

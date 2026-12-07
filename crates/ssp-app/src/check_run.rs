@@ -23,7 +23,7 @@ use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::read_json;
-use ssp_core::results::settings::Settings;
+use ssp_core::results::settings::{Settings, SpecialSessions};
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
@@ -225,6 +225,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         capital_paise: None,
         benchmark_sharpe: None,
         include_untrusted_days: false,
+        special_sessions: SpecialSessions::Include,
     };
     let query = Query {
         from: Some(fields.date_from),

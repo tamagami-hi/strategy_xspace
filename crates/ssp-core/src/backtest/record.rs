@@ -1,5 +1,5 @@
 use super::input::{LeftOut, RowsUsed};
-use crate::results::settings::iso_date;
+use crate::results::settings::{SpecialSessions, iso_date, optional_dates};
 use crate::results::view::StrategyVersion;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -34,5 +34,13 @@ pub struct RunRecord {
     pub left_out: Vec<LeftOut>,
     pub rows: RowsUsed,
     pub unknown_charges: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "SpecialSessions::is_include")]
+    pub special_sessions: SpecialSessions,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "optional_dates"
+    )]
+    pub special_days: Option<Vec<Date>>,
     pub ssp_core_version: String,
 }

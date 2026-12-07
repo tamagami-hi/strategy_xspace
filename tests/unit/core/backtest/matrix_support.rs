@@ -52,6 +52,7 @@ impl Bench {
                 expiring_index_close: None,
                 effective_from,
                 verified: true,
+                on_date: None,
             })
             .collect();
         let lots = [
@@ -137,6 +138,7 @@ impl Bench {
             expiring_index_close: None,
             effective_from: FIRST,
             verified: true,
+            on_date: None,
         });
         bench.lots.push(LotSizeRow {
             id: 301,

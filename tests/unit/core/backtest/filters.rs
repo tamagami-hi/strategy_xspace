@@ -39,6 +39,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         strategy: strategy().clone(),
         intraday: true,
         books: Books::one(),
+        special_days: Default::default(),
     };
     let stored = Stored {
         fills: &simulated.fills,

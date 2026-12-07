@@ -1,6 +1,6 @@
 use crate::db::TestDatabase;
 
-const DATA_MODEL: [(&str, &str); 26] = [
+const DATA_MODEL: [(&str, &str); 27] = [
     (
         "users",
         concat!(
@@ -67,14 +67,15 @@ const DATA_MODEL: [(&str, &str); 26] = [
             "window_index int4, current_adjustment_id uuid, metrics jsonb, days_total int4, ",
             "days_done int4, error text, created_at timestamptz, started_at timestamptz, ",
             "finished_at timestamptz, results_bytes int8, benchmark_sharpe float8, ",
-            "fill_delay_seconds int4",
+            "fill_delay_seconds int4, special_sessions text",
         ),
     ),
     (
         "run_adjustments",
         concat!(
             "id uuid, run_id uuid, owner_id uuid, created_by uuid, created_at timestamptz, ",
-            "settings jsonb, settings_hash bytea, trial_id uuid, metrics jsonb, analysis_id uuid",
+            "settings jsonb, settings_hash bytea, trial_id uuid, metrics jsonb, analysis_id uuid, ",
+            "special_sessions text",
         ),
     ),
     (
@@ -92,7 +93,8 @@ const DATA_MODEL: [(&str, &str); 26] = [
             "id uuid, owner_id uuid, strategy_id uuid, strategy_version int4, kind text, ",
             "search text, parameters jsonb, samples int4, seed numeric, split jsonb, ",
             "objective text, run_fields jsonb, trials_total int4, trials_done int4, ",
-            "status text, created_at timestamptz, finished_at timestamptz, results_bytes int8",
+            "status text, created_at timestamptz, finished_at timestamptz, results_bytes int8, ",
+            "special_sessions text",
         ),
     ),
     (
@@ -183,6 +185,13 @@ const DATA_MODEL: [(&str, &str); 26] = [
         concat!(
             "id int8, date date, exchange text, description text, source text, ",
             "entered_by uuid, entered_at timestamptz",
+        ),
+    ),
+    (
+        "special_sessions",
+        concat!(
+            "id int8, date date, exchange text, segment text, open time, close time, ",
+            "label text, source text, note text, entered_by uuid, entered_at timestamptz",
         ),
     ),
     (

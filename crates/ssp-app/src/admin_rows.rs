@@ -168,6 +168,7 @@ fn session(found: &Session) -> Result<SessionRow, String> {
             .transpose()?,
         effective_from: row.date(&found.effective_from)?,
         verified: found.verified,
+        on_date: None,
     })
 }
 

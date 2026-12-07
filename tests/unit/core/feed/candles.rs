@@ -28,6 +28,7 @@ fn session() -> SessionRow {
         expiring_index_close: None,
         effective_from: date!(2026 - 01 - 01),
         verified: false,
+        on_date: None,
     }
 }
 

@@ -1,5 +1,5 @@
 use crate::results::daily::{DailyRow, DayStatus};
-use crate::results::settings::{DayOfWeek, Settings, VixAt, VixFilter, VixOp};
+use crate::results::settings::{DayOfWeek, Settings, SpecialSessions, VixAt, VixFilter, VixOp};
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -8,6 +8,7 @@ pub const DTE: &str = "dte";
 pub const WEEKDAYS: &str = "weekdays";
 pub const VIX: &str = "vix";
 pub const REGIMES: &str = "regimes";
+pub const SPECIAL_SESSIONS: &str = "special_sessions";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DayKeys<'a> {
@@ -18,6 +19,7 @@ pub struct DayKeys<'a> {
     pub vix_open: Option<i64>,
     pub vix_entry: Option<i64>,
     pub regime_labels: &'a BTreeMap<String, String>,
+    pub special: bool,
 }
 
 impl<'a> DayKeys<'a> {
@@ -30,6 +32,7 @@ impl<'a> DayKeys<'a> {
             vix_open: day.vix_open,
             vix_entry: day.vix_entry,
             regime_labels: &day.regime_labels,
+            special: false,
         }
     }
 }
@@ -43,10 +46,20 @@ fn vix_keeps(filter: &VixFilter, vix: Option<i64>) -> bool {
 }
 
 pub fn removed_by(settings: &Settings, day: &DailyRow) -> Option<&'static str> {
+    removed_on(settings, day, false)
+}
+
+pub fn removed_on(settings: &Settings, day: &DailyRow, special: bool) -> Option<&'static str> {
     if day.status.is_gap() {
         return None;
     }
-    filtered_by(settings, &DayKeys::of(day))
+    filtered_by(
+        settings,
+        &DayKeys {
+            special,
+            ..DayKeys::of(day)
+        },
+    )
 }
 
 pub fn filtered_by(settings: &Settings, day: &DayKeys<'_>) -> Option<&'static str> {
@@ -55,6 +68,9 @@ pub fn filtered_by(settings: &Settings, day: &DayKeys<'_>) -> Option<&'static st
             .as_ref()
             .is_some_and(|dates| dates.contains(&day.date))
     };
+    if day.special && settings.special_sessions == SpecialSessions::LeaveOut {
+        return Some(SPECIAL_SESSIONS);
+    }
     if listed(&settings.excluded_dates) {
         return Some(EXCLUDED_DATES);
     }
@@ -96,6 +112,7 @@ pub fn without_day_filters(settings: &Settings) -> Settings {
         weekdays: None,
         excluded_dates: None,
         regimes: None,
+        special_sessions: SpecialSessions::Include,
         ..settings.clone()
     }
 }

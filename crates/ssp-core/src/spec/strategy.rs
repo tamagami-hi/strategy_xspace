@@ -46,6 +46,7 @@ pub struct DayRules<'a> {
     pub registry: &'a Registry,
     pub in_run: Option<&'a Settings>,
     pub session_open: u64,
+    pub special_session: bool,
     pub expressions: Option<ExpressionDay<'a>>,
     pub market_rows: &'a [MarketRow],
     pub minute_rows: &'a [MinuteRow],
@@ -264,6 +265,7 @@ impl<'a> Strategy<'a> {
             vix_open: now.vix_open,
             vix_entry: if entering { now.vix } else { None },
             regime_labels: &self.labels,
+            special: self.rules.special_session,
         }
     }
 

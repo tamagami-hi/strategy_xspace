@@ -32,6 +32,7 @@ mod prior_range;
 mod registration;
 mod series;
 mod slippage;
+mod special;
 mod spike;
 mod stock_strategy;
 mod stocks;

@@ -184,9 +184,14 @@ pub struct SessionRow {
     pub expiring_index_close: Option<Time>,
     pub effective_from: Date,
     pub verified: bool,
+    pub on_date: Option<Date>,
 }
 
 impl SessionRow {
+    pub fn is_special(&self) -> bool {
+        self.on_date.is_some()
+    }
+
     pub fn close_for(&self, kind: InstrumentKind, expiry: Option<Date>, date: Date) -> Time {
         match self.expiring_index_close {
             Some(expiring) if kind.is_index_derivative() && expiry == Some(date) => expiring,
@@ -261,12 +266,18 @@ pub fn session_in_force(
     segment: Segment,
     date: Date,
 ) -> Option<&SessionRow> {
-    in_force(
-        rows,
-        |row| row.exchange == exchange && row.segment == segment,
-        |row| row.effective_from,
-        date,
-    )
+    let applies = |row: &SessionRow| row.exchange == exchange && row.segment == segment;
+    let special = rows
+        .iter()
+        .find(|row| applies(row) && row.on_date == Some(date));
+    special.or_else(|| {
+        in_force(
+            rows,
+            |row| applies(row) && !row.is_special(),
+            |row| row.effective_from,
+            date,
+        )
+    })
 }
 
 pub fn session_for(
@@ -342,3 +353,7 @@ pub fn brokerage_in_force<'a>(
 #[cfg(test)]
 #[path = "../../../tests/unit/core/tables.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/core/tables_special.rs"]
+mod special_tests;

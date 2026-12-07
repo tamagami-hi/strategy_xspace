@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use ssp_core::backtest::Accepted;
 use ssp_core::catalogue::build::Query;
+use ssp_core::results::settings::SpecialSessions;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::issue::Issue;
 use ssp_core::spec::series::{BarTimeframe, DataMode, check_run};
@@ -44,6 +45,8 @@ pub struct NewRunBody {
     pub benchmark_sharpe: Option<f64>,
     pub brokerage_plan_id: Option<i64>,
     pub include_untrusted_days: Option<bool>,
+    #[serde(default)]
+    pub special_sessions: SpecialSessions,
     #[serde(default)]
     pub accepted_warnings: Vec<String>,
 }
@@ -316,6 +319,7 @@ pub(crate) fn new_run<'a>(body: &'a NewRunBody, prepared: &'a Prepared, owner: U
         benchmark_sharpe: body.benchmark_sharpe,
         brokerage_plan_id: body.brokerage_plan_id,
         include_untrusted_days: prepared.include_untrusted_days,
+        special_sessions: body.special_sessions.name(),
         holdout_spent: false,
     }
 }

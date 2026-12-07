@@ -7,6 +7,10 @@ SESSIONS = (
     "select exchange, open, close, effective_from from market_sessions "
     "where segment = 'fo'"
 )
+SPECIALS = (
+    "select exchange, open, close, date, date from special_sessions "
+    "where segment = 'fo'"
+)
 HOLIDAYS = "select date, exchange from exchange_holidays"
 HOLD = "select value from settings where key = 'market_hours_hold'"
 CLOSED_EVERYWHERE = (
@@ -21,6 +25,7 @@ class Session:
     open: time
     close: time
     effective_from: date
+    on_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -39,8 +44,16 @@ def is_trading_day(holidays: set, exchange: str, day: date) -> bool:
     return day.isoweekday() < 6 and (day, exchange) not in holidays
 
 
+def special_on(sessions: list[Session], exchange: str, day: date) -> Session | None:
+    rows = (row for row in sessions if row.exchange == exchange and row.on_date == day)
+    return next(rows, None)
+
+
 def in_force(sessions: list[Session], exchange: str, day: date) -> Session | None:
-    rows = [row for row in sessions if row.exchange == exchange]
+    special = special_on(sessions, exchange, day)
+    if special is not None:
+        return special
+    rows = [row for row in sessions if row.exchange == exchange and row.on_date is None]
     rows = [row for row in rows if row.effective_from <= day]
     return max(rows, key=lambda row: row.effective_from, default=None)
 
@@ -50,7 +63,8 @@ def market_at(instant: datetime, sessions: list[Session], holidays: set) -> Hour
     day, now = local.date(), local.time()
     trading_day, unknown, closes = False, False, None
     for exchange in EXCHANGES:
-        if not is_trading_day(holidays, exchange, day):
+        special = special_on(sessions, exchange, day) is not None
+        if not special and not is_trading_day(holidays, exchange, day):
             continue
         trading_day = True
         row = in_force(sessions, exchange, day)
@@ -65,6 +79,7 @@ def market_at(instant: datetime, sessions: list[Session], holidays: set) -> Hour
 
 def current(connection, now: datetime) -> Hours:
     sessions = [Session(*row) for row in connection.execute(SESSIONS).fetchall()]
+    sessions += [Session(*row) for row in connection.execute(SPECIALS).fetchall()]
     holidays = set(connection.execute(HOLIDAYS).fetchall())
     return market_at(now, sessions, holidays)
 

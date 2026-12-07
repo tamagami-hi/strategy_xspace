@@ -29,6 +29,7 @@ fn bench() -> Bench {
         expiring_index_close: None,
         effective_from: date!(2026 - 01 - 01),
         verified: true,
+        on_date: None,
     }];
     bench
 }

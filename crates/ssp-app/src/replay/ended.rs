@@ -1,19 +1,20 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
-use ssp_core::adjust::filters::{removed_by, without_day_filters};
+use ssp_core::adjust::filters::{SPECIAL_SESSIONS, removed_by, without_day_filters};
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
-use ssp_core::backtest::run::{base_adjusted, base_view_settings};
+use ssp_core::backtest::run::base_view_settings;
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::results::daily::DailyRow;
-use ssp_core::results::settings::{Settings, VixAt};
+use ssp_core::results::settings::{Settings, SpecialSessions, VixAt};
 use ssp_core::results::view::RateUsed;
 use ssp_core::spec::document::StrategyType;
 use ssp_core::tables::{InstrumentKind, RiskFreeRateRow};
+use std::collections::BTreeSet;
 
 pub struct Ended {
     pub end: Value,
@@ -45,10 +46,20 @@ fn run_of<'a>(attached: &'a Attached, outcome: &DayOutcome) -> Result<Run<'a>, S
         strategy: attached.strategy.clone(),
         intraday: document.strategy_type == StrategyType::Intraday,
         books: Books::of(document),
+        special_days: match outcome.rows.special_sessions.is_empty() {
+            true => BTreeSet::new(),
+            false => BTreeSet::from([outcome.row.date]),
+        },
     })
 }
 
-fn left_out_by(settings: &Settings, day: &DailyRow) -> Result<Vec<Value>, String> {
+fn left_out_special(settings: &Settings, special: bool) -> Option<Value> {
+    let leave_out = settings.special_sessions == SpecialSessions::LeaveOut;
+    (special && leave_out)
+        .then(|| json!({ "filter": SPECIAL_SESSIONS, "day": "special", "setting": "leave_out" }))
+}
+
+fn left_out_by(settings: &Settings, day: &DailyRow, special: bool) -> Result<Vec<Value>, String> {
     let set = serde_json::to_value(settings).map_err(text)?;
     let none = Settings::default;
     let vix = settings.vix.as_ref().and_then(|vix| match vix.at {
@@ -96,7 +107,10 @@ fn left_out_by(settings: &Settings, day: &DailyRow) -> Result<Vec<Value>, String
         let filter = removed_by(&alone, day)?;
         Some(json!({ "filter": filter, "day": value, "setting": set[filter] }))
     });
-    Ok(named.collect())
+    Ok(left_out_special(settings, special)
+        .into_iter()
+        .chain(named)
+        .collect())
 }
 
 pub fn unended_pnl() -> Value {
@@ -143,8 +157,9 @@ pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, Stri
         days: std::slice::from_ref(&outcome.row),
         path: &outcome.path,
     };
-    let settings = base_view_settings(document);
-    let base = base_adjusted(&stored, document, &run);
+    let settings = base_view_settings(document, attached.settings.special_sessions);
+    let special = run.special_days.contains(&outcome.row.date);
+    let base = adjust(&stored, &settings, &run);
     let (summary, unknown) = viewed(attached, outcome, base, run.kind)?;
     let traded = adjust(&stored, &without_day_filters(&settings), &run);
     let (traded, traded_unknown) = viewed(attached, outcome, traded, run.kind)?;
@@ -160,7 +175,7 @@ pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, Stri
             "labels": traded["labels"],
         },
         "traded_unknown": traded_unknown,
-        "left_out_by": left_out_by(&settings, &outcome.row)?,
+        "left_out_by": left_out_by(&settings, &outcome.row, special)?,
     });
     let pnl = json!({
         "realised_paise": value("gross_pnl"),

@@ -122,7 +122,10 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             }),
         };
         let mut rows = RowsUsed::default();
-        rows.sessions.insert(window.session);
+        match window.special {
+            true => rows.special_sessions.insert(window.session),
+            false => rows.sessions.insert(window.session),
+        };
         rows.charges.extend(totals.charge_rows.iter().copied());
         rows.brokerage.extend(totals.brokerage_rows.iter().copied());
         if let Some(lot) = lot.filter(|_| !result.fills.is_empty()) {

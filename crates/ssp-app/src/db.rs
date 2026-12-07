@@ -27,6 +27,7 @@ pub mod settings;
 pub mod share_events;
 pub mod share_lists;
 pub mod shares;
+pub mod special_sessions;
 pub mod strategies;
 pub mod strategy_delete;
 pub mod sweep_best;

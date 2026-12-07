@@ -1,7 +1,7 @@
 use super::*;
 use crate::results::daily::DAILY_FILE;
 use crate::results::json::{read_json, write_json};
-use crate::results::settings::{SlippageScope, VixAt, VixFilter, VixOp};
+use crate::results::settings::{SlippageScope, SpecialSessions, VixAt, VixFilter, VixOp};
 use crate::results::support::{day, gap_day, open_trade, trade};
 use crate::results::table::{read_table, write_table};
 use crate::results::trades::TRADES_FILE;
@@ -78,6 +78,7 @@ fn view_json_round_trips_with_its_settings() {
             weekdays: None,
             excluded_dates: Some(vec![date!(2026 - 08 - 15)]),
             regimes: None,
+            special_sessions: SpecialSessions::Include,
         },
         capital_paise: Some(50_000_000),
         risk_free_rates: vec![RateUsed {

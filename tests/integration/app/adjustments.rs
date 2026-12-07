@@ -119,6 +119,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         strategy: record.strategy.clone(),
         intraday: true,
         books: Books::one(),
+        special_days: Default::default(),
     };
     let stored = Stored {
         fills: &fills,

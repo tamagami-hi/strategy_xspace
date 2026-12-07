@@ -6,7 +6,7 @@ use super::session::{RunDays, run_days, traded_underlying};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use super::window::warm_windows;
-use crate::adjust::view::base_settings;
+use crate::adjust::view::run_settings;
 use crate::calendar::market::{Unannualised, sessions_before};
 use crate::clock::Clock;
 use crate::registry::market::MarketRow;
@@ -43,6 +43,7 @@ pub struct Simulated {
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
+    pub special_days: BTreeSet<Date>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -118,7 +119,12 @@ pub fn simulate_wave(
         &run_dates,
         super::matrix::trades_options(document),
     );
-    let settings: Vec<Settings> = wave.documents.iter().map(base_settings).collect();
+    let special_sessions = input.fields.special_sessions;
+    let settings: Vec<Settings> = wave
+        .documents
+        .iter()
+        .map(|document| run_settings(document, special_sessions))
+        .collect();
     let archived_dates = Arc::new(archived_dates);
     let states = expression_states(wave.documents)?;
     let warm_source = warm_sources(input, wave.documents)?;

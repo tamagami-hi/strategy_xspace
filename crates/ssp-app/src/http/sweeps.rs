@@ -272,6 +272,7 @@ fn view(row: &SweepRow, best: Option<&TrialRow>) -> Value {
         "seed": row.seed,
         "split": row.split.as_ref().map(|split| &split.0),
         "run_fields": row.run_fields.0,
+        "special_sessions": row.special_sessions,
         "trials_total": row.trials_total,
         "trials_done": row.trials_done,
         "lifetime_trials": row.lifetime_trials,

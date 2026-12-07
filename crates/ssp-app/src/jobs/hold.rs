@@ -2,7 +2,7 @@ use crate::db::settings;
 use crate::db::tables::{self, TablesError};
 use sqlx::PgPool;
 use ssp_core::archive::chain::header::IST;
-use ssp_core::calendar::market::{MarketHours, MarketState, is_trading_day, market_at};
+use ssp_core::calendar::market::{MarketHours, MarketState, holds_a_session, market_at};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{HolidayRow, Segment, SessionRow, session_in_force};
 use time::{Date, OffsetDateTime, PrimitiveDateTime, Time};
@@ -48,7 +48,7 @@ pub fn hold_at(
     let hours = market_at(now, sessions, holidays);
     let rows: Vec<&SessionRow> = Exchange::ALL
         .into_iter()
-        .filter(|exchange| is_trading_day(holidays, *exchange, hours.date))
+        .filter(|exchange| holds_a_session(sessions, holidays, *exchange, hours.date))
         .filter_map(|exchange| session_in_force(sessions, exchange, Segment::Fo, hours.date))
         .collect();
     let window = |pick: fn(&SessionRow) -> Time, earliest: bool| {

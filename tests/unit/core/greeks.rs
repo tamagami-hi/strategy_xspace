@@ -29,6 +29,7 @@ fn session(
         expiring_index_close: expiring,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 

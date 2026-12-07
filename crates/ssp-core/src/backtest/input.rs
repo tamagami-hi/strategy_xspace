@@ -7,7 +7,7 @@ use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
-use crate::results::settings::iso_date;
+use crate::results::settings::{SpecialSessions, iso_date};
 use crate::results::view::StrategyVersion;
 use crate::sim::fill::Model;
 use crate::spec::document::Document;
@@ -86,6 +86,7 @@ pub struct RunFields {
     pub capital_paise: Option<i64>,
     pub benchmark_sharpe: Option<f64>,
     pub include_untrusted_days: bool,
+    pub special_sessions: SpecialSessions,
 }
 
 impl RunFields {
@@ -188,6 +189,8 @@ pub struct RowsUsed {
     pub lot_sizes: BTreeSet<i64>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub risk_free_rates: BTreeSet<i64>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub special_sessions: BTreeSet<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

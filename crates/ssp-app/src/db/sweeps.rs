@@ -24,6 +24,7 @@ pub struct SweepRow {
     pub split: Option<Json<Value>>,
     pub objective: String,
     pub run_fields: Json<Value>,
+    pub special_sessions: String,
     pub trials_total: i32,
     pub trials_done: i32,
     pub status: String,
@@ -78,7 +79,7 @@ macro_rules! sweep_select {
         "select w.id, w.owner_id, u.username as owner_username, w.strategy_id, \
          s.name as strategy_name, w.strategy_version, \
          w.kind, w.search, w.parameters, w.samples, w.seed::text as seed, w.split, w.objective, \
-         w.run_fields, w.trials_total, w.trials_done, w.status, \
+         w.run_fields, w.special_sessions, w.trials_total, w.trials_done, w.status, \
          (select coalesce(sum(f.trials_total), 0)::bigint from family_trial_counts f \
           where f.strategy_id = w.strategy_id) as lifetime_trials, \
          (select a.id from analyses a where a.subject_kind = 'sweep' \
@@ -104,8 +105,8 @@ pub async fn insert(
     sqlx::query(
         "insert into sweeps (id, owner_id, strategy_id, strategy_version, kind, search, \
          parameters, samples, seed, split, objective, run_fields, trials_total, trials_done, \
-         status, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, $10, $11, $12, \
-         $13, 0, 'queued', $14)",
+         status, created_at, special_sessions) values ($1, $2, $3, $4, $5, $6, $7, $8, \
+         $9::numeric, $10, $11, $12, $13, 0, 'queued', $14, $15)",
     )
     .bind(sweep.id)
     .bind(run.owner)
@@ -121,6 +122,7 @@ pub async fn insert(
     .bind(sweep.run_fields)
     .bind(sweep.trials_total)
     .bind(now)
+    .bind(run.special_sessions)
     .execute(connection)
     .await?;
     Ok(())
@@ -145,9 +147,9 @@ pub async fn insert_trials(
         "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
          date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
          include_untrusted_days, status, sweep_id, trial_index, parameters, is_oos, window_index, \
-         created_at, fill_delay_seconds) select t.id, $1, $2, $3, t.name, 'trial', $4, $5, $6, $7, \
-         $8, $9, $10, $11, 'queued', $12, t.trial_index, t.parameters, t.is_oos, t.window_index, \
-         $13, $20 \
+         created_at, fill_delay_seconds, special_sessions) select t.id, $1, $2, $3, t.name, \
+         'trial', $4, $5, $6, $7, $8, $9, $10, $11, 'queued', $12, t.trial_index, t.parameters, \
+         t.is_oos, t.window_index, $13, $20, $21 \
          from unnest($14::uuid[], $15::text[], $16::int[], $17::jsonb[], $18::bool[], $19::int[]) \
          as t (id, name, trial_index, parameters, is_oos, window_index)",
     )
@@ -171,6 +173,7 @@ pub async fn insert_trials(
     .bind(&is_oos)
     .bind(&windows)
     .bind(run.fill_delay_seconds)
+    .bind(run.special_sessions)
     .execute(connection)
     .await?;
     Ok(())

@@ -4,7 +4,7 @@ use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -13,7 +13,7 @@ use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::events::Event;
-use crate::results::settings::Settings;
+use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::RateUsed;
 use crate::spec::document::{Document, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
@@ -209,6 +209,7 @@ fn base_view(
         strategy: input.strategy.clone(),
         intraday: document.strategy_type == StrategyType::Intraday,
         books: Books::of(document),
+        special_days: simulated.special_days.clone(),
     };
     let stored = Stored {
         fills: &simulated.fills,
@@ -216,15 +217,12 @@ fn base_view(
         days: &simulated.days,
         path: &simulated.path,
     };
-    Ok(base_adjusted(&stored, document, &run))
+    let settings = base_view_settings(document, input.fields.special_sessions);
+    Ok(adjust(&stored, &settings, &run))
 }
 
-pub fn base_adjusted(stored: &Stored<'_>, document: &Document, run: &Run<'_>) -> Adjusted {
-    adjust(stored, &base_view_settings(document), run)
-}
-
-pub fn base_view_settings(document: &Document) -> Settings {
-    let settings = base_settings(document);
+pub fn base_view_settings(document: &Document, special_sessions: SpecialSessions) -> Settings {
+    let settings = run_settings(document, special_sessions);
     match document.strategy_type {
         StrategyType::Intraday => settings,
         _ => without_day_filters(&settings),
@@ -265,6 +263,9 @@ pub(super) fn record(
         left_out: simulated.left_out.clone(),
         rows: simulated.rows.clone(),
         unknown_charges: simulated.unknown_charges.clone(),
+        special_sessions: fields.special_sessions,
+        special_days: (!simulated.special_days.is_empty())
+            .then(|| simulated.special_days.iter().copied().collect()),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }
@@ -284,3 +285,7 @@ mod benchmark_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/path.rs"]
 mod path_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/special.rs"]
+mod special_tests;

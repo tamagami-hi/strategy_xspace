@@ -40,7 +40,7 @@ pub mod unknowns;
 pub mod walk_forward;
 
 use crate::admin;
-use crate::admin::{charges, lots, plans, rates, sessions};
+use crate::admin::{charges, lots, plans, rates, sessions, special_sessions};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
 use crate::catalogue::{Catalogues, Sources};
@@ -233,6 +233,14 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             get(rates::list_holidays).post(rates::add_holiday),
         )
         .route("/api/v1/admin/holidays/{id}", delete(rates::remove_holiday))
+        .route(
+            "/api/v1/admin/special-sessions",
+            get(special_sessions::list).post(special_sessions::add),
+        )
+        .route(
+            "/api/v1/admin/special-sessions/{id}",
+            delete(special_sessions::remove),
+        )
         .route(
             "/api/v1/admin/brokerage-plans",
             get(plans::list).post(plans::add),

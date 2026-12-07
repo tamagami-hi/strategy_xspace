@@ -1,5 +1,6 @@
 use crate::db::runs::RunRow;
 use ssp_core::backtest::input::{FillModel, RunFields};
+use ssp_core::results::settings::SpecialSessions;
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 
 pub(crate) fn fields_of(run: &RunRow) -> Result<RunFields, String> {
@@ -25,5 +26,7 @@ pub(crate) fn fields_of(run: &RunRow) -> Result<RunFields, String> {
         capital_paise: run.capital_paise,
         benchmark_sharpe: run.benchmark_sharpe,
         include_untrusted_days: run.include_untrusted_days,
+        special_sessions: SpecialSessions::from_name(&run.special_sessions)
+            .ok_or(named("special_sessions", &run.special_sessions))?,
     })
 }

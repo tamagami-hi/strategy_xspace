@@ -156,6 +156,7 @@ pub(super) fn computed(
         strategy: record.strategy.clone(),
         intraday: context.intraday,
         books: context.books.clone(),
+        special_days: record.special_days.iter().flatten().copied().collect(),
     };
     let stored = Stored {
         fills: &fills,

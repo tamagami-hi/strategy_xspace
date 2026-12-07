@@ -9,6 +9,7 @@ use uuid::Uuid;
 pub struct AdjustmentRow {
     pub id: Uuid,
     pub settings: Json<Value>,
+    pub special_sessions: String,
     pub created_at: OffsetDateTime,
     pub created_by_username: String,
     pub metrics: Json<Value>,
@@ -22,6 +23,7 @@ pub struct NewAdjustment<'a> {
     pub run: Uuid,
     pub owner: Uuid,
     pub settings: &'a Value,
+    pub special_sessions: &'a str,
     pub hash: &'a [u8],
     pub trial: Uuid,
     pub metrics: &'a Value,
@@ -29,7 +31,7 @@ pub struct NewAdjustment<'a> {
 
 macro_rules! adjustment_select {
     () => {
-        "select a.id, a.settings, a.created_at, u.username as created_by_username, a.metrics, \
+        "select a.id, a.settings, a.special_sessions, a.created_at, u.username as created_by_username, a.metrics, \
          a.analysis_id, an.status as analysis_status from run_adjustments a \
          join users u on u.id = a.created_by left join analyses an on an.id = a.analysis_id"
     };
@@ -67,7 +69,8 @@ pub async fn insert(
 ) -> Result<(), RowError> {
     let inserted = sqlx::query(
         "insert into run_adjustments (id, run_id, owner_id, created_by, created_at, settings, \
-         settings_hash, trial_id, metrics) values ($1, $2, $3, $3, $4, $5, $6, $7, $8)",
+         settings_hash, trial_id, metrics, special_sessions) \
+         values ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(adjustment.id)
     .bind(adjustment.run)
@@ -77,6 +80,7 @@ pub async fn insert(
     .bind(adjustment.hash)
     .bind(adjustment.trial)
     .bind(adjustment.metrics)
+    .bind(adjustment.special_sessions)
     .execute(connection)
     .await;
     match inserted {

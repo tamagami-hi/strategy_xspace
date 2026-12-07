@@ -29,8 +29,48 @@ fn exchange(table: &'static str, id: i64, value: String) -> Result<Exchange, Tab
 }
 
 type SessionColumns = (i64, String, String, Time, Time, Option<Time>, Date, bool);
+type SpecialColumns = (i64, String, String, Time, Time, Date);
+
+fn segment(table: &'static str, id: i64, value: String) -> Result<Segment, TablesError> {
+    Segment::from_name(&value).ok_or(TablesError::Unknown {
+        table,
+        id,
+        what: "segment",
+        value,
+    })
+}
 
 pub async fn sessions(pool: &PgPool) -> Result<Vec<SessionRow>, TablesError> {
+    let mut rows = regular_sessions(pool).await?;
+    rows.extend(special_sessions(pool).await?);
+    Ok(rows)
+}
+
+async fn special_sessions(pool: &PgPool) -> Result<Vec<SessionRow>, TablesError> {
+    let table = "special_sessions";
+    let rows: Vec<SpecialColumns> = sqlx::query_as(
+        "select id, exchange, segment, open, close, date from special_sessions order by id",
+    )
+    .fetch_all(pool)
+    .await?;
+    rows.into_iter()
+        .map(|(id, exchange_name, segment_name, open, close, date)| {
+            Ok(SessionRow {
+                id,
+                exchange: exchange(table, id, exchange_name)?,
+                segment: segment(table, id, segment_name)?,
+                open,
+                close,
+                expiring_index_close: None,
+                effective_from: date,
+                verified: false,
+                on_date: Some(date),
+            })
+        })
+        .collect()
+}
+
+async fn regular_sessions(pool: &PgPool) -> Result<Vec<SessionRow>, TablesError> {
     let rows: Vec<SessionColumns> = sqlx::query_as(
         "select id, exchange, segment, open, close, expiring_index_close, effective_from, \
          verified from market_sessions order by id",
@@ -39,21 +79,17 @@ pub async fn sessions(pool: &PgPool) -> Result<Vec<SessionRow>, TablesError> {
     .await?;
     rows.into_iter()
         .map(
-            |(id, exchange_name, segment, open, close, expiring, from, verified)| {
+            |(id, exchange_name, segment_name, open, close, expiring, from, verified)| {
                 Ok(SessionRow {
                     id,
                     exchange: exchange("market_sessions", id, exchange_name)?,
-                    segment: Segment::from_name(&segment).ok_or(TablesError::Unknown {
-                        table: "market_sessions",
-                        id,
-                        what: "segment",
-                        value: segment.clone(),
-                    })?,
+                    segment: segment("market_sessions", id, segment_name)?,
                     open,
                     close,
                     expiring_index_close: expiring,
                     effective_from: from,
                     verified,
+                    on_date: None,
                 })
             },
         )

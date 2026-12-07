@@ -36,6 +36,7 @@ fn sessions() -> Vec<SessionRow> {
         expiring_index_close: None,
         effective_from: date!(2024 - 10 - 01),
         verified: false,
+        on_date: None,
     }]
 }
 
@@ -86,6 +87,7 @@ pub(super) fn walk_with<T>(
         session_close: time!(15:30),
         registry: &registry,
         in_run: None,
+        special_session: false,
         session_open: 0,
         expressions: None,
         market_rows: &[],

@@ -11,6 +11,7 @@ fn session(exchange: Exchange, segment: Segment, close: Time, from: Date) -> Ses
         expiring_index_close: None,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 

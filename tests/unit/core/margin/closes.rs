@@ -31,6 +31,7 @@ fn row(id: i64, segment: Segment, close: Time, expiring: Option<Time>, from: Dat
         expiring_index_close: expiring,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 

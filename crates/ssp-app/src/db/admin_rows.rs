@@ -59,7 +59,7 @@ pub enum RowError {
     Database(#[from] sqlx::Error),
 }
 
-fn taken(error: sqlx::Error) -> RowError {
+pub fn taken(error: sqlx::Error) -> RowError {
     match error {
         sqlx::Error::Database(database) if database.is_unique_violation() => RowError::Taken,
         other => RowError::Database(other),

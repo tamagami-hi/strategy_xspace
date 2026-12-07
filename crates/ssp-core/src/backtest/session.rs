@@ -61,6 +61,7 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DayWindow {
     pub session: i64,
+    pub special: bool,
     pub open: u64,
     pub close: u64,
     pub close_time: Time,
@@ -121,6 +122,7 @@ pub fn window(
     let end = unix_second(date, document.session.end.0).min(close);
     Ok(DayWindow {
         session: row.id,
+        special: row.is_special(),
         open,
         close,
         close_time,

@@ -61,6 +61,7 @@ fn session(date: Date) -> SessionRow {
         expiring_index_close: None,
         effective_from: date,
         verified: false,
+        on_date: None,
     }
 }
 

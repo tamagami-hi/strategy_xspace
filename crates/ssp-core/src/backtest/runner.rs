@@ -139,6 +139,10 @@ impl<'a> Runner<'a> {
         rows.brokerage.extend(outcome.rows.brokerage);
         rows.lot_sizes.extend(outcome.rows.lot_sizes);
         rows.risk_free_rates.extend(outcome.rows.risk_free_rates);
+        if !outcome.rows.special_sessions.is_empty() {
+            self.out.special_days.insert(outcome.row.date);
+        }
+        rows.special_sessions.extend(outcome.rows.special_sessions);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
         if outcome.row.gross_pnl.is_some() || !self.is_intraday() {

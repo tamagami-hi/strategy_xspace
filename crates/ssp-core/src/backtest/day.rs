@@ -162,6 +162,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             registry: setup.registry,
             in_run: setup.in_run,
             session_open: window.open,
+            special_session: window.special,
             expressions: setup.expressions,
             market_rows: setup.market_rows,
             minute_rows: setup.minute_rows,

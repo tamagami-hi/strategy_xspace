@@ -30,6 +30,18 @@ pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -
     !weekend && holiday_on(holidays, exchange, date).is_none()
 }
 
+pub fn holds_a_session(
+    sessions: &[SessionRow],
+    holidays: &[HolidayRow],
+    exchange: Exchange,
+    date: Date,
+) -> bool {
+    let special = sessions.iter().any(|row| {
+        row.exchange == exchange && row.segment == Segment::Fo && row.on_date == Some(date)
+    });
+    special || is_trading_day(holidays, exchange, date)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unannualised {
     Unclassified,
@@ -87,7 +99,7 @@ pub fn market_at(
     let mut unknown = false;
     let mut closes: Option<Time> = None;
     for exchange in Exchange::ALL {
-        if !is_trading_day(holidays, exchange, date) {
+        if !holds_a_session(sessions, holidays, exchange, date) {
             continue;
         }
         trading_day = true;
@@ -114,3 +126,7 @@ pub fn market_at(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/calendar/market.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/calendar/market_special.rs"]
+mod special_tests;

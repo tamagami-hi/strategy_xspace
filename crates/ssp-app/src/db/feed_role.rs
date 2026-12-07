@@ -6,11 +6,12 @@ use base64::engine::general_purpose::STANDARD;
 use sqlx::{AssertSqlSafe, ConnectOptions, Connection, PgConnection, PgPool};
 use std::num::NonZeroU32;
 
-pub const TABLES: [&str; 4] = [
+pub const TABLES: [&str; 5] = [
     "risk_free_rates",
     "market_sessions",
     "lot_sizes",
     "charge_rates",
+    "special_sessions",
 ];
 
 pub const SCRAM_ITERATIONS: u32 = 4096;
@@ -169,7 +170,7 @@ pub async fn ensure(pool: &PgPool, login: &FeedLogin) -> Result<Made, FeedRoleEr
     for template in [
         "select format('revoke all on all tables in schema public from %I', $1::text)",
         "select format('grant select on risk_free_rates, market_sessions, lot_sizes, \
-         charge_rates to %I', $1::text)",
+         charge_rates, special_sessions to %I', $1::text)",
     ] {
         statements.push(
             sqlx::query_scalar(template)

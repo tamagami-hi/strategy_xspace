@@ -42,6 +42,7 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
                 expiring_index_close: None,
                 effective_from: date!(2024 - 10 - 01),
                 verified: false,
+                on_date: None,
             },
             SessionRow {
                 id: 2,
@@ -52,6 +53,7 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
                 expiring_index_close: Some(time!(15:30)),
                 effective_from: date!(2026 - 12 - 07),
                 verified: true,
+                on_date: None,
             },
         ]
     );

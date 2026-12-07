@@ -18,6 +18,7 @@ fn row(
         expiring_index_close,
         effective_from,
         verified: false,
+        on_date: None,
     }
 }
 

@@ -86,6 +86,33 @@ pub enum SlippageScope {
     ExitOnly,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpecialSessions {
+    #[default]
+    Include,
+    LeaveOut,
+}
+
+impl SpecialSessions {
+    pub fn is_include(&self) -> bool {
+        *self == Self::Include
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Include => "include",
+            Self::LeaveOut => "leave_out",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Include, Self::LeaveOut]
+            .into_iter()
+            .find(|choice| choice.name() == name)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum VixOp {
@@ -121,6 +148,8 @@ pub struct Settings {
     #[serde(with = "optional_dates")]
     pub excluded_dates: Option<Vec<Date>>,
     pub regimes: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(skip)]
+    pub special_sessions: SpecialSessions,
 }
 
 pub mod optional_dates {

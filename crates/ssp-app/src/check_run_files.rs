@@ -14,6 +14,7 @@ use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use ssp_core::results::view::RateUsed;
 use ssp_core::spec::document::StrategyType;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(crate) struct Files {
@@ -59,6 +60,7 @@ pub(crate) fn adjusted(
         strategy: given.strategy.clone(),
         intraday: given.document.strategy_type == StrategyType::Intraday,
         books: Books::of(&given.document),
+        special_days: BTreeSet::new(),
     };
     let stored = Stored {
         fills: &stored.fills,

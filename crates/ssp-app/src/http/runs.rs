@@ -151,6 +151,7 @@ pub async fn read(
         "benchmark_sharpe": row.benchmark_sharpe,
         "brokerage_plan_id": row.brokerage_plan_id,
         "include_untrusted_days": row.include_untrusted_days,
+        "special_sessions": row.special_sessions,
         "holdout_spent": row.holdout_spent,
         "family_trials_before": before,
         "base_view": { "filters": spec["filters"], "slippage": spec["slippage"] },

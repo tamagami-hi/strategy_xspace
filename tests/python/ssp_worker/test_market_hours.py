@@ -145,3 +145,48 @@ def test_the_hold_is_off_unless_its_setting_is_true(database):
         assert not held(connection, saturday)
         connection.execute("delete from market_sessions where exchange = 'BSE'")
         assert held(connection, ist(2026, 10, 30, 20, 0))
+
+
+def muhurat(exchange, day):
+    return Session(exchange, time(18, 0), time(19, 15), day, day)
+
+
+def test_a_special_session_on_a_sunday_holds_work_during_its_own_hours():
+    sunday = date(2026, 11, 8)
+    rows = seeded() + [muhurat("NSE", sunday), muhurat("BSE", sunday)]
+    during = at(ist(2026, 11, 8, 18, 30), sessions=rows)
+    assert (during.state, during.closes, during.trading_day) == (
+        "open",
+        time(19, 15),
+        True,
+    )
+    assert at(ist(2026, 11, 8, 17, 59, 59), sessions=rows).state == "closed"
+    assert at(ist(2026, 11, 8, 19, 15), sessions=rows).state == "closed"
+    assert at(ist(2026, 11, 15, 18, 30), sessions=rows).trading_day is False
+
+
+def test_a_special_session_on_a_weekday_stands_in_for_its_exchange_s_regular_hours():
+    diwali = date(2026, 11, 10)
+    both = {(diwali, "NSE"), (diwali, "BSE")}
+    rows = seeded() + [muhurat("NSE", diwali)]
+    assert at(ist(2026, 11, 10, 18, 30), sessions=rows, holidays=both).state == "open"
+    assert at(ist(2026, 11, 10, 10, 0), sessions=rows, holidays=both).state == "closed"
+    weekday = seeded() + [
+        muhurat("NSE", date(2026, 10, 27)),
+        muhurat("BSE", date(2026, 10, 27)),
+    ]
+    assert at(ist(2026, 10, 27, 11, 0), sessions=weekday).state == "closed"
+
+
+def test_special_sessions_are_read_from_postgres_beside_the_regular_rows(database):
+    with psycopg.connect(database, autocommit=True) as connection:
+        owner = owner_of(connection)
+        assert current(connection, ist(2026, 11, 8, 18, 30)).state == "closed"
+        connection.execute(
+            "insert into special_sessions (date, exchange, segment, open, close, label, source, "
+            "entered_by, entered_at) values ('2026-11-08', 'NSE', 'fo', '18:00', '19:15', "
+            "'Muhurat', 'NSE circular', %s, now())",
+            (owner,),
+        )
+        hours = current(connection, ist(2026, 11, 8, 18, 30))
+        assert (hours.state, hours.closes) == ("open", time(19, 15))

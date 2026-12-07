@@ -192,6 +192,7 @@ fn adjusted(
         },
         intraday: true,
         books: Books::one(),
+        special_days: Default::default(),
     };
     adjust(
         &Stored {

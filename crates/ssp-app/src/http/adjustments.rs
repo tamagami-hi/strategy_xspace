@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::backtest::record::ANALYSIS_DIR;
 use ssp_core::results::daily::DAILY_FILE;
-use ssp_core::results::settings::Settings;
+use ssp_core::results::settings::{Settings, SpecialSessions};
 use ssp_core::results::view::VIEW_DIR;
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -30,6 +30,8 @@ use compute::{computed, context_of};
 #[derive(Debug, Deserialize)]
 pub struct AdjustmentBody {
     pub settings: Value,
+    #[serde(default)]
+    pub special_sessions: SpecialSessions,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -88,6 +90,14 @@ fn settings_of(asked: &Value) -> Result<Settings, ApiError> {
     Ok(normalised(settings))
 }
 
+fn hash_of(canonical: &Value, special_sessions: SpecialSessions) -> Vec<u8> {
+    let text = match special_sessions {
+        SpecialSessions::Include => canonical.to_string(),
+        SpecialSessions::LeaveOut => format!("{canonical}\nspecial_sessions=leave_out"),
+    };
+    digest(&SHA256, text.as_bytes()).as_ref().to_vec()
+}
+
 async fn answered(
     pool: &PgPool,
     run: Uuid,
@@ -102,6 +112,7 @@ async fn answered(
     Ok(json!({
         "adjustment_id": row.id,
         "settings": row.settings.0,
+        "special_sessions": row.special_sessions,
         "metrics": metrics,
         "trial_recorded": false,
         "analysis_id": row.analysis_id,
@@ -128,11 +139,12 @@ pub async fn apply(
         let message = format!("a run is adjusted once it is done; it is {status}");
         return Err(ApiError::conflict(message));
     }
-    let settings = settings_of(&body.settings)?;
+    let settings = Settings {
+        special_sessions: body.special_sessions,
+        ..settings_of(&body.settings)?
+    };
     let canonical = serde_json::to_value(&settings).map_err(ApiError::internal)?;
-    let hash = digest(&SHA256, canonical.to_string().as_bytes())
-        .as_ref()
-        .to_vec();
+    let hash = hash_of(&canonical, settings.special_sessions);
     let now = state.clock.now();
     let hold = hold::current(pool, now).await.map_err(ApiError::internal)?;
     let starts = hold.starts_after().map(unix_ms);
@@ -173,6 +185,7 @@ pub async fn apply(
         run: id,
         owner: caller.id,
         settings: &canonical,
+        special_sessions: settings.special_sessions.name(),
         hash: &hash,
         trial,
         metrics: &metrics,
@@ -211,6 +224,7 @@ pub async fn apply(
         Json(json!({
             "adjustment_id": adjustment,
             "settings": canonical,
+            "special_sessions": settings.special_sessions.name(),
             "metrics": shown,
             "trial_recorded": true,
             "analysis_id": analysis_id,
@@ -239,6 +253,7 @@ pub async fn list(
             json!({
                 "adjustment_id": row.id,
                 "settings": row.settings.0,
+                "special_sessions": row.special_sessions,
                 "created_ts": unix_ms(row.created_at),
                 "created_by": row.created_by_username,
                 "metrics": row.metrics.0,

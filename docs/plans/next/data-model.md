@@ -83,6 +83,9 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
             capital_paise bigint null,                -- ANA-7: entered per run, null = P&L-only metrics
             brokerage_plan_id bigint null references brokerage_plans(id),   -- null: net P&L is labelled "excl. brokerage"
             include_untrusted_days bool default false,   -- row 28: schema-1 index days are left out unless asked for
+            special_sessions text default 'include' check (special_sessions in ('include','leave_out')),
+                                                      -- SIM-15 (migration 0012): leave_out leaves each special-session day out
+                                                      -- as a filtered day; its own column, so the previous release reads every run
             rate_table_as_of timestamptz null,        -- ENG-8: the risk_free_rates as read; the rows used are in run.json
             holdout_spent bool default false,         -- VAL-3: this run is its hold-out's one spend
             cost_table_as_of timestamptz, cost_rows_unverified bool,       -- SIM-4: which admin rows were used
@@ -102,7 +105,11 @@ run_adjustments
             settings_hash bytea,                      -- SHA-256 of the canonical settings; unique (run_id, settings_hash)
             trial_id uuid references trial_ledger(id),
             metrics jsonb,                            -- the summary of its metrics.json
-            analysis_id uuid null                     -- the analysis queued for it (PY-2)
+            analysis_id uuid null,                    -- the analysis queued for it (PY-2)
+            special_sessions text default 'include' check (special_sessions in ('include','leave_out'))
+                                                      -- SIM-15: the view's choice, never inside settings; a leave_out view's
+                                                      -- settings_hash is SHA-256 of the canonical settings, a newline and
+                                                      -- "special_sessions=leave_out", so an include view keeps its hash
             -- immutable: a new setting is a new row; applying an existing setting again makes that row current;
             -- a trigger refuses an UPDATE of any column but analysis_id, set once its analysis is queued
 jobs        id, owner_id null,                    -- null for the system jobs transcode, registry_check and lot_refresh
@@ -229,6 +236,13 @@ exchange_holidays
                  id bigserial, date date, exchange text ('NSE','BSE'), description text,
                  source text, entered_by uuid, entered_at timestamptz
                  unique (date, exchange)
+special_sessions id bigserial, date date, exchange text ('NSE','BSE'), segment text ('fo','cm'),
+                 open time, close time check (open < close), label text, source text, note text default '',
+                 entered_by uuid, entered_at timestamptz
+                 unique (date, exchange, segment)
+                 -- SIM-15 (migration 0012): a session on one date with its own hours (the Muhurat session), entered by
+                 -- the admin; a table of its own, since the previous release reads every market_sessions row as in force
+                 -- from its date; its ids are a sequence of their own, named apart in run.json's rows.special_sessions
 market_events    id bigserial, date date, kind text check (kind in ('budget','policy','election','results','other')),
                  description text, source text, entered_by uuid, entered_at timestamptz
                  unique (date, kind, description)
@@ -247,7 +261,9 @@ Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and
 
 **The exchange of a row** (`market_sessions.exchange`, `charge_rates.exchange`, `exchange_holidays.exchange`, `NSE` or `BSE`) is matched to an underlying through the exchange classifier ([architecture](architecture.md) §2, PRJ-9), never through a column of its own: `lot_sizes` names the underlying alone, and no table lists underlyings. **In Rust** each admin table's rows are a plain struct of `ssp-core::tables` with the table's columns but the audit trail's (`source`, `note`, `description`, `verified_by`, `verified_at`, `entered_by`, `entered_at` and a holiday's `id`, which the admin pages read from Postgres) (`SessionRow`, `HolidayRow`, `LotSizeRow`, `ChargeRow`, `RiskFreeRateRow`, `BrokeragePlanRow`): `ssp-app` loads them, and so does `ssp-feed` for the tables its role reads, and passes them to `calendar`, `costs` and `catalogue`, which never query the database. **What can be backtested** over a range is `catalogue`'s answer from these rows and the archive ([http-api](http-api.md) §8): an underlying's lot size, the charges for its exchange and instrument kind, and a session in force, each named when missing, never filled in (rule 7).
 
-**`risk_free_rates`** starts empty and is never seeded or fetched (ENG-8, rule 7): the admin enters the repo rate in force from the archive's first day, and every change after. A day with no row in force has no IV and no Greeks. A row's rate is changed only by a new row or by a correction the audit log records; a run records `rate_table_as_of`, so a run made before a correction is known to have used the old value. **The reminder:** when the newest row's `entered_at` is more than 7 days old, the admin's `auth/me` carries a `risk_free_rate_stale` reminder and the dashboard shows it on every page ([dashboard](dashboard.md) §11). Entering the same rate again is how the admin confirms it is still current. **`ssp-feed` reads this table and `market_sessions`** for the IV and Greeks of its chains, **and `lot_sizes` and `charge_rates`** for what can be backtested ([http-api](http-api.md) §8), through the role `ssp_feed`, which has `SELECT` on those four tables and nothing else ([architecture](architecture.md) §5, §7); it reloads them every minute, so a rate or a row entered on the admin page reaches the feed within a minute.
+**`risk_free_rates`** starts empty and is never seeded or fetched (ENG-8, rule 7): the admin enters the repo rate in force from the archive's first day, and every change after. A day with no row in force has no IV and no Greeks. A row's rate is changed only by a new row or by a correction the audit log records; a run records `rate_table_as_of`, so a run made before a correction is known to have used the old value. **The reminder:** when the newest row's `entered_at` is more than 7 days old, the admin's `auth/me` carries a `risk_free_rate_stale` reminder and the dashboard shows it on every page ([dashboard](dashboard.md) §11). Entering the same rate again is how the admin confirms it is still current. **`ssp-feed` reads this table and `market_sessions`** for the IV and Greeks of its chains, **and `lot_sizes` and `charge_rates`** for what can be backtested ([http-api](http-api.md) §8), through the role `ssp_feed`, which has `SELECT` on those four tables and `special_sessions` (SIM-15) and nothing else ([architecture](architecture.md) §5, §7); it reloads them every minute, so a rate or a row entered on the admin page reaches the feed within a minute.
+
+**`special_sessions`** starts empty and is entered by the admin (SIM-15). `ssp-app` and `ssp-feed` load its rows beside `market_sessions` as `SessionRow`s with `on_date` set, and `tables::session_in_force` takes the row dated on the date before any regular row, and never a dated row on another date, so a run, a replay, the margin walk, the minute table and the market-hours hold all read a special day's own hours. A special session on a weekend or a holiday makes that day a session for its exchange, for the hold and for a run over an archived day. `sessions_before`, `realised_vol`'s count of sessions, does not count it (Q-90's meanwhile). The Python worker's hold reads the table too. Runs, sweeps (walk-forwards among them) and views keep the include or leave-out choice in their own `special_sessions` columns; a hold-out's spend is a run and keeps its in the run's.
 
 **`exchange_holidays`** starts empty and is entered by the admin. The market-hours hold (PRJ-6), when the admin has it on, treats a weekday as a trading day for an exchange unless a row for that exchange lists it, and holds work while either exchange's session is open, so a holiday releases the hold only when both an `NSE` and a `BSE` row list it (PRJ-8); an empty table holds work on every weekday's session, the conservative reading. Past days come from the data (the calendar), never from this table.
 
@@ -287,7 +303,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       fills.parquet  trades.parquet  daily.parquet  equity.parquet  path.parquet  events.parquet   as executed
       metrics.json                            the base view's metrics (analytics-plan §2)
       run.json                                the run's full configuration (benchmark_sharpe only when set), the cost, brokerage and risk_free_rates rows used
-                                              (their ids and values), the days left out and why, the code's hash
+                                              (their ids and values), the days left out and why, the code's hash;
+                                              special_sessions only when leave_out, special_days and
+                                              rows.special_sessions only when a special session was used (SIM-15)
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet  positions.parquet   (positions from D63; a view from before has none
@@ -415,7 +433,7 @@ In `tests/integration/app/` (against a Postgres), `tests/unit/core/results.rs`, 
 - **The risk-free rate:** a day with no row in force gives unknown IV and Greeks; a later row applies from its date; the stale reminder appears after 7 days (the clock injected).
 - **Parquet:** every file round-trips through Rust and pyarrow with identical values; a file with an unknown `ssp_schema` is refused; the equity downsampling keeps every fill second and each minute's last second.
 - **Atomicity:** a run killed mid-write leaves only `.partial`, which a restart removes; a finished run's directory and row agree.
-- **The feed's role:** connected as `ssp_feed`, reading `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` succeeds and every other table, and every write, is refused. Since a role belongs to the whole Postgres cluster and the tests share one, each test makes its own role name for this, and the code takes the name from `SSP_FEED_DATABASE_URL`'s user.
+- **The feed's role:** connected as `ssp_feed`, reading `risk_free_rates`, `market_sessions`, `lot_sizes`, `charge_rates` and `special_sessions` succeeds and every other table, and every write, is refused. Since a role belongs to the whole Postgres cluster and the tests share one, each test makes its own role name for this, and the code takes the name from `SSP_FEED_DATABASE_URL`'s user.
 - **Isolation:** every repository function requires the caller and filters by its ownership, a share granted to it (reads of a shared run only) or the admin's read-only view (a test lists them and checks each; no write function accepts another owner's row, the admin's included).
 - **Trials:** a deleted sweep's or run's trials still count in `family_trial_counts`, and their series are still readable.
 - **Removal (D15):** a deleted analysis takes only its own outputs and leaves `view/` and the newer analysis's, and `results_bytes` follows; a strategy removed with its results takes every run and sweep or, when one stays, nothing; no route finds a hidden one; the previous release reads it as archived; a removal, a finishing run, another removal and work asked for at the same moment neither deadlock nor miss each other; an analysis that starts as an earlier one's files move keeps its own; the server answers while a series is copied; what a failed removal left does not stop a later one.

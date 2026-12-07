@@ -11,6 +11,7 @@ fn session(id: i64, exchange: Exchange, close: Time, from: Date) -> SessionRow {
         expiring_index_close: None,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 
@@ -146,4 +147,26 @@ fn with_the_hold_on_queued_work_starts_after_the_close_in_force() {
     );
     let saturday = hold_at(datetime!(2026-10-31 11:00 +05:30), true, &both(), &[]);
     assert_eq!(saturday.starts_after(), None);
+}
+
+#[test]
+fn a_special_session_on_a_sunday_holds_work_and_names_its_own_open_and_close() {
+    let sunday = date!(2026 - 11 - 08);
+    let muhurat = SessionRow {
+        id: 3,
+        open: time!(18:00),
+        on_date: Some(sunday),
+        ..session(3, Exchange::Nse, time!(19:15), sunday)
+    };
+    let rows = [both(), vec![muhurat]].concat();
+    let hold = hold_at(datetime!(2026-11-08 18:30 +05:30), true, &rows, &[]);
+    assert!(hold.holds_work());
+    assert_eq!(hold.held_until, Some(datetime!(2026-11-08 19:15 +05:30)));
+    assert_eq!(
+        (hold.opens, hold.closes),
+        (
+            Some(datetime!(2026-11-08 18:00 +05:30)),
+            Some(datetime!(2026-11-08 19:15 +05:30))
+        )
+    );
 }

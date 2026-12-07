@@ -22,6 +22,7 @@ fn session(exchange: Exchange, open: Time, close: Time, from: Date) -> SessionRo
         expiring_index_close: None,
         effective_from: from,
         verified: false,
+        on_date: None,
     }
 }
 
