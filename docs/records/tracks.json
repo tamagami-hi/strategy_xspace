@@ -529,7 +529,15 @@
         "track": "main",
         "agent": "claude-opus-5-5 (operator session)"
       },
-      "openedAt": "2026-11-23T19:36:20.136Z"
+      "openedAt": "2026-11-23T19:36:20.136Z",
+      "closedAt": "2026-12-08T06:24:09.833Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/margin"
+      ]
     },
     {
       "name": "replayfit",
@@ -1895,7 +1903,16 @@
         "track": "main",
         "agent": "claude-opus-5-5 (operator session)"
       },
-      "openedAt": "2026-12-03T03:13:08.441Z"
+      "openedAt": "2026-12-03T03:13:08.441Z",
+      "closedAt": "2026-12-08T06:24:10.993Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-07T18:55:22.151Z",
+      "keptFolders": [
+        ".temp/closed/dhanlots"
+      ]
     },
     {
       "name": "tablefit",
@@ -1984,7 +2001,15 @@
         "track": "main",
         "agent": "claude-opus-5-5 (operator session)"
       },
-      "openedAt": "2026-12-03T08:20:37.394Z"
+      "openedAt": "2026-12-03T08:20:37.394Z",
+      "closedAt": "2026-12-07T14:25:41.461Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/engfix"
+      ]
     },
     {
       "name": "workerfix",
@@ -2261,7 +2286,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T10:04:38.717Z"
+      "openedAt": "2026-12-07T10:04:38.717Z",
+      "closedAt": "2026-12-07T14:25:35.181Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyerswalk"
+      ]
     },
     {
       "name": "fyersnet",
@@ -2276,7 +2309,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T10:04:39.266Z"
+      "openedAt": "2026-12-07T10:04:39.266Z",
+      "closedAt": "2026-12-07T14:25:16.011Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyersnet"
+      ]
     },
     {
       "name": "fyerspage",
@@ -2291,7 +2332,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T10:04:39.748Z"
+      "openedAt": "2026-12-07T10:04:39.748Z",
+      "closedAt": "2026-12-07T14:25:21.448Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyerspage"
+      ]
     },
     {
       "name": "fyersframes",
@@ -2306,7 +2355,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T10:04:40.263Z"
+      "openedAt": "2026-12-07T10:04:40.263Z",
+      "closedAt": "2026-12-07T14:25:18.239Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyersframes"
+      ]
     },
     {
       "name": "fyerschain",
@@ -2322,7 +2379,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T11:18:58.694Z"
+      "openedAt": "2026-12-07T11:18:58.694Z",
+      "closedAt": "2026-12-07T14:25:39.692Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyerschain"
+      ]
     },
     {
       "name": "fyersdocs",
@@ -2336,7 +2401,13 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T11:32:48.050Z"
+      "openedAt": "2026-12-07T11:32:48.050Z",
+      "closedAt": "2026-12-07T14:25:38.747Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
     },
     {
       "name": "fyersstop",
@@ -2351,7 +2422,13 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T12:02:32.357Z"
+      "openedAt": "2026-12-07T12:02:32.357Z",
+      "closedAt": "2026-12-07T14:25:36.867Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
     },
     {
       "name": "fyersfollow",
@@ -2367,7 +2444,13 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T12:59:31.336Z"
+      "openedAt": "2026-12-07T12:59:31.336Z",
+      "closedAt": "2026-12-07T14:25:14.079Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
     },
     {
       "name": "sidetests",
@@ -2381,7 +2464,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-07T13:03:05.673Z"
+      "openedAt": "2026-12-07T13:03:05.673Z",
+      "closedAt": "2026-12-07T14:25:12.513Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/sidetests"
+      ]
     },
     {
       "name": "tablefix",
@@ -2397,6 +2488,14 @@
         "agent": "claude-opus"
       },
       "openedAt": "2026-12-07T13:28:49.192Z",
+      "closedAt": "2026-12-07T14:25:55.221Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/tablefix-2026-12-07T14-25-55Z"
+      ],
       "widened": [
         {
           "paths": [
@@ -2423,7 +2522,597 @@
         "track": "main",
         "agent": "claude-opus"
       },
-      "openedAt": "2026-12-07T13:47:40.304Z"
+      "openedAt": "2026-12-07T13:47:40.304Z",
+      "closedAt": "2026-12-07T14:52:24.175Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyersmem"
+      ]
+    },
+    {
+      "name": "fyerschain2",
+      "branch": "track/fyerschain2",
+      "worktree": ".temp/worktrees/fyerschain2",
+      "purpose": "BAR-7: every F&O underlying's options as chain files, stocks with their cash candle as spot",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T14:38:02.291Z",
+      "closedAt": "2026-12-07T15:11:14.247Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyerschain2"
+      ]
+    },
+    {
+      "name": "candleui",
+      "branch": "track/candleui",
+      "worktree": ".temp/worktrees/candleui",
+      "purpose": "D73 tasks 11 and 12: the replay picker offers candle days; candlesticks, minute steps and the chain on a candle day",
+      "paths": [
+        "ui/src/replay/",
+        "ui/src/chain/",
+        "ui/src/api/",
+        "ui/src/styles/",
+        "ui/tests/replay/",
+        "ui/tests/chain/",
+        "ui/tests/api/",
+        "ui/tests/e2e/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-candleui"
+      },
+      "openedAt": "2026-12-07T14:57:04.918Z",
+      "closedAt": "2026-12-07T18:20:09.593Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "candledocs",
+      "branch": "track/candledocs",
+      "worktree": ".temp/worktrees/candledocs",
+      "purpose": "D73 task 1: the candle contract (BAR-5/BAR-6, routes, refusals) in candles-plan, architecture and http-api before the code",
+      "paths": [
+        "docs/market_data/next/candles-plan.md",
+        "docs/plans/next/architecture.md",
+        "docs/plans/next/http-api.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5.5 (D73 candledocs+candlestack builder)"
+      },
+      "openedAt": "2026-12-07T14:58:07.124Z",
+      "closedAt": "2026-12-08T06:24:51.746Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candledocs"
+      ]
+    },
+    {
+      "name": "candleapp",
+      "branch": "track/candleapp",
+      "worktree": ".temp/worktrees/candleapp",
+      "purpose": "D73 tasks 7-10: the candle-days route and SSP_CANDLES_DIR, a replay opening a candle day (index, spot-only, stock), its series and chain from candles",
+      "paths": [
+        "crates/ssp-app/src",
+        "tests/integration/app",
+        "tests/unit/app"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus (candleapp builder)"
+      },
+      "openedAt": "2026-12-07T14:58:17.096Z",
+      "closedAt": "2026-12-07T20:25:22.815Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candleapp"
+      ]
+    },
+    {
+      "name": "candlecore",
+      "branch": "track/candlecore",
+      "worktree": ".temp/worktrees/candlecore",
+      "purpose": "D73 tasks 2-6: candle fixtures, ssp-core::candles reader, calendar, replay columns, check candles",
+      "paths": [
+        "tests/fixtures/candles/",
+        "tests/python/fyers/test_candle_fixtures.py",
+        "crates/ssp-core/src/candles/",
+        "crates/ssp-core/src/lib.rs",
+        "tests/unit/core/candles/",
+        "crates/ssp-app/src/check_candles.rs",
+        "crates/ssp-app/src/cli.rs",
+        "crates/ssp-app/src/cli_candles.rs",
+        "crates/ssp-app/src/lib.rs",
+        "crates/ssp-app/src/main.rs",
+        "tests/unit/app/cli_candles.rs",
+        "tests/integration/app/check_candles.rs",
+        "tests/integration/app/main.rs",
+        "tests/unit/app/cli.rs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus (candlecore builder)"
+      },
+      "openedAt": "2026-12-07T15:01:48.239Z",
+      "closedAt": "2026-12-07T20:12:02.912Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-07T19:11:59.687Z",
+      "keptFolders": [
+        ".temp/closed/candlecore"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tests/unit/app/cli.rs"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus (candlecore builder)"
+          },
+          "at": "2026-12-07T18:13:03.279Z"
+        }
+      ]
+    },
+    {
+      "name": "candlestack",
+      "branch": "track/candlestack",
+      "worktree": ".temp/worktrees/candlestack",
+      "purpose": "D73 task 13: the test stack mounts the OHLC root read-only at /data/candles, checks its modes at up, the gate refuses a bad mount, ssp_test.sh split under 400 lines, the close's study driver",
+      "paths": [
+        "release_manager/stacks/strategy_space_test/",
+        "tests/release/candle_mount.sh",
+        "tools/teststack/candle_replay.py",
+        "tests/release/old_copies.sh"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5.5 (D73 candledocs+candlestack builder)"
+      },
+      "openedAt": "2026-12-07T15:06:47.267Z",
+      "closedAt": "2026-12-07T15:35:53.369Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candlestack"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tests/release/old_copies.sh"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5.5 (D73 candledocs+candlestack builder)"
+          },
+          "at": "2026-12-07T15:21:29.823Z"
+        }
+      ]
+    },
+    {
+      "name": "rebuildfix",
+      "branch": "track/rebuildfix",
+      "worktree": ".temp/worktrees/rebuildfix",
+      "purpose": "D74: the registry's rebuild check takes listed withdrawn source-days as given (SRC-9's 2026-11-24, later SRC-7's untrusted days)",
+      "paths": [
+        "crates/ssp-core/src/registry/",
+        "crates/ssp-app/src/",
+        "ui/src/",
+        "ui/tests/",
+        "tests/",
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus (rebuildfix builder)"
+      },
+      "openedAt": "2026-12-07T15:30:16.748Z",
+      "closedAt": "2026-12-07T20:25:21.403Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/rebuildfix"
+      ]
+    },
+    {
+      "name": "testlots",
+      "branch": "track/testlots",
+      "worktree": ".temp/worktrees/testlots",
+      "purpose": "The test stack downloads Dhan's lot master as live does, so D64's close can show a Dhan day there",
+      "paths": [
+        "release_manager/stacks/strategy_space_test/compose.ssp_test.yml",
+        "docs/manual/test-stack.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus release agent (c1207)"
+      },
+      "openedAt": "2026-12-07T18:11:21.072Z",
+      "closedAt": "2026-12-07T18:26:25.958Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus release agent (c1207)"
+      },
+      "keptFolders": [
+        ".temp/closed/testlots"
+      ]
+    },
+    {
+      "name": "ohlcdocs",
+      "branch": "track/ohlcdocs",
+      "worktree": ".temp/worktrees/ohlcdocs",
+      "purpose": "C1 T0: the OHLC run mode written in the docs before its code (operator's 4-point method, plan .temp/studies/c1-ohlc)",
+      "paths": [
+        "docs/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T20:11:54.766Z",
+      "closedAt": "2026-12-07T20:25:30.114Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcdocs"
+      ]
+    },
+    {
+      "name": "ohlcexpr",
+      "branch": "track/ohlcexpr",
+      "worktree": ".temp/worktrees/ohlcexpr",
+      "purpose": "C1 T3-T4: the ohlc clock, its refusals, and atm_iv on candles (fyers and black76 forms)",
+      "paths": [
+        "crates/ssp-core/src/",
+        "tests/unit/core/",
+        "tests/fixtures/candles/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T20:11:55.437Z",
+      "closedAt": "2026-12-07T20:55:55.852Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcexpr"
+      ]
+    },
+    {
+      "name": "ohlcday",
+      "branch": "track/ohlcday",
+      "worktree": ".temp/worktrees/ohlcday",
+      "purpose": "C1 T1 and T5: a candle chain day as four frames a minute, then backtest::run in ohlc mode",
+      "paths": [
+        "crates/ssp-core/src/",
+        "tests/unit/core/",
+        "tests/fixtures/candles/",
+        "tests/python/fyers/test_candle_fixtures.py"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T20:11:56.133Z",
+      "closedAt": "2026-12-07T21:57:36.890Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcday"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tests/python/fyers/test_candle_fixtures.py"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-12-07T21:04:23.397Z"
+        }
+      ]
+    },
+    {
+      "name": "ohlcsim",
+      "branch": "track/ohlcsim",
+      "worktree": ".temp/worktrees/ohlcsim",
+      "purpose": "C1 T2: the candle fill model (next_bar_open)",
+      "paths": [
+        "crates/ssp-core/src/sim/",
+        "crates/ssp-core/src/backtest/input.rs",
+        "tests/unit/core/sim/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T20:11:56.810Z",
+      "closedAt": "2026-12-07T21:20:59.639Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcsim"
+      ]
+    },
+    {
+      "name": "ohlcspike",
+      "branch": "track/ohlcspike",
+      "worktree": ".temp/worktrees/ohlcspike",
+      "purpose": "C1: spike on a candle day reads the minutes the spot's own candles cover (Sep-Dec 2026 sessions are 385 minutes, FYERS spot candles end 15:29)",
+      "paths": [
+        "crates/ssp-core/src/",
+        "tests/unit/core/",
+        "tests/fixtures/candles/",
+        "tests/python/fyers/test_candle_fixtures.py",
+        "docs/engine/next/simulator.md",
+        "docs/manual/expressions.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T21:57:37.995Z",
+      "closedAt": "2026-12-07T22:23:38.666Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcspike"
+      ]
+    },
+    {
+      "name": "ohlcapp",
+      "branch": "track/ohlcapp",
+      "worktree": ".temp/worktrees/ohlcapp",
+      "purpose": "C1 T6: the app runs an ohlc run (POST /runs with candles, the job, check run --candles, migration 0013)",
+      "paths": [
+        "crates/ssp-app/",
+        "tests/integration/app/",
+        "tests/unit/app/",
+        "tests/fixtures/candles/"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-07T21:57:38.642Z",
+      "closedAt": "2026-12-07T23:36:57.125Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcapp"
+      ]
+    },
+    {
+      "name": "ohlcivframes",
+      "branch": "track/ohlcivframes",
+      "worktree": ".temp/worktrees/ohlcivframes",
+      "purpose": "C1: the calibration's pre-registered revision, Black-76 ATM IV worked out at every candle frame (iv black76_frames)",
+      "paths": [
+        "crates/ssp-core/src/",
+        "crates/ssp-app/src/",
+        "tests/unit/core/",
+        "tests/unit/app/",
+        "tests/integration/app/",
+        "tests/fixtures/candles/",
+        "docs/engine/next/simulator.md",
+        "docs/manual/expressions.md",
+        "docs/plans/next/http-api.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T01:51:42.286Z",
+      "closedAt": "2026-12-08T02:23:38.064Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcivframes"
+      ]
+    },
+    {
+      "name": "rateimport",
+      "branch": "track/rateimport",
+      "worktree": ".temp/worktrees/rateimport",
+      "purpose": "D76: the app imports tools/repo-rate's dated RBI repo-rate changes (ENG-8 as replaced 2026-12-08); built by opencode, task by task",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T03:03:50.912Z",
+      "closedAt": "2026-12-08T06:37:29.343Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/rateimport"
+      ]
+    },
+    {
+      "name": "ohlctrades",
+      "branch": "track/ohlctrades",
+      "worktree": ".temp/worktrees/ohlctrades",
+      "purpose": "C1 task 18: a candle run's trades show their entry and exit candles (O/H/L/C) and the frame each fill used; built by opencode",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T03:04:05.545Z",
+      "closedAt": "2026-12-08T07:14:03.028Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlctrades"
+      ]
+    },
+    {
+      "name": "ratestack",
+      "branch": "track/ratestack",
+      "worktree": ".temp/worktrees/ratestack",
+      "purpose": "D76 T9 the mounts, then T8 Admin -> Rates, in parallel with rateimport (operator: make the parallel builds quick)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T04:08:05.006Z",
+      "closedAt": "2026-12-08T06:23:58.703Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ratestack"
+      ]
+    },
+    {
+      "name": "ohlccross",
+      "branch": "track/ohlccross",
+      "worktree": ".temp/worktrees/ohlccross",
+      "purpose": "C1 task 22 (SIM-19): every ohlc condition and entry takes effect where it became true; built by Claude in parallel with task 21 (operator: finish the build faster)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T06:16:55.675Z",
+      "closedAt": "2026-12-08T07:16:50.683Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlccross"
+      ]
+    },
+    {
+      "name": "d73docs",
+      "branch": "track/d73docs",
+      "worktree": ".temp/worktrees/d73docs",
+      "purpose": "D73 task 14: the docs describe the candle replay as landed; opencode on Sonnet (operator: docs work to opencode, lower models fine)",
+      "paths": [
+        "docs/",
+        "release_manager/README.md",
+        "APP_GUIDE.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T06:24:57.084Z",
+      "closedAt": "2026-12-08T06:51:48.651Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "capstack",
+      "branch": "track/capstack",
+      "worktree": ".temp/worktrees/capstack",
+      "purpose": "D75 T7a the test stack's caps and after-hours rows (shell), T7b live caps on the operator's go (operator: build D75 today)",
+      "paths": [
+        "release_manager/stacks/",
+        "tests/release/",
+        "docs/manual/containers-and-deployment.md",
+        "docs/manual/test-stack.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T06:43:01.045Z",
+      "closedAt": "2026-12-08T16:02:29.869Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/capstack"
+      ]
+    },
+    {
+      "name": "capprofile",
+      "branch": "track/capprofile",
+      "worktree": ".temp/worktrees/capprofile",
+      "purpose": "D75 T1-T3: the maximum from the container, the day and after-hours profiles, slots with a fair share and the memory floor (operator: build D75 today, fast)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T06:46:30.854Z",
+      "closedAt": "2026-12-08T16:02:30.426Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "ohlcrecheck",
+      "branch": "track/ohlcrecheck",
+      "worktree": ".temp/worktrees/ohlcrecheck",
+      "purpose": "C1 task 23 (SIM-20): an entry the crossing walk can't place fills at the next frame only if its condition still holds there; built by task 22's Claude builder (operator: full throttle)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-08T07:20:17.795Z",
+      "closedAt": "2026-12-08T07:41:30.648Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/ohlcrecheck"
+      ]
     }
   ]
 }

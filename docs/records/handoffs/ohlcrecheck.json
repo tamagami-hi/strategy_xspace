@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "ohlcrecheck",
+  "history": [],
+  "current": {
+    "task": "23 an unplaced entry fills at the next frame only while its condition holds",
+    "from": "claude-opus-5-5",
+    "track": "ohlcrecheck",
+    "at": "2026-12-08T07:40:52.680Z",
+    "lines": [
+      "C1 T23 landed at b8ba149 (SIM-20, SIM-21): spec::recheck, sim::awaiting, Evaluator::settled; Strategy::recheck runs in backtest::day before each frame's fill_pending.",
+      "Re-checked at the next frame: condition entries (cloned evaluator stepped at the frame; crosses_* read as the side crossed to), re-entry at cost (came_back), momentum entries and momentum re-entries (moved), overall momentum (combined premium), breakouts (feed past level).",
+      "Known false: Sim::withdraw (event order_withdrawn, first_entry_ts reset) and the entry is given back (condition count, re-entry re-armed, momentum/overall entered=false, breakout unfired). True or unknown: fills as before (SIM-21).",
+      "Not re-checked: at-time entries, re-entry ASAP, time exits, exits; check_on candle_close triggers and breakouts read as unknown (fill as before).",
+      "The peek reads the sim before that frame's fills, so a condition reading leg premium or mtm sees pre-fill state at the re-check.",
+      "No existing expectation changed: ssp-core lib 2,574 passed before landing; landing check 3,828 Rust tests passed; example A sha256 test passed.",
+      "The landing needs ui/node_modules linked in the worktree (config landing.link); the first ticket failed on that alone, the link was removed after landing."
+    ]
+  }
+}

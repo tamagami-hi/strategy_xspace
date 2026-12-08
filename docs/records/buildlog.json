@@ -4007,6 +4007,356 @@
         "Views made before c7d289f keep their old title; on beonedge a special session entered before this ships keeps its date's regular rows until removed and entered again",
         "Review-148's N3 to N5 not done"
       ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "D74",
+      "title": "The registry's rebuild check passes withdrawn source-days",
+      "date": "2026-12-08",
+      "markdown": "Report: [d74-rebuild-check.md](reports/2026-12-08/d74-rebuild-check.md). The copy under /srv/backup/STRATEGY_SPACE/test/rebuildfix-d74 kept the test log's sha256 through every run and was deleted afterwards. The live stack and both registries were never written.",
+      "commits": [
+        "e958ed9",
+        "2eaf2ef"
+      ],
+      "built": "`withdrawn.v1.json` beside `registry.v1.log` lists the source-days whose files left the archive, each with its date, source and reason (`ssp-core::registry::withdrawn`). `rebuild_check` replays a listed batch's records without deriving it again, so later batches are still checked against the ids it gave, and counts it as `withdrawn` apart from the `source_days` and `keys` it verified. A missing file that is not listed still stops the check, named, and a list that does not parse or lacks a reason stops it, naming the file. The app writes the list: `POST /api/v1/admin/market/withdrawn` `{from,to,source?,reason}`, admin only, CSRF, audited as `registry_withdrawn`, under `registry.lock` (409 while a check holds it), only for source-days the log holds; it is also the **Withdrawn source-days** panel on `/admin/market`. `check register`, the `registry_check` summary and the admin page say how many were taken as withdrawn. Docs: security-id-plan §3, data-model §3, http-api, architecture, dashboard, the manual's how-to and the archive reference.",
+      "verified": [
+        {
+          "what": "core, app and UI tests seen failing first",
+          "check": "RED: 4 rebuild tests failed on their asserts before rebuild_check read the list; 7 UI tests failed before the panel existed. Hand-break controls: all 7 withdrawn-list tests (three rounds) and all 5 new app tests (route, report, summary and overview broken) failed",
+          "totals": {
+            "core_tests_new": 11,
+            "app_tests_new": 4,
+            "ui_tests_new": 7
+          }
+        },
+        {
+          "what": "the whole Rust suite on falcon at the task's commit",
+          "check": "nice -n 15 ionice -c 3 cargo test --locked -j 4",
+          "totals": {
+            "passed": 3573,
+            "failed": 0
+          }
+        },
+        {
+          "what": "clippy on ssp-core and ssp-app",
+          "check": "cargo clippy -p ssp-core -p ssp-app --all-targets --locked -- -D warnings",
+          "totals": {
+            "warnings": 0
+          }
+        },
+        {
+          "what": "the dashboard",
+          "check": "npm run typecheck && npm test",
+          "totals": {
+            "passed": 2607,
+            "failed": 0,
+            "files": 273
+          }
+        },
+        {
+          "what": "the admin registry check on the test stack, 0.1.1-dev.1347.ge958ed988.dirty",
+          "check": "ssp_test.sh drive study: POST /api/v1/admin/market/registry-check, GET /api/v1/admin/market",
+          "totals": {
+            "reproduced": true,
+            "source_days": 716,
+            "keys": 16743,
+            "withdrawn": 0
+          }
+        },
+        {
+          "what": "check register on a copy of the test registry, BANKEX 2026-08-10 withheld by a separate bind-mounted folder, no list (control)",
+          "check": "throwaway ssp-check-d74, --rm --network none uid 10001, archive read-only",
+          "totals": {
+            "exit": 1,
+            "source_days": 60,
+            "keys": 3453,
+            "seconds": 66
+          }
+        },
+        {
+          "what": "the same with withdrawn.v1.json listing it",
+          "check": "throwaway ssp-check-d74",
+          "totals": {
+            "exit": 0,
+            "reproduced": true,
+            "source_days": 715,
+            "keys": 16540,
+            "withdrawn": 1,
+            "seconds": 579
+          }
+        },
+        {
+          "what": "the previous release (0.1.1-dev.1337.g9c62011a2) on the whole archive with the list beside the log (rule 9)",
+          "check": "throwaway ssp-check-d74",
+          "totals": {
+            "exit": 0,
+            "reproduced": true,
+            "source_days": 716,
+            "keys": 16743,
+            "seconds": 642
+          }
+        }
+      ],
+      "decided": [
+        "The list is a side file, not a log record: the previous release refuses an unknown record kind and never lists the registry folder (rule 9).",
+        "The app writes the list itself, through an admin route as uid 10001, not through the deploy's container: no sudo, no docker on live, and the operator can do it from a phone. Nothing removes an entry; listing one again replaces its reason.",
+        "A withdrawn batch counts in `withdrawn`, not in the verified `source_days` and `keys`."
+      ],
+      "open": [
+        "Live still fails its rebuild check on 2026-11-24's 8 day records until a release with D74 ships and the operator lists the date on /admin/market, then queues a registry check.",
+        "SRC-7's 144 untrusted days, if the operator withdraws them, are listed the same way, one source at a time over 2026-07-23 to 2026-08-31."
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D76",
+      "title": "D76 the repo rate imported from RBI's figures",
+      "date": "2026-12-08",
+      "markdown": "",
+      "commits": [
+        "675ef42",
+        "9c75c4e",
+        "dab5eb0",
+        "2ffca33",
+        "a7107bf",
+        "8def938",
+        "98ff09f",
+        "74240b0",
+        "3709d31",
+        "f68c8a5",
+        "b027031",
+        "c10eb89"
+      ],
+      "built": "The app reads tools/repo-rate's folder whole or refuses it, plans RBI's dated changes against the table, and enters them as unverified imported rows after each close and on Import now (migration 0014, the rate_import job). Admin -> Rates shows each row's source, the import's state, disagreements and undated changes, with Verify and Enter this row, and a reminder on every page. The folder is mounted read-only in ssp-app and ssp-test-app; a deploy refuses it missing, a rollback only warns. ENG-8 as replaced on 2026-12-08.",
+      "verified": [
+        {
+          "what": "the whole Rust workspace at f68c8a5",
+          "check": "cargo llvm-cov, clippy -D warnings, fmt",
+          "totals": {
+            "passed": 3801,
+            "failed": 0,
+            "lines_pct": 96.89
+          }
+        },
+        {
+          "what": "the worker at f68c8a5 then b027031",
+          "check": "pytest",
+          "totals": {
+            "passed": 1519,
+            "skipped": 8,
+            "failed_before_fix": 2
+          }
+        },
+        {
+          "what": "the dashboard",
+          "check": "vitest, typecheck, build",
+          "totals": {
+            "passed": 2629
+          }
+        },
+        {
+          "what": "the Admin -> Rates journey and 27 related journeys",
+          "check": "playwright",
+          "totals": {
+            "passed": 28
+          }
+        },
+        {
+          "what": "the test stack's table rewrite after a rate change",
+          "check": "registry_check timed on the test stack",
+          "totals": {
+            "wall": "about 1 min"
+          }
+        }
+      ],
+      "decided": [
+        "T8 and T9 moved to track ratestack to build in parallel (the operator: make the parallel builds quick)",
+        "the rates folder /srv/data/STRATEGY_SPACE/rates/repo made empty by beonedge on the operator's yes, 2026-12-08"
+      ],
+      "corrected": [
+        "the worker's NEWEST_MIGRATION knew neither 0013 nor 0014 (b027031)"
+      ],
+      "open": [
+        "T10's live-folder check waits for the operator to install tools/repo-rate on beonedge",
+        "checks.json is not replaced here; the sweep after C1 task 22 records it",
+        "the whole Playwright suite was not run for T8"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "D64",
+      "title": "D64 Dhan's lots stand with NSE's matched against them, and a deploy removes the old copies",
+      "date": "2026-12-08",
+      "markdown": "",
+      "commits": [
+        "7ce50186",
+        "dc6050ee"
+      ],
+      "built": "The daily lot refresh reads Dhan's detailed scrip master first and NSE's F&O contract file beside it; a day stands on Dhan's lots when its file was read, else on NSE's, and every disagreement between them is listed on the lot-days admin page (SIM-8 as replaced). A deploy removes the old market, registry and lots copies left in app_data once their moved folders are whole (DEP-13, DEP-14).",
+      "verified": [
+        {
+          "what": "lot-days on the test stack 0.1.1-dev.1370",
+          "check": "GET /api/v1/admin/lot-days via ssp_test.sh drive",
+          "totals": {
+            "dhan_day": "2026-12-08 stands dhan, 3590 lots",
+            "nse_day": "2026-12-07 stands nse, 723 lots",
+            "disagreements": 0
+          }
+        },
+        {
+          "what": "the deploy's old-copy removal",
+          "check": "ssp_test.sh old-copies (report only)",
+          "totals": {
+            "market_files": 257,
+            "registry_files": 2,
+            "lots": "no old copy"
+          }
+        }
+      ],
+      "open": [
+        "the live removal shows in the next live deploy's log (the operator ships it, rule 2)"
+      ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "D73",
+      "title": "D73: FYERS candles read and shown in the replay",
+      "date": "2026-12-08",
+      "markdown": "",
+      "commits": [
+        "b98c61b",
+        "8f0fd7f",
+        "47bb316",
+        "a608017",
+        "ffa279a",
+        "2c1a16f",
+        "844da67",
+        "c18afc5",
+        "ee9a4cd",
+        "eb886b8",
+        "9c62011",
+        "ac7951f",
+        "76ccafd"
+      ],
+      "built": "ssp-core::candles reads the FYERS candles (v1, v2) and candle-chain (v1) files, refusing malformed files and frames (rule 5), and lists candle days from file names alone; a candle day becomes the replay's columns with each frame stamped at its candle's close. ssp-app adds GET /market/candle-days, SSP_CANDLES_DIR, a replay of \"source\": \"candles\" (index chain, spot-only and stock days) with OHLC, volume and OI series and the chain from the candle file, and check candles. The dashboard's picker offers candle days and draws candlesticks; the test stack mounts the OHLC root read-only at /data/candles and checks its modes at up. Close report: docs/market_data/reports/2026-12-08/candle-replay.md.",
+      "verified": [
+        {
+          "what": "the test stack's start-up candle mode check on beonedge (0.1.1-dev.1370.g74240b06c.dirty)",
+          "check": "check_candle_modes from the server's _ssp_test_up.sh (sha256 equal to the repository's) over /srv/data/DATA_DOWNLOADER/OHLC; docker inspect ssp-test-app shows /data/candles rw=false",
+          "totals": {
+            "exit": 0,
+            "seconds": 11.8
+          }
+        },
+        {
+          "what": "every NIFTY day's candle files, all segments",
+          "check": "ssh beonedge 'docker exec ssp-test-app nice -n 19 ssp-app check candles --candles /data/candles --underlying NIFTY'",
+          "totals": {
+            "files": 8597,
+            "files_refused": 0,
+            "frames": 3213160,
+            "frames_refused": 0,
+            "skipped": 0,
+            "compressed_bytes": 3626303272,
+            "decode_ms": 147925,
+            "vm_hwm_kib": 45888,
+            "wall_s": 154
+          }
+        },
+        {
+          "what": "every SENSEX day's candle files, all segments",
+          "check": "ssh beonedge 'docker exec ssp-test-app nice -n 19 ssp-app check candles --candles /data/candles --underlying SENSEX'",
+          "totals": {
+            "files": 4331,
+            "files_refused": 0,
+            "frames": 1626191,
+            "frames_refused": 0,
+            "skipped": 0,
+            "compressed_bytes": 1080204589,
+            "decode_ms": 51700,
+            "vm_hwm_kib": 45092,
+            "wall_s": 55
+          }
+        },
+        {
+          "what": "the replay study: NIFTY 2019-03-01, SENSEX 2024-06-04, NIFTY 2026-11-27 from candles and from the archive, NIFTY 2018-06-01 spot-only; grid, steps, play, series, chain, refusals, and no candle before its close at 4 sampled closes a day",
+          "check": "ssp_test.sh drive --file tools/teststack/candle_replay.py -- study candle_replay.py --underlying <NAME> --date <D> [--source archive]",
+          "totals": {
+            "days": 5,
+            "checks": 169,
+            "passed": 169,
+            "failed": 0
+          }
+        },
+        {
+          "what": "leg, straddle and chain reads on the three chain days, and the overlap day's chain both ways",
+          "check": "ssp_test.sh drive with .temp/candle-close/{legs,greeks,overlap}.py",
+          "totals": {
+            "straddle_equals_ce_plus_pe_points": 760,
+            "overlap_times_compared": 4,
+            "same_expiry": "2026-12-01"
+          }
+        },
+        {
+          "what": "the live containers keep their ids",
+          "check": "docker ps --no-trunc --filter label=com.docker.compose.project=strategy_space at 12:01:26 and 12:08:00 IST (the name filter strategy_space matches none)",
+          "totals": {
+            "containers": 4,
+            "changed": 0
+          }
+        }
+      ],
+      "decided": [
+        "The close compared the live containers by their compose project label, since docker ps --filter name=strategy_space matches no live container's name.",
+        "check candles ran in market hours inside ssp-test-app's caps at nice 19; the image has no ionice.",
+        "The overlap day's chain was compared both ways at 09:30, 11:00, 13:00 and 15:00 at the strike nearest the candle spot, by a scratch study kept in .temp/candle-close/."
+      ],
+      "open": [
+        "Screenshots of a candle day in the replay were not taken: the dashboard's sign-in needs the test admin's password, which this check does not read. The operator takes them.",
+        "NIFTY 2026-11-27's candle chain carries no FYERS IV or delta on any priced side (0 of 148, 164, 168 at 09:30, 12:00, 15:00), where 2019-03-01 and 2024-06-04 carry them on 57 to 76%: a question for the FYERS tools.",
+        "SENSEX 2024-06-04: the 71,000 CE has no candle all day and atm_straddle is known on 121 of 375 minutes; absent in the file, kept null.",
+        "NIFTY 2026-11-27: the candle chain's axis has 97 strikes, the archive's 99.",
+        "Task 14 (the docs, T13) was still on track d73docs when the close ran."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "D75",
+      "title": "D75: the test stack uses 80% of beonedge after market hours, by the clock",
+      "date": "2026-12-08",
+      "markdown": "",
+      "commits": [
+        "45f38a3"
+      ],
+      "built": "The test stack's caps are fixed within 80% of beonedge (DEP-16), with the app and the worker at CPU weight 256 and first for the OOM killer. ssp-test-profile runs profile.sql every minute and writes the job limits: 2/2/2 from 09:00 to 16:00 IST on a trading day, as the app's calendar names one, and 4/4/1 at every other time, weekends and the admin's holidays included (DEP-17). The hold is copied off, and the gate checks the caps against the box.",
+      "verified": [
+        {
+          "what": "profile.sql, the compose file and the gate",
+          "check": "tests/release/test_stack_profile.sh, and a failing control with the weekend and holiday rules broken",
+          "totals": {
+            "passed": 31,
+            "failed": 0,
+            "control_failed": 3
+          }
+        },
+        {
+          "what": "the schedule on beonedge",
+          "check": "a hand-set max_analysis_jobs of 2 written back to 1 by ssp-test-profile at 21:09:53 IST; docker inspect of the caps",
+          "totals": {
+            "reverted_within_s": 60
+          }
+        }
+      ],
+      "decided": [
+        "DEP-16: after hours StrategySpace uses at most 80% of beonedge.",
+        "DEP-17: D75 changes the test stack only; live keeps its env file and admin settings. The test stack's limits switch by the clock with no app change.",
+        "The operator, 2026-12-08: D75 is cleared. T7b (live caps), T7a and the app tasks T1 to T3 are removed, and the close is this record."
+      ],
+      "open": [
+        "Neither stack has exchange holidays entered, so a weekday holiday runs the market-hours limits until the admin enters each year's NSE and BSE holidays.",
+        "Four builder jobs stays the app's own maximum (config::resources' constant).",
+        "shellcheck was not run locally; CI runs it."
+      ]
     }
   ]
 }

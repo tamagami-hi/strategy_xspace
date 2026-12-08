@@ -701,10 +701,27 @@
       "id": "ENG-8",
       "group": "engine",
       "section": "1. The engine",
-      "text": "**The risk-free rate is the RBI repo rate, entered by the admin; nothing fetches it.** The admin enters it on a page of its own as a rate effective from a date, and the dashboard reminds the admin when the latest entry is more than a week old. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
-      "since": "the operator, 2026-10-29 (the date-effective table and the reminder's form: build)",
-      "status": "partly built: the admin enters the rate effective from a date, reminded when the latest is more than a week old (A6, `63e95f1`), and the per-day market table's IV uses the rate in force, unknown with none (A6, `f3baf4d`); a run's IV and Greeks read it from B5: [simulator](next/simulator.md) §8; `tickvault_rate` kept per segment in the registry's day records (A2, `175569c`)",
-      "state": "partly built"
+      "text": "**The risk-free rate is the RBI policy repo rate, taken from RBI's own figures.** `tools/repo-rate` reads DBIE's Weekly Statistical Supplement Table 5 each week and dates each change by its MPC decision. The app reads that tool's folder after each close, and when an admin presses Import now on Admin → Rates. It enters each dated change as an unverified row marked as imported, and rewrites the market table from its date, as an admin's entry does. The import never changes a row an admin entered. A disagreement between RBI's figures and the table, and a change the tool could not date, show on Admin → Rates for the admin to act on; only a past change is entered by hand there (\"Enter this row\"). The admin is reminded when no import has read an observation fetched in the last 7 days and no admin row was entered in that time, or when the last import failed. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). Results carry no label for an unverified imported rate. tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
+      "since": "2026-12-08",
+      "status": "built 2026-12-08: the fetch tool 71a260c (tools/repo-rate); the app's import D76, 675ef42 to c10eb89; the live-folder check waits for the tool's install on beonedge",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-08T06:18:27.980Z",
+      "said": "\"you can design and then save the script in the tools folder where the span files are and then we can get repo rates consistently\" (2026-12-08); \"Yes, plan it\"; on the plan with the main session's answers to its Q1-Q7, including ENG-8 replaced as written: \"Yes for d76\"",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T04:01:58.411Z"
+      },
+      "statusVia": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-08T06:18:27.980Z"
+      }
     },
     {
       "id": "ENG-9",
@@ -3269,6 +3286,352 @@
         "agent": "claude-opus-5-5",
         "at": "2026-12-07T12:54:12.811Z"
       }
+    },
+    {
+      "id": "SPEC-23",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A special session is not counted in sessions_before** (2026-12-07, Q-90): the count of trading days in the 365 days before a date, which annualises realised_vol (SPEC-20, SPEC-22), counts the weekdays that are not holidays and reads no special-session row (SIM-15). A special day is still backtested in its own hours, and the market-hours hold treats it as open during them.",
+      "since": "2026-12-07",
+      "status": "built in D67 (7dd8836): sessions_before reads no special-session row",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-07T14:35:24.084Z",
+      "said": "90. like you said they are uncounted.",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T14:38:06.313Z"
+      }
+    },
+    {
+      "id": "BAR-7",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**Every F&O underlying's options become chain files, as NIFTY's and SENSEX's did** (2026-12-07, Q-91, widening BAR-6): the other index F&O underlyings of stage 2 (BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX, FOCIT, NIFTYFPI150, NIFTYNXT50) and the stock options of stage 4 are written as BAR-6's candle-chain files (nearest expiry, ATM from the day's first spot candle and 50 listed strikes either side, one frame a minute) under 1MIN/CHAIN/<exchange>/<name>/, with their futures in 1MIN/FUTURES/<exchange>/<name>/, replacing their all-strike FNO day files. A stock's chain carries the stock's own cash candle as its spot. The FNO files already written stay on disk until the operator says; _raw keeps every strike and expiry.",
+      "since": "2026-12-07",
+      "status": "built 2026-12-07 (41f59cc, 6918497): every F&O underlying of stages 1, 2 and 4 writes chain files, futures to 1MIN/FUTURES, no FNO file written; BSE stock F&O without a cash candle gets no chain (Q-93); on beonedge after the rerun",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-07T15:11:15.231Z",
+      "said": "91. yes they will be moved to chain files.",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T14:38:05.610Z"
+      },
+      "paths": [
+        "tools/fyers/**",
+        "tests/python/fyers/**"
+      ],
+      "statusVia": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-07T15:11:15.231Z"
+      }
+    },
+    {
+      "id": "DEP-14",
+      "group": "platform",
+      "section": "Decided",
+      "text": "**The deploy removes the old data/lots copy under DEP-13's rule** (2026-12-07, Q-92): once every kept release is D59 or later, the copy of lots/ that DEP-12's move left marked .ssp-moved in /srv/dev_stack/STRATEGY_SPACE/data is emptied as market/ and registry/ are, through the stack's own container, with the same checks (the mark, the drive folder's .ssp-whole, nothing newer than the mark).",
+      "since": "2026-12-07",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-07T14:35:24.682Z",
+      "said": "92. yes as you said.",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T14:38:05.089Z"
+      },
+      "paths": [
+        "release_manager/**"
+      ]
+    },
+    {
+      "id": "SIM-16",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Strategies run on the FYERS 1-minute candles** (2026-12-07, Q-94): C1's OHLC mode (ENG-3) is built next, after D73, so a backtest can run a builder strategy on the candle files (BAR-5, BAR-6, BAR-7) across the years they hold, filled from the candles. The operator's first use is the spike put credit on NIFTY's 1-minute history. Until it is built, a strategy on a candle day in the replay is refused as D73 builds it.",
+      "since": "2026-12-07",
+      "status": "decided, not built: planned for the night shift after D73",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-07T16:11:29.233Z",
+      "said": "Yes, plan it",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T18:20:20.685Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/sim/**",
+        "crates/ssp-core/src/backtest/**",
+        "crates/ssp-core/src/candles/**"
+      ]
+    },
+    {
+      "id": "SIM-17",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Weekly-option strategies are tested on the FYERS candles only from when FYERS holds the weeklies** (2026-12-07): FYERS' NIFTY expiries are monthly only through March 2022 (none weekly in 2019–2021; its first weekly is 2022-04-13, and 2022-04-07 is missing), so a weekly strategy's OHLC backtest starts on 2022-04-08, the first day whose nearest expiry FYERS holds is the weekly that traded. The monthly-only years are not used for weekly strategies; a run says which expiry each day's chain held (SIM-16).",
+      "since": "2026-12-07",
+      "status": "decided, not built: C1's OHLC mode and its first study follow it",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-07T16:19:31.997Z",
+      "said": "ok, test only from 2022 onwards for weekly.",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T18:20:19.910Z"
+      }
+    },
+    {
+      "id": "DEP-15",
+      "group": "platform",
+      "section": "Decided",
+      "text": "**StrategySpace uses the whole VPS outside market hours, by jobs, not by user** (2026-12-07): from 09:00 to 16:00 IST it runs as now; outside those hours it runs at the capacity its queued jobs can use, regardless of which user queued them, since a resource held for an idle user is wasted. The BeOnEdge production app (boe-*), tickvault and the FYERS jobs on the same machine keep priority; the memory and reserve rules, and what happens at 09:00 to a running job, are settled in D75's plan. Test stack first, live on the operator's go.",
+      "since": "2026-12-07",
+      "status": "decided, not built: D75 planned in the night shift of 7-8 Dec",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-07T18:05:48.999Z",
+      "said": "from 9:00 to 16:00 it should run like how its running now, but after this time period strategyspace should run at full capacity as per the jobs, regardless of users ... Yes, plan D75",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-07T18:20:19.261Z"
+      },
+      "paths": [
+        "crates/ssp-app/src/jobs/**",
+        "crates/ssp-app/src/config.rs",
+        "crates/ssp-core/src/backtest/**",
+        "release_manager/stacks/**"
+      ]
+    },
+    {
+      "id": "SIM-18",
+      "group": "engine",
+      "text": "On 1-minute candles the candle only says whether a stop was hit; the exit price is calculated, not taken from the candle's high or low. An ohlc run's overall stop, target and trail fill where the book's MTM met its level: each leg at its price interpolated between the frame before and the trigger frame, at the one fraction where the MTM reached the level. A level already passed at a minute's open frame (a gap) fills at the open. The four frames (open, the two extremes, close) are each calculated; the worst and best paths (low_first, high_first) are brackets for analysing trades later, not the result.",
+      "since": "2026-12-08",
+      "status": "decided, building as C1 task 21",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T06:06:41.161Z",
+      "said": "\"ohcl data can give if the stoploss (the premium value at which the trade should exit) is hit or not by the low at that minutes candle. the exact value at which the trade should hit the stoploss should be calculated by us not just take the low of the candle as the final result. which is why i had mentioned 4 points (referring to ohlc) so 4 calculations per candle, not the worst or best one, that is to be determined later while analysing the trade.\" Then, to building the overall stop at its level: \"Yes, build it\" (2026-12-08).",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T06:07:54.061Z"
+      },
+      "accept": [
+        "an ohlc run's overall stop, target and trail fill each leg at the fraction where the book's MTM met the level, between the frame before and the trigger frame",
+        "a level passed at the minute's open frame fills at the open",
+        "check_on candle close and per-second runs are unchanged"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/overall.rs",
+        "crates/ssp-core/src/spec/crossing.rs"
+      ]
+    },
+    {
+      "id": "SIM-19",
+      "group": "engine",
+      "text": "SIM-18's rule extends to everything an ohlc run reads: a candle's values are a range and a marker, not the values acted on. A condition (entry or exit, a series against a series or a constant, a compound and/or) takes effect at the moment it became true between the frame before and its trigger frame; the spot, option prices, IV and indicators are calculated at that moment from the two frames; an entry picks its strike from that spot and fills there, an exit fills there. Built in the main session (C1 task 22) because opencode's credit is short.",
+      "since": "2026-12-08",
+      "status": "decided, building as C1 task 22",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T06:08:51.479Z",
+      "said": "\"the same logic goes for iv and everything, not just taking in the candle's values as is but use that as a range and marker to calculate our own spot and entry and as well as exit from it.\" Then, to building it with Claude after task 21: \"Yes, build it here\" (2026-12-08).",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T06:14:02.708Z"
+      },
+      "accept": [
+        "an ohlc entry whose condition becomes true between two frames fills at that moment's interpolated prices, its strike from that moment's spot",
+        "a condition against a constant and a compound and/or condition take effect where they became true",
+        "atm_iv, spot and indicators read at that moment are calculated from the two frames",
+        "per-second runs are unchanged"
+      ]
+    },
+    {
+      "id": "SIM-20",
+      "group": "engine",
+      "section": "Fills on candles",
+      "text": "In an ohlc run, an entry the crossing walk can't place inside the minute (a minute's open frame, a condition the walk can't rebuild, a comparison unknown at either frame) fills at the next frame only if its entry condition still holds there. If it doesn't hold, there is no fill, and the entry is decided again when its condition next becomes true. Entries the walk places still fill at their crossing (SIM-19), and per-second runs are unchanged.",
+      "since": "2026-12-08",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T07:20:02.115Z",
+      "said": "\"entry can be done in the next frame but only if the entry condition is still satisfied.\" (answer to Q-108, 2026-12-08)",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T07:20:53.922Z"
+      },
+      "accept": [
+        "An unplaced entry whose condition is false at the next frame does not fill there, and is decided again when the condition next becomes true",
+        "An unplaced entry whose condition holds at the next frame fills at the next frame, as before",
+        "Per-second runs keep their bytes (example A's sha256)"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-core/src/sim/**",
+        "docs/engine/next/simulator.md"
+      ]
+    },
+    {
+      "id": "SIM-21",
+      "group": "engine",
+      "section": "Fills on candles",
+      "text": "When SIM-20's re-check of an unplaced ohlc entry is unknown at the next frame (for example atm_iv under the black76 or fyers IV bases, known only at a minute's close), the entry fills at the next frame as it did before SIM-20. A re-check that is known and false still stops it.",
+      "since": "2026-12-08",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T07:23:55.137Z",
+      "said": "\"fill as before.\" (answer to Q-109, 2026-12-08)",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T07:25:19.808Z"
+      },
+      "accept": [
+        "An unplaced entry whose re-check is unknown at the next frame fills there, as before SIM-20"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/**",
+        "crates/ssp-core/src/sim/**",
+        "docs/engine/next/simulator.md"
+      ]
+    },
+    {
+      "id": "DEP-16",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "After hours StrategySpace may use up to 80% of beonedge and leaves 20% free for its other work: every container's cpus ceiling is at most 0.8 x nproc (6.4 of 8 cores), the test stack's memory ceilings together stay within 0.8 x MemTotal, and the MemAvailable floor is 20% of MemTotal. It replaces the D75 plan's 2-core reserve and its floor of the live floor + 2 GiB (Q-102). The test stack takes it now; live takes it only with D75 T7b, on the operator's go (Q-104).",
+      "since": "2026-12-08",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T11:15:07.553Z",
+      "said": "\"i would like to use 80% of my vps resources, i think the configs are saved somewhere here (you did saved them i think) with 6 parallel jobs and all.\" Asked whether 80% should also be D75's after-hours rule tonight (Q-102): \"Yes, use 80%\"",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-08T11:15:44.458Z"
+      },
+      "accept": [
+        "tests/release/caps.sh checks every cpus <= 0.8 x nproc and the test stack's memory ceilings <= 0.8 x MemTotal",
+        "the test stack's memory_floor_mib is seeded as 20% of beonedge's MemTotal",
+        "a job waits while MemAvailable minus its budget is under the floor"
+      ]
+    },
+    {
+      "id": "DEP-17",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "D75 changes the test stack only: the live stack keeps its resource settings as they are (DEP-6's caps and its settings rows), so D75 has no live task. The test stack runs its market-hours profile (2 builder, 2 per-user and 2 analysis jobs; app 4 cpus and 6g, worker 3 cpus and 6g) only during market hours on a trading day. After hours, and all day on weekends and exchange holidays, it uses up to 80% of beonedge (DEP-16). Whether a day is a trading day comes from the admin's holiday calendar, not from the weekday alone.",
+      "since": "2026-12-08",
+      "status": "decided, not built (D75, test stack only)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T15:23:25.006Z",
+      "said": "\"also for the live stack i would like to keep the resources settings as they are set its only for the test stack which will be using 2 jobs test during market hours and after that 80% of the resources after market hours. and during market hours doesn't just mean even on holidays, if there is holiday then 80% is what the test server is going to be using.\" Then: \"so d75 is not necessary to do for the live stack.\"",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "D75 changes nothing in the live stack's compose file or its settings rows",
+        "on a trading day inside the day hours the test stack runs the 2/2/2 profile",
+        "outside the day hours, and on weekends and the admin's exchange holidays, the test stack runs its after-hours profile within 80% of beonedge"
+      ]
+    },
+    {
+      "id": "SPEC-24",
+      "group": "engine",
+      "section": "Decided",
+      "text": "One strategy document runs alike on per-second data and on candles. (1) An indicator's length may be written as a duration, counted in the run's own samples: `ema(straddle(\"atm\"), 89m)` is 5,340 samples in a per_second run and 356 frames in an ohlc run; the duration must be a whole number of samples, and a plain number keeps today's meaning (samples). (2) In an ohlc run a window shorter than 15 s reads as the previous frame, so `last_when(c, 1, 1s)` and `ago(x, 1s)` are accepted there; a window of 15 s or more must still be a whole multiple of 15 s. Per-second runs and every existing document give the same results as before.",
+      "since": "2026-12-08",
+      "status": "decided, not built; to be built when the operator says (planned for the end of the weekly window)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T17:17:45.360Z",
+      "said": "\"The engine change and as well as the deploy of the latest version of engine on the live stack.\" Asked whether the two rules (a length written as a duration, counted in the run's samples; a window under 15 s read as the previous frame on candles) read right as written: \"yes the rules as written\".",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "ema(straddle(\"atm\"), 89m) compiles to 5340 samples per second and 356 frames on candles",
+        "held3, lock 50 and trail 50/75 written once give the per-second documents' trades in a per_second run and the c documents' trades in an ohlc run",
+        "every existing document's per-second and ohlc results are unchanged"
+      ]
+    },
+    {
+      "id": "ENG-11",
+      "group": "engine",
+      "section": "1. The engine",
+      "text": "Live takes the test stack's 2022+ admin rows so candle runs from 2022 work there: NIFTY's lots as NSE set them by expiry (50, 25 from the 2024-05-02 expiry, 75, then 65), NSE F&O sessions 09:15–15:30 from 2022, RBI's repo rates, and today's charges and brokerage applied back to 2022 (exact past charges are not needed). They are entered as unverified rows in the deploy window, after the pre-deploy dump, and never change a row live already holds.",
+      "since": "2026-12-08",
+      "status": "decided, not done; in the live deploy window",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-08T17:17:45.624Z",
+      "said": "Asked whether live should get the 2022+ admin rows the test stack holds: \"copy the 2022 rows\". Earlier, 2026-12-08: exact past charges are not needed (saved2022/frozen.md).",
+      "via": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "a 2022 NIFTY candle run on live is accepted and knows its charges and lots",
+        "every row live held before is unchanged",
+        "the copied rows are unverified and name their source"
+      ]
     }
   ],
   "replaced": [
@@ -3488,6 +3851,13 @@
       "was": "**Candle files have a schema of their own** (2026-12-03): the Fyers backfill's `.bin` files under `OHLC/<TF>/` are written with tickvault's codec, frame by frame, with its header and checksums, but in a candle schema. Each frame is one candle period and holds every instrument's open, high, low, close, volume and open interest for it. There are no bid, ask or depth fields, so nothing can be misread as a price (rule 5), and no `ohlc_*` day-OHLC fields, so no field means two things. The header names the timeframe as well as the path. tickvault's later end-of-day job writes the same schema; BAR-4's per-second layout is unchanged.",
       "replaced": "2026-12-03, by BAR-5",
       "why": "the first text said tickvault's codec has checksums; it has none (a header, then [u32 length][payload] frames, zstd). The operator's choice, a candle schema of its own written with that codec, is unchanged; integrity comes from zstd's own content checksum, a builder's choice that changes no format"
+    },
+    {
+      "id": "ENG-8",
+      "group": "engine",
+      "was": "**The risk-free rate is the RBI repo rate, entered by the admin; nothing fetches it.** The admin enters it on a page of its own as a rate effective from a date, and the dashboard reminds the admin when the latest entry is more than a week old. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
+      "replaced": "2026-12-08, by ENG-8",
+      "why": "The live rate rows were wrong for months (5.50% entered where RBI's rate was 5.25%, found 2026-12-08); the operator asked for rates fetched consistently and approved D76, the app's import of tools/repo-rate's output."
     }
   ]
 }

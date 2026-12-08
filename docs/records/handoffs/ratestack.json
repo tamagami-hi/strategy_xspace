@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "ratestack",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-5",
+    "track": "ratestack",
+    "at": "2026-12-08T05:38:06.214Z",
+    "lines": [
+      "Landed: D76 T9 the mounts at 98ff09f; D76 T8 Admin Rates at 3709d31.",
+      "T9: paths.json data.rates_root; ssp-app (live) binds it :ro at /data/rates and sets SSP_RATES_DIR; ssp-test-app binds it read-only, never made by docker, and gate.jq allows only that mount.",
+      "T9: deploy and reload refuse a missing folder (ssp_assert_rates_folder); a rollback only warns (ssp_warn_rates_folder); the test stack's up refuses a missing one; paths_validate_rates keeps it apart. tests/release/rates_folder.sh has 67 checks.",
+      "T8: rows show their source, Unverified badge and Verify; RBI's figures panel with Import now; Disagreements (Enter this row / Correct this row) and Undated panels; Admin -> Market's rate panel and the home's Admin card show the open count and a failed import; rate_import_failed is a shell reminder.",
+      "T8 builder choices: an observed week prefills the rate only, since its change date is unknown; a same_date line prefills the correction form, since a POST on that date is a 409.",
+      "Journey ui/tests/e2e/rateImport.spec.ts with ui/tests/e2e/rates/changes.json (hand-edited from tests/fixtures/rates/history, README beside it); serve.sh starts the rates folder as [] under target/e2e-data/<port>.rates.",
+      "Open for T11 (rateimport): the docs of plan §4.1, including release_manager/README.md's paragraph on the rates folder beside SPAN's; diagnose, provision and remote_state don't report the rates folder (the plan asks for none).",
+      "Not run: the whole Playwright suite (27 related journeys passed); no question rows added."
+    ]
+  }
+}

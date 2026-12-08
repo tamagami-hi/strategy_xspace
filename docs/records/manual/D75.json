@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "milestone": "D75",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "7c the test stack's resources by the clock",
+      "who": "claude-opus-5-5 in the operator's session, on falcon and beonedge",
+      "device": "falcon (tests), beonedge (the test stack)",
+      "build": "45f38a3 on the test stack at 0.1.1-dev.1380.gb8ba1498a.dirty",
+      "note": "DEP-17: the test stack's schedule needs no later change; live keeps its env and admin settings.",
+      "steps": [
+        "tests/release/test_stack_profile.sh on falcon: 31 checks ok (profile.sql against the pinned Postgres at fixed IST times, the compose file, the gate on 8 cores and 14,917 MiB)",
+        "failing control: profile.sql with the weekend rule widened to isodow < 8 and the holiday match moved 1000 days: 3 checks FAIL (Saturday, both-exchange holiday, special-session Sunday), then the file restored byte for byte",
+        "the other five tests/release scripts: 0 failures; bash -n on every release script: clean; shellcheck not run (not installed on falcon)",
+        "ssp_test.sh up 0.1.1-dev.1380.gb8ba1498a.dirty at about 21:08 IST: the gate passed on beonedge, ssp-test-profile created, app and worker recreated; docker inspect: app 6 cpus, 6 GiB, shares 256, oom 800; worker 6 cpus, 5 GiB, shares 256, oom 900; profile 0.1 cpu, 64 MiB",
+        "max_analysis_jobs set to 2 by hand through the admin API at 21:08; ssp-test-profile wrote it back to 1 at 21:09:53 IST and logged 'profile: max_analysis_jobs = 1'; limits read 4/4/1 after hours",
+        "the live stack untouched: no command named strategy_space or an ssp-* container that is not ssp-test-*"
+      ],
+      "result": "pass",
+      "attachments": [],
+      "by": {
+        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-12-08T15:51:59.939Z"
+    }
+  ]
+}

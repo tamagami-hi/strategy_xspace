@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "track": "ohlctrades",
+  "current": {
+    "task": "21 the overall stop fills at its level",
+    "from": "opencode",
+    "track": "ohlctrades",
+    "at": "2026-12-08T06:58:08.977Z",
+    "lines": [
+      "Landed 40c94df: C1 T21, SIM-18. An ohlc run's overall stop, target and trail (and a per-side book's) fill every leg at the one Between fraction where the book's LTP-marked MTM met the level (spec::crossing::square_off_crossed, OverallExit.level).",
+      "At a minute's open frame, under check_on candle close, or with an MTM unknown at either frame: fills at its frame as before. The hybrid stop and the daily limits still fill at their frame (not in SIM-18's words; left as they were).",
+      "Tests: ohlc_overall.rs (new, 4 tests, each with a failing control), ohlc.rs's put credit moved to the level (12514/2964, low first 12509/2959) and a test that the loss is half the premium to the paisa, ohlc_candles.rs and runs_ohlc_trades.rs name between {extreme_1, 0.211}.",
+      "cargo test --locked 3,806 passed, clippy clean. simulator.md §2 updated. The UI needed no change: task 20's Trades tab already says 'between …'.",
+      "Open: the touch check_on marks the crossing at LTP, so a Touch book whose LTP never met the level fills at its frame. Track ohlccross also touches spec/crossing.rs (Q-107/SIM-19), so expect a rebase there."
+    ]
+  },
+  "history": [
+    {
+      "task": "18 a candle trade shows its candles",
+      "from": "opencode",
+      "track": "ohlctrades",
+      "at": "2026-12-08T03:50:12.284Z",
+      "lines": [
+        "Landed C1 T18 at d09982d (one commit): candle_fills.json per ohlc run (backtest::candle_fills, results::candles), GET /runs/{id}/trades entry_candle/exit_candle for candle runs only, Trades tab Entry/Exit candle columns (results/TradeCandle.tsx), docs simulator §2, http-api §4, data-model §3, dashboard.",
+        "Decided: a `point` member (open/high/low/close) beside the planned members, since frame alone cannot say which price a put read; `next_open` = an open-frame fill decided before its minute began.",
+        "Tests: ohlc_candles.rs (4, worked by hand on RUN week), runs_ohlc_trades.rs (integration), TradeCandle.test.tsx (5); each seen failing on its assertion, controls broken by hand. cargo test --locked 3,742 passed; vitest 2,612; tsc and build clean.",
+        "Open: no Playwright journey — the e2e server's candle root (fixtures/candles/OHLC) holds no run fixture and run setup offers no ohlc mode.",
+        "Open: hand check on the test stack (run 01a2537b…, 2026-09-24) is the operator's after a test-stack deploy; expected values from the raw candle file are in the commit body (short PE 23250 entry 09:31 O105.90 H107.30 L104.30 C104.95 next_open/open; exit 09:42 O117.75 H121.55 L115.80 C118.20 extreme_1/high). Runs made before T18 show no candles until rerun."
+      ]
+    },
+    {
+      "task": "20 exits fill at the crossing",
+      "from": "opencode",
+      "track": "ohlctrades",
+      "at": "2026-12-08T05:10:55.779Z",
+      "lines": [
+        "Landed C1 T19 at b5e149f: ohlc entries judged at all four frames (edge from the previous frame, fill at the next frame); runs with iv black76 or fyers keep closes only (atm_iv unknown elsewhere), so their bytes stay. spec/strategy.rs judges_entries + at_close; candle_greek keeps closes-only.",
+        "T19 changed two earlier expectations, both by the new rule: ohlc.rs spike entry now 09:45:45 decision, 09:46:00 fill (same 73.50); run_iv_frames/ohlc_entries restated with Fyers as the closes-only control.",
+        "Landed C1 T20 at ac32e14: sim::between::Between, spec::crossing. A whole-expression comparison/crossing of two numeric series fills interpolated between the frame before and its frame; leg stop/target/trail at its level (open frame = gap, frame price); everything else at its frame. Order event detail between {from_ms,fraction}; candle_fills.json and trades API add between {from,fraction}; Trades tab 'between 1st extreme and 2nd extreme (0.60)'.",
+        "Worked case by hand (run 01a2537b…, 2026-09-24): fraction 0.675, short PE 23250 120.32 -> 120.37 with 5 paise, hedge 49.65 -> 49.60. Checking it on the test stack is the main session's after a deploy; the run must be rerun.",
+        "Tests: cargo test --locked 3,784 passed; clippy -D warnings clean; vitest 2,613; tsc clean. Per-second byte check: exposure's example A sha256 fixture passes.",
+        "Questions added: Q-106 (overall stop at its level? meanwhile frame price), Q-107 (series vs constant interpolated? meanwhile frame price).",
+        "Open: docs/manual/strategies.md 'Run settings' still says ohlc answers 422 (stale since T6); the milestone docs commit should correct it.",
+        "Open: calibration rerun (calib3-preregistered.md) under colour, low_first, high_first is the main session's.",
+        "Open: spec::levels::breached now has only test readers (guard computes the level itself)."
+      ]
+    }
+  ]
+}

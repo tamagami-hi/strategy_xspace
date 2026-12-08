@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "track": "d73docs",
+  "history": [],
+  "current": {
+    "from": "claude-sonnet-5-5",
+    "track": "d73docs",
+    "at": "2026-12-08T06:50:46.423Z",
+    "lines": [
+      "D73 T14 landed as 78e6db6: http-api (strategy refusal words now SIM-16, as the app sends), dashboard §9 candle-day paragraph, test-stack manual (candle root, mount, modes check, study), fyers reference line, release_manager/README. No APP_GUIDE.md.",
+      "Open: ui/src/replay/StrategyPicker.tsx ON_CANDLES still says Q-94 where the app says SIM-16 (not this track's to change).",
+      "I symlinked ui/node_modules in the worktree so the landing could run."
+    ]
+  }
+}

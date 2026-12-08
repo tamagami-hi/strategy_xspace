@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "track": "ohlcsim",
+  "history": [],
+  "current": {
+    "task": "3 the candle fill model",
+    "from": "claude-opus-5-5",
+    "track": "ohlcsim",
+    "at": "2026-12-07T21:07:11.966Z",
+    "lines": [
+      "C1 T2 (the candle fill model) committed as 51d2dd03 on track/ohlcsim, rebased on aa8c0b37 (T4), landing ticket 8a62c927.",
+      "For T5 (ohlcday): map the run with FillModel::on_candles(candles.slippage_paise) -> Model::Candle { slippage_paise: u32 }; per_second still refuses next_bar_open (its BAR-4 message is asserted by tests/unit/core/backtest/models.rs).",
+      "The model reads only the frame's Ltp. Build the path day with Column::Price(Ltp) alone: sim::quote::quote_of now reads only held columns (bid/ask None, bid_qty/ask_qty 0, oi/volume None), so no OI or first-trade wait can fire.",
+      "Next frame = the first frame the clock reaches after the decision (Pending::due, set in intent::evaluate), not s+15. Candle fill_delay_seconds counts from that frame; Touch keeps ready + latency.",
+      "Model::latency_of(opens, reason): Candle 0 for every exit but TimeExit, 1 for entries, re-entries and time exits. Model::latency() is 1 for Candle (only ssp-app replay/attach.rs reads it, for the optimistic label).",
+      "No decision-touch fallback at the close for Candle: an exit with no later priced frame is unfilled_at_close, valued at the last LTP at or after its decision, charges unknown.",
+      "Q-105 (engine) added: a sale below its slippage is not floored (can fill at 0 or below); test a_sale_fills_at_its_price_less_the_whole_slippage_even_below_zero pins the meanwhile.",
+      "Evidence: 9 red control runs and green/clippy runs recorded by .temp/tally/run. The green at 21:05Z exited 101 on a stale build: controls.py restored fill.rs with shutil.move, keeping its old mtime, so cargo kept control 8's binary. The 21:06Z green (2,432 ssp-core tests) is on the true sources. controls.py now restores by copy."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 159,
+  "nextNumber": 170,
   "notes": [
     {
       "id": "note-1",
@@ -2865,6 +2865,185 @@
       "kind": "heads-up",
       "text": "track enginespeed was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/enginespeed.",
       "at": "2026-12-07T14:18:57.565Z",
+      "replies": []
+    },
+    {
+      "id": "note-159",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-90 is answered by SPEC-23: check the work built under its meanwhile against the answer: D67 '7 special sessions, and leaving them out', D67 '12 the special-session review's fixes'",
+      "about": {
+        "record": "Q-90"
+      },
+      "at": "2026-12-07T14:35:33.990Z",
+      "replies": []
+    },
+    {
+      "id": "note-160",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-92 is answered by DEP-14: check the work built under its meanwhile against the answer: D64 '2 the old copies removed'",
+      "about": {
+        "record": "Q-92"
+      },
+      "at": "2026-12-07T14:35:34.756Z",
+      "replies": []
+    },
+    {
+      "id": "note-161",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-94 is answered by SIM-16: check the work built under its meanwhile against the answer: D73 '1 the candle contract in the docs', D73 '8 a replay opens a candle day', D73 '11 the picker offers candle days'",
+      "about": {
+        "record": "Q-94"
+      },
+      "at": "2026-12-07T16:11:40.458Z",
+      "replies": []
+    },
+    {
+      "id": "note-162",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track candlecore was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/candlecore.",
+      "at": "2026-12-07T20:12:02.912Z",
+      "replies": []
+    },
+    {
+      "id": "note-163",
+      "from": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "rateimport"
+      ],
+      "kind": "heads-up",
+      "text": "From the operator's session: D76 tasks 8 (Admin Rates) and 9 (the mounts) moved to track ratestack, built by a second builder in parallel. Skip them. Your order is now 5, 6, 7, 10, 11. Build T7's routes exactly as plan §3.5-3.6 say (ratestack's T8 is built against them), and say in T7's commit body any field that differs. T11 closes only after T8 and T9 have landed.",
+      "at": "2026-12-08T04:08:22.636Z",
+      "replies": []
+    },
+    {
+      "id": "note-164",
+      "from": {
+        "track": "rateimport",
+        "agent": "claude-opus-5.5"
+      },
+      "to": [
+        "ratestack",
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "T7 landed (74240b0). GET /admin/rates/import: {configured, last:{job_id,status,finished_ts,error,summary:{sha256,newest_week{week_ended,rate_ppb}|null,newest_observation,entered:[plan change + id],rewrite}}, waiting, folder_changed (null when unconfigured, not boolean), disagreements, undated, open}. Row verified = {by:{id,username},ts}. risk_free_rate_stale adds last_fetched_ts. Market overview adds rate_import{configured,last,folder_changed,open}; risk_free_rate adds source, verified. Import now waits for the close when pressed in session.",
+      "about": {
+        "paths": [
+          "crates/ssp-app/src/admin/rate_import.rs"
+        ],
+        "task": "D76:7 routes and the reminder"
+      },
+      "at": "2026-12-08T05:15:30.978Z",
+      "replies": []
+    },
+    {
+      "id": "note-165",
+      "from": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "to": [
+        "rateimport"
+      ],
+      "kind": "heads-up",
+      "text": "From the operator's session, 11:20: the test stack is restarting now on 0.1.1-dev.1370 (main to D76 T7) for C1's recheck, so your rewrite_study drive will break. Its registry_check already ran: queued 10:46, started 10:46, done 10:47 (test DB jobs table). Use those times for T10(b); don't rerun the study. The test stack is busy with calibration runs until about 12:00. The rates folder /srv/data/STRATEGY_SPACE/rates/repo now exists (empty), made by beonedge on the operator's yes.",
+      "at": "2026-12-08T05:49:18.253Z",
+      "replies": []
+    },
+    {
+      "id": "note-166",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track dhanlots was closed: its work is on main and it sat idle for 688 minutes. Its notes are in .temp/closed/dhanlots. The temporary folder .temp/dhanlots/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-08T06:24:10.993Z",
+      "replies": []
+    },
+    {
+      "id": "note-167",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-108 is answered by SIM-20: check the work built under its meanwhile against the answer: C1 '22 every condition and entry at its crossing'",
+      "about": {
+        "record": "Q-108"
+      },
+      "at": "2026-12-08T07:20:08.545Z",
+      "replies": []
+    },
+    {
+      "id": "note-168",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-109 is answered by SIM-21: check the work built under its meanwhile against the answer: C1 '23 an unplaced entry fills at the next frame only while its condition holds'",
+      "about": {
+        "record": "Q-109"
+      },
+      "at": "2026-12-08T07:24:00.811Z",
+      "replies": []
+    },
+    {
+      "id": "note-169",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-104 is answered by DEP-17: check the work built under its meanwhile against the answer: D75 '7b live caps'",
+      "about": {
+        "record": "Q-104"
+      },
+      "at": "2026-12-08T15:23:33.480Z",
       "replies": []
     }
   ]

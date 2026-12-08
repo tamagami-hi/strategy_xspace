@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "milestone": "D74",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "2 close",
+      "who": "claude-opus, the rebuildfix builder, over SSH on beonedge, with the coordinator's go",
+      "device": "beonedge: the test stack ssp_test and throwaway ssp-check-d74 containers",
+      "build": "0.1.1-dev.1347.ge958ed988.dirty (main e958ed98; .dirty from docs/records only); previous release 0.1.1-dev.1337.g9c62011a2",
+      "note": "report docs/market_data/reports/2026-12-08/d74-rebuild-check.md",
+      "steps": [
+        "status.sh --do export of main e958ed98 -> 0.1.1-dev.1347.ge958ed988.dirty; ssp_test.sh load; ssp_test.sh up at 01:35 IST, /health ok",
+        "ssp_test.sh drive study: POST /api/v1/admin/market/registry-check, read GET /api/v1/admin/market: reproduced over 716 source-days, 16,743 keys, withdrawn 0, list empty (01:46:30 IST)",
+        "copied the test registry's registry.v1.log (3,023,110 bytes, sha256 345ee9a9...858dfe) to /srv/backup/STRATEGY_SPACE/test/rebuildfix-d74/registry and BANKEX's archive files but 2026-08-10 into a separate folder, as uid 10001 in --rm --network none containers, archive read-only",
+        "previous release 1337, whole archive, withdrawn.v1.json listing BANKEX 2026-08-10 beside the log: check register exit 0, reproduced over 716 source-days, 16,743 keys, 642 s (it ignores the file)",
+        "1347, BANKEX folder without 2026-08-10 bind-mounted read-only over the archive's, no list: exit 1, differs after 60 source-days: the archive has no INDICES/BANKEX file for 2026-08-10 (66 s)",
+        "1347, the same view, with the list: exit 0, reproduced over 715 source-days, 16,540 keys, 1 taken as withdrawn (579 s); stderr: rebuild reproduced over 715 source-days, 1 taken as withdrawn",
+        "the copy's log sha256 equal to the test stack's after all runs; the copy folder deleted; live containers and registry untouched"
+      ],
+      "result": "pass",
+      "attachments": [
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/rebuildfix/.temp/rebuildfix/beonedge/previous-with-list.err",
+          "sha256": "05f57861da4bd09ea0f953ef145f0c150969333bb4456d9f5b2af9136cfdc98f",
+          "bytes": 256
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/rebuildfix/.temp/rebuildfix/beonedge/new-no-list.err",
+          "sha256": "2805b1fd2bdeb9be0e77a5b3ba6bb524ada8ebb0f26b7ac3bd1bcf007aa0eec5",
+          "bytes": 273
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/rebuildfix/.temp/rebuildfix/beonedge/new-listed.err",
+          "sha256": "f8d1879487a84ecda505a079f55a3500f636db1e970603b2e598819ecccf0991",
+          "bytes": 278
+        },
+        {
+          "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/rebuildfix/.temp/rebuildfix/drive-check.json",
+          "sha256": "806d98107184abff73d5aad88b0e140366f9645f32ea122b85ebc42f789015ed",
+          "bytes": 385
+        }
+      ],
+      "by": {
+        "session": "96dcce78-8bab-412f-8bab-d054c52329bb",
+        "track": "rebuildfix",
+        "agent": "claude-opus (rebuildfix builder)"
+      },
+      "at": "2026-12-07T20:23:55.653Z"
+    }
+  ]
+}

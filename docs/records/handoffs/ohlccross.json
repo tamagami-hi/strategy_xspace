@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "track": "ohlccross",
+  "history": [],
+  "current": {
+    "task": "22 every condition and entry at its crossing",
+    "from": "claude-opus-5-5",
+    "track": "ohlccross",
+    "at": "2026-12-08T07:16:11.141Z",
+    "lines": [
+      "C1 T22 landed at be110a4 (SIM-19): spec::crossing_walk replaces the root-only Condition::crossing; entries use it via spec::crossed_entry.",
+      "Rule as built: every comparison records truth + gap (numeric, one side a series); on a rise between consecutive frames the tree (and/or, not over one part) is rebuilt from Above paths and checked against the real truth at both frames; earliest fraction where it holds.",
+      "Unflipped parts keep their truth even without a gap (dte == 0, time >= x); only a flipped part needs a gap. This reads SIM-19 a little wider than the brief's 'a part with no numeric gap falls back'.",
+      "Falls back to the frame: open frame (second % 60 == 15), non-consecutive frames, a non-comparison leaf (true), a not over more than one part, any part unknown at either frame, a flipped ==/!= or series-less part.",
+      "Entries: Pending::crossed gives latency 0 when the order's own frame-before price exists; ATM strike from the interpolated spot (Snapshot::with_atm_spot via Strategy::atm_spot); no crossing if the spot before is unknown.",
+      "Q-108 (engine) open: should an entry the walk cannot place (open-frame gap, unrebuildable shape, atm_iv under black76/fyers) fill at its own frame instead of the next frame? Meanwhile: next frame, as before.",
+      "Q-107 is answered in effect by SIM-19 (a series against a constant crosses); the row itself is the operator's to close.",
+      "Changed expectations: spec ohlc_exits constant case (11,000 at the crossing); backtest ohlc.rs trail 66.92/65.83 and Wednesday spike entry 09:45:45 at 76.02 (PE 25000); T21's ohlc_overall.rs now collects only exit orders' between.",
+      "Docs updated: simulator.md (ohlc row, next_bar_open, Decisions, Fills), expressions.md (ohlc entries/exits), http-api.md and data-model.md (between on entries too); UI TradeCandle says 'where it crossed'.",
+      "Checks at be110a4's tree: cargo test --locked 3,821 passed; cargo clippy --all-targets -D warnings clean; example A sha256 test passed; TradeCandle vitest 6/6."
+    ]
+  }
+}

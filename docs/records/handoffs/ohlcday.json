@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "track": "ohlcday",
+  "history": [],
+  "current": {
+    "task": "6 an ohlc run in the core",
+    "from": "claude-opus-5-5",
+    "track": "ohlcday",
+    "at": "2026-12-07T21:49:17.707Z",
+    "lines": [
+      "C1 T1 landed 58689fa (candles::{path, path_day, path_source}, ClockError::Candles, PATH/ fixtures); T5 committed 934fe2ae, landing ticket b95c4720.",
+      "For T6 (ohlcapp): call ssp_core::backtest::run_on_candles(&input, &CandleRun { root: SSP_CANDLES_DIR, path, slippage_paise, iv }, &extras, progress, stop). RunFields stay as they are (data_mode Ohlc, bar_timeframe Some(M1), fill_model NextBarOpen, fill_delay_seconds None or 0).",
+      "Build input.catalogue with ssp_core::catalogue::candles::candle_catalogue(&CandleInputs { root, lot_sizes, charges, sessions }, underlying, &Query { from, to, .. }, as_of): one underlying entry, reasons no_days / no_lot_size (per chain-header expiry) / no_charge_rate / no_session / unclassified. input.archive, input.registry, input.store and extras.minute_rows are not read by an ohlc run.",
+      "PathOrder::name() and IvForm::name() give colour|low_first|high_first and fyers|black76; parse the API's candles object against them. The core refuses (RunError::Unsupported) a hybrid run, a timeframe but 1m, a fill delay but 0, BTST/positional, a stock, future or equity legs, prior-day breakouts, previous-day values or bar feeds, a VIX origin other than the underlying, and atm_iv (or spike on it) without candles.iv.",
+      "run.json gains candles {path, slippage_paise, iv|null} and chain_expiries {date: expiry}; instruments.json lists {id, key} for the ids fills and events carry; daily data_source is candles and gaps are the window seconds the frames do not cover.",
+      "Risk for calibration (not a code bug): session_minutes reads the sessions table, 385 minutes from 2026-08-03 (15:40 close). If FYERS 1m candles stop at 15:29 after CAS, every such session is incomplete for spike's profile and spike stays unknown, so no spike entry on Sep-Dec 2026. Check a 2026-09 CHAIN file's last stamp on beonedge before T9.",
+      "Fixtures: tests/fixtures/candles/RUN and RUN_B (run_days.py), 2026-07-27..31, hand-worked fills in tests/unit/core/backtest/ohlc.rs."
+    ]
+  }
+}

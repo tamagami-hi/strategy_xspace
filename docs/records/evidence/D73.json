@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "milestone": "D73",
+  "records": [
+    {
+      "id": "69a8da7f-052f-4658-af5b-b9f21dd7c153",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "other",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:16:17Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T151617Z-899911-red.log",
+        "sha256": "4345f8b6b6e6e9f58ad8911448aea1fe664e5af5f6107ff67645734e77d1b9f8",
+        "bytes": 99457
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; candle_mount.sh written first, before the mount, the check, the gate and the split",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "31331db0-6cd0-46fa-a1c1-da23acb4398a",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "other",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:19:52Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T151952Z-964648-green.log",
+        "sha256": "7a0d297a30d0ea813b167895da8c13c98c6e5107902212afd3015939b64afa99",
+        "bytes": 3154
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "0b8c345c-ad82-4d51-9c51-8481ad741bd3",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:20:01Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152001Z-967738-green.log",
+        "sha256": "a35d26be98c10b9bd287a1ab7525ba2cea2b990e258d1b6a668d5bb1eaffe1a1",
+        "bytes": 2199
+      },
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "8afc19f8-8715-4ff6-a589-a8faebd4ed91",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "other",
+      "command": [
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:20:27Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152027Z-974662-red.log",
+        "sha256": "36aa52b65bb9cabfaef7339a7eaa4aa0b462e921ddf621a3dee57eb8129634ea",
+        "bytes": 2738
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the gate accepts any app mount at /data/candles (a writable copy among them) and the mode check reads .partial files; restored after",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "6cfd2b3b-6031-4c0e-92fa-db0514ccc6f1",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "other",
+      "command": [
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:20:40Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152040Z-979205-red.log",
+        "sha256": "fbff8a42bdd1ac44a641454e452a2a733f51d4229249354af090bf6902f6eaf9",
+        "bytes": 2925
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; control: the mode check asks folders for o+x only and never looks at day files; restored after",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "35c2256b-3ccc-4ed6-b112-8bff0fd243cc",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "bash",
+        "tests/release/candle_mount.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:20:41Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152041Z-980001-green.log",
+        "sha256": "a35d26be98c10b9bd287a1ab7525ba2cea2b990e258d1b6a668d5bb1eaffe1a1",
+        "bytes": 2199
+      },
+      "note": "after the controls were restored",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true
+    },
+    {
+      "id": "e18550c9-1448-4801-9e38-de1f7a23cc30",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        "-I",
+        ".temp/candlestack/fake_study.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:25:12Z",
+      "seconds": 0,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152512Z-1049587-test.log",
+        "sha256": "e5d8fcd9746b3ee6c6c5807d906455574c5c4920ad060f762a38519fed412c4f",
+        "bytes": 531
+      },
+      "note": "offline: candle_replay.study against a fake client written to http-api §7-§8; a look-ahead replay and start-stamped frames are caught",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "1a1a3a1a-a6b1-4215-a2a8-6782d03eefec",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "evidence",
+      "command": [
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/stage-b-resume/tools/shellcheck-v0.11.0/shellcheck",
+        "-x",
+        "-S",
+        "warning",
+        "release_manager/stacks/strategy_space_test/ssp_test.sh",
+        "release_manager/stacks/strategy_space_test/_ssp_test_up.sh",
+        "release_manager/stacks/strategy_space_test/_ssp_test_ops.sh",
+        "tests/release/candle_mount.sh",
+        "tests/release/old_copies.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:25:12Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152512Z-1049727-lint.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "note": "shellcheck 0.11.0 -x -S warning",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true,
+      "label": "lint"
+    },
+    {
+      "id": "dcb9ff9b-7fe0-49cc-9297-533535a2d076",
+      "task": "13 the test stack mounts the candle files",
+      "track": "candlestack",
+      "agent": "claude-opus-5.5 (D73 candlestack)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "rc=0; for f in tests/release/*.sh; do nice -n 15 bash \"$f\" > \".temp/candlestack/tmp/$(basename \"$f\").out\" 2>&1 || rc=1; printf \"%s: %s ok, %s FAIL\\n\" \"$f\" \"$(grep -c \"^ok\" \".temp/candlestack/tmp/$(basename \"$f\").out\")\" \"$(grep -c \"^FAIL\" \".temp/candlestack/tmp/$(basename \"$f\").out\")\"; done; exit $rc"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlestack",
+      "started": "2026-12-07T15:25:13Z",
+      "seconds": 6,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlestack/20261207T152513Z-1050537-green.log",
+        "sha256": "5c58babc550375e0b2f757a0a9f3dfc8fd20818cdc1fe38d86e6a8c3421b714f",
+        "bytes": 175
+      },
+      "note": "every tests/release script",
+      "head": "dc6050ee3ce0413a2daf2e595b9eeaf66e7d62ae",
+      "dirty": true,
+      "scope": "tests/release/*.sh"
+    }
+  ]
+}

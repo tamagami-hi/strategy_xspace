@@ -8,8 +8,416 @@
       "name": "candles",
       "track": "-",
       "weight": 34,
-      "waits": "tickvault's candle files",
-      "tasks": []
+      "waits": "D73 (FYERS candles shown in the replay) first; OHLC and hybrid run modes and the feed's candles after, on Q-94",
+      "tasks": [
+        {
+          "id": "1 the OHLC mode in the docs",
+          "track": "ohlcdocs",
+          "status": "landed",
+          "commit": "23afd66",
+          "also": [],
+          "brief": "Plan T0 (.temp/studies/c1-ohlc/plan-report.md §2, §3 and T0, with review.md's overrides): simulator.md §2's ohlc row replaced and an 'An OHLC run' paragraph (four frames a minute at s+15/30/45/60, colour and fixed orders, entries judged at close frames, fills at the next frame for entries and time exits and at the triggering frame for condition and risk exits, slippage_paise, IV forms fyers and black76, the refusals), §4 next_bar_open defined, §5 candle slippage and SIM-10/11 on candles, §11 the tests; expressions.md the ohlc clock and refusals (durations must be whole multiples of the 15 s frame, review.md 1); http-api §4 candles on POST /runs; data-model runs.candles, run.json keys, instruments.json, data_source null; candles-plan §4 C1's part. Written to Q1's meanwhile (the operator's yes pending).",
+          "paths": [
+            "docs/engine/next/simulator.md",
+            "docs/manual/expressions.md",
+            "docs/plans/next/http-api.md",
+            "docs/plans/next/data-model.md",
+            "docs/market_data/next/candles-plan.md"
+          ],
+          "cites": [
+            "SIM-16",
+            "SIM-17",
+            "ENG-3",
+            "BAR-4"
+          ],
+          "under": [
+            "Q-98",
+            "Q-99",
+            "Q-95"
+          ],
+          "accept": [
+            "every choice of plan §2 and §3 is written once, each with its file reference",
+            "the ohlc row no longer speaks of resting stops",
+            "Q1-Q3's meanwhile is named where the docs depend on it"
+          ],
+          "landedAt": "2026-12-07T20:20:43.312Z"
+        },
+        {
+          "id": "4 the ohlc clock and its refusals",
+          "track": "ohlcexpr",
+          "status": "landed",
+          "commit": "d02eccf",
+          "also": [],
+          "brief": "Plan T3 (.temp/studies/c1-ohlc/plan-report.md, review.md): expr/check named.rs, series.rs (split first), indicators.rs and the duration checks; expr/env.rs; spec/series.rs check_run for ohlc; spec/strategy.rs entries at close frames; spec/run_market.rs minute() reads the close frame on a candle day. Durations must be whole multiples of the 15 s frame (review.md 1), so last_when(c, 1, 15s) reads the current close alone.",
+          "paths": [
+            "crates/ssp-core/src/expr/",
+            "crates/ssp-core/src/spec/",
+            "tests/unit/core/expr/",
+            "tests/unit/core/spec/"
+          ],
+          "cites": [
+            "SIM-16",
+            "ENG-3"
+          ],
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "each refused construct of plan §3 answers E_SERIES_FOR_MODE with its reason, table-driven, and passes per_second (control: drop one refusal)",
+            "straddle(\"atm\"), atm_iv and spike(\"atm_iv\", ...) pass in ohlc (control: today's refusal)",
+            "an entry true only at an O or extreme frame never enters; one true at a close enters, its edge from the last close (control: judge entries every frame)",
+            "spike's minute for today on a candle day is the close frame's value (control: the [s, s+60) read)",
+            "exit conditions are judged at all four frames",
+            "a duration not a multiple of 15 s is refused in ohlc; 15s reads the current frame only"
+          ],
+          "landedAt": "2026-12-07T20:42:22.149Z"
+        },
+        {
+          "id": "5 atm_iv on candles",
+          "track": "ohlcexpr",
+          "status": "landed",
+          "commit": "aa8c0b3",
+          "also": [],
+          "brief": "Plan T4: greeks.rs a price source of the frame's price for candle frames (mid_of unchanged for the archive); new candles/iv.rs (FYERS IV per minute, strike and side); clock/sources.rs SourceDays::with_candle_iv (additive); view.rs Holds::candle_iv (default None); spec/run_market.rs the run's form; registry/minutes.rs minute_rows from a path day.",
+          "paths": [
+            "crates/ssp-core/src/greeks.rs",
+            "crates/ssp-core/src/candles/",
+            "crates/ssp-core/src/clock/",
+            "crates/ssp-core/src/view.rs",
+            "crates/ssp-core/src/spec/",
+            "crates/ssp-core/src/registry/minutes.rs",
+            "tests/unit/core/candles/",
+            "tests/unit/core/greeks/"
+          ],
+          "cites": [
+            "SIM-16"
+          ],
+          "under": [
+            "Q-95",
+            "Q-98"
+          ],
+          "accept": [
+            "black76: a fixture close frame's ATM IV equals simulator §11's independent Black-76 with the close as price; unknown where a close is missing or no rate row (no_risk_free_rate once) (control: mid_of leaves it unknown)",
+            "fyers: atm_iv is the mean of ATM CE and PE FYERS IV / 100, ATM from the spot close, unknown when either IV flag is off (control: flag-off read as 0); no rate row needed",
+            "both forms unknown at O and extreme frames (control: compute every frame)",
+            "minute rows from a path day: one per session minute, the close's value; a missing minute unknown and the complete rule leaves that session out"
+          ],
+          "landedAt": "2026-12-07T20:55:20.573Z"
+        },
+        {
+          "id": "2 a candle chain day as four frames a minute",
+          "track": "ohlcday",
+          "status": "landed",
+          "commit": "58689fa",
+          "also": [],
+          "brief": "Plan T1 (.temp/studies/c1-ohlc/plan-report.md, review.md): new candles/path.rs (path order: colour green O-L-H-C, red O-H-L-C, doji as green; low_first, high_first; cells by side: CE takes its H at the spot-high frame, PE its L), candles/path_day.rs through DayAssembly (Ltp only), candles/path_source.rs (Opens over the candle calendar), candles/read.rs chain_header, fixtures through tools/fyers' writers (a NIFTY week).",
+          "paths": [
+            "crates/ssp-core/src/candles/",
+            "tests/fixtures/candles/",
+            "tests/unit/core/candles/"
+          ],
+          "cites": [
+            "SIM-16",
+            "BAR-6"
+          ],
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "a green fixture minute gives spot O, L, H, C at s+15, 30, 45, 60, a red one O, H, L, C, a doji as green (control: invert the colour test)",
+            "at the spot-high frame CE reads its H and PE its L: straddle CE.H + PE.L by hand (control: CE.H + PE.H)",
+            "low_first and high_first ignore colour",
+            "a View at s holds nothing of minute m; at s+15 it holds its open (control: stamp O at s)",
+            "a flag-0 candle is unknown at all four frames (control: carry the earlier close)",
+            "heap_bytes() equals frames x (32 + strikes x 4) plus the axis; a 101-strike 375-minute day under 2 MiB",
+            "a date with a spot file and no CHAIN file is no_data for a run with legs (control: open as spot-only)",
+            "a file refused whole is a ClockError naming it; refused frames counted on the day"
+          ],
+          "landedAt": "2026-12-07T21:15:40.775Z"
+        },
+        {
+          "id": "6 an ohlc run in the core",
+          "track": "ohlcday",
+          "status": "landed",
+          "commit": "934fe2a",
+          "also": [],
+          "brief": "Plan T5: backtest run/input/days/runner/vix/record/write (day.rs split if touched); new backtest/candle.rs (sources, the run's own ids, minute-row pre-pass, expiries); new catalogue/candles.rs (no_days, no_lot_size per chain expiry, no_charge_rate, no_session, unclassified); run fixtures. Needs tasks 3, 4 and 5 landed before its last test. From task 4 (d02eccf): nothing sets candle mode yet; on an ohlc day backtest calls Strategy::with_candle_frames(), and from task 5 .with_candle_iv(form).",
+          "paths": [
+            "crates/ssp-core/src/backtest/",
+            "crates/ssp-core/src/catalogue/",
+            "tests/fixtures/candles/",
+            "tests/unit/core/backtest/"
+          ],
+          "cites": [
+            "SIM-16",
+            "SIM-17"
+          ],
+          "under": [
+            "Q-98",
+            "Q-95",
+            "Q-99"
+          ],
+          "accept": [
+            "a put credit over two fixture days gives every fill by hand under colour and low_first: entry at the next open, the 50% stop at an extreme frame, 15:10 at the 15:10 open (control: undo low_first)",
+            "trail 50/75 on a minute that sets a high and ends 75 below: high_first fires at its second extreme, low_first at the close at the earliest (control: highest includes the current frame)",
+            "on a date the archive also holds only candle files are read (control: routed to the archive)",
+            "refused before anything is written: no chain day, an expiry with no lot, no charge row, no session, hybrid, bar_timeframe not 1m, a held strategy",
+            "fills carry the run's own ids and instruments.json; the stored registry never opened for writing (control: bytes compared)",
+            "a per-second run's files byte-identical before and after (rule 9); ohlc run.json adds candles and chain_expiries, daily data_source \"candles\" (results::daily::DataSource::Candles, read since A4; docs 23afd66)",
+            "the same ohlc run twice is byte-identical",
+            "the first day's spike reads only earlier candle days (control: include today's rows)"
+          ],
+          "landedAt": "2026-12-07T21:56:28.613Z"
+        },
+        {
+          "id": "3 the candle fill model",
+          "track": "ohlcsim",
+          "status": "landed",
+          "commit": "9e79c67",
+          "also": [],
+          "brief": "Plan T2 (.temp/studies/c1-ohlc/plan-report.md, review.md): sim/{fill,intent,quote,seen,close}.rs; sim/book.rs split first (398 lines); backtest/input.rs FillModel::NextBarOpen mapped to Model::Candle { slippage_paise }; new tests/unit/core/sim/candle.rs.",
+          "paths": [
+            "crates/ssp-core/src/sim/",
+            "crates/ssp-core/src/backtest/input.rs",
+            "tests/unit/core/sim/"
+          ],
+          "cites": [
+            "SIM-16",
+            "SIM-2",
+            "SIM-13"
+          ],
+          "under": [
+            "Q-95",
+            "Q-98",
+            "Q-99",
+            "Q-105"
+          ],
+          "accept": [
+            "an entry decided at a close frame fills at the next frame: sale O - x, purchase O + x, by hand (control: fill at the decision frame)",
+            "a condition, leg-stop or overall-stop exit fills at its own frame's price -/+ x; a time exit at the next frame (control: time exit at its decision frame)",
+            "the seen price is the decision frame's; measured slippage = fill - seen against the trader, spread and delay parts unknown, total known",
+            "a leg with no price at the next frame waits for its next priced frame, counted in fill_delay_seconds; at the close the per-second rules stand",
+            "section 5's identity holds on every candle fill with x = 0 and x > 0, with and without the percentage",
+            "the quote opens no OI or volume column and no wait reads them"
+          ],
+          "landedAt": "2026-12-07T21:20:09.397Z"
+        },
+        {
+          "id": "8 spike on a candle day reads the spot's minutes",
+          "track": "ohlcspike",
+          "status": "landed",
+          "commit": "50da2e2",
+          "also": [],
+          "brief": "Measured on beonedge 8 Dec 03:20 (read only): NIFTY candles 2024-12-11 and 2025-12-10 have INDEX and CHAIN 375 minutes 09:15-15:29; 2026-08-04 and 2026-11-20 have CHAIN 385 frames 09:15-15:39 but the spot (INDEX file and the chain frame's spot) only 375, to 15:29. The sessions table gives 385 minutes from 2026-08-03 (15:40 close), so on candle days atm_iv (ATM from the spot close) is unknown 15:30-15:39, every such session is incomplete for spike's profile, and spike stays unknown all day: no entry on Sep-Dec 2026, the calibration period. Fix in the ohlc path only: spike's today and profile minutes on a candle day are the session minutes the day's spot candles can cover (through the last spot candle of a regular day), so a session missing only minutes past the spot's last candle counts as complete; never fill a value (rule 5). Per-second runs unchanged.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "tests/unit/core/",
+            "tests/fixtures/candles/",
+            "docs/engine/next/simulator.md",
+            "docs/manual/expressions.md"
+          ],
+          "cites": [
+            "SIM-16"
+          ],
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "on a fixture week with 385-minute chain frames and 375 spot candles, spike on atm_iv is known from 09:15 + settle (control: today's 385-minute rule leaves it unknown all day)",
+            "a candle session missing a minute inside the spot's own span still counts incomplete (control: drop the check)",
+            "a per-second run's files are byte-identical before and after (rule 9)",
+            "no value is carried forward past the spot's last candle (control: fill the 15:29 close)",
+            "the docs say which minutes spike reads on a candle day"
+          ],
+          "landedAt": "2026-12-07T22:22:59.556Z"
+        },
+        {
+          "id": "7 the app runs an ohlc run",
+          "track": "ohlcapp",
+          "status": "landed",
+          "commit": "8ac230c",
+          "also": [],
+          "brief": "Plan T6 (.temp/studies/c1-ohlc/plan-report.md, review.md) and track ohlcday's hand-off (in this brief): call ssp_core::backtest::run_on_candles(&input, &CandleRun { root: SSP_CANDLES_DIR, path, slippage_paise, iv }, &extras, progress, stop); RunFields unchanged (data_mode Ohlc, bar_timeframe Some(M1), fill_model NextBarOpen, fill_delay_seconds None or 0); input.catalogue from catalogue::candles::candle_catalogue(&CandleInputs { root, lot_sizes, charges, sessions }, underlying, &Query, as_of); archive, registry, store and extras.minute_rows are not read; parse candles.path and candles.iv against PathOrder::name() and IvForm::name(). Files: http/{run_setup,runs}.rs, jobs/builder.rs (split first, 388 lines), catalogue.rs, check_run.rs and cli_run.rs (--candles <dir>), http/{sweeps,walk_forward,holdouts}.rs (the ohlc refusal), migrations/0013_run_candles.sql.",
+          "paths": [
+            "crates/ssp-app/",
+            "tests/integration/app/",
+            "tests/unit/app/"
+          ],
+          "cites": [
+            "SIM-16",
+            "SIM-17"
+          ],
+          "under": [
+            "Q-95",
+            "Q-98",
+            "Q-99"
+          ],
+          "accept": [
+            "POST /runs in ohlc with candles answers 202, the job runs over the fixture root, GET /runs/{id} echoes it (control: SSP_CANDLES_DIR unset answers 422 unconfigured \"no candle data\")",
+            "a missing path or slippage_paise answers 400 at that field (rule 7), and a missing iv when the document reads atm_iv",
+            "the previous release's queries read runs after migration 0013 (rule 9)",
+            "check run --candles runs the fixture headless and reports VmHWM and its largest day",
+            "a sweep, walk-forward or hold-out spend in ohlc answers 422 unconfigured naming C1's later task"
+          ],
+          "landedAt": "2026-12-07T23:36:04.745Z"
+        },
+        {
+          "id": "9 Black-76 IV at every candle frame",
+          "track": "ohlcivframes",
+          "status": "landed",
+          "commit": "e957e2a",
+          "also": [],
+          "brief": "The calibration (.temp/studies/c1-ohlc/calib-report.md) failed: candle entries came minutes late because ATM IV known only at closes smooths away the intra-minute extremes that per-second IV (from mids every second) has, so atm_iv <= 0.98 * highest(atm_iv, 10m) and the spike score fire later. Its pre-registered revision (calib-preregistered.md): a third IV form, black76_frames: ATM IV by Black-76 at every frame (O, both extremes, C) from that frame's ATM CE and PE path prices and that frame's spot (the ATM strike from the frame's spot), the risk-free rate as black76 reads it; known wherever both legs and the spot are known at the frame; entries still judged at close frames only; spike's minute rows still the close's value; highest, lowest and the spike score's window low read every frame. The existing fyers and black76 forms are unchanged. The app accepts candles.iv black76_frames and check run --iv black76_frames.",
+          "paths": [
+            "crates/ssp-core/src/",
+            "crates/ssp-app/src/",
+            "tests/",
+            "docs/"
+          ],
+          "cites": [
+            "SIM-16"
+          ],
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "black76_frames gives ATM IV at an extreme frame equal to an independent Black-76 on that frame's path prices and spot, by hand on a fixture minute (control: compute at closes only)",
+            "fyers and black76 runs are byte-identical before and after (control)",
+            "highest(atm_iv, 10m) at a close sees an earlier extreme frame's IV (control: closes only)",
+            "entries are still judged only at close frames under black76_frames",
+            "POST /runs and check run accept black76_frames; an unknown iv name answers 400",
+            "the docs name the third form"
+          ],
+          "landedAt": "2026-12-08T02:21:46.346Z"
+        },
+        {
+          "id": "18 a candle trade shows its candles",
+          "track": "ohlctrades",
+          "status": "landed",
+          "commit": "d09982d",
+          "also": [],
+          "brief": "The operator, 2026-12-08: 'yes for entry and exit candles'. For an ohlc run, each fill records the frame it filled at (open, first extreme, second extreme, close, or the next minute's open) and its leg's candle (O, H, L, C) for that minute; GET /api/v1/runs/{id}/trades gives each trade's entry and exit candle and frame; the run result's trade list shows them for candle runs only. A per-second run's files and answers are unchanged (byte check), and the previous release still reads a candle run (rule 9).",
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "a candle trade's entry and exit each show the leg's candle O/H/L/C and the frame used, checked by hand on 2026-09-24's saved trade (short PE 23250 entry 105.85 at the 09:31 open, exit 121.60 at the 09:42 candle's first extreme)",
+            "per-second runs byte-identical before and after",
+            "no px, both themes, names not ids"
+          ],
+          "landedAt": "2026-12-08T03:50:03.495Z"
+        },
+        {
+          "id": "19 entries judged at every frame",
+          "track": "ohlctrades",
+          "status": "landed",
+          "commit": "b5e149f",
+          "also": [],
+          "brief": "The operator, 2026-12-08 ('Yes' to the gap study's fixes): an entry condition in an ohlc run is judged at all four frames, its rising edge from the previous frame, and fills at the next frame's price; until now only at closes. Evidence: .temp/studies/c1-ohlc/gapstudy/report.md (M3: 22 -> 28 days within 2 min, A1 0.92 -> 0.96, strikes match). The frame order within a minute is the run's path, so it is reported under colour, low_first and high_first.",
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "an entry true only at an extreme frame now enters, filling at the next frame",
+            "per-second runs byte-identical",
+            "docs: simulator.md §2, expressions.md 'In an OHLC run'"
+          ],
+          "landedAt": "2026-12-08T04:20:02.785Z"
+        },
+        {
+          "id": "20 exits fill at the crossing",
+          "track": "ohlctrades",
+          "status": "landed",
+          "commit": "ac32e14",
+          "also": [],
+          "brief": "The gap study's M4: a condition exit of the form a crosses_above/crosses_below b (or a comparison of two numeric series) that first holds at a frame fills each leg at the price interpolated linearly between the previous frame and that frame, at the fraction where a - b reached 0; a leg's premium stop, target and trail fill at their level when the frame passed it, and at the frame's price when the frame opened beyond it (a gap). Any other exit condition fills at its frame's price, as now. Evidence: gapstudy/report.md (30 of 33 signal exits filled at a minute's extreme, -43 a trade).",
+          "under": [
+            "Q-98"
+          ],
+          "accept": [
+            "2026-09-24's saved exit fills between 117.75 and 121.55 at the crossing, worked by hand",
+            "a gap through a stop fills at the frame's price",
+            "per-second runs byte-identical",
+            "the candle trade view names an interpolated fill as such"
+          ],
+          "landedAt": "2026-12-08T05:10:43.646Z"
+        },
+        {
+          "id": "21 the overall stop fills at its level",
+          "track": "ohlctrades",
+          "status": "landed",
+          "commit": "40c94df",
+          "also": [],
+          "brief": "SIM-18 (answers Q-106): in an ohlc run with candle frames, the overall stop, target and trail (overall.rs overall_risk and side_risk) fill each leg via sim.fill_between at the Between fraction where the book's marked MTM met the exit's level, between now.second - POINT_SECONDS and now.second, as crossing.rs level_crossing does for a leg; at a minute's open frame (gap) and under check_on candle close, fill at the frame as now.",
+          "paths": [
+            "crates/ssp-core/src/spec/overall.rs",
+            "crates/ssp-core/src/spec/crossing.rs",
+            "crates/ssp-core/src/spec/overall_judge.rs",
+            "tests/unit/core/spec/ohlc_exits.rs",
+            "docs/engine/next/simulator.md"
+          ],
+          "cites": [
+            "SIM-18"
+          ],
+          "accept": [
+            "a book whose MTM crosses the 50% stop between extreme 1 and extreme 2 fills both legs at the one fraction where the MTM equals the stop level, and the realised loss equals the level to the paisa before slippage",
+            "a stop passed at the open frame fills at the open",
+            "check_on candle close, per-second runs and leg stops are unchanged; example A's sha256 fixture still passes"
+          ],
+          "landedAt": "2026-12-08T06:57:59.216Z"
+        },
+        {
+          "id": "22 every condition and entry at its crossing",
+          "track": "ohlccross",
+          "status": "landed",
+          "commit": "be110a4",
+          "also": [],
+          "brief": "SIM-19 (answers Q-107): .temp/c1-cross/brief.md. A condition (entry or exit, series against series or constant, and/or with Not over a part) takes effect at the fraction where it became true between the frame before and its trigger frame; entries fill there (latency 0 with a crossing) with the strike from the spot interpolated at that fraction; a minute's open frame is a gap; anything the walk cannot reconstruct falls back to the frame.",
+          "cites": [
+            "SIM-19"
+          ],
+          "under": [
+            "Q-108"
+          ],
+          "accept": [
+            "an ohlc entry whose condition becomes true between two frames fills at that moment's interpolated prices, its strike from that moment's spot",
+            "and takes the latest flip, or the earliest; a series against a constant crosses",
+            "an unreconstructable condition falls back to its frame",
+            "per-second runs keep their bytes (example A's sha256 fixture)"
+          ],
+          "landedAt": "2026-12-08T07:16:00.273Z"
+        },
+        {
+          "id": "23 an unplaced entry fills at the next frame only while its condition holds",
+          "track": "ohlcrecheck",
+          "status": "landed",
+          "commit": "b8ba149",
+          "also": [],
+          "brief": "SIM-20. In an ohlc run, an entry the crossing walk can't place (open-frame gap, a shape the walk can't rebuild, a comparison unknown at either frame) is re-checked at the next frame: it fills there only if its condition holds there; known and false means no fill, and the entry is decided again when its condition next becomes true. Unknown at the next frame fills as before (Q-109's meanwhile). A crossing operator's re-check is the state it crossed into. Per-second runs unchanged.",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "crates/ssp-core/src/sim",
+            "crates/ssp-core/src/backtest",
+            "tests",
+            "docs/engine/next/simulator.md",
+            "docs/manual"
+          ],
+          "cites": [
+            "SIM-20",
+            "SIM-19"
+          ],
+          "under": [
+            "Q-109"
+          ],
+          "accept": [
+            "An unplaced entry whose condition is false at the next frame does not fill, and is decided again when its condition next becomes true",
+            "An unplaced entry whose condition holds at the next frame fills there, as before",
+            "A re-check unknown at the next frame fills as before (Q-109 meanwhile)",
+            "Example A's sha256 unchanged; cargo test --locked and clippy clean"
+          ],
+          "landedAt": "2026-12-08T07:40:32.440Z"
+        }
+      ]
     },
     {
       "id": "C2",
@@ -264,14 +672,10 @@
         },
         {
           "id": "10 evidence and close",
-          "track": "margin",
+          "track": "main",
           "status": "planned",
           "also": [],
-          "brief": "plan §11 tasks 10 and 11 short of the operator's own calculator reading and gate.",
-          "cites": [
-            "ANA-15",
-            "ANA-21"
-          ]
+          "brief": "plan §11 tasks 10 and 11 short of the operator's own calculator reading and gate. Moved from track margin to main on 2026-12-08 when the track closed; its code is all on main."
         }
       ]
     },
@@ -7229,9 +7633,11 @@
         {
           "id": "4 close",
           "track": "positions",
-          "status": "planned",
+          "status": "landed",
+          "commit": "65ac0cd",
           "also": [],
-          "brief": "Evidence on the test stack: the one-document spike pair rerun reads 70 positions, 41 won, profit factor 2.83, largest loss -Rs 2,687, its day figures unchanged; a single-leg strategy's figures unchanged; the results journeys pass. Build log record."
+          "brief": "Evidence on the test stack: the one-document spike pair rerun reads 70 positions, 41 won, profit factor 2.83, largest loss -Rs 2,687, its day figures unchanged; a single-leg strategy's figures unchanged; the results journeys pass. Build log record.",
+          "landedAt": "2026-12-07T14:23:52.575Z"
         }
       ]
     },
@@ -7319,11 +7725,58 @@
           "landedAt": "2026-12-07T14:13:52.819Z"
         },
         {
-          "id": "3 close",
+          "id": "4 the old lots copy removed too",
           "track": "dhanlots",
-          "status": "planned",
+          "status": "landed",
+          "commit": "dc6050e",
           "also": [],
-          "brief": "Evidence: the lot-days admin page on the test stack shows a day with Dhan's file standing and one before it from NSE; the deploy's removal shown in its log. Build log record."
+          "brief": "DEP-14 (Q-92's answer): the deploy's old-copies step (7ce5018, release_manager/stacks/_shared/ and its callers) empties data/lots under DEP-13's rule as it does market/ and registry/: only when every kept release is 0.1.1-dev.1187 or later, only with its .ssp-moved mark, its drive folder's .ssp-whole and nothing newer than the mark, through the ssp-old-copy-* container as uid 10001, the folder itself kept. ssp_test.sh old-copies reports it. tests/release/old_copies.sh covers it, seen failing first. Docs: containers-and-deployment.md and release_manager/README.md drop the 'data/lots stays' line.",
+          "paths": [
+            "release_manager/",
+            "tests/release/",
+            "docs/"
+          ],
+          "cites": [
+            "DEP-14",
+            "DEP-13"
+          ],
+          "accept": [
+            "A deploy whose kept releases are all D59 or later empties data/lots with market/ and registry/ and says so",
+            "A lots copy without its mark, its drive folder's .ssp-whole, or with a newer file is left and the log says why",
+            "No sudo; nothing outside strategy_space and ssp-* is touched"
+          ],
+          "landedAt": "2026-12-07T14:55:21.068Z"
+        },
+        {
+          "id": "5 the test stack downloads Dhan's file",
+          "track": "testlots",
+          "status": "landed",
+          "commit": "1a9714f",
+          "also": [],
+          "brief": "compose.ssp_test.yml gives ssp-test-app SSP_LOT_MASTER_URL, Dhan's public api-scrip-master-detailed.csv as .env.example holds it (no credential), so the test app registers its lot_refresh job and downloads Dhan's file each market day after DOWNLOAD_AT, as live does; test-stack.md says so. Without it the test stack never read Dhan's file and /admin/lot-days there showed NSE days only.",
+          "paths": [
+            "release_manager/stacks/strategy_space_test/compose.ssp_test.yml",
+            "docs/manual/test-stack.md"
+          ],
+          "cites": [
+            "SIM-8",
+            "DEP-10"
+          ],
+          "accept": [
+            "ssp-test-app has SSP_LOT_MASTER_URL set to Dhan's public master and the gate still passes",
+            "tests/release/*.sh pass",
+            "after an up, the test stack's next lot_refresh downloads Dhan's file"
+          ],
+          "landedAt": "2026-12-07T18:26:07.168Z"
+        },
+        {
+          "id": "3 close",
+          "track": "main",
+          "status": "landed",
+          "commit": "f8df042",
+          "also": [],
+          "brief": "Evidence: the lot-days admin page on the test stack shows a day with Dhan's file standing and one before it from NSE; the deploy's removal shown in its log. Build log record. Moved from track dhanlots to main on 2026-12-08 when the track closed; its code is all on main.",
+          "landedAt": "2026-12-08T06:37:49.177Z"
         }
       ]
     },
@@ -7466,9 +7919,11 @@
         {
           "id": "3 close",
           "track": "tablefit",
-          "status": "planned",
+          "status": "landed",
+          "commit": "65ac0cd",
           "also": [],
-          "brief": "Evidence on the test stack or a local app with the audit's own scripts (.temp/audits/2026-12-03/tables-scripts/): every page's gap and column movement before and after. Build log record."
+          "brief": "Evidence on the test stack or a local app with the audit's own scripts (.temp/audits/2026-12-03/tables-scripts/): every page's gap and column movement before and after. Build log record.",
+          "landedAt": "2026-12-07T14:23:34.009Z"
         }
       ]
     },
@@ -7573,9 +8028,11 @@
         {
           "id": "3 close",
           "track": "sidestop",
-          "status": "planned",
+          "status": "landed",
+          "commit": "65ac0cd",
           "also": [],
-          "brief": "On the test stack after deploy: the one-document pair with the put at 50% and the call at 75% equals put(50) + call(75) on every day of 1 Sep to 2 Dec (Rs 60,257.34, .temp/stop-grid/). Build log record."
+          "brief": "On the test stack after deploy: the one-document pair with the put at 50% and the call at 75% equals put(50) + call(75) on every day of 1 Sep to 2 Dec (Rs 60,257.34, .temp/stop-grid/). Build log record.",
+          "landedAt": "2026-12-07T14:23:34.376Z"
         }
       ]
     },
@@ -8659,6 +9116,1016 @@
           "landedAt": "2026-12-07T13:17:50.196Z"
         }
       ]
+    },
+    {
+      "id": "D73",
+      "stage": "D",
+      "group": "market_data",
+      "name": "FYERS candles read and shown in the replay",
+      "track": "candledocs+candlecore+candleapp+candleui+candlestack",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "candle-reader",
+          "what": "ssp-core::candles reads candles v1/v2 (BAR-5) and candle-chain v1 (BAR-6), refusing malformed files and frames (rule 5), a flag-off value unknown",
+          "paths": [
+            "crates/ssp-core/src/candles/**"
+          ]
+        },
+        {
+          "id": "candle-calendar",
+          "what": "candle days listed from file names alone, .partial and stray files skipped and counted",
+          "paths": [
+            "crates/ssp-core/src/candles/**"
+          ]
+        },
+        {
+          "id": "candle-replay-day",
+          "what": "a candle day as the replay's columns, each frame stamped at its candle's close (no look-ahead)",
+          "paths": [
+            "crates/ssp-core/src/candles/**"
+          ]
+        },
+        {
+          "id": "candle-routes",
+          "what": "GET /market/candle-days, a replay opening a candle day (index, spot-only, stock), its series with OHLC, volume and OI, and its chain from the candle file",
+          "paths": [
+            "crates/ssp-app/src/**"
+          ]
+        },
+        {
+          "id": "candle-ui",
+          "what": "the replay picker offers candle days; candlesticks, minute steps and the chain on a candle day",
+          "paths": [
+            "ui/src/**"
+          ]
+        },
+        {
+          "id": "candle-stack",
+          "what": "the test stack mounts the OHLC root read-only at /data/candles and checks its modes at start",
+          "paths": [
+            "release_manager/stacks/strategy_space_test/**",
+            "tests/release/**"
+          ]
+        },
+        {
+          "id": "candle-check",
+          "what": "ssp-app check candles reports frames, refusals, bytes, decode time and VmHWM",
+          "paths": [
+            "crates/ssp-app/src/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the candle contract in the docs",
+          "track": "candledocs",
+          "status": "landed",
+          "commit": "8f0fd7f",
+          "also": [],
+          "brief": "Plan T0 (.temp/studies/c1-candle-replay/plan-report.md and review.md): candles-plan §3–§5 give BAR-5/BAR-6 byte for byte from the FYERS reference (tree, flags, start stamp visible at close, .partial skipped, /data/candles the OHLC root, read-only); architecture's candles row, mount row and SSP_CANDLES_DIR; http-api §7–§8 fix source, step_seconds, the OHLC fields, the candle chain, spot-only days, the refusals and GET /market/candle-days. C1's wait line edited: D73 first, OHLC and hybrid modes after.",
+          "paths": [
+            "docs/market_data/next/candles-plan.md",
+            "docs/plans/next/architecture.md",
+            "docs/plans/next/http-api.md"
+          ],
+          "cites": [
+            "BAR-5",
+            "BAR-6",
+            "SRC-10"
+          ],
+          "under": [
+            "Q-94",
+            "Q-95",
+            "Q-96",
+            "Q-97"
+          ],
+          "accept": [
+            "candles-plan §3 matches the FYERS reference's BAR-5 and BAR-6 lines byte for byte",
+            "http-api names every candle field, refusal and the candle-days route the builders use"
+          ],
+          "landedAt": "2026-12-07T15:28:18.486Z"
+        },
+        {
+          "id": "2 candle fixtures from tools/fyers' writers",
+          "track": "candlecore",
+          "status": "landed",
+          "commit": "b98c61b",
+          "also": [],
+          "brief": "Plan T1: tests/fixtures/candles/ generated by tools/fyers' own encoders (candles.encode v1/v2, chainfile.encode_chain, groups.path): NIFTY and SENSEX CHAIN days with INDEX and FUTURES files, one on an archive-fixture date, an EQUITY day with M&M, a schema-1 day, a .partial, a stray file, hand-built broken copies; manifest with the Python decoder's counts, stamps and flag tallies.",
+          "paths": [
+            "tests/fixtures/candles/",
+            "tests/python/fyers/test_candle_fixtures.py"
+          ],
+          "covers": [
+            "candle-reader"
+          ],
+          "cites": [
+            "BAR-5",
+            "BAR-6"
+          ],
+          "accept": [
+            "regenerating reproduces every byte; one edited byte fails the check"
+          ],
+          "landedAt": "2026-12-07T15:28:13.938Z"
+        },
+        {
+          "id": "3 ssp-core reads both candle schemas",
+          "track": "candlecore",
+          "status": "landed",
+          "commit": "47bb316",
+          "also": [],
+          "brief": "Plan T2: crates/ssp-core/src/candles/{mod,header,frame,chain,read,error}.rs reusing archive framing, wire, source::open and ist_date. Whole-file and per-frame refusals as the plan lists; a flag-off value None; v1 Greeks None; only asked rows held; close_second = start + step.",
+          "paths": [
+            "crates/ssp-core/src/candles/",
+            "crates/ssp-core/src/lib.rs",
+            "tests/unit/core/candles/"
+          ],
+          "covers": [
+            "candle-reader"
+          ],
+          "cites": [
+            "BAR-5",
+            "BAR-6"
+          ],
+          "accept": [
+            "the fixtures decode to the manifest",
+            "each refusal has a test seen failing first",
+            "a flag-off value is None (control: read as 0)"
+          ],
+          "landedAt": "2026-12-07T18:15:32.632Z"
+        },
+        {
+          "id": "4 the candle calendar",
+          "track": "candlecore",
+          "status": "landed",
+          "commit": "a608017",
+          "also": [],
+          "brief": "Plan T3: candles/{calendar,names}.rs: index days as (date, chain, spot) from CHAIN and INDEX names, stock days from EQUITY; .partial, misnamed and wrong-year files skipped and counted; an unreadable folder named; an unclassified name gets no days with the reason.",
+          "paths": [
+            "crates/ssp-core/src/candles/",
+            "tests/unit/core/candles/calendar.rs"
+          ],
+          "covers": [
+            "candle-calendar"
+          ],
+          "accept": [
+            "a .partial file is skipped and counted (control: accept it)",
+            "a spot-only day is listed with chain false"
+          ],
+          "landedAt": "2026-12-07T18:40:17.627Z"
+        },
+        {
+          "id": "5 a candle day as replay columns",
+          "track": "candlecore",
+          "status": "landed",
+          "commit": "ffa279a",
+          "also": [],
+          "brief": "Plan T4: candles/replay_day.rs through DayAssembly, MatrixAssembly and SourceDays::new; a spot-only day without legs; each frame stamped at its close.",
+          "paths": [
+            "crates/ssp-core/src/candles/replay_day.rs",
+            "tests/unit/core/candles/replay_day.rs"
+          ],
+          "covers": [
+            "candle-replay-day"
+          ],
+          "accept": [
+            "Replay at 09:15:59 holds no 09:15 candle, at 09:16:00 it does (control: stamp at start)",
+            "a 101-strike, 375-minute day holds under 1 MiB of columns"
+          ],
+          "landedAt": "2026-12-07T18:51:42.133Z"
+        },
+        {
+          "id": "6 check candles",
+          "track": "candlecore",
+          "status": "landed",
+          "commit": "2c1a16f",
+          "also": [],
+          "brief": "Plan T12: ssp-app check candles over a folder: JSON with frames, refusals by kind, bytes, decode time and VmHWM; exit 1 on a refused file.",
+          "paths": [
+            "crates/ssp-app/src/check_candles.rs",
+            "crates/ssp-app/src/cli.rs",
+            "tests/integration/app/check_candles.rs"
+          ],
+          "covers": [
+            "candle-check"
+          ],
+          "accept": [
+            "a broken fixture exits 1 (control: exits 0)"
+          ],
+          "landedAt": "2026-12-07T19:09:10.683Z"
+        },
+        {
+          "id": "7 the candle-days route and SSP_CANDLES_DIR",
+          "track": "candleapp",
+          "status": "landed",
+          "commit": "844da67",
+          "also": [],
+          "brief": "Plan T5: config SSP_CANDLES_DIR; GET /api/v1/market/candle-days?source=index:NIFTY|stock:X from the calendar; unset dir answers 422 unconfigured; a bad source 400.",
+          "paths": [
+            "crates/ssp-app/src/config.rs",
+            "crates/ssp-app/src/http.rs",
+            "crates/ssp-app/src/http/candle_days.rs",
+            "tests/integration/app/market_candle_days.rs"
+          ],
+          "covers": [
+            "candle-routes"
+          ],
+          "accept": [
+            "unset dir answers 422 unconfigured (control: [])"
+          ],
+          "landedAt": "2026-12-07T19:25:43.317Z"
+        },
+        {
+          "id": "8 a replay opens a candle day",
+          "track": "candleapp",
+          "status": "landed",
+          "commit": "c18afc5",
+          "also": [],
+          "brief": "Plan T6: source candles opens a candle day, grid step 60, only missing minutes as gaps; no source behaves as today; a strategy answers 422 naming OHLC mode (Q-94); no registry gate on candle days; a spot-only day opens without legs.",
+          "paths": [
+            "crates/ssp-app/src/http/replays/open.rs",
+            "crates/ssp-app/src/replay.rs",
+            "crates/ssp-app/src/replay/",
+            "tests/integration/app/replays/",
+            "tests/unit/app/replay/"
+          ],
+          "covers": [
+            "candle-routes"
+          ],
+          "under": [
+            "Q-95"
+          ],
+          "accept": [
+            "a full candle day has no gaps (control: the 1-second rule gives 374)",
+            "existing replay tests unchanged"
+          ],
+          "landedAt": "2026-12-07T19:38:57.263Z"
+        },
+        {
+          "id": "9 series and chain from candles",
+          "track": "candleapp",
+          "status": "landed",
+          "commit": "ee9a4cd",
+          "also": [],
+          "brief": "Plan T7: spot, vix, ce, pe add open, high, low, volume, oi, symbol, source and step_seconds, null where a flag is off; chain?ts reads the frame closed by ts from the candle file; bid and ask null; FYERS IV and delta labelled; IV and VWAP lines answer 400 naming the candle day (Q-97).",
+          "paths": [
+            "crates/ssp-app/src/http/replays.rs",
+            "crates/ssp-app/src/replay/candle_series.rs",
+            "tests/unit/app/replay/",
+            "tests/integration/app/replays/"
+          ],
+          "covers": [
+            "candle-routes"
+          ],
+          "under": [
+            "Q-95",
+            "Q-97"
+          ],
+          "accept": [
+            "on the overlap date the chain is the candle file's (control: route it to chain_at)"
+          ],
+          "landedAt": "2026-12-07T19:49:02.180Z"
+        },
+        {
+          "id": "10 a stock's candle day",
+          "track": "candleapp",
+          "status": "landed",
+          "commit": "eb886b8",
+          "also": [],
+          "brief": "Plan T8: RELIANCE and M&M open from the EQUITY row with OHLC and volume, without Underlying::from_name rejecting &; a symbol missing from that day's header answers 404.",
+          "paths": [
+            "crates/ssp-app/src/replay/stock.rs",
+            "crates/ssp-app/src/http/replays/open.rs",
+            "tests/integration/app/replays/"
+          ],
+          "covers": [
+            "candle-routes"
+          ],
+          "under": [
+            "Q-95",
+            "Q-96"
+          ],
+          "accept": [
+            "a missing symbol answers 404 (control: an empty day opens)"
+          ],
+          "landedAt": "2026-12-07T20:02:08.712Z"
+        },
+        {
+          "id": "11 the picker offers candle days",
+          "track": "candleui",
+          "status": "landed",
+          "commit": "9c62011",
+          "also": [],
+          "brief": "Plan T9: days merged newest first and grouped by year, each labelled seconds, candles or both (seconds chosen first); spot-only days open and say no chain; opening sends source; the strategy picker disabled in the server's words.",
+          "paths": [
+            "ui/src/replay/",
+            "ui/src/api/queries/market.ts",
+            "ui/src/api/types/replay.ts",
+            "ui/tests/replay/"
+          ],
+          "covers": [
+            "candle-ui"
+          ],
+          "under": [
+            "Q-94",
+            "Q-96"
+          ],
+          "accept": [
+            "opening a candle day sends source (control: omit it)"
+          ],
+          "landedAt": "2026-12-07T15:37:28.793Z"
+        },
+        {
+          "id": "12 candlesticks and the chain on a candle day",
+          "track": "candleui",
+          "status": "landed",
+          "commit": "ac7951f",
+          "also": [],
+          "brief": "Plan T10: 1m bars equal the answer's OHLC; 3m/5m/15m merged from minutes and labelled; 1s–15s widths off; a bar appears only once the clock reaches its close; step one minute; volume from the answer; IV and VWAP hidden; bid/ask 'not in candles'; ChartPane.tsx split under 400 lines; no px.",
+          "paths": [
+            "ui/src/replay/",
+            "ui/tests/replay/"
+          ],
+          "covers": [
+            "candle-ui"
+          ],
+          "under": [
+            "Q-97"
+          ],
+          "accept": [
+            "a bar is not drawn before its close (control: draw at start)"
+          ],
+          "landedAt": "2026-12-07T18:19:31.190Z"
+        },
+        {
+          "id": "13 the test stack mounts the candle files",
+          "track": "candlestack",
+          "status": "landed",
+          "commit": "76ccafd",
+          "also": [],
+          "brief": "Plan T11: the test's own SSP_CANDLES_ROOT=/srv/data/DATA_DOWNLOADER/OHLC bound read-only at /data/candles, never created by docker, SSP_CANDLES_DIR=/data/candles; up refuses naming the first 1MIN folder without o+rx or .bin.zst without o+r; the gate refuses a writable, other-source or created mount; ssp_test.sh split under 400 lines; tools/teststack/candle_replay.py, the study for the close. The live stack's files untouched.",
+          "paths": [
+            "release_manager/stacks/strategy_space_test/",
+            "tests/release/candle_mount.sh",
+            "tools/teststack/candle_replay.py"
+          ],
+          "covers": [
+            "candle-stack"
+          ],
+          "accept": [
+            "a writable copy is refused by the gate (control)",
+            "git diff release_manager/stacks/strategy_space is empty",
+            "ssp_test.sh under 400 lines"
+          ],
+          "landedAt": "2026-12-07T15:34:05.823Z"
+        },
+        {
+          "id": "14 the docs describe the candle replay",
+          "track": "d73docs",
+          "status": "landed",
+          "commit": "78e6db6",
+          "also": [],
+          "brief": "Plan T13 of .temp/studies/c1-candle-replay/plan-report.md: http-api, dashboard §9, docs/manual/test-stack.md, the FYERS reference's 'Nothing else reads the tree' line, release_manager/README.md and APP_GUIDE.md describe the code as landed (D73's commits on main).",
+          "accept": [
+            "every document describes the code"
+          ],
+          "landedAt": "2026-12-08T06:50:43.470Z"
+        },
+        {
+          "id": "15 close",
+          "track": "main",
+          "status": "landed",
+          "commit": "eeb0d5d",
+          "also": [],
+          "brief": "Plan T14 on the test stack only: the start-up mode check passes; check candles over every NIFTY and SENSEX day (niced); the study opens a 2019 NIFTY day, a 2024 SENSEX day, a spot-only day and an overlap day both ways, plays, steps, reads series and chain, and finds no candle before its close; screenshots; the live containers keep their ids. Waits for CHAIN files (the stage 1 rerun) for the chain part. Report docs/market_data/reports/<date>/candle-replay.md, evidence and build log.",
+          "deferred": [
+            {
+              "what": "screenshots of a candle day in the replay (the dashboard needs the test admin's password, which the close did not read)",
+              "parked": {
+                "why": "the operator takes the screenshots; the close reads no credential",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-12-08T06:42:30.056Z"
+        }
+      ]
+    },
+    {
+      "id": "D74",
+      "stage": "D",
+      "group": "market_data",
+      "name": "the registry's rebuild check passes withdrawn source-days",
+      "track": "rebuildfix",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "withdrawn-days",
+          "what": "the rebuild check (admin registry check and check register) takes the log's records as given for source-days listed as withdrawn, with a reason, and verifies every other batch; a missing file not listed still fails",
+          "paths": [
+            "crates/ssp-core/src/registry/**",
+            "crates/ssp-app/src/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 withdrawn source-days pass the rebuild check",
+          "track": "rebuildfix",
+          "status": "landed",
+          "commit": "e958ed9",
+          "also": [],
+          "brief": "The rebuild check replays registry.v1.log from its first batch and stops at the first missing archive file, so it reports 'not reproduced' with 0 days checked; on live it already fails on the 8 day records of 2026-11-24, whose files SRC-9 moved. A list of withdrawn source-days, each with its reason, kept beside the log (a side file the previous release ignores; no new record type, rule 9), makes the check take those batches' records as given and verify every other batch. A missing file not listed still fails and is named. The list can be written without sudo (through the app as uid 10001, e.g. an admin route, or the deploy's own container); the admin registry check and check register report how many batches were taken as withdrawn. Never re-register from scratch (every id would move). Docs: the registry and data-model docs, the admin manual, the archive reference.",
+          "paths": [
+            "crates/ssp-core/src/registry/",
+            "crates/ssp-app/src/",
+            "ui/src/",
+            "tests/",
+            "docs/"
+          ],
+          "covers": [
+            "withdrawn-days"
+          ],
+          "cites": [
+            "SRC-9",
+            "SRC-7"
+          ],
+          "accept": [
+            "a fixture registry whose archive lacks one listed source-day reproduces, the batch counted as withdrawn",
+            "the same archive without the list fails naming the missing file (control)",
+            "previous-release code still opens the registry folder with the side file in it (rule 9)"
+          ],
+          "landedAt": "2026-12-07T19:57:02.508Z"
+        },
+        {
+          "id": "2 close",
+          "track": "rebuildfix",
+          "status": "landed",
+          "commit": "2eaf2ef",
+          "also": [],
+          "brief": "On the test stack: the admin registry check reproduces with no withdrawn day and with a listed one in a copy of the test registry under /srv/backup; check register likewise. Live's check is the operator's after they ship it. Build log record.",
+          "landedAt": "2026-12-07T20:24:11.164Z"
+        }
+      ]
+    },
+    {
+      "id": "D75",
+      "stage": "D",
+      "group": "plans",
+      "name": "StrategySpace uses the whole VPS after market hours",
+      "track": "capacity",
+      "weight": 1,
+      "waits": "its plan, made in the night shift of 7-8 Dec (DEP-15)",
+      "tasks": [
+        {
+          "id": "7c the test stack's resources by the clock",
+          "track": "main",
+          "status": "landed",
+          "commit": "45f38a3",
+          "also": [],
+          "brief": "DEP-17 in the test stack alone: caps fixed within 80% of beonedge (DEP-16), the app and worker at CPU weight 256 and first for the OOM killer, and ssp-test-profile writing the job limits every minute from profile.sql: 2/2/2 in market hours on a trading day as the app's calendar names one, 4/4/1 at every other time, weekends and the admin's holidays included; the hold off; the gate and the manual to match.",
+          "paths": [
+            "release_manager/stacks/strategy_space_test/**",
+            "tests/release/test_stack_profile.sh",
+            "docs/manual/test-stack.md",
+            "docs/plans/next/architecture.md",
+            "release_manager/README.md"
+          ],
+          "cites": [
+            "DEP-16",
+            "DEP-17"
+          ],
+          "accept": [
+            "tests/release/test_stack_profile.sh passes, and fails with the weekend and holiday rules broken",
+            "on beonedge ssp-test-profile puts a hand-changed limit back within a minute",
+            "the live stack's compose file and settings rows are unchanged"
+          ],
+          "landedAt": "2026-12-08T15:41:30.356Z"
+        }
+      ]
+    },
+    {
+      "id": "D76",
+      "stage": "D",
+      "group": "engine",
+      "name": "the repo rate imported from RBI's figures",
+      "track": "rateimport",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "D76-import",
+          "what": "the app reads tools/repo-rate's folder after each close and on Import now, and enters dated changes as unverified imported rows (ENG-8 as replaced 2026-12-08)"
+        },
+        {
+          "id": "D76-admin",
+          "what": "Admin → Rates shows source, import status, disagreements, undated changes and Enter this row"
+        },
+        {
+          "id": "D76-mounts",
+          "what": "the rates folder mounted read-only on live and test, refused when missing on deploy"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the contract and fixtures",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "675ef42",
+          "also": [],
+          "brief": "Plan T1 of .temp/studies/reporate/plan/plan-report.md (with §8, the operator's answers): docs/engine/next/rate-import-plan.md and tests/fixtures/rates/ written by tools/repo-rate's --file mode.",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T03:13:58.549Z"
+        },
+        {
+          "id": "2 ssp-core rates read",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "9c75c4e",
+          "also": [],
+          "brief": "Plan T2: crates/ssp-core/src/rates/{mod,files}.rs, refusals naming file, line and field.",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T03:26:18.818Z"
+        },
+        {
+          "id": "3 ssp-core rates plan",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "dab5eb0",
+          "also": [],
+          "brief": "Plan T3: the pure planner with T3's cases, the 2026-12-08 case as an observed disagreement.",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T04:04:07.759Z"
+        },
+        {
+          "id": "4 check rates",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "2ffca33",
+          "also": [],
+          "brief": "Plan T4: ssp-app check rates --rates <dir> --admin <file>, writes nothing.",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T04:07:31.925Z"
+        },
+        {
+          "id": "5 migration and db",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "a7107bf",
+          "also": [],
+          "brief": "Plan T5: migration 0014 (source, verified_by, verified_at, evidence; entered_by nullable with the check), previous release still reads (rule 9).",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T04:35:26.722Z"
+        },
+        {
+          "id": "7 routes and the reminder",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "74240b0",
+          "also": [],
+          "brief": "Plan T7: admin-only, CSRF, audited routes; the reminder per Q1's text and Q7.",
+          "covers": [
+            "D76-admin"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T05:15:16.825Z"
+        },
+        {
+          "id": "10 evidence",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "f68c8a5",
+          "also": [],
+          "brief": "Plan T10: check rates over the live folder and table; one test-stack import timed.",
+          "covers": [
+            "D76-import"
+          ],
+          "landedAt": "2026-12-08T05:52:16.189Z"
+        },
+        {
+          "id": "9 the mounts",
+          "track": "ratestack",
+          "status": "landed",
+          "commit": "98ff09f",
+          "also": [],
+          "brief": "Plan T9: /srv/data/STRATEGY_SPACE/rates/repo :ro at /data/rates in ssp-app and ssp-test-app; deploy refuses a missing folder, rollback never.",
+          "paths": [
+            "release_manager/stacks/strategy_space/paths.json",
+            "release_manager/stacks/strategy_space/compose.strategy_space.yml",
+            "release_manager/stacks/_shared/_ssp_lib.sh",
+            "release_manager/stacks/strategy_space_test/compose.ssp_test.yml",
+            "release_manager/stacks/strategy_space_test/_ssp_test_up.sh",
+            "config/env.example",
+            "tests/release/"
+          ],
+          "covers": [
+            "D76-mounts"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T04:29:57.585Z"
+        },
+        {
+          "id": "8 Admin Rates",
+          "track": "ratestack",
+          "status": "landed",
+          "commit": "3709d31",
+          "also": [],
+          "brief": "Plan T8: Admin -> Rates shows source, unverified, disagreements, undated, Enter this row; no px, both themes; one journey. Built against plan sections 3.5-3.6 while T7 is built on rateimport; lands only after T7 has landed, its types matched to T7's routes.",
+          "paths": [
+            "ui/src/pages/admin/",
+            "ui/src/api/queries/admin.ts",
+            "ui/src/api/types/admin.ts",
+            "ui/tests/pages/admin/",
+            "ui/tests/e2e/"
+          ],
+          "covers": [
+            "D76-admin"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T05:37:53.512Z"
+        },
+        {
+          "id": "6 the import after the close",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "8def938",
+          "also": [],
+          "brief": "Plan T6 as changed by §8 Q2: after each close and on Import now, only when the files' hashes changed; rows entered, audited and the rewrite queued in one transaction, or nothing.",
+          "covers": [
+            "D76-import"
+          ],
+          "cites": [
+            "ENG-8"
+          ],
+          "landedAt": "2026-12-08T04:50:11.129Z"
+        },
+        {
+          "id": "11 close",
+          "track": "rateimport",
+          "status": "landed",
+          "commit": "c10eb89",
+          "also": [
+            "b027031"
+          ],
+          "brief": "Plan T11: build log, checks, CLAUDE.md line, docs of §4.1, ENG-8 status naming the commits.",
+          "covers": [
+            "D76-import",
+            "D76-admin",
+            "D76-mounts"
+          ],
+          "landedAt": "2026-12-08T06:37:16.756Z"
+        }
+      ]
+    },
+    {
+      "id": "E1",
+      "stage": "E",
+      "group": "engine",
+      "name": "C1's later tasks: every run kind on candles",
+      "track": "-",
+      "weight": 10,
+      "waits": "stages C and D closed, and the operator lifting the engine freeze that followed C1 T23",
+      "delivers": [
+        {
+          "id": "E1-sweeps",
+          "what": "ohlc sweeps, walk-forwards and hold-outs (and the hold-out spend): run_ohlc.rs's whole_runs_only refusal lifted, each trial or window run through the ohlc path",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ]
+        },
+        {
+          "id": "E1-timeframes",
+          "what": "ohlc runs on candle timeframes beyond 1m, from FYERS's other folders",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ]
+        },
+        {
+          "id": "E1-stocks",
+          "what": "stock strategies on candles",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ]
+        },
+        {
+          "id": "E1-holds",
+          "what": "BTST and positional strategies on candles, held across candle days",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ]
+        },
+        {
+          "id": "E1-hybrid",
+          "what": "the hybrid mode: per second where tickvault has the day, candles before it",
+          "paths": [
+            "crates/ssp-app/src/http/run_setup.rs"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 ohlc sweeps, walk-forwards and hold-outs",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "Lift whole_runs_only for ohlc: a sweep trial, a walk-forward window and a hold-out read candles through the same ohlc path as a single run.",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ],
+          "covers": [
+            "E1-sweeps"
+          ],
+          "accept": [
+            "an ohlc sweep trial equals the same single ohlc run, byte for byte in its results"
+          ]
+        },
+        {
+          "id": "2 candle timeframes beyond 1m",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "bar_timeframe other than 1m reads FYERS's matching folder, each bar walked as its frames.",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ],
+          "covers": [
+            "E1-timeframes"
+          ],
+          "accept": [
+            "a 5m ohlc run reads 5MIN candles and its fills fall on that bar's frames"
+          ]
+        },
+        {
+          "id": "3 stock strategies on candles",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "A stock strategy (equity, futures or options) runs on FYERS's stock candles.",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ],
+          "covers": [
+            "E1-stocks"
+          ],
+          "accept": [
+            "a stock strategy's ohlc run is accepted and fills on the stock's candles"
+          ]
+        },
+        {
+          "id": "4 BTST and positional holds on candles",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "A position held overnight carries across candle days, with expiry settlement as SIM-6 and SIM-7.",
+          "paths": [
+            "crates/ssp-app/src/http/run_ohlc.rs"
+          ],
+          "covers": [
+            "E1-holds"
+          ],
+          "accept": [
+            "a BTST ohlc run exits on the next candle day as its per-second run does"
+          ]
+        },
+        {
+          "id": "5 the hybrid mode",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "A range that spans both sources runs per second where tickvault has the day and on candles before it, each day naming its source.",
+          "paths": [
+            "crates/ssp-app/src/http/run_setup.rs"
+          ],
+          "covers": [
+            "E1-hybrid"
+          ],
+          "accept": [
+            "a hybrid run over a range spanning both sources equals the per-second run on the per-second days and the ohlc run on the candle days"
+          ]
+        },
+        {
+          "id": "6 close",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "The docs, the build log record, the checks, and the stage E report."
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "stage": "E",
+      "group": "engine",
+      "name": "one strategy on both data types, and the latest engine live",
+      "track": "main",
+      "weight": 5,
+      "waits": "the operator's word on the time: the end of the weekly window (Sun 13 or Mon 14 Dec before 15:30 IST)",
+      "delivers": [
+        {
+          "id": "E2-lengths",
+          "what": "SPEC-24: a length written as a duration counts the run's samples, and an ohlc window under 15 s reads as the previous frame",
+          "paths": [
+            "crates/ssp-core/src/spec/**"
+          ]
+        },
+        {
+          "id": "E2-docs",
+          "what": "the docs describe SPEC-24 and C1 as built (strategies.md's data_mode row, expressions.md's 'In an OHLC run')",
+          "paths": [
+            "docs/**"
+          ]
+        },
+        {
+          "id": "E2-strategies",
+          "what": "held3, lock 50 and trail 50/75 written once, equal to both tested documents, saved in the operator's account"
+        },
+        {
+          "id": "E2-live-candles",
+          "what": "the live app reads the FYERS candle root read-only at /data/candles, refused when missing at deploy",
+          "paths": [
+            "release_manager/stacks/strategy_space/**",
+            "tests/release/**"
+          ]
+        },
+        {
+          "id": "E2-live-rows",
+          "what": "ENG-11: live holds the test stack's 2022+ admin rows as unverified rows"
+        },
+        {
+          "id": "E2-deploy",
+          "what": "live runs the latest main after full local CI and the push (DEP-7), walked in the browser (DEP-9)"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the rules in the docs",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "SPEC-24 in docs/manual/expressions.md and the strategy spec; C1's stale lines fixed: strategies.md's data_mode row (ohlc runs, hybrid still refused) and expressions.md §'In an OHLC run' ('planned and not yet built').",
+          "paths": [
+            "docs/manual/expressions.md",
+            "docs/manual/strategies.md",
+            "docs/engine/next/strategy-spec.md"
+          ],
+          "covers": [
+            "E2-docs"
+          ],
+          "cites": [
+            "SPEC-24"
+          ],
+          "accept": [
+            "every line about ohlc runs and lengths describes the code"
+          ]
+        },
+        {
+          "id": "2 lengths as durations, short windows on candles",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ssp-core's expression compiler: a duration where a length is taken is counted in the run's samples (1 s per second, 15 s per frame), refused when not whole; in an ohlc run a window under 15 s is the previous frame. Tests first in tests/; every existing document's results unchanged. The engine freeze is lifted for this one change (the operator, 2026-12-08).",
+          "paths": [
+            "crates/ssp-core/src/spec/**",
+            "tests/unit/core/**",
+            "tests/integration/**"
+          ],
+          "covers": [
+            "E2-lengths"
+          ],
+          "cites": [
+            "SPEC-24"
+          ],
+          "accept": [
+            "ema(x, 89m) is 5340 samples per second and 356 frames on candles (control: a plain 89 stays 89)",
+            "last_when(c, 1, 1s) on candles is the previous frame (control: before the change it is refused)",
+            "a length that is not a whole number of samples is refused, naming it"
+          ]
+        },
+        {
+          "id": "3 the three strategies written once",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "held3, lock 50 and trail 50/75 from .temp/strategies/spike-held3/ in the one form (EMA lengths 89m..8m, last_when 1s, premium[1]); on the test stack each per_second run equals the .per-second.json run and each ohlc run the .candles.json run, trade for trade (Sep-Dec 2026 per second; 2022-2025 and 2026 on candles).",
+          "covers": [
+            "E2-strategies"
+          ],
+          "cites": [
+            "SPEC-24"
+          ],
+          "accept": [
+            "every trade equal in both modes, for all three"
+          ]
+        },
+        {
+          "id": "4 the live candle mount",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "paths.json candles_root /srv/data/DATA_DOWNLOADER/OHLC; compose.strategy_space.yml binds it read-only at /data/candles in ssp-app with SSP_CANDLES_DIR; the deploy refuses a missing or unreadable root, a rollback never; tests/release.",
+          "paths": [
+            "release_manager/stacks/strategy_space/**",
+            "release_manager/stacks/_shared/**",
+            "tests/release/**",
+            "docs/manual/containers-and-deployment.md"
+          ],
+          "covers": [
+            "E2-live-candles"
+          ],
+          "accept": [
+            "the live gate refuses a writable or missing candle mount (control)",
+            "DEP-17: no live cap or job setting changes"
+          ]
+        },
+        {
+          "id": "5 the 2022 rows on live",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-11 in the deploy window, after the pre-deploy dump: the test stack's 2022+ lots, sessions, repo rates and charges/brokerage entered on live as unverified rows naming their source; no row live held is changed.",
+          "covers": [
+            "E2-live-rows"
+          ],
+          "cites": [
+            "ENG-11"
+          ],
+          "accept": [
+            "a 2022 NIFTY candle run on live knows its charges and lots",
+            "every earlier live row unchanged"
+          ]
+        },
+        {
+          "id": "6 full local CI and the push",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Rust, Python, Vitest and every journey on the release commit, niced, one run at a time; the records commit; the push the deploy needs (DEP-7).",
+          "covers": [
+            "E2-deploy"
+          ],
+          "accept": [
+            "every check green on the commit that ships"
+          ]
+        },
+        {
+          "id": "7 the live deploy",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Deploy main to live (migrations 0012-0014, the candle mount), the slow uplink's timeout 7200; health; walk the live site in the browser (DEP-9); one short per_second and one ohlc run in the admin's account.",
+          "covers": [
+            "E2-deploy"
+          ],
+          "accept": [
+            "live answers its health with the new version",
+            "both runs finish on live"
+          ]
+        },
+        {
+          "id": "8 save the strategies and close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Save the three one-form strategies in the operator's account (one version each, valid on live), then the build log, the checks record and the evidence.",
+          "covers": [
+            "E2-strategies"
+          ],
+          "accept": [
+            "each saved strategy validates on live and equals the proven document"
+          ]
+        }
+      ]
     }
   ],
   "other": [
@@ -8997,6 +10464,30 @@
     {
       "commit": "efd3b92",
       "note": "FYERS docs (track fyersfollow): the reference describes BAR-6's chain files and the 7 Dec follow-ups"
+    },
+    {
+      "commit": "7b7f0f3",
+      "note": "The metrics fixture's manifest regenerated after c7d289f (D67 task 12) changed report.rs; main's test_rust_agreement passes again"
+    },
+    {
+      "commit": "a780915",
+      "note": "serde_json 1.0.157 for RUSTSEC-2026-0649 and -0650, found by the local CI of 62a08d6"
+    },
+    {
+      "commit": "3dbaa61",
+      "note": "fyersmem: the FYERS progress server streams its logs and keeps only what the page reads (peak RSS 1,583 to 380 MiB on the synthetic set)"
+    },
+    {
+      "commit": "41f59cc",
+      "note": "FYERS backfill tool (BAR-7, track fyerschain2): every F&O underlying's options as chain files, stocks with their cash candle as spot"
+    },
+    {
+      "commit": "6918497",
+      "note": "docs (track fyerschain2): the FYERS reference describes BAR-7's chains for every F&O underlying, India VIX in every chain, Q-93"
+    },
+    {
+      "commit": "71a260c",
+      "note": "tools/repo-rate: the weekly fetch of RBI's policy repo rate from DBIE (built by opencode, reviewed by main); ENG-8 as replaced 2026-12-08; the app's import is D76"
     }
   ]
 }

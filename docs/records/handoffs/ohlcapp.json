@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "track": "ohlcapp",
+  "current": {
+    "task": "7 the app runs an ohlc run",
+    "from": "claude-opus-5-5",
+    "track": "ohlcapp",
+    "at": "2026-12-07T23:36:23.104Z",
+    "lines": [
+      "C1 task 7 landed at 8ac230c (ticket ab4ef808), under Q-95, Q-98 and Q-99. The first ticket, a35551ff, failed only because the worktree had no ui/node_modules; it is now a link to the main checkout's copy.",
+      "Full cargo test --locked at the commit: 3,733 passed, 0 failed (falcon, flock -j 4).",
+      "check run --candles --path colour --slippage-paise 50 over tests/fixtures/candles/RUN 2026-07-27..31 (debug build): 5 of 5 days traded, VmHWM 55,124 KiB, largest day 2026-07-27 at 180,096 bytes, 258 ms. The report is in .temp/ohlcapp/check-run-candles.json.",
+      "Builder choices: an ohlc run's 400s are at candles, candles.path, candles.slippage_paise, candles.iv, and fill_model unless next_bar_open. Hybrid and an ohlc sweep, walk-forward or hold-out spend answer 422 'waits on C1's later tasks'. The check runs on --candles refuse --attribution. The candle catalogue is built off the request thread with the catalogue's cached admin rows.",
+      "For T14, the dashboard: GET /runs/{id} echoes candles ({path, slippage_paise, iv} or null); the stored form is RunCandles::stored()."
+    ]
+  },
+  "history": [
+    {
+      "task": "7 the app runs an ohlc run",
+      "from": "claude-opus-5-5",
+      "track": "ohlcapp",
+      "at": "2026-12-07T22:22:24.870Z",
+      "lines": [
+        "Paused 2026-12-08 ~04:10 IST at the coordinator's word (5-hour usage 92%); resume after 04:50. Nothing committed yet; all work is uncommitted in the worktree.",
+        "BUILT (uncommitted): builder.rs split (builder_tables.rs: Tables/Charged/summary_of/store_of/tables/awaiting; builder_work.rs: Source{Archive,Candles}, Work::run choosing run_with or run_on_candles, Builder::on_candles); run_candles.rs (RunCandles parse/stored/on, names from PathOrder::name/IvForm::name); http/run_ohlc.rs (Purpose, whole_runs_only, candles_asked, refused_on_candles, candle_catalogue via spawn_blocking); run_setup.rs wired (candles 400s, fill_model next_bar_open for ohlc, hybrid 422, candle catalogue backing); runs.rs echoes candles; sweeps/walk_forward/holdouts pass Purpose; catalogue.rs on_candle_files + Catalogues::on_candles; db/runs.rs candles column; migrations/0013_run_candles.sql (nullable jsonb, check null or ohlc object); lib.rs Builder.candles from SSP_CANDLES_DIR; cli_run.rs --candles/--path/--slippage-paise/--iv, AttributionOnCandles; check_run.rs runs on candles, report.candles.",
+        "TESTS (all green before controls): unit tests/unit/app/run_candles.rs (4), cli_run.rs (+2); integration runs_ohlc.rs (2), runs_ohlc_refused.rs (3), check_run_ohlc.rs (2), migrations.rs the_previous_release_inserts_and_reads_runs_beside_their_candles; runs.rs mode test now sends ohlc candles + next_bar_open (contract made them required; assertions unchanged).",
+        "CONTROLS seen failing on assertion (batch A): slippage default -> run_candles + candles_name tests; on() dropping iv; stored() slippage as string; cli path default; whole_runs_only off -> sweep/WF/spend test 400 not 422; refusals off -> what_candles test; archive catalogue for ohlc -> no_candle_data test 422 not_backtestable; check_run via run_with -> exit 1 / unsupported.",
+        "IN FLIGHT at pause: batch B controls (job routed to archive in builder_work.rs on_candles via '|| run.candles.is_some()'; migration 'jsonb not null'). THESE TWO BREAKS MUST BE REVERTED: restore from .temp/ohlcapp/orig/ (cp each file back), or undo by hand, before anything else.",
+        "NEXT: confirm batch B results (expect runs_ohlc::an_ohlc_run fails at ended=done; migration test fails at the previous release's insert assert), restore, cargo fmt, clippy -p ssp-app --all-targets -D warnings, cargo test --locked (full, via flock -j 4), measure check run --candles VmHWM (from check_run_ohlc report or a manual run), then land_start with milestone C1 task '7 the app runs an ohlc run', under Q-95,Q-98,Q-99; SendMessage main a 2-line note."
+      ]
+    },
+    {
+      "task": "7 the app runs an ohlc run",
+      "from": "claude-opus-5-5",
+      "track": "ohlcapp",
+      "at": "2026-12-07T22:25:24.126Z",
+      "lines": [
+        "Paused 2026-12-08 ~04:15 IST at the coordinator's word (5-hour usage 92%); resume after 04:50. Nothing committed yet; all work is uncommitted in the worktree. Every control break is REVERTED (files restored from .temp/ohlcapp/orig/).",
+        "BUILT (uncommitted): builder.rs split (builder_tables.rs: Tables/Charged/summary_of/store_of/tables/awaiting; builder_work.rs: Source{Archive,Candles}, Work::run choosing run_with or run_on_candles, Builder::on_candles); run_candles.rs (RunCandles parse/stored/on, names from PathOrder::name/IvForm::name); http/run_ohlc.rs (Purpose, whole_runs_only, candles_asked, refused_on_candles, candle_catalogue via spawn_blocking); run_setup.rs wired (candles 400s, fill_model next_bar_open for ohlc, hybrid 422, candle catalogue backing); runs.rs echoes candles; sweeps/walk_forward/holdouts pass Purpose; catalogue.rs on_candle_files + Catalogues::on_candles; db/runs.rs candles column; migrations/0013_run_candles.sql (nullable jsonb, check null or ohlc object); lib.rs Builder.candles from SSP_CANDLES_DIR; cli_run.rs --candles/--path/--slippage-paise/--iv, AttributionOnCandles; check_run.rs runs on candles, report.candles.",
+        "TESTS (all green on the real code): unit tests/unit/app/run_candles.rs (4), cli_run.rs (+2); integration runs_ohlc.rs (2), runs_ohlc_refused.rs (3), check_run_ohlc.rs (2), migrations.rs the_previous_release_inserts_and_reads_runs_beside_their_candles; runs.rs mode test now sends ohlc candles + next_bar_open (contract made them required; assertions unchanged).",
+        "CONTROLS, all seen failing on their assertions: slippage default -> run_candles + candles_name tests; on() dropping iv; stored() slippage as a string; cli path default; whole_runs_only off -> sweep/WF/spend 400 not 422; refusals off -> what_candles 422 not_backtestable; archive catalogue for ohlc -> no_candle_data 422 not_backtestable; check run via run_with -> exit 1 / unsupported; job routed to the archive -> run failed 'waits on tickvault's candle files (BAR-4)'; migration 'not null' -> the previous release's insert refused 23502.",
+        "NEXT: cargo fmt, clippy -p ssp-app --all-targets -D warnings, cargo test --locked (full, flock -j 4), note check run --candles VmHWM (check_run_ohlc report's peak_rss_kib, or a manual run), commit body names the controls, land_start milestone C1 task '7 the app runs an ohlc run' under Q-95,Q-98,Q-99; SendMessage main a 2-line note; delete .temp/ohlcapp/tmp before idle."
+      ]
+    }
+  ]
+}
