@@ -189,6 +189,11 @@ fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
         ..want
     };
     assert_eq!(candles_of(with_candles(&with_iv)), Some(fyers));
+    let mut every_frame = given.to_vec();
+    every_frame.extend_from_slice(&["--iv", "black76_frames"]);
+    let framed = candles_of(with_candles(&every_frame)).unwrap();
+    assert_eq!(framed.candles.iv, Some(IvForm::Black76Frames));
+    assert!(USAGE.contains("--iv <fyers|black76|black76_frames>"));
 }
 
 #[test]

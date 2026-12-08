@@ -12,10 +12,11 @@ use serde_json::json;
 impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
     pub(super) fn candle_greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
         let second = self.now.second;
-        if greek != Greek::Iv || !self.strategy.judges_entries(second) {
+        let form = self.strategy.candle_iv?;
+        let known_here = form.at_every_frame() || self.strategy.judges_entries(second);
+        if greek != Greek::Iv || !known_here {
             return None;
         }
-        let form = self.strategy.candle_iv?;
         let snapshot = self.view.at(second)?;
         let at = position(&snapshot, option)?;
         self.rate_for(form)?;
@@ -65,6 +66,12 @@ impl Strategy<'_> {
     }
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/run_iv_frames.rs"]
+mod frames_tests;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/iv_bench.rs"]
+mod iv_bench;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/run_iv.rs"]
 mod tests;

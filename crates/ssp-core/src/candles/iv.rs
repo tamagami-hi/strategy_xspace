@@ -13,6 +13,7 @@ const PERCENT: f64 = 100.0;
 pub enum IvForm {
     Fyers,
     Black76,
+    Black76Frames,
 }
 
 impl IvForm {
@@ -20,7 +21,12 @@ impl IvForm {
         match self {
             Self::Fyers => "fyers",
             Self::Black76 => "black76",
+            Self::Black76Frames => "black76_frames",
         }
+    }
+
+    pub fn at_every_frame(self) -> bool {
+        self == Self::Black76Frames
     }
 }
 
@@ -101,7 +107,7 @@ pub fn side_iv(
 ) -> Option<f64> {
     match form {
         IvForm::Fyers => seen?.at(snapshot.second(), snapshot.strikes()[position], side),
-        IvForm::Black76 => {
+        IvForm::Black76 | IvForm::Black76Frames => {
             let (rates, sessions) = (pricing.rates, pricing.sessions);
             let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close).ok()?;
             priced

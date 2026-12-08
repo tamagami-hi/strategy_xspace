@@ -9,9 +9,9 @@ pub const SLIPPAGE: &str = "slippage_paise";
 pub const IV: &str = "iv";
 pub const PATH_NAMES: &str = "colour, low_first or high_first";
 pub const SLIPPAGE_WORDS: &str = "a whole number of paise, 0 or more";
-pub const IV_NAMES: &str = "fyers or black76";
+pub const IV_NAMES: &str = "fyers, black76 or black76_frames";
 const PATHS: [PathOrder; 3] = [PathOrder::Colour, PathOrder::LowFirst, PathOrder::HighFirst];
-const IV_FORMS: [IvForm; 2] = [IvForm::Fyers, IvForm::Black76];
+const IV_FORMS: [IvForm; 3] = [IvForm::Fyers, IvForm::Black76, IvForm::Black76Frames];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunCandles {

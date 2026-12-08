@@ -194,7 +194,8 @@ fn refuse_document(document: &Document, candles: &CandleRun<'_>) -> Result<(), R
     }
     if candles.iv.is_none() && compiled.iter().any(Program::reads_atm_iv) {
         return Err(unsupported(
-            "the document reads atm_iv, so the run needs candles.iv: fyers or black76".to_string(),
+            "the document reads atm_iv, so the run needs candles.iv: fyers, black76 or black76_frames"
+                .to_string(),
         ));
     }
     Ok(())

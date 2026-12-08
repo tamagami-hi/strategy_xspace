@@ -75,9 +75,15 @@ async fn candles_name_every_member_but_iv_and_only_an_ohlc_run_takes_them() {
     let unnamed = ohlc_body(iv_read, colour());
     assert_eq!(refused_at(&app, &admin, unnamed).await, ["candles.iv"]);
     assert_eq!(builder_jobs(&app).await, 0);
-    let named = json!({ "path": "colour", "slippage_paise": 50, "iv": "fyers" });
-    let accepted = post_run(&app, &admin, ohlc_body(iv_read, named)).await;
-    assert_eq!(accepted.status, 202, "{}", accepted.text);
+    let misnamed = json!({ "path": "colour", "slippage_paise": 50, "iv": "black76_frame" });
+    let at = refused_at(&app, &admin, ohlc_body(iv_read, misnamed)).await;
+    assert_eq!(at, ["candles.iv"]);
+    assert_eq!(builder_jobs(&app).await, 0);
+    for form in ["fyers", "black76_frames"] {
+        let named = json!({ "path": "colour", "slippage_paise": 50, "iv": form });
+        let accepted = post_run(&app, &admin, ohlc_body(iv_read, named)).await;
+        assert_eq!(accepted.status, 202, "{form}: {}", accepted.text);
+    }
     app.stop().await;
 }
 

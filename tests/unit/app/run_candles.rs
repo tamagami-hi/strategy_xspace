@@ -15,6 +15,7 @@ fn every_path_and_iv_form_parses_by_the_cores_own_name_and_is_stored_as_given() 
     let forms = [
         (json!("fyers"), Some(IvForm::Fyers)),
         (json!("black76"), Some(IvForm::Black76)),
+        (json!("black76_frames"), Some(IvForm::Black76Frames)),
         (Value::Null, None),
     ];
     for (name, path) in paths {
@@ -56,8 +57,10 @@ fn no_member_takes_a_default_and_each_refusal_names_its_member() {
         let given = json!({ "path": "colour", "slippage_paise": slippage });
         assert_eq!(members(given), [SLIPPAGE], "{slippage}");
     }
-    let unknown_form = json!({ "path": "colour", "slippage_paise": 0, "iv": "vix" });
-    assert_eq!(members(unknown_form), [IV]);
+    for form in ["vix", "black76_frame", "Black76_frames"] {
+        let unknown_form = json!({ "path": "colour", "slippage_paise": 0, "iv": form });
+        assert_eq!(members(unknown_form), [IV], "{form}");
+    }
 }
 
 #[test]
