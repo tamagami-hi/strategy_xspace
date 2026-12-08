@@ -1,0 +1,145 @@
+{
+  "about": "RBI's announced MPC decision dates: the last day of each meeting, when the policy repo rate decided takes effect. A date is added with the RBI press release that announces it. 'check' says how the date was checked against RBI's own data; the reader uses only 'date' and 'source'.",
+  "decisions": [
+    {
+      "date": "2022-02-10",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), February 8-10, 2022",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2022-04-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), April 6-8, 2022",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2022-05-04",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), May 2 and 4, 2022 (off-cycle)",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 4.00% in the week ended 2022-04-29, 4.40% in the week ended 2022-05-06"
+    },
+    {
+      "date": "2022-06-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), June 6-8, 2022",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 4.40% in the week ended 2022-06-03, 4.90% in the week ended 2022-06-10"
+    },
+    {
+      "date": "2022-08-05",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), August 3-5, 2022",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 4.90% in the week ended 2022-07-29, 5.40% in the week ended 2022-08-05"
+    },
+    {
+      "date": "2022-09-30",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), September 28-30, 2022",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 5.40% in the week ended 2022-09-23, 5.90% in the week ended 2022-09-30"
+    },
+    {
+      "date": "2022-12-07",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), December 5-7, 2022",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 5.90% in the week ended 2022-12-02, 6.25% in the week ended 2022-12-09"
+    },
+    {
+      "date": "2023-02-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), February 6-8, 2023",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 6.25% in the week ended 2023-02-03, 6.50% in the week ended 2023-02-10"
+    },
+    {
+      "date": "2023-04-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), April 3, 5 and 6, 2023",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2023-06-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), June 6-8, 2023",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2023-08-10",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), August 8-10, 2023",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2023-10-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), October 4-6, 2023",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2023-12-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), December 6-8, 2023",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-02-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), February 6-8, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-04-05",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), April 3-5, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-06-07",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), June 5-7, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-08-08",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), August 6-8, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-10-09",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), October 7-9, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2024-12-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), December 4-6, 2024",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2025-02-07",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), February 5-7, 2025",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 6.50% in the week ended 2025-01-31, 6.25% in the week ended 2025-02-07"
+    },
+    {
+      "date": "2025-04-09",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), April 7-9, 2025",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 6.25% in the week ended 2025-04-04, 6.00% in the week ended 2025-04-11"
+    },
+    {
+      "date": "2025-06-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), June 4-6, 2025",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 6.00% in the week ended 2025-05-30, 5.50% in the week ended 2025-06-06"
+    },
+    {
+      "date": "2025-08-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), August 4-6, 2025",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2025-10-01",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), September 29 to October 1, 2025",
+      "check": "no rate change at this meeting in DBIE WSS Table 5 (read 2026-12-08), so the table cannot date it; the date was not read from RBI here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2025-12-05",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), December 3-5, 2025",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 5.50% in the week ended 2025-11-28, 5.25% in the week ended 2025-12-05"
+    },
+    {
+      "date": "2026-02-06",
+      "source": "RBI press release: Resolution of the Monetary Policy Committee (MPC), February 4-6, 2026",
+      "check": "not checked: the date is from RBI's schedule of MPC meetings for 2025-26, not read here, as rbi.org.in answers 418"
+    },
+    {
+      "date": "2026-10-07",
+      "source": "RBI press release prid 63742: Resolution of the Monetary Policy Committee (MPC), https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63742",
+      "check": "DBIE WSS Table 5, read 2026-12-08: 5.25% in the week ended 2026-10-02, 5.50% in the week ended 2026-10-09"
+    },
+    {
+      "date": "2026-12-04",
+      "source": "RBI press release prid 64116: Resolution of the Monetary Policy Committee (MPC), https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+      "check": "DBIE home page, read 2026-12-08: Policy Repo Rate 6.00% dated 2026-12-04; WSS Table 5 reaches only the week ended 2026-11-27"
+    }
+  ]
+}
