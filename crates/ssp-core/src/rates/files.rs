@@ -1,5 +1,6 @@
 use crate::archive::layout::parse_date;
 use crate::rates::refusal::{Place, Refusal};
+use crate::results::settings::iso_date;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -24,17 +25,22 @@ pub enum Basis {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Change {
     pub rate_ppb: i64,
+    #[serde(with = "iso_date::option")]
     pub effective_from: Option<Date>,
     pub basis: Basis,
     pub previous_ppb: i64,
+    #[serde(with = "iso_date")]
     pub last_week_before: Date,
+    #[serde(with = "iso_date")]
     pub first_week_at_rate: Date,
     pub evidence: Value,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Observation {
+    #[serde(with = "iso_date")]
     pub observed_on: Date,
+    #[serde(with = "iso_date")]
     pub week_ended: Date,
     pub rate_ppb: i64,
     pub source_url: String,
