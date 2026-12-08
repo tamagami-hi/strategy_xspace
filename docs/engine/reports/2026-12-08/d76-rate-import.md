@@ -1,6 +1,6 @@
 # D76: the repo-rate import's evidence (2026-12-08)
 
-**What this records:** T10 of [the plan](../../next/rate-import-plan.md): (a) `ssp-app check rates` over RBI's figures and the table, and (b) the cost of the market rewrite a forward import queues. Both halves are partial; what is open is listed last.
+**What this records:** T10 of [the plan](../../completed/rate-import/rate-import-plan.md): (a) `ssp-app check rates` over RBI's figures and the table, and (b) the cost of the market rewrite a forward import queues. Both halves are partial; what is open is listed last.
 
 ## (a) `check rates` against the table as copied from live
 

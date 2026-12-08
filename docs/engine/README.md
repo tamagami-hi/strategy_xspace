@@ -31,6 +31,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | document | status | what it is for |
 | --- | --- | --- |
 | [analytics-worker.md](completed/analytics/analytics-worker.md) | built in B6 and B7; budgets measured on `falcon` only | How the Python analyses run after every run, sweep, walk-forward and adjustment: what queues them, the view Rust writes for them, the supervisor and its limits, the market-hours rule, the outputs and failures, the tests. |
+| [rate-import-plan.md](completed/rate-import/rate-import-plan.md) | built in D76 (2026-12-08); the live folder's first files and one import of them wait ([d76-rate-import](reports/2026-12-08/d76-rate-import.md)) | The repo rate from RBI's figures (ENG-8 as replaced on 2026-12-08): the contract with `tools/repo-rate`'s folder, the refusals, the pure plan and its findings, the `rate_import` job after each close and on Import now, the routes, migration 0014 and the mounts. |
 
 ### reference/: facts from outside
 

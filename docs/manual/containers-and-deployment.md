@@ -15,6 +15,7 @@ Everything needed to put StrategySpace on `beonedge` behind `strategyspace.beone
 | Backup root | `/srv/backup/STRATEGY_SPACE` (`beonedge`, 750, provisioned) |
 | Archive | `/srv/data/DATA_DOWNLOADER/ARCHIVE`, uid 10001, files mode 0600 |
 | SPAN files | `/srv/data/STRATEGY_SPACE/span` (`beonedge`, 775; one folder a trade date under `nse/`, 755, files 644), fetched by the operator's script (`tools/span-fetch/`, ANA-20), read-only to `ssp-app`. A margin analysis reads them; compose sets `SSP_SPAN_DIR`, so the `.env` needs no line for it |
+| Repo-rate files | `/srv/data/STRATEGY_SPACE/rates/repo` (`beonedge`, made by the operator for uid 1000, who runs `tools/repo-rate`), RBI's weekly figures and their dated changes (`changes.json`, `observations.jsonl`, `files/`), read-only to `ssp-app` at `/data/rates`; the import reads it after each close (ENG-8, D76). Compose sets `SSP_RATES_DIR`, so the `.env` needs no line for it |
 | Market data folders | `/srv/data/STRATEGY_SPACE/market`, `registry` and `lots` (uid 10001), mounted at `/app/data/<name>` and made by the deploy (DEP-12, [below](#the-market-data-folders-dep-12)) |
 | Replay store | `/srv/backup/market_data_cache` (uid 10001, 750, empty) |
 | Source boundary | finished files under the archive only; an ongoing capture is not mounted or served by StrategySpace (FEED-3, FEED-4) |
@@ -108,6 +109,8 @@ Each application's Overview page shows its *Application Audience (AUD) Tag*: the
    | `SSP_LOT_MASTER_URL` | as `.env.example` holds it |
 
    `SSP_SPAN_DIR` stays empty like the other paths: compose sets it to the mount, `/data/span`. A deploy refuses to start when the folder is missing, because docker would create it as root and the script that fetches the files could no longer write there. It warns when uid 10001 cannot list the newest day or read its first file, as Diagnose does from the modes, and a rollback is never refused for the folder: a release before it mounts none.
+
+   `SSP_RATES_DIR` stays empty too: compose sets it to `/data/rates`. **Make the folder before the deploy** (`mkdir -p /srv/data/STRATEGY_SPACE/rates/repo` as the user that runs `tools/repo-rate`, its README): a deploy refuses to start without it, since docker would make it as root and the tool could no longer write there, and a rollback only warns. Until the tool has written `changes.json`, each after-close import is refused and the admin sees `rate_import_failed`.
 
    Leave `SSP_FEED_ACCESS_AUD` empty until the feed's Access application exists (step 2): `ssp-feed` then reads `unconfigured` and refuses every request but `/health`. The rest stay empty or as `.env.example` holds them.
 3. `./release_manager/status.sh --diagnose`: no blockers, and 47450 held by the placeholder.
@@ -303,6 +306,17 @@ docker run --rm --pull never --name ssp-check-signature --user 10001:10001 --net
 ```
 
 The image goes afterwards. [The report](../market_data/reports/2026-11-05/signature.md) has the run of 2026-11-05: the whole archive in 148 s at 30 MiB. Use only `ssp-*` names (RULES.md rule 8).
+
+## Checking RBI's repo-rate figures (`ssp-app check rates`)
+
+`ssp-app check rates --rates <dir> --admin <file>` reads `tools/repo-rate`'s folder (`changes.json` and `observations.jsonl`, whole, or refuses it naming the file, line or entry and field) and plans it against the `risk_free_rates` rows of an admin-rows file (the format of `check register --admin`), as the import would ([rate-import-plan](../engine/completed/rate-import/rate-import-plan.md) §3). It writes nothing. The JSON gives the files' `sha256`, the counts, the newest observation and the `plan`: `enter`, `agree`, `disagreements` (`same_date`, `not_entered`, `observed`) and `undated`. The exit is `0` when the table agrees, `1` when the folder or the table is refused, `3` when anything would be entered, disagrees or is undated and unresolved, and `2` for a usage error.
+
+```bash
+docker run --rm --pull never --name ssp-check-D76 --user 10001:10001 --network none --read-only --tmpfs /tmp \
+  -v /srv/data/STRATEGY_SPACE/rates/repo:/data/rates:ro --entrypoint /bin/sh ssp-app:<tag> \
+  -c 'cat > /tmp/admin-rows.json && exec ssp-app check rates --rates /data/rates --admin /tmp/admin-rows.json' \
+  < admin-rows.json > rates.json
+```
 
 ## Checking the SPAN files (`ssp-app check span`)
 

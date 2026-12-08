@@ -1,6 +1,6 @@
 # The repo rate imported from RBI's figures: a plan
 
-**Status: planned 2026-12-08 for D76, under ENG-8 as replaced on 2026-12-08; not built.** The operator's answers of 2026-12-08 are in ENG-8; this page is the contract and the design the code is built to. The fetch tool is [`tools/repo-rate`](../../../tools/repo-rate/README.md) (`71a260c`). The fixtures are [`tests/fixtures/rates/`](../../../tests/fixtures/rates/README.md).
+**Status: built in D76 (2026-12-08), `675ef42` to `74240b0`, with the Admin → Rates page `3709d31` and the mounts `98ff09f` by the track `ratestack`, and the evidence [d76-rate-import](../../reports/2026-12-08/d76-rate-import.md) (`f68c8a5`), under ENG-8 as replaced on 2026-12-08. As built, against the first plan: `check rates` exits 3, not 2, for findings (2 stays every check's usage error); an import's rewrite has no end date, since it enters only after the latest row; the summary also holds both files' text, so each read re-plans them. Open: the live folder's first files and one import of them on the test stack (the report).** The operator's answers of 2026-12-08 are in ENG-8. The fetch tool is [`tools/repo-rate`](../../../../tools/repo-rate/README.md) (`71a260c`). The fixtures are [`tests/fixtures/rates/`](../../../../tests/fixtures/rates/README.md).
 
 ## 1. The contract: what the app reads
 

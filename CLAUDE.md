@@ -45,6 +45,8 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 
 At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passed, 141 tests. Open: the attribution Greeks chart's x axis prints unix milliseconds, and a histogram's count axis can show half-steps. **DEP-7** (2026-11-23): a deploy no longer waits for the market to close; it goes out after the push and green CI, with the operator's go. **Phase D waits for the operator to close it.**
 
+- **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
+
 <!-- tally:standing -->
 **Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **34%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 45%, stage D after the first run 100%.
 
