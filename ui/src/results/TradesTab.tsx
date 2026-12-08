@@ -15,7 +15,7 @@ import tileStyles from '../styles/tiles.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
 import { tipOf } from './tips'
-import { PINNED, tradeColumns } from './tradeColumns'
+import { PINNED, isCandleTrade, tradeColumns } from './tradeColumns'
 import { type KeptDays, dayFilters } from './tradeFilters'
 
 type Field = keyof TradeFilters
@@ -156,11 +156,11 @@ export function TradesTab({
   const [filters, setFilters] = useKept<TradeFilters>(`${place}:filters`, NO_TRADE_FILTERS)
   const [open, setOpen] = useKept<'filter' | 'columns' | null>(`${place}:open`, null)
   const [hidden, setHidden] = useKept<string[]>(`${place}:columns`, [])
-  const columns = tradeColumns(run)
   const chips = setChips(filters)
   const pages = useTradePages(run, view, filters)
   const fetched = pages.data?.pages ?? []
   const rows: TradeRow[] = fetched.flatMap((page) => page.items)
+  const columns = tradeColumns(run, rows.some(isCandleTrade))
   const first = fetched.at(0)
   const total = first?.total ?? rows.length
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)

@@ -7,6 +7,7 @@ use crate::http::AppState;
 use crate::http::arrow::{DAY_COLUMNS, Format, format_of, rows_reply};
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Ids, Params};
+use crate::http::fill_candles::{candles_of, with_candles};
 use crate::http::filters::{
     self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradeAsked, TradesQuery, ViewQuery,
 };
@@ -215,6 +216,7 @@ pub async fn trades(
     let metrics = shown_figures(&kept, positions.as_ref());
     let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
+    let candles = candles_of(&opened)?;
     let unpriced = kept
         .iter()
         .filter(|viewed| viewed.trade.net_pnl.is_none())
@@ -231,6 +233,7 @@ pub async fn trades(
         .iter()
         .map(|viewed| {
             let row = marked(rows::trade(viewed), parts.trade(&viewed.trade));
+            let row = with_candles(row, &viewed.trade, candles.as_ref());
             with_position(row, position(viewed))
         })
         .collect();

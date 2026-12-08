@@ -1,0 +1,64 @@
+use crate::app::{Auth, TestApp};
+use crate::builder::ended;
+use crate::runs::{RUNS, post_run, run_body};
+use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
+use reqwest::Method;
+use serde_json::{Value, json};
+use time::macros::datetime;
+use uuid::Uuid;
+
+const WEDNESDAY_0920: i64 = datetime!(2026-07-29 09:20:00 +05:30).unix_timestamp() * 1000;
+const WEDNESDAY_1000: i64 = datetime!(2026-07-29 10:00:00 +05:30).unix_timestamp() * 1000;
+
+async fn done_run(app: &TestApp, auth: &Auth, body: Value) -> Uuid {
+    let posted = post_run(app, auth, body).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(app, run).await, ("done".to_string(), None));
+    run
+}
+
+async fn trades_of(app: &TestApp, auth: &Auth, run: Uuid) -> Vec<Value> {
+    let path = format!("{RUNS}/{run}/trades?adjustment=base&limit=500");
+    let read = app.call(Method::GET, &path, auth, None).await;
+    assert_eq!(read.status, 200, "{}", read.text);
+    read.body["items"].as_array().unwrap().clone()
+}
+
+#[tokio::test]
+async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_trade_none() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, put_credit()).await;
+    let run = done_run(&app, &admin, ohlc_body(strategy, colour())).await;
+    let trades = trades_of(&app, &admin, run).await;
+    let short = trades
+        .iter()
+        .find(|trade| trade["leg"] == 0 && trade["entry_date"] == "2026-07-29")
+        .unwrap();
+    assert_eq!(
+        (&short["entry_candle"], &short["exit_candle"]),
+        (
+            &json!({
+                "minute_start": WEDNESDAY_0920,
+                "open": 8_000, "high": 8_050, "low": 7_970, "close": 7_980,
+                "frame": "next_open", "point": "open"
+            }),
+            &json!({
+                "minute_start": WEDNESDAY_1000,
+                "open": 7_000, "high": 32_950, "low": 6_990, "close": 32_900,
+                "frame": "extreme_2", "point": "high"
+            })
+        ),
+        "{short}"
+    );
+    let per_second = done_run(&app, &admin, run_body(strategy, "2026-10-26", "2026-10-28")).await;
+    let trades = trades_of(&app, &admin, per_second).await;
+    assert!(!trades.is_empty());
+    assert!(
+        trades
+            .iter()
+            .all(|trade| trade.get("entry_candle").is_none() && trade.get("exit_candle").is_none())
+    );
+    app.stop().await;
+}

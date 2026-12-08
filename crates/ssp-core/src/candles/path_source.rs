@@ -78,6 +78,10 @@ impl PathSource {
         self.underlying
     }
 
+    pub fn order(&self) -> PathOrder {
+        self.order
+    }
+
     pub fn iv(&self) -> Option<IvForm> {
         self.iv
     }

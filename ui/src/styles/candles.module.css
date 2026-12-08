@@ -1,0 +1,22 @@
+.candle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.when {
+  color: var(--color-muted);
+}
+.prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.used {
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-weight: 600;
+}

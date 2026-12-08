@@ -1,0 +1,163 @@
+use crate::backtest::ohlc_support::{
+    OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
+};
+use crate::backtest::support::{Bench, example, fields, files_in, read_only};
+use crate::candles::path::PathOrder;
+use crate::clock::unix_second;
+use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills, CandlePoint, FillCandle, FillFrame};
+use crate::results::fills::{FILLS_FILE, Fill};
+use crate::results::json::read_json;
+use crate::results::table::read_table;
+use time::macros::{date, time};
+use time::{Date, Time};
+
+fn at(date: Date, clock: Time) -> i64 {
+    (unix_second(date, clock) * 1_000) as i64
+}
+
+type Seen = (i64, u16, i64, [i64; 4], FillFrame, CandlePoint);
+
+fn seen(path: PathOrder) -> Vec<Seen> {
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = OhlcBench::new().run(&document, fields, &candles(&root, path));
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let stored: CandleFills = read_json(&folder.path().join(CANDLE_FILLS_FILE)).unwrap();
+    assert_eq!(stored.fills.len(), fills.len());
+    fills
+        .iter()
+        .map(|fill| {
+            let candle: &FillCandle = stored
+                .fills
+                .iter()
+                .find(|candle| candle.fill_id == fill.fill_id)
+                .unwrap();
+            (
+                candle.minute_start,
+                fill.leg,
+                fill.fill_price,
+                [candle.open, candle.high, candle.low, candle.close],
+                candle.frame,
+                candle.point,
+            )
+        })
+        .collect()
+}
+
+const SHORT_0920: [i64; 4] = [8_000, 8_050, 7_970, 7_980];
+const HEDGE_0920: [i64; 4] = [1_600, 1_610, 1_570, 1_580];
+const SHORT_1000: [i64; 4] = [7_000, 32_950, 6_990, 32_900];
+const HEDGE_1000: [i64; 4] = [1_000, 10_550, 1_000, 10_500];
+
+fn opened(date: Date) -> [Seen; 2] {
+    let minute = at(date, time!(09:20:00));
+    [
+        (
+            minute,
+            0,
+            7_950,
+            SHORT_0920,
+            FillFrame::NextOpen,
+            CandlePoint::Open,
+        ),
+        (
+            minute,
+            1,
+            1_650,
+            HEDGE_0920,
+            FillFrame::NextOpen,
+            CandlePoint::Open,
+        ),
+    ]
+}
+
+fn stopped(frame: FillFrame) -> [Seen; 2] {
+    let minute = at(WEDNESDAY, time!(10:00:00));
+    [
+        (minute, 0, 33_000, SHORT_1000, frame, CandlePoint::High),
+        (minute, 1, 10_500, HEDGE_1000, frame, CandlePoint::High),
+    ]
+}
+
+fn timed_out() -> [Seen; 2] {
+    let minute = at(THURSDAY, time!(15:10:00));
+    [
+        (
+            minute,
+            0,
+            8_050,
+            SHORT_0920,
+            FillFrame::NextOpen,
+            CandlePoint::Open,
+        ),
+        (
+            minute,
+            1,
+            1_550,
+            HEDGE_0920,
+            FillFrame::NextOpen,
+            CandlePoint::Open,
+        ),
+    ]
+}
+
+#[test]
+fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
+    let expected: Vec<Seen> = [
+        opened(WEDNESDAY),
+        stopped(FillFrame::Extreme2),
+        opened(THURSDAY),
+        timed_out(),
+    ]
+    .concat();
+    assert_eq!(seen(PathOrder::Colour), expected);
+}
+
+#[test]
+fn low_first_names_the_first_extreme_where_the_put_reads_its_high() {
+    let expected: Vec<Seen> = [
+        opened(WEDNESDAY),
+        stopped(FillFrame::Extreme1),
+        opened(THURSDAY),
+        timed_out(),
+    ]
+    .concat();
+    assert_eq!(seen(PathOrder::LowFirst), expected);
+}
+
+#[test]
+fn the_frames_are_spelled_as_the_api_gives_them() {
+    let spelled: Vec<String> = [
+        FillFrame::Open,
+        FillFrame::NextOpen,
+        FillFrame::Extreme1,
+        FillFrame::Extreme2,
+        FillFrame::Close,
+    ]
+    .iter()
+    .map(|frame| serde_json::to_value(frame).unwrap().to_string())
+    .collect();
+    assert_eq!(
+        spelled,
+        [
+            "\"open\"",
+            "\"next_open\"",
+            "\"extreme_1\"",
+            "\"extreme_2\"",
+            "\"close\""
+        ]
+    );
+}
+
+#[test]
+fn a_per_second_run_writes_no_candle_fills() {
+    let bench = Bench::examples();
+    let (folder, result) = bench.run(
+        &example(),
+        fields(date!(2026 - 10 - 20), date!(2026 - 10 - 28)),
+    );
+    result.unwrap();
+    assert!(!files_in(folder.path()).contains(&CANDLE_FILLS_FILE.to_string()));
+}

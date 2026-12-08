@@ -313,6 +313,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1)
       instruments.json                        an ohlc run's own registry (C1, until Q-95): each security id its fills carry,
                                               dense from 1, with its key as security-id-plan §2 spells it; no other run has one
+      candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
+                                              candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
+                                              filled at (open, next_open, extreme_1, extreme_2, close) and the point it read
+                                              (open, high, low, close); none for a settlement or a fill left at the close; no
+                                              other run has one, so a per-second run's files keep their bytes
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet  positions.parquet   (positions from D63; a view from before has none

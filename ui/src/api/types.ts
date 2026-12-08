@@ -1,5 +1,6 @@
 import type { SpecialSessions } from './types/adjustments'
 import type { Counted, TradeUnit } from './types/positions'
+import type { TradeCandle } from './types/tradeCandle'
 export type ServiceStatus = 'ok' | 'unconfigured'
 
 export type DatabaseStatus = 'ok' | 'unreachable' | 'unconfigured'
@@ -351,6 +352,8 @@ export interface TradeRow {
   pct_slippage_nano_paise: string | null
   unknown?: string[]
   position?: number | null
+  entry_candle?: TradeCandle | null
+  exit_candle?: TradeCandle | null
 }
 export interface TradesPage {
   view: string
@@ -388,4 +391,5 @@ export interface EventRow {
   detail: unknown
 }
 export type { BreakdownBy, BreakdownRow } from './types/breakdown'
+export type { TradeCandle } from './types/tradeCandle'
 export type { Settings, AdjustmentRow, Applied, SpecialSessions } from './types/adjustments'

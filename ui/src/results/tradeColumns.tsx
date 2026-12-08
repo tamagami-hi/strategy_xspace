@@ -7,6 +7,7 @@ import { formatNanoPaise, formatRupees } from '../format/rupees'
 import { strikeText } from '../format/strike'
 import { istDateTime } from '../format/time'
 import { UNKNOWN, known } from '../format/unknown'
+import { CandleCell } from './TradeCandle'
 import { whyOf } from './tradeFilters'
 import { shownOr } from './Unknown'
 
@@ -33,7 +34,18 @@ function Why({ run, trade }: { run: string; trade: TradeRow }) {
 
 export const PINNED = ['entry', 'leg', 'side', 'net', 'reason']
 
-export function tradeColumns(run: string): Column<TradeRow>[] {
+function candleColumns(): Column<TradeRow>[] {
+  return [
+    { key: 'entry_candle', header: 'Entry candle', rem: 17, text: 'wrap', cell: (trade) => <CandleCell candle={trade.entry_candle} /> },
+    { key: 'exit_candle', header: 'Exit candle', rem: 17, text: 'wrap', cell: (trade) => <CandleCell candle={trade.exit_candle} /> },
+  ]
+}
+
+export function isCandleTrade(trade: TradeRow) {
+  return trade.entry_candle !== undefined
+}
+
+export function tradeColumns(run: string, candles = false): Column<TradeRow>[] {
   return [
     { key: 'entry', header: 'Entry', rem: 10.5, cell: (trade) => istDateTime(trade.entry_ts), pinned: true },
     { key: 'leg', header: 'Leg', rem: 3, cell: (trade) => trade.leg + 1, pinned: true },
@@ -55,6 +67,7 @@ export function tradeColumns(run: string): Column<TradeRow>[] {
     { key: 'quantity', header: 'Qty', rem: 4.5, cell: (trade) => trade.quantity },
     { key: 'entry_price', header: 'Entry price', rem: 8, cell: (trade) => formatRupees(trade.entry_price_paise) },
     { key: 'exit_price', header: 'Exit price', rem: 8, cell: (trade) => shownOr(trade.exit_price_paise, formatRupees, trade.unknown, 'exit') },
+    ...(candles ? candleColumns() : []),
     { key: 'gross', header: 'Gross', rem: 9, cell: (trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross') },
     { key: 'spread', header: 'Measured slippage', rem: 9, cell: (trade) => shownOr(trade.spread_slippage_paise, formatRupees, trade.unknown, 'slippage') },
     { key: 'pct', header: '% slippage', rem: 6, cell: (trade) => nano(trade.pct_slippage_nano_paise) },

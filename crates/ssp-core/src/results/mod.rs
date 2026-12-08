@@ -1,3 +1,4 @@
+pub mod candles;
 pub mod daily;
 pub mod equity;
 pub mod events;

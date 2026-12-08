@@ -1,4 +1,5 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
+use super::candle_fills::fill_candles;
 use super::days::{Simulated, Wave};
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, InstrumentRecord, Instruments, RunRecord};
@@ -12,6 +13,7 @@ use crate::clock::Clock;
 use crate::expr::Program;
 use crate::registry::minutes::Pricing;
 use crate::registry::table::Registry;
+use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::json::write_json;
 use crate::spec::breakout::range_days;
 use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
@@ -34,8 +36,9 @@ pub fn run_on_candles(
     refuse_document(&document, candles)?;
     backtestable(input, &document)?;
     let applied = applied(&document);
+    let source = path_source(&applied, candles)?;
     let (mut simulated, survey) =
-        simulate_on_candles(input, &applied, candles, extras, stop, progress)?;
+        simulate_on_candles(input, &applied, &source, candles, extras, stop, progress)?;
     let rates = extras.risk_free_rates;
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     base.metrics.labels.push(label(candles));
@@ -57,6 +60,8 @@ pub fn run_on_candles(
     write_run(input.folder, &simulated, &record, &base)?;
     let carried = instruments(&simulated, &survey.registry);
     write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
+    let filled = fill_candles(&source, &survey.registry, &simulated.fills);
+    write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {
         days_total: record.days_total,
         days_traded: record.days_traded,
@@ -68,18 +73,23 @@ pub fn run_on_candles(
     })
 }
 
+fn path_source(document: &Document, candles: &CandleRun<'_>) -> Result<PathSource, RunError> {
+    let underlying = traded_underlying(document)?.0;
+    let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
+        .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
+    Ok(source.with_iv(candles.iv))
+}
+
 fn simulate_on_candles(
     input: &RunInput<'_>,
     document: &Document,
+    source: &PathSource,
     candles: &CandleRun<'_>,
     extras: &Extras<'_>,
     stop: &AtomicBool,
     progress: &mut dyn FnMut(&Progress),
 ) -> Result<(Simulated, Survey), RunError> {
-    let underlying = traded_underlying(document)?.0;
-    let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
-        .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?
-        .with_iv(candles.iv);
+    let underlying = source.underlying();
     let fields = input.fields;
     let days = candle_days(candles.root, underlying, (fields.date_from, fields.date_to))?;
     let reads = minute_reads(document);
@@ -90,7 +100,7 @@ fn simulate_on_candles(
             sessions: input.tables.sessions,
         },
     });
-    let surveyed = survey(&source, &days, profile, stop)?;
+    let surveyed = survey(source, &days, profile, stop)?;
     let own = RunInput {
         registry: &surveyed.registry,
         ..*input
@@ -106,7 +116,7 @@ fn simulate_on_candles(
         entries_end: &[],
     };
     let feed = Feed {
-        clock: Clock::new(source, days.run_dates()),
+        clock: Clock::new(source.clone(), days.run_dates()),
         vix: VixSource::Own,
         named: Vec::new(),
         model: fields.fill_model.on_candles(candles.slippage_paise)?,

@@ -13,6 +13,7 @@ pub mod directory;
 pub mod equity;
 pub mod error;
 pub mod extract;
+mod fill_candles;
 pub mod filters;
 pub mod given;
 pub mod holdouts;
