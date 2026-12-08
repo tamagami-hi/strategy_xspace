@@ -1,6 +1,7 @@
 use super::contracts::Found;
 use super::document::{Action, Entry, MomentumMove, OnUnresolvedLeg};
 use super::levels::{moved, moved_by};
+use super::recheck::{Recheck, Trigger};
 use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
 use super::strike::Unresolved::{self, LevelUnknown};
 use super::watch::Watch;
@@ -142,7 +143,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn signed(action: Action, price: i64) -> i64 {
+    pub(super) fn signed(action: Action, price: i64) -> i64 {
         match action {
             Action::Sell => price,
             Action::Buy => -price,
@@ -211,9 +212,12 @@ impl Strategy<'_> {
         if !moved_by(up, noted, combined, points) {
             return;
         }
+        let recheck = Recheck::Overall { up, noted, points };
         for (index, leg) in document.legs.iter().enumerate() {
-            if self.legs[index].contract.is_some() {
-                self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            let opened = self.legs[index].contract.is_some()
+                && self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            if opened {
+                self.note_recheck(sim, index, recheck);
             }
         }
     }
@@ -272,8 +276,14 @@ impl Strategy<'_> {
                 action: leg.action,
             };
             let prices = self.prices(view, watch, now.second, 0);
-            if prices.iter().any(|price| moved(momentum, noted, *price)) {
-                self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            let entering = prices.iter().any(|price| moved(momentum, noted, *price));
+            if entering && self.open(view, sim, now, index, FillReason::Entry, leg.action) {
+                let trigger = Trigger::Moved { noted };
+                let recheck = Recheck::Price {
+                    trigger,
+                    armed: None,
+                };
+                self.note_recheck(sim, index, recheck);
             }
         }
     }

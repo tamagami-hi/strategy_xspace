@@ -24,7 +24,7 @@ pub(super) struct ConditionDay {
     held: Vec<bool>,
     before: Vec<bool>,
     pub(super) entries: u32,
-    side_entries: Vec<u32>,
+    pub(super) side_entries: Vec<u32>,
     ended_sides: Vec<usize>,
     pub(super) side: Option<usize>,
     pub(super) firing: Vec<(usize, Option<usize>)>,
@@ -291,7 +291,7 @@ impl Strategy<'_> {
         self.start_book(sim);
         self.condition_day.side = Some(side);
         self.condition_day.entered_at = Some(t);
-        self.open_entry(view, sim, now, found, crossing);
+        self.open_entry(view, sim, now, (side, found), crossing);
     }
 
     pub(super) fn rising_at(&self, second: u64) -> Vec<usize> {

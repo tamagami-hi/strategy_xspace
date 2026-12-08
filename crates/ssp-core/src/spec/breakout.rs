@@ -3,6 +3,7 @@ use super::document::{
     RangeStop, Underlying,
 };
 use super::levels::ONE;
+use super::recheck::Recheck;
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::values::{Clock, ParamOr, Percent};
 use super::watch::series_of;
@@ -282,6 +283,28 @@ impl Strategy<'_> {
         }
     }
 
+    pub(super) fn breakout_holds<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        t: u64,
+        (high, low): (i64, i64),
+        side: BreakoutSide,
+    ) -> Option<bool> {
+        let Entry::RangeBreakout(rule) = &self.rules.document.entry else {
+            return None;
+        };
+        if matches!(rule.check_on, CheckOn::CandleClose { .. }) {
+            return None;
+        }
+        let price = self.feed_price(view, self.breakout.feed.as_ref()?, t)?;
+        Some(crossed(rule, high, low, price) == Some(side))
+    }
+
+    pub(super) fn unfire(&mut self, index: usize) {
+        self.breakout.fired = false;
+        self.legs[index].range_stop = None;
+    }
+
     pub(super) fn breakout_entry<D: Holds>(
         &mut self,
         view: &View<'_, D>,
@@ -342,8 +365,11 @@ impl Strategy<'_> {
             if rule.stop_loss_at_range == Some(RangeStop::OppositeEnd) {
                 self.legs[index].range_stop = Some(stop);
             }
-            if let Some(leg) = document.leg_at(index) {
-                self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            let opened = document
+                .leg_at(index)
+                .is_some_and(|leg| self.open(view, sim, now, index, FillReason::Entry, leg.action));
+            if opened {
+                self.note_recheck(sim, index, Recheck::Breakout { high, low, side });
             }
         }
     }

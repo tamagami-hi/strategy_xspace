@@ -210,6 +210,20 @@ impl Bench {
         Sim::new(context, "NIFTY", 1, 1)
     }
 
+    pub(crate) fn candle_sim(&self) -> Sim<'_> {
+        let context = Context {
+            date: self.day.date(),
+            exchange: Exchange::Nse,
+            close_second: self.close(),
+            tables: Tables {
+                charges: &[],
+                plan: None,
+            },
+            model: Model::Candle { slippage_paise: 0 },
+        };
+        Sim::new(context, "NIFTY", 1, 1)
+    }
+
     pub(crate) fn view(&self) -> View<'_> {
         View::new(Arc::clone(&self.day), &self.registry)
     }

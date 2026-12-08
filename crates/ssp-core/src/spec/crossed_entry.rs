@@ -1,4 +1,5 @@
 use super::contracts::Found;
+use super::recheck::Recheck;
 use super::strategy::{Moment, Strategy};
 use crate::results::fills::FillReason;
 use crate::sim::between::Between;
@@ -32,7 +33,7 @@ impl Strategy<'_> {
         view: &View<'_, D>,
         sim: &mut Sim<'_>,
         now: Moment,
-        found: Vec<(usize, Found)>,
+        (side, found): (usize, Vec<(usize, Found)>),
         crossing: Option<Between>,
     ) {
         let document = self.rules.document;
@@ -41,7 +42,9 @@ impl Strategy<'_> {
             let leg = &document.legs[index];
             self.legs[index].armed = None;
             self.adopt(index, found, now.second);
-            self.open(view, sim, now, index, FillReason::Entry, leg.action);
+            if self.open(view, sim, now, index, FillReason::Entry, leg.action) {
+                self.note_recheck(sim, index, Recheck::Condition { side });
+            }
         }
         sim.fill_between(None);
     }

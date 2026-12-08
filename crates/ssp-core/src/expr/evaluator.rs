@@ -1,6 +1,8 @@
+use super::ast::{Comparison, Logic};
+use super::compared::{Compared, Relation};
 use super::market::{Bar, Market};
 use super::op::{Clock, Frame, Op, Slot};
-use super::value::Value;
+use super::value::{self, Value};
 
 #[derive(Debug, Clone)]
 struct FeedPlan {
@@ -113,6 +115,42 @@ impl Evaluator {
 
     pub fn root(&self) -> usize {
         self.root
+    }
+
+    pub fn settled(&self, parts: &[Compared]) -> Value {
+        self.settled_at(self.root, parts)
+    }
+
+    fn settled_at(&self, slot: usize, parts: &[Compared]) -> Value {
+        match &self.slots[slot].op {
+            Op::Logic(Logic::And, left, right) => value::and(
+                &self.settled_at(*left, parts),
+                &self.settled_at(*right, parts),
+            ),
+            Op::Logic(Logic::Or, left, right) => value::or(
+                &self.settled_at(*left, parts),
+                &self.settled_at(*right, parts),
+            ),
+            Op::Not(inner) => value::not(&self.settled_at(*inner, parts)),
+            _ => self.side_of(slot, parts),
+        }
+    }
+
+    fn side_of(&self, slot: usize, parts: &[Compared]) -> Value {
+        let crossed = parts.iter().find(|part| part.slot == slot);
+        let side = crossed.and_then(|part| match part.relation {
+            Relation::CrossesAbove => Some((Comparison::Greater, part)),
+            Relation::CrossesBelow => Some((Comparison::Less, part)),
+            _ => None,
+        });
+        match side {
+            Some((side, part)) => value::compare(
+                side,
+                &self.values[part.left.slot],
+                &self.values[part.right.slot],
+            ),
+            None => self.values[slot].clone(),
+        }
     }
 
     pub fn sampled(&self, slot: usize) -> bool {

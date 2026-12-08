@@ -35,6 +35,7 @@ mod read_overall;
 pub mod read_params;
 mod read_risk;
 mod read_strike;
+mod recheck;
 mod reentry;
 pub mod regimes;
 pub mod resolve;

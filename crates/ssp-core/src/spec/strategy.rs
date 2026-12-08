@@ -6,6 +6,7 @@ use super::document::{Document, EntryTime, Leg, OverallRisk, ReentryKind, Strate
 use super::expressions::ExpressionDay;
 use super::guard::Guard;
 use super::overall::OverallGuard;
+use super::recheck::Recheck;
 use super::reentry::Armed;
 use super::values::Clock;
 use super::watch::BarWatch;
@@ -93,6 +94,7 @@ pub(super) struct LegDay {
     pub(super) guard: Guard,
     pub(super) range_stop: Option<RangeLevel>,
     pub(super) resolved: Option<Arc<Leg>>,
+    pub(super) recheck: Option<Recheck>,
 }
 
 #[derive(Debug)]

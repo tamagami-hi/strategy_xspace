@@ -1,5 +1,6 @@
 use super::document::{Action, Leg, ReentryKind, ReentryOn};
 use super::levels::{came_back, moved};
+use super::recheck::{Recheck, Trigger};
 use super::strategy::{Moment, Strategy};
 use super::watch::Watch;
 use crate::results::fills::FillReason;
@@ -36,7 +37,7 @@ impl Armed {
         self.kind
     }
 
-    fn action(self, leg: &Leg) -> Action {
+    pub(super) fn action(self, leg: &Leg) -> Action {
         if self.kind.reverses() {
             leg.action.opposite()
         } else {
@@ -198,8 +199,36 @@ impl Strategy<'_> {
         };
         if self.open(view, sim, now, index, reason, armed.action(leg)) {
             self.legs[index].armed = None;
+            if let Some(trigger) = self.trigger_of(index, leg, armed) {
+                let recheck = Recheck::Price {
+                    trigger,
+                    armed: Some(armed),
+                };
+                self.note_recheck(sim, index, recheck);
+            }
         } else if counted {
             self.legs[index].reentries -= 1;
+        }
+    }
+
+    fn trigger_of(&self, index: usize, leg: &Leg, armed: Armed) -> Option<Trigger> {
+        let day = &self.legs[index];
+        match armed.kind {
+            ReentryKind::ReCost | ReentryKind::ReCostReverse => Some(Trigger::CameBack {
+                first: day.first_fill?,
+            }),
+            ReentryKind::ReMomentum | ReentryKind::ReMomentumReverse if leg.momentum.is_some() => {
+                Some(Trigger::Moved { noted: day.noted? })
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) fn rearm(&mut self, index: usize, armed: Armed) {
+        self.legs[index].armed = Some(armed);
+        if armed.by == ArmedBy::Leg {
+            let day = &mut self.legs[index];
+            day.reentries = day.reentries.saturating_sub(1);
         }
     }
 

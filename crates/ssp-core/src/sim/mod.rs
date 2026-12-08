@@ -1,3 +1,4 @@
+mod awaiting;
 pub mod between;
 pub mod book;
 mod booking;

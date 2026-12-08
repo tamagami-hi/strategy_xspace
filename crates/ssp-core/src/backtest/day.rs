@@ -212,6 +212,18 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             let t = self.seconds[self.next];
             self.next += 1;
             self.view.advance(t);
+            let vix = self.vix.at_or_before(t);
+            let vix_open = self
+                .opening
+                .filter(|(second, _)| *second <= t)
+                .and_then(|(_, vix)| vix);
+            let before = Moment {
+                second: t,
+                realised: self.sim.realised(),
+                vix,
+                vix_open,
+            };
+            self.strategy.recheck(&self.view, &mut self.sim, before);
             let fills_before = self.sim.fill_count();
             self.sim.fill_pending(&self.view, t);
             let mark = self.sim.mark(&self.view, t);
@@ -231,13 +243,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 self.curve.push(point, self.sim.fill_count() > fills_before);
             }
             let now = Moment {
-                second: t,
                 realised: mark.realised,
-                vix: self.vix.at_or_before(t),
-                vix_open: self
-                    .opening
-                    .filter(|(second, _)| *second <= t)
-                    .and_then(|(_, vix)| vix),
+                ..before
             };
             self.strategy.step(&mut self.view, &mut self.sim, now);
             self.keep_levels(t, &mark);
