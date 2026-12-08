@@ -51,6 +51,7 @@ mod builder_retry;
 mod check;
 mod check_attribution;
 mod check_candles;
+mod check_rates;
 mod check_run;
 mod check_run_ohlc;
 mod check_signature;

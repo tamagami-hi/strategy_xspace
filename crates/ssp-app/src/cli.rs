@@ -1,5 +1,7 @@
 pub use crate::cli_candles::CandlesArgs;
 use crate::cli_candles::parse_candles;
+pub use crate::cli_rates::RatesArgs;
+use crate::cli_rates::parse_rates;
 use crate::cli_run::parse_run;
 pub use crate::cli_run::{CandleArgs, RunArgs};
 pub use crate::cli_signature::SignatureArgs;
@@ -34,6 +36,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--kind <i1|i2|i3|i4|i5|s>] \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>]... \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
+                         | check rates --rates <dir> --admin <file> \
                          | admin reset-password]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +49,7 @@ pub enum Command {
     CheckSignature(SignatureArgs),
     CheckSpan(SpanArgs),
     CheckCandles(CandlesArgs),
+    CheckRates(RatesArgs),
     AdminResetPassword,
 }
 
@@ -81,7 +85,9 @@ pub struct StoreArgs {
 pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
-    #[error("check needs what to check: decode, register, run, store, signature, span or candles")]
+    #[error(
+        "check needs what to check: decode, register, run, store, signature, span, candles or rates"
+    )]
     MissingCheck,
     #[error("unknown check: {0}")]
     UnknownCheck(String),
@@ -103,6 +109,8 @@ pub enum UsageError {
     MissingSignatureAdmin,
     #[error("check span needs --span")]
     MissingSpan,
+    #[error("check rates needs {0}")]
+    MissingRatesFlag(&'static str),
     #[error("check candles needs --candles")]
     MissingCandles,
     #[error("check run --attribution reads the archive's quotes, which a --candles run has not")]
@@ -154,6 +162,7 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         Some("signature") => parse_signature(args).map(Command::CheckSignature),
         Some("span") => parse_span(args).map(Command::CheckSpan),
         Some("candles") => parse_candles(args).map(Command::CheckCandles),
+        Some("rates") => parse_rates(args).map(Command::CheckRates),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
     }
 }

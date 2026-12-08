@@ -1,6 +1,7 @@
 use ssp_app::admin::console;
 use ssp_app::check;
 use ssp_app::check_candles;
+use ssp_app::check_rates;
 use ssp_app::check_run;
 use ssp_app::check_signature;
 use ssp_app::check_span;
@@ -51,6 +52,9 @@ fn main() -> ExitCode {
             &args,
             &mut std::io::stdout().lock(),
         )),
+        Ok(Command::CheckRates(args)) => {
+            ExitCode::from(check_rates::run_rates(&args, &mut std::io::stdout().lock()))
+        }
         Ok(Command::AdminResetPassword) => {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }
