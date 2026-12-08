@@ -101,6 +101,7 @@ ssp_load_paths() {
           keep_releases: (.retention.keep_releases | tostring),
           data_archive: .data.archive_root,
           data_span: .data.span_root,
+          data_rates: .data.rates_root,
           data_cache: .data.cache_root,
           data_app: .data.app_data,
           data_market: .data.market_root,
@@ -158,6 +159,7 @@ compose() {
       SSP_VERSION="${SSP_VERSION_FOR_COMPOSE:?SSP_VERSION_FOR_COMPOSE not set}" \
       SSP_ARCHIVE_ROOT="${P[data_archive]}" \
       SSP_SPAN_ROOT="${P[data_span]}" \
+      SSP_RATES_ROOT="${P[data_rates]}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
       SSP_APP_DATA_ROOT="${P[data_app]}" \
       SSP_MARKET_ROOT="${P[data_market]}" \
@@ -297,6 +299,28 @@ ssp_warn_span_folder() {
     ssp_mounts_span "$1" || return 0
     [[ -d "${P[data_span]}" ]] && return 0
     warn "SPAN folder missing: ${P[data_span]} — docker will make it as root, and the user that fetches the files must own it again"
+}
+
+# ssp_mounts_rates <compose file> — whether that release mounts the repo-rate
+# tool's folder. The releases before D76 mount none, so none is asked of them.
+ssp_mounts_rates() { [[ -f "$1" ]] && grep -q 'SSP_RATES_ROOT' "$1"; }
+
+# ssp_assert_rates_folder — before a deploy or a reload. The folder is the
+# repo-rate tool's (tools/repo-rate), so it is never made here, and docker would
+# make a missing one as root, where the tool could no longer write.
+ssp_assert_rates_folder() {
+    ssp_mounts_rates "${P[compose_file]}" || return 0
+    [[ -d "${P[data_rates]}" ]] \
+        || die "rates folder missing: ${P[data_rates]} — as the user that runs tools/repo-rate, run: mkdir -p ${P[data_rates]}"
+    ok "rates folder present"
+}
+
+# ssp_warn_rates_folder <compose file> — a rollback is never refused for the
+# rates folder: the release it restores may mount none.
+ssp_warn_rates_folder() {
+    ssp_mounts_rates "$1" || return 0
+    [[ -d "${P[data_rates]}" ]] && return 0
+    warn "rates folder missing: ${P[data_rates]} — docker will make it as root, and the user that runs tools/repo-rate must own it again"
 }
 
 # SSP_SPAN_READ — the newest day is listed and its first file read: 3, no file yet;

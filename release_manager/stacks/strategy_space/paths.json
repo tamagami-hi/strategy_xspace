@@ -38,6 +38,7 @@
   "data": {
     "archive_root": "/srv/data/DATA_DOWNLOADER/ARCHIVE",
     "span_root": "/srv/data/STRATEGY_SPACE/span",
+    "rates_root": "/srv/data/STRATEGY_SPACE/rates/repo",
     "cache_root": "/srv/backup/market_data_cache",
     "app_data": "/srv/dev_stack/STRATEGY_SPACE/data",
     "market_root": "/srv/data/STRATEGY_SPACE/market",

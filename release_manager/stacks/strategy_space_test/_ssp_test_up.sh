@@ -11,6 +11,7 @@ live_paths() {
     local contract="$ROOT/live-paths.json"
     SSP_ARCHIVE_ROOT="$(jq -er .data.archive_root "$contract")"
     SSP_SPAN_ROOT="$(jq -er .data.span_root "$contract")"
+    SSP_RATES_ROOT="$(jq -er .data.rates_root "$contract")"
     SSP_CANDLES_ROOT="$CANDLES_ROOT"
     SSP_UID="$(jq -er .data.uid "$contract")"
     DUMP_DIR="$(jq -er .database.dump_dir "$contract")"
@@ -19,7 +20,7 @@ live_paths() {
     SSP_REGISTRY_ROOT="$DATA_HOME/registry"
     SSP_LOTS_ROOT="$DATA_HOME/lots"
     export SSP_ARCHIVE_ROOT SSP_SPAN_ROOT SSP_CANDLES_ROOT SSP_UID SSP_VERSION \
-        SSP_MARKET_ROOT SSP_REGISTRY_ROOT SSP_LOTS_ROOT
+        SSP_MARKET_ROOT SSP_REGISTRY_ROOT SSP_LOTS_ROOT SSP_RATES_ROOT
     # P is the associative array server_main declares, read by _ssp_data_home.sh.
     # shellcheck disable=SC2034,SC2154
     P=([data_app]="$MOVE_FROM" [data_uid]="$SSP_UID" [data_market]="$SSP_MARKET_ROOT"
@@ -89,13 +90,21 @@ copy_worker_limits() {
 gate() {
     local problems
     problems="$(compose config --format json | jq -r --arg archive "$SSP_ARCHIVE_ROOT" \
-        --arg span "$SSP_SPAN_ROOT" --arg candles "$SSP_CANDLES_ROOT" --arg hba "$ROOT/pg_hba.conf" \
+        --arg span "$SSP_SPAN_ROOT" --arg rates "$SSP_RATES_ROOT" --arg candles "$SSP_CANDLES_ROOT" --arg hba "$ROOT/pg_hba.conf" \
         --arg market "$SSP_MARKET_ROOT" --arg registry "$SSP_REGISTRY_ROOT" --arg lots "$SSP_LOTS_ROOT" \
         -f "$ROOT/gate.jq" 2>/dev/null)" \
         || die "the gate could not read $COMPOSE_NAME"
     [[ -z "$problems" ]] || die "refusing $COMPOSE_NAME: $problems"
     awk '!/^[[:space:]]*(#|$)/ && $1 != "local" && $NF != "scram-sha-256" { bad = 1 } END { exit bad }' \
         "$ROOT/pg_hba.conf" || die "refusing pg_hba.conf: a network line without scram-sha-256"
+}
+
+# The repo-rate tool's folder is the live one, beonedge's, read as it is: up
+# refuses a missing one by name, before anything is moved or started, where
+# docker would refuse it later with less to say.
+check_rates_folder() {
+    [[ -d "$1" ]] || die "no rates folder $1: as the user that runs tools/repo-rate, run mkdir -p $1"
+    say "rates folder present"
 }
 
 # The candle files are beonedge's, written under its umask 0002 (folders 775,
@@ -204,6 +213,7 @@ server_up() {
     SSP_VERSION="$version"
     gate
     check_candle_modes "$SSP_CANDLES_ROOT"
+    check_rates_folder "$SSP_RATES_ROOT"
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     check_ports
     printf '%s\n' "$version" > "$ROOT/version"

@@ -3,7 +3,8 @@
 # loopback, the read-only market data and the caps. $archive and $span are
 # the live paths.json's archive and SPAN folders, each read-only at its own
 # place; $candles the test's own candle root (D73), read-only at /data/candles
-# in the app alone, which reads it as SSP_CANDLES_DIR; $hba the test's own
+# in the app alone, which reads it as SSP_CANDLES_DIR; $rates the live
+# repo-rate tool's folder, read-only at /data/rates in the app alone; $hba the test's own
 # pg_hba.conf; and $market, $registry and $lots the test's own market data
 # folders (DEP-11): the app mounts them where the live app mounts its own, and
 # the worker reads the market folder.
@@ -50,6 +51,7 @@ def given(key): (.[key] // null) != null;
         and ((.source == $archive and .target == "/data/archive")
              or (.source == $span and .target == "/data/span")
              or ($name == "app" and .source == $candles and .target == candles_target)
+             or ($name == "app" and .source == $rates and .target == "/data/rates")
              or ($name == "postgres" and .source == $hba and .target == hba_target)) then empty
       elif .type == "bind" and (.bind.create_host_path // false) == false
         and (($name == "app" and ((.source == $market and .target == "/app/data/market")
@@ -57,7 +59,7 @@ def given(key): (.[key] // null) != null;
                                  or (.source == $lots and .target == "/app/data/lots")))
              or ($name == "worker" and .read_only == true
                  and .source == $market and .target == "/app/data/market")) then empty
-      else "\($name): \(.source) is mounted at \(.target), and only the archive, the SPAN folder, the candle files (the app's) and the test's pg_hba.conf may be, each read-only at its own place and never made, and the test's market data folders where the app reads them" end)),
+      else "\($name): \(.source) is mounted at \(.target), and only the archive, the SPAN folder, the candle files and the rates folder (the app's) and the test's pg_hba.conf may be, each read-only at its own place and never made, and the test's market data folders where the app reads them" end)),
   (.volumes // {} | to_entries[] |
     if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false
       and (.value.driver // "local") == "local" and ((.value.driver_opts // {}) | length) == 0 then empty

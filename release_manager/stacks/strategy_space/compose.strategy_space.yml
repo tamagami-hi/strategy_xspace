@@ -90,6 +90,7 @@ services:
       SSP_HTTP_ADDR: 0.0.0.0:47450
       SSP_ARCHIVE_DIR: /data/archive
       SSP_SPAN_DIR: /data/span
+      SSP_RATES_DIR: /data/rates
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
@@ -121,6 +122,9 @@ services:
       # NSE's SPAN and exposure margin files, fetched by the operator's script
       # (ANA-20), never written here. What the app keeps of them is in app data.
       - ${SSP_SPAN_ROOT:?SSP_SPAN_ROOT must be set by the deploy script}:/data/span:ro
+      # RBI's repo-rate figures, written by tools/repo-rate (ENG-8), never
+      # written here: the app reads changes.json and observations.jsonl only.
+      - ${SSP_RATES_ROOT:?SSP_RATES_ROOT must be set by the deploy script}:/data/rates:ro
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store

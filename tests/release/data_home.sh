@@ -204,7 +204,7 @@ run() {
         P=([data_app]="$2/data" [data_uid]="${UID_FOR_TEST:-$(id -u)}" [docker]="$2/docker"
            [data_market]="$2/home/market" [data_registry]="$2/home/registry"
            [data_lots]="$2/home/lots" [stack_dir]="$2" [compose_project]=strategy_space
-           [compose_file]="$2/compose.yml" [data_archive]=/a [data_span]=/s [data_cache]=/c)
+           [compose_file]="$2/compose.yml" [data_archive]=/a [data_span]=/s [data_rates]=/rt [data_cache]=/c)
         stack="$2"
         stop() { printf "stopped\n" >> "$stack/stopped"; }
         shift 2

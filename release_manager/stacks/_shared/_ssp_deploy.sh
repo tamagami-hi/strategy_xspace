@@ -82,6 +82,7 @@ ssp_deploy_main() {
     ssp_assert_env
     ssp_assert_data_mounts
     ssp_assert_span_folder
+    ssp_assert_rates_folder
     ssp_assert_data_home_parents
     ssp_use_version "$incoming"
     ssp_validate_compose
@@ -181,6 +182,7 @@ ssp_reload_main() {
     ssp_assert_env
     ssp_assert_data_mounts
     ssp_assert_span_folder
+    ssp_assert_rates_folder
     ssp_assert_data_home_for "${P[compose_file]}"
     current="$(ssp_current_version)"
     [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"

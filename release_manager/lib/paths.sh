@@ -185,7 +185,8 @@ paths_validate() {
 # paths_validate_data <file> — the market data the app reads and the cache it
 # writes. They sit outside this stack's roots on purpose: the archive belongs to
 # tickvault (market_data_dwndr), span_root holds NSE's SPAN files as the operator's
-# script stores them (ANA-20), and the cache is shared by every replay. They are
+# script stores them (ANA-20), rates_root the repo-rate tool's changes.json and
+# observations.jsonl (ENG-8, D76), and the cache is shared by every replay. They are
 # never created, pruned or removed by a script here; the operator makes the
 # cache once with sudo (docs/manual/containers-and-deployment.md). app_data holds
 # the registry and every user's results; the operator makes it once too, for the
@@ -194,13 +195,15 @@ paths_validate() {
 # the market-data drive (DEP-12), mounted inside /app/data; the deploy makes them,
 # or moves them there from app_data once.
 paths_validate_data() {
-    local file="$1" archive span cache app_data candles uid
+    local file="$1" archive span rates cache app_data candles uid
     archive="$(paths_get "$file" .data.archive_root)" || return 1
     span="$(paths_get "$file" .data.span_root)" || return 1
+    rates="$(paths_get "$file" .data.rates_root)" || return 1
     cache="$(paths_get "$file" .data.cache_root)" || return 1
     app_data="$(paths_get "$file" .data.app_data)" || return 1
     _paths_absolute_under .data.archive_root "$archive" || return 1
     _paths_absolute_under .data.span_root "$span" || return 1
+    _paths_absolute_under .data.rates_root "$rates" || return 1
     _paths_absolute_under .data.cache_root "$cache" || return 1
     _paths_absolute_under .data.app_data "$app_data" "$(paths_get "$file" .vps.root)" || return 1
 
@@ -232,6 +235,7 @@ paths_validate_data() {
         return 1; }
 
     paths_validate_data_home "$file" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
+    paths_validate_rates "$file" "$rates" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
 
     # tickvault writes its archive as uid 10001 mode 0600, so only that uid can
     # read it. The app container runs as the same uid; a mismatch would deploy
@@ -245,6 +249,22 @@ paths_validate_data() {
 _paths_apart() {
     [[ "$2" != "$4" && "$2" != "$4"/* && "$4" != "$2"/* ]] || {
         printf '%s and %s must not nest: %s, %s\n' "$1" "$3" "$2" "$4" >&2; return 1; }
+}
+
+# paths_validate_rates <file> <rates> <stack_dir> <app_data> <archive> <span> <cache> —
+# the tool's folder is mounted read-only on its own, so it shares a tree with no
+# other folder: nothing the app writes may land in it, and it is never inside
+# the archive, the SPAN files, the replay store or the market data's folders.
+paths_validate_rates() {
+    local file="$1" rates="$2" key
+    _paths_apart .data.rates_root "$rates" .vps.stack_dir "$3" || return 1
+    _paths_apart .data.rates_root "$rates" .data.app_data "$4" || return 1
+    _paths_apart .data.rates_root "$rates" .data.archive_root "$5" || return 1
+    _paths_apart .data.rates_root "$rates" .data.span_root "$6" || return 1
+    _paths_apart .data.rates_root "$rates" .data.cache_root "$7" || return 1
+    for key in .data.market_root .data.registry_root .data.lots_root; do
+        _paths_apart .data.rates_root "$rates" "$key" "$(paths_get "$file" "$key")" || return 1
+    done
 }
 
 # paths_validate_data_home <file> <stack_dir> <app_data> <archive> <span> <cache> —

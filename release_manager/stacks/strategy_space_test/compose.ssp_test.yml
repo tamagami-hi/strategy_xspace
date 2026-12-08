@@ -102,6 +102,7 @@ services:
       SSP_HTTP_ADDR: 127.0.0.1:47460
       SSP_ARCHIVE_DIR: /data/archive
       SSP_SPAN_DIR: /data/span
+      SSP_RATES_DIR: /data/rates
       SSP_CANDLES_DIR: /data/candles
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "false"
@@ -133,6 +134,13 @@ services:
       - type: bind
         source: ${SSP_SPAN_ROOT:?SSP_SPAN_ROOT must be set by ssp_test.sh}
         target: /data/span
+        read_only: true
+        bind:
+          create_host_path: false
+      # RBI's repo-rate figures, the live tool's folder, read-only (ENG-8).
+      - type: bind
+        source: ${SSP_RATES_ROOT:?SSP_RATES_ROOT must be set by ssp_test.sh}
+        target: /data/rates
         read_only: true
         bind:
           create_host_path: false

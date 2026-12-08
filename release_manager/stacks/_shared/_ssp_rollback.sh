@@ -80,6 +80,7 @@ ssp_rollback_main() {
     step "1/6 verify the rollback archive"
     ssp_rollback_verify "$rb"
     ssp_warn_span_folder "$rb/${P[compose_name]}"
+    ssp_warn_rates_folder "$rb/${P[compose_name]}"
     ssp_assert_data_home_for "$rb/${P[compose_name]}"
 
     step "2/6 confirm"
