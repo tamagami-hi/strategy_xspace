@@ -1,0 +1,20 @@
+[
+  {
+    "rate_pct": 5.5,
+    "effective_from": null,
+    "basis": "unknown_date",
+    "evidence": {
+      "previous_pct": 5.25,
+      "last_week_before": {
+        "week_ended": "2026-10-02",
+        "sha256": "bc00960d8e4acaf981a3689d66b6cf2eabd3f3707c78c39733bf37aaa6291f68"
+      },
+      "first_week_at_rate": {
+        "week_ended": "2026-10-09",
+        "sha256": "bc00960d8e4acaf981a3689d66b6cf2eabd3f3707c78c39733bf37aaa6291f68"
+      },
+      "mpc_decisions_between": [],
+      "mpc_source": null
+    }
+  }
+]
