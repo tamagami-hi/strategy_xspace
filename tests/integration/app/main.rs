@@ -33,6 +33,7 @@ mod admin_forms;
 mod admin_import;
 mod admin_jobs;
 mod admin_market;
+mod admin_rates_import;
 mod admin_settings;
 mod admin_storage;
 mod admin_tables;

@@ -19,6 +19,7 @@ pub struct RateRow {
     pub entered_by_username: Option<String>,
     pub entered_at: OffsetDateTime,
     pub note: Option<String>,
+    pub verified_by: Option<Uuid>,
     pub verified_by_username: Option<String>,
     pub verified_at: Option<OffsetDateTime>,
     pub evidence: Option<Json<Value>>,
@@ -26,7 +27,7 @@ pub struct RateRow {
 
 const RATES: &str = "select r.id, r.effective_from, r.rate_ppb, r.source, r.entered_by, \
     u.username as entered_by_username, r.entered_at, r.note, \
-    v.username as verified_by_username, r.verified_at, r.evidence \
+    r.verified_by, v.username as verified_by_username, r.verified_at, r.evidence \
     from risk_free_rates r left join users u on u.id = r.entered_by \
     left join users v on v.id = r.verified_by";
 
@@ -45,8 +46,8 @@ pub async fn rate(pool: &PgPool, id: i64) -> sqlx::Result<Option<RateRow>> {
         .await
 }
 
-pub async fn newest_rate_entry(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
-    sqlx::query_scalar("select max(entered_at) from risk_free_rates")
+pub async fn newest_admin_entry(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
+    sqlx::query_scalar("select max(entered_at) from risk_free_rates where source = 'admin'")
         .fetch_one(pool)
         .await
 }

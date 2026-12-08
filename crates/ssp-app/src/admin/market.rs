@@ -1,3 +1,4 @@
+use crate::admin::rate_import;
 use crate::admin::storage::store_view;
 use crate::admin::withdrawn::{withdrawn_of, withdrawn_view};
 use crate::auth::login::{actor_event, unix_ms};
@@ -124,12 +125,19 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
         None => (Value::Null, Value::Null),
     };
     let last = jobs::last_ended(pool, Kind::LotRefresh).await?;
+    let rate_import = rate_import::state_view(&state).await?;
     Ok(Json(json!({
         "registry": registry,
         "archive": archive,
         "store": store_view(&state).await?,
         "candles": { "available": false },
         "risk_free_rate": rate_view(pool, state.clock.now()).await?,
+        "rate_import": {
+            "configured": rate_import["configured"],
+            "last": rate_import["last"],
+            "folder_changed": rate_import["folder_changed"],
+            "open": rate_import["open"],
+        },
         "lot_refresh": {
             "configured": state.lot_refresh_configured,
             "last": last.map(|ended| {

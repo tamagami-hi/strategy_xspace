@@ -12,6 +12,7 @@ pub mod market;
 pub mod mktlots;
 pub mod percent;
 pub mod plans;
+pub mod rate_import;
 pub mod rates;
 pub mod sessions;
 pub mod settings;

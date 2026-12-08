@@ -64,7 +64,7 @@ pub fn refused(problems: Vec<Detail>) -> ApiError {
     ApiError::validation("the entry is refused", problems)
 }
 
-fn rate_view(row: &RateRow) -> Value {
+pub fn rate_view(row: &RateRow) -> Value {
     json!({
         "id": row.id,
         "effective_from": row.effective_from.to_string(),
@@ -74,7 +74,10 @@ fn rate_view(row: &RateRow) -> Value {
         "entered_by": row.entered_by.map(|id| json!({ "id": id, "username": row.entered_by_username })),
         "entered_ts": unix_ms(row.entered_at),
         "note": row.note,
-        "verified": row.verified_at.map(|at| json!({ "by": row.verified_by_username, "ts": unix_ms(at) })),
+        "verified": row.verified_at.map(|at| {
+            let by = json!({ "id": row.verified_by, "username": row.verified_by_username });
+            json!({ "by": by, "ts": unix_ms(at) })
+        }),
         "evidence": row.evidence.as_ref().map(|evidence| &evidence.0),
     })
 }

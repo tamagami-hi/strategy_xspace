@@ -145,7 +145,8 @@ async fn the_admins_reminder_is_due_with_no_rate_and_seven_days_after_the_last_e
             me.body["reminders"].clone()
         }
     };
-    let none_yet = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null}]);
+    let none_yet =
+        json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null, "last_fetched_ts": null}]);
     assert_eq!(reminders("admin").await, none_yet);
     assert_eq!(reminders("user").await, json!([]));
     let entered_ts = app.clock.now().unix_timestamp() * 1000;
@@ -155,7 +156,7 @@ async fn the_admins_reminder_is_due_with_no_rate_and_seven_days_after_the_last_e
     app.clock.advance(Duration::days(7));
     assert_eq!(reminders("admin").await, json!([]));
     app.clock.advance(Duration::seconds(1));
-    let due = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": entered_ts}]);
+    let due = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": entered_ts, "last_fetched_ts": null}]);
     assert_eq!(reminders("admin").await, due);
     assert_eq!(reminders("user").await, json!([]));
     let again = app.admin().await;

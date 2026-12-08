@@ -12,6 +12,7 @@ use ssp_core::rates::files::{Digests, Folder, digests, read};
 use ssp_core::rates::plan::plan;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use time::format_description::well_known::Rfc3339;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
@@ -121,9 +122,15 @@ impl RateImport {
             .observations
             .iter()
             .max_by_key(|seen| (seen.week_ended, seen.fetched_at));
-        let entered: Vec<Value> = entered
+        let entered: Vec<Value> = planned
+            .enter
             .iter()
-            .map(|(id, date, ppb)| json!({ "id": id, "effective_from": date.to_string(), "rate_ppb": ppb }))
+            .zip(&entered)
+            .map(|(change, (id, _, _))| {
+                let mut view = json!(change);
+                view["id"] = json!(id);
+                view
+            })
             .collect();
         Ok(json!({
             "sha256": folder.digests,
@@ -211,4 +218,15 @@ pub async fn after_close(
         queue_after_close(pool, dir, date, now).await?;
     }
     Ok(())
+}
+
+pub async fn newest_fetch_read(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
+    let fetched: Option<String> = sqlx::query_scalar(
+        "select max(progress->'newest_observation'->>'fetched_at') from jobs \
+         where kind = $1 and status = 'done'",
+    )
+    .bind(Kind::RateImport.name())
+    .fetch_one(pool)
+    .await?;
+    Ok(fetched.and_then(|text| OffsetDateTime::parse(&text, &Rfc3339).ok()))
 }

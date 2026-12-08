@@ -14,6 +14,7 @@ use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::Body;
 use crate::jobs::queue::Kind;
+use crate::jobs::rate_import;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -167,6 +168,7 @@ pub async fn me(
     let reminders = if signed.user.is_admin() {
         let mut reminders = rate_reminder(pool, state.clock.now()).await?;
         reminders.extend(lot_refresh_reminder(pool).await?);
+        reminders.extend(rate_import_reminder(pool).await?);
         reminders
     } else {
         Vec::new()
@@ -194,14 +196,28 @@ async fn lot_refresh_reminder(pool: &PgPool) -> sqlx::Result<Option<Value>> {
 }
 
 async fn rate_reminder(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<Value>> {
-    let newest = rate_rows::newest_rate_entry(pool).await?;
-    if newest.is_some_and(|entered| now - entered <= RATE_STALE_AFTER) {
+    let entered = rate_rows::newest_admin_entry(pool).await?;
+    let fetched = rate_import::newest_fetch_read(pool).await?;
+    let recent = |at: Option<OffsetDateTime>| at.is_some_and(|at| now - at <= RATE_STALE_AFTER);
+    if recent(entered) || recent(fetched) {
         return Ok(Vec::new());
     }
     Ok(vec![json!({
         "kind": "risk_free_rate_stale",
-        "last_entered_ts": newest.map(unix_ms),
+        "last_entered_ts": entered.map(unix_ms),
+        "last_fetched_ts": fetched.map(unix_ms),
     })])
+}
+
+async fn rate_import_reminder(pool: &PgPool) -> sqlx::Result<Option<Value>> {
+    let last = jobs::last_ended(pool, Kind::RateImport).await?;
+    Ok(last.filter(|last| last.status == "failed").map(|last| {
+        json!({
+            "kind": "rate_import_failed",
+            "failed_ts": unix_ms(last.finished_at),
+            "error": last.error,
+        })
+    }))
 }
 
 pub async fn change_password(

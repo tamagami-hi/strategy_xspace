@@ -75,6 +75,7 @@ pub struct AppState {
     pub app_data: Option<PathBuf>,
     pub lot_refresh_configured: bool,
     pub span_dir: Option<PathBuf>,
+    pub rates_dir: Option<PathBuf>,
     pub candles_dir: Option<PathBuf>,
     pub cache_dir: Option<PathBuf>,
     pub replays: Arc<Replays>,
@@ -235,6 +236,14 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/admin/risk-free-rates/{id}",
             patch(rates::correct_rate),
+        )
+        .route(
+            "/api/v1/admin/risk-free-rates/{id}/verify",
+            post(admin::rate_import::verify),
+        )
+        .route(
+            "/api/v1/admin/rates/import",
+            get(admin::rate_import::status).post(admin::rate_import::import_now),
         )
         .route(
             "/api/v1/admin/holidays",
