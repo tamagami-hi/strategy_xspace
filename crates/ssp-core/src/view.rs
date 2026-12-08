@@ -104,6 +104,7 @@ pub struct Snapshot<'v> {
     index: Option<Index>,
     frame: usize,
     now: u64,
+    atm_spot: Option<i64>,
 }
 
 impl<'r, D: Holds> View<'r, D> {
@@ -244,6 +245,7 @@ impl<'r, D: Holds> View<'r, D> {
             index: self.index,
             frame,
             now: self.now?,
+            atm_spot: None,
         })
     }
 }
@@ -298,7 +300,11 @@ impl Snapshot<'_> {
     }
 
     pub fn atm(&self) -> Option<usize> {
-        nearest_strike(self.strikes(), self.spot()?)
+        nearest_strike(self.strikes(), self.atm_spot.or_else(|| self.spot())?)
+    }
+
+    pub fn with_atm_spot(self, atm_spot: Option<i64>) -> Self {
+        Self { atm_spot, ..self }
     }
 
     pub fn price(&self, side: Side, field: PriceField, position: usize) -> Option<i64> {

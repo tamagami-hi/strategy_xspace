@@ -31,7 +31,7 @@ function filledAt(candle: TradeCandle) {
     return `at ${FRAMES[candle.frame][1]}, the ${candle.point}`
   }
   const along = between.fraction.toFixed(2)
-  return `between ${FRAMES[between.from][1]} and ${FRAMES[candle.frame][1]}, ${along} of the way, where the exit crossed`
+  return `between ${FRAMES[between.from][1]} and ${FRAMES[candle.frame][1]}, ${along} of the way, where it crossed`
 }
 
 function frameText(candle: TradeCandle) {

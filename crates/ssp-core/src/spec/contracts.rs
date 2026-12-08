@@ -85,6 +85,7 @@ impl Strategy<'_> {
         let (contract, lot) = match leg.instrument {
             Instrument::Option { side } => {
                 let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
+                let snapshot = snapshot.with_atm_spot(self.atm_spot);
                 let rule = leg.strike.as_ref().ok_or(Unresolved::NoStrike)?;
                 let selecting = Selecting {
                     price: self.rules.document.selection_price,

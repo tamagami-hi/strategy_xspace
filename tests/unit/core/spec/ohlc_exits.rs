@@ -138,9 +138,20 @@ fn a_crossing_of_two_series_fills_where_their_difference_reached_zero() {
 }
 
 #[test]
-fn a_condition_against_a_constant_or_on_seconds_fills_at_its_frame() {
+fn a_condition_against_a_constant_fills_where_it_crossed_and_on_seconds_at_its_frame() {
+    let at_the_crossing = bought_back(OPEN + 105, 11_000, FillReason::Signal);
+    assert_eq!(signal("spot > 25110", Judged::EveryFrame), at_the_crossing);
     let at_the_frame = bought_back(OPEN + 105, 13_000, FillReason::Signal);
-    assert_eq!(signal("spot > 25110", Judged::EveryFrame), at_the_frame);
     let crosses = format!("spot crosses_above {SERIES}");
     assert_eq!(signal(&crosses, Judged::Seconds), at_the_frame);
+}
+
+#[test]
+fn an_and_fills_where_its_last_part_crossed_and_an_or_where_its_first_did() {
+    let one_third_along = bought_back(OPEN + 105, 10_000 + 3_000 / 3, FillReason::Signal);
+    let both = "spot > 25105 and spot > 25110";
+    assert_eq!(signal(both, Judged::EveryFrame), one_third_along);
+    let one_sixth_along = bought_back(OPEN + 105, 10_000 + 3_000 / 6, FillReason::Signal);
+    let either = "spot > 25110 or spot > 25105";
+    assert_eq!(signal(either, Judged::EveryFrame), one_sixth_along);
 }

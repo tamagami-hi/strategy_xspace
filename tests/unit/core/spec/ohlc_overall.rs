@@ -71,7 +71,8 @@ fn run(document: Document, minute: Priced, judged: Judged) -> Run {
             .filter(|event| event.kind == "order")
             .filter_map(|event| {
                 let detail: Value = serde_json::from_str(&event.detail).ok()?;
-                detail.get("between").cloned()
+                let exits = detail.get("reason")? != "entry";
+                detail.get("between").filter(|_| exits).cloned()
             })
             .collect(),
     }

@@ -1,3 +1,4 @@
+use super::crossing_walk::crossings;
 use super::document::{Entry, LegLevel, OnUnresolvedLeg};
 use super::expressions::{Condition, Expressions, WarmTracks, Warming};
 use super::levels::Bound;
@@ -8,7 +9,6 @@ use super::values::ParamOr;
 use crate::calendar::market::Unannualised;
 use crate::clock::unix_second;
 use crate::expr::{DayRange, Source, Value};
-use crate::results::fills::FillReason;
 use crate::sim::between::Between;
 use crate::sim::book::Sim;
 use crate::view::{Holds, View};
@@ -29,6 +29,7 @@ pub(super) struct ConditionDay {
     pub(super) side: Option<usize>,
     pub(super) firing: Vec<(usize, Option<usize>)>,
     pub(super) crossing: BTreeMap<usize, Between>,
+    pub(super) entering: BTreeMap<usize, Between>,
     pub(super) exit: Option<usize>,
     pub(super) entered_at: Option<u64>,
     pub(super) momentum: Option<(u64, i64, i64)>,
@@ -204,6 +205,11 @@ impl Strategy<'_> {
             .iter_mut()
             .map(|entry| reading.step(entry).is_true())
             .collect();
+        day.entering = if candles {
+            crossings(entries, now.second)
+        } else {
+            BTreeMap::new()
+        };
         if self.judges_entries(now.second) {
             day.before = std::mem::replace(&mut day.held, held);
         }
@@ -212,7 +218,7 @@ impl Strategy<'_> {
         day.crossing.clear();
         for (index, exit) in exits.iter_mut().enumerate() {
             let fired = reading.step(exit).is_true();
-            if candles && let Some(at) = exit.crossing(now.second, fired) {
+            if candles && let Some(at) = exit.crossing(now.second) {
                 day.crossing.insert(index, at);
             }
             if fired {
@@ -272,7 +278,7 @@ impl Strategy<'_> {
         let Some((side, opening)) = first else {
             return;
         };
-        let found = self.resolve_legs(view, t, &opening);
+        let (found, crossing) = self.resolve_crossed(view, side, t, &opening);
         if found.is_empty() && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
             self.close_all();
             return;
@@ -285,12 +291,7 @@ impl Strategy<'_> {
         self.start_book(sim);
         self.condition_day.side = Some(side);
         self.condition_day.entered_at = Some(t);
-        for (index, found) in found {
-            let leg = &document.legs[index];
-            self.legs[index].armed = None;
-            self.adopt(index, found, t);
-            self.open(view, sim, now, index, FillReason::Entry, leg.action);
-        }
+        self.open_entry(view, sim, now, found, crossing);
     }
 
     pub(super) fn rising_at(&self, second: u64) -> Vec<usize> {

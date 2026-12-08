@@ -70,6 +70,7 @@ pub struct Pending {
     pub seen_waits: bool,
     pub last_touch: Option<Filled>,
     pub due: Option<u64>,
+    pub crossed: bool,
 }
 
 impl Pending {
@@ -79,6 +80,9 @@ impl Pending {
     }
 
     pub fn latency(&self, model: Model) -> u64 {
+        if self.crossed {
+            return 0;
+        }
         model.latency_of(self.opens, self.order.reason)
     }
 

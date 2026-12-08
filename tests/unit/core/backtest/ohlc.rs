@@ -169,18 +169,34 @@ fn trail_exit(path: PathOrder) -> (i64, i64) {
     (exit.ts, exit.fill_price)
 }
 
+fn along(from: i64, to: i64, before: f64, now: f64) -> i64 {
+    let fraction = before / (before - now);
+    (from as f64 + fraction * (to - from) as f64).round() as i64
+}
+
 #[test]
-fn a_trail_fires_at_the_minutes_second_extreme_when_its_high_comes_first() {
-    let expected = (at(FRIDAY, time!(10:30:45)), 7_000 + 50);
+fn a_trail_fires_at_the_minutes_second_extreme_and_fills_where_its_line_was_crossed_when_its_high_comes_first()
+ {
+    let spot_75_over_a_highest_of_25110_50_to_25_under_25150 = along(5_000, 7_000, 114.5, -25.0);
+    let expected = (
+        at(FRIDAY, time!(10:30:45)),
+        spot_75_over_a_highest_of_25110_50_to_25_under_25150 + 50,
+    );
+    assert_eq!(expected.1, 6_642 + 50);
     assert_eq!(trail_exit(PathOrder::HighFirst), expected);
     assert_eq!(trail_exit(PathOrder::Colour), expected);
 }
 
 #[test]
-fn a_trail_fires_at_the_close_at_the_earliest_when_the_low_comes_first() {
+fn a_trail_fires_at_the_close_at_the_earliest_and_fills_where_its_line_was_crossed_when_the_low_comes_first()
+ {
+    let spot_75_over_a_highest_of_25110_50_to_5_under_25150 = along(5_000, 6_600, 114.5, -5.0);
     assert_eq!(
         trail_exit(PathOrder::LowFirst),
-        (at(FRIDAY, time!(10:31:00)), 6_600 + 50)
+        (
+            at(FRIDAY, time!(10:31:00)),
+            spot_75_over_a_highest_of_25110_50_to_5_under_25150 + 50
+        )
     );
 }
 
@@ -201,13 +217,15 @@ fn the_first_days_spike_reads_only_earlier_candle_days() {
             .collect()
     };
     let wednesday = on(&quiet, WEDNESDAY);
+    let spike_up_0_4472_to_22_7856_against_8_pe_25000_from_79_90_to_69_90 =
+        along(7_990, 6_990, 0.4472 - 8.0, 22.7856 - 8.0);
     assert_eq!(
         seen(&wednesday[..1]),
         [(
-            at(WEDNESDAY, time!(09:46:00)),
+            at(WEDNESDAY, time!(09:45:45)),
             SHORT,
             Side::Sell,
-            7_400 - 50,
+            spike_up_0_4472_to_22_7856_against_8_pe_25000_from_79_90_to_69_90 - 50,
             LOT,
             FillReason::Entry
         )]

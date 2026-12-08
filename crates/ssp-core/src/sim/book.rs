@@ -153,6 +153,9 @@ impl<'a> Sim<'a> {
             Some(_) => false,
         };
         let quote = quotes.at(&order.instrument, now);
+        let moved = self
+            .between
+            .and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
         let mut waiting = Pending {
             order: order.clone(),
             decided: now,
@@ -164,13 +167,11 @@ impl<'a> Sim<'a> {
             seen_waits: quote.is_some_and(|quote| quote.untraded()),
             last_touch: None,
             due: None,
+            crossed: moved.is_some(),
         };
         let model = self.context.model;
         let mut crossed = None;
         if waiting.latency(model) == 0 {
-            let between = self.between.filter(|_| !opens);
-            let moved =
-                between.and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
             crossed = moved.map(|(at, _)| at);
             let at = moved.map_or(quote, |(_, moved)| Some(moved));
             waiting.priced = evaluate(model, &mut waiting, at, now);

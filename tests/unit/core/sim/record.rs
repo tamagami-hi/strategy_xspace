@@ -20,6 +20,7 @@ fn pending() -> Pending {
         seen_waits: false,
         last_touch: None,
         due: None,
+        crossed: false,
     }
 }
 

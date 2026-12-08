@@ -1,3 +1,4 @@
+use super::crossing_walk::Sampled;
 use super::document::{Document, Underlying as Traded};
 use super::expr_texts::{Role, Text, env_of, texts};
 use super::levels::Bound;
@@ -33,7 +34,7 @@ pub(super) struct Condition {
     pub(super) tracks: Vec<Option<usize>>,
     pub(super) compared: Vec<Compared>,
     feeds: Vec<BarFeed>,
-    pub(super) last_gap: Option<(u64, f64)>,
+    pub(super) last: Option<Sampled>,
 }
 
 #[derive(Debug, Clone)]
@@ -203,7 +204,7 @@ impl Condition {
             tracks: Vec::new(),
             compared: program.comparisons().to_vec(),
             feeds: program.bar_feeds().to_vec(),
-            last_gap: None,
+            last: None,
         }
     }
 }

@@ -75,7 +75,7 @@ describe("a candle trade's candles", () => {
     render(<CandleCell candle={crossed} />)
     expect(
       screen.getByLabelText(
-        '10:00 candle: open ₹70.00, high ₹329.50, low ₹69.90, close ₹329.00; filled between its first extreme and its second extreme, 0.68 of the way, where the exit crossed',
+        '10:00 candle: open ₹70.00, high ₹329.50, low ₹69.90, close ₹329.00; filled between its first extreme and its second extreme, 0.68 of the way, where it crossed',
       ),
     ).toHaveTextContent('between 1st extreme and 2nd extreme (0.68)')
   })
