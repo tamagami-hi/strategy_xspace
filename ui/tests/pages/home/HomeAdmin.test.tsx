@@ -84,6 +84,7 @@ describe("the home's admin card", () => {
       ['Accounts', '2 accounts, 1 with work running'],
       ['Results stored', '3.00 KiB'],
       ['Replay store', '5.00 GiB of its 20 GiB budget'],
+      ['Repo rate', "agrees with RBI's figures"],
       ['Service', 'healthy'],
     ])
     const links = within(admin)
@@ -94,6 +95,7 @@ describe("the home's admin card", () => {
       ['Accounts', '/admin/users'],
       ['Results stored', '/admin/usage'],
       ['Replay store', '/admin/storage'],
+      ['Repo rate', '/admin/rates'],
       ['Service', '/admin/health'],
     ])
     expect(within(admin).queryByRole('list', { name: 'Problems' })).not.toBeInTheDocument()
@@ -114,6 +116,12 @@ describe("the home's admin card", () => {
           },
           store: { configured: false, budget_gib: null, used_bytes: 0, stored_days: 0, days: [] },
           lot_refresh: { configured: true, last: { status: 'failed', finished_ts: 0, error: 'the master answered 503', summary: null } },
+          rate_import: {
+            configured: true,
+            last: { job_id: 'j1', status: 'failed', finished_ts: 0, error: 'no changes.json', summary: null },
+            folder_changed: false,
+            open: 0,
+          },
         }),
       ),
     })
@@ -122,19 +130,30 @@ describe("the home's admin card", () => {
       ['Accounts', '1 account'],
       ['Results stored', 'at least 1.00 KiB'],
       ['Replay store', 'no budget set'],
+      ['Repo rate', "agrees with RBI's figures"],
       ['Service', 'the database is unreachable'],
     ])
     const problems = within(admin).getByRole('list', { name: 'Problems' })
     expect(within(problems).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'The last registry check failed: the archive is unread',
       'The last lot refresh failed: the master answered 503',
+      'The last rate import failed: no changes.json',
     ])
+  })
+
+  it("counts what is open against RBI's figures, and says when the import is not configured", async () => {
+    renderHome({ [ADMIN_MARKET_PATH]: json(overview({ rate_import: { configured: true, last: null, folder_changed: false, open: 3 } })) })
+    const open = (await card('Admin')).querySelector('[data-tone="problem"]')
+    expect(open).toHaveTextContent("3 open against RBI's figures")
+    cleanup()
+    renderHome({ [ADMIN_MARKET_PATH]: json(overview({ rate_import: { configured: false, last: null, folder_changed: null, open: 0 } })) })
+    expect(pairs(await card('Admin'))[3]).toEqual(['Repo rate', 'import not configured'])
   })
 
   it('says when the service did not answer at all', async () => {
     renderHome({ [HEALTH_PATH]: json({ error: { code: 'internal', message: 'down' } }, 502) })
     const admin = await card('Admin')
-    expect(pairs(admin)[3]).toEqual(['Service', 'did not answer'])
+    expect(pairs(admin)[4]).toEqual(['Service', 'did not answer'])
     expect(within(admin).queryByRole('list', { name: 'Problems' })).not.toBeInTheDocument()
   })
 })

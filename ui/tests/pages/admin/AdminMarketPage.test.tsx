@@ -104,6 +104,28 @@ describe('AdminMarketPage', () => {
     expect(await section('Risk-free rate')).toHaveTextContent('5.25% from 2026-10-01, entered 9 days ago')
   })
 
+  it("names an imported newest rate, unverified, and what is open against RBI's figures", async () => {
+    const rate = { ...overview.risk_free_rate, source: 'rbi_import', verified: false }
+    const rateImport = { ...overview.rate_import, open: 2 }
+    renderAt('/admin/market', { [MARKET]: json({ ...overview, risk_free_rate: rate, rate_import: rateImport }) })
+    const found = await section('Risk-free rate')
+    expect(found).toHaveTextContent('5.25% from 2026-10-01, from the RBI import, unverified, entered 9 days ago')
+    expect(found).toHaveTextContent("2 open against RBI's figures")
+    expect(within(found).getByRole('link', { name: 'Open the repo rate' })).toHaveAttribute('href', '/admin/rates')
+  })
+
+  it("says the import agrees, is unconfigured, or failed", async () => {
+    const agrees = renderAt('/admin/market', { [MARKET]: json(overview) })
+    expect(await section('Risk-free rate')).toHaveTextContent("RBI's figures and the table agree")
+    agrees.view.unmount()
+    const off = renderAt('/admin/market', { [MARKET]: json({ ...overview, rate_import: { ...overview.rate_import, configured: false } }) })
+    expect(await section('Risk-free rate')).toHaveTextContent('The rate import is not configured')
+    off.view.unmount()
+    const last = { job_id: 'j1', status: 'failed', finished_ts: AT, error: 'no changes.json', summary: null }
+    renderAt('/admin/market', { [MARKET]: json({ ...overview, rate_import: { ...overview.rate_import, last } }) })
+    expect(await section('Risk-free rate')).toHaveTextContent('The last import failed at 2026-10-31 18:00: no changes.json. No rate was entered.')
+  })
+
   it('says one day, today and no rate entered as they are', async () => {
     const rate = overview.risk_free_rate
     const first = renderAt('/admin/market', { [MARKET]: json({ ...overview, risk_free_rate: { ...rate, age_days: 1 } }) })

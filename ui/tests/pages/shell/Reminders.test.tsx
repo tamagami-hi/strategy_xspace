@@ -7,7 +7,7 @@ import { renderAt } from '../../support/routed'
 const ME = 'GET /api/v1/auth/me'
 const AT = 1_793_449_800_000
 const FAILED: Reminder = { kind: 'lot_refresh_failed', failed_ts: AT, error: 'the file passed 268435456 bytes' }
-const STALE: Reminder = { kind: 'risk_free_rate_stale', last_entered_ts: null }
+const STALE: Reminder = { kind: 'risk_free_rate_stale', last_entered_ts: null, last_fetched_ts: null }
 const TOLD = 'The lot refresh failed at 2026-10-31 18:00: the file passed 268435456 bytes. No lot size changed.'
 
 function asUser(reminders: Reminder[]) {

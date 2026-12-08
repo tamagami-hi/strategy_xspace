@@ -1,11 +1,13 @@
-import type { FormEvent } from 'react'
-import { meKey, ratesKey, useRates, useSend } from '../../api/queries/admin'
+import { type FormEvent, useRef, useState } from 'react'
+import { meKey, ratesKey, useRateImport, useRates, useSend } from '../../api/queries/admin'
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
-import { Fields, Panel, Submit } from './Panel'
+import { Fields, Submit } from './Panel'
 import { Problems, field, optional } from './Problems'
-import { WideTable } from './WideTable'
+import { type CorrectionDraft, type EntryDraft, RateDisagreements } from './RateDisagreements'
+import { RateImport } from './RateImport'
+import { RateRows } from './RateRows'
 import { ReadFailure } from '../../components/ReadFailure'
 interface NewRate {
   effective_from: string
@@ -17,8 +19,22 @@ interface Correction {
   rate_pct: string
   note: string
 }
+interface Drafted<Draft> {
+  draft: Draft
+  times: number
+}
+const BLANK_ENTRY: EntryDraft = { effective_from: '', rate_pct: '', note: '' }
+function useDraft<Draft>(blank: Draft) {
+  const [drafted, setDrafted] = useState<Drafted<Draft>>({ draft: blank, times: 0 })
+  return [drafted, (draft: Draft) => setDrafted((was) => ({ draft, times: was.times + 1 }))] as const
+}
+function focusFirstEmpty(form: HTMLFormElement | null) {
+  const inputs = Array.from(form?.querySelectorAll<HTMLInputElement>('input') ?? [])
+  ;(inputs.find((input) => input.value === '') ?? inputs[0])?.focus()
+}
 export function AdminRatesPage() {
   const rates = useRates()
+  const imported = useRateImport()
   const { ask, question } = useConfirm()
   const enter = useSend<NewRate, RateRow>('POST', () => '/api/v1/admin/risk-free-rates', (input) => input, [ratesKey, meKey])
   const rows = rates.data?.items ?? []
@@ -28,6 +44,20 @@ export function AdminRatesPage() {
     ({ rate_pct, note }) => ({ rate_pct, note }),
     [ratesKey],
   )
+  const [entry, setEntry] = useDraft(BLANK_ENTRY)
+  const [correction, setCorrection] = useDraft<CorrectionDraft | null>(null)
+  const entryForm = useRef<HTMLFormElement>(null)
+  const correctionForm = useRef<HTMLFormElement>(null)
+  const fixes = {
+    enter: (draft: EntryDraft) => {
+      setEntry(draft)
+      requestAnimationFrame(() => focusFirstEmpty(entryForm.current))
+    },
+    correct: (draft: CorrectionDraft) => {
+      setCorrection(draft)
+      requestAnimationFrame(() => focusFirstEmpty(correctionForm.current))
+    },
+  }
   function submitEntry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -41,23 +71,31 @@ export function AdminRatesPage() {
     const row = rows.find((each) => String(each.id) === input.id)
     ask(`Correct the rate from ${row?.effective_from} to ${input.rate_pct}%: ${input.note}.`, () => correct.mutate(input))
   }
+  const corrected = correction.draft
   return (
     <section className={styles.page} aria-label="Risk-free rate">
       <ReadFailure what="The rates" query={rates} />
-      <form className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
+      <ReadFailure what="The rate import" query={imported} />
+      <div className={styles.sections}>
+        <RateImport state={imported.data} />
+        {imported.data && (
+          <RateDisagreements disagreements={imported.data.disagreements} undated={imported.data.undated} fixes={fixes} />
+        )}
+      </div>
+      <form key={`entry-${entry.times}`} ref={entryForm} className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
         <h2>Enter a rate</h2>
         <Fields>
           <label>
             From
-            <input name="effective_from" type="date" required />
+            <input name="effective_from" type="date" required defaultValue={entry.draft.effective_from} />
           </label>
           <label>
             Rate, %
-            <input name="rate_pct" inputMode="decimal" required />
+            <input name="rate_pct" inputMode="decimal" required defaultValue={entry.draft.rate_pct} />
           </label>
           <label>
             Note
-            <input name="note" />
+            <input name="note" defaultValue={entry.draft.note} />
           </label>
         </Fields>
         <Submit>
@@ -68,12 +106,18 @@ export function AdminRatesPage() {
       </form>
       <Problems error={enter.error} />
       {(rates.isPending || rows.length > 0) && (
-        <form className={styles.form} onSubmit={submitCorrection} aria-label="Correct a rate">
+        <form
+          key={`correction-${correction.times}`}
+          ref={correctionForm}
+          className={styles.form}
+          onSubmit={submitCorrection}
+          aria-label="Correct a rate"
+        >
           <h2>Correct a rate</h2>
           <Fields>
             <label>
               The row from
-              <select name="id">
+              <select name="id" defaultValue={corrected === null ? undefined : String(corrected.id)}>
                 {rows.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.effective_from}
@@ -83,11 +127,11 @@ export function AdminRatesPage() {
             </label>
             <label>
               Corrected rate, %
-              <input name="rate_pct" inputMode="decimal" required />
+              <input name="rate_pct" inputMode="decimal" required defaultValue={corrected?.rate_pct ?? ''} />
             </label>
             <label>
               Why
-              <input name="note" required />
+              <input name="note" required defaultValue={corrected?.note ?? ''} />
             </label>
           </Fields>
           <Submit>
@@ -98,28 +142,7 @@ export function AdminRatesPage() {
         </form>
       )}
       <Problems error={correct.error} />
-      <Panel title="The RBI repo rate">
-        <WideTable empty={rates.data !== undefined && rows.length === 0 ? 'No rate is entered' : undefined}>
-          <thead>
-            <tr>
-              <th>From</th>
-              <th className={styles.figure}>Rate</th>
-              <th>Entered by</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.effective_from}</td>
-                <td className={styles.figure}>{row.rate_pct}%</td>
-                <td>{row.entered_by.username}</td>
-                <td>{row.note ?? ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </WideTable>
-      </Panel>
+      <RateRows rows={rows} read={rates.data !== undefined} />
       {question}
     </section>
   )

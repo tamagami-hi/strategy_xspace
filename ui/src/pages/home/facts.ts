@@ -1,8 +1,9 @@
 import type { Catalogue, Health, MarketStatus } from '../../api/types'
-import type { MarketOverview, StoreState, UsageRow } from '../../api/types/admin'
+import type { MarketOverview, RateImportBrief, StoreState, UsageRow } from '../../api/types/admin'
 import { countText, counted, partOf } from '../../format/counts'
 import { istTime } from '../../format/time'
 import { bytesText } from '../admin/format'
+import { openText } from '../admin/MarketRate'
 
 export function sessionText(status: MarketStatus, now: number) {
   if (!status.trading_day) {
@@ -70,6 +71,13 @@ export function budgetText(store: StoreState) {
   return store.configured ? `${bytesText(store.used_bytes)} of its ${store.budget_gib} GiB budget` : 'not configured'
 }
 
+export function rateImportText(brief: RateImportBrief) {
+  if (!brief.configured) {
+    return 'import not configured'
+  }
+  return brief.open === 0 ? "agrees with RBI's figures" : openText(brief.open)
+}
+
 export function serviceText(health: Health | undefined, failed: boolean) {
   if (failed) {
     return 'did not answer'
@@ -89,9 +97,11 @@ export function problemsOf(market: MarketOverview | undefined) {
   }
   const check = market.registry?.last_check
   const refresh = market.lot_refresh.last
+  const imported = market.rate_import.last
   return [
     check?.status === 'failed' ? failedText('registry check', check.error) : null,
     refresh?.status === 'failed' ? failedText('lot refresh', refresh.error) : null,
+    imported?.status === 'failed' ? failedText('rate import', imported.error) : null,
   ].filter((problem): problem is string => problem !== null)
 }
 

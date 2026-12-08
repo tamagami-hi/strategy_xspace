@@ -31,13 +31,19 @@ export interface ErrorEnvelope {
 export interface RateStale {
   kind: 'risk_free_rate_stale'
   last_entered_ts: number | null
+  last_fetched_ts: number | null
 }
 export interface LotRefreshFailed {
   kind: 'lot_refresh_failed'
   failed_ts: number
   error: string | null
 }
-export type Reminder = RateStale | LotRefreshFailed
+export interface RateImportFailed {
+  kind: 'rate_import_failed'
+  failed_ts: number
+  error: string | null
+}
+export type Reminder = RateStale | LotRefreshFailed | RateImportFailed
 export interface Me {
   user: { id: string; username: string; role: 'admin' | 'user'; must_change_password: boolean }
   csrf_token: string
@@ -68,8 +74,11 @@ export interface RateRow {
   effective_from: string
   rate_pct: string
   rate_ppb: number
-  entered_by: { id: string; username: string }
+  source: 'admin' | 'rbi_import'
+  entered_by: { id: string; username: string } | null
   entered_ts: number
+  verified: { by: { id: string; username: string }; ts: number } | null
+  evidence: unknown
   note: string | null
 }
 export interface HolidayRow {

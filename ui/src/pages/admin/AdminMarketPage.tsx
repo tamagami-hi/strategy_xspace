@@ -1,29 +1,18 @@
 import { Link } from '@tanstack/react-router'
 import { useMarket } from '../../api/queries/admin'
-import type { ArchiveSource, NewestRate, StoreState } from '../../api/types/admin'
-import { countText, counted } from '../../format/counts'
-import { percentOfPpb } from '../../format/numbers'
+import type { ArchiveSource, StoreState } from '../../api/types/admin'
+import { countText } from '../../format/counts'
 import styles from '../../styles/admin.module.css'
 import shared from '../../styles/components.module.css'
 import { AskLotRefresh } from './AskLotRefresh'
 import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
+import { MarketRate } from './MarketRate'
 import { RegistryState } from './RegistryState'
 import { WideTable } from './WideTable'
 import { WithdrawnDays } from './WithdrawnDays'
 import { ReadFailure } from '../../components/ReadFailure'
 import { problemsOf } from './Problems'
-
-function ageText(days: number) {
-  if (days === 0) {
-    return 'today'
-  }
-  return `${counted(days, 'days')} ago`
-}
-
-function rateText(rate: NewestRate) {
-  return `${percentOfPpb(rate.rate_ppb)}% from ${rate.effective_from}, entered ${ageText(rate.age_days)}`
-}
 
 function Archive({ sources }: { sources: ArchiveSource[] }) {
   return (
@@ -87,10 +76,7 @@ export function AdminMarketPage() {
             <legend>Candles</legend>
             <p>{data.candles.available ? 'Candles are available' : 'no candle data yet'}</p>
           </fieldset>
-          <fieldset className={styles.panel}>
-            <legend>Risk-free rate</legend>
-            <p>{data.risk_free_rate ? rateText(data.risk_free_rate) : 'no rate entered'}</p>
-          </fieldset>
+          <MarketRate rate={data.risk_free_rate} brief={data.rate_import} />
           <fieldset className={styles.panel}>
             <legend>Daily lot refresh</legend>
             <LotRefreshLine refresh={data.lot_refresh} />

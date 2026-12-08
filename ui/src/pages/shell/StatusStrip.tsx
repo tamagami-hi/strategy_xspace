@@ -1,6 +1,6 @@
 import styles from '../../styles/shell.module.css'
 import { LotRefreshReminder } from '../admin/LotRefreshReminder'
-import { RateReminder } from '../admin/RateReminder'
+import { RateImportReminder, RateReminder } from '../admin/RateReminder'
 import { MarketBanner } from './MarketBanner'
 
 export function StatusStrip({ admin }: { admin: boolean }) {
@@ -9,6 +9,7 @@ export function StatusStrip({ admin }: { admin: boolean }) {
       <MarketBanner />
       {admin && <RateReminder />}
       {admin && <LotRefreshReminder />}
+      {admin && <RateImportReminder />}
     </div>
   )
 }

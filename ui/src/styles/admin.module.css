@@ -278,3 +278,18 @@
 .listPanel table td:first-child {
   padding-left: var(--inset);
 }
+.badge {
+  padding: 0.0625rem var(--space-1);
+  color: var(--color-warning);
+  background: var(--color-warning-tint);
+  border: var(--hairline) solid var(--color-warning-border);
+  border-radius: var(--radius-chip);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-3);
+}

@@ -23,7 +23,8 @@ export const overview = {
     days: [],
   },
   candles: { available: false },
-  risk_free_rate: { effective_from: '2026-10-01', rate_ppb: 52_500_000, entered_ts: AT, age_days: 9 },
+  risk_free_rate: { effective_from: '2026-10-01', rate_ppb: 52_500_000, entered_ts: AT, age_days: 9, source: 'admin', verified: false },
+  rate_import: { configured: true, last: null, folder_changed: false, open: 0 },
   lot_refresh: {
     configured: true,
     last: {

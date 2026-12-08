@@ -11,8 +11,11 @@ const row = (id: number, from: string, pct: string, note: string | null) => ({
   effective_from: from,
   rate_pct: pct,
   rate_ppb: 0,
+  source: 'admin',
   entered_by: { id: 'u1', username: 'admin' },
   entered_ts: 0,
+  verified: null,
+  evidence: null,
   note,
 })
 const DAY = 86_400_000
@@ -73,16 +76,20 @@ describe('AdminRatesPage', () => {
   })
 })
 describe('RateReminder', () => {
+  it("says when RBI's figures were last fetched beside the last entry", () => {
+    expect(reminderText(0, 2 * DAY, 10 * DAY)).toBe("Update the repo rate: last entered 10 days ago; RBI's figures last fetched 8 days ago")
+    expect(reminderText(null, 0, 9 * DAY)).toBe("Enter the repo rate: none is entered yet; RBI's figures last fetched 9 days ago")
+  })
   it('reminds the admin how many days ago the rate was entered', async () => {
-    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * DAY - 5 }])
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * DAY - 5, last_fetched_ts: null }])
     renderAt('/', { 'GET /api/v1/auth/me': stale })
     const told = await screen.findByRole('status')
     expect(told).toHaveTextContent('Update the repo rate: last entered 9 days ago')
     expect(within(told).getByRole('link', { name: 'Open the repo rate' })).toHaveAttribute('href', '/admin/rates')
   })
   it('asks for a first rate when none is entered and says nothing when none is due', () => {
-    expect(reminderText(null, 0)).toBe('Enter the repo rate: none is entered yet')
-    expect(reminderText(0, DAY)).toBe('Update the repo rate: last entered 1 day ago')
+    expect(reminderText(null, null, 0)).toBe('Enter the repo rate: none is entered yet')
+    expect(reminderText(0, null, DAY)).toBe('Update the repo rate: last entered 1 day ago')
     serve({ 'GET /api/v1/auth/me': me() })
     renderWithClient(<RateReminder />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()

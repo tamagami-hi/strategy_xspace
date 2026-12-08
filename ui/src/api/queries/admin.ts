@@ -1,11 +1,12 @@
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, type Change, getJson, sendFile, sendJson } from '../client'
 import type { HolidayRow, Items, Me, Page, RateRow, SpecialSessionRow } from '../types'
-import type { AdminAccount, AuditRow, LotsImported, MarketOverview, StorageOverview } from '../types/admin'
+import type { AdminAccount, AuditRow, LotsImported, MarketOverview, RateImportState, StorageOverview } from '../types/admin'
 import { forgetKept, keptFor } from '../../pages/shell/kept'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
+export const rateImportKey = ['admin', 'rates', 'import']
 export const holidaysKey = ['admin', 'holidays']
 export const specialSessionsKey = ['admin', 'special-sessions']
 export const plansKey = ['admin', 'plans']
@@ -46,6 +47,9 @@ export function useAccounts() {
 }
 export function useRates() {
   return useQuery({ queryKey: ratesKey, queryFn: () => getJson<Items<RateRow>>('/api/v1/admin/risk-free-rates') })
+}
+export function useRateImport() {
+  return useQuery({ queryKey: rateImportKey, queryFn: () => getJson<RateImportState>('/api/v1/admin/rates/import') })
 }
 export function useHolidays() {
   return useQuery({ queryKey: holidaysKey, queryFn: () => getJson<Items<HolidayRow>>('/api/v1/admin/holidays') })

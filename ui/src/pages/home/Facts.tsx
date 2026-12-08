@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import styles from '../../styles/home.module.css'
 
-export type FactPage = '/admin/users' | '/admin/usage' | '/admin/storage' | '/admin/health'
+export type FactPage = '/admin/users' | '/admin/usage' | '/admin/storage' | '/admin/rates' | '/admin/health'
 
 export interface Fact {
   label: string

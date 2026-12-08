@@ -254,6 +254,8 @@ export interface NewestRate {
   rate_ppb: number
   entered_ts: number
   age_days: number
+  source: 'admin' | 'rbi_import'
+  verified: boolean
 }
 export interface RegistryState {
   ids: number
@@ -268,5 +270,48 @@ export interface MarketOverview {
   store: StoreState
   candles: { available: boolean }
   risk_free_rate: NewestRate | null
+  rate_import: RateImportBrief
   lot_refresh: LotRefresh
+}
+export interface RateRowInForce {
+  id: number | null
+  effective_from: string
+  rate_ppb: number
+}
+export type RateDisagreement =
+  | { kind: 'same_date'; effective_from: string; row_id: number; row_ppb: number; rbi_ppb: number }
+  | { kind: 'not_entered'; effective_from: string; rbi_ppb: number }
+  | { kind: 'observed'; week_ended: string; rbi_ppb: number; row: RateRowInForce | null; seen: 'observation' | 'evidence' }
+export interface RateChange {
+  rate_ppb: number
+  effective_from: string | null
+  basis: 'mpc_decision' | 'unknown_date'
+  previous_ppb: number
+  last_week_before: string
+  first_week_at_rate: string
+  evidence: unknown
+}
+export interface RateUndated {
+  change: RateChange
+  resolved_by: number | null
+}
+export interface RateImportSummary {
+  sha256: { changes: string | null; observations: string | null }
+  newest_week: { week_ended: string; rate_ppb: number } | null
+  entered: unknown[]
+}
+export interface RateImportRun extends JobEnded {
+  job_id: string
+  summary: RateImportSummary | null
+}
+export interface RateImportBrief {
+  configured: boolean
+  last: RateImportRun | null
+  folder_changed: boolean | null
+  open: number
+}
+export interface RateImportState extends RateImportBrief {
+  waiting: boolean
+  disagreements: RateDisagreement[]
+  undated: RateUndated[]
 }

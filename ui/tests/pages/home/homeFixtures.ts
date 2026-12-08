@@ -58,6 +58,7 @@ export function overview(patch: Partial<MarketOverview> = {}): MarketOverview {
     store: { configured: true, budget_gib: 20, used_bytes: 5 * 1024 ** 3, stored_days: 84, days: [] },
     candles: { available: false },
     risk_free_rate: null,
+    rate_import: { configured: true, last: null, folder_changed: false, open: 0 },
     lot_refresh: { configured: true, last: null },
     ...patch,
   }

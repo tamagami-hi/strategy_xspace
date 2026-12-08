@@ -212,7 +212,7 @@ describe('the shell around every page', () => {
   })
 
   it('reminds the admin of a stale repo rate on every page', async () => {
-    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000 }])
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null }])
     renderAt('/strategies', { 'GET /api/v1/auth/me': stale, 'GET /api/v1/strategies?limit=500': json(page([])) })
     expect(await screen.findByText('Update the repo rate: last entered 9 days ago')).toBeInTheDocument()
   })

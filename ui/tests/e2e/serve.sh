@@ -8,10 +8,11 @@ first=
 second=
 worker=
 named="$SSP_HOME/target/e2e-data/${SSP_HTTP_ADDR##*:}.database"
+rates="$SSP_HOME/target/e2e-data/${SSP_HTTP_ADDR##*:}.rates"
 cleanup() {
   [ -n "$master" ] && kill -TERM "$master" 2>/dev/null
   psql "$SSP_TEST_DATABASE_URL" -qc "drop database if exists $name with (force)"
-  rm -rf "$data" "$data-span" "$named"
+  rm -rf "$data" "$data-span" "$named" "$rates"
 }
 trap cleanup EXIT
 trap 'for each in "$first" "$second" "$worker"; do [ -n "$each" ] && kill -TERM "$each" 2>/dev/null; done' TERM INT
@@ -20,6 +21,10 @@ printf '%s\n' "$name" > "$named"
 export SSP_DATABASE_URL="${SSP_TEST_DATABASE_URL%/*}/$name"
 export SSP_APP_DATA_DIR="$data"
 export SSP_SPAN_DIR="$data-span"
+rm -rf "$rates"
+mkdir -p "$rates"
+printf '[]\n' > "$rates/changes.json"
+export SSP_RATES_DIR="$rates"
 candles="$SSP_HOME/tests/fixtures/candles/OHLC"
 [ -d "$candles/1MIN" ] && export SSP_CANDLES_DIR="$candles"
 node "$SSP_HOME/ui/tests/e2e/spanDays.mjs" "$SSP_SPAN_DIR" || exit 1

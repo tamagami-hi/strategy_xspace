@@ -4,7 +4,7 @@ import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/home.module.css'
 import { type Fact, Facts } from './Facts'
-import { accountsText, budgetText, problemsOf, serviceText, storedText } from './facts'
+import { accountsText, budgetText, problemsOf, rateImportText, serviceText, storedText } from './facts'
 
 export function AdminCard() {
   const usage = useUsage(true)
@@ -18,7 +18,17 @@ export function AdminCard() {
           { label: 'Results stored', value: storedText(usage.data.items), to: '/admin/usage' as const },
         ]
       : []),
-    ...(market.data ? [{ label: 'Replay store', value: budgetText(market.data.store), to: '/admin/storage' as const }] : []),
+    ...(market.data
+      ? [
+          { label: 'Replay store', value: budgetText(market.data.store), to: '/admin/storage' as const },
+          {
+            label: 'Repo rate',
+            value: rateImportText(market.data.rate_import),
+            to: '/admin/rates' as const,
+            tone: market.data.rate_import.open > 0 ? ('problem' as const) : undefined,
+          },
+        ]
+      : []),
     { label: 'Service', value: service, to: '/admin/health', tone: service === 'healthy' ? undefined : 'problem' },
   ]
   const problems = problemsOf(market.data)
