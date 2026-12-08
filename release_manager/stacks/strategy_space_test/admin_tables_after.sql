@@ -1,8 +1,9 @@
 -- Every live user a row names becomes the test admin, so a row keeps whether
 -- it was verified and who entered it is someone the test database knows.
 -- The live rows replace the migrations' seeds whole; the test's own job
--- limits (its smaller caps) stay, the replay store's budget is not copied
--- (the test has no store), and the market-hours hold is switched on.
+-- limits stay (ssp-test-profile writes them by the clock, DEP-17), the replay
+-- store's budget is not copied (the test has no store), and the market-hours
+-- hold is off, so the test runs its market-hours profile in the session.
 do $$
 declare
     test_admin uuid := (select id from public.users where role = 'admin' order by created_at limit 1);
@@ -23,7 +24,7 @@ begin
         'cache_budget_gib', 'market_hours_hold'
     );
     insert into ssp_import.settings (key, value, updated_by, updated_at)
-        values ('market_hours_hold', 'true'::jsonb, test_admin, now());
+        values ('market_hours_hold', 'false'::jsonb, test_admin, now());
 end
 $$;
 

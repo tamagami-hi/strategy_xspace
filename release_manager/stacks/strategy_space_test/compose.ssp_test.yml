@@ -27,9 +27,13 @@
 # store's fallback), and the admin tables are copied once from the newest live
 # pre-deploy dump. The FYERS candle files (D73) are read-only at /data/candles,
 # where the app reads them as SSP_CANDLES_DIR; the live stack mounts none yet.
-# The caps are small so the box keeps its capture: 4 cores and
-# 6.5 GiB in all, and the admin's market-hours hold stays on, so jobs wait for
-# the close.
+# The caps keep within 80% of beonedge (DEP-16): no container above 0.8 x its
+# cores, the memory caps within 0.8 x its memory, and the app and the worker at
+# CPU weight 256 and first for the OOM killer, so the capture and the live
+# stack win any contention. ssp-test-profile sets the job limits by the clock
+# (DEP-17, profile.sql): 2 builder, 2 per-user and 2 analysis jobs in market
+# hours on a trading day, 4, 4 and 1 at every other time, weekends and the
+# admin's holidays included. The market-hours hold is off.
 #
 # No env_file on purpose, as live: a key listed with no value takes its value
 # from env/ssp_test.env on the server (secrets made there by ssp_test.sh).
@@ -108,10 +112,11 @@ services:
       SSP_REQUIRE_ACCESS: "false"
       TZ: Asia/Kolkata
       SSP_LOG: info
-      # One builder job and one replay at a time: the budget of 2 cores.
-      SSP_MAX_JOBS_PER_USER: "1"
-      SSP_MAX_BUILDER_JOBS: "1"
-      SSP_MAX_ANALYSIS_JOBS: "1"
+      # The seeds of the job limits, the after-hours profile's; ssp-test-profile
+      # writes the limits in force every minute (DEP-17). One replay at a time.
+      SSP_MAX_JOBS_PER_USER: "4"
+      SSP_MAX_BUILDER_JOBS: "4"
+      SSP_MAX_ANALYSIS_JOBS: "2"
       SSP_MAX_REPLAYS_PER_USER: "1"
       # Dhan's public scrip master, as .env.example holds it for live (no
       # credential): the app downloads it each market day from 09:00 IST and
@@ -175,9 +180,11 @@ services:
         bind:
           create_host_path: false
     stop_grace_period: 30s
-    cpus: "2"
-    mem_limit: 3g
-    memswap_limit: 3g
+    cpus: "6"
+    cpu_shares: 256
+    oom_score_adj: 800
+    mem_limit: 6g
+    memswap_limit: 6g
     pids_limit: 512
 
   worker:
@@ -193,8 +200,9 @@ services:
     environment:
       SSP_APP_DATA_DIR: /app/data
       TZ: Asia/Kolkata
-      # One analysis at a time, within architecture §6's 2,048 MiB.
-      SSP_MAX_ANALYSIS_JOBS: "1"
+      # Two analyses at most, each within architecture §6's 2,048 MiB; the
+      # settings row that ssp-test-profile writes says how many run now.
+      SSP_MAX_ANALYSIS_JOBS: "2"
       SSP_WORKER_MEMORY_MIB: "2048"
       SSP_DATABASE_URL:
       SSP_WORKER_CPU_SECONDS:
@@ -208,10 +216,47 @@ services:
         bind:
           create_host_path: false
     stop_grace_period: 30s
-    cpus: "1.5"
-    mem_limit: 3g
-    memswap_limit: 3g
+    cpus: "6"
+    cpu_shares: 256
+    oom_score_adj: 900
+    mem_limit: 5g
+    memswap_limit: 5g
     pids_limit: 512
+
+  # The job limits by the clock (DEP-17): profile.sql every minute, through the
+  # app's own database login, in the pinned Postgres image for its psql.
+  profile:
+    <<: *service
+    image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    container_name: ssp-test-profile
+    user: "${SSP_UID}:${SSP_UID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Kolkata
+      SSP_DATABASE_URL:
+    command:
+      - sh
+      - -c
+      - >-
+        while :; do
+        psql "$$SSP_DATABASE_URL" -X -q -t -A -w -v ON_ERROR_STOP=1 -v now='now()' -f /etc/ssp-test/profile.sql
+        || echo "profile: not applied at $$(date -Iseconds)";
+        sleep 60;
+        done
+    volumes:
+      - type: bind
+        source: ./profile.sql
+        target: /etc/ssp-test/profile.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    stop_grace_period: 5s
+    cpus: "0.1"
+    mem_limit: 64m
+    memswap_limit: 64m
+    pids_limit: 32
 
 volumes:
   pg-data:

@@ -92,6 +92,8 @@ gate() {
     problems="$(compose config --format json | jq -r --arg archive "$SSP_ARCHIVE_ROOT" \
         --arg span "$SSP_SPAN_ROOT" --arg rates "$SSP_RATES_ROOT" --arg candles "$SSP_CANDLES_ROOT" --arg hba "$ROOT/pg_hba.conf" \
         --arg market "$SSP_MARKET_ROOT" --arg registry "$SSP_REGISTRY_ROOT" --arg lots "$SSP_LOTS_ROOT" \
+        --arg profile "$ROOT/profile.sql" --argjson nproc "${SSP_GATE_NPROC:-$(nproc)}" \
+        --argjson memtotal "${SSP_GATE_MEM_BYTES:-$(awk '/^MemTotal:/ { print $2 * 1024 }' /proc/meminfo)}" \
         -f "$ROOT/gate.jq" 2>/dev/null)" \
         || die "the gate could not read $COMPOSE_NAME"
     [[ -z "$problems" ]] || die "refusing $COMPOSE_NAME: $problems"
@@ -165,8 +167,8 @@ initialised() {
 
 # The first start runs the app once with no archive, so it migrates the
 # database and seeds the test admin but starts no job runner. The runner
-# claims within a second of starting, so the hold must be in the settings
-# before it first runs, or the registration would start during the session.
+# claims within a second of starting, so the admin rows, the hold's setting
+# among them (off, DEP-17), must be in place before it first runs.
 initialise() {
     say "first start: the schema and the test admin, with no job runner"
     compose run -d --no-deps --name "$INIT_CONTAINER" -e SSP_ARCHIVE_DIR= app >/dev/null

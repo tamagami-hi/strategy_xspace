@@ -12,7 +12,7 @@
 #   ssp_test.sh seed-move VERSION  a stand-in for the live app data, to rehearse the move
 #   ssp_test.sh down [--volumes]   stop it; --volumes also deletes its data
 #   ssp_test.sh status             containers, version, health, registration, hold
-#   ssp_test.sh logs [SERVICE]     the last 200 lines of postgres, app or worker
+#   ssp_test.sh logs [SERVICE]     the last 200 lines of postgres, app, worker or profile
 #   ssp_test.sh load BUNDLE_DIR    ship an export's app and worker images, load them
 #   ssp_test.sh admin-password     a new test admin password, kept on the server only
 #   ssp_test.sh old-copies [--remove]
@@ -78,10 +78,10 @@ on_server() {
 sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
         -C "$HERE" ssp_test.sh _ssp_test_up.sh _ssp_test_ops.sh "$COMPOSE_NAME" gate.jq pg_hba.conf \
-        admin_tables_before.sql admin_tables_after.sql \
+        profile.sql admin_tables_before.sql admin_tables_after.sql \
         -C "$HERE/../strategy_space" paths.json \
         -C "$HERE/../_shared" _ssp_data_home.sh \
-        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT && chmod 644 $ROOT/pg_hba.conf"
+        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT && chmod 644 $ROOT/pg_hba.conf $ROOT/profile.sql"
 }
 
 # A bundle's tag may already name an image on the box, and the live stack may
