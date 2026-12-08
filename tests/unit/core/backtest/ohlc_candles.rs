@@ -15,7 +15,15 @@ fn at(date: Date, clock: Time) -> i64 {
     (unix_second(date, clock) * 1_000) as i64
 }
 
-type Seen = (i64, u16, i64, [i64; 4], FillFrame, CandlePoint);
+type Seen = (
+    i64,
+    u16,
+    i64,
+    [i64; 4],
+    FillFrame,
+    CandlePoint,
+    Option<FillFrame>,
+);
 
 fn seen(path: PathOrder) -> Vec<Seen> {
     let root = run_week();
@@ -41,6 +49,7 @@ fn seen(path: PathOrder) -> Vec<Seen> {
                 [candle.open, candle.high, candle.low, candle.close],
                 candle.frame,
                 candle.point,
+                candle.between.map(|between| between.from),
             )
         })
         .collect()
@@ -61,6 +70,7 @@ fn opened(date: Date) -> [Seen; 2] {
             SHORT_0920,
             FillFrame::NextOpen,
             CandlePoint::Open,
+            None,
         ),
         (
             minute,
@@ -69,15 +79,17 @@ fn opened(date: Date) -> [Seen; 2] {
             HEDGE_0920,
             FillFrame::NextOpen,
             CandlePoint::Open,
+            None,
         ),
     ]
 }
 
-fn stopped(frame: FillFrame) -> [Seen; 2] {
+fn stopped(frame: FillFrame, from: FillFrame, (short, hedge): (i64, i64)) -> [Seen; 2] {
     let minute = at(WEDNESDAY, time!(10:00:00));
+    let point = CandlePoint::High;
     [
-        (minute, 0, 33_000, SHORT_1000, frame, CandlePoint::High),
-        (minute, 1, 10_500, HEDGE_1000, frame, CandlePoint::High),
+        (minute, 0, short, SHORT_1000, frame, point, Some(from)),
+        (minute, 1, hedge, HEDGE_1000, frame, point, Some(from)),
     ]
 }
 
@@ -91,6 +103,7 @@ fn timed_out() -> [Seen; 2] {
             SHORT_0920,
             FillFrame::NextOpen,
             CandlePoint::Open,
+            None,
         ),
         (
             minute,
@@ -99,6 +112,7 @@ fn timed_out() -> [Seen; 2] {
             HEDGE_0920,
             FillFrame::NextOpen,
             CandlePoint::Open,
+            None,
         ),
     ]
 }
@@ -107,7 +121,7 @@ fn timed_out() -> [Seen; 2] {
 fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme2),
+        stopped(FillFrame::Extreme2, FillFrame::Extreme1, (12_514, 2_964)),
         opened(THURSDAY),
         timed_out(),
     ]
@@ -119,7 +133,7 @@ fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
 fn low_first_names_the_first_extreme_where_the_put_reads_its_high() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme1),
+        stopped(FillFrame::Extreme1, FillFrame::Open, (12_509, 2_959)),
         opened(THURSDAY),
         timed_out(),
     ]

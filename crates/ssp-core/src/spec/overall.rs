@@ -65,6 +65,7 @@ pub(super) struct OverallExit {
     pub(super) reason: FillReason,
     pub(super) on: Option<ReentryOn>,
     pub(super) detail: Value,
+    pub(super) level: Option<i128>,
 }
 
 pub(super) fn level_of(level: &OverallLevel, sign: i128, premium: Option<i128>) -> Option<i128> {
@@ -226,6 +227,7 @@ impl OverallGuard {
                 reason: FillReason::OverallSl,
                 on: Some(ReentryOn::StopLoss),
                 detail: json!({ "stop": stop, "premium_paise": i64::try_from(now).ok() }),
+                level: None,
             })
     }
 
@@ -247,12 +249,11 @@ impl OverallGuard {
             reason,
             on: None,
             detail: json!({ "limit": limit, "mtm_paise": mtm }),
+            level: None,
         };
         let loss = limits.max_loss_paise.as_ref().and_then(|max| max.literal());
-        let profit = limits
-            .max_profit_paise
-            .as_ref()
-            .and_then(|max| max.literal());
+        let profit = limits.max_profit_paise.as_ref();
+        let profit = profit.and_then(|max| max.literal());
         if loss.is_some_and(|max| i128::from(mtm) <= -i128::from(max)) {
             Some(reached("max_loss", FillReason::OverallSl))
         } else if profit.is_some_and(|max| mtm >= max) {
@@ -309,18 +310,18 @@ impl OverallGuard {
                 reason: FillReason::OverallSl,
                 on: Some(ReentryOn::StopLoss),
                 detail,
+                level: Some(stop),
             });
         }
         let target = risk.target.as_ref();
-        if target
-            .and_then(|level| level_of(level, 1, premium))
-            .is_some_and(|target| scaled >= target)
-        {
+        let target = target.and_then(|level| level_of(level, 1, premium));
+        if target.is_some_and(|target| scaled >= target) {
             return Some(OverallExit {
                 kind: "overall_target",
                 reason: FillReason::Target,
                 on: Some(ReentryOn::Target),
                 detail,
+                level: target,
             });
         }
         self.best = self.best.max(mtm);
@@ -357,7 +358,7 @@ impl Strategy<'_> {
         let Some(exit) = self.overall.judge(risk, marked, premium) else {
             return;
         };
-        sim.square_off(view, now.second, exit.reason);
+        self.square_off_crossed(view, sim, now, risk.check_on, (&exit, false));
         self.close_all();
         self.event(now.second, exit.kind, None, exit.detail);
         if let Some(on) = exit.on {

@@ -36,8 +36,14 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
         .iter()
         .find(|trade| trade["leg"] == 0 && trade["entry_date"] == "2026-07-29")
         .unwrap();
+    let mut exit = short["exit_candle"].clone();
+    let between = exit.as_object_mut().and_then(|exit| exit.remove("between"));
+    let between = between.unwrap_or_default();
+    assert_eq!(between["from"], "extreme_1", "{short}");
+    let fraction = between["fraction"].as_f64().unwrap_or(-1.0);
+    assert!((fraction - 5_474.0 / 25_960.0).abs() < 1e-3, "{short}");
     assert_eq!(
-        (&short["entry_candle"], &short["exit_candle"]),
+        (&short["entry_candle"], &exit),
         (
             &json!({
                 "minute_start": WEDNESDAY_0920,

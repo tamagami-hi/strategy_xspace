@@ -51,14 +51,14 @@ fn entries(date: Date) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
     ]
 }
 
-fn stopped(clock: Time) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
+fn stopped(clock: Time, (short, hedge): (i64, i64)) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
     let frame = at(WEDNESDAY, clock);
     [
         (
             frame,
             SHORT,
             Side::Buy,
-            32_950 + 50,
+            short + 50,
             LOT,
             FillReason::OverallSl,
         ),
@@ -66,7 +66,7 @@ fn stopped(clock: Time) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
             frame,
             HEDGE,
             Side::Sell,
-            10_550 - 50,
+            hedge - 50,
             LOT,
             FillReason::OverallSl,
         ),
@@ -96,11 +96,12 @@ fn time_exits() -> [(i64, u16, Side, i64, i64, FillReason); 2] {
 }
 
 #[test]
-fn a_put_credit_enters_at_the_next_open_stops_at_the_red_minutes_low_and_exits_at_the_1510_open() {
+fn a_put_credit_enters_at_the_next_open_stops_at_its_level_in_the_red_minute_and_exits_at_the_1510_open()
+ {
     let fills = put_credit_fills(PathOrder::Colour);
     let expected: Vec<_> = [
         entries(WEDNESDAY),
-        stopped(time!(10:00:45)),
+        stopped(time!(10:00:45), (12_464, 3_014)),
         entries(THURSDAY),
         time_exits(),
     ]
@@ -113,7 +114,7 @@ fn low_first_moves_the_stop_to_the_minutes_first_extreme() {
     let fills = put_credit_fills(PathOrder::LowFirst);
     let expected: Vec<_> = [
         entries(WEDNESDAY),
-        stopped(time!(10:00:30)),
+        stopped(time!(10:00:30), (12_459, 3_009)),
         entries(THURSDAY),
         time_exits(),
     ]
@@ -242,4 +243,22 @@ fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
         )
     };
     assert_eq!(seen(&entries), days.map(at_settle));
+}
+
+#[test]
+fn the_put_credit_stop_lost_half_its_premium_to_the_paisa_before_slippage() {
+    for path in [PathOrder::Colour, PathOrder::LowFirst] {
+        let fills = put_credit_fills(path);
+        let paid = |fill: &Fill| match fill.side {
+            Side::Buy => fill.fill_price,
+            Side::Sell => -fill.fill_price,
+        };
+        let unslipped = |fill: &Fill| paid(fill) - if fill.opens { 0 } else { 50 };
+        let loss: i64 = fills[..4].iter().map(unslipped).sum();
+        let premium: i64 = fills[..2].iter().map(|fill| -paid(fill)).sum();
+        assert_eq!(
+            (loss * 2, fills[2].reason),
+            (premium, FillReason::OverallSl)
+        );
+    }
 }

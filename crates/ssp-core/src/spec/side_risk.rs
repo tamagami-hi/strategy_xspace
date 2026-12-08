@@ -25,7 +25,7 @@ impl Strategy<'_> {
             let book = book_risk(&self.side_risks, self.condition_day.side, risk);
             let judged = self.overall.judge_side(now.second, book, marked, premium);
             if let Some(exit) = judged {
-                self.square_off_book(view, sim, now.second, exit.reason);
+                self.square_off_crossed(view, sim, now, risk.check_on, (&exit, true));
                 self.end_book();
                 self.event(now.second, exit.kind, None, exit.detail);
                 if let Some(on) = exit.on {
