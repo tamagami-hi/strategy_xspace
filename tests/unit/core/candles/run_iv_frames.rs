@@ -74,7 +74,7 @@ fn lowest_atm_iv_over_ten_minutes_at_a_close_sees_an_earlier_extreme_frame() {
 }
 
 #[test]
-fn black76_frames_still_judges_an_entry_at_close_frames_only() {
+fn black76_frames_judges_an_entry_at_every_frame_and_black76_at_closes_only() {
     let mut frames = spiked_minute();
     frames.extend([
         steady(CLOSE + 15, TWELVE),
@@ -83,12 +83,7 @@ fn black76_frames_still_judges_an_entry_at_close_frames_only() {
         steady(CLOSE + 60, TWENTY_FIVE),
     ]);
     let entering = bench(&frames).entering_late_on("atm_iv > 0.2");
-    let judged = (CLOSE + 60) as i64;
-    for form in [IvForm::Black76Frames, IvForm::Black76] {
-        assert_eq!(
-            entering.event_seconds(form, "skip_day"),
-            [judged],
-            "{form:?}"
-        );
-    }
+    let judged = |form| entering.event_seconds(form, "skip_day");
+    assert_eq!(judged(IvForm::Black76Frames), [(CLOSE - 30) as i64]);
+    assert_eq!(judged(IvForm::Black76), [(CLOSE + 60) as i64]);
 }

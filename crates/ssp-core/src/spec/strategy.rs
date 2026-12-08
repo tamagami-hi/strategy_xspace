@@ -261,6 +261,11 @@ impl<'a> Strategy<'a> {
     }
 
     pub(super) fn judges_entries(&self, second: u64) -> bool {
+        let every_frame = self.candle_iv.is_none_or(IvForm::at_every_frame);
+        every_frame || self.at_close(second)
+    }
+
+    pub(super) fn at_close(&self, second: u64) -> bool {
         !self.candle_frames || second.is_multiple_of(CANDLE_SECONDS)
     }
 

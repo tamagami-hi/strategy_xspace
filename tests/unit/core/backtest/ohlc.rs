@@ -203,7 +203,7 @@ fn the_first_days_spike_reads_only_earlier_candle_days() {
     assert_eq!(
         seen(&wednesday[..1]),
         [(
-            at(WEDNESDAY, time!(09:46:15)),
+            at(WEDNESDAY, time!(09:46:00)),
             SHORT,
             Side::Sell,
             7_400 - 50,

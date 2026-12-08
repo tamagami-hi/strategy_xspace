@@ -4,6 +4,7 @@ use crate::archive::layout::parse_date;
 use crate::archive::support::{named, write_day_file};
 use crate::backtest::support::edited;
 use crate::calendar::market::Unannualised;
+use crate::candles::iv::IvForm;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
@@ -106,6 +107,13 @@ fn registered() -> Registry {
     registry
 }
 
+#[derive(Debug, Clone, Copy)]
+enum Judged {
+    Seconds,
+    EveryFrame,
+    Closes,
+}
+
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Decided {
     entries: Vec<u64>,
@@ -152,7 +160,7 @@ impl Bench {
         unix_second(self.day.date(), time!(15:30))
     }
 
-    fn strategy(&self, candles: bool) -> Strategy<'_> {
+    fn strategy(&self, judged: Judged) -> Strategy<'_> {
         let rules = DayRules {
             document: &self.document,
             date: self.day.date(),
@@ -182,10 +190,10 @@ impl Bench {
             entries_end: None,
         };
         let strategy = Strategy::new(rules);
-        if candles {
-            strategy.with_candle_frames()
-        } else {
-            strategy
+        match judged {
+            Judged::Seconds => strategy,
+            Judged::EveryFrame => strategy.with_candle_frames(),
+            Judged::Closes => strategy.with_candle_frames().with_candle_iv(IvForm::Fyers),
         }
     }
 
@@ -217,9 +225,9 @@ fn moment(second: u64, realised: Option<i64>) -> Moment {
     }
 }
 
-fn walk(document: Document, minutes: &[Minute], candles: bool) -> Decided {
+fn walk(document: Document, minutes: &[Minute], judged: Judged) -> Decided {
     let bench = Bench::new(document, minutes);
-    let mut strategy = bench.strategy(candles);
+    let mut strategy = bench.strategy(judged);
     let (mut sim, mut view) = (bench.sim(), bench.view());
     strategy.open_expressions(&mut view);
     let mut decided = Decided::default();
@@ -239,9 +247,9 @@ fn walk(document: Document, minutes: &[Minute], candles: bool) -> Decided {
     decided
 }
 
-fn spike_minute(minutes: &[Minute], candles: bool, second: u64) -> Option<f64> {
+fn spike_minute(minutes: &[Minute], judged: Judged, second: u64) -> Option<f64> {
     let bench = Bench::new(document("09:15:00", "spot > 1", "spot > 99999"), minutes);
-    let strategy = bench.strategy(candles);
+    let strategy = bench.strategy(judged);
     let (sim, mut view) = (bench.sim(), bench.view());
     view.advance(second);
     let previous = BTreeMap::new();
@@ -257,40 +265,65 @@ fn spike_minute(minutes: &[Minute], candles: bool, second: u64) -> Option<f64> {
     market.minute(MinuteSeries::Spot, 0)
 }
 
-fn entries(from: &str, minutes: &[Minute], candles: bool) -> Vec<u64> {
+fn entries(from: &str, minutes: &[Minute], judged: Judged) -> Vec<u64> {
     walk(
         document(from, "spot > 25000", "spot > 99999"),
         minutes,
-        candles,
+        judged,
     )
     .entries
 }
 
 #[test]
-fn an_entry_true_only_at_an_open_or_an_extreme_frame_never_enters_and_one_true_at_a_close_does() {
+fn an_entry_true_only_at_an_open_or_an_extreme_frame_enters_there_unless_iv_is_known_at_closes_only()
+ {
     let minutes = [[ABOVE, ABOVE, ABOVE, BELOW], [BELOW, BELOW, BELOW, ABOVE]];
-    assert_eq!(entries("09:15:00", &minutes, true), [OPEN + 120]);
-    assert_eq!(entries("09:15:00", &minutes, false), [OPEN + 15]);
+    assert_eq!(
+        entries("09:15:00", &minutes, Judged::EveryFrame),
+        [OPEN + 15]
+    );
+    assert_eq!(entries("09:15:00", &minutes, Judged::Seconds), [OPEN + 15]);
+    assert_eq!(entries("09:15:00", &minutes, Judged::Closes), [OPEN + 120]);
+    let at_the_extreme = [[BELOW, ABOVE, BELOW, BELOW]];
+    assert_eq!(
+        entries("09:15:00", &at_the_extreme, Judged::EveryFrame),
+        [OPEN + 30]
+    );
+    assert!(entries("09:15:00", &at_the_extreme, Judged::Closes).is_empty());
 }
 
 #[test]
-fn an_entry_s_edge_is_measured_from_the_last_close() {
+fn an_entry_s_edge_is_measured_from_the_previous_frame_or_from_the_last_close() {
     let held_across = [
         [BELOW, BELOW, BELOW, ABOVE],
         [BELOW, BELOW, BELOW, ABOVE],
         [BELOW, BELOW, BELOW, BELOW],
         [BELOW, BELOW, BELOW, ABOVE],
     ];
-    assert_eq!(entries("09:16:10", &held_across, true), [OPEN + 240]);
+    assert_eq!(
+        entries("09:16:10", &held_across, Judged::EveryFrame),
+        [OPEN + 120]
+    );
+    assert_eq!(
+        entries("09:16:10", &held_across, Judged::Closes),
+        [OPEN + 240]
+    );
     let risen_since = [[BELOW, BELOW, BELOW, BELOW], [ABOVE, ABOVE, ABOVE, ABOVE]];
-    assert_eq!(entries("09:16:10", &risen_since, true), [OPEN + 120]);
+    assert_eq!(
+        entries("09:16:10", &risen_since, Judged::EveryFrame),
+        [OPEN + 75]
+    );
+    assert_eq!(
+        entries("09:16:10", &risen_since, Judged::Closes),
+        [OPEN + 120]
+    );
 }
 
 #[test]
 fn an_exit_condition_is_judged_at_every_frame() {
     let document = document("09:15:00", "spot > 25000", "spot > 25200");
     let minutes = [[BELOW, BELOW, BELOW, ABOVE], [ABOVE, HIGHER, ABOVE, ABOVE]];
-    let decided = walk(document, &minutes, true);
+    let decided = walk(document, &minutes, Judged::EveryFrame);
     assert_eq!(
         decided,
         Decided {
@@ -303,7 +336,11 @@ fn an_exit_condition_is_judged_at_every_frame() {
 #[test]
 fn spike_s_minute_for_today_on_candle_frames_is_the_close_frame_s_value() {
     let minutes = [[2_501_000, 2_499_000, 2_503_000, 2_502_000]];
-    assert_eq!(spike_minute(&minutes, true, OPEN + 60), Some(2_502_000.0));
-    assert_eq!(spike_minute(&minutes, false, OPEN + 60), Some(2_503_000.0));
-    assert_eq!(spike_minute(&minutes, true, OPEN + 45), None);
+    let frames = Judged::EveryFrame;
+    assert_eq!(spike_minute(&minutes, frames, OPEN + 60), Some(2_502_000.0));
+    assert_eq!(
+        spike_minute(&minutes, Judged::Seconds, OPEN + 60),
+        Some(2_503_000.0)
+    );
+    assert_eq!(spike_minute(&minutes, frames, OPEN + 45), None);
 }

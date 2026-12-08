@@ -263,3 +263,7 @@ mod refusal_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_files.rs"]
 mod file_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_entries.rs"]
+mod entry_tests;

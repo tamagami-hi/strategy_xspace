@@ -222,17 +222,20 @@ pub fn spiked(threshold: u32) -> Document {
 }
 
 pub fn spiked_on(series: &str, threshold: u32) -> Document {
+    let mut json = entering_on(&format!(
+        "spike(\"{series}\", 5m, 2, 5m).up >= param(\"k\")"
+    ));
+    json["parameters"] = json!({ "k": { "value": threshold } });
+    read_only(&json)
+}
+
+pub fn entering_on(condition: &str) -> Value {
     let mut json = put_credit();
     json["legs"] = json!([put("pe_short", "sell", "ATM")]);
     json["overall_risk"] = Value::Null;
-    json["parameters"] = json!({ "k": { "value": threshold } });
     json["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
-    json["entry"] = json!({
-        "type": "condition",
-        "expr": format!("spike(\"{series}\", 5m, 2, 5m).up >= param(\"k\")"),
-        "max_entries": 1
-    });
-    read_only(&json)
+    json["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
+    json
 }
 
 pub fn with_fyers_iv(candles: CandleRun<'_>) -> CandleRun<'_> {
