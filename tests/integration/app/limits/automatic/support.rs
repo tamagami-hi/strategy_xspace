@@ -105,6 +105,7 @@ pub async fn ticking(app: &TestApp) -> tokio::task::JoinHandle<()> {
             archive: None,
             data: None,
             span_configured: false,
+            rates: None,
         }
         .run(),
     )

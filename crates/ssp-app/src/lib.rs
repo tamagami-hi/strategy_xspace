@@ -43,6 +43,7 @@ use jobs::lot_days::LotDays;
 use jobs::lot_refresh::{self, LotRefresh};
 use jobs::market_read::{self, MarketRead};
 use jobs::queue::{self, Kind};
+use jobs::rate_import::{self, RateImport};
 use jobs::registry::{self, Registration};
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
@@ -156,6 +157,7 @@ pub async fn run_with(
                 lot_master_url: config.lot_master_url.clone(),
                 cache: config.cache_dir.clone(),
                 span: config.span_dir.clone(),
+                rates: config.rates_dir.clone(),
                 candles: config.candles_dir.clone(),
             };
             let started = start_jobs(pool, &runtime, &catalogues, sources, app_data, optional);
@@ -208,6 +210,7 @@ struct Optional {
     lot_master_url: Option<String>,
     cache: Option<PathBuf>,
     span: Option<PathBuf>,
+    rates: Option<PathBuf>,
     candles: Option<PathBuf>,
 }
 
@@ -223,6 +226,7 @@ async fn start_jobs(
         lot_master_url,
         cache: cache_dir,
         span,
+        rates,
         candles,
     } = optional;
     let archive = &sources.archive;
@@ -296,6 +300,17 @@ async fn start_jobs(
         }
         None => tracing::warn!("jobs: no lot refresh, since SSP_LOT_MASTER_URL is unset"),
     }
+    match &rates {
+        Some(dir) => {
+            let import = RateImport {
+                pool: pool.clone(),
+                dir: dir.clone(),
+                clock: runtime.clock.clone(),
+            };
+            handlers.insert(Kind::RateImport, rate_import::handler(Arc::new(import)));
+        }
+        None => tracing::warn!("jobs: no repo-rate import, since SSP_RATES_DIR is unset"),
+    }
     let runner = Runner {
         pool: pool.clone(),
         clock: runtime.clock.clone(),
@@ -305,6 +320,7 @@ async fn start_jobs(
         archive: Some(archive.clone()),
         data: Some(app_data.to_path_buf()),
         span_configured: span.is_some(),
+        rates,
     };
     if span.is_none() {
         tracing::warn!("jobs: NSE's day lots are not read, since SSP_SPAN_DIR is unset");

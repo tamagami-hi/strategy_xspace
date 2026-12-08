@@ -2,6 +2,7 @@ use crate::db::admin_rows::{RowError, taken};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
+use ssp_core::tables::RiskFreeRateRow;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
@@ -166,4 +167,20 @@ pub async fn lock(connection: &mut PgConnection) -> sqlx::Result<()> {
         .execute(connection)
         .await?;
     Ok(())
+}
+
+pub async fn table(connection: &mut PgConnection) -> sqlx::Result<Vec<RiskFreeRateRow>> {
+    let rows: Vec<(i64, Date, i64)> = sqlx::query_as(
+        "select id, effective_from, rate_ppb from risk_free_rates order by effective_from, id",
+    )
+    .fetch_all(connection)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, effective_from, rate_ppb)| RiskFreeRateRow {
+            id,
+            effective_from,
+            rate_ppb,
+        })
+        .collect())
 }

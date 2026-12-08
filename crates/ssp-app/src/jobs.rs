@@ -15,6 +15,7 @@ pub mod lot_refresh;
 pub mod market;
 pub mod market_read;
 pub mod queue;
+pub mod rate_import;
 pub mod registry;
 pub mod runner;
 pub mod storage;

@@ -132,6 +132,7 @@ async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         archive: None,
         data: None,
         span_configured: false,
+        rates: None,
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -183,6 +184,7 @@ async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         archive: None,
         data: None,
         span_configured: false,
+        rates: None,
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -237,6 +239,7 @@ async fn a_run_asked_to_stop_whose_job_lapses_ends_cancelled_with_its_job() {
         archive: None,
         data: None,
         span_configured: false,
+        rates: None,
     };
     let ticking = tokio::spawn(runner.run());
     let now = clock.now();
@@ -301,6 +304,7 @@ async fn bytes_after_lapsing(data: Option<&Path>, folder: &Path) -> (String, Opt
         archive: None,
         data: data.map(Path::to_path_buf),
         span_configured: false,
+        rates: None,
     };
     let ticking = tokio::spawn(runner.run());
     let claimed = queue::claim(&pool, &[Kind::Analysis], "ssp-worker:lost", clock.now())

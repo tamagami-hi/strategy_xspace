@@ -125,6 +125,7 @@ async fn read_runner(
         archive: None,
         data: None,
         span_configured: false,
+        rates: None,
     };
     let handle = tokio::spawn(runner.run());
     (database, pool, clock, running, handle)

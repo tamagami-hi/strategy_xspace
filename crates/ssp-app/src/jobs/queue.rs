@@ -114,7 +114,7 @@ where j.status = 'queued' and j.kind = any($1)
     when j.kind = 'analysis' then
         (select count(*) from busy where kind = 'analysis') < l.analysis_jobs
     else (select count(*) from busy
-          where kind in ('transcode', 'registry_check', 'lot_refresh')) < 1
+          where kind in ('transcode', 'registry_check', 'lot_refresh', 'rate_import')) < 1
   end
 
 order by j.priority desc, j.created_at, j.id

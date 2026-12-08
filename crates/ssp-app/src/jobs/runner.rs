@@ -6,7 +6,7 @@ use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
 use crate::jobs::watch::Watch;
-use crate::jobs::{analysis, hold, lot_refresh};
+use crate::jobs::{analysis, hold, lot_refresh, rate_import};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::PgListener;
@@ -57,6 +57,7 @@ pub struct Runner {
     pub archive: Option<PathBuf>,
     pub data: Option<PathBuf>,
     pub span_configured: bool,
+    pub rates: Option<PathBuf>,
 }
 
 struct AbortOnDrop(JoinHandle<Outcome>);
@@ -165,10 +166,16 @@ impl Runner {
         {
             lot_refresh::queue_for_day(&self.pool, date, now).await?;
         }
+        if let Some(rates) = &self.rates {
+            rate_import::after_close(&self.pool, rates, &hold, watch, now).await?;
+        }
         if hold.holds_work() {
             return Ok(());
         }
-        let kinds: Vec<Kind> = self.handlers.keys().copied().collect();
+        let kinds = self.handlers.keys().copied();
+        let kinds: Vec<Kind> = kinds
+            .filter(|kind| rate_import::claimable(*kind, &hold))
+            .collect();
         while let Some(row) = self.claim_unheld(&kinds).await? {
             let runner = self.clone();
             running.spawn(async move { runner.supervise(row).await });

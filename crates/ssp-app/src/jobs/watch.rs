@@ -6,6 +6,7 @@ pub struct Watch {
     listed_at: Option<OffsetDateTime>,
     date: Option<Date>,
     files: usize,
+    rates_date: Option<Date>,
 }
 
 impl Watch {
@@ -22,5 +23,11 @@ impl Watch {
         let grew = files > self.files;
         self.files = self.files.max(files);
         grew
+    }
+
+    pub fn rates_due(&mut self, date: Date) -> bool {
+        let due = self.rates_date != Some(date);
+        self.rates_date = Some(date);
+        due
     }
 }
