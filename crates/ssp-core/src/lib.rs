@@ -14,6 +14,7 @@ pub mod feed;
 pub mod greeks;
 pub mod margin;
 pub mod metrics;
+pub mod rates;
 pub mod registry;
 pub mod results;
 pub mod sim;
