@@ -239,7 +239,7 @@ An archive day's answer carries none of these fields, and a page reads a missing
 
 **Refusals:**
 - `422 unconfigured` "no candle data" when `SSP_CANDLES_DIR` is unset;
-- `422 unconfigured` for any `strategy`: "a strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (Q-94)";
+- `422 unconfigured` for any `strategy`: "a strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (SIM-16)", the words `candle_open.rs` sends and the page shows (Q-94 first asked it);
 - `400` on `source` for any other value;
 - `404` for a name the catalogue does not list (Q-96), an index day with neither a CHAIN nor an INDEX file, a stock day with no EQUITY file, or one whose EQUITY header lacks the stock;
 - a file refused whole (§3 of the plan) answers as an archive file that fails to decode does, `500 internal`, its log line naming the file and the refusal. `ssp-app check candles` lists such files.
