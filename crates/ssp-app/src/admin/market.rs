@@ -3,7 +3,7 @@ use crate::admin::withdrawn::{withdrawn_of, withdrawn_view};
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::jobs::{self, Ended};
-use crate::db::{admin_rows, audit};
+use crate::db::{audit, rate_rows};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::jobs::queue::{self, Kind};
@@ -99,13 +99,15 @@ async fn archive_view(archive: PathBuf, registry: &Registry) -> Result<Value, Ap
 }
 
 async fn rate_view(pool: &PgPool, now: OffsetDateTime) -> Result<Value, ApiError> {
-    let newest = admin_rows::newest_rate(pool).await?;
+    let newest = rate_rows::newest_rate(pool).await?;
     Ok(newest.map_or(Value::Null, |rate| {
         json!({
             "effective_from": rate.effective_from.to_string(),
             "rate_ppb": rate.rate_ppb,
             "entered_ts": unix_ms(rate.entered_at),
             "age_days": (now - rate.entered_at).whole_days(),
+            "source": rate.source,
+            "verified": rate.verified,
         })
     }))
 }

@@ -20,6 +20,7 @@ pub mod lot_refresh;
 pub mod market_events;
 pub mod notifications;
 pub mod page;
+pub mod rate_rows;
 pub mod run_delete;
 pub mod runs;
 pub mod sessions;

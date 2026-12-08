@@ -1,8 +1,9 @@
 use crate::admin::percent;
 use crate::auth::login::{actor_event, detail, unix_ms};
 use crate::auth::session::{Admin, SignedIn};
-use crate::db::admin_rows::{self, HolidayRow, RateRow, RowError};
+use crate::db::admin_rows::{self, HolidayRow, RowError};
 use crate::db::audit;
+use crate::db::rate_rows::{self, RateRow};
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Body, Ids};
@@ -69,9 +70,12 @@ fn rate_view(row: &RateRow) -> Value {
         "effective_from": row.effective_from.to_string(),
         "rate_pct": percent::text(row.rate_ppb),
         "rate_ppb": row.rate_ppb,
-        "entered_by": { "id": row.entered_by, "username": row.entered_by_username },
+        "source": row.source,
+        "entered_by": row.entered_by.map(|id| json!({ "id": id, "username": row.entered_by_username })),
         "entered_ts": unix_ms(row.entered_at),
         "note": row.note,
+        "verified": row.verified_at.map(|at| json!({ "by": row.verified_by_username, "ts": unix_ms(at) })),
+        "evidence": row.evidence.as_ref().map(|evidence| &evidence.0),
     })
 }
 
@@ -92,7 +96,7 @@ async fn write_days_again(
     effective_from: Date,
     transaction: &mut sqlx::PgConnection,
 ) -> sqlx::Result<()> {
-    let next = admin_rows::next_rate_after(transaction, effective_from).await?;
+    let next = rate_rows::next_rate_after(transaction, effective_from).await?;
     let span = Span {
         from: effective_from,
         to: next.and_then(Date::previous_day),
@@ -116,7 +120,7 @@ async fn record(
 }
 
 pub async fn list_rates(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
-    let rows = admin_rows::rates(state.pool()?).await?;
+    let rows = rate_rows::rates(state.pool()?).await?;
     let items: Vec<Value> = rows.iter().map(rate_view).collect();
     Ok(Json(json!({ "items": items })))
 }
@@ -140,17 +144,16 @@ pub async fn enter_rate(
     let pool = state.pool()?;
     let mut transaction = pool.begin().await?;
     let now = state.clock.now();
-    let id = match admin_rows::insert_rate(&mut transaction, date, ppb, admin.user.id, note, now)
-        .await
-    {
-        Ok(id) => id,
-        Err(RowError::Taken) => {
-            return Err(ApiError::conflict(format!(
-                "a rate is entered from {date}; correct it instead"
-            )));
-        }
-        Err(RowError::Database(error)) => return Err(error.into()),
-    };
+    let id =
+        match rate_rows::insert_rate(&mut transaction, date, ppb, admin.user.id, note, now).await {
+            Ok(id) => id,
+            Err(RowError::Taken) => {
+                return Err(ApiError::conflict(format!(
+                    "a rate is entered from {date}; correct it instead"
+                )));
+            }
+            Err(RowError::Database(error)) => return Err(error.into()),
+        };
     let detail = json!({ "effective_from": date.to_string(), "rate_ppb": ppb });
     let target = ("risk_free_rate", id.to_string());
     record(
@@ -164,7 +167,7 @@ pub async fn enter_rate(
     .await?;
     write_days_again(&state, date, &mut transaction).await?;
     transaction.commit().await?;
-    let row = admin_rows::rate(pool, id)
+    let row = rate_rows::rate(pool, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
     Ok((StatusCode::CREATED, Json(rate_view(&row))))
@@ -186,11 +189,11 @@ pub async fn correct_rate(
         return Err(refused(problems));
     };
     let pool = state.pool()?;
-    let old = admin_rows::rate(pool, id)
+    let old = rate_rows::rate(pool, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
     let mut transaction = pool.begin().await?;
-    admin_rows::correct_rate(&mut transaction, id, ppb, note).await?;
+    rate_rows::correct_rate(&mut transaction, id, ppb, note, admin.user.id).await?;
     let detail = json!({ "from_ppb": old.rate_ppb, "to_ppb": ppb, "note": note });
     let target = ("risk_free_rate", id.to_string());
     record(
@@ -204,7 +207,7 @@ pub async fn correct_rate(
     .await?;
     write_days_again(&state, old.effective_from, &mut transaction).await?;
     transaction.commit().await?;
-    let row = admin_rows::rate(pool, id)
+    let row = rate_rows::rate(pool, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
     Ok(Json(rate_view(&row)))

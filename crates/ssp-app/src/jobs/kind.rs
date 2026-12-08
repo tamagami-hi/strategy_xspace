@@ -8,10 +8,11 @@ pub enum Kind {
     Transcode,
     RegistryCheck,
     LotRefresh,
+    RateImport,
 }
 
 impl Kind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::BuilderRun,
         Self::Sweep,
         Self::WalkForward,
@@ -20,6 +21,7 @@ impl Kind {
         Self::Transcode,
         Self::RegistryCheck,
         Self::LotRefresh,
+        Self::RateImport,
     ];
 
     pub fn name(self) -> &'static str {
@@ -32,6 +34,7 @@ impl Kind {
             Self::Transcode => "transcode",
             Self::RegistryCheck => "registry_check",
             Self::LotRefresh => "lot_refresh",
+            Self::RateImport => "rate_import",
         }
     }
 

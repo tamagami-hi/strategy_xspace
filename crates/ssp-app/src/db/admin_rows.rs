@@ -3,17 +3,6 @@ use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
-pub struct RateRow {
-    pub id: i64,
-    pub effective_from: Date,
-    pub rate_ppb: i64,
-    pub entered_by: Uuid,
-    pub entered_by_username: String,
-    pub entered_at: OffsetDateTime,
-    pub note: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct HolidayRow {
     pub id: i64,
     pub date: Date,
@@ -64,95 +53,6 @@ pub fn taken(error: sqlx::Error) -> RowError {
         sqlx::Error::Database(database) if database.is_unique_violation() => RowError::Taken,
         other => RowError::Database(other),
     }
-}
-
-const RATES: &str = "select r.id, r.effective_from, r.rate_ppb, r.entered_by, \
-    u.username as entered_by_username, r.entered_at, r.note \
-    from risk_free_rates r join users u on u.id = r.entered_by";
-
-pub async fn rates(pool: &PgPool) -> sqlx::Result<Vec<RateRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{RATES} order by r.effective_from desc, r.id desc"
-    )))
-    .fetch_all(pool)
-    .await
-}
-
-pub async fn rate(pool: &PgPool, id: i64) -> sqlx::Result<Option<RateRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!("{RATES} where r.id = $1")))
-        .bind(id)
-        .fetch_optional(pool)
-        .await
-}
-
-pub async fn newest_rate_entry(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
-    sqlx::query_scalar("select max(entered_at) from risk_free_rates")
-        .fetch_one(pool)
-        .await
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
-pub struct NewestRate {
-    pub effective_from: Date,
-    pub rate_ppb: i64,
-    pub entered_at: OffsetDateTime,
-}
-
-pub async fn newest_rate(pool: &PgPool) -> sqlx::Result<Option<NewestRate>> {
-    sqlx::query_as(
-        "select effective_from, rate_ppb, entered_at from risk_free_rates \
-         order by effective_from desc limit 1",
-    )
-    .fetch_optional(pool)
-    .await
-}
-
-pub async fn insert_rate(
-    connection: &mut PgConnection,
-    effective_from: Date,
-    rate_ppb: i64,
-    entered_by: Uuid,
-    note: Option<&str>,
-    now: OffsetDateTime,
-) -> Result<i64, RowError> {
-    sqlx::query_scalar(
-        "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at, note) \
-         values ($1, $2, $3, $4, $5) returning id",
-    )
-    .bind(effective_from)
-    .bind(rate_ppb)
-    .bind(entered_by)
-    .bind(now)
-    .bind(note)
-    .fetch_one(connection)
-    .await
-    .map_err(taken)
-}
-
-pub async fn correct_rate(
-    connection: &mut PgConnection,
-    id: i64,
-    rate_ppb: i64,
-    note: &str,
-) -> sqlx::Result<bool> {
-    let corrected =
-        sqlx::query("update risk_free_rates set rate_ppb = $2, note = $3 where id = $1")
-            .bind(id)
-            .bind(rate_ppb)
-            .bind(note)
-            .execute(connection)
-            .await?;
-    Ok(corrected.rows_affected() == 1)
-}
-
-pub async fn next_rate_after(
-    connection: &mut PgConnection,
-    effective_from: Date,
-) -> sqlx::Result<Option<Date>> {
-    sqlx::query_scalar("select min(effective_from) from risk_free_rates where effective_from > $1")
-        .bind(effective_from)
-        .fetch_one(connection)
-        .await
 }
 
 pub async fn plan_exists(pool: &PgPool, id: i64) -> sqlx::Result<bool> {

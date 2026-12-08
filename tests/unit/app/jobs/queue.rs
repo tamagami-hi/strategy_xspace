@@ -13,7 +13,8 @@ fn each_kind_reads_back_from_the_name_the_table_checks() {
             "market_read",
             "transcode",
             "registry_check",
-            "lot_refresh"
+            "lot_refresh",
+            "rate_import"
         ]
     );
     for kind in Kind::ALL {

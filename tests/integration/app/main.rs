@@ -96,6 +96,7 @@ mod open;
 mod owner_named;
 mod positions;
 mod queue;
+mod rate_rows;
 mod register;
 mod register_market;
 mod register_matrix;

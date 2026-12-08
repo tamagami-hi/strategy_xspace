@@ -3,11 +3,11 @@ use crate::auth::gate::AccessEmail;
 use crate::auth::password::{self, PasswordProblem};
 use crate::auth::session::{Changing, Client};
 use crate::auth::token::{random_token, sha256};
-use crate::db::admin_rows;
 use crate::db::attempts;
 use crate::db::audit::{self, AuditEvent};
 use crate::db::jobs;
 use crate::db::notifications;
+use crate::db::rate_rows;
 use crate::db::sessions::{self, NewSession};
 use crate::db::users::{self, UserRow};
 use crate::http::AppState;
@@ -194,7 +194,7 @@ async fn lot_refresh_reminder(pool: &PgPool) -> sqlx::Result<Option<Value>> {
 }
 
 async fn rate_reminder(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<Value>> {
-    let newest = admin_rows::newest_rate_entry(pool).await?;
+    let newest = rate_rows::newest_rate_entry(pool).await?;
     if newest.is_some_and(|entered| now - entered <= RATE_STALE_AFTER) {
         return Ok(Vec::new());
     }

@@ -177,7 +177,8 @@ const DATA_MODEL: [(&str, &str); 27] = [
         "risk_free_rates",
         concat!(
             "id int8, effective_from date, rate_ppb int8, entered_by uuid, ",
-            "entered_at timestamptz, note text",
+            "entered_at timestamptz, note text, source text, verified_by uuid, ",
+            "verified_at timestamptz, evidence jsonb",
         ),
     ),
     (
