@@ -316,7 +316,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read
-                                              (open, high, low, close); none for a settlement or a fill left at the close; no
+                                              (open, high, low, close); an exit filled where it crossed (task 20) adds
+                                              between {from, fraction}, the frame before and how far along; none for a
+                                              settlement or a fill left at the close; no
                                               other run has one, so a per-second run's files keep their bytes
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued

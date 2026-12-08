@@ -48,26 +48,43 @@ impl Strategy<'_> {
             });
             let guard = &mut self.legs[index].guard;
             let found = if at_range {
-                Some(Breach::Stop { moved: false })
+                Some(Breach::Stop {
+                    moved: false,
+                    level: None,
+                })
             } else {
                 prices
                     .into_iter()
                     .find_map(|price| guard.judge(leg, action, entry, price, trailing))
             };
-            let (reason, on) = match found {
+            let (reason, on, level) = match found {
                 None => continue,
-                Some(Breach::Stop { moved: false }) => (FillReason::StopLoss, ReentryOn::StopLoss),
-                Some(Breach::Stop { moved: true }) => (FillReason::Trail, ReentryOn::StopLoss),
-                Some(Breach::Target) => (FillReason::Target, ReentryOn::Target),
+                Some(Breach::Stop {
+                    moved: false,
+                    level,
+                }) => (FillReason::StopLoss, ReentryOn::StopLoss, level),
+                Some(Breach::Stop { moved: true, level }) => {
+                    (FillReason::Trail, ReentryOn::StopLoss, level)
+                }
+                Some(Breach::Target { level }) => {
+                    (FillReason::Target, ReentryOn::Target, Some(level))
+                }
             };
-            if let Err(refusal) = sim.exit(view, t, id, reason) {
+            let instrument = sim.position(id).map(|held| held.instrument.clone());
+            let between = instrument.and_then(|held| self.level_crossing(view, &held, t, level));
+            sim.fill_between(between);
+            let exited = sim.exit(view, t, id, reason);
+            if exited.is_ok() && document.leg_settings.square_off == SquareOff::Complete {
+                sim.square_off(view, t, reason);
+            }
+            sim.fill_between(None);
+            if let Err(refusal) = exited {
                 let detail = json!({ "refusal": refusal.name() });
                 self.event(t, "order_refused", Some(index), detail);
                 continue;
             }
             match document.leg_settings.square_off {
                 SquareOff::Complete => {
-                    sim.square_off(view, t, reason);
                     self.close_all();
                     let detail = json!({ "by": leg.id });
                     self.event(t, "square_off", Some(index), detail);
@@ -116,3 +133,7 @@ impl Strategy<'_> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/ohlc_exits.rs"]
+mod ohlc_exit_tests;

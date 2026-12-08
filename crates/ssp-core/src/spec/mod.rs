@@ -4,6 +4,7 @@ mod candle_iv;
 mod carry;
 mod conditions;
 mod contracts;
+mod crossing;
 pub mod decimal;
 pub mod document;
 mod entries;
@@ -17,6 +18,9 @@ pub mod issue;
 pub mod json;
 pub mod levels;
 mod ohlc;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/ohlc_bench.rs"]
+pub(crate) mod ohlc_bench;
 mod overall;
 pub mod params;
 pub mod read;

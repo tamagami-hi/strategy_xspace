@@ -1,6 +1,6 @@
 use super::document::{Action, Leg};
 use super::levels::{
-    Bound, breached, entry_level, favourable, locked, reached, scaled_level, tighter, trailed,
+    Bound, entry_level, favourable, locked, reached, scaled_level, tighter, trailed,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -14,8 +14,8 @@ pub(super) struct Guard {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Breach {
-    Stop { moved: bool },
-    Target,
+    Stop { moved: bool, level: Option<i128> },
+    Target { level: i128 },
 }
 
 impl Guard {
@@ -46,20 +46,18 @@ impl Guard {
         trailing: bool,
     ) -> Option<Breach> {
         self.judged = Some(price);
-        if self
+        if let Some(stop) = self
             .stop
-            .is_some_and(|stop| reached(stop, Bound::Stop, action, price))
+            .filter(|stop| reached(*stop, Bound::Stop, action, price))
         {
             let moved = self.stop != self.initial;
-            return Some(Breach::Stop { moved });
+            let level = Some(stop);
+            return Some(Breach::Stop { moved, level });
         }
-        if leg
-            .risk
-            .target
-            .as_ref()
-            .is_some_and(|level| breached(level, Bound::Target, action, entry, price))
-        {
-            return Some(Breach::Target);
+        let target = leg.risk.target.as_ref();
+        let target = target.and_then(|level| scaled_level(level, Bound::Target, action, entry));
+        if let Some(level) = target.filter(|level| reached(*level, Bound::Target, action, price)) {
+            return Some(Breach::Target { level });
         }
         self.best = self.best.max(favourable(action, entry, price));
         if trailing {

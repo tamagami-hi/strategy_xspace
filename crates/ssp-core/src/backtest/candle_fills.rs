@@ -7,7 +7,8 @@ use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
-use crate::results::candles::{CandleFills, CandlePoint, FillCandle, FillFrame};
+use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
+use crate::results::events::Event;
 use crate::results::fills::Fill;
 use std::collections::BTreeMap;
 use time::Date;
@@ -20,11 +21,15 @@ const FRAMES: [FillFrame; POINTS] = [
     FillFrame::Close,
 ];
 
+type Decided = (u16, u32, i64);
+
 pub(super) fn fill_candles(
     source: &PathSource,
     registry: &Registry,
     fills: &[Fill],
+    events: &[Event],
 ) -> CandleFills {
+    let crossed = crossings(events);
     let mut by_day: BTreeMap<Date, Vec<&Fill>> = BTreeMap::new();
     for fill in fills {
         if !fill.unfilled_at_close && !fill.is_settlement() {
@@ -39,10 +44,34 @@ pub(super) fn fill_candles(
         found.extend(
             day_fills
                 .into_iter()
-                .filter_map(|fill| candle_of(source, registry, &day, fill)),
+                .filter_map(|fill| candle_of(source, registry, &day, fill, &crossed)),
         );
     }
     CandleFills { fills: found }
+}
+
+fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
+    events
+        .iter()
+        .filter(|event| event.kind == "order")
+        .filter_map(|event| {
+            let detail: serde_json::Value = serde_json::from_str(&event.detail).ok()?;
+            let between = detail.get("between")?;
+            let from = between.get("from_ms")?.as_i64()?;
+            let fraction = between.get("fraction")?.as_f64()?;
+            let order = (event.leg?, event.security_id?, event.ts);
+            Some((order, (from, fraction)))
+        })
+        .collect()
+}
+
+fn between_of(fill: &Fill, crossed: &BTreeMap<Decided, (i64, f64)>) -> Option<FillBetween> {
+    let (from, fraction) = crossed.get(&(fill.leg, fill.security_id, fill.decision_ts))?;
+    let (_, point) = frame_of(*from)?;
+    Some(FillBetween {
+        from: FRAMES[point],
+        fraction: *fraction,
+    })
 }
 
 fn candle_of(
@@ -50,6 +79,7 @@ fn candle_of(
     registry: &Registry,
     day: &ChainDay,
     fill: &Fill,
+    crossed: &BTreeMap<Decided, (i64, f64)>,
 ) -> Option<FillCandle> {
     let (minute_start, point) = frame_of(fill.ts)?;
     let Key::IndexOption {
@@ -80,6 +110,7 @@ fn candle_of(
         close: cell.close()?,
         frame: frame_name,
         point: point_name(used),
+        between: between_of(fill, crossed),
     })
 }
 

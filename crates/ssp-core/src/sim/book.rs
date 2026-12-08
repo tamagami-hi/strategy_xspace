@@ -1,3 +1,4 @@
+use super::between::Between;
 use super::day::DayTotals;
 use super::intent::{Intent, evaluate};
 use super::order::{Context, Order, Pending, Refusal, decision_prices};
@@ -26,6 +27,7 @@ pub struct Sim<'a> {
     pub(super) next_fill: u32,
     pub(super) next_trade: u32,
     pub(super) unseen: Vec<Unseen>,
+    pub(super) between: Option<Between>,
 }
 
 impl<'a> Sim<'a> {
@@ -45,6 +47,7 @@ impl<'a> Sim<'a> {
             next_fill: first_fill,
             next_trade: first_trade,
             unseen: Vec::new(),
+            between: None,
         }
     }
 
@@ -163,8 +166,14 @@ impl<'a> Sim<'a> {
             due: None,
         };
         let model = self.context.model;
+        let mut crossed = None;
         if waiting.latency(model) == 0 {
-            waiting.priced = evaluate(model, &mut waiting, quote, now);
+            let between = self.between.filter(|_| !opens);
+            let moved =
+                between.and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
+            crossed = moved.map(|(at, _)| at);
+            let at = moved.map_or(quote, |(_, moved)| Some(moved));
+            waiting.priced = evaluate(model, &mut waiting, at, now);
         }
         if opens && self.totals.first_entry_ts.is_none() {
             self.totals.first_entry_ts = Some((now * 1000) as i64);
@@ -174,6 +183,9 @@ impl<'a> Sim<'a> {
             "quantity": order.quantity(),
             "reason": order.reason.name(),
         });
+        if let Some(at) = crossed.filter(|_| waiting.priced.is_some()) {
+            detail["between"] = json!({ "from_ms": at.from * 1000, "fraction": at.fraction });
+        }
         match intent {
             Intent::Market => {}
             Intent::Limit { price_paise } => detail["limit_paise"] = json!(price_paise),
@@ -205,6 +217,10 @@ impl<'a> Sim<'a> {
             vix: position.vix_entry,
         };
         self.decide(quotes, now, order)
+    }
+
+    pub fn fill_between(&mut self, between: Option<Between>) {
+        self.between = between;
     }
 
     pub fn square_off(&mut self, quotes: &impl Quotes, now: u64, reason: FillReason) -> usize {

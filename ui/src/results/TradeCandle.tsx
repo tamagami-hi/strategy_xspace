@@ -25,9 +25,26 @@ function bare(paise: number) {
   return formatRupees(paise).replace('₹', '')
 }
 
+function filledAt(candle: TradeCandle) {
+  const { between } = candle
+  if (!between) {
+    return `at ${FRAMES[candle.frame][1]}, the ${candle.point}`
+  }
+  const along = between.fraction.toFixed(2)
+  return `between ${FRAMES[between.from][1]} and ${FRAMES[candle.frame][1]}, ${along} of the way, where the exit crossed`
+}
+
+function frameText(candle: TradeCandle) {
+  const { between } = candle
+  if (!between) {
+    return FRAMES[candle.frame][0]
+  }
+  return `between ${FRAMES[between.from][0]} and ${FRAMES[candle.frame][0]} (${between.fraction.toFixed(2)})`
+}
+
 function said(candle: TradeCandle) {
   const prices = POINTS.map(([point]) => `${point} ${formatRupees(candle[point])}`).join(', ')
-  return `${istTime(candle.minute_start)} candle: ${prices}; filled at ${FRAMES[candle.frame][1]}, the ${candle.point}`
+  return `${istTime(candle.minute_start)} candle: ${prices}; filled ${filledAt(candle)}`
 }
 
 export function CandleCell({ candle }: { candle: TradeCandle | null | undefined }) {
@@ -37,7 +54,7 @@ export function CandleCell({ candle }: { candle: TradeCandle | null | undefined 
   return (
     <span className={styles.candle} aria-label={said(candle)} title={said(candle)}>
       <span className={styles.when}>
-        {istTime(candle.minute_start)} · {FRAMES[candle.frame][0]}
+        {istTime(candle.minute_start)} · {frameText(candle)}
       </span>
       <span className={styles.prices}>
         {POINTS.map(([point, letter]) => {

@@ -25,7 +25,13 @@ pub enum CandlePoint {
     Close,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct FillBetween {
+    pub from: FillFrame,
+    pub fraction: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct FillCandle {
     pub fill_id: u32,
     pub minute_start: i64,
@@ -35,9 +41,11 @@ pub struct FillCandle {
     pub close: i64,
     pub frame: FillFrame,
     pub point: CandlePoint,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub between: Option<FillBetween>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CandleFills {
     pub fills: Vec<FillCandle>,
 }

@@ -70,6 +70,16 @@ describe("a candle trade's candles", () => {
     ).toHaveTextContent('next open')
   })
 
+  it('name a fill worked out between two frames, with how far along it was', () => {
+    const crossed: TradeCandle = { ...EXIT, between: { from: 'extreme_1', fraction: 0.675 } }
+    render(<CandleCell candle={crossed} />)
+    expect(
+      screen.getByLabelText(
+        '10:00 candle: open ₹70.00, high ₹329.50, low ₹69.90, close ₹329.00; filled between its first extreme and its second extreme, 0.68 of the way, where the exit crossed',
+      ),
+    ).toHaveTextContent('between 1st extreme and 2nd extreme (0.68)')
+  })
+
   it('read unknown where the trade has no such candle', () => {
     render(<CandleCell candle={null} />)
     expect(screen.getByText('unknown')).toBeInTheDocument()

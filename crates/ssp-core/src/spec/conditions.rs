@@ -9,6 +9,7 @@ use crate::calendar::market::Unannualised;
 use crate::clock::unix_second;
 use crate::expr::{DayRange, Source, Value};
 use crate::results::fills::FillReason;
+use crate::sim::between::Between;
 use crate::sim::book::Sim;
 use crate::view::{Holds, View};
 use serde_json::json;
@@ -27,6 +28,7 @@ pub(super) struct ConditionDay {
     ended_sides: Vec<usize>,
     pub(super) side: Option<usize>,
     pub(super) firing: Vec<(usize, Option<usize>)>,
+    pub(super) crossing: BTreeMap<usize, Between>,
     pub(super) exit: Option<usize>,
     pub(super) entered_at: Option<u64>,
     pub(super) momentum: Option<(u64, i64, i64)>,
@@ -189,6 +191,7 @@ impl Strategy<'_> {
             named_vix,
             ..
         } = &mut *expressions;
+        let candles = self.candle_frames;
         let reading = Reading {
             strategy: self,
             view,
@@ -206,8 +209,13 @@ impl Strategy<'_> {
         }
         day.exit = None;
         day.firing.clear();
+        day.crossing.clear();
         for (index, exit) in exits.iter_mut().enumerate() {
-            if reading.step(exit).is_true() {
+            let fired = reading.step(exit).is_true();
+            if candles && let Some(at) = exit.crossing(now.second, fired) {
+                day.crossing.insert(index, at);
+            }
+            if fired {
                 let owner = exit_owners.get(index).copied().flatten();
                 day.firing.push((index, owner));
             }

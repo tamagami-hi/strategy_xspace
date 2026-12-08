@@ -210,10 +210,14 @@ pub fn put_credit() -> Value {
 pub const TRAIL: &str = "highest(spot + 0 * leg(\"pe_short\").premium, 375m) >= last_when(leg(\"pe_short\").premium > 0 and first_known(leg(\"pe_short\").premium[1], 0) == 0, spot, 375m) + 50 and spot + 75 <= highest(spot + 0 * leg(\"pe_short\").premium, 375m)";
 
 pub fn trailed() -> Document {
+    exiting_on(TRAIL)
+}
+
+pub fn exiting_on(condition: &str) -> Document {
     let mut json = put_credit();
     json["legs"] = json!([put("pe_short", "sell", "ATM")]);
     json["overall_risk"] = Value::Null;
-    json["exit_conditions"] = json!([{ "exit": "all", "expr": TRAIL }]);
+    json["exit_conditions"] = json!([{ "exit": "all", "expr": condition }]);
     read_only(&json)
 }
 

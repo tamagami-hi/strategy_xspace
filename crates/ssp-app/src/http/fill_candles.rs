@@ -39,7 +39,7 @@ pub(crate) fn with_candles(mut row: Value, trade: &Trade, candles: Option<&ByFil
 }
 
 fn shown(candle: &FillCandle) -> Value {
-    json!({
+    let mut shown = json!({
         "minute_start": candle.minute_start,
         "open": candle.open,
         "high": candle.high,
@@ -47,5 +47,9 @@ fn shown(candle: &FillCandle) -> Value {
         "close": candle.close,
         "frame": candle.frame,
         "point": candle.point,
-    })
+    });
+    if let Some(between) = candle.between {
+        shown["between"] = json!(between);
+    }
+    shown
 }

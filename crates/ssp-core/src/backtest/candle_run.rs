@@ -60,7 +60,12 @@ pub fn run_on_candles(
     write_run(input.folder, &simulated, &record, &base)?;
     let carried = instruments(&simulated, &survey.registry);
     write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
-    let filled = fill_candles(&source, &survey.registry, &simulated.fills);
+    let filled = fill_candles(
+        &source,
+        &survey.registry,
+        &simulated.fills,
+        &simulated.events,
+    );
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {
         days_total: record.days_total,
@@ -267,3 +272,7 @@ mod file_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_entries.rs"]
 mod entry_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_crossing.rs"]
+mod crossing_tests;

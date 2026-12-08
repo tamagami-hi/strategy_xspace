@@ -226,7 +226,9 @@ impl Strategy<'_> {
         let firing = self.condition_day.firing.clone();
         if let Some((index, _)) = firing.iter().find(|(_, owner)| owner.is_none()) {
             if !sim.positions().is_empty() {
+                sim.fill_between(self.condition_day.crossing.get(index).copied());
                 sim.square_off(view, now.second, FillReason::Signal);
+                sim.fill_between(None);
                 self.exited(now.second, *index);
             }
             return;
@@ -239,7 +241,9 @@ impl Strategy<'_> {
             return;
         };
         if self.book_open(sim) {
+            sim.fill_between(self.condition_day.crossing.get(index).copied());
             self.square_off_book(view, sim, now.second, FillReason::Signal);
+            sim.fill_between(None);
             self.exited(now.second, *index);
         }
     }

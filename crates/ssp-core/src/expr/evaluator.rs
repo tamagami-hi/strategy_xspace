@@ -111,6 +111,10 @@ impl Evaluator {
         &self.values[slot]
     }
 
+    pub fn root(&self) -> usize {
+        self.root
+    }
+
     pub fn sampled(&self, slot: usize) -> bool {
         self.fresh[slot]
     }
