@@ -48,12 +48,12 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **34%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 45%, stage D after the first run 100%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **37%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 0%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
-| C | C1 candles | - | waits for tickvault's candle files |
-| C | C2 SPAN margin | margin | 12 of 13 tasks landed; margin next: 10 evidence and close |
+| C | C1 candles | ohlcdocs+ohlcexpr+ohlcday+ohlcsim+ohlcspike+ohlcapp+ohlcivframes+ohlctrades+ohlccross+ohlcrecheck | 15 of 15 tasks landed |
+| C | C2 SPAN margin | margin+main | 12 of 13 tasks landed; main next: 10 evidence and close |
 | D | D1 sign-in by user id | product | 3 of 3 tasks landed |
 | D | D2 instrument list without flicker | dashboard | 2 of 2 tasks landed |
 | D | D3 dashboard overhaul | dashboard+builder+admin+product | 17 of 17 tasks landed; 15 the first chart without a freeze: 2 parked |
@@ -114,8 +114,26 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D58 spike() counts a shorter earlier session over its shared minutes | main | 1 of 1 tasks landed |
 | D | D59 lot sizes day by day, market data on the hard drive | lotdays+datahome | 7 of 7 tasks landed |
 | D | D60 the put and its call as one strategy | books+bookui+main | 5 of 5 tasks landed |
+| D | D61 a strategy's lines listed once, each named by its side | linesonce | 2 of 2 tasks landed |
+| D | D62 the replay keeps pace with a heavy strategy | replayspeed+main | 4 of 4 tasks landed |
+| D | D63 a strategy's trade figures count positions, not legs | positions | 5 of 5 tasks landed |
+| D | D64 Dhan's lots stand with NSE's matched against them, and the old data copies go | dhanlots+testlots+main | 5 of 5 tasks landed |
+| D | D65 every table keeps its column widths and fills the window | tablefit+tablefix | 6 of 6 tasks landed |
+| D | D66 each side of a per-side strategy carries its own stop | sidestop+main | 4 of 4 tasks landed |
+| D | D67 what the engine audit of many-day runs found | engfix | 14 of 14 tasks landed |
+| D | D68 what the Python worker audit found | workerfix+premiumnight | 6 of 6 tasks landed |
+| D | D69 the one-time FYERS backfill downloader in tools/fyers | fyers+fyersview+fyersfix | 13 of 13 tasks landed |
+| D | D70 a replay's stream stays whole when its listener falls behind | streamfix | 6 of 6 tasks landed |
+| D | D71 the speed audit's bugs, and a mixed-lot position's lots | enginebugs | 6 of 6 tasks landed |
+| D | D72 a day opens faster, and a sweep prices each frame once | enginespeed | 6 of 6 tasks landed |
+| D | D73 FYERS candles read and shown in the replay | candledocs+candlecore+candleapp+candleui+candlestack+d73docs+main | 15 of 15 tasks landed; 15 close: 1 parked |
+| D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
+| D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
+| D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
+| E | E1 C1's later tasks: every run kind on candles | - | 0 of 6 tasks landed; - next: 1 ohlc sweeps, walk-forwards and hold-outs |
+| E | E2 one strategy on both data types, and the latest engine live | main | 0 of 8 tasks landed; main next: 1 the rules in the docs |
 
-Tracks: margin (`.temp/worktrees/margin`, `track/margin`). Open questions: 83 (plans), 84 (engine), 85 (engine); the next row is 86.
+Tracks: none, work lands on main. Open questions: 93 (market_data), 95 (market_data), 96 (market_data), 97 (engine), 98 (engine), 99 (engine), 100 (engine), 101 (engine), 103 (plans), 105 (engine); the next row is 110.
 <!-- /tally:standing -->
 
 ## Task map
