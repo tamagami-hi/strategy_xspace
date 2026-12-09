@@ -100,12 +100,18 @@ The rules above say what correct work is. These say how to reach it without goin
 
 ## Scratch space
 
-- **Everything an agent writes that is not part of the repository goes under `.temp/`** at the root of the checkout it works in, which git and docker ignore. That covers plans, reviews and hand-off notes, scratch scripts, logs, copies of evidence, and throwaway registries and archives.
-- **Each workflow or track keeps its own folder,** `.temp/<name>/`. Never write to `/tmp`, and never add another hidden folder.
+- **Everything an agent writes that is not part of the repository goes under `.temp/`** at the root of the checkout it works in, which git and docker ignore. That covers plans, reviews and hand-off notes, scratch scripts, logs, copies of evidence, and throwaway registries and archives. Never write to `/tmp`, and never add another hidden folder.
+- **In a track's worktree,** the track keeps its own folder, `.temp/<track>/`.
+- **In the main checkout, `.temp/` is sorted into category folders** (the operator, 2026-12-09).
+  - `.temp/README.md` is the index, and each category has a `README.md` with one row per folder. New work goes in its category as `.temp/<category>/<name>/` and gets a row there.
+  - The categories: `strategies`, `studies`, `milestones` (by stage), `reviews`, `audits`, `ci-and-deploy`, `live-checks`, `e2e` (written by the journeys), `data`, `agents` and `scratch`.
+  - The top holds only the categories, the index, `MOVED.tsv`, and the paths tools write: `tally/`, `closed/`, `main/`, `worktrees/`, `cargo-clean/`, `tracks/` and `rust-build.lock`.
+- **A script lives where it is used again.** A reusable script stays beside the work it serves: a study's scripts, a report's commands, a tool run again. A one-time script goes to `.temp/scratch/scripts/<category>/<folder>/`: a poll, a peek, a numbered retry, a per-run copy, a single-use probe. An agent's own notes go to `.temp/scratch/`.
+- **A move is logged** in `.temp/MOVED.tsv` (date, old path, new path), so the old paths in tally's records and in older notes can still be followed. A study moves only with its siblings, because studies read each other by relative path.
 - **A scratch build** uses the checkout's own `target/`, or a folder inside it, so `cargo clean` removes it.
 - **Nothing in `.temp/` is ever cited.** Evidence that a document relies on is committed under the group's `reports/<date>/`; the progress ledger, which lived in `.temp/tracks/board.json` for one day, is `docs/records/ledger.json` since 2026-11-03.
-- **Workflow folders are kept, never deleted:** the operator keeps every `.temp/<name>/`, its plans, reviews, hand-off notes, logs and evidence, as the project's record (2026-11-03). A milestone's landing deletes nothing; only a folder's `tmp/`, its throwaway copies and scratch builds, may be emptied.
-- **Before a worktree is removed,** its `.temp/<name>/` without `tmp/` is archived whole to `/home/nethunter07/PROJECTS/strategy_xspace-records/<date>-<name>.tar.zst`, and `tar --zstd -tf` lists the archive, before `git worktree remove` runs.
+- **Workflow folders are kept, never deleted:** the operator keeps every folder in `.temp/`, its plans, reviews, hand-off notes, logs and evidence, as the project's record (2026-11-03). A milestone's landing deletes nothing; only a folder's `tmp/`, its throwaway copies and scratch builds, may be emptied.
+- **A closed track's notes go to `.temp/closed/<track>/`** in the main checkout. tally's track close keeps the worktree's `.temp/` there, without its `tmp/` (`commands.tmpdir`), before it removes the worktree. A worktree removed any other way gets the same first: its `.temp/` without `tmp/` is copied to `.temp/closed/<name>/`.
 
 ## The progress ledger
 

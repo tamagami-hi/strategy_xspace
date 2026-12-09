@@ -158,4 +158,4 @@ Tracks: margin (`.temp/worktrees/margin`, `track/margin`). Open questions: 83 (p
 20. Trust the code over the docs; settle a conflict once, by RULES.md's Authority table.
 21. The docs describe the code by each milestone's end.
 
-Do each thing once: decide, record, read, check and review (RULES.md "Doing each thing once"). Scratch goes in `.temp/<name>/` at the checkout's root (git-ignored), never `/tmp` (RULES.md "Scratch space").
+Do each thing once: decide, record, read, check and review (RULES.md "Doing each thing once"). Scratch goes in `.temp/`'s category folders (index `.temp/README.md`; one-time scripts and your own notes in `.temp/scratch/`), never `/tmp` or the top of `.temp/` (RULES.md "Scratch space").
