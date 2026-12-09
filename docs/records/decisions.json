@@ -3583,6 +3583,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-09T05:51:10.977Z"
+      },
       "accept": [
         "D75 changes nothing in the live stack's compose file or its settings rows",
         "on a trading day inside the day hours the test stack runs the 2/2/2 profile",
@@ -3605,6 +3608,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-09T05:51:10.082Z"
+      },
       "accept": [
         "ema(straddle(\"atm\"), 89m) compiles to 5340 samples per second and 356 frames on candles",
         "held3, lock 50 and trail 50/75 written once give the per-second documents' trades in a per_second run and the c documents' trades in an ohlc run",
@@ -3626,6 +3632,9 @@
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-09T05:51:09.534Z"
       },
       "accept": [
         "a 2022 NIFTY candle run on live is accepted and knows its charges and lots",

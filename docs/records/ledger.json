@@ -10488,6 +10488,18 @@
     {
       "commit": "71a260c",
       "note": "tools/repo-rate: the weekly fetch of RBI's policy repo rate from DBIE (built by opencode, reviewed by main); ENG-8 as replaced 2026-12-08; the app's import is D76"
+    },
+    {
+      "commit": "334902c",
+      "note": ".temp sorted into category folders (operator, 2026-12-09): the journeys write under .temp/e2e/, and four reports name their scripts' new .temp paths"
+    },
+    {
+      "commit": "4d5183f",
+      "note": "RULES.md Scratch space: .temp's categories, one-time scripts in scratch, MOVED.tsv, and closed tracks' notes in .temp/closed/ as tally keeps them (operator, 2026-12-09)"
+    },
+    {
+      "commit": "8de60a2",
+      "note": "CLAUDE.md's standing block rewritten by tally views claude: the closed margin track no longer listed, D61 to D76, E1 and E2"
     }
   ]
 }
