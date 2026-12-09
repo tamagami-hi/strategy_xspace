@@ -3,7 +3,7 @@ import { type Page, expect, test } from '@playwright/test'
 import { ADMIN, signOut, signedInAsAdmin } from './support'
 
 const SIZE = { width: 1280, height: 800 } as const
-const SHOTS = fileURLToPath(new URL('../../../.temp/adminlook/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/adminlook/shots/', import.meta.url))
 const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const PANEL_CORNERS_REM = { least: 0.75, most: 0.875 } as const
 const PANEL_TALLER_THAN_REM = 3

@@ -5,7 +5,7 @@ import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, signIn, 
 test.describe.configure({ mode: 'serial' })
 
 const SIZE = { width: 1280, height: 800 } as const
-const SHOTS = fileURLToPath(new URL('../../../.temp/sharepage/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/sharepage/shots/', import.meta.url))
 const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const SHARER = { username: 'e2e-sharer', password: '', chosen: 'the sharer keeps this phrase' }
 const TAKER = { username: 'e2e-taker', password: '', chosen: 'the taker keeps this phrase' }

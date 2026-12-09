@@ -2,7 +2,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { menu, signedInAsAdmin } from './support'
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/builder/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/builder/shots/', import.meta.url))
 const SIZE = { width: 1280, height: 800 }
 const NAME = 'the restyled straddle'
 const THEMES = {

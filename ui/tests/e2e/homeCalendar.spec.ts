@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { signedInAsAdmin } from './support'
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/homecal/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/homecal/shots/', import.meta.url))
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
 const NO_FILE = 'no file (a holiday or not saved)'

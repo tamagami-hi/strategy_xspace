@@ -24,7 +24,7 @@
 
 ## One real run, from this machine, headless
 
-`node fetch.mjs --out .temp/studies/reporate/live`, Playwright 1.63.0's headless shell, 2026-12-08 08:27 IST, 9.8 s:
+`node fetch.mjs --out .temp/milestones/phase-d/reporate/live`, Playwright 1.63.0's headless shell, 2026-12-08 08:27 IST, 9.8 s:
 
 ```
 repo-rate: page opened: https://data.rbi.org.in/DBIE/#/dbie/wssreport5
@@ -126,7 +126,7 @@ exit 0
 - **Two controls needed a second pass:**
   - the first date-check mutation did nothing, because of operator precedence (`false && a || b`); it was redone;
   - "a challenge stops at once" had no mutation of its own, so one was added that removes the challenge patterns.
-- The harness and its results are in `.temp/studies/reporate/controls/` (`mutations.all.json`, `results.all.json`, then `mutations.json`, `results.json` for the second pass).
+- The harness and its results are in `.temp/milestones/phase-d/reporate/controls/` (`mutations.all.json`, `results.all.json`, then `mutations.json`, `results.json` for the second pass).
 
 Every source and test file is under 400 lines; the largest is `tests/run.test.mjs` at 160. There are no comments in source.
 
@@ -135,4 +135,4 @@ Every source and test file is under 400 lines; the largest is `tests/run.test.mj
 - Nothing is written into StrategySpace or its admin table.
 - Nothing is committed.
 - Nothing is installed on `beonedge`.
-- The only files outside `tools/repo-rate/` are scratch under `.temp/studies/reporate/` and the Playwright browser cache.
+- The only files outside `tools/repo-rate/` are scratch under `.temp/milestones/phase-d/reporate/` and the Playwright browser cache.

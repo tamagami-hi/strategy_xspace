@@ -18,7 +18,7 @@ import {
 
 test.describe.configure({ mode: 'serial' })
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/results/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/results/shots/', import.meta.url))
 const WIDE = { width: 1280, height: 800 }
 const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const OWNER = { username: 'e2e-look-owner', password: '', chosen: 'the look owner picks this phrase' }

@@ -314,7 +314,7 @@ Written first and seen failing on their assertion (rule 12), over the examples f
 - **The trailing line:** the crossing exit's line on the ATM straddle, the circle at 13:59:59 and its tooltip.
 - **The book:** an overall stop's box on Strategy MTM.
 - **A seek back:** the boxes and lines cut at the target.
-- **The look:** both themes at 1280, read from the chart's pixels as `look-chartfix.spec.ts` reads the equity, with screenshots under `.temp/chartlevels/shots/`.
+- **The look:** both themes at 1280, read from the chart's pixels as `look-chartfix.spec.ts` reads the equity, with screenshots under `.temp/e2e/chartlevels/shots/`.
 - **Still within the suite:** `readsOnce.spec.ts` and `steady.spec.ts` pass unchanged.
 
 ## 11. Tasks

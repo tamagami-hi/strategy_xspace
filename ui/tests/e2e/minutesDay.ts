@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { zstdCompressSync } from 'node:zlib'
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url))
-const ARCHIVES = `${repository}.temp/fixture-app/archives`
+const ARCHIVES = `${repository}.temp/e2e/fixture-app/archives`
 export const MINUTES_DAY = '2026-10-27'
 const EXPIRY = '2026-11-03'
 const OPEN_MS = Date.parse(`${MINUTES_DAY}T09:15:00+05:30`)

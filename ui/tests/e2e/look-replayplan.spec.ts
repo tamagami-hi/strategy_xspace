@@ -5,7 +5,7 @@ import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin, tokenRadius
 
 test.describe.configure({ mode: 'serial' })
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/replayplan/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/replayplan/shots/', import.meta.url))
 const VIEWPORT = { width: 1280, height: 800 }
 const PAGE_COLOURS = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const THEMES = ['dark', 'light'] as const

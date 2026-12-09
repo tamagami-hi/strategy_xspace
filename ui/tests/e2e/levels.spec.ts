@@ -7,7 +7,7 @@ import { closeTheSessionToday, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/chartlevels/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/chartlevels/shots/', import.meta.url))
 const THEMES = ['dark', 'light'] as const
 const ZONE_ALPHA = [20, 70]
 const NEAR = 40

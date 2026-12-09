@@ -3,7 +3,7 @@
 Test stack 0.1.1-dev.1370.g74240b06c on `beonedge`. Each figure was read once, with the command given.
 
 ## Dhan's file stands, the day before it NSE's
-`ssp_test.sh drive --file .temp/d64close/lotdays.py -- study lotdays.py` (`GET /api/v1/admin/lot-days`):
+`ssp_test.sh drive --file .temp/milestones/phase-d/d64close/lotdays.py -- study lotdays.py` (`GET /api/v1/admin/lot-days`):
 
 | date | stands | Dhan | NSE | disagreements |
 |---|---|---|---|---|

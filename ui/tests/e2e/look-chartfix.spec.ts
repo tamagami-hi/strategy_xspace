@@ -5,7 +5,7 @@ import { buildAndRun, closeTheSessionToday, fromTheMenu, signedInAsAdmin } from 
 
 test.describe.configure({ mode: 'serial' })
 
-const SHOTS = fileURLToPath(new URL('../../../.temp/chartfix/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/chartfix/shots/', import.meta.url))
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
 const TABS = ['Overview', 'Performance', 'Risk', 'Breakdowns'] as const

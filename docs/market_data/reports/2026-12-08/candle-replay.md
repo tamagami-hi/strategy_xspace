@@ -42,7 +42,7 @@ The image has no `ionice`, so only the CPU was niced. The box's load average was
 - **What was read.** `--underlying` reads every segment under the name, so the all-strike FNO files were decoded too: 2,745,822,216 of NIFTY's bytes on disk and 654,943,295 of SENSEX's. A replay never reads those files.
 - **The other timeframes.** The file counts equal the `1MIN` tree's, so no other timeframe folder holds a NIFTY or SENSEX file.
 - **Folders left alone.** No folder was unreadable. `_state`, `_coverage`, `1DAY`, `1MONTH` and `_raw` were not walked.
-- **Reports kept.** The JSON reports are in `.temp/candle-close/check-{nifty,sensex}.json`.
+- **Reports kept.** The JSON reports are in `.temp/milestones/stage-c/candle-close/check-{nifty,sensex}.json`.
 
 **The days on disk** (plan question 8: the CHAIN files exist), counted from `ls` in the same container:
 
@@ -100,7 +100,7 @@ On chain days, the chain read one second before each close was stamped at the mi
 `candle_replay.py` reads no leg series, so a scratch study read them. It took the strike nearest the day's middle close, read `ce`, `pe` and `straddle` there, and read `atm_straddle`:
 
 ```bash
-$T drive --file .temp/candle-close/legs.py -- study legs.py NIFTY 2019-03-01 SENSEX 2024-06-04 NIFTY 2026-11-27
+$T drive --file .temp/milestones/stage-c/candle-close/legs.py -- study legs.py NIFTY 2019-03-01 SENSEX 2024-06-04 NIFTY 2026-11-27
 ```
 
 | day | strike | `ce` known | `pe` known | `straddle` known | `atm_straddle` known | straddle = CE + PE |
@@ -111,14 +111,14 @@ $T drive --file .temp/candle-close/legs.py -- study legs.py NIFTY 2019-03-01 SEN
 
 - **Every line** carried `source` `candles` and `step_seconds` 60. `ce` and `pe` carried open, high, low, volume and OI.
 - **Where a leg was unknown,** the straddle was null at every point, never carried forward.
-- **NIFTY 2026-11-27's last 10 minutes.** `atm_straddle` has no strike in them. The day's spot is known on 375 of its 385 closes and stops at the 15:30 close, while the option candles run to 15:40 (`.temp/candle-close/spot_tail.py`).
+- **NIFTY 2026-11-27's last 10 minutes.** `atm_straddle` has no strike in them. The day's spot is known on 375 of its 385 closes and stops at the 15:30 close, while the option candles run to 15:40 (`.temp/milestones/stage-c/candle-close/spot_tail.py`).
 
 ### FYERS' IV, delta and OI on the chain
 
 A second scratch study read the chain at 09:30, 12:00 and 15:00 and counted the sides that had a close:
 
 ```bash
-$T drive --file .temp/candle-close/greeks.py -- study greeks.py NIFTY 2019-03-01 SENSEX 2024-06-04 NIFTY 2026-11-27
+$T drive --file .temp/milestones/stage-c/candle-close/greeks.py -- study greeks.py NIFTY 2019-03-01 SENSEX 2024-06-04 NIFTY 2026-11-27
 ```
 
 | day | priced sides (09:30, 12:00, 15:00) | with IV and delta | with OI and volume | `greeks_unknown` `fyers_none` |
@@ -132,7 +132,7 @@ $T drive --file .temp/candle-close/greeks.py -- study greeks.py NIFTY 2019-03-01
 NIFTY 2026-11-27 is in the archive and in the candle files. The day was opened from each in turn, and each time the study sought to the time and read the state and the chain. It took the strike nearest the candle spot and used the same strike both ways:
 
 ```bash
-$T drive --file .temp/candle-close/overlap.py -- study overlap.py NIFTY 2026-11-27
+$T drive --file .temp/milestones/stage-c/candle-close/overlap.py -- study overlap.py NIFTY 2026-11-27
 ```
 
 - **Expiry and axis.** Both chains give the expiry 2026-12-01. The candle chain's axis has 97 strikes and the archive's 99.
@@ -151,7 +151,7 @@ $T drive --file .temp/candle-close/overlap.py -- study overlap.py NIFTY 2026-11-
 - **Bid and ask.** The archive chain had a bid and an ask, CE ₹181.60 / ₹182.05. The candle chain had neither.
 - **Separate opens.** Each open read only its own source: the candle replay named only its CHAIN file, and the archive replay named no candle file.
 
-The scratch studies and every answer are in `.temp/candle-close/`.
+The scratch studies and every answer are in `.temp/milestones/stage-c/candle-close/`.
 
 ## 4. The live containers keep their ids
 

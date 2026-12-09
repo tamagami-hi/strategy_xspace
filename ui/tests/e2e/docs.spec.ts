@@ -3,7 +3,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test'
 import { ADMIN, menu, signOut, signedInAsAdmin } from './support'
 
 const SIZE = { width: 1280, height: 800 } as const
-const SHOTS = fileURLToPath(new URL('../../../.temp/docspage/shots/', import.meta.url))
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/docspage/shots/', import.meta.url))
 const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const RUN_SETTINGS = 'strategies-run-settings'
