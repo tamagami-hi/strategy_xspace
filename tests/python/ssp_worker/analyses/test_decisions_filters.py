@@ -57,7 +57,11 @@ def test_the_iv_percentile_reads_the_open_against_earlier_closes_only():
     days = entry_days(market)
     held = [straddle(days[0], 1, 400), straddle(days[1], 2, -200)]
     output = filters.compute(positions_view(held, market=market), NONE, {})
-    rows = [row for row in output.tables[filters.NAME].to_pylist() if row["breakdown"] == "iv_percentile"]
+    rows = [
+        row
+        for row in output.tables[filters.NAME].to_pylist()
+        if row["breakdown"] == "iv_percentile"
+    ]
     assert [(row["bucket"], row["mean_net_pnl"]) for row in rows] == [
         ("0-25", 400.0),
         ("75-100", -200.0),
@@ -81,8 +85,13 @@ def test_gap_size_and_day_shape_take_their_own_terciles():
     closes = {HISTORY: opens[HISTORY]}
     market = market_rows(HISTORY + 1, opens=opens, closes=closes)
     day = entry_days(market)[0]
-    output = filters.compute(positions_view([straddle(day, 1, 100)], market=market), NONE, {})
-    rows = {row["breakdown"]: row["bucket"] for row in output.tables[filters.NAME].to_pylist()}
+    output = filters.compute(
+        positions_view([straddle(day, 1, 100)], market=market), NONE, {}
+    )
+    rows = {
+        row["breakdown"]: row["bucket"]
+        for row in output.tables[filters.NAME].to_pylist()
+    }
     assert rows["gap_size"] == "large"
     assert rows["day_shape"] == "range"
     shape = output.items[filters.SHAPE]
@@ -104,5 +113,7 @@ def test_without_a_market_table_every_item_needs_it():
 def test_a_position_on_a_day_the_table_lacks_falls_in_no_bucket():
     market = market_rows(HISTORY + 1)
     late = market[-1]["date"] + timedelta(days=1)
-    output = filters.compute(positions_view([straddle(late, 1, 100)], market=market), NONE, {})
+    output = filters.compute(
+        positions_view([straddle(late, 1, 100)], market=market), NONE, {}
+    )
     assert output.items[filters.IV]["value"] == 0

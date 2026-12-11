@@ -154,9 +154,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         title, axis = TITLES[key]
         figures[f"{NAME}_{breakdown}"] = mean_bars({None: found}, title, axis)
     keys = (("breakdown", pa.string()), ("bucket", pa.string()))
-    return Output(
-        items=items, tables={NAME: table(rows, keys)}, figures=drawn(figures)
-    )
+    return Output(items=items, tables={NAME: table(rows, keys)}, figures=drawn(figures))
 
 
 ANALYSIS = Analysis(

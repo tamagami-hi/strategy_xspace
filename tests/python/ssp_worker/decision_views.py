@@ -8,7 +8,10 @@ from ssp_worker.position_inputs import POSITIONS
 
 
 def at(day: date, hour: int, minute: int) -> int:
-    return int(datetime(day.year, day.month, day.day, hour, minute, tzinfo=IST).timestamp() * 1000)
+    return int(
+        datetime(day.year, day.month, day.day, hour, minute, tzinfo=IST).timestamp()
+        * 1000
+    )
 
 
 def leg(day, trade_id, net, entry, exit_, **changed):

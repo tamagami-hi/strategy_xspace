@@ -45,7 +45,10 @@ def test_two_positions_at_once_are_told_apart_by_their_gross():
     entry, exit_ = at(DAY, 9, 20), at(DAY, 15, 0)
     call = leg(DAY, 1, 300, entry, exit_, entry_price=12_000)
     put = leg(DAY, 2, -100, entry, exit_, option_type="PE")
-    held = [((call,), position(1, (call,), 300, book=0)), ((put,), position(2, (put,), -100, book=1))]
+    held = [
+        ((call,), position(1, (call,), 300, book=0)),
+        ((put,), position(2, (put,), -100, book=1)),
+    ]
     found = book_of(positions_view(held)).held
     assert [row.credit for row in found] == [12_000 * 65, 10_000 * 65]
 
@@ -54,7 +57,10 @@ def test_legs_that_cannot_be_told_apart_leave_the_credit_unknown():
     entry, exit_ = at(DAY, 9, 20), at(DAY, 15, 0)
     call = leg(DAY, 1, 100, entry, exit_, entry_price=12_000)
     put = leg(DAY, 2, 100, entry, exit_, option_type="PE")
-    held = [((call,), position(1, (call,), 100, book=0)), ((put,), position(2, (put,), 100, book=1))]
+    held = [
+        ((call,), position(1, (call,), 100, book=0)),
+        ((put,), position(2, (put,), 100, book=1)),
+    ]
     book = book_of(positions_view(held))
     assert book.unmatched == 2
     assert all(np.isnan(row.credit) for row in book.held)
@@ -111,7 +117,9 @@ def test_one_value_has_a_mean_and_no_interval():
 
 
 def test_a_difference_of_means_has_a_welch_interval():
-    value, low, high = difference(np.array([1.0, 2.0, 3.0]), np.array([0.0, 0.0, 1.0, 1.0]))
+    value, low, high = difference(
+        np.array([1.0, 2.0, 3.0]), np.array([0.0, 0.0, 1.0, 1.0])
+    )
     assert value == 2.0 - 0.5
     assert low < value < high
     assert difference(np.array([1.0]), np.array([0.0, 1.0])) == (0.5, None, None)

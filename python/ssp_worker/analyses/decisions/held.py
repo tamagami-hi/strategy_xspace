@@ -31,7 +31,9 @@ class Held:
         if self.legs is None or any(leg["entry_price"] is None for leg in self.legs):
             return math.nan
         return float(
-            sum(-leg["side"] * leg["entry_price"] * leg["quantity"] for leg in self.legs)
+            sum(
+                -leg["side"] * leg["entry_price"] * leg["quantity"] for leg in self.legs
+            )
         )
 
     @property

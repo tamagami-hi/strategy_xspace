@@ -20,7 +20,7 @@ from ssp_worker.analyses import (
     walk_forward,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.analyses.decisions import entry, filters
+from ssp_worker.analyses.decisions import entry, exits, filters
 
 BUILT = (
     bootstrap.ANALYSIS,
@@ -35,6 +35,7 @@ BUILT = (
     charts.ANALYSIS,
     entry.ANALYSIS,
     filters.ANALYSIS,
+    exits.ANALYSIS,
 )
 SWEEP_BUILT = (
     snooped.ANALYSIS,

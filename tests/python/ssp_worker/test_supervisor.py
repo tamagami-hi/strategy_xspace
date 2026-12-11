@@ -36,6 +36,9 @@ COMPLETE = {
         "entry_dte",
         "entry_dte_difference",
         "entry_time",
+        "exits_shares",
+        "exits_stop_sweep",
+        "exits_target_sweep",
     ],
     "figures": [
         "charts_calendar",
@@ -54,6 +57,10 @@ COMPLETE = {
         "distribution_histogram",
         "entry_dte",
         "entry_time",
+        "exits_mae",
+        "exits_premium_captured",
+        "exits_stop_sweep",
+        "exits_target_sweep",
     ],
 }
 

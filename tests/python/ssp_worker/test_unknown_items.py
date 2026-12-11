@@ -40,6 +40,9 @@ NEEDS_NO_NET = {
     "filters.iv_percentile",
     "filters.gap_size",
     "filters.day_shape",
+    "exits.mae_share",
+    "exits.mfe_share",
+    "exits.premium_captured",
 }
 
 
@@ -105,6 +108,7 @@ def test_the_known_view_knows_all_but_its_rule_regimes_and_an_empty_tercile(know
         "conditional.regimes",
         "conditioning.high",
         "entry.dte0_less_dte1",
+        "exits.mtm_path",
     }
 
 

@@ -101,7 +101,10 @@ def test_the_positions_item_says_how_they_were_counted():
     assert found["params"]["counted"] == "positions"
     assert found["params"]["legs_unmatched"] == 0
     legs = view_of([day_row(DAYS[0], 100)], [trade_row(DAYS[0], 100)])
-    assert entry.compute(legs, NONE, {}).items[entry.POSITIONS]["params"]["counted"] == "legs"
+    assert (
+        entry.compute(legs, NONE, {}).items[entry.POSITIONS]["params"]["counted"]
+        == "legs"
+    )
 
 
 def test_the_figures_draw_each_bucket_s_mean_with_its_interval():
