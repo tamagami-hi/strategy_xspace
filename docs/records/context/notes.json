@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 170,
+  "nextNumber": 182,
   "notes": [
     {
       "id": "note-1",
@@ -3044,6 +3044,210 @@
         "record": "Q-104"
       },
       "at": "2026-12-08T15:23:33.480Z",
+      "replies": []
+    },
+    {
+      "id": "note-170",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-110 is answered by PRJ-11: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-110"
+      },
+      "at": "2026-12-11T04:58:58.664Z",
+      "replies": []
+    },
+    {
+      "id": "note-171",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-111 is answered by PRJ-12: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-111"
+      },
+      "at": "2026-12-11T04:58:58.958Z",
+      "replies": []
+    },
+    {
+      "id": "note-172",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-112 is answered by PRJ-13: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-112"
+      },
+      "at": "2026-12-11T04:58:59.274Z",
+      "replies": []
+    },
+    {
+      "id": "note-173",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-113 is answered by PRJ-14: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-113"
+      },
+      "at": "2026-12-11T04:58:59.633Z",
+      "replies": []
+    },
+    {
+      "id": "note-174",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-114 is answered by PRJ-15: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-114"
+      },
+      "at": "2026-12-11T04:58:59.924Z",
+      "replies": []
+    },
+    {
+      "id": "note-175",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-115 is answered by PRJ-16: check the work built under its meanwhile against the answer: E3 '1 the plan'",
+      "about": {
+        "record": "Q-115"
+      },
+      "at": "2026-12-11T04:59:00.255Z",
+      "replies": []
+    },
+    {
+      "id": "note-176",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-99 is answered by SIM-22: check the work built under its meanwhile against the answer: C1 '1 the OHLC mode in the docs', C1 '6 an ohlc run in the core', C1 '3 the candle fill model', C1 '7 the app runs an ohlc run'",
+      "about": {
+        "record": "Q-99"
+      },
+      "at": "2026-12-11T04:59:00.586Z",
+      "replies": []
+    },
+    {
+      "id": "note-177",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-105 is answered by SIM-23: check the work built under its meanwhile against the answer: C1 '3 the candle fill model'",
+      "about": {
+        "record": "Q-105"
+      },
+      "at": "2026-12-11T04:59:01.615Z",
+      "replies": []
+    },
+    {
+      "id": "note-178",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-95 is answered by SID-4: check the work built under its meanwhile against the answer: C1 '1 the OHLC mode in the docs', C1 '5 atm_iv on candles', C1 '6 an ohlc run in the core', C1 '3 the candle fill model', C1 '7 the app runs an ohlc run', D73 '1 the candle contract in the docs', D73 '8 a replay opens a candle day', D73 '9 series and chain from candles', D73 '10 a stock's candle day'",
+      "about": {
+        "record": "Q-95"
+      },
+      "at": "2026-12-11T04:59:02.321Z",
+      "replies": []
+    },
+    {
+      "id": "note-179",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-96 is answered by SRC-13: check the work built under its meanwhile against the answer: D73 '1 the candle contract in the docs', D73 '10 a stock's candle day', D73 '11 the picker offers candle days'",
+      "about": {
+        "record": "Q-96"
+      },
+      "at": "2026-12-11T04:59:02.649Z",
+      "replies": []
+    },
+    {
+      "id": "note-180",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-97 is answered by ANA-38: check the work built under its meanwhile against the answer: D73 '1 the candle contract in the docs', D73 '9 series and chain from candles', D73 '12 candlesticks and the chain on a candle day'",
+      "about": {
+        "record": "Q-97"
+      },
+      "at": "2026-12-11T04:59:03.034Z",
+      "replies": []
+    },
+    {
+      "id": "note-181",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-98 is answered by SIM-24: check the work built under its meanwhile against the answer: C1 '1 the OHLC mode in the docs', C1 '4 the ohlc clock and its refusals', C1 '5 atm_iv on candles', C1 '2 a candle chain day as four frames a minute', C1 '6 an ohlc run in the core', C1 '3 the candle fill model', C1 '8 spike on a candle day reads the spot's minutes', C1 '7 the app runs an ohlc run', C1 '9 Black-76 IV at every candle frame', C1 '18 a candle trade shows its candles', C1 '19 entries judged at every frame', C1 '20 exits fill at the crossing'",
+      "about": {
+        "record": "Q-98"
+      },
+      "at": "2026-12-11T06:30:38.862Z",
       "replies": []
     }
   ]

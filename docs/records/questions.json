@@ -1,98 +1,7 @@
 {
   "schema": 1,
-  "nextRow": 110,
-  "open": [
-    {
-      "row": 93,
-      "group": "market_data",
-      "question": "BAR-7 gives a stock's chain the stock's own cash candle as its spot, from its EQUITY data. Stage 3 downloads NSE cash only, so stage 4's 14 BSE stock F&O underlyings (BSE:AXISBANK-A, BSE:RELIANCE-A, BSE:SBIN-A and 11 more on the masters of 2026-12-03) have no cash candle and get no chain. Should their chains take the spot from BSE cash candles downloaded for them (a new download), from the same company's NSE cash candle, or stay without chains?",
-      "meanwhile": "No chain is written for a stock on a day without its own cash candle; frames says so once per underlying and range with the day count (\"no spot candle, so no ATM\"). Their futures are still written to 1MIN/FUTURES/BSE/<name>/, no FNO file is written, and _raw keeps every option answer, so their chains can be written later without downloading the options again.",
-      "asked": "2026-12-07T14:49:44.006Z",
-      "by": "claude-opus-5-5",
-      "track": "fyerschain2"
-    },
-    {
-      "row": 95,
-      "group": "market_data",
-      "question": "Should FYERS candle instruments (options, futures, stocks seen only in candle files) get security ids in the registry? That appends to the stored registry (rule 9).",
-      "meanwhile": "No ids: the registry is not written for candle days, and the candle answers carry the FYERS symbol.",
-      "asked": "2026-12-07T14:53:18.810Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 96,
-      "group": "market_data",
-      "question": "Which underlyings should the replay picker list from the candle files? FYERS has many indices the archive never held (NIFTY_MID_LIQ_15 and others).",
-      "meanwhile": "Only the catalogue's names (the archive's underlyings and the F&O stocks); a name that exists only in the candle files is hidden.",
-      "asked": "2026-12-07T14:53:19.205Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 97,
-      "group": "engine",
-      "question": "On a candle day, should the replay draw VWAP and IV lines worked from minute bars? Spike's straddle VWAP can be worked from minute volume, but it will not equal the per-second line.",
-      "meanwhile": "Refused on candle days with a 400 naming the candle day; the chain panel shows FYERS' own IV and delta labelled FYERS.",
-      "asked": "2026-12-07T14:53:19.689Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 98,
-      "group": "engine",
-      "question": "C1's OHLC method (plan .temp/studies/c1-ohlc/plan-report.md §2, review.md): each 1-minute candle walked as four frames stamped s+15, 30, 45, 60 (O, the extremes ordered by the spot's candle colour or a fixed low_first/high_first, C), each option following the spot's path by side; entries judged at close frames and filled with the time exit at the next frame; condition and risk exits at their own frame; EMAs fed by every frame at length x 4; the held IV score read at the close (forms a and c); IV at closes only; the cautious result each day's worse of low_first and high_first. Do you agree, so it becomes a decision?",
-      "meanwhile": "T0-T6 are built to it; every open choice is a run setting or a translation, and nothing runs on 2022+ before the operator freezes the calibration.",
-      "asked": "2026-12-07T20:13:26.886Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 99,
-      "group": "engine",
-      "question": "Candle-run slippage per fill (slippage_paise): the median spread part per unit from the per-second NIFTY fills (a candle entry already pays its delay as the move from the close to the next open), or the full per-second median?",
-      "meanwhile": "Calibration runs the spread median and reports the full median as its sensitivity; the result names which.",
-      "asked": "2026-12-07T20:13:27.180Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 100,
-      "group": "engine",
-      "question": "NSE index-option transaction charges before 2024-10-01 were slab-based: which rate stands for each period (to 2023-03-31, and 2023-04-01 to 2024-09-30), for example the broker's contract-note rate? Also: brokerage for 2022+ runs (a row for test stack plan 1 from 2022, with its tariff, or no plan); counting from 2022-04-08 or about 2022-04-25 (the first day whose ten earlier sessions all hold the weekly chain); special sessions 2022-2025 left out or in.",
-      "meanwhile": "No transaction-charge row before 2024-10-01, so a 2022 run is refused with no_charge_rate and nothing runs; 2022+ runs go without a brokerage plan, labelled excl. brokerage; runs count from 2022-04-08 with the first ten sessions reported apart; special sessions run under the regular window and are listed.",
-      "asked": "2026-12-07T20:13:27.494Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 101,
-      "group": "engine",
-      "question": "For the 2022+ judgement, is a version better only if candidate-2022.md's rules hold under both the colour path and the cautious result (each day's worse of low_first and high_first)? And how should margin before the first SPAN day be carried (ANA-37): by weekday, as a share of strike width x quantity for a defined-risk spread, expiry day apart?",
-      "meanwhile": "Better must hold under both; all three paths are reported. Margin before the first SPAN day is unknown and named; the first runs read P&L only.",
-      "asked": "2026-12-07T20:13:27.795Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 103,
-      "group": "plans",
-      "question": "D75: a heavy job still running at 09:00 when the day profile returns: finish on its threads with nothing new started above the day limits, or something else?",
-      "meanwhile": "It finishes on its threads; no new job starts above the day limits.",
-      "asked": "2026-12-07T20:56:59.072Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 105,
-      "group": "engine",
-      "question": "A candle fill moves slippage_paise against the trader, so a sale fills at the frame's price less it (simulator §4, next_bar_open). For a cheap option, such as the put credit's far hedge sold back near expiry at a few paise, that can be zero or below the exchange's minimum price (5 paise for index options). Should such a sale fill at the minimum price, at the frame's price with no slippage, or at the price less the full slippage as now?",
-      "meanwhile": "No floor: every sale fills at the frame's price less the full slippage_paise, even at zero or a negative premium, and its charges are worked on that price. This overstates the sale's cost by at most slippage_paise per unit, and no tick or minimum-price rule is invented (rule 7).",
-      "asked": "2026-12-07T21:01:22.689Z",
-      "by": "claude-opus-5-5",
-      "track": "ohlcsim"
-    }
-  ],
+  "nextRow": 116,
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -1339,6 +1248,278 @@
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
         "track": "main",
         "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 110,
+      "group": "plans",
+      "question": "The option simulator (E3): at what price does a hand-placed order fill? AlgoTest fills at the last traded price. Our replay and runs fill at the bid or ask (the touch), after a delay.",
+      "meanwhile": "Buy at the ask and sell at the bid of the second the order is placed (SIM-12's delay 0); on a FYERS candle day, at the candle's close. The fill shows its spread against the last price.",
+      "asked": "2026-12-11T04:42:16.445Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:58:58.664Z",
+      "decision": "PRJ-11",
+      "said": "Q110 immediate fill no delay or wait, its just a simulator no need to include slippage in it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 111,
+      "group": "plans",
+      "question": "The option simulator (E3): which days can it open — only tickvault's per-second days, or the FYERS candle days back to 2017 too?",
+      "meanwhile": "Every day the replay opens: archive days per second, and candle days by the minute.",
+      "asked": "2026-12-11T04:42:16.725Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:58:58.958Z",
+      "decision": "PRJ-12",
+      "said": "Q111 Everyday including 1sec and fyers 1min",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 112,
+      "group": "plans",
+      "question": "The option simulator (E3): should a user's book be kept after the page closes (saved per user), or live only while the session is open?",
+      "meanwhile": "It lives with the replay session (one per user, closed after 30 idle minutes); Export and Import save and restore it as a file.",
+      "asked": "2026-12-11T04:42:16.998Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:58:59.274Z",
+      "decision": "PRJ-13",
+      "said": "Q112 as you have suggested.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 113,
+      "group": "plans",
+      "question": "The option simulator (E3): are AlgoTest's alerts (overall target, stop-loss, delta and underlying alerts) wanted by 15 Dec?",
+      "meanwhile": "Not in this cut: the Activity tab lists each order, fill and exit; alerts come after 15 Dec if asked.",
+      "asked": "2026-12-11T04:42:17.282Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:58:59.633Z",
+      "decision": "PRJ-14",
+      "said": "Q113 Yes everything it should have.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 114,
+      "group": "plans",
+      "question": "The option simulator (E3): how should the probability of profit (POP) be worked out?",
+      "meanwhile": "The chance the expiry payoff is above zero under a lognormal spot at the ATM IV, to the nearest leg's expiry; the page names that basis.",
+      "asked": "2026-12-11T04:42:17.590Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:58:59.924Z",
+      "decision": "PRJ-15",
+      "said": "Q114 you are going to have to look at it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 115,
+      "group": "plans",
+      "question": "The option simulator (E3): who sees the page — every signed-in user, or the admin only?",
+      "meanwhile": "Every signed-in user, in the menu's Test group.",
+      "asked": "2026-12-11T04:42:17.853Z",
+      "by": "claude-opus-5-5 (operator session)",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:00.255Z",
+      "decision": "PRJ-16",
+      "said": "Q115 Yes every signed in user.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 99,
+      "group": "engine",
+      "question": "Candle-run slippage per fill (slippage_paise): the median spread part per unit from the per-second NIFTY fills (a candle entry already pays its delay as the move from the close to the next open), or the full per-second median?",
+      "meanwhile": "Calibration runs the spread median and reports the full median as its sensitivity; the result names which.",
+      "asked": "2026-12-07T20:13:27.180Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:00.586Z",
+      "decision": "SIM-22",
+      "said": "Q99. which is why for the slipage i also have a % of premium method to calculate it. its not accurate but its going to be able to give me a basic idea.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 100,
+      "group": "engine",
+      "question": "NSE index-option transaction charges before 2024-10-01 were slab-based: which rate stands for each period (to 2023-03-31, and 2023-04-01 to 2024-09-30), for example the broker's contract-note rate? Also: brokerage for 2022+ runs (a row for test stack plan 1 from 2022, with its tariff, or no plan); counting from 2022-04-08 or about 2022-04-25 (the first day whose ten earlier sessions all hold the weekly chain); special sessions 2022-2025 left out or in.",
+      "meanwhile": "No transaction-charge row before 2024-10-01, so a 2022 run is refused with no_charge_rate and nothing runs; 2022+ runs go without a brokerage plan, labelled excl. brokerage; runs count from 2022-04-08 with the first ten sessions reported apart; special sessions run under the regular window and are listed.",
+      "asked": "2026-12-07T20:13:27.494Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:00.977Z",
+      "decision": "ENG-11",
+      "said": "Q100 yes use the current data to just give an estimate for the previous days.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 101,
+      "group": "engine",
+      "question": "For the 2022+ judgement, is a version better only if candidate-2022.md's rules hold under both the colour path and the cautious result (each day's worse of low_first and high_first)? And how should margin before the first SPAN day be carried (ANA-37): by weekday, as a share of strike width x quantity for a defined-risk spread, expiry day apart?",
+      "meanwhile": "Better must hold under both; all three paths are reported. Margin before the first SPAN day is unknown and named; the first runs read P&L only.",
+      "asked": "2026-12-07T20:13:27.795Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:01.304Z",
+      "decision": "VAL-10",
+      "said": "Q101 you are going to have to look at it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 105,
+      "group": "engine",
+      "question": "A candle fill moves slippage_paise against the trader, so a sale fills at the frame's price less it (simulator §4, next_bar_open). For a cheap option, such as the put credit's far hedge sold back near expiry at a few paise, that can be zero or below the exchange's minimum price (5 paise for index options). Should such a sale fill at the minimum price, at the frame's price with no slippage, or at the price less the full slippage as now?",
+      "meanwhile": "No floor: every sale fills at the frame's price less the full slippage_paise, even at zero or a negative premium, and its charges are worked on that price. This overstates the sale's cost by at most slippage_paise per unit, and no tick or minimum-price rule is invented (rule 7).",
+      "asked": "2026-12-07T21:01:22.689Z",
+      "by": "claude-opus-5-5",
+      "track": "ohlcsim",
+      "answeredAt": "2026-12-11T04:59:01.615Z",
+      "decision": "SIM-23",
+      "said": "Q105 yes 5 paise minimum.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 93,
+      "group": "market_data",
+      "question": "BAR-7 gives a stock's chain the stock's own cash candle as its spot, from its EQUITY data. Stage 3 downloads NSE cash only, so stage 4's 14 BSE stock F&O underlyings (BSE:AXISBANK-A, BSE:RELIANCE-A, BSE:SBIN-A and 11 more on the masters of 2026-12-03) have no cash candle and get no chain. Should their chains take the spot from BSE cash candles downloaded for them (a new download), from the same company's NSE cash candle, or stay without chains?",
+      "meanwhile": "No chain is written for a stock on a day without its own cash candle; frames says so once per underlying and range with the day count (\"no spot candle, so no ATM\"). Their futures are still written to 1MIN/FUTURES/BSE/<name>/, no FNO file is written, and _raw keeps every option answer, so their chains can be written later without downloading the options again.",
+      "asked": "2026-12-07T14:49:44.006Z",
+      "by": "claude-opus-5-5",
+      "track": "fyerschain2",
+      "answeredAt": "2026-12-11T04:59:02.001Z",
+      "decision": "SRC-12",
+      "said": "Q93 yes no chain.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 95,
+      "group": "market_data",
+      "question": "Should FYERS candle instruments (options, futures, stocks seen only in candle files) get security ids in the registry? That appends to the stored registry (rule 9).",
+      "meanwhile": "No ids: the registry is not written for candle days, and the candle answers carry the FYERS symbol.",
+      "asked": "2026-12-07T14:53:18.810Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:02.321Z",
+      "decision": "SID-4",
+      "said": "Q95 security id's should cover every kind of data including seconds and minus cause you know they have the same underlying, just different time frames.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 96,
+      "group": "market_data",
+      "question": "Which underlyings should the replay picker list from the candle files? FYERS has many indices the archive never held (NIFTY_MID_LIQ_15 and others).",
+      "meanwhile": "Only the catalogue's names (the archive's underlyings and the F&O stocks); a name that exists only in the candle files is hidden.",
+      "asked": "2026-12-07T14:53:19.205Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:02.649Z",
+      "decision": "SRC-13",
+      "said": "Q96 just like how the seconds is being replayed, the minutes data should also have the same catalogue just give an option to select minutes or seconds data.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 97,
+      "group": "engine",
+      "question": "On a candle day, should the replay draw VWAP and IV lines worked from minute bars? Spike's straddle VWAP can be worked from minute volume, but it will not equal the per-second line.",
+      "meanwhile": "Refused on candle days with a 400 naming the candle day; the chain panel shows FYERS' own IV and delta labelled FYERS.",
+      "asked": "2026-12-07T14:53:19.689Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T04:59:03.034Z",
+      "decision": "ANA-38",
+      "said": "Q97 yes they should draw them as well.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 98,
+      "group": "engine",
+      "question": "C1's OHLC method (plan .temp/studies/c1-ohlc/plan-report.md §2, review.md): each 1-minute candle walked as four frames stamped s+15, 30, 45, 60 (O, the extremes ordered by the spot's candle colour or a fixed low_first/high_first, C), each option following the spot's path by side; entries judged at close frames and filled with the time exit at the next frame; condition and risk exits at their own frame; EMAs fed by every frame at length x 4; the held IV score read at the close (forms a and c); IV at closes only; the cautious result each day's worse of low_first and high_first. Do you agree, so it becomes a decision?",
+      "meanwhile": "T0-T6 are built to it; every open choice is a run setting or a translation, and nothing runs on 2022+ before the operator freezes the calibration.",
+      "asked": "2026-12-07T20:13:26.886Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T06:30:38.862Z",
+      "decision": "SIM-24",
+      "said": "Q98 yes, agree with the method as built.",
+      "via": {
+        "session": "db09a48e-d970-4ea9-b83c-b15158557132",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 103,
+      "group": "plans",
+      "question": "D75: a heavy job still running at 09:00 when the day profile returns: finish on its threads with nothing new started above the day limits, or something else?",
+      "meanwhile": "It finishes on its threads; no new job starts above the day limits.",
+      "asked": "2026-12-07T20:56:59.072Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T06:34:01.249Z",
+      "decision": "DEP-18",
+      "said": "Q103 yes.",
+      "via": {
+        "session": "50d560c7-ad82-4b65-b59f-41723f10c54d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
       }
     }
   ]

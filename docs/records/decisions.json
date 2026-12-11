@@ -3641,6 +3641,329 @@
         "every row live held before is unchanged",
         "the copied rows are unverified and name their source"
       ]
+    },
+    {
+      "id": "PRJ-11",
+      "group": "plans",
+      "text": "The option simulator fills a hand-placed order at once, at the last traded price of the second it is placed, with no delay and no slippage.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:19.037Z",
+      "said": "Q110 immediate fill no delay or wait, its just a simulator no need to include slippage in it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:37.263Z"
+      }
+    },
+    {
+      "id": "PRJ-12",
+      "group": "plans",
+      "text": "The option simulator opens every day the data holds: tickvault's per-second days and FYERS's 1-minute candle days.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:19.293Z",
+      "said": "Q111 Everyday including 1sec and fyers 1min",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:38.343Z"
+      }
+    },
+    {
+      "id": "PRJ-13",
+      "group": "plans",
+      "text": "The option simulator's book lives with the replay session (one per user, closed after 30 idle minutes); Export and Import save and restore it as a file.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:19.559Z",
+      "said": "Q112 as you have suggested.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:39.235Z"
+      }
+    },
+    {
+      "id": "PRJ-14",
+      "group": "plans",
+      "text": "The option simulator has the alerts AlgoTest's has, in this cut: an overall target, an overall stop-loss, delta alerts and underlying alerts, set and edited on the page and listed in Activity when they fire.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:19.869Z",
+      "said": "Q113 Yes everything it should have.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:40.363Z"
+      }
+    },
+    {
+      "id": "PRJ-15",
+      "group": "plans",
+      "text": "Left to the builder: the simulator's POP is the probability, under a risk-neutral lognormal spot at the nearest included leg's expiry with the ATM IV of that expiry, that the book's expiry payoff is above zero, summed exactly over the payoff's profitable intervals between its breakevens; the page names that basis.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:20.118Z",
+      "said": "Q114 you are going to have to look at it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:41.694Z"
+      }
+    },
+    {
+      "id": "PRJ-16",
+      "group": "plans",
+      "text": "Every signed-in user sees the option simulator page, in the menu's Test group.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:20.414Z",
+      "said": "Q115 Yes every signed in user.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:42.490Z"
+      }
+    },
+    {
+      "id": "SIM-22",
+      "group": "engine",
+      "text": "Candle runs keep their per-fill slippage_paise from the spread median as built; the slippage percentage of premium stays beside it as the operator's rough estimate, not accurate but giving a basic idea.",
+      "since": "2026-12-11",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:38.088Z",
+      "said": "Q99. which is why for the slipage i also have a % of premium method to calculate it. its not accurate but its going to be able to give me a basic idea.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:43.261Z"
+      }
+    },
+    {
+      "id": "SIM-23",
+      "group": "engine",
+      "text": "A candle sale never fills below the exchange's minimum price, 5 paise for index options: the slippage stops at that floor, and the fill says it was floored.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:38.400Z",
+      "said": "Q105 yes 5 paise minimum.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:43.987Z"
+      }
+    },
+    {
+      "id": "VAL-10",
+      "group": "engine",
+      "text": "Left to the builder: a 2022+ version counts as better only if candidate-2022.md's rules hold under both the colour path and the cautious result (each day's worse of low_first and high_first), and all three paths are reported; margin before the first SPAN day stays unknown and named, so those runs read P&L only.",
+      "since": "2026-12-11",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-11T04:58:38.758Z",
+      "said": "Q101 you are going to have to look at it.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:48.550Z"
+      }
+    },
+    {
+      "id": "SRC-12",
+      "group": "market_data",
+      "text": "The 14 BSE-listed stock F&O underlyings get no option chain from the candle files, since stage 3 holds no BSE cash candle for their spot; their futures are still written, and _raw keeps every option answer.",
+      "since": "2026-12-11",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:39.085Z",
+      "said": "Q93 yes no chain.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:48.018Z"
+      }
+    },
+    {
+      "id": "SID-4",
+      "group": "market_data",
+      "text": "Security ids cover every kind of data, per-second and FYERS minute candles alike: an instrument seen only in the candle files gets an id, and the same contract has one id whatever its timeframe. The registry is appended to as SID-3 says, readable by the previous release (rule 9).",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:39.424Z",
+      "said": "Q95 security id's should cover every kind of data including seconds and minus cause you know they have the same underlying, just different time frames.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:47.394Z"
+      }
+    },
+    {
+      "id": "SRC-13",
+      "group": "market_data",
+      "text": "The candle days have the same catalogue as the per-second days: the replay picker lists the same underlyings for both, with a choice of seconds or minutes data.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:39.774Z",
+      "said": "Q96 just like how the seconds is being replayed, the minutes data should also have the same catalogue just give an option to select minutes or seconds data.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:46.687Z"
+      }
+    },
+    {
+      "id": "ANA-38",
+      "group": "engine",
+      "text": "On a candle day the replay draws the VWAP and IV lines too, worked from the minute bars (Spike's VWAP formula over minute volume, IV by Black-76 at each close), each labelled as worked from minutes.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:40.106Z",
+      "said": "Q97 yes they should draw them as well.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:45.541Z"
+      }
+    },
+    {
+      "id": "UI-15",
+      "group": "plans",
+      "text": "The Fibonacci ladder is an indicator every chart offers, off until turned on, worked on the chart's own timeframe: its EMAs count that chart's bars.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T04:58:40.415Z",
+      "said": "also for the fibo ladder indicator, i would like to apply it on every chart, i.e. an option to use it on every chart, they should give the results according the timeframe the chart is set to display.",
+      "via": {
+        "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:49.565Z"
+      }
+    },
+    {
+      "id": "UI-16",
+      "group": "plans",
+      "text": "The home page's data calendar shows the stored FYERS 1-minute OHLC coverage beside the per-second days, each marked with its own symbol, so a day reads as seconds, minutes, both or neither.",
+      "since": "2026-12-11",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T05:00:38.755Z",
+      "said": "update the calendar panel to display the stored ohlc 1min data coverage as well. use other symbols to show minutes and seconds.",
+      "via": {
+        "session": "f1a8d4ce-18c0-4052-afad-ace51e2a6d24",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T05:00:50.214Z"
+      }
+    },
+    {
+      "id": "SIM-24",
+      "group": "engine",
+      "text": "C1's OHLC method stands as built: each 1-minute candle is walked as four frames stamped s+15, 30, 45 and 60 (the open, the two extremes ordered by the spot candle's colour or by a fixed low_first or high_first, the close), each option following the spot's path by its side; entries are judged at close frames and fill with the time exit at the next frame; condition and risk exits fill at their own frame; EMAs are fed by every frame at length x 4; the held IV score is read at the close; IV is worked at closes only; and the cautious result is each day's worse of low_first and high_first.",
+      "since": "2026-12-11",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-11T06:30:38.551Z",
+      "said": "Q98 yes, agree with the method as built.",
+      "via": {
+        "session": "db09a48e-d970-4ea9-b83c-b15158557132",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T06:45:25.041Z"
+      }
+    },
+    {
+      "id": "DEP-18",
+      "group": "plans",
+      "text": "A heavy job still running at 09:00, when the test stack's day profile returns, finishes on its threads; no new job starts above the day limits.",
+      "since": "2026-12-11",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-11T06:34:00.840Z",
+      "said": "Q103 yes.",
+      "via": {
+        "session": "50d560c7-ad82-4b65-b59f-41723f10c54d",
+        "track": "main",
+        "agent": "claude-opus-5-5 (operator session)"
+      },
+      "confirmed": {
+        "at": "2026-12-11T06:45:24.216Z"
+      }
     }
   ],
   "replaced": [

@@ -425,6 +425,7 @@
       "name": "SPAN margin",
       "track": "-",
       "weight": 33,
+      "waits": "Day plan (2026-12-11): T10's evidence Fri 12; the close and gate wait for the operator's own calculator reading",
       "tasks": [
         {
           "id": "1 the real files read",
@@ -9815,7 +9816,7 @@
       "name": "C1's later tasks: every run kind on candles",
       "track": "-",
       "weight": 10,
-      "waits": "stages C and D closed, and the operator lifting the engine freeze that followed C1 T23",
+      "waits": "Day plan (the operator, 2026-12-11: \"complete all the jobs and tasks\", spread to 15 Dec): T1 Fri 12; T2 Sat 13; T3 Sun 14; T4, T5 and the close Mon 15. Stages C and D close on the operator's word",
       "delivers": [
         {
           "id": "E1-sweeps",
@@ -9950,7 +9951,7 @@
       "name": "one strategy on both data types, and the latest engine live",
       "track": "main",
       "weight": 5,
-      "waits": "the operator's word on the time: the end of the weekly window (Sun 13 or Mon 14 Dec before 15:30 IST)",
+      "waits": "Day plan (the operator, 2026-12-11: spread to 15 Dec, work daily): T2, T1 and T9 (SIM-23's floor) Fri 12; T3 and T4 Sat 13; T6, T5, T7 and T8 Sun 14, the deploy before 15:30 IST",
       "delivers": [
         {
           "id": "E2-lengths",
@@ -10113,6 +10114,25 @@
           ]
         },
         {
+          "id": "9 a candle sale floors at 5 paise",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Fri 12 Dec, before T3's proofs. SIM-23: in an ohlc run a sale never fills below the exchange's minimum price, 5 paise for index options; the slippage stops at the floor and the fill says it was floored. Tests first; per-second runs unchanged.",
+          "paths": [
+            "crates/ssp-core/src/sim/**",
+            "tests/**",
+            "docs/engine/next/simulator.md"
+          ],
+          "cites": [
+            "SIM-23"
+          ],
+          "accept": [
+            "a candle sale whose price less slippage would be under 5 paise fills at 5 paise, marked floored (control: before, at the price less slippage)",
+            "per-second fills unchanged"
+          ]
+        },
+        {
           "id": "8 save the strategies and close",
           "track": "main",
           "status": "planned",
@@ -10124,6 +10144,357 @@
           "accept": [
             "each saved strategy validates on live and equals the proven document"
           ]
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "stage": "E",
+      "group": "plans",
+      "name": "the option simulator page",
+      "track": "main",
+      "weight": 5,
+      "waits": "Day plan (2026-12-11; PRJ-11 to PRJ-16 answer Q-110 to Q-115): T1 Thu 11 (landed); T2 Fri 12; T3 Sat 13; T4 Sun 14; T5, T7 alerts and the close Mon 15, deployed with E1",
+      "delivers": [
+        {
+          "id": "E3-book",
+          "what": "a replay's manual book: orders at its second, fills, exits, MTM in the stream, margin over it, export and import",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-app/src/http/replays/**"
+          ]
+        },
+        {
+          "id": "E3-payoff",
+          "what": "payoff and Greeks of the included legs: expiry and T+0 curves, breakevens, max profit and loss, POP, risk/reward, per-leg and total Greeks",
+          "paths": [
+            "crates/ssp-app/src/http/replays/**",
+            "crates/ssp-core/src/**"
+          ]
+        },
+        {
+          "id": "E3-page",
+          "what": "the /simulator page: top bar, Option Chain and Positions, Payoff, Greeks, Charts and Activity",
+          "paths": [
+            "ui/src/**"
+          ]
+        },
+        {
+          "id": "E3-docs",
+          "what": "the docs describe it: http-api, dashboard, the manual",
+          "paths": [
+            "docs/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the plan",
+          "track": "main",
+          "status": "landed",
+          "commit": "7ae5285",
+          "also": [
+            "b8de5f0"
+          ],
+          "brief": "Thu 11 Dec. docs/plans/next/option-simulator.md, and Q-110 to Q-115 with their meanwhile.",
+          "paths": [
+            "docs/plans/next/option-simulator.md"
+          ],
+          "under": [
+            "Q-110",
+            "Q-111",
+            "Q-112",
+            "Q-113",
+            "Q-114",
+            "Q-115"
+          ],
+          "accept": [
+            "the plan names what it reuses, what is new, each route and the page, and what is not in this cut"
+          ],
+          "landedAt": "2026-12-11T04:42:30.853Z"
+        },
+        {
+          "id": "2 the manual book",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Fri 12 Dec. Plan §3: POST /replays/{id}/orders fills at once at the last traded price of the replay's second, no delay and no slippage (PRJ-11), on archive and candle days alike (PRJ-12); GET /replays/{id}/book, exits, the book's MTM in the stream, /margin over the manual book, export and import (PRJ-13). Tests first in tests/.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-app/src/http/replays/**",
+            "tests/**",
+            "docs/plans/next/http-api.md"
+          ],
+          "covers": [
+            "E3-book"
+          ],
+          "cites": [
+            "PRJ-11",
+            "PRJ-12",
+            "PRJ-13"
+          ],
+          "accept": [
+            "a sell of the ATM CE at 09:16 fills at that second's last price and its MTM follows the last price",
+            "an instrument with no price at the second is refused, naming why",
+            "an exported book imports to the same legs"
+          ]
+        },
+        {
+          "id": "3 payoff and Greeks",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sat 13 Dec. Plan §4: GET /replays/{id}/payoff with ssp-core's Black-76 at each leg's IV, the repo rate in force, the expiry and T+0 curves over ±8% in 200 steps, breakevens, max profit and loss (unbounded marked), POP (Q-114's meanwhile), risk/reward, each leg's and the total Greeks. Tests first, worked by hand for a short straddle and an iron condor.",
+          "paths": [
+            "crates/ssp-app/src/http/replays/**",
+            "crates/ssp-core/src/**",
+            "tests/**"
+          ],
+          "covers": [
+            "E3-payoff"
+          ],
+          "accept": [
+            "a short straddle's and an iron condor's breakevens, max profit and max loss equal the hand-worked figures",
+            "an unknown IV leaves its leg's Greeks unknown, saying why"
+          ]
+        },
+        {
+          "id": "4 the page, part one",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sun 14 Dec. Plan §5: /simulator in the Test group; the top bar (slider, -1d to +1d steps, SOD, EOD, date and time, Autoplay with speeds); left, Option Chain (underlying, future, expiry tabs, Buy/Sell and lots per strike, synthetic future) and Positions (include switch, entry, now, MTM, Exit, totals, Export and Import). Vitest first.",
+          "paths": [
+            "ui/src/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E3-page"
+          ],
+          "accept": [
+            "a Buy on a strike adds a leg filled at that second, shown in Positions",
+            "every time step moves the replay to the second it names"
+          ]
+        },
+        {
+          "id": "5 the page, part two",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Mon 15 Dec. Plan §5: right, Payoff (summary, Greeks with the lot-size switch, the payoff chart with expiry areas, the T+0 line, the spot and MTM marker), Greeks, Charts (underlying, book MTM, both) and Activity; journeys at 1280 in both themes and at 375.",
+          "paths": [
+            "ui/src/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E3-page"
+          ],
+          "accept": [
+            "the payoff tab's figures equal /payoff's",
+            "the journeys pass in both themes"
+          ]
+        },
+        {
+          "id": "7 alerts",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Mon 15 Dec. PRJ-14: an overall target and stop-loss on the book's MTM, delta alerts and underlying alerts, set and edited on the page (Add/Edit), checked each second the replay plays, each one that fires listed in Activity with its second; Tests first.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "ui/src/**",
+            "tests/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E3-page"
+          ],
+          "cites": [
+            "PRJ-14"
+          ],
+          "accept": [
+            "a target the MTM reaches fires once, at the first second it is reached, and shows in Activity"
+          ]
+        },
+        {
+          "id": "6 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Mon 15 Dec. The docs (http-api, dashboard, the manual), the build log record, the checks; deployed with E1 after full local CI.",
+          "covers": [
+            "E3-docs"
+          ],
+          "accept": [
+            "every line about the simulator describes the code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "stage": "E",
+      "group": "market_data",
+      "name": "candle data on a par with seconds",
+      "track": "main",
+      "weight": 5,
+      "waits": "Day plan (the operator's answers of 2026-12-11 to Q-95, Q-96, Q-97, and UI-16): T1 VWAP and IV Fri 12; T2 the seconds or minutes choice and T5 the calendar Sat 13; T3 security ids Sun 14; the close Mon 15",
+      "delivers": [
+        {
+          "id": "E4-lines",
+          "what": "ANA-38: a candle day's replay draws VWAP and IV lines worked from minute bars, labelled so"
+        },
+        {
+          "id": "E4-catalogue",
+          "what": "SRC-13: one catalogue for both; the replay picker chooses seconds or minutes data"
+        },
+        {
+          "id": "E4-ids",
+          "what": "SID-4: every candle instrument has a security id, one per contract whatever its timeframe, the registry readable by the previous release"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 VWAP and IV on a candle day",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Fri 12 Dec. ANA-38: /replays/{id}/series answers straddle_vwap, atm_straddle_vwap and the IV series on a candle day, worked from the minute bars (Spike's formula over minute volume; Black-76 IV at each close), each answer labelled as worked from minutes; the 400 on candle days goes. Tests first.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-app/src/http/replays/**",
+            "tests/**",
+            "ui/src/replay/**"
+          ],
+          "covers": [
+            "E4-lines"
+          ],
+          "cites": [
+            "ANA-38"
+          ],
+          "accept": [
+            "a candle day's straddle VWAP equals a hand-worked figure from its minute bars (control: before, 400)"
+          ]
+        },
+        {
+          "id": "2 the seconds or minutes choice",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sat 13 Dec. SRC-13: one catalogue for both sources; the replay picker (and the simulator's) lists the same underlyings and offers Seconds or Minutes for a day either source holds.",
+          "paths": [
+            "crates/ssp-app/src/**",
+            "ui/src/replay/**",
+            "tests/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E4-catalogue"
+          ],
+          "cites": [
+            "SRC-13"
+          ],
+          "accept": [
+            "a day both sources hold opens as seconds or minutes as chosen"
+          ]
+        },
+        {
+          "id": "3 security ids for candle instruments",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sun 14 Dec. SID-4: registering a candle day appends ids for instruments only the candle files hold, under security-id-plan §2's keys, so one contract has one id whatever its timeframe; the registry stays readable by the previous release (rule 9); the rebuild check reproduces it.",
+          "paths": [
+            "crates/ssp-core/src/registry/**",
+            "crates/ssp-app/src/**",
+            "tests/**",
+            "docs/market_data/next/security-id-plan.md"
+          ],
+          "covers": [
+            "E4-ids"
+          ],
+          "cites": [
+            "SID-4"
+          ],
+          "accept": [
+            "a contract in both sources has one id",
+            "the previous release reads the appended registry",
+            "the rebuild check reproduces it"
+          ]
+        },
+        {
+          "id": "5 the calendar shows minutes and seconds",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sat 13 Dec. UI-16: the home page's data calendar (D45) reads the stored FYERS 1-minute coverage as well as the per-second days and marks each day with its own symbol for seconds and for minutes (both, one or neither), with a key; desktop in both themes. Tests first.",
+          "paths": [
+            "crates/ssp-app/src/**",
+            "ui/src/**",
+            "tests/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E4-catalogue"
+          ],
+          "cites": [
+            "UI-16"
+          ],
+          "accept": [
+            "a day held only as minutes shows the minutes symbol, a day held as both shows both (control: before, minutes are not shown)"
+          ]
+        },
+        {
+          "id": "4 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Mon 15 Dec. The docs, the build log record, the checks; deployed with E1 and E3."
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "stage": "E",
+      "group": "plans",
+      "name": "the Fibonacci ladder on every chart",
+      "track": "main",
+      "weight": 2,
+      "waits": "Day plan (the operator, 2026-12-11, UI-15): T1 Sat 13; the close Sun 14",
+      "delivers": [
+        {
+          "id": "E5-ladder",
+          "what": "UI-15: every chart offers the Fibonacci ladder as an indicator, off until turned on, its EMAs counted in the chart's own bars"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the ladder on every chart",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sat 13 Dec. UI-15: the replay's, the simulator's and the results' price charts offer Fibonacci ladder in their indicator menu, off until turned on; its EMAs (8, 13, 21, 34, 55 and 89 bars) and the ladder line are worked on the bars the chart shows, so a 1m chart counts minutes and a 5m chart five-minute bars. Tests first.",
+          "paths": [
+            "ui/src/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E5-ladder"
+          ],
+          "cites": [
+            "UI-15"
+          ],
+          "accept": [
+            "switching a chart from 1m to 5m redraws the ladder from 5m bars",
+            "it is off until turned on"
+          ]
+        },
+        {
+          "id": "2 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sun 14 Dec. The docs (dashboard, the manual), the build log record."
         }
       ]
     }
@@ -10500,6 +10871,26 @@
     {
       "commit": "8de60a2",
       "note": "CLAUDE.md's standing block rewritten by tally views claude: the closed margin track no longer listed, D61 to D76, E1 and E2"
+    },
+    {
+      "commit": "dfd83b0",
+      "note": "CI fix (local CI 9 Dec, readable.spec): a rate import's audit row names no user id"
+    },
+    {
+      "commit": "aa88890",
+      "note": "CI fix (local CI 9 Dec, steady.spec 375 wide): Admin -> Rates draws once both of its reads have answered"
+    },
+    {
+      "commit": "d525f15",
+      "note": "CI fix (local CI 11 Dec, traces.spec): the three Starts that missed it wait for the minute's job room"
+    },
+    {
+      "commit": "f9125e6",
+      "note": "CI fix (local CI 11 Dec, steady.spec 375 wide) on the operator's 'Yes, phone only': below 48rem the page title sits in the page, so nothing above it moves"
+    },
+    {
+      "commit": "b16cde7",
+      "note": "dashboard.md: below 48 rem the page title sits in the page (f9125e6)"
     }
   ]
 }
