@@ -51,5 +51,8 @@ fn shown(candle: &FillCandle) -> Value {
     if let Some(between) = candle.between {
         shown["between"] = json!(between);
     }
+    if candle.floored {
+        shown["floored"] = json!(true);
+    }
     shown
 }

@@ -35,6 +35,7 @@ fn a_position_s_p_and_l_carries_its_direction() {
             displayed: Some(1_800),
             at_decision_touch: false,
             unfilled_at_close: false,
+            floored_from: None,
         },
         1,
     );
@@ -81,6 +82,7 @@ fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
         displayed: None,
         at_decision_touch: false,
         unfilled_at_close: true,
+        floored_from: None,
     };
     let (row, charged) = fill_row(&context(), &exit, unfilled, 2);
     assert!(charged.is_none());
@@ -92,6 +94,7 @@ fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
         &exit,
         Filled {
             unfilled_at_close: false,
+            floored_from: None,
             ..unfilled
         },
         3,
@@ -167,6 +170,7 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
                 displayed: Some(0),
                 at_decision_touch: false,
                 unfilled_at_close: false,
+                floored_from: None,
             },
             1,
         );

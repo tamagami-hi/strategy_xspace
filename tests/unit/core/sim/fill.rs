@@ -68,6 +68,20 @@ fn next_touch_still_fills_at_the_next_seconds_touch() {
 }
 
 #[test]
+fn a_per_second_sale_under_5_paise_fills_where_its_model_prices_it() {
+    let mut script = Script::default();
+    script.quote(CE, OPEN, 3, 2, 4);
+    script.quote(CE, OPEN + 1, 3, 1, 4);
+    for (model, price) in [
+        (Model::SAME_TOUCH, 2),
+        (Model::NEXT_TOUCH, 1),
+        (Model::Ltp, 3),
+    ] {
+        assert_eq!(sold(model, &mut script).fill_price, price, "{model:?}");
+    }
+}
+
+#[test]
 fn with_the_decision_price_unknown_each_model_waits_for_the_next_known_one() {
     for (model, ltp, bid, price) in [
         (Model::SAME_TOUCH, 10_170, 0, 10_100),

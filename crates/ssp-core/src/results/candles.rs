@@ -43,6 +43,8 @@ pub struct FillCandle {
     pub point: CandlePoint,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub between: Option<FillBetween>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub floored: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

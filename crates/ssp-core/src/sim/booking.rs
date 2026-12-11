@@ -7,6 +7,7 @@ use super::seen::Unseen;
 use crate::costs::charges::Charged;
 use crate::results::trades::Trade;
 use crate::tables::InstrumentKind;
+use serde_json::json;
 
 impl Sim<'_> {
     pub fn mark(&mut self, quotes: &impl Quotes, now: u64) -> Mark {
@@ -52,6 +53,10 @@ impl Sim<'_> {
         let kind = waiting.order.instrument.kind();
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
+        if let Some(moved) = filled.floored_from {
+            let detail = json!({ "fill_id": fill.fill_id, "unfloored_paise": moved });
+            self.event(filled.second, "sale_floored", Some(&waiting.order), detail);
+        }
         if !waiting.opens || kind != InstrumentKind::EquityDelivery {
             self.book_charge(kind, charged.as_ref(), "unfilled_at_close");
         }

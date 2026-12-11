@@ -1,6 +1,9 @@
 use super::order::Pending;
 use super::quote::Quote;
 use crate::results::fills::{FillReason, Side};
+use crate::tables::InstrumentKind;
+
+pub const INDEX_OPTION_MINIMUM_PAISE: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Model {
@@ -55,6 +58,13 @@ impl Model {
                 price.map(|price| (price, None))
             }
         }
+    }
+
+    pub fn sale_floor(self, side: Side, kind: InstrumentKind, ltp: Option<i64>) -> Option<i64> {
+        let floored = matches!(self, Self::Candle { .. })
+            && side == Side::Sell
+            && kind == InstrumentKind::IndexOption;
+        floored.then_some(INDEX_OPTION_MINIMUM_PAISE.min(ltp?))
     }
 }
 

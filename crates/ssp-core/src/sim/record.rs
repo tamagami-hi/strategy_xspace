@@ -44,6 +44,7 @@ pub struct Filled {
     pub displayed: Option<u64>,
     pub at_decision_touch: bool,
     pub unfilled_at_close: bool,
+    pub floored_from: Option<i64>,
 }
 
 pub fn fill_row(

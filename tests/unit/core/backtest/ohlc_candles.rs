@@ -1,3 +1,4 @@
+use crate::backtest::candle::CandleRun;
 use crate::backtest::ohlc_support::{
     OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
 };
@@ -5,7 +6,8 @@ use crate::backtest::support::{Bench, example, fields, files_in, read_only};
 use crate::candles::path::PathOrder;
 use crate::clock::unix_second;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills, CandlePoint, FillCandle, FillFrame};
-use crate::results::fills::{FILLS_FILE, Fill};
+use crate::results::events::{EVENTS_FILE, Event};
+use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::json::read_json;
 use crate::results::table::read_table;
 use time::macros::{date, time};
@@ -163,6 +165,42 @@ fn the_frames_are_spelled_as_the_api_gives_them() {
             "\"close\""
         ]
     );
+}
+
+#[test]
+fn a_candle_sale_floored_at_5_paise_is_marked_on_its_candle_and_in_the_events() {
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let costly = CandleRun {
+        slippage_paise: 2_000,
+        ..candles(&root, PathOrder::Colour)
+    };
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = OhlcBench::new().run(&document, fields, &costly);
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let stored: CandleFills = read_json(&folder.path().join(CANDLE_FILLS_FILE)).unwrap();
+    let at_the_floor: Vec<(u32, u16)> = fills
+        .iter()
+        .filter(|fill| fill.side == Side::Sell && fill.fill_price == 5)
+        .map(|fill| (fill.fill_id, fill.leg))
+        .collect();
+    assert_eq!(at_the_floor, [(4, 1), (8, 1)]);
+    let said: Vec<(Option<u16>, String)> = events
+        .iter()
+        .filter(|event| event.kind == "sale_floored")
+        .map(|event| (event.leg, event.detail.clone()))
+        .collect();
+    let detail = |fill: u32| format!("{{\"fill_id\":{fill},\"unfloored_paise\":-400}}");
+    assert_eq!(said, [(Some(1), detail(4)), (Some(1), detail(8))]);
+    let marked: Vec<u32> = stored
+        .fills
+        .iter()
+        .filter(|candle| candle.floored)
+        .map(|candle| candle.fill_id)
+        .collect();
+    assert_eq!(marked, [4, 8]);
 }
 
 #[test]

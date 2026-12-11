@@ -250,7 +250,7 @@ fn next_bar_open_maps_to_the_candle_model_and_no_touch_model_runs_on_candles() {
 }
 
 #[test]
-fn a_sale_fills_at_its_price_less_the_whole_slippage_even_below_zero() {
+fn the_models_price_moves_a_sale_down_and_a_purchase_up_by_the_whole_slippage() {
     let cheap = Quote {
         second: frame(0, 1),
         ltp: Some(30),
@@ -264,6 +264,55 @@ fn a_sale_fills_at_its_price_less_the_whole_slippage_even_below_zero() {
     let model = Model::Candle { slippage_paise: X };
     assert_eq!(model.price(&cheap, Side::Sell), Some((30 - 50, None)));
     assert_eq!(model.price(&cheap, Side::Buy), Some((30 + 50, None)));
+}
+
+fn sold_and_bought_back_at(price: i64) -> Day {
+    let mut script = day_of_ce();
+    candle(&mut script, CE, 1, [price; 4]);
+    let mut sim = sim(X, frame(9, 4));
+    let close = frame(0, 4);
+    script.at_now(close);
+    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
+        .unwrap();
+    walk(&mut sim, &mut script, close, frame(1, 2));
+    sim.exit(&script, frame(1, 2), 0, FillReason::StopLoss)
+        .unwrap();
+    walk(&mut sim, &mut script, frame(1, 2), frame(1, 4));
+    sim.close_day()
+}
+
+fn floors(day: &Day) -> Vec<(Option<u16>, serde_json::Value)> {
+    day.events
+        .iter()
+        .filter(|event| event.kind == "sale_floored")
+        .map(|event| (event.leg, serde_json::from_str(&event.detail).unwrap()))
+        .collect()
+}
+
+fn prices(day: &Day) -> Vec<(Side, i64)> {
+    let fills = day.fills.iter();
+    fills.map(|fill| (fill.side, fill.fill_price)).collect()
+}
+
+#[test]
+fn a_candle_sale_its_slippage_would_take_under_5_paise_fills_at_5_paise_and_says_so() {
+    let day = sold_and_bought_back_at(30);
+    assert_eq!(prices(&day), [(Side::Sell, 5), (Side::Buy, 30 + X as i64)]);
+    let said = serde_json::json!({ "fill_id": day.fills[0].fill_id, "unfloored_paise": 30 - 50 });
+    assert_eq!(floors(&day), [(Some(0), said)]);
+}
+
+#[test]
+fn a_candle_sale_at_or_above_5_paise_after_its_slippage_is_unchanged() {
+    for price in [55, 60, 10_150] {
+        let day = sold_and_bought_back_at(price);
+        let moved = price - X as i64;
+        assert_eq!(
+            prices(&day),
+            [(Side::Sell, moved), (Side::Buy, price + X as i64)]
+        );
+        assert_eq!(floors(&day), []);
+    }
 }
 
 #[path = "candle_identity.rs"]

@@ -10,7 +10,7 @@ use crate::registry::table::Registry;
 use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
 use crate::results::events::Event;
 use crate::results::fills::Fill;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 const MILLIS: i64 = 1_000;
@@ -22,6 +22,7 @@ const FRAMES: [FillFrame; POINTS] = [
 ];
 
 type Decided = (u16, u32, i64);
+type Marks<'a> = (&'a BTreeMap<Decided, (i64, f64)>, &'a BTreeSet<u32>);
 
 pub(super) fn fill_candles(
     source: &PathSource,
@@ -30,6 +31,7 @@ pub(super) fn fill_candles(
     events: &[Event],
 ) -> CandleFills {
     let crossed = crossings(events);
+    let floored = floors(events);
     let mut by_day: BTreeMap<Date, Vec<&Fill>> = BTreeMap::new();
     for fill in fills {
         if !fill.unfilled_at_close && !fill.is_settlement() {
@@ -41,13 +43,25 @@ pub(super) fn fill_candles(
         let Ok(day) = source.read(date) else {
             continue;
         };
+        let marks = (&crossed, &floored);
         found.extend(
             day_fills
                 .into_iter()
-                .filter_map(|fill| candle_of(source, registry, &day, fill, &crossed)),
+                .filter_map(|fill| candle_of(source, registry, &day, fill, marks)),
         );
     }
     CandleFills { fills: found }
+}
+
+fn floors(events: &[Event]) -> BTreeSet<u32> {
+    events
+        .iter()
+        .filter(|event| event.kind == "sale_floored")
+        .filter_map(|event| {
+            let detail: serde_json::Value = serde_json::from_str(&event.detail).ok()?;
+            u32::try_from(detail.get("fill_id")?.as_u64()?).ok()
+        })
+        .collect()
 }
 
 fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
@@ -79,7 +93,7 @@ fn candle_of(
     registry: &Registry,
     day: &ChainDay,
     fill: &Fill,
-    crossed: &BTreeMap<Decided, (i64, f64)>,
+    (crossed, floored): Marks<'_>,
 ) -> Option<FillCandle> {
     let (minute_start, point) = frame_of(fill.ts)?;
     let Key::IndexOption {
@@ -111,6 +125,7 @@ fn candle_of(
         frame: frame_name,
         point: point_name(used),
         between: between_of(fill, crossed),
+        floored: floored.contains(&fill.fill_id),
     })
 }
 

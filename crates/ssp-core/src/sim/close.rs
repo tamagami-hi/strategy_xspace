@@ -77,6 +77,7 @@ impl Sim<'_> {
                         displayed: None,
                         at_decision_touch: true,
                         unfilled_at_close: false,
+                        floored_from: None,
                     },
                 );
                 continue;
@@ -122,6 +123,7 @@ impl Sim<'_> {
                     displayed: None,
                     at_decision_touch: false,
                     unfilled_at_close: true,
+                    floored_from: None,
                 },
             ),
             None => {

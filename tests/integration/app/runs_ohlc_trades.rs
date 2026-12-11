@@ -68,3 +68,26 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
     );
     app.stop().await;
 }
+
+#[tokio::test]
+async fn a_candle_sale_floored_at_5_paise_says_so_on_its_trades_exit_candle() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, put_credit()).await;
+    let costly = json!({ "path": "colour", "slippage_paise": 2_000 });
+    let run = done_run(&app, &admin, ohlc_body(strategy, costly)).await;
+    let trades = trades_of(&app, &admin, run).await;
+    let floored = |end: &str| -> Vec<(Value, Value)> {
+        let marked = trades.iter().filter(|trade| trade[end]["floored"] == true);
+        marked
+            .map(|trade| (trade["leg"].clone(), trade["entry_date"].clone()))
+            .collect()
+    };
+    let hedge = |date: &str| (json!(1), json!(date));
+    assert_eq!(
+        floored("exit_candle"),
+        [hedge("2026-07-29"), hedge("2026-07-30")]
+    );
+    assert_eq!(floored("entry_candle"), []);
+    app.stop().await;
+}
