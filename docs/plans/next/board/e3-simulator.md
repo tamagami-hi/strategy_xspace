@@ -14,7 +14,7 @@
 
 ## T2: the manual book, on the server
 
-**Landed** as `aca8801` on Thu 11 (round 1), finished by the cloud agent from the local agent's work.
+**Landed** as `aca8801` on Fri 11 (round 1), finished by the cloud agent from the local agent's work.
 
 Refusals as built: `422 order_refused` with a code and words (`strategy_attached`, `no_chain`, `no_future`, `not_in_day`, `no_price`, `no_lot_size`, `too_many_lots`, `book_full`); lots below 1 are `400`. An opposite order closes the oldest open lots first. A bare replay's `/margin` now answers for its manual book, so with no SPAN folder it says `no_span_files`.
 

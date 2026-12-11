@@ -26,7 +26,7 @@
 
 ## T1: ohlc sweeps, walk-forwards and hold-outs
 
-**Landed** as `d176a13` on Thu 11 (round 1). `backtest::candle_trials` runs every trial on candles and checks them all before writing any. `jobs::sweep_source` picks the candle or per-second path from the sweep's row, and the candle settings are stored in `runs.candles` (migration 0013's column). A trial held past its window's end is refused, naming E1 T4, which must lift that refusal.
+**Landed** as `d176a13` on Fri 11 (round 1). `backtest::candle_trials` runs every trial on candles and checks them all before writing any. `jobs::sweep_source` picks the candle or per-second path from the sweep's row, and the candle settings are stored in `runs.candles` (migration 0013's column). A trial held past its window's end is refused, naming E1 T4, which must lift that refusal.
 
 **What:** lift `whole_runs_only`, so that a sweep trial, a walk-forward window and a hold-out spend run through the same candle path as a single ohlc run.
 

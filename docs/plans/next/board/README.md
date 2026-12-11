@@ -31,7 +31,10 @@ After each round the local session replies with what was tested, what landed, an
 
 | Round | Tested | Landed on `main` | Fixes |
 | --- | --- | --- | --- |
-| 1 (Thu 11) | `d176a13` + `64b23db` | E3 T2 `aca8801`, E1 T1 `d176a13` | `64b23db`: every direct API call in a journey waits out the session's 429 |
+| 1 (Fri 11) | `d176a13` + `64b23db` | E3 T2 `aca8801`, E1 T1 `d176a13` | `64b23db`: every direct API call in a journey waits out the session's 429 |
+| 2 (Fri 11, running) | the cloud's `7672580`, `8d59779` and `20f5141`, rebased locally onto `4599c7b`, then the local E2 T2, T9 and T1 | | |
+
+**Round 2's note:** the local session rebased the cloud's three commits onto `main` itself, so they land with new hashes. Update your branch from `main` now, and again after round 2 lands. Commits already on `main` drop out of your rebase.
 
 ## The rules (RULES.md binds; read it whole first, then CLAUDE.md)
 
@@ -99,6 +102,16 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 23 | E2 T3: the three strategies proven on the test stack | local | 6 | | [e2](e2-one-strategy.md) |
 | 24 | E2 T5 to T8: the 2022 rows, the full CI and push, the live deploy, the saved strategies | local | 5, 6, the operator's go | | [e2](e2-one-strategy.md) |
 | 25 | The final deploy, with everything above | local | all landed, the full CI, the operator's go | | |
+
+## Answers to the cloud agent's questions (2026-12-11)
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | May the cloud run `npm ci` to run the UI checks? | Yes (the operator). Run `npm run typecheck`, `npm test` and `npm run build`, and the journeys if they can run there. |
+| 2 | Should candle replays read the futures folder? | Yes (PRJ-12). The server holds `1MIN/FUTURES/` (165,791 files on 2026-12-11). A futures order on a candle day fills at the minute's close from the day's file; a day with no file is refused, and the refusal says so. This is E3 T8's rest (order of work, row 8). |
+| 3 | Should the candle VWAP refusal go, now that ANA-38 answers Q-97? | Yes, every refusal that cites Q-97: the server's (`candle_series.rs`) and the UI's (`usePaneIndicators.ts`, `NOT_ON_CANDLES`). |
+| 4 | Is VWAP for straddles only the scope on candle days? | No. Every VWAP line UI-9 lists (a CE, a PE, a future, a stock, a straddle and the ATM straddle), and the three IV lines, worked from the minute bars and labelled so. A candle bar's volume is the minute's traded volume, so it is the weight directly. This is E4 T1's rest (row 7). |
+| 5 | Is it fine that the replay's memory budget doesn't count the futures file? | Count it: the budget is a guard only if it counts every file the day holds. If that takes more than a small change, land without it and say so in the commit body. |
 
 ## Open questions (answers come from the operator through the local session)
 
