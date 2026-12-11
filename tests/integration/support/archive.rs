@@ -72,6 +72,14 @@ fn six_day_cases() -> Vec<Value> {
 }
 
 pub fn write_priced_day(root: &Path) {
+    write_priced_day_but(root, None);
+}
+
+pub fn write_priced_day_unquoted(root: &Path, side: &str, strike_paise: i64) {
+    write_priced_day_but(root, Some((side, strike_paise)));
+}
+
+fn write_priced_day_but(root: &Path, unquoted: Option<(&str, i64)>) {
     let cases = six_day_cases();
     let paise = |case: &Value, name: &str| (number(case, name) * 100.0) as i64;
     let mut strikes: Vec<i64> = cases.iter().map(|case| paise(case, "strike")).collect();
@@ -93,7 +101,10 @@ pub fn write_priced_day(root: &Path) {
         for vector in 0..15 {
             frame.extend((strikes.len() as u64).to_le_bytes());
             for strike in &strikes {
-                let [bid, ask] = quoted(side, *strike);
+                let [bid, ask] = match unquoted == Some((side, *strike)) {
+                    true => [0, 0],
+                    false => quoted(side, *strike),
+                };
                 let value = match vector {
                     5 => bid,
                     7 => ask,

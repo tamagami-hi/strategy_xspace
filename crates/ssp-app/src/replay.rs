@@ -16,6 +16,9 @@ pub mod iv;
 pub mod levels;
 pub mod manual;
 pub mod margin;
+pub mod payoff;
+pub mod payoff_market;
+pub mod payoff_view;
 pub mod refusal;
 pub mod series;
 pub mod session;
@@ -33,6 +36,7 @@ use crate::replay::history::{Kept, SharedHistory, kept_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::manual::{BookAsked, ManualRows};
 use crate::replay::margin::Booked;
+use crate::replay::payoff::PayoffBook;
 use crate::replay::refusal::Refusal;
 use crate::replay::session::{Published, Thread};
 use serde_json::Value;
@@ -77,6 +81,7 @@ pub enum Command {
     Touch(OffsetDateTime),
     Margin(oneshot::Sender<Result<Booked, String>>),
     Book(BookAsked, oneshot::Sender<Result<Value, Refusal>>),
+    Payoff(u64, oneshot::Sender<Result<PayoffBook, Refusal>>),
     Close,
 }
 
@@ -142,6 +147,16 @@ impl Handle {
     pub async fn book(&self, asked: BookAsked) -> Result<Result<Value, Refusal>, ControlError> {
         let (reply, answer) = oneshot::channel();
         let sent = self.commands.send(Command::Book(asked, reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
+    }
+
+    pub async fn payoff_book(
+        &self,
+        second: u64,
+    ) -> Result<Result<PayoffBook, Refusal>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::Payoff(second, reply));
         sent.map_err(|_| ControlError::Closed)?;
         answer.await.map_err(|_| ControlError::Closed)
     }

@@ -38,12 +38,14 @@ mod candle_open;
 mod iv;
 mod margin;
 mod open;
+mod payoff;
 pub(crate) mod registered;
 mod vwap;
 
 pub use book::{import_book, place_order, read_book};
 pub use margin::margin;
 pub use open::{NewReplay, open};
+pub use payoff::payoff;
 
 const PING_EVERY: Duration = Duration::from_secs(15);
 const NO_CHAIN: &str = "a stock's day has no option chain";

@@ -132,6 +132,15 @@ impl<'r> Manual<'r> {
         &self.book
     }
 
+    pub fn rows(&self) -> &ManualRows {
+        &self.rows
+    }
+
+    pub fn future_price(&self, instrument: &Instrument, second: u64) -> Result<i64, Refusal> {
+        let quote = self.tape()?.quote(instrument, second)?;
+        Ok(quote.price_paise)
+    }
+
     fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
         let rows = &self.rows;
         let kind = match instrument.contract {

@@ -36,6 +36,7 @@ mod levels;
 mod limits;
 mod margin;
 mod market_hours;
+mod payoff;
 mod plan;
 mod prior_range;
 mod registration;

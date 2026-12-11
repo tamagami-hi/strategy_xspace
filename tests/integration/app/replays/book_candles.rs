@@ -49,3 +49,62 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     assert_eq!(leg["mtm_paise"], (now - entry) * NIFTY_LOT, "{leg}");
     held.app.stop().await;
 }
+
+const RATE: &str = "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
+     select '2026-01-01', 55000000, id, now() from users where role = 'admin' limit 1";
+
+#[tokio::test]
+async fn on_a_candle_day_the_payoff_prices_at_fyers_iv_and_the_minute_s_spot() {
+    let held = candle_app(Some(&candle_root())).await;
+    sqlx::query(RATE).execute(&held.app.pool).await.unwrap();
+    let oracle = day_of("NIFTY", date!(2026 - 10 - 29));
+    let id = id_of(&open_candles(&held, "2026-10-29", "NIFTY").await);
+    let app = &held.app;
+    let second = oracle.second(FRAME) + MID_MINUTE;
+    let seek = json!({"action": "seek", "ts": second * 1_000});
+    assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
+    let strikes = oracle.strikes();
+    let spot = oracle.spot(FRAME).close().unwrap();
+    let position = nearest_strike(strikes, spot).unwrap();
+    let (strike, entry) = (strikes[position], close(&oracle, FRAME, position));
+    let expiry = oracle.expiry().unwrap().to_string();
+    let bought = order(app, &held.ann, &id, option("CE", &expiry, strike, "buy", 1)).await;
+    assert_eq!(bought.status, 200, "{}", bought.text);
+    let path = format!("/api/v1/replays/{id}/payoff");
+    let answer = app.call(reqwest::Method::GET, &path, &held.ann, None).await;
+    assert_eq!(answer.status, 200, "{}", answer.text);
+    let answer = answer.body;
+    assert_eq!(
+        answer["priced_ts"],
+        oracle.second(FRAME) * 1_000,
+        "{answer}"
+    );
+    assert_eq!(answer["spot_paise"][100], spot, "{answer}");
+    assert_eq!(
+        answer["breakevens_paise"],
+        json!([strike + entry]),
+        "{answer}"
+    );
+    assert_eq!(answer["max_loss_paise"], -entry * NIFTY_LOT, "{answer}");
+    assert_eq!(answer["max_profit_unbounded"], true, "{answer}");
+    assert!(
+        answer["basis"]["iv_from"]
+            .as_str()
+            .unwrap()
+            .contains("FYERS"),
+        "{answer}"
+    );
+    assert!(answer["basis"]["forward_from"].is_string(), "{answer}");
+    let leg = &answer["legs"][0];
+    match oracle.leg(FRAME, Side::Call, position).unwrap().iv() {
+        Some(iv) => {
+            assert!(
+                (leg["iv"].as_f64().unwrap() - iv / 100.0).abs() < 1e-12,
+                "{answer}"
+            );
+            assert!(leg["greeks"]["delta"].as_f64().unwrap() > 0.0, "{answer}");
+        }
+        None => assert_eq!(leg["unknown"]["code"], "fyers_none", "{answer}"),
+    }
+    held.app.stop().await;
+}

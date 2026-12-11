@@ -156,6 +156,11 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
                     tracing::debug!("replay {id}: the book's caller left");
                 }
             }
+            Ok(Command::Payoff(second, reply)) => {
+                if reply.send(session.payoff_book(second)).is_err() {
+                    tracing::debug!("replay {id}: the payoff's caller left");
+                }
+            }
             Ok(Command::Close) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Command::Control(control, reply)) => {
                 used = clock.now();
