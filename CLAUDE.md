@@ -48,7 +48,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **37%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 0%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **37%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 3%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -131,15 +131,19 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
 | E | E1 C1's later tasks: every run kind on candles | - | 0 of 6 tasks landed; - next: 1 ohlc sweeps, walk-forwards and hold-outs |
-| E | E2 one strategy on both data types, and the latest engine live | main | 0 of 8 tasks landed; main next: 1 the rules in the docs |
+| E | E2 one strategy on both data types, and the latest engine live | main | 0 of 9 tasks landed; main next: 1 the rules in the docs |
+| E | E3 the option simulator page | main | 1 of 7 tasks landed; main next: 2 the manual book |
+| E | E4 candle data on a par with seconds | main | 0 of 5 tasks landed; main next: 1 VWAP and IV on a candle day |
+| E | E5 the Fibonacci ladder on every chart | main | 0 of 2 tasks landed; main next: 1 the ladder on every chart |
 
-Tracks: none, work lands on main. Open questions: 93 (market_data), 95 (market_data), 96 (market_data), 97 (engine), 98 (engine), 99 (engine), 100 (engine), 101 (engine), 103 (plans), 105 (engine); the next row is 110.
+Tracks: none, work lands on main. Open questions: 116 (engine), 117 (plans), 118 (engine), 119 (engine); the next row is 120.
 <!-- /tally:standing -->
 
 ## Task map
 
 | Task | Read |
 | --- | --- |
+| the open tasks to Mon 15 Dec 2026, and how the cloud agent's branch reaches `main` | [docs/plans/next/board/README.md](docs/plans/next/board/README.md), then the milestone's plan beside it |
 | any build work | [build-prompts.md](docs/plans/next/build-prompts.md) §1 (the standing orders), [build-order.md](docs/plans/next/build-order.md), then [architecture.md](docs/plans/next/architecture.md) (every name is fixed there) |
 | what is verified: checks, tests, coverage, each module's gaps | `docs/records/checks.json` (`tally checks render`); while its fingerprint matches, cite it and re-run nothing |
 | reading the archive | [tickvault-archive.md](docs/market_data/reference/tickvault-archive.md), then tickvault's `docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/` in `~/PROJECTS/market_data_dwndr` |
