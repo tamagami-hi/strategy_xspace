@@ -3,6 +3,7 @@ use crate::clock::Clock;
 use crate::jobs::hold::hold_at;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
+use crate::replay::manual::Manual;
 use crate::replay::session::{Held, Outlets, PUBLISH_EVERY, Session, Thread};
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Replays};
@@ -56,6 +57,7 @@ pub fn run(thread: Thread) {
         registry,
         clock,
         attached,
+        manual,
         commands,
         state,
         events,
@@ -75,6 +77,7 @@ pub fn run(thread: Thread) {
         history,
     };
     let now = clock.now();
+    let manual = manual.map(|rows| Manual::new(rows, &registry));
     let driver = Driver {
         id,
         clock: clock.as_ref(),
@@ -93,7 +96,7 @@ pub fn run(thread: Thread) {
                 .map(|attached| Stepper::open(attached, &registry, day))
                 .transpose();
             drive(
-                Session::started(replay, Priced::Chain, stepped, outlets, now),
+                Session::started(replay, Priced::Chain, stepped, manual, outlets, now),
                 driver,
             );
         }
@@ -107,7 +110,7 @@ pub fn run(thread: Thread) {
                 .map(|attached| Stepper::open(attached, &registry, stock.days()))
                 .transpose();
             drive(
-                Session::started(replay, priced, stepped, outlets, now),
+                Session::started(replay, priced, stepped, manual, outlets, now),
                 driver,
             );
         }
@@ -117,7 +120,7 @@ pub fn run(thread: Thread) {
             };
             let priced = Priced::of_candles(&candles);
             drive(
-                Session::started(replay, priced, Ok(None), outlets, now),
+                Session::started(replay, priced, Ok(None), manual, outlets, now),
                 driver,
             );
         }
@@ -140,6 +143,17 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
             Ok(Command::Margin(reply)) => {
                 if reply.send(session.margin_book()).is_err() {
                     tracing::debug!("replay {id}: the margin's caller left");
+                }
+            }
+            Ok(Command::Book(asked, reply)) => {
+                used = clock.now();
+                let changes = asked.changes();
+                let answer = session.book(asked);
+                if changes && answer.is_ok() {
+                    session.publish(used);
+                }
+                if reply.send(answer).is_err() {
+                    tracing::debug!("replay {id}: the book's caller left");
                 }
             }
             Ok(Command::Close) | Err(RecvTimeoutError::Disconnected) => break,

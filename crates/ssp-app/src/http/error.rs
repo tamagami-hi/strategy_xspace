@@ -153,6 +153,12 @@ impl ApiError {
         error
     }
 
+    pub fn book_refused(code: &'static str, reason: &'static str, words: String) -> Self {
+        let mut error = Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, words.clone());
+        error.details = vec![json!({ "code": reason, "words": words })];
+        error
+    }
+
     pub fn market_open(closes_ts: Option<i64>) -> Self {
         let message = "a strategy is attached once the market has closed";
         let mut error = Self::new(StatusCode::CONFLICT, "market_open", message);

@@ -31,6 +31,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
+mod book;
 mod candle_open;
 mod iv;
 mod margin;
@@ -38,6 +39,7 @@ mod open;
 pub(crate) mod registered;
 mod vwap;
 
+pub use book::{import_book, place_order, read_book};
 pub use margin::margin;
 pub use open::{NewReplay, open};
 

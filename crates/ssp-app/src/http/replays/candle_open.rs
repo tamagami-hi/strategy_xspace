@@ -101,7 +101,7 @@ pub(super) async fn open_candles(
         }
         None => return Err(ApiError::not_found()),
     };
-    let mut answer = session_opened(state, signed, most, watching)?;
+    let mut answer = session_opened(state, signed, most, watching).await?;
     answer["source"] = json!(CANDLES);
     answer["candles"] = candles;
     Ok((StatusCode::CREATED, Json(answer)))

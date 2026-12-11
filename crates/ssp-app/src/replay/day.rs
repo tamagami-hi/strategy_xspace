@@ -11,6 +11,7 @@ use ssp_core::exchange::INDIA_VIX;
 use ssp_core::view::matrix::MatrixSnapshot;
 use ssp_core::view::{Holds, View};
 use std::sync::{Arc, Weak};
+use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Watched {
@@ -68,6 +69,14 @@ impl ReplayDay {
                 }),
                 _ => Value::Null,
             },
+        }
+    }
+
+    pub fn date(&self) -> Date {
+        match self {
+            Self::Chain(day) => day.date(),
+            Self::Stock(day) => day.days().date(),
+            Self::Candles(day) => day.days().date(),
         }
     }
 

@@ -75,7 +75,7 @@ fn traded(ready: &Ready) -> Vec<Trade> {
     read_table(&folder.join("trades.parquet")).unwrap()
 }
 
-fn indian(date: Date) -> String {
+pub fn indian(date: Date) -> String {
     let month = &date.month().to_string()[..3];
     format!("{:02}-{}-{}", date.day(), month.to_uppercase(), date.year())
 }

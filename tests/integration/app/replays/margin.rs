@@ -95,7 +95,8 @@ async fn a_day_with_no_span_file_reads_unknown_with_its_cause() {
 }
 
 #[tokio::test]
-async fn with_no_span_folder_or_no_strategy_the_margin_is_unknown_and_says_why() {
+async fn with_no_span_folder_the_margin_of_a_strategy_or_of_a_manual_book_is_unknown_and_says_why()
+{
     let ready = ready().await;
     let work = &ready.work;
     let (id, _, _) = watched(work).await;
@@ -110,8 +111,8 @@ async fn with_no_span_folder_or_no_strategy_the_margin_is_unknown_and_says_why()
     let bare = bare.body["replay_id"].as_str().unwrap().to_string();
     let reply = margin_of(work, &work.owner, &bare, None).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
-    assert_eq!(reply.body["margin_paise"], Value::Null);
-    let cause = json!([{"code": "no_strategy", "words": "the replay follows no strategy"}]);
+    assert_eq!(amounts(&reply.body), [None; 4]);
+    let cause = json!([{"code": "no_span_files", "words": NO_SPAN_FILES}]);
     assert_eq!(reply.body["unknown"], cause, "{}", reply.text);
     ready.work.app.stop().await;
 }

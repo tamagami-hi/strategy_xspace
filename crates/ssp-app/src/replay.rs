@@ -1,6 +1,9 @@
 pub mod attach;
 pub mod attach_stock;
 pub mod attached;
+pub mod book;
+pub mod book_trades;
+pub mod book_view;
 pub mod candle_series;
 pub mod day;
 pub mod drive;
@@ -9,7 +12,9 @@ pub mod grid;
 pub mod history;
 pub mod iv;
 pub mod levels;
+pub mod manual;
 pub mod margin;
+pub mod refusal;
 pub mod series;
 pub mod session;
 pub mod step_day;
@@ -24,7 +29,9 @@ use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
 use crate::replay::history::{Kept, SharedHistory, kept_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
+use crate::replay::manual::{BookAsked, ManualRows};
 use crate::replay::margin::Booked;
+use crate::replay::refusal::Refusal;
 use crate::replay::session::{Published, Thread};
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Column;
@@ -67,6 +74,7 @@ pub enum Command {
     Control(Control, oneshot::Sender<Result<Value, ControlError>>),
     Touch(OffsetDateTime),
     Margin(oneshot::Sender<Result<Booked, String>>),
+    Book(BookAsked, oneshot::Sender<Result<Value, Refusal>>),
     Close,
 }
 
@@ -129,6 +137,13 @@ impl Handle {
         answer.await.map_err(|_| ControlError::Closed)
     }
 
+    pub async fn book(&self, asked: BookAsked) -> Result<Result<Value, Refusal>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::Book(asked, reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
+    }
+
     fn close(&self) {
         if self.commands.send(Command::Close).is_err() {
             tracing::debug!("replay {}: already closed", self.id);
@@ -147,6 +162,7 @@ pub struct NewSession {
     pub registry: Registry,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
+    pub manual: Option<ManualRows>,
 }
 
 pub struct Opened {
@@ -245,6 +261,7 @@ impl Replays {
             registry,
             clock,
             attached,
+            manual,
         } = asked;
         let id = Uuid::now_v7();
         let seconds = day.seconds();
@@ -273,6 +290,7 @@ impl Replays {
             registry,
             clock,
             attached,
+            manual,
             commands: receiver,
             state,
             events,

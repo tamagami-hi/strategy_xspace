@@ -1,0 +1,51 @@
+use super::book::{NIFTY_LOT, option, order};
+use super::candles::{day_of, id_of, open_candles};
+use super::control;
+use crate::market_candle_days::{candle_app, candle_root};
+use serde_json::{Value, json};
+use ssp_core::archive::chain::columns::Side;
+use ssp_core::candles::replay_day::CandleReplayDay;
+use ssp_core::view::nearest_strike;
+use time::macros::date;
+
+const MINUTE: u64 = 60;
+const MID_MINUTE: u64 = 30;
+const FRAME: usize = 3;
+
+fn close(day: &CandleReplayDay, frame: usize, position: usize) -> i64 {
+    let cell = day.leg(frame, Side::Call, position).unwrap();
+    cell.close().unwrap()
+}
+
+#[tokio::test]
+async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
+    let held = candle_app(Some(&candle_root())).await;
+    let oracle = day_of("NIFTY", date!(2026 - 10 - 29));
+    let id = id_of(&open_candles(&held, "2026-10-29", "NIFTY").await);
+    let app = &held.app;
+    let second = oracle.second(FRAME) + MID_MINUTE;
+    assert_eq!(oracle.closed_by(second), Some(FRAME));
+    let seek = json!({"action": "seek", "ts": second * 1_000});
+    assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
+    let strikes = oracle.strikes();
+    let spot = oracle.spot(FRAME).close().unwrap();
+    let position = nearest_strike(strikes, spot).unwrap();
+    let strike = strikes[position];
+    let entry = close(&oracle, FRAME, position);
+    let expiry = oracle.expiry().unwrap().to_string();
+    let bought = order(app, &held.ann, &id, option("CE", &expiry, strike, "buy", 1)).await;
+    assert_eq!(bought.status, 200, "{}", bought.text);
+    assert_eq!(bought.body["price_paise"], entry, "{}", bought.text);
+    assert_eq!(bought.body["ts"], second * 1_000);
+    assert_eq!(bought.body["price_ts"], oracle.second(FRAME) * 1_000);
+    assert_eq!(bought.body["quantity"], NIFTY_LOT);
+    assert_eq!(bought.body["security_id"], Value::Null);
+    let step = json!({"action": "step", "seconds": MINUTE});
+    let moved = control(app, &held.ann, &id, step).await;
+    assert_eq!(moved.status, 200, "{}", moved.text);
+    let now = close(&oracle, FRAME + 1, position);
+    let leg = &moved.body["state"]["book"]["legs"][0];
+    assert_eq!(leg["ltp_paise"], now, "{leg}");
+    assert_eq!(leg["mtm_paise"], (now - entry) * NIFTY_LOT, "{leg}");
+    held.app.stop().await;
+}

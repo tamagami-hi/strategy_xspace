@@ -94,8 +94,10 @@ async fn a_chain_candle_day_opens_on_its_first_close_with_minutes_as_its_grid() 
     assert_eq!(state.body["positions"], json!([]));
     let margin = format!("{REPLAYS}/{id}/margin");
     let margin = held.app.call(Method::GET, &margin, &held.ann, None).await;
+    let words = "the SPAN files are not configured, so no margin is worked out";
     assert_eq!(
-        margin.body["unknown"][0]["code"], "no_strategy",
+        margin.body["unknown"],
+        json!([{"code": "no_span_files", "words": words}]),
         "{}",
         margin.text
     );

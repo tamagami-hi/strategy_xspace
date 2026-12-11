@@ -1,0 +1,221 @@
+use super::{answered, refused, session_of};
+use crate::auth::session::SignedIn;
+use crate::http::AppState;
+use crate::http::error::ApiError;
+use crate::http::extract::{Body, Ids, Params};
+use crate::jobs::transcode::parse_date;
+use crate::replay::Handle;
+use crate::replay::book::{Contract, Exit, Instrument, side_named};
+use crate::replay::book_view::{FORMAT, VERSION};
+use crate::replay::grid::MILLIS;
+use crate::replay::manual::{Asked, BookAsked, Imported, ImportedLeg};
+use axum::Json;
+use axum::extract::State;
+use axum::http::header::CONTENT_DISPOSITION;
+use axum::response::{IntoResponse, Response};
+use serde::Deserialize;
+use serde_json::Value;
+use ssp_core::archive::chain::columns::Side as ChainSide;
+use ssp_core::results::fills::Side;
+use uuid::Uuid;
+
+const ORDER_REFUSED: &str = "order_refused";
+const BOOK_REFUSED: &str = "book_refused";
+const EXPORTED: &str = "json";
+const MOST_MILLIS: u64 = i64::MAX as u64;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InstrumentBody {
+    pub kind: String,
+    pub expiry: String,
+    #[serde(default)]
+    pub strike_paise: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrderBody {
+    pub instrument: InstrumentBody,
+    pub side: String,
+    pub lots: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BookParams {
+    pub format: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExitBody {
+    pub ts: u64,
+    pub lots: i64,
+    pub price_paise: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegBody {
+    pub instrument: InstrumentBody,
+    pub side: String,
+    pub lots: i64,
+    pub entry_paise: i64,
+    pub entry_ts: u64,
+    #[serde(default)]
+    pub exits: Vec<ExitBody>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BookBody {
+    pub format: String,
+    pub version: u32,
+    pub underlying: String,
+    pub legs: Vec<LegBody>,
+}
+
+fn instrument_of(body: &InstrumentBody, at: &str) -> Result<Instrument, ApiError> {
+    let path = |field: &str| format!("{at}.{field}");
+    let expiry = parse_date(&body.expiry);
+    let expiry = expiry.ok_or_else(|| refused(&path("expiry"), "a date, YYYY-MM-DD"))?;
+    let option = |side| match body.strike_paise {
+        Some(strike_paise) if strike_paise > 0 => Ok(Contract::Option { side, strike_paise }),
+        _ => Err(refused(
+            &path("strike_paise"),
+            "a strike in paise, needed for an option",
+        )),
+    };
+    let contract = match body.kind.as_str() {
+        "CE" => option(ChainSide::Call)?,
+        "PE" => option(ChainSide::Put)?,
+        "FUT" if body.strike_paise.is_none() => Contract::Future,
+        "FUT" => return Err(refused(&path("strike_paise"), "a future has no strike")),
+        _ => return Err(refused(&path("kind"), "CE, PE or FUT")),
+    };
+    Ok(Instrument { expiry, contract })
+}
+
+fn side_of(name: &str, path: &str) -> Result<Side, ApiError> {
+    side_named(name).ok_or_else(|| refused(path, "buy or sell"))
+}
+
+fn lots_of(lots: i64, path: &str) -> Result<i64, ApiError> {
+    match lots >= 1 {
+        true => Ok(lots),
+        false => Err(refused(path, "a whole number of lots from 1")),
+    }
+}
+
+fn price_of(paise: i64, path: &str) -> Result<i64, ApiError> {
+    match paise > 0 {
+        true => Ok(paise),
+        false => Err(refused(path, "a price in paise, above 0")),
+    }
+}
+
+fn second_of(ms: u64, path: &str) -> Result<u64, ApiError> {
+    match ms <= MOST_MILLIS {
+        true => Ok(ms / MILLIS),
+        false => Err(refused(path, "a time in milliseconds since 1970")),
+    }
+}
+
+async fn served(handle: &Handle, asked: BookAsked, code: &'static str) -> Result<Value, ApiError> {
+    let answer = handle.book(asked).await.map_err(answered)?;
+    answer.map_err(|refusal| ApiError::book_refused(code, refusal.code(), refusal.words()))
+}
+
+pub async fn place_order(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Body(body): Body<OrderBody>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    let asked = Asked {
+        instrument: instrument_of(&body.instrument, "instrument")?,
+        side: side_of(&body.side, "side")?,
+        lots: lots_of(body.lots, "lots")?,
+    };
+    let answer = served(&handle, BookAsked::Place(asked), ORDER_REFUSED).await?;
+    Ok(Json(answer))
+}
+
+pub async fn read_book(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Params(asked): Params<BookParams>,
+) -> Result<Response, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    handle.touch(state.clock.now());
+    match asked.format.as_deref() {
+        None => {
+            let answer = served(&handle, BookAsked::Read, BOOK_REFUSED).await?;
+            Ok(Json(answer).into_response())
+        }
+        Some(EXPORTED) => {
+            let file = served(&handle, BookAsked::Export, BOOK_REFUSED).await?;
+            let (name, date) = (&file["underlying"], &file["date"]);
+            let (name, date) = (
+                name.as_str().unwrap_or_default(),
+                date.as_str().unwrap_or_default(),
+            );
+            let disposition = format!("attachment; filename=\"book-{name}-{date}.json\"");
+            Ok(([(CONTENT_DISPOSITION, disposition)], Json(file)).into_response())
+        }
+        Some(_) => Err(refused("format", "json, or left out for the book")),
+    }
+}
+
+fn exit_of(body: &ExitBody, at: &str) -> Result<Exit, ApiError> {
+    Ok(Exit {
+        second: second_of(body.ts, &format!("{at}.ts"))?,
+        lots: lots_of(body.lots, &format!("{at}.lots"))?,
+        price_paise: price_of(body.price_paise, &format!("{at}.price_paise"))?,
+    })
+}
+
+fn leg_of(body: &LegBody, at: &str) -> Result<ImportedLeg, ApiError> {
+    let lots = lots_of(body.lots, &format!("{at}.lots"))?;
+    let exits = body.exits.iter().enumerate();
+    let exits = exits.map(|(index, exit)| exit_of(exit, &format!("{at}.exits[{index}]")));
+    let exits = exits.collect::<Result<Vec<Exit>, ApiError>>()?;
+    if exits.iter().map(|exit| exit.lots).sum::<i64>() > lots {
+        return Err(refused(
+            &format!("{at}.exits"),
+            "more lots exited than entered",
+        ));
+    }
+    Ok(ImportedLeg {
+        instrument: instrument_of(&body.instrument, &format!("{at}.instrument"))?,
+        side: side_of(&body.side, &format!("{at}.side"))?,
+        lots,
+        entry_paise: price_of(body.entry_paise, &format!("{at}.entry_paise"))?,
+        entry_second: second_of(body.entry_ts, &format!("{at}.entry_ts"))?,
+        exits,
+    })
+}
+
+pub async fn import_book(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Body(body): Body<BookBody>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    if body.format != FORMAT {
+        return Err(refused("format", FORMAT));
+    }
+    if body.version != VERSION {
+        return Err(refused("version", "1"));
+    }
+    let legs = body.legs.iter().enumerate();
+    let legs = legs.map(|(at, leg)| leg_of(leg, &format!("legs[{at}]")));
+    let imported = Imported {
+        underlying: body.underlying,
+        legs: legs.collect::<Result<Vec<ImportedLeg>, ApiError>>()?,
+    };
+    let answer = served(&handle, BookAsked::Import(imported), BOOK_REFUSED).await?;
+    Ok(Json(answer))
+}

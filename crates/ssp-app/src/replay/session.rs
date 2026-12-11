@@ -4,6 +4,7 @@ use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::grid::{MILLIS, crossed_every};
 use crate::replay::history::{SharedHistory, noted, rewound};
 use crate::replay::levels::{SharedLevels, kept};
+use crate::replay::manual::{Manual, ManualRows};
 use crate::replay::margin::Booked;
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
@@ -15,6 +16,8 @@ use std::sync::{Arc, Weak};
 use time::{Duration, OffsetDateTime};
 use tokio::sync::{broadcast, watch};
 use uuid::Uuid;
+
+mod book;
 
 pub(super) const PUBLISH_EVERY: Duration = Duration::milliseconds(334);
 
@@ -58,6 +61,7 @@ pub struct Thread {
     pub registry: Registry,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
+    pub manual: Option<ManualRows>,
     pub commands: Receiver<Command>,
     pub state: watch::Sender<Value>,
     pub events: broadcast::Sender<Published>,
@@ -70,6 +74,7 @@ pub(super) struct Session<'r, D: StepDay> {
     pub(super) replay: Replay<'r, D>,
     priced: Priced,
     stepper: Option<Stepper<'r, D>>,
+    manual: Option<Manual<'r>>,
     seconds: Vec<u64>,
     step: u64,
     state: watch::Sender<Value>,
@@ -109,24 +114,27 @@ impl<D: StepDay> Session<'_, D> {
     fn state_view(&mut self) -> Value {
         self.charted = self.replay.second().max(self.charted);
         let (spot, vix) = self.priced.spot_and_vix(self.replay.view());
+        let held = self.figures();
         json!({
             "ts": self.replay.second() * MILLIS,
             "speed": self.replay.speed().multiplier(),
             "playing": self.replay.is_playing(),
             "spot_paise": spot,
             "vix_x100": vix,
-            "positions": self.stepper.as_ref().map_or(json!([]), Stepper::positions),
-            "closed": self.stepper.as_ref().map_or(json!([]), Stepper::closed),
-            "pnl": self.stepper.as_ref().map_or_else(no_pnl, Stepper::pnl),
+            "positions": held.positions,
+            "closed": held.closed,
+            "pnl": held.pnl,
+            "book": held.book,
             "chain_version": self.chain_version,
         })
     }
 
     pub(super) fn margin_book(&self) -> Result<Booked, String> {
         let second = self.replay.second();
-        match &self.stepper {
-            None => Ok(Booked::NoStrategy(second)),
-            Some(stepper) => stepper.margin_book(second).map(Booked::Book),
+        match (&self.stepper, &self.manual) {
+            (Some(stepper), _) => stepper.margin_book(second).map(Booked::Book),
+            (None, Some(manual)) => manual.margin_book(second).map(Booked::Book),
+            (None, None) => Ok(Booked::NoStrategy(second)),
         }
     }
 
@@ -288,6 +296,7 @@ impl<'r, D: StepDay> Session<'r, D> {
         replay: Replay<'r, D>,
         priced: Priced,
         stepped: Stepped<'r, D>,
+        manual: Option<Manual<'r>>,
         outlets: Outlets,
         now: OffsetDateTime,
     ) -> Self {
@@ -308,6 +317,7 @@ impl<'r, D: StepDay> Session<'r, D> {
             replay,
             priced,
             stepper,
+            manual,
             seconds,
             step,
             state,

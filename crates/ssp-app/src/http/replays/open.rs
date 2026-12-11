@@ -1,7 +1,7 @@
 use super::candle_open::{candles_asked, open_candles};
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
-use crate::db::settings;
+use crate::db::{settings, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
@@ -14,6 +14,7 @@ use crate::replay::attach::{
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
 use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::manual::ManualRows;
 use crate::replay::step_day::Warm;
 use crate::replay::{NewSession, open_day};
 use axum::Json;
@@ -24,6 +25,7 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, MatrixKind, Underlying, matrix_day_files};
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
@@ -175,17 +177,42 @@ pub async fn open(
         Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
         None => stock_day(&state, &signed, &body, date).await?,
     };
-    let answer = session_opened(&state, &signed, most, watching)?;
+    let answer = session_opened(&state, &signed, most, watching).await?;
     Ok((StatusCode::CREATED, Json(answer)))
 }
 
-pub(super) fn session_opened(
+async fn manual_rows(
+    state: &AppState,
+    watched: &Watched,
+    date: Date,
+) -> Result<ManualRows, ApiError> {
+    let pool = state.pool()?;
+    let internal = |error: tables::TablesError| ApiError::internal(error);
+    let (underlying, kind) = match watched {
+        Watched::Index(underlying) => (underlying.name().to_string(), UnderlyingKind::Index),
+        Watched::Stock(symbol) => (symbol.clone(), UnderlyingKind::Stock),
+    };
+    Ok(ManualRows {
+        exchange: exchange_of(kind, &underlying),
+        underlying,
+        date,
+        sessions: tables::sessions(pool).await.map_err(internal)?,
+        holidays: tables::holidays(pool).await.map_err(internal)?,
+        lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
+    })
+}
+
+pub(super) async fn session_opened(
     state: &AppState,
     signed: &SignedIn,
     most: usize,
     watching: Watching,
 ) -> Result<Value, ApiError> {
     let (watched, day, attached, registry) = watching;
+    let manual = match attached {
+        Some(_) => None,
+        None => Some(manual_rows(state, &watched, day.date()).await?),
+    };
     let opened = state.replays.open(NewSession {
         owner: signed.user.id,
         most,
@@ -194,6 +221,7 @@ pub(super) fn session_opened(
         registry,
         clock: state.clock.clone(),
         attached,
+        manual,
     });
     let opened = opened.map_err(|_| {
         ApiError::limit_reached("the replays open hold all the memory set aside for them")
