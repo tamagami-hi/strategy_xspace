@@ -1,12 +1,53 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.paths.outputs.rust }}
+      python: ${{ steps.paths.outputs.python }}
+      dashboard: ${{ steps.paths.outputs.dashboard }}
+      e2e: ${{ steps.paths.outputs.e2e }}
+      images: ${{ steps.paths.outputs.images }}
+      image_app: ${{ steps.paths.outputs.image_app }}
+      image_feed: ${{ steps.paths.outputs.image_feed }}
+      image_worker: ${{ steps.paths.outputs.image_worker }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: paths
+        name: The jobs this change needs
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD | tee /dev/stderr | tools/ci/changes.sh pull_request >> "$GITHUB_OUTPUT"
+          elif [ -z "${BEFORE//0/}" ] || ! git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            echo "::notice::no earlier commit to compare with; every job runs"
+            tools/ci/changes.sh push --all < /dev/null >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only "$BEFORE" HEAD | tee /dev/stderr | tools/ci/changes.sh push >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   rust:
     name: Rust workspace
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17-alpine
@@ -35,6 +76,11 @@ jobs:
         with:
           toolchain: "1.98"
           components: rustfmt, clippy, llvm-tools
+      - if: steps.crate.outputs.present == 'true' && runner.environment == 'github-hosted'
+        name: Free the disk for coverage's build, on GitHub's own runners only
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
       - if: steps.crate.outputs.present == 'true'
         uses: Swatinem/rust-cache@v2
       - if: steps.crate.outputs.present == 'true'
@@ -46,15 +92,7 @@ jobs:
       - if: steps.crate.outputs.present == 'true'
         run: cargo clippy --all-targets --locked -- -D warnings
       - if: steps.crate.outputs.present == 'true'
-        run: cargo test --locked
-      - if: steps.crate.outputs.present == 'true'
-        name: Free the disk for coverage's own build
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          cargo clean
-          df -h .
-      - if: steps.crate.outputs.present == 'true'
-        name: Coverage, at least 80% of lines
+        name: Tests, at least 80% of lines covered
         run: cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80
       - if: steps.crate.outputs.present == 'true'
         name: Dependency advisories
@@ -62,7 +100,10 @@ jobs:
 
   python:
     name: Python worker
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -103,7 +144,10 @@ jobs:
 
   dashboard:
     name: Dashboard
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - id: ui
@@ -136,7 +180,10 @@ jobs:
 
   e2e:
     name: Dashboard end to end
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:17-alpine
@@ -188,23 +235,39 @@ jobs:
         run: npm run build
         working-directory: ui
       - if: steps.e2e.outputs.present == 'true'
-        run: npx playwright install --with-deps chromium
+        id: playwright
+        name: Playwright's version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+        working-directory: ui
+      - if: steps.e2e.outputs.present == 'true'
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - if: steps.e2e.outputs.present == 'true' && steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+        working-directory: ui
+      - if: steps.e2e.outputs.present == 'true' && runner.environment == 'github-hosted'
+        name: Chromium's system libraries, on GitHub's own runners only
+        run: npx playwright install-deps chromium
         working-directory: ui
       - if: steps.e2e.outputs.present == 'true'
         run: npm run e2e
         working-directory: ui
 
   release:
-    name: Release scripts
+    name: Release and CI scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
-        run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh; do bash -n "$f"; done
+        run: for f in release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh tools/ci/*.sh tests/ci/*.sh; do bash -n "$f"; done
       - name: ShellCheck
-        run: shellcheck -x -S warning release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh
-      - name: Release script tests
-        run: for f in tests/release/*.sh; do "$f"; done
+        run: shellcheck -x -S warning release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh tests/release/*.sh tools/ci/*.sh tests/ci/*.sh
+      - name: Release and CI script tests
+        run: for f in tests/release/*.sh tests/ci/*.sh; do "$f"; done
       - name: Path contract
         run: |
           RM_DIR=$PWD/release_manager bash -c 'source release_manager/lib/stacks.sh; source release_manager/lib/hosts.sh; source release_manager/lib/paths.sh; host_use beonedge; paths_validate strategy_space "$(stack_paths_file strategy_space)"'
@@ -213,7 +276,10 @@ jobs:
 
   images:
     name: Image ${{ matrix.image }}
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -231,13 +297,15 @@ jobs:
       IMAGE: ${{ matrix.image }}
       FIRST_LINE: ${{ matrix.first }}
       SECOND_LINE: ${{ matrix.second }}
+      CHANGED: ${{ needs.changes.outputs[format('image_{0}', matrix.image)] }}
     steps:
       - uses: actions/checkout@v4
       - id: dockerfile
-        name: Is there a Dockerfile yet?
+        name: Is there a Dockerfile, and does this change need the image?
         run: |
-          if [ -f "docker/$IMAGE.Dockerfile" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no docker/$IMAGE.Dockerfile yet; image acceptance skipped"; fi
+          if [ ! -f "docker/$IMAGE.Dockerfile" ]; then echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::no docker/$IMAGE.Dockerfile yet; image acceptance skipped"
+          elif [ "$CHANGED" != true ]; then echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::nothing the $IMAGE image is built from changed; image acceptance skipped"
+          else echo "present=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.dockerfile.outputs.present == 'true'
         name: Builds, starts unconfigured under the compose hardening, runs as 10001
         run: |
