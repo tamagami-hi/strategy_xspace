@@ -37,6 +37,9 @@ NEEDS_NO_NET = {
     "options.pnl_by_vix_rank",
     "options.pnl_by_atm_iv_rank",
     "entry.positions",
+    "filters.iv_percentile",
+    "filters.gap_size",
+    "filters.day_shape",
 }
 
 

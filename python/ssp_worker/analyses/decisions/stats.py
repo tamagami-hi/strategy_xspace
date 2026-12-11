@@ -75,9 +75,11 @@ SUMMARY = (
 )
 
 
-def grouped(keys: dict, labels: list, held: list, nets: list) -> list[dict]:
+def grouped(keys: dict, labels: list, held: list, nets: list, order=None) -> list:
     rows = []
-    for label in sorted({label for label in labels if label is not None}):
+    found = {label for label in labels if label is not None}
+    placed = [label for label in order if label in found] if order else sorted(found)
+    for label in placed:
         chosen = [place for place, found in enumerate(labels) if found == label]
         found = summary([nets[place] for place in chosen])
         days = len({held[place].entry_date for place in chosen})

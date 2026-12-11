@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 
 import pyarrow as pa
@@ -54,7 +55,7 @@ def time_bucket(entry_ts: int) -> str:
 
 
 def dte_label(dte: float) -> str:
-    if dte != dte:
+    if math.isnan(dte):
         return UNKNOWN
     return f"{LAST_DTE}+" if dte >= LAST_DTE else str(int(dte))
 
