@@ -50,6 +50,12 @@ async fn import_now_queues_one_which_waits_for_the_close() {
     assert_eq!(call(&app, Method::POST, STATUS, None).await.status, 409);
     let requested = audited(&app, "rate_import_requested").await;
     assert_eq!(requested[0].0.as_deref(), Some(job.as_str()));
+    assert_eq!(
+        requested[0].1.get("asked_by"),
+        None,
+        "the actor names who asked, so the detail carries no user id"
+    );
+    assert!(requested[0].1["sha256"]["changes"].is_string());
     let waiting = call(&app, Method::GET, STATUS, None).await.body;
     assert_eq!(
         (

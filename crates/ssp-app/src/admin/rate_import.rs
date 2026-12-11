@@ -138,10 +138,10 @@ pub async fn import_now(
     let on_disk = tokio::task::spawn_blocking(move || digests(&dir))
         .await
         .map_err(ApiError::internal)?;
-    let target = target(json!({ "asked_by": admin.user.id }), &on_disk);
+    let queued = target(json!({ "asked_by": admin.user.id }), &on_disk);
     let now = state.clock.now();
     let mut transaction = pool.begin().await?;
-    let job = queue::enqueue(&mut transaction, None, Kind::RateImport, &target, now).await?;
+    let job = queue::enqueue(&mut transaction, None, Kind::RateImport, &queued, now).await?;
     let mut event = actor_event(
         &admin.user,
         "rate_import_requested",
@@ -150,7 +150,7 @@ pub async fn import_now(
     );
     event.target_kind = Some("job");
     event.target_id = Some(job.id.to_string());
-    event.detail = Some(target);
+    event.detail = Some(target(json!({}), &on_disk));
     audit::record(&mut transaction, &event, now).await?;
     transaction.commit().await?;
     Ok((StatusCode::ACCEPTED, Json(json!({ "job_id": job.id }))))
