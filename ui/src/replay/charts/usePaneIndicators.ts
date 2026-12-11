@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react'
+import { barVwap } from './barVwap'
 import type { ReplaySession } from '../useReplaySession'
 import type { Candle, LineAt } from './candles'
 import type { DaySeries } from './daySeries'
@@ -12,7 +13,6 @@ import { useVolume } from './useVolume'
 export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
 export const ATM_VWAP_TITLE = "The ATM straddle's VWAP follows the ATM strike minute by minute, one total for the day"
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
-export const STRADDLES_ON_CANDLES = 'On a candle day VWAP is drawn for a straddle, worked from minute bars: chart a straddle or the ATM straddle for VWAP.'
 export const FROM_MINUTES = ', worked from minute bars'
 const NONE: readonly IndicatorKey[] = []
 
@@ -61,12 +61,28 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   return series?.security ?? null
 }
 
-export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined, candles = false): string | null {
+export type CandleDay = 'index' | 'stock'
+
+function barsTraded(source: ChartSource, day: CandleDay) {
+  if (source.kind === 'security') {
+    return source.security.kind !== 'IDX'
+  }
+  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'future' || (source.kind === 'spot' && day === 'stock')
+}
+
+function candleDayOf(session: ReplaySession): CandleDay | undefined {
+  if (session.source !== 'candles') {
+    return undefined
+  }
+  return session.chain === null && session.noChain === null ? 'stock' : 'index'
+}
+
+export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined, candles?: CandleDay): string | null {
   if (straddleOf(source) !== null) {
     return null
   }
-  if (candles) {
-    return STRADDLES_ON_CANDLES
+  if (candles !== undefined) {
+    return barsTraded(source, candles) ? null : NO_VOLUME
   }
   if (tradedOf(source, series) !== null) {
     return null
@@ -76,8 +92,10 @@ export function vwapUnavailable(source: ChartSource, series: DaySeries | undefin
 
 export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, position }: PaneIndicators) {
   const straddle = straddleOf(source)
-  const traded = tradedOf(source, series)
-  const reason = vwapUnavailable(source, series, session.source === 'candles')
+  const candleDay = candleDayOf(session)
+  const fromMinutes = candleDay !== undefined
+  const traded = fromMinutes ? null : tradedOf(source, series)
+  const reason = vwapUnavailable(source, series, candleDay)
   const wantsVwap = chosen.includes('vwap') && reason === null
   const volume = useVolume(session, wantsVwap ? traded : null)
   const served = useStraddleVwap(session, wantsVwap ? straddle : null)
@@ -90,8 +108,9 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     const volumes = wantsVwap && traded !== null ? volume.data : undefined
     const stamped = volumes && series ? stampedOf(candles, tally.current.read(series, volumes, open, position), volumes, width, position) : null
     const straddleLine = wantsVwap && straddle !== null && served.data ? servedOf(candles, served.data, width, position) : null
-    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), vwap: straddleLine ?? stamped, waiting: wantsVwap && reason === null })
-  }, [candles, series, position, chosen, wantsVwap, reason, traded, straddle, volume.data, served.data, open, width])
+    const barLine = wantsVwap && fromMinutes && straddle === null && series ? servedOf(candles, barVwap(series), width, position) : null
+    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), vwap: straddleLine ?? barLine ?? stamped, waiting: wantsVwap && reason === null })
+  }, [candles, series, position, chosen, wantsVwap, reason, traded, straddle, volume.data, served.data, open, width, fromMinutes])
 
   useEffect(() => {
     const made = chart.current
@@ -106,9 +125,8 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
   }, [chart, read, drawn, candles.length])
 
   const points = read.lines.find((line) => line.title === VWAP_TITLE)?.points ?? []
-  const failed = straddle === null ? volume.error : served.error
-  const fromMinutes = session.source === 'candles'
-  const named = straddle === ATM ? ATM_VWAP_TITLE : fromMinutes ? "The straddle's VWAP" : null
+  const failed = straddle === null ? (fromMinutes ? null : volume.error) : served.error
+  const named = straddle === ATM ? ATM_VWAP_TITLE : fromMinutes ? (straddle === null ? 'VWAP' : "The straddle's VWAP") : null
   const titled = named === null ? {} : { title: fromMinutes ? `${named}${FROM_MINUTES}` : named }
   const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed, ...titled } : null
   return { unavailable: reason === null ? {} : { vwap: reason }, vwap: shown }

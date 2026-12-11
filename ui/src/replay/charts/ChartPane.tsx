@@ -31,8 +31,6 @@ import { PaneButtons, Timeframe } from './PaneTools'
 import { grownBy, legendVwapOf, readingOf } from './paneReading'
 
 const SECOND_MS = 1000
-const NO_VWAP = ['vwap'] as const
-const NONE_HIDDEN: readonly never[] = []
 
 export interface PaneProps {
   name: string
@@ -233,7 +231,6 @@ export function ChartPane({
         <IndicatorPicker
           chosen={look.indicators ?? []}
           unavailable={unavailable}
-          hidden={step > 1 ? NO_VWAP : NONE_HIDDEN}
           onChosen={(indicators) => onLook({ ...look, indicators })}
           lines={lines.choices}
           linesOn={lines.on}

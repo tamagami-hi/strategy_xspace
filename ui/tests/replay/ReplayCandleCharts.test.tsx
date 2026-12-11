@@ -140,7 +140,7 @@ describe('a candle day on the charts', () => {
     expect(screen.getByText(/move a minute, with/)).toHaveTextContent('Shift five minutes')
   })
 
-  it('offers IV worked from minutes, VWAP on a straddle only, and no futures or other security, reading none of them', async () => {
+  it('offers IV worked from minutes, says the index has no volume for VWAP, and no futures or other security, reading none of them', async () => {
     const { sent, send } = await watchCandles()
     send(['state', state(MINUTE)])
     await drawn('NIFTY spot')
@@ -150,9 +150,26 @@ describe('a candle day on the charts', () => {
     expect(within(picker).getByRole('option', { name: 'Another security, not on a candle day' })).toBeDisabled()
     await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
     const menu = within(pane('1').getByRole('group', { name: 'Indicators shown' }))
-    expect(menu.queryByRole('checkbox', { name: /VWAP/ })).not.toBeInTheDocument()
-    expect(menu.getByText(/On a candle day VWAP is drawn for a straddle, worked from minute bars/)).toBeInTheDocument()
+    expect(menu.getByRole('checkbox', { name: /VWAP/ })).toBeDisabled()
+    expect(menu.getByText(/VWAP needs traded volume, and an index/)).toBeInTheDocument()
     expect(reads(sent, 'kind=FUT')).toEqual([])
+    expect(reads(sent, '/market/series')).toEqual([])
+  })
+
+  it("draws a CE's VWAP from its own minute volumes, worked by hand, titled as worked from minutes and reading no market series", async () => {
+    const { sent, send } = await watchCandles(true, { [`GET ${seriesPath('ce', ATM)}`]: json(candleAnswer(375, 10_000)) })
+    send(['state', state(3 * MINUTE)])
+    await drawn('NIFTY spot')
+    await userEvent.selectOptions(pane('1').getByLabelText('Chart of'), 'ce')
+    await drawn('NIFTY 25,000 CE')
+    await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
+    await userEvent.click(within(pane('1').getByRole('group', { name: 'Indicators shown' })).getByRole('checkbox', { name: 'VWAP' }))
+    const worked = [100, (100 * 1_000 + 101 * 1_001) / 2_001, (100 * 1_000 + 101 * 1_001 + 102 * 1_002) / 3_003]
+    await waitFor(() => expect(chartOf('NIFTY 25,000 CE').line('VWAP')?.data()).toHaveLength(3))
+    const found = (chartOf('NIFTY 25,000 CE').line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    worked.forEach((value, at) => expect(found[at]).toBeCloseTo(value, 9))
+    const legend = pane('1').getByText('NIFTY 25,000 CE', { selector: 'strong' }).parentElement
+    expect(legend?.querySelector('[data-vwap]')).toHaveAttribute('title', expect.stringMatching(/worked from minute bars/))
     expect(reads(sent, '/market/series')).toEqual([])
   })
 
