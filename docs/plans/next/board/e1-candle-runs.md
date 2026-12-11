@@ -24,7 +24,7 @@
 - **The single run's candle path:** `crates/ssp-core/src/backtest/candle_run.rs` (entry), the candle catalogue `ssp_core::catalogue::candles::candle_catalogue` (used by `crates/ssp-app/src/catalogue.rs` and `run_ohlc.rs:117`), and the job side `crates/ssp-app/src/jobs/builder_work.rs:91`. The candle files' layout and reader rules are in `docs/market_data/next/candles-plan.md` (§ "D73 reads three folders of 1MIN/", the stamp rule: a candle is visible from its close, start + 60 s).
 - **Fixtures:** `tests/fixtures/candles/` (`OHLC/1MIN/…`, `generate.py`, `days.py`, `path_days.py`, `cas_days.py`, `RUN/`). Find the ohlc tests to copy with `grep -rl "ohlc" tests/integration tests/unit`.
 
-## T1: ohlc sweeps, walk-forwards and hold-outs (Fri 12)
+## T1: ohlc sweeps, walk-forwards and hold-outs
 
 **Landed** as `d176a13` on Thu 11 (round 1). `backtest::candle_trials` runs every trial on candles and checks them all before writing any. `jobs::sweep_source` picks the candle or per-second path from the sweep's row, and the candle settings are stored in `runs.candles` (migration 0013's column). A trial held past its window's end is refused, naming E1 T4, which must lift that refusal.
 
@@ -40,7 +40,7 @@
 
 **Done when:** all three kinds run on candles, the trial ledger counts ohlc trials as it counts per-second ones, and `docs/plans/next/http-api.md` and `docs/engine/next/analytics-plan.md` say so.
 
-## T2: candle timeframes beyond 1m (Sat 13)
+## T2: candle timeframes beyond 1m
 
 **What:** `bar_timeframe` other than `1m` (`BarTimeframe` in `crates/ssp-core/src/spec/series.rs:37`: 3m, 5m, 10m, 15m, 30m …) reads FYERS's matching folder. Each bar is walked as its four frames, SIM-24's method applied to the bar. Spreading them evenly (for a 5m bar: s+75, 150, 225 and 300) is the builder's choice; record it in the commit body and the simulator doc.
 
@@ -48,14 +48,14 @@
 
 **Open question, sent to tally as Q-116:** may a 5m run build its bars from 1-minute candles on days that hold only `1MIN/` (labelled as derived, as BAR-3 labels bars derived from seconds)? Until the operator answers, the meanwhile applies: a day without the asked timeframe's file is left out of the run and named in its days-left-out list, never resampled (rule 7).
 
-**Where:** `run_ohlc.rs:98`, the candle reader and catalogue in `ssp-core`, and `backtest/candle_run.rs` (frames per bar). SPEC-24 (E2 T2, landing Fri 12) makes a duration count the run's own samples. Check that `89m` counts 5m-bar frames correctly in a 5m run (each frame is 75 s, so 89m is not a whole number of frames and must be refused, naming the length). If E2 T2 is not yet on `main` when you start, build on `main` and note the interplay in your report.
+**Where:** `run_ohlc.rs:98`, the candle reader and catalogue in `ssp-core`, and `backtest/candle_run.rs` (frames per bar). SPEC-24 (E2 T2, landing in round 2) makes a duration count the run's own samples. Check that `89m` counts 5m-bar frames correctly in a 5m run (each frame is 75 s, so 89m is not a whole number of frames and must be refused, naming the length). If E2 T2 is not yet on `main` when you start, build on `main` and note the interplay in your report.
 
 **Tests first:**
 1. A 5m ohlc run over a fixture day that holds `5MIN/` reads it, and its fills fall on that bar's frames (control: before the change, refused at `run_ohlc.rs:98`). Add a `5MIN/` fixture day through `tests/fixtures/candles/generate.py`.
 2. A day with only `1MIN/` in a 5m run is left out and named.
 3. 1m runs are unchanged.
 
-## T3: stock strategies on candles (Sun 14)
+## T3: stock strategies on candles
 
 **What:** a stock strategy (equity, stock futures or stock options) runs on FYERS's stock candles.
 
@@ -67,7 +67,7 @@
 1. A stock strategy's ohlc run on a fixture stock day is accepted and fills on the stock's candles (control: refused before).
 2. A stock-option strategy on a BSE-listed underlying is refused, naming SRC-12.
 
-## T4: BTST and positional holds on candles (Mon 15)
+## T4: BTST and positional holds on candles
 
 **What:** a position held overnight carries across candle days, with expiry settlement as SIM-6 (exercise STT on the intrinsic value) and SIM-7 (a settlement proxy between paise rounds to the nearest paisa, ties away from zero, flagged approximate).
 
@@ -78,7 +78,7 @@
 2. A positional run held to expiry settles with SIM-6's STT and SIM-7's rounding, worked by hand in the test.
 3. Intraday ohlc runs are unchanged.
 
-## T5: the hybrid mode (Mon 15)
+## T5: the hybrid mode
 
 **What:** a range that spans both sources runs per second where tickvault's archive has the day and on candles before it. Each day names its source in the results.
 
@@ -89,7 +89,7 @@
 2. Each day's results name its source.
 3. A position open at the boundary between the two sources: if T4 has landed, it carries across. If not, a hybrid run of a non-intraday strategy is refused, naming T4.
 
-## T6: close (Mon 15)
+## T6: close
 
 **Cloud:**
 - `docs/engine/next/simulator.md` §2: ohlc runs of other timeframes, holds and hybrid, as built.

@@ -12,7 +12,7 @@
 - **PRJ-15:** POP is the probability, under a risk-neutral lognormal spot at the nearest included leg's expiry with that expiry's ATM IV, that the book's expiry payoff is above zero. It is summed exactly over the payoff's profitable intervals between its breakevens, and the page names that basis.
 - **PRJ-16:** every signed-in user sees the page, in the menu's Test group.
 
-## T2: the manual book, on the server (Fri 12)
+## T2: the manual book, on the server
 
 **Landed** as `aca8801` on Thu 11 (round 1), finished by the cloud agent from the local agent's work.
 
@@ -56,7 +56,7 @@ Read `session.rs`, `drive.rs`, `attached.rs`, `margin.rs` and the stream first, 
 
 **Docs:** in `docs/plans/next/http-api.md`'s replays section, the new routes and the stream's manual book. Commit as `feat(replay): a manual book placed by hand at the replay's second (E3 T2)`.
 
-## T8: futures orders in the manual book (Sat 13; T2's follow-up)
+## T8: futures orders in the manual book (T2's follow-up)
 
 **What:** T2 refuses every `FUT` order with `no_future`, whose words say the replay's day holds no future and an index's day holds its option chain only (`crates/ssp-app/src/replay/manual.rs`: `held`, `quoted` and `chain_of`). But a replay does carry futures: D19 put every underlying's futures in the replay, and a strategy's levels name the current, mid and far future (`replay/levels.rs`, SIM-9). Plan §3 lists `FUT` orders.
 
@@ -67,7 +67,7 @@ Read `session.rs`, `drive.rs`, `attached.rs`, `margin.rs` and the stream first, 
 2. A `FUT` order on a day with no future is refused, and the words name the reason the day lacks it.
 3. `/margin` over a short straddle hedged with a long future answers as D55's code gives.
 
-## T3: payoff and Greeks, on the server (Sat 13; needs T2)
+## T3: payoff and Greeks, on the server (needs T2)
 
 **What:** `GET /api/v1/replays/{id}/payoff?ts&include=<leg ids>`, as plan §4 describes:
 - It prices the included legs with `ssp-core`'s Black-76 (`crates/ssp-core/src/greeks.rs`: `black76` at :249, `implied_volatility` at :231, `greeks` at :130), each at its own IV at that second.
@@ -87,7 +87,7 @@ Read `session.rs`, `drive.rs`, `attached.rs`, `margin.rs` and the stream first, 
 3. A leg with an unknown IV leaves its Greeks unknown and names why.
 4. A naked short call's max loss is marked unbounded.
 
-## T4: the page, part one (Sun 14; needs T2)
+## T4: the page, part one (needs T2)
 
 The page is plan §5. Its parts:
 - **The route `/simulator`,** as **Simulator** in the side menu's Test group. The menu's groups are in `ui/src/pages/shell/menu.tsx`. Add the route to the route table and to the tests that list every page (`ui/tests/router.test.tsx`, `ui/tests/routes/`, and the crawl journey).
@@ -117,7 +117,7 @@ The page is plan §5. Its parts:
 
 Both themes, at 1280. Everything is sized in `rem`; no `px`.
 
-## T5: the page, part two (Mon 15; needs T3, T4)
+## T5: the page, part two (needs T3, T4)
 
 The right side, plan §5:
 - **Payoff:**
@@ -132,7 +132,7 @@ The right side, plan §5:
 1. Vitest: the Payoff tab's figures equal `/payoff`'s.
 2. Journeys (`ui/tests/e2e/`): open a day, sell a straddle, play a minute, see the MTM move, and exit. They run at 1280 in both themes and at 375.
 
-## T7: alerts (Mon 15; needs T2 and T4)
+## T7: alerts (needs T2 and T4)
 
 **What (PRJ-14):** the book can carry these alerts:
 - an overall target and an overall stop-loss on its MTM;
@@ -147,7 +147,7 @@ They are set and edited on the page (Add/Edit) and checked at every second the r
 3. A delta alert and an underlying alert each fire at their first crossing.
 4. Editing an alert that has not fired moves its level.
 
-## T6: close (Mon 15)
+## T6: close
 
 **Cloud:** the docs, so that every line about the simulator describes the code:
 - `docs/plans/next/http-api.md`: the routes.

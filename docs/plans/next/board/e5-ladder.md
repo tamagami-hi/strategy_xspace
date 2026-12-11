@@ -15,7 +15,7 @@ The ladder is an exit line in the operator's strategies, written in the expressi
 - See `docs/completed/chart-levels/chart-levels.md` (around line 155) and `docs/engine/next/strategy-spec.md` (`first_known`).
 - The replay draws a strategy's ladder as one trailing line, named "Fibonacci rungs" (`ui/src/replay/charts/strategyLines.ts`, `Ladder` and `rungsTitle`). That line is the strategy's own, and only on charts of a replay with that strategy attached.
 
-## T1: the ladder on every chart (Sat 13)
+## T1: the ladder on every chart
 
 **What:** every price chart offers **Fibonacci ladder** in its indicator menu, off until turned on. That covers the replay's charts, the simulator's charts (E3 T5, if it has landed; otherwise the simulator takes it when its Charts tab is built) and any price chart in the results. Turned on, it draws:
 - the six EMAs of 8, 13, 21, 34, 55 and 89 bars, worked on the bars the chart shows. A 1m chart counts minutes, a 5m chart five-minute bars, and a candle-day chart its minute bars.
@@ -36,7 +36,7 @@ The ladder is an exit line in the operator's strategies, written in the expressi
 3. The ladder is off until turned on, and its menu entry is in every price chart's indicator menu.
 4. A strategy's own "Fibonacci rungs" line is unchanged.
 
-## T2: close (Sun 14)
+## T2: close
 
 **Cloud:** the docs:
 - `docs/plans/next/dashboard.md`: the indicator menu;

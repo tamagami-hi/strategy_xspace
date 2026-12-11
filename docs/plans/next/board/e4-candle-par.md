@@ -15,7 +15,7 @@ The candle files and their reader rules are in `docs/market_data/next/candles-pl
 - **SID-4 (Q-95):** security ids cover every kind of data, per-second and FYERS minute candles alike. An instrument seen only in the candle files gets an id, and the same contract has one id whatever its timeframe. The registry is appended to as SID-3 says, readable by the previous release (rule 9).
 - **UI-16:** the home page's data calendar shows the stored FYERS 1-minute coverage beside the per-second days, each marked with its own symbol, so a day reads as seconds, minutes, both or neither.
 
-## T1: VWAP and IV on a candle day (Fri 12)
+## T1: VWAP and IV on a candle day
 
 **What:** a candle day draws every VWAP line a per-second day draws, and the IV lines, worked from the minute bars and labelled as worked from minutes. UI-9 lists those VWAP lines: a CE, a PE, a future, a stock, a straddle and the ATM straddle.
 - **The server:** `GET /api/v1/replays/{id}/series` answers `straddle_vwap`, `atm_straddle_vwap` and the IV series (`atm_iv`, `ce_iv`, `pe_iv`) on a candle day.
@@ -45,7 +45,7 @@ Q-97 is answered by ANA-38, so both refusals that cite it go.
 5. Vitest: a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the "not drawn on a candle day (Q-97)" notice).
 5. A per-second day's lines are unchanged.
 
-## T2: seconds or minutes, in one catalogue (Sat 13)
+## T2: seconds or minutes, in one catalogue
 
 **What:** one catalogue for both sources. The replay's picker (and the simulator's, E3 T4) lists the same underlyings and offers **Seconds** or **Minutes** for a day either source holds. A day only one source holds offers that one.
 
@@ -59,7 +59,7 @@ Q-97 is answered by ANA-38, so both refusals that cite it go.
 2. Vitest: a day both sources hold opens as seconds or minutes, as chosen. A day only one holds offers only that one.
 3. A journey opens the same day both ways.
 
-## T3: security ids for candle instruments (Sun 14)
+## T3: security ids for candle instruments
 
 **What:** registering a candle day appends ids for instruments only the candle files hold, under `docs/market_data/next/security-id-plan.md` §2's keys. One contract then has one id whatever its timeframe.
 
@@ -76,9 +76,8 @@ The rules that bind it:
 3. The previous release's reader reads the appended registry (model it on the existing rule-9 tests for the registry).
 4. The rebuild check reproduces the log byte for byte.
 
-**If time runs short,** this task moves first; the local session warns the operator the day before.
 
-## T5: the calendar shows minutes and seconds (Sat 13)
+## T5: the calendar shows minutes and seconds
 
 **What:** the home page's data calendar (D45) also reads the stored FYERS 1-minute coverage. Each day is marked with its own symbol for seconds and for minutes (both, one or neither), with a key. Desktop, in both themes.
 
@@ -93,7 +92,7 @@ The rules that bind it:
 2. The key names both symbols.
 3. The page keeps still while both reads load.
 
-## T4: close (Mon 15)
+## T4: close
 
 **Cloud:** the docs, so that each line describes the code:
 - `docs/plans/next/http-api.md`;

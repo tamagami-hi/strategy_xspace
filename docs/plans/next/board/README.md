@@ -1,17 +1,17 @@
-# The board to Mon 15 Dec, written for the cloud agent
+# The board: every open task, written for the cloud agent
 
-**Status:** written 2026-12-11 from tally's records at `46b4a6a` (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
+**Status:** written 2026-12-11 from tally's records at `46b4a6a`, and kept current at each round (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
 
-## How the work flows (the operator, 2026-12-11, until the weekly reset on Mon 15 Dec at 15:30 IST)
+## How the work flows (the operator, 2026-12-11)
 
-1. The cloud agent works on the branch `claude/strategy-space-work` of `tamagami-hi/strategy_xspace`, starting from `main`. It takes the tasks below marked **cloud**, in the order of the day plan, and pushes the branch.
+1. The cloud agent works on the branch `claude/strategy-space-work` of `tamagami-hi/strategy_xspace`, starting from `main`. It takes the tasks below marked **cloud**, in the order of work, and pushes the branch.
 2. When a task or a set of tasks is ready, it messages the local session. The message names:
    - the branch and its commits;
    - each task done;
    - the tests it added and how each failed before the change;
    - the checks it ran, with their numbers;
    - any questions it has.
-3. The local session pulls the branch and runs the full local CI: Rust, Python, Vitest and every Playwright journey. It fixes anything broken. Where a task needs them, it also runs backtests on the server's market data. It records the tasks in tally and rebases the branch onto `main`. Then it lands the branch by fast-forward and deploys in the planned windows.
+3. The local session pulls the branch and runs the full local CI: Rust, Python, Vitest and every Playwright journey. It fixes anything broken. Where a task needs them, it also runs backtests on the server's market data. It records the tasks in tally and rebases the branch onto `main`. Then it lands the branch by fast-forward, and deploys on the operator's go.
 4. `main` is never changed by the cloud agent. Nothing reaches `main` before local CI passes.
 
 The operator follows the work on GitHub.
@@ -23,7 +23,7 @@ The operator follows the work on GitHub.
 3. Before each push, the cloud agent rebases its unpushed work onto `origin/main`. `main` moves between rounds with tally's records commits, these board updates, local fixes, and local work. Commits already on `main` drop out of the rebase by themselves.
 4. A problem the CI finds is fixed in a separate commit on top. The cloud agent's commits are never amended.
 5. The cloud agent never edits `docs/records/` or this folder. Questions and corrections to the plans go in its report.
-6. Deploys go out only in the planned windows (Sun 14 before 15:30, Mon 15), from a `main` that passed the full CI.
+6. Deploys go out on the operator's go, from a `main` that passed the full CI: the first once E2's engine and live mount have landed, the last when everything has.
 
 After each round the local session replies with what was tested, what landed, any fixes, and "rebase onto `main` at <hash>". A branch the local session pushed is deleted from GitHub once its work is merged.
 
@@ -66,43 +66,39 @@ These are the same as `.github/workflows/ci.yml`. The local session runs them al
 
 If a check cannot run in the cloud, say which in the report. The local session runs it.
 
-## The day plan and who builds what
+## The order of work: everything left, as soon as possible
 
-**cloud:** the cloud agent builds it. **local:** it needs the server's data, the test stack, live or tally, so the local session does it. **built:** done locally, and lands on `main` on its day after local CI; don't build it again.
+**The operator, 2026-12-11 15:40 IST:** the day-by-day spread to Mon 15 Dec was paced to the local session's usage limit. The cloud session now has its own weekly credit, so everything left is done together, as soon as possible, in the order below. Tasks with no "needs first" between them can be built in parallel.
 
-| Day | Task | Who | Needs first | Plan |
-| --- | --- | --- | --- | --- |
-| Fri 12 | E2 T2: lengths as durations (SPEC-24) | built | | [e2](e2-one-strategy.md) |
-| Fri 12 | E2 T9: a candle sale floors at 5 paise (SIM-23) | built | | [e2](e2-one-strategy.md) |
-| Fri 12 | E2 T1: SPEC-24 and C1 in the docs | built | | [e2](e2-one-strategy.md) |
-| Fri 12 | E3 T2: the manual book | landed `aca8801` (Thu 11) | | [e3](e3-simulator.md) |
-| Fri 12 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | landed `d176a13` (Thu 11) | | [e1](e1-candle-runs.md) |
-| Fri 12 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | [e4](e4-candle-par.md) |
-| Fri 12 | C2 T10: SPAN margin's measured run and close | local | after 15:45 IST | [c2](c2-margin.md) |
-| Sat 13 | E2 T3: the three strategies written once | local | E2 T2 on `main` | [e2](e2-one-strategy.md) |
-| Sat 13 | E2 T4: the live candle mount | cloud | | [e2](e2-one-strategy.md) |
-| Sat 13 | E3 T8: futures orders in the manual book | cloud | | [e3](e3-simulator.md) |
-| Sat 13 | E3 T3: payoff and Greeks | cloud | E3 T2 | [e3](e3-simulator.md) |
-| Sat 13 | E1 T2: candle timeframes beyond 1m | cloud | E1 T1 | [e1](e1-candle-runs.md) |
-| Sat 13 | E5 T1: the Fibonacci ladder on every chart (UI-15) | cloud | | [e5](e5-ladder.md) |
-| Sat 13 | E4 T2: seconds or minutes in one catalogue (SRC-13) | cloud | | [e4](e4-candle-par.md) |
-| Sat 13 | E4 T5: the calendar shows minutes and seconds (UI-16) | cloud | | [e4](e4-candle-par.md) |
-| Sun 14 | E2 T6: full local CI, the records commit, the push | local | | [e2](e2-one-strategy.md) |
-| Sun 14 | E2 T5: the 2022 rows on live (ENG-11) | local | | [e2](e2-one-strategy.md) |
-| Sun 14 | E2 T7: the live deploy, before 15:30 IST | local | E2 T4, T6 | [e2](e2-one-strategy.md) |
-| Sun 14 | E2 T8: save the strategies, close E2 | local | E2 T7 | [e2](e2-one-strategy.md) |
-| Sun 14 | E3 T4: the page, part one | cloud | E3 T2 | [e3](e3-simulator.md) |
-| Sun 14 | E1 T3: stock strategies on candles | cloud | E1 T1 | [e1](e1-candle-runs.md) |
-| Sun 14 | E4 T3: security ids for candle instruments (SID-4) | cloud | | [e4](e4-candle-par.md) |
-| Sun 14 | E5 T2: close | cloud docs, local records | E5 T1 | [e5](e5-ladder.md) |
-| Mon 15 | E1 T4: BTST and positional holds on candles | cloud | E1 T1 | [e1](e1-candle-runs.md) |
-| Mon 15 | E1 T5: the hybrid mode | cloud | E1 T1, T4 | [e1](e1-candle-runs.md) |
-| Mon 15 | E3 T5: the page, part two | cloud | E3 T3, T4 | [e3](e3-simulator.md) |
-| Mon 15 | E3 T7: alerts (PRJ-14) | cloud | E3 T2, T4 | [e3](e3-simulator.md) |
-| Mon 15 | E1 T6, E3 T6, E4 T4: the closes | cloud docs, local records | each milestone's tasks | each plan |
-| Mon 15 | The second deploy (E1, E3, E4, E5) | local | full local CI | |
+**cloud:** the cloud agent builds it. **local:** it needs the server's data, the test stack, live or tally, so the local session does it. **round 2:** pushed, and being checked by the local CI now.
 
-**If time runs short,** E4 T3 (security ids) moves first and E1 T5 (hybrid) second, with a warning to the operator the day before.
+| # | Task | Who | Needs first | Status | Plan |
+| --- | --- | --- | --- | --- | --- |
+| 1 | E3 T2: the manual book | cloud | | landed `aca8801` | [e3](e3-simulator.md) |
+| 2 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | cloud | | landed `d176a13` | [e1](e1-candle-runs.md) |
+| 3 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | round 2 (`7672580`): straddle VWAP and IV only | [e4](e4-candle-par.md) |
+| 4 | E3 T8: futures orders in the manual book | cloud | | round 2 (`8d59779`): archive days only | [e3](e3-simulator.md) |
+| 5 | E2 T4: the live candle mount | cloud | | round 2 (`20f5141`) | [e2](e2-one-strategy.md) |
+| 6 | E2 T2, T9, T1: SPEC-24, the 5-paise floor, their docs | local (built) | | round 2, after the cloud's commits | [e2](e2-one-strategy.md) |
+| 7 | E4 T1's rest: the CE, PE, future and stock VWAP on a candle day | cloud | 3 | | [e4](e4-candle-par.md) |
+| 8 | E3 T8's rest: a candle day's futures from `1MIN/FUTURES`, counted in the memory budget | cloud | 4 | | [e3](e3-simulator.md) |
+| 9 | E3 T3: payoff and Greeks | cloud | 1 | | [e3](e3-simulator.md) |
+| 10 | E3 T4: the page, part one | cloud | 1 | | [e3](e3-simulator.md) |
+| 11 | E3 T5: the page, part two | cloud | 9, 10 | | [e3](e3-simulator.md) |
+| 12 | E3 T7: alerts (PRJ-14) | cloud | 10 | | [e3](e3-simulator.md) |
+| 13 | E1 T2: candle timeframes beyond 1m (Q-116's meanwhile) | cloud | 6 | | [e1](e1-candle-runs.md) |
+| 14 | E1 T3: stock strategies on candles (Q-119's meanwhile) | cloud | | | [e1](e1-candle-runs.md) |
+| 15 | E1 T4: BTST and positional holds on candles | cloud | | | [e1](e1-candle-runs.md) |
+| 16 | E1 T5: the hybrid mode | cloud | 15 | | [e1](e1-candle-runs.md) |
+| 17 | E4 T2: seconds or minutes in one catalogue (SRC-13) | cloud | | | [e4](e4-candle-par.md) |
+| 18 | E4 T5: the calendar shows minutes and seconds (UI-16) | cloud | | | [e4](e4-candle-par.md) |
+| 19 | E4 T3: security ids for candle instruments (SID-4) | cloud | | | [e4](e4-candle-par.md) |
+| 20 | E5 T1: the Fibonacci ladder on every chart (UI-15, Q-117's meanwhile) | cloud | | | [e5](e5-ladder.md) |
+| 21 | The closes: E1 T6, E3 T6, E4 T4, E5 T2 | cloud docs, local records | each milestone's tasks | | each plan |
+| 22 | C2 T10: SPAN margin's measured run | local | after 15:45 IST on a trading day | | [c2](c2-margin.md) |
+| 23 | E2 T3: the three strategies proven on the test stack | local | 6 | | [e2](e2-one-strategy.md) |
+| 24 | E2 T5 to T8: the 2022 rows, the full CI and push, the live deploy, the saved strategies | local | 5, 6, the operator's go | | [e2](e2-one-strategy.md) |
+| 25 | The final deploy, with everything above | local | all landed, the full CI, the operator's go | | |
 
 ## Open questions (answers come from the operator through the local session)
 

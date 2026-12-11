@@ -2,9 +2,9 @@
 
 **Milestone:** E2, group engine, in tally's ledger. **Who:** most of it is local, because it needs the test stack, live or the operator's strategies. The cloud builds T4.
 
-## Built locally, landing on `main` Fri 12 after local CI (don't build these)
+## Built locally, landing on `main` in round 2 after local CI (don't build these)
 
-They are built on a local branch, `worktree-agent-a8725f5e86dde2d91`, on top of `d525f15`. That branch isn't on GitHub; it reaches GitHub when it lands on `main`.
+They are built on a local branch, `worktree-agent-a8725f5e86dde2d91`, and land on `main` in round 2, after the cloud's round 2 commits. That branch isn't on GitHub.
 
 - **T2, SPEC-24** (`8ad6a2aa`):
   - A length of `sma`, `ema`, `wma`, `rsi`, `macd` or `bollinger` may be a duration, counted in the run's own samples. `ema(straddle("atm"), 89m)` is 5,340 samples per second and 356 frames on candles.
@@ -22,7 +22,7 @@ Two questions from that work are on tally's board:
 
 **Until T2 lands,** code that depends on SPEC-24 builds on `main` as it is and says so in the report.
 
-## T3: the three strategies written once (Sat 13, local)
+## T3: the three strategies written once (local)
 
 The operator's held3, lock 50 and trail 50/75 strategies live in the local `.temp/strategies/spike-held3/`. Each is written once in the one form: EMA lengths `89m` to `8m`, `last_when(…, 1s)`, `premium[1]`.
 
@@ -32,7 +32,7 @@ On the test stack:
 
 This needs T2 on `main` and the test stack redeployed with it (`ssp_test.sh up`).
 
-## T4: the live candle mount (Sat 13, cloud)
+## T4: the live candle mount (cloud)
 
 **What:** the live stack mounts the FYERS candle files read-only, as the test stack does since D73.
 
@@ -50,7 +50,7 @@ This needs T2 on `main` and the test stack redeployed with it (`ssp_test.sh up`)
 2. The live gate refuses a writable mount, a missing root, a mount in the worker, and an `SSP_CANDLES_DIR` that is not the mount, each seen refused.
 3. The live caps and settings are unchanged (compare with `tests/release/test_stack_profile.sh`'s approach).
 
-## T5: the 2022 rows on live (Sun 14, local)
+## T5: the 2022 rows on live (local)
 
 ENG-11 applies here. In the deploy window, after the pre-deploy dump, live gets the test stack's 2022+ admin rows as unverified rows that name their source:
 - NIFTY's lots as NSE set them by expiry (50, 25 from the 2024-05-02 expiry, 75, then 65);
@@ -60,17 +60,17 @@ ENG-11 applies here. In the deploy window, after the pre-deploy dump, live gets 
 
 No row live already holds is changed.
 
-## T6: full local CI, the records commit and the push (Sun 14, local)
+## T6: full local CI, the records commit and the push (local)
 
 Rust, Python, Vitest and every journey run on the release commit, niced, one run at a time. Then tally's records commit and the push.
 
-## T7: the live deploy (Sun 14, before 15:30 IST, local)
+## T7: the live deploy (local)
 
 1. Deploy `main` to live: migrations 0012 to 0014 and the candle mount, with the slow uplink's timeout of 7,200 s.
 2. Check health, then walk the live site in the browser (DEP-9).
 3. Run one short per-second run and one ohlc run in the admin's account.
 
-## T8: save the strategies and close (Sun 14, local)
+## T8: save the strategies and close (local)
 
 1. Save the three one-form strategies in the operator's account, one version each, valid on live.
 2. Write the build log record, the checks record and the evidence through tally.

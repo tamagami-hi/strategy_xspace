@@ -143,7 +143,7 @@ Tracks: none, work lands on main. Open questions: 116 (engine), 117 (plans), 118
 
 | Task | Read |
 | --- | --- |
-| the open tasks to Mon 15 Dec 2026, and how the cloud agent's branch reaches `main` | [docs/plans/next/board/README.md](docs/plans/next/board/README.md), then the milestone's plan beside it |
+| every open task, in order, and how the cloud agent's branch reaches `main` | [docs/plans/next/board/README.md](docs/plans/next/board/README.md), then the milestone's plan beside it |
 | any build work | [build-prompts.md](docs/plans/next/build-prompts.md) §1 (the standing orders), [build-order.md](docs/plans/next/build-order.md), then [architecture.md](docs/plans/next/architecture.md) (every name is fixed there) |
 | what is verified: checks, tests, coverage, each module's gaps | `docs/records/checks.json` (`tally checks render`); while its fingerprint matches, cite it and re-run nothing |
 | reading the archive | [tickvault-archive.md](docs/market_data/reference/tickvault-archive.md), then tickvault's `docs/20-data-and-storage/bin-structure-spec.md` and `backend/app/bin_codec/` in `~/PROJECTS/market_data_dwndr` |
