@@ -40,6 +40,7 @@ COMPLETE = {
         "exits_shares",
         "exits_stop_sweep",
         "exits_target_sweep",
+        "tail_worst_days",
         "triggers",
     ],
     "figures": [

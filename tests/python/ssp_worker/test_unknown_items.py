@@ -111,6 +111,8 @@ def test_the_known_view_knows_all_but_its_rule_regimes_and_an_empty_tercile(know
         "entry.dte0_less_dte1",
         "exits.mtm_path",
         "triggers.re_entry_net_pnl",
+        "tail.worst_intraday_on_margin",
+        "tail.return_on_margin",
     }
 
 

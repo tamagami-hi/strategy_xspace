@@ -20,7 +20,14 @@ from ssp_worker.analyses import (
     walk_forward,
 )
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.analyses.decisions import costs, entry, exits, filters, triggers
+from ssp_worker.analyses.decisions import (
+    costs,
+    entry,
+    exits,
+    filters,
+    tail,
+    triggers,
+)
 
 BUILT = (
     bootstrap.ANALYSIS,
@@ -38,6 +45,7 @@ BUILT = (
     exits.ANALYSIS,
     triggers.ANALYSIS,
     costs.ANALYSIS,
+    tail.ANALYSIS,
 )
 SWEEP_BUILT = (
     snooped.ANALYSIS,
@@ -61,6 +69,7 @@ RUN_KINDS = {
     "validation": (bootstrap.NAME, montecarlo.NAME),
     "monte_carlo": (montecarlo.NAME,),
     "regimes": (conditional.NAME, breaks.NAME),
+    "margin": (margin.NAME, tail.NAME),
 }
 SWEEP_KINDS = {
     "full": SWEEP_FULL,
