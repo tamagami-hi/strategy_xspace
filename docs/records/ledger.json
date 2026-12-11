@@ -10891,6 +10891,10 @@
     {
       "commit": "b16cde7",
       "note": "dashboard.md: below 48 rem the page title sits in the page (f9125e6)"
+    },
+    {
+      "commit": "b288ede",
+      "note": "every open board task written out in docs/plans/next/board/ for the cloud agent (the operator's order of 2026-12-11: GitHub is the common link, tally is not reachable from the cloud)"
     }
   ]
 }
