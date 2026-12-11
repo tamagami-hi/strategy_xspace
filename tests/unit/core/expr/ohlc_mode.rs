@@ -26,7 +26,7 @@ const REFUSED: [(&str, &str); 20] = [
     (r#"vwap(bar(option("strike:25000", "CE"), "1m")) > 1"#, VWAP),
     (r#"future("current").ltp > 1"#, FIRST_PART),
     (r#"candles(spot, "1m").close > 1"#, FIRST_PART),
-    ("ago(spot, 10s) < spot", FRAME),
+    ("ago(spot, 20s) < spot", FRAME),
     ("lowest(spot, 50s) < spot", FRAME),
     (r#"spike("atm_iv", 1m, 10, 50s).up > 2"#, FRAME),
     (r#"lowest(spot, param("w")) < spot"#, FRAME),
@@ -50,7 +50,11 @@ fn env(data_mode: Option<DataMode>) -> Env {
         value: ParamValue::Duration(seconds),
     };
     Env {
-        parameters: vec![duration("w", 10), duration("frame", 45)],
+        parameters: vec![
+            duration("w", 20),
+            duration("frame", 45),
+            duration("brief", 10),
+        ],
         data_mode,
         underlying: Underlying::Index,
         leg_ids: Vec::new(),
@@ -130,4 +134,61 @@ fn a_15_s_window_at_a_close_reads_the_frame_before_it_so_a_close_only_value_read
     assert_eq!(held, now);
     let minute = at_closes("last_when(highest(vix, 2m) >= 20, 1, 1m) > 0");
     assert_eq!(minute, [false, false, true, true, true]);
+}
+
+const SPOTS: [i64; 4] = [2_499_000, 2_501_000, 2_502_000, 2_498_000];
+
+const UNDER_A_FRAME: [(&str, &str); 6] = [
+    ("ago(spot, 1s)", "ago(spot, 15s)"),
+    (
+        "last_when(spot > 25000, spot, 1s)",
+        "last_when(spot > 25000, spot, 15s)",
+    ),
+    ("lowest(spot, 10s)", "lowest(spot, 15s)"),
+    ("highest(spot, 14s)", "highest(spot, 15s)"),
+    ("at_lowest(spot, spot, 5s)", "at_lowest(spot, spot, 15s)"),
+    (
+        r#"at_highest(spot, spot, param("brief"))"#,
+        "at_highest(spot, spot, 15s)",
+    ),
+];
+
+fn by_frame(text: &str) -> Result<Vec<Value>, Vec<ExprError>> {
+    let mut run = compile(text, &env(Some(DataMode::Ohlc)))?.evaluator();
+    let frames = SPOTS.iter().zip((60..).step_by(15));
+    let read = frames.map(|(paise, second)| run.step(&Tape::at(second).with_spot(*paise), second));
+    Ok(read.collect())
+}
+
+#[test]
+fn a_window_under_15_s_in_an_ohlc_run_reads_the_previous_frame() {
+    for (brief, frame) in UNDER_A_FRAME {
+        assert_eq!(by_frame(brief), by_frame(frame), "{brief}");
+    }
+    let [first, second, third, _] = SPOTS.map(Value::Price);
+    let previous = vec![Value::Unknown, first, second.clone(), third.clone()];
+    assert_eq!(by_frame("ago(spot, 1s)"), Ok(previous));
+    let held = vec![Value::Unknown, Value::Unknown, second, third];
+    assert_eq!(by_frame("last_when(spot > 25000, spot, 1s)"), Ok(held));
+}
+
+#[test]
+fn a_window_of_15_s_or_more_off_the_frames_and_a_brief_duration_elsewhere_are_still_refused() {
+    let refused = [
+        "ago(spot, 20s) < spot",
+        "last_when(spot > 1, 1, 50s) > 0",
+        "at_lowest(spot, spot, 16s) > 0",
+        "highest(spot, 100s) > spot",
+        "realised_vol(spot, 20, 5s) > 0",
+        r#"spike("atm_iv", 1m, 10, 5s).up > 2"#,
+        r#"spike("atm_iv", 10s, 10, 5m).up > 2"#,
+    ];
+    for text in refused {
+        let found = errors(text, Some(DataMode::Ohlc));
+        let reasons: Vec<(&str, &str)> = found
+            .iter()
+            .map(|error| (error.code, error.message.as_str()))
+            .collect();
+        assert_eq!(reasons, [("E_SERIES_FOR_MODE", FRAME)], "{text}");
+    }
 }

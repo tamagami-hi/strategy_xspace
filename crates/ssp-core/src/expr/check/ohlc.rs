@@ -1,4 +1,5 @@
 use super::Checker;
+use crate::expr::ast::Expr;
 use crate::expr::env::DataMode;
 use crate::expr::error::ExprError;
 
@@ -48,6 +49,25 @@ impl Checker<'_> {
             return self.refuse(ExprError::for_mode(offset, message));
         }
         Some(())
+    }
+
+    pub(super) fn previous_frame(&self, span: &Expr) -> Option<u32> {
+        let seconds = self.written_seconds(span)?;
+        let within_a_frame = self.on_candles() && (1..FRAME_SECONDS).contains(&seconds);
+        within_a_frame.then_some(FRAME_SECONDS)
+    }
+
+    pub(super) fn run_samples(&mut self, offset: usize, seconds: u32) -> Option<usize> {
+        if !self.on_candles() {
+            return Some(seconds as usize);
+        }
+        if seconds.is_multiple_of(FRAME_SECONDS) {
+            return Some((seconds / FRAME_SECONDS) as usize);
+        }
+        let message = format!(
+            "a length of {seconds} s is not a whole number of an ohlc run's {FRAME_SECONDS} s frames"
+        );
+        self.refuse(ExprError::for_mode(offset, message))
     }
 }
 

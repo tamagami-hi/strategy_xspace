@@ -2,6 +2,7 @@ use super::decimal::{span_seconds, time_of_day};
 use super::document::{Document, Entry, ExitCondition, LegLevel, Underlying as Traded};
 use super::issue::{Code, Issue, Pointer};
 use super::levels::Bound;
+use super::series::DataMode as RunMode;
 use super::values::ParamValue as Declared;
 use crate::expr::{
     DataMode, E_EXPR_PARSE, E_EXPR_TYPE, E_SERIES_FOR_MODE, Env, Param, ParamValue, Program,
@@ -43,6 +44,18 @@ pub fn env_of(document: &Document) -> Env {
             Traded::Stock { .. } => Underlying::Stock,
         },
         leg_ids: document.every_leg().map(|leg| leg.id.clone()).collect(),
+    }
+}
+
+pub fn run_env(document: &Document, mode: RunMode) -> Env {
+    let data_mode = match mode {
+        RunMode::PerSecond => DataMode::PerSecond,
+        RunMode::Ohlc => DataMode::Ohlc,
+        RunMode::Hybrid => DataMode::Hybrid,
+    };
+    Env {
+        data_mode: Some(data_mode),
+        ..env_of(document)
     }
 }
 

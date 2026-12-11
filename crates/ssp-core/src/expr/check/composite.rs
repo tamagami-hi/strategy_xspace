@@ -147,9 +147,9 @@ impl Checker<'_> {
     fn macd(&mut self, arguments: &[Expr], offset: usize) -> Option<Composite> {
         let [series, fast, slow, signal] = self.arity("macd", arguments, offset)?;
         let input = self.series_input("macd", series);
-        let fast_period = self.length(fast);
-        let slow_period = self.length(slow);
-        let signal = self.length(signal);
+        let fast_period = self.period(fast, input.as_ref());
+        let slow_period = self.period(slow, input.as_ref());
+        let signal = self.period(signal, input.as_ref());
         let (input, fast_period, slow_period, signal) =
             (input?, fast_period?, slow_period?, signal?);
         if fast_period >= slow_period {
@@ -166,7 +166,7 @@ impl Checker<'_> {
     fn bollinger(&mut self, arguments: &[Expr], offset: usize) -> Option<Composite> {
         let [series, length, width] = self.arity("bollinger", arguments, offset)?;
         let input = self.series_input("bollinger", series);
-        let period = self.length(length);
+        let period = self.period(length, input.as_ref());
         let width = self.factor(width);
         Some(Composite::Bollinger {
             input: input?,

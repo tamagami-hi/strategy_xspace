@@ -64,7 +64,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         .map(|document| run_settings(document, special_sessions))
         .collect();
     let archived_dates = Arc::new(archived_dates);
-    let states = expression_states(wave.documents)?;
+    let states = expression_states(wave.documents, input.fields.data_mode)?;
     let warm_source = warm_sources(input, wave.documents)?;
     let warms = states.iter().flatten().any(|state| {
         let held = state.lock().unwrap_or_else(|poison| poison.into_inner());

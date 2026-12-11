@@ -1,7 +1,7 @@
 use super::ohlc::OnCandles;
 use super::{Checker, Scalar, Typed};
-use crate::expr::ast::Expr;
-use crate::expr::env::Underlying;
+use crate::expr::ast::{Expr, Kind};
+use crate::expr::env::{ParamValue, Underlying};
 use crate::expr::error::ExprError;
 use crate::expr::indicators::{
     Atr, BarIndicator, Indicator, PcrScope, RealisedVol, Rsi, Seeded, Sma, Wma,
@@ -44,12 +44,50 @@ impl Checker<'_> {
     pub(super) fn length(&mut self, expr: &Expr) -> Option<usize> {
         let scalar = self.value(expr)?;
         let length = scalar.written_text().and_then(|text| text.parse().ok());
+        self.within_samples(expr, length)
+    }
+
+    fn within_samples(&mut self, expr: &Expr, length: Option<usize>) -> Option<usize> {
         match length.filter(|length| (1..=MAX_SAMPLES).contains(length)) {
             Some(length) => Some(length),
             None => {
                 let message = format!("expected a whole length from 1 to {MAX_SAMPLES}");
                 self.refuse_input(expr.offset, message)
             }
+        }
+    }
+
+    pub(super) fn period(&mut self, expr: &Expr, input: Option<&Scalar>) -> Option<usize> {
+        let Some(seconds) = self.written_seconds(expr) else {
+            return self.length(expr);
+        };
+        if input.is_some_and(|input| matches!(input.clock, Clock::Feed(_))) {
+            let message = "a length over bars counts bars: write a number";
+            return self.refuse_input(expr.offset, message);
+        }
+        let samples = self.run_samples(expr.offset, seconds)?;
+        self.within_samples(expr, Some(samples))
+    }
+
+    pub(super) fn written_seconds(&self, expr: &Expr) -> Option<u32> {
+        match &expr.kind {
+            Kind::Duration(seconds) => Some(*seconds),
+            Kind::Call(name, arguments) if name == "param" => match arguments.as_slice() {
+                [declared] => self.declared_seconds(declared),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn declared_seconds(&self, declared: &Expr) -> Option<u32> {
+        let Kind::Text(name) = &declared.kind else {
+            return None;
+        };
+        let parameters = &self.env.parameters;
+        match parameters.iter().find(|param| param.name == *name)?.value {
+            ParamValue::Duration(seconds) => Some(seconds),
+            _ => None,
         }
     }
 
@@ -102,7 +140,7 @@ impl Checker<'_> {
     fn average(&mut self, name: &str, arguments: &[Expr], offset: usize) -> Option<Scalar> {
         let [series, length] = self.arity(name, arguments, offset)?;
         let input = self.series_input(name, series);
-        let period = self.length(length);
+        let period = self.period(length, input.as_ref());
         let (input, period) = (input?, period?);
         let (state, known_from) = match name {
             "sma" => (Indicator::Sma(Sma::new(period)), period),

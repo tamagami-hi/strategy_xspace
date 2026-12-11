@@ -19,24 +19,28 @@ const PE_25150: &str = "OPT:NFO:NIFTY:2026-08-04:2515000:PE";
 type Entered = (i64, Side, i64, i64, String);
 
 fn entered_on(condition: &str, run: &CandleRun<'_>) -> Vec<Entered> {
+    tried(condition, run).unwrap()
+}
+
+fn tried(condition: &str, run: &CandleRun<'_>) -> Result<Vec<Entered>, String> {
     let document = read_only(&entering_on(condition));
     let fields = ohlc_fields(FRIDAY, FRIDAY);
     let (folder, result) = OhlcBench::new().run(&document, fields, run);
-    result.unwrap();
+    result.map_err(|error| format!("{error:?}"))?;
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     let carried: Instruments = read_json(&folder.path().join(INSTRUMENTS_FILE)).unwrap();
     let key = |id: u32| {
         let found = carried.instruments.iter().find(|one| one.id == id);
         found.map_or_else(String::new, |one| one.key.clone())
     };
-    fills
+    let entries = fills
         .iter()
         .filter(|fill| fill.reason == FillReason::Entry)
         .map(|fill| {
             let spelled = key(fill.security_id);
             (fill.ts, fill.side, fill.fill_price, fill.quantity, spelled)
-        })
-        .collect()
+        });
+    Ok(entries.collect())
 }
 
 fn sold_at(clock: Time, paise: i64, key: &str) -> Vec<Entered> {
@@ -87,4 +91,17 @@ fn a_run_whose_iv_is_known_at_closes_only_still_judges_entries_at_closes() {
     let root = run_week();
     let fyers = with_fyers_iv(candles(&root, PathOrder::Colour));
     assert_eq!(entered_on(ONLY_AT_THE_HIGH, &fyers), Vec::new());
+}
+
+#[test]
+fn an_ohlc_run_reads_a_window_under_15_s_as_the_previous_frame_and_a_duration_length_in_frames() {
+    let root = run_week();
+    let colour = candles(&root, PathOrder::Colour);
+    let previous_frame = entered_on("last_when(spot > 25120, 1, 15s) > 0", &colour);
+    assert!(!previous_frame.is_empty());
+    let brief = tried("last_when(spot > 25120, 1, 1s) > 0", &colour);
+    assert_eq!(brief, Ok(previous_frame));
+    let four_frames = entered_on("spot > ema(spot, 4) + 10", &colour);
+    assert!(!four_frames.is_empty());
+    assert_eq!(tried("spot > ema(spot, 1m) + 10", &colour), Ok(four_frames));
 }

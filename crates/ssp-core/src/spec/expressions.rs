@@ -1,7 +1,8 @@
 use super::crossing_walk::Sampled;
 use super::document::{Document, Underlying as Traded};
-use super::expr_texts::{Role, Text, env_of, texts};
+use super::expr_texts::{Role, Text, env_of, run_env, texts};
 use super::levels::Bound;
+use super::series::DataMode;
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
@@ -9,8 +10,8 @@ use crate::backtest::vix::VixDay;
 use crate::calendar::market::Unannualised;
 use crate::exposure::holding::date_of;
 use crate::expr::{
-    Bar, BarFeed, Compared, DayRange, Evaluator, FeedKind, FutureSlot, OptionRef, Program, Side,
-    Source, StraddleRef, Strike, Timeframe, compile,
+    Bar, BarFeed, Compared, DayRange, Env, Evaluator, FeedKind, FutureSlot, OptionRef, Program,
+    Side, Source, StraddleRef, Strike, Timeframe, compile,
 };
 use crate::view::bars::{Bar as ViewBar, Timeframe as ViewTimeframe};
 use crate::view::series::PriceSeries;
@@ -211,10 +212,17 @@ impl Condition {
 
 impl Expressions {
     pub fn of(document: &Document) -> Result<Option<Self>, String> {
-        let env = env_of(document);
+        Self::in_env(document, &env_of(document))
+    }
+
+    pub fn of_run(document: &Document, mode: DataMode) -> Result<Option<Self>, String> {
+        Self::in_env(document, &run_env(document, mode))
+    }
+
+    fn in_env(document: &Document, env: &Env) -> Result<Option<Self>, String> {
         let mut compiled = Vec::new();
         for Text { path, text, role } in texts(document) {
-            let program = compile(text, &env).map_err(|errors| {
+            let program = compile(text, env).map_err(|errors| {
                 let first = errors.first().map_or("", |error| error.message.as_str());
                 format!("{}: {first}", path.text())
             })?;

@@ -38,7 +38,9 @@ impl Checker<'_> {
     ) -> Option<Scalar> {
         let [series, span] = self.arity(name, arguments, offset)?;
         let input = self.series_input(name, series);
-        let span = self.duration_argument(span);
+        let span = self
+            .previous_frame(span)
+            .or_else(|| self.duration_argument(span));
         let (input, span) = (input?, span?);
         let state = match name {
             "lowest" => Lookback::Extreme(Extreme::new(Reach::Lowest, span)),
@@ -59,7 +61,7 @@ impl Checker<'_> {
         let [first, kept, span] = self.arity(name, arguments, offset)?;
         let first = self.remembered_by(name, first);
         let kept = self.kept_value(name, kept);
-        let span = self.window(span);
+        let span = self.previous_frame(span).or_else(|| self.window(span));
         let (first, kept, span) = (first?, kept?, span?);
         let clock = first.clock.join(kept.clock);
         if !clock.is_series() {

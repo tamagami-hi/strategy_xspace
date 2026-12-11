@@ -1,7 +1,7 @@
-use crate::expr::support::{compiled, env, refused};
+use crate::expr::support::{DAY_ONE, Tape, compiled, env, refused};
 use crate::expr::{
-    E_EXPR_TYPE, E_INDICATOR_INPUT, ExtraColumn, SeriesUse, Source, Timeframe, Underlying,
-    ValueType, compile,
+    DataMode, E_EXPR_TYPE, E_INDICATOR_INPUT, E_SERIES_FOR_MODE, Env, ExprError, ExtraColumn,
+    SeriesUse, Source, StraddleRef, Strike, Timeframe, Underlying, Value, ValueType, compile,
 };
 
 const BARS: &str = r#"bar(spot,"5m")"#;
@@ -250,4 +250,70 @@ fn a_pivot_names_the_series_whose_previous_day_it_reads() {
     let program = compiled(r#"pivot(spot,"classic").p > pivot(spot,"fibonacci").r1"#);
     assert_eq!(program.previous_days(), [Source::Spot]);
     assert!(compiled("spot > 1").previous_days().is_empty());
+}
+
+const ATM: StraddleRef = StraddleRef::At(Strike::Atm(0));
+const EMA_89M: &str = r#"ema(straddle("atm"), 89m)"#;
+
+fn run_in(data_mode: DataMode) -> Env {
+    Env {
+        data_mode: Some(data_mode),
+        underlying: Underlying::Index,
+        ..env()
+    }
+}
+
+fn first_known(text: &str, data_mode: DataMode) -> Result<Option<u64>, Vec<ExprError>> {
+    let every = if data_mode == DataMode::Ohlc { 15 } else { 1 };
+    let mut run = compile(text, &run_in(data_mode))?.evaluator();
+    Ok((1..=6_000).find(|sample| {
+        let second = DAY_ONE + every * sample;
+        let mut tape = Tape::at(second);
+        tape.straddles = vec![(ATM, 20_000 + 5 * (sample % 7) as i64)];
+        run.step(&tape, second) != Value::Unknown
+    }))
+}
+
+#[test]
+fn a_length_written_as_a_duration_counts_the_runs_own_samples() {
+    assert_eq!(first_known(EMA_89M, DataMode::PerSecond), Ok(Some(5_340)));
+    assert_eq!(first_known(EMA_89M, DataMode::Ohlc), Ok(Some(356)));
+    let plain = r#"ema(straddle("atm"), 89)"#;
+    assert_eq!(first_known(plain, DataMode::PerSecond), Ok(Some(89)));
+    assert_eq!(first_known(plain, DataMode::Ohlc), Ok(Some(89)));
+    let in_frames = [
+        (r#"sma(straddle("atm"), 1m)"#, 4),
+        (r#"wma(straddle("atm"), 1m)"#, 4),
+        (r#"rsi(straddle("atm"), 1m)"#, 5),
+        (r#"bollinger(straddle("atm"), 1m, 2).mid"#, 4),
+        (r#"macd(straddle("atm"), 1m, 2m, 30s).signal"#, 9),
+        (r#"ema(straddle("atm"), param("wait"))"#, 20),
+    ];
+    for (text, frames) in in_frames {
+        assert_eq!(
+            first_known(text, DataMode::Ohlc),
+            Ok(Some(frames)),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_duration_that_is_not_whole_samples_is_refused_naming_the_length_and_the_sample() {
+    let text = r#"ema(straddle("atm"), 20s) > 1"#;
+    let errors = compile(text, &run_in(DataMode::Ohlc)).unwrap_err();
+    let found: Vec<(&str, &str, usize)> = errors
+        .iter()
+        .map(|error| (error.code, error.message.as_str(), error.offset))
+        .collect();
+    let message = "a length of 20 s is not a whole number of an ohlc run's 15 s frames";
+    assert_eq!(found, [(E_SERIES_FOR_MODE, message, 21)]);
+    assert!(compile(text, &run_in(DataMode::PerSecond)).is_ok());
+}
+
+#[test]
+fn a_duration_length_on_bars_or_out_of_range_is_refused() {
+    refused_as(E_INDICATOR_INPUT, &format!("sma({CLOSE}, 15m)"), 26);
+    refused_as(E_INDICATOR_INPUT, "ema(spot, 0s)", 10);
+    refused_as(E_INDICATOR_INPUT, "ema(spot, 300h)", 10);
 }
