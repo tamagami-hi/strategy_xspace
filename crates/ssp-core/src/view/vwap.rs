@@ -16,6 +16,32 @@ pub struct Stamp {
     pub vwap: Option<f64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bar {
+    pub end: u64,
+    pub price: Option<i64>,
+    pub weight: u64,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Running {
+    weighted: f64,
+    weight: f64,
+}
+
+impl Running {
+    fn add(&mut self, price: i64, weight: u64) {
+        if weight > 0 {
+            self.weighted += price as f64 * weight as f64;
+            self.weight += weight as f64;
+        }
+    }
+
+    fn vwap(&self) -> Option<f64> {
+        (self.weight > 0.0).then(|| self.weighted / self.weight)
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 struct Forming<K> {
     start: u64,
@@ -29,8 +55,7 @@ pub struct MinuteVwap<K> {
     forming: Option<Forming<K>>,
     latest: HashMap<K, u64>,
     marks: HashMap<K, u64>,
-    weighted: f64,
-    weight: f64,
+    running: Running,
 }
 
 pub fn minute_of(second: u64) -> u64 {
@@ -44,8 +69,7 @@ impl<K: Eq + Hash + Copy> MinuteVwap<K> {
             forming: None,
             latest: HashMap::new(),
             marks: HashMap::new(),
-            weighted: 0.0,
-            weight: 0.0,
+            running: Running::default(),
         }
     }
 
@@ -55,10 +79,7 @@ impl<K: Eq + Hash + Copy> MinuteVwap<K> {
             .filter(|forming| minute_of(second) > forming.start)?;
         self.forming = None;
         let weight = self.weight_of(done.legs);
-        if weight > 0 {
-            self.weighted += done.price as f64 * weight as f64;
-            self.weight += weight as f64;
-        }
+        self.running.add(done.price, weight);
         self.marks.clone_from(&self.latest);
         Some(Stamp {
             end: done.start + MINUTE,
@@ -101,7 +122,7 @@ impl<K: Eq + Hash + Copy> MinuteVwap<K> {
     }
 
     pub fn stamp(&self) -> Option<f64> {
-        (self.weight > 0.0).then(|| self.weighted / self.weight)
+        self.running.vwap()
     }
 }
 
@@ -119,6 +140,21 @@ pub fn minute_stamps(open: u64, samples: &[Sample]) -> Vec<Stamp> {
     }
     stamps.extend(vwap.reach(u64::MAX));
     stamps
+}
+
+pub fn bar_stamps(bars: impl IntoIterator<Item = Bar>) -> Vec<Stamp> {
+    let mut running = Running::default();
+    bars.into_iter()
+        .map(|bar| {
+            if let Some(price) = bar.price {
+                running.add(price, bar.weight);
+            }
+            Stamp {
+                end: bar.end,
+                vwap: running.vwap(),
+            }
+        })
+        .collect()
 }
 
 pub fn stamp_by(stamps: &[Stamp], second: u64) -> Option<f64> {

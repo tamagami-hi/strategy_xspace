@@ -11,19 +11,21 @@ const CANDLES: &str = "candles";
 const FYERS: &str = "fyers";
 const FYERS_NONE: &str = "fyers_none";
 const PERCENT: f64 = 100.0;
-const NOT_DRAWN: Refused = ("of", "not drawn on a candle day (Q-97)");
 const NO_CHAIN_FILE: Refused = ("of", "no chain file for this day");
-const NOT_DRAWN_ON_CANDLES: [&str; 5] = [
+const CHAIN_LINES: [&str; 9] = [
+    "ce",
+    "pe",
+    "straddle",
+    "atm_straddle",
     "atm_iv",
     "ce_iv",
     "pe_iv",
     "straddle_vwap",
     "atm_straddle_vwap",
 ];
-const CHAIN_LINES: [&str; 4] = ["ce", "pe", "straddle", "atm_straddle"];
 const SPOT_ONLY_LINES: Refused = ("of", "spot or vix: a spot-only day has no chain file");
 
-fn sourced(mut answer: Value, day: &CandleReplayDay) -> Value {
+pub(crate) fn sourced(mut answer: Value, day: &CandleReplayDay) -> Value {
     answer["source"] = json!(CANDLES);
     answer["step_seconds"] = json!(day.step_seconds());
     answer
@@ -55,7 +57,7 @@ fn cells_view(
     sourced(answer, day)
 }
 
-fn is_stock(day: &CandleReplayDay) -> bool {
+pub(crate) fn is_stock(day: &CandleReplayDay) -> bool {
     let days = day.days();
     let first = days.matrices().first();
     first.is_some_and(|matrix| matrix.kind() == MatrixKind::Stocks)
@@ -89,9 +91,6 @@ pub fn candle_series(
     of: &str,
     strike: Option<i64>,
 ) -> Result<Value, Refused> {
-    if NOT_DRAWN_ON_CANDLES.contains(&of) {
-        return Err(NOT_DRAWN);
-    }
     if is_stock(day) {
         return match of {
             "spot" => Ok(cells_view(

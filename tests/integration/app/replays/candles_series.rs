@@ -8,7 +8,6 @@ use ssp_core::archive::chain::columns::Side;
 use time::macros::date;
 
 const STRIKE: i64 = 2_410_000;
-const NOT_DRAWN: &str = "not drawn on a candle day (Q-97)";
 const NO_CHAIN: &str = "no chain file for this day";
 
 async fn get(held: &CandleApp, path: &str) -> Reply {
@@ -50,16 +49,6 @@ async fn a_candle_days_series_carry_each_candle_and_its_source() {
     assert_eq!(leg.body["volume"], json!(volumes));
     assert_eq!(leg.body["value"][2], Value::Null);
     assert!(leg.body.get("security_id").is_none(), "{}", leg.text);
-    for of in [
-        "atm_iv",
-        "ce_iv",
-        "pe_iv",
-        "straddle_vwap",
-        "atm_straddle_vwap",
-    ] {
-        let path = format!("{REPLAYS}/{id}/series?of={of}&strike_paise={STRIKE}");
-        refused_on(&get(&held, &path).await, "of", NOT_DRAWN);
-    }
     held.app.stop().await;
 }
 
@@ -92,7 +81,17 @@ async fn a_spot_only_day_has_no_legs_and_no_chain() {
     let held = candle_app(Some(&candle_root())).await;
     let reply = open_candles(&held, "2018-03-01", "NIFTY").await;
     let id = id_of(&reply);
-    for of in ["ce", "pe", "straddle", "atm_straddle"] {
+    for of in [
+        "ce",
+        "pe",
+        "straddle",
+        "atm_straddle",
+        "atm_iv",
+        "ce_iv",
+        "pe_iv",
+        "straddle_vwap",
+        "atm_straddle_vwap",
+    ] {
         let path = format!("{REPLAYS}/{id}/series?of={of}&strike_paise={STRIKE}");
         refused_on(&get(&held, &path).await, "of", NO_CHAIN);
     }

@@ -123,22 +123,22 @@ fn a_straddle_is_both_closes_and_null_when_either_is() {
 }
 
 #[test]
-fn iv_and_vwap_lines_are_not_drawn_and_a_spot_only_day_has_no_legs() {
+fn a_spot_only_day_has_no_legs_and_no_iv_or_vwap_lines() {
     let day = opened("NIFTY", OVERLAP);
+    let refused = candle_series(&day, "ce", Some(1)).unwrap_err();
+    assert_eq!(refused.0, "strike_paise");
+    let spot_only = opened("NIFTY", date!(2018 - 03 - 01));
     for of in [
+        "ce",
+        "pe",
+        "straddle",
+        "atm_straddle",
         "atm_iv",
         "ce_iv",
         "pe_iv",
         "straddle_vwap",
         "atm_straddle_vwap",
     ] {
-        let refused = candle_series(&day, of, Some(STRIKES[0])).unwrap_err();
-        assert_eq!(refused, ("of", "not drawn on a candle day (Q-97)"), "{of}");
-    }
-    let refused = candle_series(&day, "ce", Some(1)).unwrap_err();
-    assert_eq!(refused.0, "strike_paise");
-    let spot_only = opened("NIFTY", date!(2018 - 03 - 01));
-    for of in ["ce", "pe", "straddle", "atm_straddle"] {
         let refused = candle_series(&spot_only, of, Some(STRIKES[0])).unwrap_err();
         assert_eq!(refused, ("of", "no chain file for this day"), "{of}");
     }
@@ -203,5 +203,8 @@ fn a_stocks_candle_day_serves_its_spot_alone() {
         let refused = candle_series(&day, of, None).unwrap_err();
         assert_eq!(refused, ONLY_ITS_SPOT, "{of}");
     }
-    assert_eq!(candle_series(&day, "atm_iv", None).unwrap_err(), NOT_DRAWN);
+    assert_eq!(
+        candle_series(&day, "atm_iv", None).unwrap_err(),
+        ONLY_ITS_SPOT
+    );
 }

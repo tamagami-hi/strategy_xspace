@@ -4,6 +4,7 @@ pub mod attached;
 pub mod book;
 pub mod book_trades;
 pub mod book_view;
+pub mod candle_lines;
 pub mod candle_series;
 pub mod day;
 pub mod drive;

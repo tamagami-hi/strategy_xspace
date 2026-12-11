@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Instrument } from '../../../src/api/types/replay'
 import type { DaySeries } from '../../../src/replay/charts/daySeries'
-import { NOT_NAMED, NO_VOLUME, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
+import { NOT_NAMED, NO_VOLUME, STRADDLES_ON_CANDLES, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
 
 function instrument(kind: Instrument['kind'], key: string): Instrument {
   return { security_id: 13, key, kind, underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null, first_date: '2026-09-01', last_date: '2026-11-26' }
@@ -34,5 +34,12 @@ describe("why a chart's VWAP cannot be drawn", () => {
 
   it('says an option line names no security yet, rather than calling it an index', () => {
     expect(vwapUnavailable({ kind: 'pe', strike: 2_500_000 }, UNNAMED)).toBe(NOT_NAMED)
+  })
+
+  it('draws a straddle\'s VWAP on a candle day, worked from minutes, and names the straddle for any other line', () => {
+    expect(vwapUnavailable({ kind: 'straddle', strike: 2_500_000 }, UNNAMED, true)).toBeNull()
+    expect(vwapUnavailable({ kind: 'atm_straddle' }, UNNAMED, true)).toBeNull()
+    expect(vwapUnavailable({ kind: 'ce', strike: 2_500_000 }, NAMED, true)).toBe(STRADDLES_ON_CANDLES)
+    expect(vwapUnavailable({ kind: 'spot' }, UNNAMED, true)).toBe(STRADDLES_ON_CANDLES)
   })
 })

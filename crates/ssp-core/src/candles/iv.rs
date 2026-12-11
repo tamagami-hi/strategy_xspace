@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::candles::frame::Cell;
 use crate::candles::read::ChainDay;
 use crate::expr::MinuteSeries;
-use crate::greeks::{PriceBasis, frame_pricing_by};
+use crate::greeks::{PriceBasis, Unknown, frame_pricing_by};
 use crate::registry::minutes::{Pricing, series_value};
 use crate::view::Snapshot;
 use std::mem::size_of;
@@ -107,15 +107,19 @@ pub fn side_iv(
 ) -> Option<f64> {
     match form {
         IvForm::Fyers => seen?.at(snapshot.second(), snapshot.strikes()[position], side),
-        IvForm::Black76 | IvForm::Black76Frames => {
-            let (rates, sessions) = (pricing.rates, pricing.sessions);
-            let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close).ok()?;
-            priced
-                .greeks(snapshot, side, position)
-                .ok()
-                .map(|greeks| greeks.iv)
-        }
+        IvForm::Black76 | IvForm::Black76Frames => close_iv(snapshot, side, position, pricing).ok(),
     }
+}
+
+pub fn close_iv(
+    snapshot: &Snapshot<'_>,
+    side: Side,
+    position: usize,
+    pricing: Pricing<'_>,
+) -> Result<f64, Unknown> {
+    let (rates, sessions) = (pricing.rates, pricing.sessions);
+    let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close)?;
+    Ok(priced.greeks(snapshot, side, position)?.iv)
 }
 
 pub fn atm_iv(

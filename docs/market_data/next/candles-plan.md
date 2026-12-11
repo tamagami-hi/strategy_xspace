@@ -188,7 +188,7 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 
 - **With `SSP_CANDLES_DIR` unset** (the live stack until the operator mounts the root), `GET /api/v1/market/candle-days` and a replay asked for `"source": "candles"` answer **`422 unconfigured` "no candle data"** ([http-api](../../plans/next/http-api.md) §7, §8), and the picker offers no candle day. Everything else works.
 - **A strategy on a candle day** answers `422 unconfigured`, naming the OHLC data mode it needs (ENG-3): D73 shows candles and fills nothing, and a strategy on a candle replay day is a task of C1's after its `ohlc` run (SIM-16).
-- **IV and VWAP lines on a candle day** answer `400`, naming the candle day, until Q-97 is answered; the chain shows FYERS' own IV and delta, labelled FYERS.
+- **IV and VWAP lines on a candle day** are worked from the minute bars (ANA-38, E4 T1) and say so (`"worked_from": "minutes"`, [http-api](../../plans/next/http-api.md) §7); the chain still shows FYERS' own IV and delta, labelled FYERS.
 - **Until C1:** an OHLC or hybrid run answers `422 unconfigured` "no candle data" ([http-api](../../plans/next/http-api.md) §4), the dashboard disables those modes with the same words ([dashboard](../../plans/next/dashboard.md) §2), and the feed and `GET /api/v1/market/bars` answer the same for `source=candles` ([feed-api-plan](feed-api-plan.md) §4).
 
 ## 6. Tests

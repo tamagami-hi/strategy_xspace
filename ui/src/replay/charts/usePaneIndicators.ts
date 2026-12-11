@@ -12,7 +12,8 @@ import { useVolume } from './useVolume'
 export const NO_VOLUME = 'VWAP needs traded volume, and an index, India VIX and an IV have none: chart a CE, a PE, a straddle, a future or a stock for VWAP.'
 export const ATM_VWAP_TITLE = "The ATM straddle's VWAP follows the ATM strike minute by minute, one total for the day"
 export const NOT_NAMED = 'VWAP needs the security behind this line, and the app has not named it yet.'
-export const NOT_ON_CANDLES = 'VWAP is not drawn on a candle day (Q-97).'
+export const STRADDLES_ON_CANDLES = 'On a candle day VWAP is drawn for a straddle, worked from minute bars: chart a straddle or the ATM straddle for VWAP.'
+export const FROM_MINUTES = ', worked from minute bars'
 const NONE: readonly IndicatorKey[] = []
 
 interface Drawn {
@@ -61,10 +62,13 @@ function tradedOf(source: ChartSource, series: DaySeries | undefined) {
 }
 
 export function vwapUnavailable(source: ChartSource, series: DaySeries | undefined, candles = false): string | null {
-  if (candles) {
-    return NOT_ON_CANDLES
+  if (straddleOf(source) !== null) {
+    return null
   }
-  if (straddleOf(source) !== null || tradedOf(source, series) !== null) {
+  if (candles) {
+    return STRADDLES_ON_CANDLES
+  }
+  if (tradedOf(source, series) !== null) {
     return null
   }
   return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
@@ -103,7 +107,9 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
 
   const points = read.lines.find((line) => line.title === VWAP_TITLE)?.points ?? []
   const failed = straddle === null ? volume.error : served.error
-  const titled = straddle === ATM ? { title: ATM_VWAP_TITLE } : {}
+  const fromMinutes = session.source === 'candles'
+  const named = straddle === ATM ? ATM_VWAP_TITLE : fromMinutes ? "The straddle's VWAP" : null
+  const titled = named === null ? {} : { title: fromMinutes ? `${named}${FROM_MINUTES}` : named }
   const shown: ShownVwap | null = wantsVwap && reason === null ? { points, failed, ...titled } : null
   return { unavailable: reason === null ? {} : { vwap: reason }, vwap: shown }
 }

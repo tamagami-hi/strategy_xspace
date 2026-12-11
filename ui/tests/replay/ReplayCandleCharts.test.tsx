@@ -140,18 +140,18 @@ describe('a candle day on the charts', () => {
     expect(screen.getByText(/move a minute, with/)).toHaveTextContent('Shift five minutes')
   })
 
-  it('offers no IV, no VWAP, no futures and no other security, reading none of them', async () => {
+  it('offers IV worked from minutes, VWAP on a straddle only, and no futures or other security, reading none of them', async () => {
     const { sent, send } = await watchCandles()
     send(['state', state(MINUTE)])
     await drawn('NIFTY spot')
     const picker = pane('1').getByLabelText('Chart of')
-    expect(within(picker).queryByRole('group', { name: /Implied volatility/ })).not.toBeInTheDocument()
+    expect(within(picker).getByRole('group', { name: 'Implied volatility, worked from minutes' })).toBeInTheDocument()
     expect(within(picker).getByRole('option', { name: 'no future on a candle day' })).toBeDisabled()
     expect(within(picker).getByRole('option', { name: 'Another security, not on a candle day' })).toBeDisabled()
     await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
     const menu = within(pane('1').getByRole('group', { name: 'Indicators shown' }))
     expect(menu.queryByRole('checkbox', { name: /VWAP/ })).not.toBeInTheDocument()
-    expect(menu.getByText('VWAP is not drawn on a candle day (Q-97).')).toBeInTheDocument()
+    expect(menu.getByText(/On a candle day VWAP is drawn for a straddle, worked from minute bars/)).toBeInTheDocument()
     expect(reads(sent, 'kind=FUT')).toEqual([])
     expect(reads(sent, '/market/series')).toEqual([])
   })

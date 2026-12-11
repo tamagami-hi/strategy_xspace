@@ -191,7 +191,7 @@ export function SourcePicker({
         <FutureGroup futures={futures} candles={candles} />
         <ChainGroup label="Straddle" chained={chained} noChain={noChain} options={STRADDLES} />
         <ChainGroup label="Option" chained={chained} noChain={noChain} options={OPTIONS} />
-        {!candles && <ChainGroup label="Implied volatility" chained={chained} noChain={noChain} options={VOLATILITIES} />}
+        <ChainGroup label={candles ? 'Implied volatility, worked from minutes' : 'Implied volatility'} chained={chained} noChain={noChain} options={VOLATILITIES} />
         {strategy && (
           <optgroup label="The strategy">
             <option value="strategy_mtm">{sourceName({ kind: 'strategy_mtm' }, underlying)}</option>

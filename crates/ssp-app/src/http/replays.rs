@@ -7,6 +7,7 @@ use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
+use crate::replay::candle_lines::candle_line_asked;
 use crate::replay::candle_series::{candle_chain, candle_series};
 use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
@@ -32,6 +33,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
 mod book;
+mod candle_lines;
 mod candle_open;
 mod iv;
 mod margin;
@@ -188,6 +190,15 @@ pub async fn series(
         let date = held.date();
         return Ok(Json(
             vwap::vwap_series(&state, *underlying, date, of).await?,
+        ));
+    }
+    if let ReplayDay::Candles(held) = &day
+        && let Some(line) = candle_line_asked(held, &asked.of, asked.strike_paise)
+    {
+        let line = line.map_err(|(path, problem)| refused(path, problem))?;
+        let held = Arc::clone(held);
+        return Ok(Json(
+            candle_lines::candle_line_series(&state, held, line).await?,
         ));
     }
     let names = matches!(

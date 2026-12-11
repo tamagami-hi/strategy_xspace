@@ -18,6 +18,7 @@ mod book_import;
 mod book_margin;
 mod books_end;
 mod candles;
+mod candles_lines;
 mod candles_series;
 mod candles_stock;
 mod chain;

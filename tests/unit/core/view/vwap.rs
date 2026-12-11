@@ -203,3 +203,43 @@ fn a_stamp_never_reads_a_sample_at_or_after_its_minutes_end() {
     assert_eq!(stamp_by(&whole, 120), stamp_by(&cut, 120));
     assert_eq!(stamp_by(&whole, 179), Some(130.0));
 }
+
+fn bar(end: u64, price: Option<i64>, weight: u64) -> Bar {
+    Bar { end, price, weight }
+}
+
+#[test]
+fn a_bars_vwap_is_its_price_by_its_own_weight_and_stamped_at_its_end() {
+    let stamps = bar_stamps([bar(60, Some(100), 3), bar(120, Some(200), 1)]);
+    assert_eq!(
+        stamps[0],
+        Stamp {
+            end: 60,
+            vwap: Some(100.0)
+        }
+    );
+    assert_eq!(
+        stamps[1],
+        Stamp {
+            end: 120,
+            vwap: Some(125.0)
+        }
+    );
+}
+
+#[test]
+fn a_bar_vwap_is_unknown_until_weighed_and_a_weightless_bar_leaves_it() {
+    let stamps = bar_stamps([
+        bar(60, Some(100), 0),
+        bar(120, None, 7),
+        bar(180, Some(90), 2),
+        bar(240, Some(500), 0),
+        bar(300, None, 4),
+    ]);
+    let vwaps: Vec<Option<f64>> = stamps.iter().map(|stamp| stamp.vwap).collect();
+    assert_eq!(vwaps, [None, None, Some(90.0), Some(90.0), Some(90.0)]);
+    let ends: Vec<u64> = stamps.iter().map(|stamp| stamp.end).collect();
+    assert_eq!(ends, [60, 120, 180, 240, 300]);
+    assert_eq!(stamp_by(&stamps, 179), None);
+    assert_eq!(stamp_by(&stamps, 180), Some(90.0));
+}
