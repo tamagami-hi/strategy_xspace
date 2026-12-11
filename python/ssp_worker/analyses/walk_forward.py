@@ -6,6 +6,7 @@ import numpy as np
 import plotly.graph_objects as go
 import pyarrow as pa
 
+from ssp_worker.analyses import plateau as grid
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.figures.lines import lines
@@ -31,6 +32,11 @@ EFFICIENCY_METHOD = (
 DROPPED = "trades_dropped"
 UNSTABLE = "unstable when the in-sample P&L is small"
 NO_GAIN = "the in-sample mean is not above zero"
+SHORT_WINDOW = 60
+SHORT = (
+    "the shortest out-of-sample window has {} sessions, under {}: "
+    "read the ratio as a note, not a headline"
+)
 NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
 PURGED = (
     "everything entered at or after the first spanning trade's decision is held out, "
@@ -109,6 +115,14 @@ def efficiency(windows: list[Window]) -> tuple[float | None, float, float]:
     inside = np.concatenate([window.chosen_days.net for window in windows]).mean()
     value = float(outside / inside) if inside > 0 else None
     return value, float(inside), float(outside)
+
+
+def marked(windows: list[Window]) -> dict:
+    shortest = min(len(window.tested_days.dates) for window in windows)
+    found = {"shortest_window_sessions": shortest}
+    if shortest < SHORT_WINDOW:
+        found["short_windows"] = SHORT.format(shortest, SHORT_WINDOW)
+    return found
 
 
 def row_of(window: Window, objective: str) -> dict:
@@ -207,38 +221,49 @@ def purge_of(sweep: SweepView, dropped: int | None) -> dict:
     return {"embargo_sessions": sweep.embargo, "purge": reading, DROPPED: dropped}
 
 
-def unknown(reason: str, incomplete: list[int], purge: dict) -> Output:
+def unknown(reason: str, incomplete: list[int], purge: dict) -> dict:
     params = {"reason": reason, "incomplete_windows": incomplete} | purge
-    return Output(
-        items={
-            NET: item(None, 0, "paise", NET_METHOD, params),
-            DRAWDOWN: item(None, 0, "paise", DRAWDOWN_METHOD, params),
-            EFFICIENCY: item(None, 0, "ratio", EFFICIENCY_METHOD, params),
-        }
-    )
+    return {
+        NET: item(None, 0, "paise", NET_METHOD, params),
+        DRAWDOWN: item(None, 0, "paise", DRAWDOWN_METHOD, params),
+        EFFICIENCY: item(None, 0, "ratio", EFFICIENCY_METHOD, params),
+    }
+
+
+def mapped(sweep: SweepView, windows: list[Window]):
+    return grid.plateau(sweep, {window.number: window.chosen for window in windows})
 
 
 def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
     windows, incomplete = windows_of(sweep)
     purge = purge_of(sweep, dropped_of(windows, incomplete))
     if not windows:
-        return unknown("no window with a chosen and a tested trial", incomplete, purge)
+        reason = "no window with a chosen and a tested trial"
+        items = unknown(reason, incomplete, purge)
+        return Output(items=items | {grid.PLATEAU: grid.unknown(reason)})
+    plateau, grid_tables, grid_figures = mapped(sweep, windows)
     if not all(w.tested_days.known and w.chosen_days.known for w in windows):
-        return unknown("a day of unknown P&L", incomplete, purge)
+        items = unknown("a day of unknown P&L", incomplete, purge)
+        return Output(items | {grid.PLATEAU: plateau}, grid_tables, grid_figures)
     rows = [row_of(window, sweep.objective) for window in windows]
+    tables = {NAME: table_of(rows)} | grid_tables
+    figures = {
+        PARAMETERS: parameters_figure(windows),
+        SCATTER: scatter_figure(rows, sweep.objective),
+    } | grid_figures
     if incomplete:
         reason = f"windows {incomplete} are incomplete, so the totals are unknown"
-        return Output(
-            items=unknown(reason, incomplete, purge).items,
-            tables={NAME: table_of(rows)},
-            figures={
-                PARAMETERS: parameters_figure(windows),
-                SCATTER: scatter_figure(rows, sweep.objective),
-            },
-        )
+        items = unknown(reason, incomplete, purge)
+        return Output(items | {grid.PLATEAU: plateau}, tables, figures)
     dates, nets = stitched(windows)
     ratio, inside, outside = efficiency(windows)
     params = {"windows": len(windows), "incomplete_windows": incomplete} | purge
+    ratio_params = params | marked(windows)
+    ratio_params |= {
+        "in_sample_mean": inside,
+        "out_of_sample_mean": outside,
+        "reading": UNSTABLE,
+    }
     return Output(
         items={
             NET: item(float(nets.sum()), len(nets), "paise", NET_METHOD, params),
@@ -254,31 +279,19 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
                 len(nets),
                 "ratio",
                 EFFICIENCY_METHOD,
-                explained(
-                    params
-                    | {
-                        "in_sample_mean": inside,
-                        "out_of_sample_mean": outside,
-                        "reading": UNSTABLE,
-                    },
-                    ratio,
-                    NO_GAIN,
-                ),
+                explained(ratio_params, ratio, NO_GAIN),
             ),
+            grid.PLATEAU: plateau,
         },
-        tables={NAME: table_of(rows)},
-        figures={
-            EQUITY: equity_figure(windows, dates, nets),
-            PARAMETERS: parameters_figure(windows),
-            SCATTER: scatter_figure(rows, sweep.objective),
-        },
+        tables=tables,
+        figures={EQUITY: equity_figure(windows, dates, nets)} | figures,
     )
 
 
 ANALYSIS = Analysis(
     NAME,
-    (NET, DRAWDOWN, EFFICIENCY),
-    (NAME,),
+    (NET, DRAWDOWN, EFFICIENCY, grid.PLATEAU),
+    (NAME, grid.TABLE),
     (EQUITY, PARAMETERS, SCATTER),
     compute,
 )
