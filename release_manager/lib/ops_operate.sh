@@ -141,7 +141,15 @@ op_diagnose() {
                data_fix_hint "$(paths_get "$paths_file" .data.uid)" "$(paths_get "$paths_file" .data.app_data)"
                blockers=$((blockers+1)) ;;
     esac
-    [[ -n "$(paths_get_opt "$paths_file" .data.candles_root)" ]] || info "candles: not configured until tickvault writes them"
+    local candles; candles="$(paths_get_opt "$paths_file" .data.candles_root)"
+    case "$(rs CANDLES)" in
+        readable)     ok "candle files readable by uid $(paths_get "$paths_file" .data.uid) as other: $candles" ;;
+        unconfigured) err "paths.json has no data.candles_root, and the app mounts the candle files"; blockers=$((blockers+1)) ;;
+        missing)      err "no candle root at $candles: tools/fyers writes it"; blockers=$((blockers+1)) ;;
+        no-1min)      err "no 1MIN folder in the candle root $candles"; blockers=$((blockers+1)) ;;
+        *)            err "uid $(paths_get "$paths_file" .data.uid) cannot read a folder of $candles/1MIN: every folder needs o+rx"
+                      blockers=$((blockers+1)) ;;
+    esac
 
     section "configuration"
     if [[ "$(rs ENV)" != present ]]; then

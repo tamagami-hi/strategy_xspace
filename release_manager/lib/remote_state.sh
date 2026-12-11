@@ -36,6 +36,7 @@ remote_state_fetch() {
         "$(paths_get "$file" .data.app_data)"
         "$(paths_get_opt "$file" .vps.placeholder_container)"
         "$(paths_get "$file" .data.span_root)"
+        "$(paths_get_opt "$file" .data.candles_root)"
     )
     # One argv element per value: the remote shell re-parses the command
     # string, so every value is quoted here.
@@ -49,7 +50,7 @@ set -u
 root="$1"; stack_dir="$2"; backup="$3"; version_name="$4"; env_file="$5"
 project="$6"; rollbacks="$7"; dumps="$8"; edge_unit="$9"; health_url="${10}"
 archive="${11}"; cache="${12}"; data_uid="${13}"; feed_health_url="${14}"
-app_data="${15}"; placeholder="${16}"; span="${17}"
+app_data="${15}"; placeholder="${16}"; span="${17}"; candles="${18}"
 
 yn() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 
@@ -136,6 +137,20 @@ if [[ -d "$span" ]]; then
     fi
 else
     echo "SPAN=missing"
+fi
+# The FYERS candle files are beonedge's and read by the app as other. A full walk
+# of 1MIN is the deploy's (78 s cold); this looks three folders deep.
+if [[ -z "$candles" ]]; then
+    echo "CANDLES=unconfigured"
+elif [[ ! -d "$candles" ]]; then
+    echo "CANDLES=missing"
+elif [[ ! -d "$candles/1MIN" ]]; then
+    echo "CANDLES=no-1min"
+elif [[ -n "$(find "$candles" -maxdepth 0 ! -perm -005 2>&1)" \
+     || -n "$(find "$candles/1MIN" -maxdepth 3 -type d ! -perm -005 2>&1)" ]]; then
+    echo "CANDLES=unreadable"
+else
+    echo "CANDLES=readable"
 fi
 if [[ -d "$cache" ]]; then
     owner="$(stat -c '%u' "$cache" 2>/dev/null || echo '?')"

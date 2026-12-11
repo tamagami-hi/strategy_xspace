@@ -102,6 +102,7 @@ ssp_load_paths() {
           data_archive: .data.archive_root,
           data_span: .data.span_root,
           data_rates: .data.rates_root,
+          data_candles: .data.candles_root,
           data_cache: .data.cache_root,
           data_app: .data.app_data,
           data_market: .data.market_root,
@@ -160,6 +161,7 @@ compose() {
       SSP_ARCHIVE_ROOT="${P[data_archive]}" \
       SSP_SPAN_ROOT="${P[data_span]}" \
       SSP_RATES_ROOT="${P[data_rates]}" \
+      SSP_CANDLES_ROOT="${P[data_candles]:-}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
       SSP_APP_DATA_ROOT="${P[data_app]}" \
       SSP_MARKET_ROOT="${P[data_market]}" \

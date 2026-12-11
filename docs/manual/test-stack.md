@@ -16,7 +16,7 @@
 | Data | named volumes `ssp_test_pg` (the database) and `ssp_test_data` (its results and scratch) | `ssp_pg_data`, `/srv/dev_stack/STRATEGY_SPACE/data` |
 | Market data folders | `/srv/backup/STRATEGY_SPACE/test/data_home/{market,registry,lots}` (uid 10001), mounted over the volume at `/app/data/<name>`, the worker's `market/` read-only (DEP-12) | `/srv/data/STRATEGY_SPACE/{market,registry,lots}` |
 | Market data | the archive, the SPAN folder and the repo-rate folder (`/data/rates`, D76; `up` refuses a missing one, which only the operator makes), read-only, never created if missing, the paths and the uid (10001) read from the live `paths.json` | the same mounts |
-| FYERS candle files | the downloader's OHLC root, `/srv/data/DATA_DOWNLOADER/OHLC`, read-only at `/data/candles` in the app alone, `SSP_CANDLES_DIR=/data/candles`, never created by docker (D73); the live stack mounts none | none yet |
+| FYERS candle files | the downloader's OHLC root, `/srv/data/DATA_DOWNLOADER/OHLC`, read-only at `/data/candles` in the app alone, `SSP_CANDLES_DIR=/data/candles`, never created by docker (D73); the live stack mounts the same root from `paths.json` (E2 T4) | none yet |
 | Replay store | none: runs read the archive, the store's fallback | `/srv/backup/market_data_cache` |
 | Sign-in | no Cloudflare Access: the development sign-in (`SSP_REQUIRE_ACCESS=false` on a loopback address, accounts-and-access §2) as `test@ssp-test.local`, then the app login as `ssp-test-admin` | Access, then the app login |
 | Admin tables | copied once, at the first start, from the newest live pre-deploy dump | entered by the admin |

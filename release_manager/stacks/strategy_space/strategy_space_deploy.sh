@@ -22,6 +22,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/_ssp_lib.sh"
 # shellcheck source=../_shared/_ssp_data_home.sh
 source "$HERE/_ssp_data_home.sh"
+# shellcheck source=../_shared/_ssp_candles.sh
+source "$HERE/_ssp_candles.sh"
 # shellcheck source=../_shared/_ssp_deploy.sh
 source "$HERE/_ssp_deploy.sh"
 

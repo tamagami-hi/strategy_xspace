@@ -44,7 +44,7 @@
     "market_root": "/srv/data/STRATEGY_SPACE/market",
     "registry_root": "/srv/data/STRATEGY_SPACE/registry",
     "lots_root": "/srv/data/STRATEGY_SPACE/lots",
-    "candles_root": null,
+    "candles_root": "/srv/data/DATA_DOWNLOADER/OHLC",
     "uid": 10001
   },
   "database": {

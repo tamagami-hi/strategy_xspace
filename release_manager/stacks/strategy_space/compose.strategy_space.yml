@@ -17,8 +17,7 @@
 # only what it reads. So the feed never holds the owner's password or the admin's
 # (docs/plans/next/architecture.md §5), the worker has no way out, and Postgres
 # sees its own three keys. The export refuses a key of .env.example no service
-# names, but for SSP_CANDLES_DIR (no reader before C1, which adds its mount in the
-# app and the feed, read-only) and SSP_DEV_ACCESS_EMAIL (local only).
+# names, but for SSP_DEV_ACCESS_EMAIL (local only).
 #
 # The public edge is NOT here. The host's cloudflared service (systemd, shared
 # with every other site on the box) routes strategyspace.beonedge.in through the
@@ -91,6 +90,7 @@ services:
       SSP_ARCHIVE_DIR: /data/archive
       SSP_SPAN_DIR: /data/span
       SSP_RATES_DIR: /data/rates
+      SSP_CANDLES_DIR: /data/candles
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
@@ -125,6 +125,16 @@ services:
       # RBI's repo-rate figures, written by tools/repo-rate (ENG-8), never
       # written here: the app reads changes.json and observations.jsonl only.
       - ${SSP_RATES_ROOT:?SSP_RATES_ROOT must be set by the deploy script}:/data/rates:ro
+      # The FYERS candle files, the OHLC root tools/fyers writes as beonedge
+      # (folders 775, files 664), read as other: read-only, never made by docker,
+      # and checked by the deploy and the reload (_ssp_candles.sh), never by a
+      # rollback. The app alone reads them.
+      - type: bind
+        source: ${SSP_CANDLES_ROOT:?SSP_CANDLES_ROOT must be set by the deploy script}
+        target: /data/candles
+        read_only: true
+        bind:
+          create_host_path: false
       # The replay store. Created once by the operator for uid 10001; the app
       # keeps it inside its own size budget.
       - ${SSP_CACHE_ROOT:?SSP_CACHE_ROOT must be set by the deploy script}:/data/store

@@ -292,12 +292,12 @@ export_assert_env_keys() {
 
 # Compose hands each container only the keys it names, so a key documented in
 # .env.example and named by no service would be set by the operator and read by
-# nothing. Two are unnamed on purpose: no code reads SSP_CANDLES_DIR before C1,
-# and SSP_DEV_ACCESS_EMAIL is for local development only.
+# nothing. One is unnamed on purpose: SSP_DEV_ACCESS_EMAIL is for local
+# development only.
 export_assert_env_reaches_compose() {
     local example="$1" compose_file="$2" key missing=''
     while IFS= read -r key; do
-        case "$key" in SSP_CANDLES_DIR|SSP_DEV_ACCESS_EMAIL) continue ;; esac
+        case "$key" in SSP_DEV_ACCESS_EMAIL) continue ;; esac
         grep -qE "^[[:space:]]+$key:" "$compose_file" || missing+=" $key"
     done < <(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' "$example" | tr -d '=' | sort -u)
     [[ -z "$missing" ]] || { err "no service in the compose file names:$missing"; exit 1; }
