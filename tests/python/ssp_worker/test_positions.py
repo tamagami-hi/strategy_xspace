@@ -10,7 +10,7 @@ import pytest
 from builders import day_row, table_of, trade_row, view_of
 from conftest import copy_view
 
-from ssp_worker.analyses import bootstrap, sign_tests, sizing
+from ssp_worker.analyses import bootstrap, sign_tests
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.headline import frame_of, observed
 from ssp_worker.inputs import InputRefused, read_view
@@ -86,15 +86,11 @@ def test_the_expectancy_per_trade_agrees_with_rust_s_by_position():
     assert found["expectancy_trade"] == pytest.approx(expected, rel=1e-9)
 
 
-def test_the_binomial_win_rate_test_kelly_and_optimal_f_read_positions():
+def test_the_binomial_win_rate_test_reads_positions():
     view = operator_view()
     win_rate = sign_tests.compute(view, seeded(), {}).items[sign_tests.WIN_RATE]
     assert (win_rate["n"], win_rate["params"]["wins"]) == (70, 41)
     assert win_rate["params"]["counted"] == COUNTED
-    sized = sizing.trade_items(view)
-    for key in (sizing.DISCRETE, sizing.OPTIMAL_F):
-        assert sized[key]["n"] == 70
-        assert sized[key]["params"]["counted"] == COUNTED
 
 
 def test_a_view_written_before_positions_counts_legs_and_says_so():

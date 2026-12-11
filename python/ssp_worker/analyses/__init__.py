@@ -16,7 +16,6 @@ from ssp_worker.analyses import (
     pbo,
     permutation,
     sign_tests,
-    sizing,
     smile,
     snooped,
     stability,
@@ -37,7 +36,6 @@ BUILT = (
     conditional.ANALYSIS,
     breaks.ANALYSIS,
     options.ANALYSIS,
-    sizing.ANALYSIS,
     charts.ANALYSIS,
 )
 SWEEP_BUILT = (

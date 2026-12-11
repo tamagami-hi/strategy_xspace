@@ -252,51 +252,6 @@ def reason_of(found: dict) -> str | None:
     return found["params"].get("reason")
 
 
-@pytest.mark.parametrize(
-    "nets, reason",
-    [
-        ([0, 0], "no trades"),
-        ([500, 300], "no losing trade"),
-        ([-500, -300], "no winning trade"),
-    ],
-    ids=["no trades", "wins only", "losses only"],
-)
-def test_the_discrete_kelly_says_which_side_is_missing(tmp_path, nets, reason):
-    found = only("sizing", daily_view(nets))(tmp_path / "a")["sizing.kelly_discrete"]
-    assert found["value"] is None
-    assert reason_of(found) == reason
-
-
-@pytest.mark.parametrize(
-    "nets, reason",
-    [
-        ([0, 0], "no trades"),
-        ([500, 300], "no losing trade"),
-        ([500, -900], "the trades do not net above zero"),
-    ],
-    ids=["no trades", "wins only", "a net loss"],
-)
-def test_optimal_f_says_why_it_has_no_answer(tmp_path, nets, reason):
-    found = only("sizing", daily_view(nets))(tmp_path / "a")["sizing.optimal_f"]
-    assert found["value"] is None
-    assert reason_of(found) == reason
-
-
-def test_a_known_kelly_and_optimal_f_give_no_reason(tmp_path):
-    items = only("sizing", daily_view([500, -200, 400]))(tmp_path / "a")
-    for key in ("sizing.kelly_discrete", "sizing.optimal_f"):
-        assert items[key]["value"] is not None
-        assert reason_of(items[key]) is None
-
-
-def test_with_no_losing_day_the_empirical_kelly_says_so(tmp_path):
-    nets = [100_000 + day for day in range(30)]
-    view = daily_view(nets, capital=HELD["capital"], rates=RATES)
-    found = only("sizing", view)(tmp_path / "a")["sizing.kelly_empirical"]
-    assert found["value"] is None
-    assert reason_of(found) == "no losing day"
-
-
 def test_a_tercile_with_no_day_says_so_and_a_tercile_with_one_does_not(tmp_path):
     market = fixed_market()
     view = small_view([500_000], market, HELD["capital"])
