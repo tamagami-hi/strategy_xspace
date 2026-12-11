@@ -60,7 +60,7 @@ Read `session.rs`, `drive.rs`, `attached.rs`, `margin.rs` and the stream first, 
 
 **What:** T2 refuses every `FUT` order with `no_future`, whose words say the replay's day holds no future and an index's day holds its option chain only (`crates/ssp-app/src/replay/manual.rs`: `held`, `quoted` and `chain_of`). But a replay does carry futures: D19 put every underlying's futures in the replay, and a strategy's levels name the current, mid and far future (`replay/levels.rs`, SIM-9). Plan §3 lists `FUT` orders.
 
-**Build:** a `FUT` order for the expiry the day holds fills at the future's last traded price at the replay's second (PRJ-11), or at the minute's close on a candle day that has a `FUTURES/` file (PRJ-12). Its MTM, export and import, and margin work as an option leg's do. Where the day truly holds no future, the refusal names exactly why (no matrix file that day, or a stock day).
+**Build:** a `FUT` order for the expiry the day holds fills at the future's last traded price at the replay's second (PRJ-11). On a candle day it fills at the minute's close from the day's `1MIN/FUTURES/` file (PRJ-12). The candle replay reads that folder for this, and it is populated on the server: 165,791 files on 2026-12-11. The replay's memory budget counts the futures file like every other file the day holds. Its MTM, export and import, and margin work as an option leg's do. Where the day truly holds no future, the refusal names exactly why (no matrix file that day, or a stock day).
 
 **Tests first:**
 1. A `FUT` buy on a fixture day whose matrix holds the current future fills at that second's last traded price, and its MTM follows it (control: before, refused `no_future`).

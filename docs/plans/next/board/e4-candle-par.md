@@ -17,11 +17,15 @@ The candle files and their reader rules are in `docs/market_data/next/candles-pl
 
 ## T1: VWAP and IV on a candle day (Fri 12)
 
-**What:** `GET /api/v1/replays/{id}/series` answers `straddle_vwap`, `atm_straddle_vwap` and the IV series (`atm_iv`, `ce_iv`, `pe_iv`) on a candle day, worked from the minute bars. Each answer is labelled as worked from minutes.
+**What:** a candle day draws every VWAP line a per-second day draws, and the IV lines, worked from the minute bars and labelled as worked from minutes. UI-9 lists those VWAP lines: a CE, a PE, a future, a stock, a straddle and the ATM straddle.
+- **The server:** `GET /api/v1/replays/{id}/series` answers `straddle_vwap`, `atm_straddle_vwap` and the IV series (`atm_iv`, `ce_iv`, `pe_iv`) on a candle day.
+- **The UI:** today it refuses every VWAP on a candle day (`ui/src/replay/charts/usePaneIndicators.ts:63`, `vwapUnavailable`, `NOT_ON_CANDLES` "VWAP is not drawn on a candle day (Q-97)"). Lift that refusal, so the CE's, PE's, future's and stock's VWAP are worked from the minute bars' volume (`minuteVwap.ts`, `useVolume.ts`). A candle bar's volume is the minute's traded volume, so it is the weight directly.
+
+Q-97 is answered by ANA-38, so both refusals that cite it go.
 
 **Where:**
 - `candle_series.rs:14-21`: `NOT_DRAWN_ON_CANDLES` refuses these five with "not drawn on a candle day (Q-97)". Lift that refusal.
-- The UI hides the lines on candle days; find where with `grep -rn "Q-97\|candles" ui/src/replay`.
+- `ui/src/replay/charts/usePaneIndicators.ts:15` and `:63`: the UI's refusal of every VWAP on a candle day. Lift it.
 
 **VWAP (UI-9's formula, which is Spike's):**
 - Each minute's price is its close; a straddle's is CE plus PE at the minute's close, where both are priced.
@@ -38,6 +42,7 @@ The candle files and their reader rules are in `docs/market_data/next/candles-pl
 2. The ATM straddle VWAP carries its total across a strike change.
 3. An IV point equals Black-76 at that close, worked in the test.
 4. The answer says it was worked from minutes.
+5. Vitest: a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the "not drawn on a candle day (Q-97)" notice).
 5. A per-second day's lines are unchanged.
 
 ## T2: seconds or minutes, in one catalogue (Sat 13)
