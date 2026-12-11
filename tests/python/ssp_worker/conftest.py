@@ -164,7 +164,7 @@ def folder(tmp_path):
 
 
 def write_job(
-    target: Path, analyses=("permutation",), seed=SEED, limits=LIMITS, **changed
+    target: Path, analyses=("dependence",), seed=SEED, limits=LIMITS, **changed
 ) -> dict:
     job = {
         "ssp_schema": 1,

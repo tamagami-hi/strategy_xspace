@@ -52,12 +52,6 @@ def observed_label(observed: float) -> dict:
     return line_label(observed, "observed")
 
 
-def null_distribution(null: np.ndarray, observed: float, title: str, axis: str):
-    shapes = [vertical(observed, OBSERVED)]
-    annotations = [observed_label(observed)]
-    return histogram(null, title, axis, "permutations", shapes, annotations)
-
-
 def interval_distribution(
     values: np.ndarray,
     observed: float,

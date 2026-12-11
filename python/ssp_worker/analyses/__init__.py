@@ -1,6 +1,5 @@
 from ssp_worker.analyses import (
     attribution,
-    best_two,
     bootstrap,
     breaks,
     charts,
@@ -14,8 +13,6 @@ from ssp_worker.analyses import (
     options,
     pair,
     pbo,
-    permutation,
-    sign_tests,
     smile,
     snooped,
     stability,
@@ -25,8 +22,6 @@ from ssp_worker.analyses import (
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 
 BUILT = (
-    permutation.ANALYSIS,
-    sign_tests.ANALYSIS,
     bootstrap.ANALYSIS,
     montecarlo.ANALYSIS,
     distribution.ANALYSIS,
@@ -40,7 +35,6 @@ BUILT = (
 )
 SWEEP_BUILT = (
     snooped.ANALYSIS,
-    best_two.ANALYSIS,
     sweep_charts.ANALYSIS,
     pbo.ANALYSIS,
     cpcv_paths.ANALYSIS,
@@ -58,12 +52,7 @@ SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
 WALK_FORWARD_FULL = tuple(analysis.name for analysis in WALK_FORWARD_BUILT)
 RUN_KINDS = {
     "full": FULL,
-    "validation": (
-        permutation.NAME,
-        sign_tests.NAME,
-        bootstrap.NAME,
-        montecarlo.NAME,
-    ),
+    "validation": (bootstrap.NAME, montecarlo.NAME),
     "monte_carlo": (montecarlo.NAME,),
     "regimes": (conditional.NAME, breaks.NAME),
 }

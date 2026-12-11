@@ -6,16 +6,20 @@ import sys
 import plotly.graph_objects as go
 import pyarrow.parquet as pq
 import pytest
+from builders import daily_view, write_view
 from conftest import RESULTS, RUN_ID, SEED, copy_view, run_child, write_job
 
 from ssp_worker.analyses import ANALYSES, Analysis
-from ssp_worker.analyses.permutation import READING
 from ssp_worker.child import run
 from ssp_worker.inputs import InputRefused
 from ssp_worker.supervisor import environment
 
 ITEM_FIELDS = {"value", "n", "ci", "method", "params", "seed", "unit"}
 INPUTS = ["job.json", "view/view.json", "view/daily.parquet", "view/trades.parquet"]
+AFTER_LOSS = "dependence.loss_after_loss"
+FOLLOWS = "dependence_follows"
+DRAWN = {"montecarlo": {"reps": 99}}
+VARIED = [(day * 37) % 11 * 10_000 - 40_000 for day in range(30)]
 
 FINALIZED = """
 import atexit, runpy
@@ -51,21 +55,30 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
         "days_removed": {"dte": 1},
         "days_gap": 2,
     }
-    p = report["items"]["permutation.p_value"]
-    mean = report["items"]["permutation.mean_daily_net_pnl"]
-    assert set(p) == set(mean) == ITEM_FIELDS
-    assert (p["n"], p["seed"], p["unit"], p["ci"]) == (7, None, "p-value", None)
-    params = {"reps": 9999, "alternative": "greater", "exact": True}
-    assert p["params"] == params | {"reading": READING}
-    assert p["value"] == 28 / 256
-    assert mean["value"] == 1_067_500 / 7
-    assert (mean["n"], mean["seed"]) == (7, None)
-    assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
+    loss = report["items"][AFTER_LOSS]
+    gap = report["items"]["dependence.loss_follows_loss"]
+    assert set(loss) == set(gap) == ITEM_FIELDS
+    assert (loss["n"], loss["seed"], loss["unit"]) == (2, None, "fraction")
+    assert (loss["value"], loss["params"]["losses"], loss["params"]["days"]) == (
+        0,
+        0,
+        2,
+    )
+    assert len(loss["ci"]) == 2
+    assert (gap["value"], gap["n"]) == (pytest.approx(-2 / 3), 5)
+    assert (report["tables"], report["figures"]) == ([FOLLOWS], [FOLLOWS])
     assert report["failed"] == [] and report["missing"] == {"figures": [], "tables": []}
-    table = pq.ParquetFile(folder / "tables" / "permutation.parquet")
+    table = pq.ParquetFile(folder / "tables" / f"{FOLLOWS}.parquet")
     assert table.metadata.metadata[b"ssp_schema"] == b"1"
-    assert table.read().column_names == ["quantile", "mean_daily_net_pnl"]
-    figure = json.loads((folder / "figures" / "permutation.json").read_text())
+    assert table.read().column_names == [
+        "after",
+        "days",
+        "losses",
+        "share",
+        "low",
+        "high",
+    ]
+    figure = json.loads((folder / "figures" / f"{FOLLOWS}.json").read_text())
     assert figure.pop("ssp_schema") == 1
     go.Figure(figure)
     manifest = json.loads((folder / "manifest.json").read_text())
@@ -75,7 +88,7 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
     assert manifest["seed"] == SEED
     libraries = {"ssp-worker", "numpy", "scipy", "pyarrow", "plotly"}
     assert libraries <= set(manifest["versions"])
-    assert set(manifest["wall_seconds"]) == {"permutation"}
+    assert set(manifest["wall_seconds"]) == {"dependence"}
 
 
 def broken(view, rng, parameters):
@@ -103,7 +116,7 @@ def raised_by(call):
 def test_an_analysis_that_raises_leaves_the_others_intact_and_the_report_partial(
     folder,
 ):
-    job = write_job(folder, analyses=("broken", "permutation"))
+    job = write_job(folder, analyses=("broken", "dependence"))
     run(folder, job, {**ANALYSES, "broken": BROKEN})
     report = report_of(folder)
     assert report["status"] == "partial"
@@ -111,18 +124,18 @@ def test_an_analysis_that_raises_leaves_the_others_intact_and_the_report_partial
         "value": None,
         "error": "RuntimeError: no fit within 500 iterations",
     }
-    assert report["items"]["permutation.p_value"]["value"] == 28 / 256
+    assert report["items"][AFTER_LOSS]["value"] == 0
     assert report["failed"] == ["broken"]
     assert report["missing"] == {"figures": ["broken"], "tables": ["broken"]}
-    assert (report["tables"], report["figures"]) == (["permutation"], ["permutation"])
-    assert (folder / "figures" / "permutation.json").is_file()
+    assert (report["tables"], report["figures"]) == ([FOLLOWS], [FOLLOWS])
+    assert (folder / "figures" / f"{FOLLOWS}.json").is_file()
     assert not (folder / "figures" / "broken.json").exists()
 
 
 def test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written(
     folder,
 ):
-    job = write_job(folder, analyses=("permutation", "greedy", "sign_tests"))
+    job = write_job(folder, analyses=("dependence", "greedy", "stability"))
     raised = raised_by(lambda: run(folder, job, {**ANALYSES, "greedy": GREEDY}))
     assert raised is None, f"run raised {raised!r}"
     report = report_of(folder)
@@ -133,19 +146,25 @@ def test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written
         "error": "MemoryError: the analysis exceeded its memory limit, "
         "SSP_WORKER_MEMORY_MIB=4096",
     }
-    assert report["items"]["permutation.p_value"]["value"] == 28 / 256
-    assert "error" not in report["items"]["sign_tests.wilcoxon"]
+    assert report["items"][AFTER_LOSS]["value"] == 0
+    assert "error" not in report["items"]["stability.cusum"]
     assert report["missing"] == {"figures": ["greedy"], "tables": ["greedy"]}
-    assert (folder / "figures" / "permutation.json").is_file()
+    assert (folder / "figures" / f"{FOLLOWS}.json").is_file()
+
+
+def drawn_view(folder):
+    write_view(folder, daily_view(VARIED))
+    return folder
 
 
 def test_the_same_view_and_seed_give_byte_identical_outputs_in_two_processes(tmp_path):
-    first, second = copy_view(tmp_path / "first"), copy_view(tmp_path / "second")
+    first, second = drawn_view(tmp_path / "first"), drawn_view(tmp_path / "second")
     for folder in (first, second):
         write_job(
             folder,
+            analyses=("montecarlo", "dependence"),
             folder="/app/data/users/u/runs/r/analysis/base",
-            parameters={"permutation": {"reps": 99}},
+            parameters=DRAWN,
         )
         ran = run_child(folder)
         assert ran.returncode == 0, ran.stderr
@@ -156,22 +175,20 @@ def test_the_same_view_and_seed_give_byte_identical_outputs_in_two_processes(tmp
     assert manifests[0] == manifests[1]
 
 
-def test_another_seed_draws_another_null_with_the_same_observed_mean(tmp_path):
-    first, second = copy_view(tmp_path / "first"), copy_view(tmp_path / "second")
-    write_job(first, parameters={"permutation": {"reps": 99}})
-    write_job(second, seed="1", parameters={"permutation": {"reps": 99}})
+def test_another_seed_draws_other_paths_of_the_same_days(tmp_path):
+    first, second = drawn_view(tmp_path / "first"), drawn_view(tmp_path / "second")
+    write_job(first, analyses=("montecarlo",), parameters=DRAWN)
+    write_job(second, analyses=("montecarlo",), seed="1", parameters=DRAWN)
     for folder in (first, second):
         run(folder, json.loads((folder / "job.json").read_text()))
     reports = [report_of(f) for f in (first, second)]
-    p = [report["items"]["permutation.p_value"] for report in reports]
-    assert [item["params"]["exact"] for item in p] == [False, False]
-    assert [item["seed"] for item in p] == [SEED, "1"]
+    final = [report["items"]["montecarlo.days.final_pnl"] for report in reports]
+    assert [item["seed"] for item in final] == [SEED, "1"]
+    assert [item["n"] for item in final] == [30, 30]
     tables = [
-        (f / "tables" / "permutation.parquet").read_bytes() for f in (first, second)
+        (f / "tables" / "montecarlo.parquet").read_bytes() for f in (first, second)
     ]
     assert tables[0] != tables[1]
-    means = [report["items"]["permutation.mean_daily_net_pnl"] for report in reports]
-    assert means[0] == means[1]
 
 
 def test_a_refused_child_leaves_before_arrow_can_hold_its_exit(folder):

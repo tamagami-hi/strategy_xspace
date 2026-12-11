@@ -22,10 +22,6 @@ from ssp_worker.child import run
 from ssp_worker.inputs import VIEW_DAILY
 from ssp_worker.report import checked
 
-P_VALUE = "permutation.p_value"
-MEAN = "permutation.mean_daily_net_pnl"
-TOO_FEW = "fewer than 2 kept days"
-UNKNOWN_DAY = "a day of unknown P&L"
 RATES = [{"effective_from": "2020-01-01", "rate_ppb": 65_000_000}]
 ALONE = {"market": None, "capital": None}
 HELD = {"market": fixed_market(), "capital": 10_000_000}
@@ -75,64 +71,6 @@ def test_every_analysis_of_a_small_view_finishes_and_the_report_is_whole(
     assert checked(folder)["status"] == "complete"
     manifest = json.loads((folder / "manifest.json").read_text())
     assert sorted(manifest["wall_seconds"]) == sorted(FULL)
-
-
-def test_one_kept_day_leaves_the_p_value_unknown_with_a_plain_reason(tmp_path):
-    view = daily_view([500_000])
-    found = analysed(tmp_path / "analysis", view, names=("permutation",))["items"]
-    assert "error" not in found[P_VALUE]
-    assert (found[P_VALUE]["value"], found[P_VALUE]["n"]) == (None, 1)
-    assert found[P_VALUE]["params"]["reason"] == TOO_FEW
-    assert found[P_VALUE]["seed"] is None
-
-
-def test_one_kept_day_keeps_its_mean_since_the_mean_is_known(tmp_path):
-    view = daily_view([-250_000])
-    found = analysed(tmp_path / "analysis", view, names=("permutation",))["items"]
-    assert found[MEAN]["value"] == -250_000.0
-    assert found[MEAN]["n"] == 1
-    assert "reason" not in found[MEAN]["params"]
-
-
-def test_one_kept_day_draws_no_null_distribution(tmp_path):
-    folder = tmp_path / "analysis"
-    report = analysed(folder, daily_view([500_000]), names=("permutation",))
-    assert_whole(report)
-    assert (report["tables"], report["figures"]) == ([], [])
-    assert not (folder / "figures" / "permutation.json").exists()
-
-
-def test_a_day_filtered_out_or_a_gap_leaves_the_one_kept_day_alone(tmp_path):
-    rows = [
-        day_row(DAYS[0], 100, status="filtered", kept=False, removed_by="vix"),
-        day_row(DAYS[1], 700),
-        day_row(DAYS[2], 0, status="no_data", kept=False),
-    ]
-    view = view_of(rows, [trade_row(DAYS[1], 700)])
-    found = analysed(tmp_path / "analysis", view, names=("permutation",))["items"]
-    assert "error" not in found[P_VALUE]
-    assert (found[P_VALUE]["value"], found[P_VALUE]["n"]) == (None, 1)
-    assert found[MEAN]["value"] == 700.0
-
-
-def test_no_kept_day_says_why_on_both_items(tmp_path):
-    view = view_of([day_row(DAYS[0], 5, status="filtered", kept=False)])
-    report = analysed(tmp_path / "analysis", view, names=("permutation",))
-    assert_whole(report)
-    for key in (P_VALUE, MEAN):
-        found = report["items"][key]
-        assert (found["value"], found["n"]) == (None, 0)
-        assert found["params"].get("reason") == TOO_FEW
-
-
-def test_a_day_of_unknown_p_and_l_says_why_on_both_items(tmp_path):
-    rows = [day_row(DAYS[0], 5), day_row(DAYS[1], None, net_pnl=None)]
-    report = analysed(tmp_path / "analysis", view_of(rows), names=("permutation",))
-    assert_whole(report)
-    for key in (P_VALUE, MEAN):
-        found = report["items"][key]
-        assert (found["value"], found["n"]) == (None, 2)
-        assert found["params"].get("reason") == UNKNOWN_DAY
 
 
 def two_trials(first, second):
@@ -295,16 +233,6 @@ def apart():
         trial_of(0, [500], {"sl": 10}, start=DAYS[0]),
         trial_of(1, [-300], {"sl": 20}, start=DAYS[2]),
     ]
-
-
-def test_the_best_two_trials_with_no_day_in_common_say_they_share_none(tmp_path):
-    folder, sweep = swept(tmp_path, apart())
-    job = write_job(
-        folder, analyses=("sharpe_difference",), scope=SWEEP_SCOPE, sweep=sweep
-    )
-    found = run(folder, job)["items"]["sharpe_difference.best_two"]
-    assert (found["value"], found["n"]) == (None, 0)
-    assert reason_of(found) == "the best two trials share no day"
 
 
 def test_two_runs_with_no_day_in_common_say_they_share_none(tmp_path):

@@ -10,7 +10,7 @@ import pytest
 from builders import day_row, table_of, trade_row, view_of
 from conftest import copy_view
 
-from ssp_worker.analyses import bootstrap, sign_tests
+from ssp_worker.analyses import bootstrap
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.headline import frame_of, observed
 from ssp_worker.inputs import InputRefused, read_view
@@ -86,19 +86,16 @@ def test_the_expectancy_per_trade_agrees_with_rust_s_by_position():
     assert found["expectancy_trade"] == pytest.approx(expected, rel=1e-9)
 
 
-def test_the_binomial_win_rate_test_reads_positions():
-    view = operator_view()
-    win_rate = sign_tests.compute(view, seeded(), {}).items[sign_tests.WIN_RATE]
-    assert (win_rate["n"], win_rate["params"]["wins"]) == (70, 41)
-    assert win_rate["params"]["counted"] == COUNTED
+def test_the_trades_read_positions_where_the_view_has_them():
+    found = trades_of(operator_view())
+    assert (len(found.net), int((found.net > 0).sum())) == (70, 41)
+    assert found.counted == COUNTED
 
 
 def test_a_view_written_before_positions_counts_legs_and_says_so():
-    view = operator_view(False)
-    win_rate = sign_tests.compute(view, seeded(), {}).items[sign_tests.WIN_RATE]
-    assert (win_rate["n"], win_rate["params"]["counted"]) == (140, LEGS)
-    assert win_rate["params"]["wins"] == 63
-    assert trades_of(view).counted == LEGS
+    found = trades_of(operator_view(False))
+    assert (len(found.net), int((found.net > 0).sum())) == (140, 63)
+    assert found.counted == LEGS
 
 
 def test_a_view_folder_keeps_its_positions_file_beside_its_trades(tmp_path):

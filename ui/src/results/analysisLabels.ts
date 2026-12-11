@@ -289,7 +289,7 @@ export function groupOfFigure(name: string) {
 
 export function groupAbout(name: string) {
   if (name === EDGE_GROUP) {
-    return "The worker's tests of whether the mean day is above zero, and the bootstrap's intervals."
+    return "The bootstrap's intervals; an older report also holds the worker's tests of the mean day."
   }
   return ANALYSIS_GROUPS.find((group) => group.name === name)?.about ?? null
 }

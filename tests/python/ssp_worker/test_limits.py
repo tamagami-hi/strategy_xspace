@@ -228,7 +228,7 @@ child.run(folder, job, {**ANALYSES, "spinning": spin})
 def test_an_analysis_past_the_cpu_limit_fails_alone_and_the_report_is_still_written(
     folder,
 ):
-    write_job(folder, analyses=("permutation", "spinning", "sign_tests"))
+    write_job(folder, analyses=("dependence", "spinning", "stability"))
     ran = subprocess.run(
         [sys.executable, "-I", "-c", SPIN, str(folder)],
         cwd=folder,
@@ -240,11 +240,11 @@ def test_an_analysis_past_the_cpu_limit_fails_alone_and_the_report_is_still_writ
     assert ran.returncode == 0, ran.stderr[-2000:]
     report = json.loads((folder / "report.json").read_text())
     assert report["status"] == "partial"
-    assert report["failed"] == ["spinning", "sign_tests"]
-    assert report["items"]["permutation.p_value"]["value"] is not None
+    assert report["failed"] == ["spinning", "stability"]
+    assert report["items"]["dependence.loss_after_loss"]["value"] is not None
     assert report["items"]["spinning.value"]["error"].startswith(
         "CpuExceeded: the analysis exceeded its CPU limit, SSP_WORKER_CPU_SECONDS="
     )
-    left = report["items"]["sign_tests.wilcoxon"]["error"]
+    left = report["items"]["stability.cusum"]["error"]
     assert left.startswith("CpuExceeded: not run: the job reached its CPU limit")
-    assert report["missing"]["tables"] == ["spinning"]
+    assert report["missing"]["tables"] == ["spinning", "stability_rolling"]

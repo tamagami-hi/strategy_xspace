@@ -32,7 +32,6 @@ COMPLETE = {
         "conditional",
         "conditional_transitions",
         "dependence_follows",
-        "permutation",
     ],
     "figures": [
         "charts_calendar",
@@ -49,7 +48,6 @@ COMPLETE = {
         "conditional_vix_bucket",
         "dependence_follows",
         "distribution_histogram",
-        "permutation",
     ],
 }
 
@@ -105,7 +103,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         },
     }
     report = json.loads((queued.folder / "report.json").read_text())
-    assert report["items"]["permutation.p_value"]["value"] == 28 / 256
+    assert report["items"]["dependence.loss_after_loss"]["value"] == 0
     assert list((data / "tmp").iterdir()) == []
 
 

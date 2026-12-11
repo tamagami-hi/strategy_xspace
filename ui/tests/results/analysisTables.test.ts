@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cellText, columnsOf } from '../../src/results/AnalysisTables'
-import { figureTitle, itemLabel } from '../../src/results/analysisLabels'
+import { EDGE_GROUP, figureTitle, groupAbout, itemLabel } from '../../src/results/analysisLabels'
 import { columnTitle, shownColumns, tableTitle } from '../../src/results/tableLabels'
 
 describe("an analysis's tables", () => {
@@ -13,6 +13,10 @@ describe("an analysis's tables", () => {
     expect(tableTitle('dependence_follows')).toBe('The day after a loss and after a win')
     expect(itemLabel('dependence.loss_follows_loss')).toBe('Loss follows loss: after a loss less after a win')
     expect(figureTitle('dependence_follows')).toBe('Loss follows loss')
+  })
+
+  it('describes the edge group by the bootstrap, the tests kept for older reports', () => {
+    expect(groupAbout(EDGE_GROUP)).toBe("The bootstrap's intervals; an older report also holds the worker's tests of the mean day.")
   })
 
   it('puts what a row is first, leaves its ids out and reads each column in words', () => {

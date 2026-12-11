@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 import pytest
-from arch.bootstrap import SPA, StationaryBootstrap
+from arch.bootstrap import SPA
 from scipy import stats
 
 from ssp_worker.snooping import hansen_spa, snooping
@@ -16,25 +16,6 @@ def matrix(winner=0.0, size=150, models=6, seed=7):
     pnl = rng(seed).normal(size=(size, models))
     pnl[:, 0] += winner
     return pnl
-
-
-def plain_reality_check(pnl, block, reps, seed):
-    size = len(pnl)
-    means = pnl.mean(axis=0)
-    seen = math.sqrt(size) * means.max()
-    sampler = StationaryBootstrap(block, np.arange(size), seed=rng(seed))
-    draws = []
-    for (index,), _ in sampler.bootstrap(reps):
-        draws.append(math.sqrt(size) * (pnl[index].mean(axis=0) - means).max())
-    return float((np.array(draws) > seen).mean())
-
-
-def test_the_reality_check_is_white_s_statistic_by_hand():
-    pnl = matrix(0.15)
-    pnl[:, 1] *= 6
-    found = snooping(pnl, 2000, rng(1))
-    expected = plain_reality_check(pnl, found.block, 2000, 2)
-    assert found.reality_check == pytest.approx(expected, abs=0.03)
 
 
 def test_with_one_trial_spa_is_the_one_sided_normal_p_value():
@@ -98,19 +79,21 @@ def test_when_every_trial_is_flat_there_is_no_evidence_and_no_failure():
     assert found.flat == [0, 1, 2]
 
 
-def test_noise_finds_nothing_superior_and_keeps_every_trial_in_the_set():
+def test_noise_finds_no_edge_and_keeps_every_trial_in_the_set():
     found = snooping(matrix(), 500, rng())
     assert found.spa_consistent > 0.05
-    assert found.superior == []
     assert len(found.confidence_set) >= 5
 
 
-def test_a_real_edge_is_named_superior_and_alone_stays_in_the_set():
+def test_a_real_edge_is_found_by_spa_and_stays_in_the_set():
     found = snooping(matrix(1.0), 500, rng())
     assert found.spa_consistent < 0.05
-    assert found.reality_check < 0.05
-    assert found.superior == [0]
     assert 0 in found.confidence_set
+
+
+def test_no_reality_check_or_stepm_is_run():
+    found = snooping(matrix(1.0), 200, rng())
+    assert not hasattr(found, "reality_check") and not hasattr(found, "superior")
 
 
 def test_the_p_values_order_lower_consistent_upper():

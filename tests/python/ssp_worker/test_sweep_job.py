@@ -162,7 +162,7 @@ def test_its_report_names_the_sweep_and_holds_every_analysis(database, tmp_path)
     }
     assert report["items"]["snooping.spa"]["n"] == 40
     assert report["items"]["sweep_charts.best"]["value"] is not None
-    assert report["items"]["sharpe_difference.best_two"]["value"] is not None
+    assert "sharpe_difference.best_two" not in report["items"]
     assert "snooping" in report["tables"] and "sweep_surface" in report["tables"]
     assert "sweep_stability_sl_pct" in report["figures"]
     manifest = json.loads((folder / "manifest.json").read_text())

@@ -1,11 +1,11 @@
 import numpy as np
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
-from ssp_worker.analyses.best_two import shared_excess
 from ssp_worker.compare_inputs import CompareView
 from ssp_worker.comparison import compare, why_uncompared
+from ssp_worker.inputs import Trial
 from ssp_worker.report import item
-from ssp_worker.series import days_from
+from ssp_worker.series import days_from, excess_returns
 
 NAME = "compared_sharpe"
 DIFFERENCE = f"{NAME}.difference"
@@ -16,6 +16,26 @@ METHOD = (
     "two Sharpe ratios of the daily excess returns, over the days both runs share"
 )
 LOW_POWER = "at this length no significant difference is the expected outcome"
+
+
+def excess_by_day(trial: Trial) -> tuple[dict, bool] | None:
+    days = days_from(trial.daily)
+    found = excess_returns(days, trial.record)
+    return (
+        None if found is None else (dict(zip(days.dates, found.values)), found.deducted)
+    )
+
+
+def shared_excess(first: Trial, second: Trial):
+    one, other = excess_by_day(first), excess_by_day(second)
+    if one is None or other is None:
+        return None
+    days = sorted(set(one[0]) & set(other[0]))
+    series = (
+        np.array([one[0][day] for day in days]),
+        np.array([other[0][day] for day in days]),
+    )
+    return series, one[1] and other[1]
 
 
 def unknown(reason: str, size: int, params: dict) -> Output:

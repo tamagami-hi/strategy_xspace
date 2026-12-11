@@ -20,7 +20,6 @@ from ssp_worker.child import draws, run
 from ssp_worker.figures.diagnostics import day_histogram
 from ssp_worker.figures.distribution import (
     interval_distribution,
-    null_distribution,
     split_at_zero,
 )
 from ssp_worker.headline import frame_of, observed
@@ -42,7 +41,6 @@ DRAWN = {
     "an interval": lambda values: interval_distribution(
         values, 8.3, [8.3, 8.3], "t", "x"
     ),
-    "a null": lambda values: null_distribution(values, 8.3, "t", "x"),
     "a split at zero": lambda values: split_at_zero(values, "t", "x", "n", "zero"),
     "a histogram of days": lambda values: day_histogram(values, "t", "x"),
 }

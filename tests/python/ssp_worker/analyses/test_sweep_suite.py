@@ -3,10 +3,9 @@ from dataclasses import replace
 import numpy as np
 import pyarrow as pa
 import pytest
-from builders import record_of, scored, sweep_of, trial_of
+from builders import scored, sweep_of, trial_of
 
 from ssp_worker.analyses.base import Seeded
-from ssp_worker.analyses.best_two import compute as best_two
 from ssp_worker.analyses.snooped import compute as snooped
 from ssp_worker.analyses.sweep_charts import MOST_PAIRS, safe
 from ssp_worker.analyses.sweep_charts import compute as charts
@@ -41,26 +40,20 @@ def grid():
     return sweep_of(rows)
 
 
-def test_a_real_edge_is_found_by_every_test_and_named():
+def test_a_real_edge_is_found_by_spa_and_kept_in_the_confidence_set():
     items = snooped(field(1000.0), seeded(), {"reps": 300}).items
-    assert items["snooping.reality_check"]["value"] < 0.05
     assert items["snooping.spa"]["value"] < 0.05
-    stepm = items["snooping.stepm"]
-    assert stepm["value"] == 1
-    assert stepm["params"]["superior"] == [0]
     assert 0 in items["snooping.mcs"]["params"]["included"]
+    assert sorted(items) == ["snooping.mcs", "snooping.spa"]
 
 
 def test_noise_is_found_by_none_of_them():
     items = snooped(field(), seeded(), {"reps": 300}).items
     assert items["snooping.spa"]["value"] > 0.05
-    assert items["snooping.stepm"]["value"] == 0
 
 
-def test_stepm_is_labelled_non_studentised_and_spa_studentised():
+def test_spa_is_labelled_studentised():
     items = snooped(field(), seeded(), {"reps": 50}).items
-    assert "non-studentised" in items["snooping.stepm"]["method"]
-    assert "unstudentised" in items["snooping.reality_check"]["method"]
     assert ", studentised" in items["snooping.spa"]["method"]
 
 
@@ -77,7 +70,7 @@ def test_the_table_has_a_row_for_each_trial_in_the_test():
     output = snooped(field(1000.0), seeded(), {"reps": 200})
     rows = output.tables["snooping"].to_pylist()
     assert [row["trial_index"] for row in rows] == [0, 1, 2, 3, 4]
-    assert rows[0]["superior"] and not rows[1]["superior"]
+    assert "superior" not in rows[0]
     assert rows[0]["in_confidence_set"]
     assert rows[0]["mean_net_pnl"] > 500
 
@@ -122,7 +115,7 @@ def with_unknown_day(trial, score=None):
 def test_a_trial_left_out_leaves_every_correction_unknown_with_the_full_count():
     rows = [noise(0, 1000.0), noise(1), with_unknown_day(noise(2)), noise(3)]
     output = snooped(sweep_of(rows), seeded(), {"reps": 50})
-    for key in ("reality_check", "spa", "stepm", "mcs"):
+    for key in ("spa", "mcs"):
         found = output.items[f"snooping.{key}"]
         assert found["value"] is None
         assert found["params"]["trials"] == 4
@@ -156,8 +149,7 @@ def test_a_trial_that_never_traded_counts_and_is_shown_beside_the_figures():
     assert found["params"]["no_variation"] == [2]
     assert found["params"]["trials"] == 3
     assert found["params"]["left_out"] == []
-    for key in ("reality_check", "stepm", "mcs"):
-        assert items[f"snooping.{key}"]["params"]["flat_trials"] == 1
+    assert items["snooping.mcs"]["params"]["flat_trials"] == 1
 
 
 def test_a_never_traded_trial_ranks_at_a_sharpe_of_zero_and_blocks_nothing():
@@ -168,9 +160,6 @@ def test_a_never_traded_trial_ranks_at_a_sharpe_of_zero_and_blocks_nothing():
         never(3, "sharpe"),
     ]
     sweep = sweep_of(rows, objective="sharpe")
-    found = best_item(sweep)
-    assert found["params"]["compared"] == [0, 1]
-    assert found["params"]["flat_trials"] == 1
     assert [t.index for t in ranked(sweep.trials, "sharpe")] == [0, 1, 3, 2]
     assert charts(sweep, seeded(), {}).items["sweep_charts.best"]["value"] == 1.5
 
@@ -180,9 +169,7 @@ def test_a_flat_trial_with_no_score_on_another_objective_is_not_ranked_and_block
     rows[0] = replace(rows[0], metrics=scored("sortino", 2.0))
     rows[1] = replace(rows[1], metrics=scored("sortino", 1.0))
     sweep = sweep_of(rows, objective="sortino")
-    found = best_item(sweep)
-    assert found["value"] is not None
-    assert found["params"]["compared"] == [0, 1]
+    assert charts(sweep, seeded(), {}).items["sweep_charts.best"]["value"] == 2.0
     assert [t.index for t in ranked(sweep.trials, "sortino")] == [0, 1]
 
 
@@ -191,7 +178,8 @@ def test_a_trial_that_traded_with_no_score_still_leaves_the_best_unknown():
     rows[0] = replace(rows[0], metrics=scored("sortino", 2.0))
     rows[1] = replace(rows[1], metrics=scored("sortino", 1.0))
     rows[2] = replace(rows[2], metrics=scored("sortino", None))
-    found = best_item(sweep_of(rows, objective="sortino"))
+    sweep = sweep_of(rows, objective="sortino")
+    found = charts(sweep, seeded(), {}).items["sweep_charts.best"]
     assert found["value"] is None
     assert "trials [2] have no sortino" in found["params"]["reason"]
 
@@ -217,9 +205,8 @@ def test_days_only_some_trials_have_are_counted_in_every_item():
     shorter = noise(1).daily.column("net_pnl").to_pylist()[:140]
     rows = [noise(0), trial_of(1, shorter), noise(2)]
     items = snooped(sweep_of(rows), seeded(), {"reps": 50}).items
-    assert items["snooping.reality_check"]["params"]["days_not_shared"] == 10
-    assert items["snooping.reality_check"]["n"] == 140
-    assert best_item(sweep_of(rows))["params"]["days_not_shared"] == 10
+    assert items["snooping.spa"]["params"]["days_not_shared"] == 10
+    assert items["snooping.spa"]["n"] == 140
 
 
 def test_with_every_trial_present_each_item_says_so():
@@ -229,60 +216,17 @@ def test_with_every_trial_present_each_item_says_so():
     assert found["params"]["not_in_summary"] == 0
 
 
-def best_item(sweep):
-    output = best_two(sweep, seeded(), {"reps": 99})
-    return output.items["sharpe_difference.best_two"]
-
-
-def test_when_the_true_best_is_left_out_the_next_two_are_not_compared():
-    rows = [noise(0), noise(1, 300.0), with_unknown_day(noise(2, 900.0), 9e9)]
-    found = best_item(sweep_of(rows))
-    assert found["value"] is None
-    assert (
-        found["params"]["reason"] == "trials [2], of the best two, have an unknown day"
-    )
-    assert found["params"]["left_out"] == [2]
-    assert found["params"]["trials"] == 3
-
-
-def test_when_the_second_best_is_left_out_the_pair_is_not_the_best_two():
-    rows = [noise(0, 900.0), with_unknown_day(noise(1), 9e4), noise(2)]
-    rows[0] = replace(rows[0], metrics=scored("net_pnl", 9e9))
-    found = best_item(sweep_of(rows))
-    assert found["value"] is None
-    assert (
-        found["params"]["reason"] == "trials [1], of the best two, have an unknown day"
-    )
-
-
-def test_a_trial_left_out_below_the_best_two_does_not_stop_them_and_is_named():
-    rows = [noise(0, 900.0), noise(1, 300.0), with_unknown_day(noise(2), -9e9)]
-    found = best_item(sweep_of(rows))
-    assert found["params"]["compared"] == [0, 1]
-    assert found["value"] is not None
-    assert found["params"]["left_out"] == [2]
-
-
-def test_a_left_out_trial_with_no_score_could_be_the_best_so_nothing_is_compared():
-    rows = [noise(0, 900.0), noise(1, 300.0), with_unknown_day(noise(2))]
-    found = best_item(sweep_of(rows))
-    assert found["value"] is None
-    assert found["params"]["reason"] == (
-        "trials [2] have no net_pnl, so any could be the best"
-    )
-
-
 def test_a_trial_missing_from_the_summary_could_be_the_best_too():
-    found = best_item(sweep_of([noise(0), noise(1, 300.0)], total=3))
+    sweep = sweep_of([noise(0), noise(1, 300.0)], total=3)
+    found = charts(sweep, seeded(), {}).items["sweep_charts.best"]
     assert found["value"] is None
     assert found["params"]["reason"] == "1 of the 3 trials are not in the summary"
 
 
-def test_the_charts_and_the_comparison_name_the_same_best():
+def test_the_charts_name_the_best_by_the_objective_not_by_position():
     rows = [noise(0), noise(1, 300.0), noise(2, 900.0)]
     best = charts(sweep_of(rows), seeded(), {}).items["sweep_charts.best"]
-    compared = best_item(sweep_of(rows))
-    assert best["params"]["trial_index"] == compared["params"]["compared"][0] == 2
+    assert best["params"]["trial_index"] == 2
 
 
 def test_the_charts_will_not_call_a_trial_best_while_any_could_beat_it():
@@ -294,84 +238,6 @@ def test_the_charts_will_not_call_a_trial_best_while_any_could_beat_it():
         "trials [1] have no net_pnl, so any could be the best"
     )
     assert "sweep_surface" in output.tables
-
-
-def test_the_best_two_are_taken_by_the_objective_not_by_position():
-    rows = [noise(0), noise(1, 300.0), noise(2, 900.0)]
-    found = best_two(sweep_of(rows), seeded(), {"reps": 99}).items[
-        "sharpe_difference.best_two"
-    ]
-    assert found["params"]["compared"] == [2, 1]
-    assert found["value"] > 0
-    assert found["ci"][0] < found["value"] < found["ci"][1]
-    assert 0 < found["params"]["p_value"] <= 1
-    assert found["seed"] == SEED
-    assert found["params"]["reading"].startswith("at this length")
-
-
-def test_the_sharpe_compared_is_of_excess_returns_as_every_other_sharpe_is():
-    rate = [{"id": 1, "effective_from": "2025-01-01", "rate_ppb": 2_000_000_000}]
-    record = record_of(capital=1_000_000, rates=rate, sessions=250.0)
-    rows = [
-        replace(noise(0, 900.0), record=record),
-        replace(noise(1, 300.0), record=record),
-    ]
-    found = best_item(sweep_of(rows))
-    nets = [
-        np.array(trial.daily.column("net_pnl").to_pylist(), dtype=float)
-        for trial in rows
-    ]
-    excess = [net / 1_000_000 - 2.0 / 250 for net in nets]
-    expected = excess[0].mean() / excess[0].std() - excess[1].mean() / excess[1].std()
-    assert found["value"] == pytest.approx(expected, rel=1e-9)
-    raw = nets[0].mean() / nets[0].std() - nets[1].mean() / nets[1].std()
-    assert found["value"] != pytest.approx(raw, rel=1e-3)
-    assert "label" not in found["params"]
-
-
-def test_with_no_capital_the_comparison_names_what_it_needs():
-    rows = [
-        replace(noise(0, 900.0), record=record_of()),
-        replace(noise(1, 300.0), record=record_of()),
-    ]
-    found = best_item(sweep_of(rows))
-    assert (found["value"], found["needs"]) == (None, "capital")
-    assert found["params"]["trials"] == 2
-
-
-def test_with_no_rate_in_force_the_comparison_says_nothing_was_deducted():
-    found = best_item(sweep_of([noise(0, 900.0), noise(1, 300.0)]))
-    assert found["params"]["label"].startswith("Sharpe of P&L")
-
-
-def test_a_minimised_objective_takes_the_lowest_two():
-    rows = [
-        trial_of(
-            k,
-            noise(k).daily.column("net_pnl").to_pylist(),
-            score=s,
-            objective="max_drawdown",
-        )
-        for k, s in enumerate((30.0, 10.0, 20.0))
-    ]
-    found = best_two(sweep_of(rows, objective="max_drawdown"), seeded(), {"reps": 99})
-    assert found.items["sharpe_difference.best_two"]["params"]["compared"] == [1, 2]
-
-
-def test_fewer_than_two_scored_trials_has_no_comparison():
-    rows = [noise(0), trial_of(1, [1, 2], score={"a": 1})]
-    found = best_two(sweep_of(rows), seeded(), {}).items["sharpe_difference.best_two"]
-    assert found["value"] is None
-    assert found["params"]["reason"] == (
-        "trials [1] have no net_pnl, so any could be the best"
-    )
-
-
-def test_the_best_two_making_the_same_days_are_said_to():
-    nets = noise(0).daily.column("net_pnl").to_pylist()
-    rows = [trial_of(0, nets), trial_of(1, nets)]
-    found = best_two(sweep_of(rows), seeded(), {}).items["sharpe_difference.best_two"]
-    assert found["params"]["reason"] == "the best two trials made the same days"
 
 
 def test_the_best_cell_is_named_with_its_parameters():
