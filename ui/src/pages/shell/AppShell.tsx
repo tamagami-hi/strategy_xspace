@@ -11,6 +11,7 @@ import { useAddressKeeper } from './addresses'
 import { trailOf } from './crumbs'
 import { JobIndicator } from './JobIndicator'
 import { MarketChip } from './MarketChip'
+import { useNarrow } from './narrow'
 import { NoticeBell } from './NoticeBell'
 import { HeaderSlot, Trail } from './PageHeader'
 import { Search } from './Search'
@@ -93,6 +94,8 @@ export function AppShell() {
   const [collapsed, toggle] = useCollapse()
   const [drawer, setDrawer] = useState(false)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null)
+  const narrow = useNarrow()
   const { pathname } = useLocation()
   const trail = useMemo(() => trailOf(pathname), [pathname])
   useEffect(() => setDrawer(false), [pathname])
@@ -134,7 +137,8 @@ export function AppShell() {
         )}
         {user && <StatusStrip admin={admin} />}
         <main className={user ? styles.content : undefined}>
-          <HeaderSlot.Provider value={user ? slot : null}>
+          {user && <div ref={setPageSlot} className={styles.pageSlot} />}
+          <HeaderSlot.Provider value={user ? (narrow ? pageSlot : slot) : null}>
             <Trail.Provider value={trail}>
               <Outlet />
             </Trail.Provider>

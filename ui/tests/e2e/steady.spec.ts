@@ -114,6 +114,21 @@ for (const [label, viewport] of [
   })
 }
 
+test('at 375 wide every page of the menu begins at one height, its title inside the page', async ({ page }) => {
+  test.setTimeout(180_000)
+  await signedInWatched(page, PHONE)
+  const links = await menuLinks(page, true)
+  const tops: Record<string, string[]> = {}
+  for (const { href } of links) {
+    await page.goto(href)
+    await settle(page)
+    const top = await page.getByRole('main').evaluate((main) => Math.round(main.getBoundingClientRect().top + window.scrollY))
+    tops[top] = [...(tops[top] ?? []), href]
+    expect.soft(await page.getByRole('banner').getByRole('heading', { level: 1 }).count(), `${href} has no title in the top bar`).toBe(0)
+  }
+  expect(Object.keys(tops), JSON.stringify(tops)).toHaveLength(1)
+})
+
 test('the jobs list and the job indicator keep their content through two polls', async ({ page }) => {
   await signedInWatched(page)
   await holdActive(page, FIRST_JOBS_PAGE, aJobRunning)

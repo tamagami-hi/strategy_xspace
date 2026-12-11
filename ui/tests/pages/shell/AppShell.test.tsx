@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { bannerText } from '../../../src/pages/shell/MarketBanner'
 import { istTime } from '../../../src/format/time'
 import { changes, json, me } from '../admin/serve'
@@ -157,6 +157,15 @@ describe('the shell', () => {
 
 const JOBS = '/api/v1/jobs?status=queued,claimed,running&order=newest&limit=100'
 const page = (items: unknown[]) => ({ items, next_cursor: null, total: items.length })
+const NARROW = '(max-width: 48rem)'
+function screenWide(wide: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: !wide && query === NARROW,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+}
 const job = (id: string, status: string) => ({
   job_id: id,
   kind: 'builder_run',
@@ -215,6 +224,25 @@ describe('the shell around every page', () => {
     const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null }])
     renderAt('/strategies', { 'GET /api/v1/auth/me': stale, 'GET /api/v1/strategies?limit=500': json(page([])) })
     expect(await screen.findByText('Update the repo rate: last entered 9 days ago')).toBeInTheDocument()
+  })
+
+  it('on a narrow screen puts the page title inside the page, below the reminders, so nothing above the page moves', async () => {
+    screenWide(false)
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null }])
+    renderAt('/strategies', { 'GET /api/v1/auth/me': stale, 'GET /api/v1/strategies?limit=500': json(page([])) })
+    const title = await screen.findByRole('heading', { level: 1, name: 'Strategies' })
+    expect(screen.getByRole('main')).toContainElement(title)
+    expect(within(screen.getByRole('banner')).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    const reminder = screen.getByText('Update the repo rate: last entered 9 days ago')
+    expect(reminder.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('on a wide screen keeps the page title in the top bar', async () => {
+    screenWide(true)
+    renderAt('/strategies', { 'GET /api/v1/strategies?limit=500': json(page([])) })
+    const title = await screen.findByRole('heading', { level: 1, name: 'Strategies' })
+    expect(screen.getByRole('banner')).toContainElement(title)
+    expect(within(screen.getByRole('main')).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
   it('keeps a user off the admin pages and sends them home', async () => {

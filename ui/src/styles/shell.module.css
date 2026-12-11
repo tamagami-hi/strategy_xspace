@@ -214,6 +214,13 @@
 .headerSlot:empty {
   display: none;
 }
+.pageSlot {
+  min-width: 0;
+  padding-bottom: var(--space-snug);
+}
+.pageSlot:empty {
+  display: none;
+}
 .pageHeader {
   display: flex;
   flex-wrap: wrap;
