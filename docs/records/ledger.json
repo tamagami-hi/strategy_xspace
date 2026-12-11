@@ -10895,6 +10895,10 @@
     {
       "commit": "b288ede",
       "note": "every open board task written out in docs/plans/next/board/ for the cloud agent (the operator's order of 2026-12-11: GitHub is the common link, tally is not reachable from the cloud)"
+    },
+    {
+      "commit": "5519872",
+      "note": "the board's E3 plan points T2 at the pushed branch wip/e3-manual-book (the local agent's unfinished manual book, for the cloud agent to finish)"
     }
   ]
 }
