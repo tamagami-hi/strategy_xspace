@@ -22,6 +22,7 @@ pub mod limits;
 pub mod market;
 pub mod market_data;
 pub mod market_series;
+mod minutes;
 pub mod notices;
 mod positions;
 mod removal;

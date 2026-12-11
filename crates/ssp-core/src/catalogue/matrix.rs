@@ -123,6 +123,7 @@ pub(crate) fn stock_entry(
         untrusted_days: Vec::new(),
         unregistered_days: Vec::new(),
         reasons: Vec::new(),
+        sources: Vec::new(),
     }
 }
 

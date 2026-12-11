@@ -68,6 +68,31 @@ pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
     Ok(walk.into_calendar(days))
 }
 
+pub fn chain_underlyings(root: &Path) -> Vec<String> {
+    let mut names = BTreeSet::new();
+    for exchange in Exchange::ALL {
+        let folder = root.join(group(Segment::Chain, exchange, None));
+        let Ok(listing) = fs::read_dir(folder) else {
+            continue;
+        };
+        for entry in listing.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+            if is_folder && exchange_of(UnderlyingKind::Index, &name) == Some(exchange) {
+                names.insert(name);
+            }
+        }
+    }
+    names.into_iter().collect()
+}
+
+pub fn holds_chain(root: &Path, name: &str) -> bool {
+    exchange_of(UnderlyingKind::Index, name).is_some_and(|exchange| {
+        root.join(group(Segment::Chain, exchange, Some(name)))
+            .is_dir()
+    })
+}
+
 fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, Unclassified> {
     exchange_of(kind, name).ok_or_else(|| Unclassified {
         name: name.to_string(),

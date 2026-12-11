@@ -7,6 +7,7 @@ use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, U
 use crate::catalogue::reasons::{
     no_charge_rates, no_days, no_lot_size, no_session, span, unclassified,
 };
+use crate::catalogue::sources::{mark_seconds, sort_entries};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::registry::table::Registry;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
@@ -71,10 +72,10 @@ pub fn build_catalogue(inputs: &Inputs<'_>, query: &Query, as_of_ts: u64) -> Cat
     for symbol in held.stocks() {
         underlyings.push(stock_entry(inputs, query, symbol, &held));
     }
-    underlyings.sort_by(|a, b| {
-        let order = |entry: &UnderlyingEntry| (entry.kind != INDEX, entry.name.as_bytes().to_vec());
-        order(a).cmp(&order(b))
-    });
+    for entry in &mut underlyings {
+        mark_seconds(entry);
+    }
+    sort_entries(&mut underlyings);
     Catalogue {
         as_of_ts,
         range: (query.from.is_some() || query.to.is_some()).then(|| RangeAsked {
@@ -138,6 +139,7 @@ fn index_entry(
             .any(|found| found.backtestable == Some(true)),
         instruments,
         reasons: level,
+        sources: Vec::new(),
     }
 }
 
@@ -156,6 +158,7 @@ fn india_vix(nifty: Underlying, days: &[&IndexDay]) -> UnderlyingEntry {
         unregistered_days: Vec::new(),
         backtestable: false,
         reasons: vec![Reason::new("no_tradable_instrument", None, message)],
+        sources: Vec::new(),
     }
 }
 

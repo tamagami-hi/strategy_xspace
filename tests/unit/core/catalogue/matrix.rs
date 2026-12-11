@@ -218,7 +218,7 @@ fn every_stock_the_archive_holds_is_listed_after_the_indices_each_nse_s() {
                  "first_date": on_29, "last_date": on_29, "days": 1,
                  "backtestable": true, "reasons": []}],
             "untrusted_days": [], "unregistered_days": [],
-            "backtestable": true, "reasons": []
+            "backtestable": true, "reasons": [], "sources": ["seconds"]
         })
     );
     for stock in stocks {

@@ -41,6 +41,16 @@ pub struct CandleApp {
     _archive: tempfile::TempDir,
 }
 
+impl CandleApp {
+    pub fn holding(app: TestApp, ann: Auth, archive: tempfile::TempDir) -> Self {
+        Self {
+            app,
+            ann,
+            _archive: archive,
+        }
+    }
+}
+
 pub async fn candle_app(candles: Option<&Path>) -> CandleApp {
     let archive = candle_archive();
     let changes = [
@@ -89,14 +99,16 @@ async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skip
     let nifty = days(&held, "index:NIFTY").await;
     assert_eq!(nifty.status, 200, "{}", nifty.text);
     let expected = json!([
-        {"date": "2018-03-01", "spot": true, "chain": false, "vix": true},
-        {"date": "2018-03-02", "spot": true, "chain": false, "vix": false},
-        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true},
+        {"date": "2018-03-01", "spot": true, "chain": false, "vix": true, "seconds": false},
+        {"date": "2018-03-02", "spot": true, "chain": false, "vix": false, "seconds": false},
+        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "seconds": true},
     ]);
     let skips = skipped(1, 2, 1);
     assert_eq!(nifty.body, listed("index:NIFTY", expected, skips));
     let sensex = days(&held, "index:SENSEX").await;
-    let expected = json!([{"date": "2024-03-28", "spot": true, "chain": true, "vix": true}]);
+    let expected = json!([
+        {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "seconds": false}
+    ]);
     assert_eq!(sensex.body, listed("index:SENSEX", expected, NO_SKIPS));
     held.app.stop().await;
 }
@@ -125,9 +137,14 @@ async fn a_name_the_catalogue_does_not_list_gets_no_days_and_says_why() {
         let reply = days(&held, source).await;
         assert_eq!(reply.status, 200, "{source}: {}", reply.text);
         assert_eq!(reply.body["days"], json!([]), "{source}");
-        let message = format!(
-            "the catalogue lists no {kind} {name}; a name only the candle files hold is hidden (Q-96)"
-        );
+        let message = match kind {
+            "index" => format!(
+                "the catalogue lists no index {name}, and the candle files hold no option chain of it, so it is no underlying (SRC-13)"
+            ),
+            _ => format!(
+                "the catalogue lists no stock {name}; the candle files name no stock by folder, so a stock only they hold is not offered (SRC-13)"
+            ),
+        };
         let reason = json!({"code": "not_in_catalogue", "message": message});
         assert_eq!(reply.body["reason"], reason, "{source}");
     }

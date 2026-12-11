@@ -162,7 +162,7 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 ### Candle days, from names alone
 
 `ssp-core::candles` lists an underlying's candle days from the tree's names, without opening a file:
-- **An index** (a name the catalogue lists as one, Q-96): the dates of the files under `CHAIN/<EXCHANGE>/<NAME>/` and `INDEX/<EXCHANGE>/<NAME>/`, each with whether it has a chain, a spot and VIX. A day is listed when it has a chain or a spot.
+- **An index** (a name the catalogue lists as one, an index only the candle files hold a chain of among them, SRC-13): the dates of the files under `CHAIN/<EXCHANGE>/<NAME>/` and `INDEX/<EXCHANGE>/<NAME>/`, each with whether it has a chain, a spot and VIX. A day is listed when it has a chain or a spot.
 - **A stock:** every date of `EQUITY/NSE/`. Whether that day's header lists the stock is known only by reading the file, which a replay does when it opens.
 - **Skipped and counted:** `partial`, `misnamed` and `wrong_year`, as above. A folder that cannot be listed is named, and its days are missing. An unclassified name gets no days, with the reason.
 

@@ -26,6 +26,7 @@ pub struct UnderlyingEntry {
     pub unregistered_days: Vec<String>,
     pub backtestable: bool,
     pub reasons: Vec<Reason>,
+    pub sources: Vec<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

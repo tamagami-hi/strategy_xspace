@@ -5,6 +5,7 @@ use crate::candles::read::chain_header;
 use crate::catalogue::build::Query;
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
 use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
+use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use std::path::Path;
@@ -81,6 +82,7 @@ fn candle_entry(
             None => vec![unclassified(name, None)],
             Some(_) => Vec::new(),
         },
+        sources: vec![MINUTES],
     }
 }
 

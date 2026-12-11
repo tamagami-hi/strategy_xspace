@@ -4,6 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
+use crate::http::minutes::minute_dates;
 use crate::http::replays::registered::registry_read;
 use crate::jobs::transcode::LIMIT_BYTES;
 use axum::Json;
@@ -15,6 +16,7 @@ use ssp_core::feed::address::Origin;
 use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, KindFilter};
 use ssp_core::feed::{Feed, FeedError};
 use ssp_core::store::day_source::StoreAccess;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use time::Date;
 
@@ -72,7 +74,16 @@ pub async fn days(
 ) -> Result<Json<Value>, ApiError> {
     let feed = feed_of(&state)?;
     let origin = origin_of(&asked.source).map_err(ApiError::from_feed)?;
-    let rows = tokio::task::spawn_blocking(move || feed.days(origin, Date::MIN, Date::MAX))
+    let candles = state.candles_dir.clone();
+    let read = move || {
+        let rows = feed.days(origin, Date::MIN, Date::MAX)?;
+        let minutes = match (origin, candles) {
+            (Origin::Chain(underlying), Some(root)) => minute_dates(&root, underlying.name()),
+            _ => BTreeSet::new(),
+        };
+        Ok::<_, FeedError>((rows, minutes))
+    };
+    let (rows, minutes) = tokio::task::spawn_blocking(read)
         .await
         .map_err(ApiError::internal)?
         .map_err(ApiError::from_feed)?;
@@ -92,6 +103,7 @@ pub async fn days(
                 "expiry": day.expiry.map(|expiry| expiry.to_string()),
                 "schema_version": chain.then_some(schema),
                 "axis_trusted": !day.axis_untrusted,
+                "minutes": chain.then(|| minutes.contains(&day.date)),
             })
         })
         .collect();

@@ -4,11 +4,13 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
+use crate::http::minutes::listed_minutes;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::Value;
 use ssp_core::catalogue::build::Query;
+use ssp_core::catalogue::sources::with_minutes;
 
 #[derive(Debug, Default, Deserialize)]
 pub struct UnderlyingsQuery {
@@ -44,9 +46,10 @@ pub async fn underlyings(
         to,
         include_untrusted_days: asked.include_untrusted_days.unwrap_or(false),
     };
-    let catalogue = state.catalogues.answer(&query).ok_or_else(|| {
+    let mut catalogue = state.catalogues.answer(&query).ok_or_else(|| {
         ApiError::unconfigured("the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread")
     })?;
+    with_minutes(&mut catalogue, &listed_minutes(&state, query).await?);
     Ok(Json(
         serde_json::to_value(catalogue).map_err(ApiError::internal)?,
     ))
