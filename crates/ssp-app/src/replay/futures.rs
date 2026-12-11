@@ -5,6 +5,7 @@ use ssp_core::archive::layout::{MatrixKind, matrix_day_files};
 use ssp_core::archive::matrix::columns::Leg;
 use ssp_core::archive::matrix::day::MatrixDay;
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
+use ssp_core::candles::replay_day::{CandleFutures, CandleReplayDay, NoCandleFutures};
 use ssp_core::clock::Opens;
 use ssp_core::clock::sources::{MatrixSource, SourceDays, Sources};
 use ssp_core::store::day_source::{StoreAccess, StoredSources};
@@ -14,6 +15,7 @@ use time::Date;
 
 const FUTURE_LEGS: [Leg; 3] = [Leg::FutCurrent, Leg::FutMid, Leg::FutFar];
 const FIRST_FRAME: usize = 0;
+const MILLIS: u64 = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoFutures {
@@ -31,14 +33,19 @@ pub enum NoFutures {
         date: Date,
         error: String,
     },
-    Candles,
+    Candles(NoCandleFutures),
 }
 
 #[derive(Debug, Clone)]
 pub struct FutureTape {
-    days: Arc<SourceDays>,
     kind: MatrixKind,
-    row: usize,
+    source: Source,
+}
+
+#[derive(Debug, Clone)]
+enum Source {
+    Matrix { days: Arc<SourceDays>, row: usize },
+    Candles(Arc<CandleReplayDay>),
 }
 
 #[derive(Debug, Clone)]
@@ -119,59 +126,133 @@ pub fn futures_of(asked: Asked<'_>) -> Futures {
 
 impl FutureTape {
     pub fn new(days: Arc<SourceDays>, kind: MatrixKind, row: usize) -> Self {
-        Self { days, kind, row }
+        let source = Source::Matrix { days, row };
+        Self { kind, source }
     }
 
     pub fn kind(&self) -> MatrixKind {
         self.kind
     }
 
-    fn matrix(&self) -> Option<&MatrixDay> {
-        self.days
-            .matrix(self.kind)
-            .filter(|matrix| !matrix.is_empty())
-    }
-
-    fn leg_of(&self, matrix: &MatrixDay, frame: usize, expiry: Date) -> Result<Leg, Refusal> {
-        let held = |leg: &Leg| matrix.expiry(frame, self.row, *leg);
-        let found = FUTURE_LEGS
-            .iter()
-            .find(|leg| held(leg) == Some(expiry))
-            .copied();
-        found.ok_or_else(|| Refusal::OtherFutures {
-            asked: expiry,
-            held: FUTURE_LEGS.iter().filter_map(held).collect(),
-        })
-    }
-
     pub fn held(&self, expiry: Date, second: u64) -> Result<(), Refusal> {
-        let Some(matrix) = self.matrix() else {
-            return Err(Refusal::OtherFutures {
-                asked: expiry,
-                held: Vec::new(),
-            });
-        };
-        let frame = matrix.at_or_before(second).unwrap_or(FIRST_FRAME);
-        self.leg_of(matrix, frame, expiry).map(|_| ())
+        match &self.source {
+            Source::Matrix { days, row } => matrix_held(days, self.kind, *row, expiry, second),
+            Source::Candles(day) => {
+                candle_futures(day).and_then(|futures| held_in(futures, expiry))
+            }
+        }
     }
 
     pub fn quote(&self, instrument: &Instrument, second: u64) -> Result<Quote, Refusal> {
-        let no_price = |why| Refusal::NoPrice {
-            instrument: *instrument,
-            second,
-            why,
-        };
-        let matrix = self.matrix().ok_or_else(|| no_price(NoPrice::NoFrame))?;
-        let frame = matrix.at_or_before(second);
-        let frame = frame.ok_or_else(|| no_price(NoPrice::NoFrame))?;
-        let leg = self.leg_of(matrix, frame, instrument.expiry)?;
-        let price = matrix.price(frame, self.row, leg, PriceField::Ltp);
-        let price_paise = price.ok_or_else(|| no_price(NoPrice::NoTrade))?;
-        Ok(Quote {
-            price_paise,
-            price_ms: matrix.timestamp_ms(frame),
-        })
+        match &self.source {
+            Source::Matrix { days, row } => matrix_quote(days, self.kind, *row, instrument, second),
+            Source::Candles(day) => candle_quote(candle_futures(day)?, instrument, second),
+        }
     }
+}
+
+pub fn candle_tape(day: &Arc<CandleReplayDay>, kind: MatrixKind) -> Futures {
+    match day.futures() {
+        Ok(_) => Futures::Held(FutureTape {
+            kind,
+            source: Source::Candles(Arc::clone(day)),
+        }),
+        Err(why) => Futures::Missing(NoFutures::Candles(why.clone())),
+    }
+}
+
+fn candle_futures(day: &CandleReplayDay) -> Result<&CandleFutures, Refusal> {
+    day.futures().map_err(|why| Refusal::NoFuture {
+        why: NoFutures::Candles(why.clone()),
+    })
+}
+
+fn held_in(futures: &CandleFutures, expiry: Date) -> Result<(), Refusal> {
+    match futures.holds(expiry) {
+        true => Ok(()),
+        false => Err(Refusal::OtherFutures {
+            asked: expiry,
+            held: futures.expiries(),
+        }),
+    }
+}
+
+fn candle_quote(
+    futures: &CandleFutures,
+    instrument: &Instrument,
+    second: u64,
+) -> Result<Quote, Refusal> {
+    let no_price = |why| Refusal::NoPrice {
+        instrument: *instrument,
+        second,
+        why,
+    };
+    held_in(futures, instrument.expiry)?;
+    let frame = futures.closed_by(second);
+    let frame = frame.ok_or_else(|| no_price(NoPrice::NoFrame))?;
+    let price = futures.close(frame, instrument.expiry);
+    let price_paise = price.ok_or_else(|| no_price(NoPrice::NoTrade))?;
+    Ok(Quote {
+        price_paise,
+        price_ms: futures.second(frame) * MILLIS,
+    })
+}
+
+fn matrix_of(days: &SourceDays, kind: MatrixKind) -> Option<&MatrixDay> {
+    days.matrix(kind).filter(|matrix| !matrix.is_empty())
+}
+
+fn leg_of(matrix: &MatrixDay, row: usize, frame: usize, expiry: Date) -> Result<Leg, Refusal> {
+    let held = |leg: &Leg| matrix.expiry(frame, row, *leg);
+    let found = FUTURE_LEGS
+        .iter()
+        .find(|leg| held(leg) == Some(expiry))
+        .copied();
+    found.ok_or_else(|| Refusal::OtherFutures {
+        asked: expiry,
+        held: FUTURE_LEGS.iter().filter_map(held).collect(),
+    })
+}
+
+fn matrix_held(
+    days: &SourceDays,
+    kind: MatrixKind,
+    row: usize,
+    expiry: Date,
+    second: u64,
+) -> Result<(), Refusal> {
+    let Some(matrix) = matrix_of(days, kind) else {
+        return Err(Refusal::OtherFutures {
+            asked: expiry,
+            held: Vec::new(),
+        });
+    };
+    let frame = matrix.at_or_before(second).unwrap_or(FIRST_FRAME);
+    leg_of(matrix, row, frame, expiry).map(|_| ())
+}
+
+fn matrix_quote(
+    days: &SourceDays,
+    kind: MatrixKind,
+    row: usize,
+    instrument: &Instrument,
+    second: u64,
+) -> Result<Quote, Refusal> {
+    let no_price = |why| Refusal::NoPrice {
+        instrument: *instrument,
+        second,
+        why,
+    };
+    let matrix = matrix_of(days, kind).ok_or_else(|| no_price(NoPrice::NoFrame))?;
+    let frame = matrix.at_or_before(second);
+    let frame = frame.ok_or_else(|| no_price(NoPrice::NoFrame))?;
+    let leg = leg_of(matrix, row, frame, instrument.expiry)?;
+    let price = matrix.price(frame, row, leg, PriceField::Ltp);
+    let price_paise = price.ok_or_else(|| no_price(NoPrice::NoTrade))?;
+    Ok(Quote {
+        price_paise,
+        price_ms: matrix.timestamp_ms(frame),
+    })
 }
 
 #[cfg(test)]

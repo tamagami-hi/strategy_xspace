@@ -1,3 +1,4 @@
+use super::futures::read_futures;
 use super::{CandleDayError, CandleReplayDay, SIDES, merged, price_of};
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, Side};
@@ -26,6 +27,7 @@ pub(super) fn chain_day(
     underlying: Underlying,
     columns: &[Column],
     fields: &[PriceField],
+    futures: Place,
 ) -> Result<CandleReplayDay, CandleDayError> {
     let day = read_chain(root, &place).map_err(refused(&place))?;
     let frames = &day.reading.frames;
@@ -57,6 +59,8 @@ pub(super) fn chain_day(
             }
         }
     }
+    let mut refused_frames = day.reading.refused.clone();
+    let futures = read_futures(root, futures, &mut refused_frames);
     Ok(CandleReplayDay {
         timeframe: place.timeframe,
         days: Arc::new(SourceDays::new(
@@ -71,7 +75,8 @@ pub(super) fn chain_day(
         expiry: Some(day.header.expiry_date),
         spot_symbol: day.header.spot_symbol.clone(),
         vix_symbol: Some(day.header.vix_symbol.clone()),
-        refused: day.reading.refused.clone(),
+        refused: refused_frames,
+        futures,
         files: vec![place],
     })
 }
@@ -82,6 +87,7 @@ pub(super) fn spot_day(
     name: &str,
     columns: &[Column],
     fields: &[PriceField],
+    futures: Place,
 ) -> Result<CandleReplayDay, CandleDayError> {
     let spot = read_candles(root, &place, Rows::All).map_err(refused(&place))?;
     let spot_symbol = spot.header.instruments.first().map(|i| i.symbol.clone());
@@ -130,6 +136,7 @@ pub(super) fn spot_day(
         fields,
         &refused_frames,
     );
+    let futures = read_futures(root, futures, &mut refused_frames);
     Ok(CandleReplayDay {
         timeframe: place.timeframe,
         days: Arc::new(SourceDays::new(place.date, None, vec![matrix])),
@@ -145,6 +152,7 @@ pub(super) fn spot_day(
         expiry: None,
         spot_symbol,
         refused: refused_frames,
+        futures,
     })
 }
 
@@ -155,6 +163,7 @@ pub(super) fn stock_day(
     symbol: &str,
     columns: &[Column],
     fields: &[PriceField],
+    futures: Place,
 ) -> Result<CandleReplayDay, CandleDayError> {
     let asked = [symbol.to_string()];
     let day = read_candles(root, &place, Rows::Symbols(&asked)).map_err(refused(&place))?;
@@ -184,6 +193,8 @@ pub(super) fn stock_day(
         fields,
         &day.reading.refused,
     );
+    let mut refused_frames = day.reading.refused.clone();
+    let futures = read_futures(root, futures, &mut refused_frames);
     Ok(CandleReplayDay {
         timeframe: place.timeframe,
         days: Arc::new(SourceDays::new(place.date, None, vec![matrix])),
@@ -194,7 +205,8 @@ pub(super) fn stock_day(
         expiry: None,
         spot_symbol: symbol.to_string(),
         vix_symbol: None,
-        refused: day.reading.refused.clone(),
+        refused: refused_frames,
+        futures,
         files: vec![place],
     })
 }

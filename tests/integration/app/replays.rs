@@ -13,6 +13,7 @@ use time::{Date, Duration, OffsetDateTime};
 mod as_a_run;
 mod attached;
 mod book;
+mod book_candle_futures;
 mod book_candles;
 mod book_futures;
 mod book_import;

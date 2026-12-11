@@ -21,7 +21,7 @@ What is new is a **manual book**: the legs a user places at the replay's current
 
 - **`POST /api/v1/replays/{id}/orders`** takes `{"instrument": {"kind": "CE"|"PE"|"FUT", "expiry", "strike_paise"?}, "side": "buy"|"sell", "lots"}`.
   - It fills at once at the last traded price of the replay's current second, with no delay and no slippage (PRJ-11). On a candle day that price is the minute's close. Archive and candle days work alike (PRJ-12).
-  - A future fills at its own last traded price from the day's futures file: an index's `INDICES_FnO` file, or a stock's `STOCKS` file. A day with no such file, no row for the underlying, or a candle replay (which reads no `FUTURES` folder) refuses a future and names which.
+  - A future fills at its own last traded price from the day's futures file: an index's `INDICES_FnO` file, or a stock's `STOCKS` file. On a candle day it fills at the close of the last minute closed by the replay's second, from the day's `1MIN/FUTURES/<exchange>/<name>/` file, which the day's memory budget counts (E3 T8). A day with no such file, or no row for the underlying, refuses a future and names which; a candle day names the file it looked for.
   - An instrument with no price at that second is refused, and the refusal names why (rule 5).
 - **`GET /api/v1/replays/{id}/book`** gives each leg's entry, its price now and its MTM, then the realised, unrealised and total MTM.
 - **Exiting a leg** (`POST …/orders` with the opposite side) realises its MTM. A leg's include switch is the client's, for the payoff and Greeks only.

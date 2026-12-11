@@ -1,6 +1,7 @@
 use crate::replay::book::Instrument;
 use crate::replay::futures::NoFutures;
 use ssp_core::archive::chain::header::IST;
+use ssp_core::candles::replay_day::NoCandleFutures;
 use ssp_core::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
 
@@ -9,7 +10,6 @@ const ATTACHED: &str =
     "a manual book is kept only on a replay with no strategy, and this replay follows one";
 const NO_CHAIN: &str = "the day has no option chain: a stock's day holds its last price, and a candle day with no chain file its spot";
 const NO_FUTURE: &str = "the replay's day holds no future";
-const CANDLES: &str = "a candle replay does not read the FUTURES folder";
 const OFF_AXIS: &str = "its strike is not on that second's frame";
 const NO_FRAME: &str = "the futures file has no frame at or before it";
 
@@ -114,7 +114,12 @@ fn no_future(why: &NoFutures) -> String {
             date,
             error,
         } => format!("{date}'s {folder} file could not be read: {error}"),
-        NoFutures::Candles => CANDLES.to_string(),
+        NoFutures::Candles(NoCandleFutures::NoFile { file }) => {
+            format!("the day has no futures file, {file}")
+        }
+        NoFutures::Candles(NoCandleFutures::Refused { file, error }) => {
+            format!("{file} could not be read: {error}")
+        }
     };
     format!("{NO_FUTURE}: {because}")
 }

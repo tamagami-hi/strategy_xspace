@@ -1,4 +1,7 @@
 mod build;
+mod futures;
+
+pub use futures::{CandleFutures, NoCandleFutures};
 
 use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::layout::Underlying;
@@ -45,6 +48,7 @@ pub struct CandleReplayDay {
     spot_symbol: String,
     vix_symbol: Option<String>,
     refused: BTreeMap<CandleRefusal, u64>,
+    futures: Result<CandleFutures, NoCandleFutures>,
 }
 
 impl CandleReplayDay {
@@ -59,11 +63,12 @@ impl CandleReplayDay {
         let exchange = classified(UnderlyingKind::Index, name)?;
         let chain = day_place(Segment::Chain, exchange, Some(name), date);
         let spot = day_place(Segment::Index, exchange, Some(name), date);
+        let futures = day_place(Segment::Futures, exchange, Some(name), date);
         if root.join(chain.relative()).is_file() {
-            return build::chain_day(root, chain, underlying, columns, &fields);
+            return build::chain_day(root, chain, underlying, columns, &fields, futures);
         }
         if root.join(spot.relative()).is_file() {
-            return build::spot_day(root, spot, name, columns, &fields);
+            return build::spot_day(root, spot, name, columns, &fields, futures);
         }
         Err(CandleDayError::Missing {
             name: name.to_string(),
@@ -87,11 +92,18 @@ impl CandleReplayDay {
             });
         }
         let symbol = equity_symbol(exchange, name);
-        build::stock_day(root, place, name, &symbol, columns, &fields)
+        let futures = day_place(Segment::Futures, exchange, Some(name), date);
+        build::stock_day(root, place, name, &symbol, columns, &fields, futures)
     }
 
     pub fn files(&self) -> Vec<PathBuf> {
-        self.files.iter().map(Place::relative).collect()
+        let futures = self.futures.as_ref().ok().map(CandleFutures::file);
+        let held = self.files.iter().map(Place::relative);
+        held.chain(futures).collect()
+    }
+
+    pub fn futures(&self) -> Result<&CandleFutures, &NoCandleFutures> {
+        self.futures.as_ref()
     }
 
     pub fn days(&self) -> Arc<SourceDays> {
@@ -169,9 +181,11 @@ impl CandleReplayDay {
     }
 
     pub fn heap_bytes(&self) -> usize {
+        let futures = self.futures.as_ref().map_or(0, CandleFutures::heap_bytes);
         self.days.heap_bytes()
             + (self.spot.capacity() + self.vix.capacity() + self.legs.capacity())
                 * size_of::<Cell>()
+            + futures
     }
 }
 

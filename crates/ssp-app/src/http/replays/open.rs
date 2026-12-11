@@ -14,7 +14,7 @@ use crate::replay::attach::{
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
 use crate::replay::day::{ReplayDay, Watched};
-use crate::replay::futures::{Asked, FutureTape, Futures, NoFutures, futures_of};
+use crate::replay::futures::{Asked, FutureTape, Futures, candle_tape, futures_of};
 use crate::replay::manual::ManualRows;
 use crate::replay::step_day::Warm;
 use crate::replay::stock::STOCKS;
@@ -188,8 +188,9 @@ async fn futures_held(
     watched: &Watched,
     day: &ReplayDay,
 ) -> Result<Futures, ApiError> {
-    let (underlying, date) = match (day, watched) {
-        (ReplayDay::Chain(held), Watched::Index(underlying)) => (*underlying, held.date()),
+    let (symbol, date) = match (day, watched) {
+        (ReplayDay::Chain(held), Watched::Index(underlying)) => (underlying.name(), held.date()),
+        (ReplayDay::Chain(held), Watched::Stock(name)) => (name.as_str(), held.date()),
         (ReplayDay::Stock(stock), _) => {
             return Ok(Futures::Held(FutureTape::new(
                 stock.days(),
@@ -197,8 +198,12 @@ async fn futures_held(
                 stock.row(),
             )));
         }
-        _ => return Ok(Futures::Missing(NoFutures::Candles)),
+        (ReplayDay::Candles(day), Watched::Index(_)) => {
+            return Ok(candle_tape(day, MatrixKind::IndexFno));
+        }
+        (ReplayDay::Candles(day), Watched::Stock(_)) => return Ok(candle_tape(day, STOCKS)),
     };
+    let symbol = symbol.to_string();
     let sources = state.sources.clone().ok_or_else(unconfigured)?;
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
     let opened = tokio::task::spawn_blocking(move || {
@@ -206,7 +211,7 @@ async fn futures_held(
             archive: &sources.archive,
             store,
             kind: MatrixKind::IndexFno,
-            symbol: underlying.name(),
+            symbol: &symbol,
             date,
         })
     });

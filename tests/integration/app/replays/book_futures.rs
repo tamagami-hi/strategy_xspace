@@ -1,8 +1,6 @@
 use super::book::{NIFTY_LOT, book_of, order, refusal};
-use super::candles::open_candles;
 use super::{REPLAYS, control, registered};
 use crate::app::{Auth, TestApp};
-use crate::market_candle_days::{candle_app, candle_root};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
@@ -175,20 +173,4 @@ async fn a_stock_future_on_the_day_s_stocks_file_fills_at_its_last_traded_price(
     );
     assert_eq!(sold.body["quantity"], STOCK_LOT);
     app.stop().await;
-}
-
-#[tokio::test]
-async fn a_candle_day_refuses_a_future_and_names_the_folder_it_does_not_read() {
-    let held = candle_app(Some(&candle_root())).await;
-    let opened = open_candles(&held, DAY, "NIFTY").await;
-    assert_eq!(opened.status, 201, "{}", opened.text);
-    let id = opened.body["replay_id"].as_str().unwrap();
-    let refused = order(&held.app, &held.ann, id, future("2026-11-03", "buy", 1)).await;
-    let words =
-        "the replay's day holds no future: a candle replay does not read the FUTURES folder";
-    assert_eq!(
-        refusal(&refused, "order_refused"),
-        ("no_future".to_string(), words.to_string())
-    );
-    held.app.stop().await;
 }

@@ -1,3 +1,4 @@
+use super::futures::CandleFuture;
 use super::*;
 use crate::archive::chain::columns::QuantityField;
 use crate::archive::layout::MatrixKind;
@@ -92,9 +93,10 @@ fn a_chain_day_holds_the_headers_axis_and_expiry_and_each_candle_beside_its_clos
     );
     assert_eq!(
         day.files(),
-        vec![PathBuf::from(
-            "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst"
-        )]
+        vec![
+            PathBuf::from("1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst"),
+            PathBuf::from("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst"),
+        ]
     );
     assert!(day.refused().is_empty());
 }
@@ -167,7 +169,47 @@ fn a_101_strike_375_minute_day_holds_under_a_mebibyte_of_columns() {
     assert_eq!(columns, 375 * 32 + 8 + 101 * 8 + 2 * 375 * 101 * 4);
     assert!(columns < 1 << 20);
     let candles = (2 * 375 + 2 * 375 * 101) * size_of::<Cell>();
-    assert_eq!(day.heap_bytes(), columns + candles);
+    let futures = day.futures().unwrap();
+    let held = 375 * size_of::<u64>() + size_of::<CandleFuture>() + 375 * size_of::<Option<i64>>();
+    assert_eq!(futures.heap_bytes(), held);
+    assert_eq!(day.heap_bytes(), columns + candles + held);
+}
+
+#[test]
+fn a_candle_day_holds_its_futures_file_each_close_beside_its_minute() {
+    let day = nifty_on(date!(2026 - 10 - 29));
+    let futures = day.futures().unwrap();
+    assert_eq!(
+        futures.expiries(),
+        vec![date!(2026 - 11 - 24), date!(2026 - 12 - 29)]
+    );
+    let open = open_of(date!(2026 - 10 - 29));
+    let (near, mid) = (date!(2026 - 11 - 24), date!(2026 - 12 - 29));
+    assert_eq!(futures.closed_by(open + 59), None);
+    let first = futures.closed_by(open + 60).unwrap();
+    assert_eq!(futures.second(first), open + 60);
+    assert_eq!(futures.close(first, near), Some(2_431_000 + 40));
+    let third = futures.closed_by(open + 4 * 60 + 59).unwrap();
+    assert_eq!(futures.second(third), open + 4 * 60);
+    assert_eq!(futures.close(third, near), Some(2_431_000 + 3 * 400 + 40));
+    assert_eq!(futures.close(third, mid), None);
+    assert_eq!(futures.close(first, date!(2026 - 10 - 27)), None);
+    assert!(futures.holds(mid) && !futures.holds(date!(2026 - 10 - 27)));
+}
+
+#[test]
+fn a_day_with_no_futures_file_names_the_file_it_looked_for() {
+    let spot = nifty_on(date!(2018 - 03 - 01));
+    let missing = NoCandleFutures::NoFile {
+        file: "1MIN/FUTURES/NSE/NIFTY/2018/2018-03-01.bin.zst".to_string(),
+    };
+    assert_eq!(spot.futures().unwrap_err(), &missing);
+    let stock = CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP]).unwrap();
+    let missing = NoCandleFutures::NoFile {
+        file: "1MIN/FUTURES/NSE/M_M/2024/2024-03-28.bin.zst".to_string(),
+    };
+    assert_eq!(stock.futures().unwrap_err(), &missing);
+    assert_eq!(stock.files().len(), 1);
 }
 
 #[test]

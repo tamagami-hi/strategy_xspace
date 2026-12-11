@@ -81,7 +81,10 @@ async fn a_chain_candle_day_opens_on_its_first_close_with_minutes_as_its_grid() 
         json!({"expiry": oracle.expiry().unwrap().to_string(), "strikes": oracle.strikes()});
     assert_eq!(reply.body["chain"], chain);
     assert_eq!(oracle.strikes().len(), 101);
-    let files = json!(["1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst"]);
+    let files = json!([
+        "1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst",
+        "1MIN/FUTURES/BSE/SENSEX/2024/2024-03-28.bin.zst"
+    ]);
     let candles = json!({"files": files, "refused_frames": {}, "no_chain": null});
     assert_eq!(reply.body["candles"], candles);
     let state = held
