@@ -10,7 +10,7 @@ import pytest
 from builders import day_row, table_of, trade_row, view_of
 from conftest import copy_view
 
-from ssp_worker.analyses import bootstrap, montecarlo, sign_tests, sizing
+from ssp_worker.analyses import bootstrap, sign_tests, sizing
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.headline import frame_of, observed
 from ssp_worker.inputs import InputRefused, read_view
@@ -84,17 +84,6 @@ def test_the_expectancy_per_trade_agrees_with_rust_s_by_position():
     found = observed(frame_of(operator_view()))
     expected = rust_counted()["expectancy_trade"]["value"]
     assert found["expectancy_trade"] == pytest.approx(expected, rel=1e-9)
-
-
-def test_the_trade_monte_carlo_resamples_70_positions_not_140_legs():
-    params = {"reps": 200}
-    items = montecarlo.compute(operator_view(), seeded(), params).items
-    for key in montecarlo.SPREADS:
-        assert items[key]["n"] == 70, key
-        assert items[key]["params"]["counted"] == COUNTED, key
-    legs = montecarlo.compute(operator_view(False), seeded(), params).items
-    assert all(legs[key]["n"] == 140 for key in montecarlo.SPREADS)
-    assert all(legs[key]["params"]["counted"] == LEGS for key in montecarlo.SPREADS)
 
 
 def test_the_binomial_win_rate_test_kelly_and_optimal_f_read_positions():

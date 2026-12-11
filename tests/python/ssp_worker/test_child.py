@@ -259,7 +259,7 @@ def ruin_of(folder, **changed):
         **changed,
     )
     run(folder, job)
-    return report_of(folder)["items"]["montecarlo.ruin"]
+    return report_of(folder)["items"]["montecarlo.days.ruin"]
 
 
 def test_the_strategy_s_ruin_level_in_job_json_is_the_level_measured_and_named(folder):

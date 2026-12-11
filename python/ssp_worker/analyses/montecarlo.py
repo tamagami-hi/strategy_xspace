@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pyarrow as pa
+from arch.bootstrap import optimal_block_length
 from scipy import stats
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
@@ -10,7 +11,7 @@ from ssp_worker.figures.fan import fan_chart
 from ssp_worker.headline import drawdowns, underwater
 from ssp_worker.inputs import InputRefused, View
 from ssp_worker.report import item
-from ssp_worker.series import PAISE_PER_RUPEE, trades_of, with_counted
+from ssp_worker.series import PAISE_PER_RUPEE, Days, days_of
 
 NAME = "montecarlo"
 FAN = f"{NAME}_fan"
@@ -22,8 +23,12 @@ BANDS = (5, 25, 50, 75, 95)
 QUANTILES = (5, 25, 50, 75, 95, 99)
 LEVEL = 0.95
 TOTAL_LOSS = 1.0
-RESAMPLED = "resampled"
-SAMPLING = "the trades drawn with replacement"
+FEWEST_DAYS = 11
+SAMPLED = "days"
+SAMPLING = (
+    "whole days drawn in stationary blocks of sessions, Politis–White mean block "
+    "length, so a run of losing days stays together"
+)
 SPREAD = "the 5th to the 95th percentile across the paths, a 90% range"
 RUIN_INTERVAL = (
     "Clopper–Pearson 95% interval of the simulated share: the Monte Carlo error "
@@ -31,13 +36,15 @@ RUIN_INTERVAL = (
 )
 MEASURES = {
     "max_drawdown": "paise",
-    "loss_streak": "count",
+    "loss_streak": "days",
     "final_pnl": "paise",
 }
-ASSUMES = "exchangeable, independent trades"
-SPREAD_METHOD = f"Monte Carlo over the trade sequence, {RESAMPLED}"
-RUIN_METHOD = "share of resampled paths whose equity touches capital × (1 − level)"
+ASSUMES = "days depend on one another no further than about a block"
+SPREAD_METHOD = "Monte Carlo over the daily net P&L, a stationary block bootstrap"
+RUIN_METHOD = "share of the paths of days whose equity touches capital × (1 − level)"
 PROBABILITY = "probability"
+UNKNOWN_DAY = "a day of unknown P&L"
+FLAT = "the days do not vary"
 
 
 @dataclass(frozen=True)
@@ -61,13 +68,28 @@ def longest_run(losing: np.ndarray) -> np.ndarray:
     return best
 
 
-def simulate(nets: np.ndarray, paths: int, rng: np.random.Generator) -> Paths:
+def block_index(size: int, block: float, rows: int, rng) -> np.ndarray:
+    starts = rng.integers(0, size, (rows, size))
+    fresh = rng.random((rows, size)) < 1.0 / block
+    fresh[:, 0] = True
+    steps = np.arange(size)
+    began = np.maximum.accumulate(np.where(fresh, steps, 0), axis=1)
+    first = np.take_along_axis(starts, began, axis=1)
+    return (first + steps - began) % size
+
+
+def block_length(nets: np.ndarray) -> float:
+    found = float(optimal_block_length(nets)["stationary"].iloc[0])
+    return max(found, 1.0)
+
+
+def simulate(nets: np.ndarray, block: float, paths: int, rng) -> Paths:
     size = len(nets)
     steps = np.unique(np.linspace(0, size - 1, min(size, FAN_STEPS)).astype(np.int64))
     rows = max(1, CHUNK_CELLS // size)
     deepest, streak, final, lowest, sampled = [], [], [], [], []
     for start in range(0, paths, rows):
-        drawn = nets[rng.integers(0, size, (min(rows, paths - start), size))]
+        drawn = nets[block_index(size, block, min(rows, paths - start), rng)]
         equity = np.cumsum(drawn, axis=1)
         deepest.append(underwater(equity)[1].max(axis=1))
         streak.append(longest_run(drawn < 0))
@@ -105,11 +127,10 @@ def spread_params() -> dict:
     return {"assumes": ASSUMES, "sampling": SAMPLING, "interval": SPREAD}
 
 
-def spread_item(values, measure, size, reps, seed) -> dict:
+def spread_item(values, measure, size, params, seed) -> dict:
     low, median, high = np.percentile(values, (5, 50, 95))
-    params = spread_params() | {"paths": reps}
-    unit = MEASURES[measure]
     ci = [float(low), float(high)]
+    unit = MEASURES[measure]
     return item(float(median), size, unit, SPREAD_METHOD, params, ci, seed)
 
 
@@ -120,7 +141,7 @@ def quantile_rows(simulated: Paths) -> list[dict]:
         for quantile, value in zip(QUANTILES, values):
             rows.append(
                 {
-                    "sampling": RESAMPLED,
+                    "sampling": "day_blocks",
                     "measure": measure,
                     "percentile": quantile,
                     "value": float(value),
@@ -130,7 +151,7 @@ def quantile_rows(simulated: Paths) -> list[dict]:
 
 
 def fan_table(simulated: Paths) -> pa.Table:
-    columns = {"trade": simulated.steps.tolist()}
+    columns = {"session": simulated.steps.tolist()}
     return pa.table(columns | {f"p{b}": simulated.fan[b].tolist() for b in BANDS})
 
 
@@ -139,31 +160,22 @@ def figures_of(simulated: Paths, nets: np.ndarray) -> dict:
     deepest = simulated.max_drawdown / PAISE_PER_RUPEE
     seen = float(drawdowns(nets[None, :])[0][0]) / PAISE_PER_RUPEE
     low, high = np.percentile(deepest, (5, 95))
-    title = "Equity across resampled trade sequences"
+    title = "Equity across the days drawn again in blocks"
     return {
-        FAN: fan_chart(simulated.steps, rupees, title, "trade", "₹"),
+        FAN: fan_chart(simulated.steps, rupees, title, "session", "₹"),
         DRAWDOWN: interval_distribution(
             deepest,
             seen,
             [float(low), float(high)],
-            "Maximum drawdown across resampled trade sequences",
+            "Maximum drawdown across the days drawn again in blocks",
             "₹",
         ),
     }
 
 
-def items_of(simulated: Paths, size: int, reps: int, seed: str) -> dict:
-    return {
-        key: spread_item(getattr(simulated, measure), measure, size, reps, seed)
-        for key, measure in SPREADS.items()
-    }
-
-
-def ruin_item(view: View, simulated: Paths, parameters: dict, size, reps, seed) -> dict:
-    level = ruin_level(parameters)
+def ruin_item(view: View, simulated: Paths, level: float, size, params, seed):
     capital = view.record["capital_paise"]
-    params = {"paths": reps, "ruin_level": level, "assumes": ASSUMES}
-    params |= {"interval": RUIN_INTERVAL}
+    params = params | {"ruin_level": level, "interval": RUIN_INTERVAL}
     if capital is None:
         return item(None, size, PROBABILITY, RUIN_METHOD, params, needs="capital")
     share, ci = ruin_of(simulated.lowest, capital, level)
@@ -177,33 +189,47 @@ def unknown_items(reason: str, size: int, level: float) -> dict:
         for key, measure in SPREADS.items()
     }
     params = {"ruin_level": level, "assumes": ASSUMES, "interval": RUIN_INTERVAL}
-    params |= said
-    return found | {RUIN: item(None, size, PROBABILITY, RUIN_METHOD, params)}
+    return found | {RUIN: item(None, size, PROBABILITY, RUIN_METHOD, params | said)}
+
+
+def why_not(days: Days) -> str | None:
+    if not days.known:
+        return UNKNOWN_DAY
+    if len(days.net) < FEWEST_DAYS:
+        return f"fewer than {FEWEST_DAYS} days: {len(days.net)}"
+    return FLAT if np.ptp(days.net) == 0 else None
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     reps = repetitions(parameters, NAME, PATHS)
     level = ruin_level(parameters)
-    trades = trades_of(view)
-    size = len(trades.net)
-    if size == 0:
-        items = unknown_items("no trades", 0, level)
-        return Output(items=with_counted(items, trades.counted))
-    if not trades.known:
-        items = unknown_items("a trade of unknown P&L", size, level)
-        return Output(items=with_counted(items, trades.counted))
-    simulated = simulate(trades.net, reps, seeded.rng)
-    items = items_of(simulated, size, reps, seeded.seed)
-    items[RUIN] = ruin_item(view, simulated, parameters, size, reps, seeded.seed)
-    rows = quantile_rows(simulated)
+    days = days_of(view)
+    size = len(days.net)
+    reason = why_not(days)
+    if reason is not None:
+        return Output(items=unknown_items(reason, size, level))
+    block = block_length(days.net)
+    simulated = simulate(days.net, block, reps, seeded.rng)
+    params = spread_params() | {"paths": reps, "block": block}
+    items = {
+        key: spread_item(
+            getattr(simulated, measure), measure, size, params, seeded.seed
+        )
+        for key, measure in SPREADS.items()
+    }
+    ruin_params = {"paths": reps, "block": block, "assumes": ASSUMES}
+    items[RUIN] = ruin_item(view, simulated, level, size, ruin_params, seeded.seed)
     return Output(
-        items=with_counted(items, trades.counted),
-        tables={NAME: pa.Table.from_pylist(rows), FAN: fan_table(simulated)},
-        figures=figures_of(simulated, trades.net),
+        items=items,
+        tables={
+            NAME: pa.Table.from_pylist(quantile_rows(simulated)),
+            FAN: fan_table(simulated),
+        },
+        figures=figures_of(simulated, days.net),
     )
 
 
-RUIN = f"{NAME}.ruin"
-SPREADS = {f"{NAME}.{RESAMPLED}.{measure}": measure for measure in MEASURES}
+SPREADS = {f"{NAME}.{SAMPLED}.{measure}": measure for measure in MEASURES}
+RUIN = f"{NAME}.{SAMPLED}.ruin"
 ITEMS = (*SPREADS, RUIN)
 ANALYSIS = Analysis(NAME, ITEMS, (NAME, FAN), (FAN, DRAWDOWN), compute)

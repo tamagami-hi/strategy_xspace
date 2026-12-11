@@ -164,7 +164,7 @@ export function countedText(name: string, counted: unknown) {
   if (counted === 'positions') {
     return COUNTED_BY_POSITION
   }
-  const byTrade = BY_TRADE.has(name) || name.startsWith('montecarlo.')
+  const byTrade = BY_TRADE.has(name) || (name.startsWith('montecarlo.') && !name.startsWith('montecarlo.days.'))
   return counted === 'legs' || byTrade ? COUNTED_BY_LEG : ''
 }
 

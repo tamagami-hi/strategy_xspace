@@ -111,4 +111,10 @@ describe("the report's counted unit", () => {
       'm; counted by position',
     )
   })
+
+  it('says nothing of trades for a Monte Carlo of whole days', () => {
+    expect(countedText('montecarlo.days.max_drawdown', undefined)).toBe('')
+    expect(countedText('montecarlo.days.ruin', undefined)).toBe('')
+    expect(countedText('montecarlo.ruin', undefined)).toMatch(/^counted by leg, before positions/)
+  })
 })

@@ -26,7 +26,7 @@ def job_of(queued):
 
 def ruin_of(queued):
     report = json.loads((queued.folder / "report.json").read_text())
-    return report["items"]["montecarlo.ruin"]
+    return report["items"]["montecarlo.days.ruin"]
 
 
 @pytest.mark.parametrize(
