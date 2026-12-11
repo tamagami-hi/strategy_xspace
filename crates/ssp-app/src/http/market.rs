@@ -54,19 +54,24 @@ pub async fn underlyings(
     let (stocks, unread) = stock_minutes(&state, query).await?;
     with_stock_minutes(&mut catalogue, &stocks);
     let mut answer = serde_json::to_value(catalogue).map_err(ApiError::internal)?;
-    answer["equity_days_unread"] = json!(unread);
+    if let Some(unread) = unread {
+        answer["equity_days_unread"] = json!(unread);
+    }
     Ok(Json(answer))
 }
 
-async fn stock_minutes(state: &AppState, query: Query) -> Result<(Vec<String>, u64), ApiError> {
+async fn stock_minutes(
+    state: &AppState,
+    query: Query,
+) -> Result<(Vec<String>, Option<u64>), ApiError> {
     let Some(root) = state.candles_dir.clone() else {
-        return Ok((Vec::new(), 0));
+        return Ok((Vec::new(), None));
     };
     state.stock_lists.fill(Some(root.clone()));
     let lists = Arc::clone(&state.stock_lists);
     let read = move || {
         let stocks = lists.read().listed_where(|date| query.holds(date));
-        (stocks, lists.unread(&root))
+        (stocks, Some(lists.unread(&root)))
     };
     tokio::task::spawn_blocking(read)
         .await
