@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ACTIVE_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, signedInAsAdmin, startTheRun } from './support'
+import { ACTIVE_JOBS, RUN_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun } from './support'
 
 const NAME = 'the traced straddle'
 const DRAWN_WITHIN_MS = 120_000
@@ -102,6 +102,7 @@ test('a run and a sweep whose charts hold every trace type in use', async ({ pag
   const setup = new URL(page.url())
   await page.getByRole('link', { name: 'Sweep this version instead' }).click()
   await page.getByRole('combobox', { name: 'Objective' }).selectOption('net_pnl')
+  await roomForJobs(page, RUN_JOBS)
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
   await page.goto(`${setup.pathname}${setup.search}`)

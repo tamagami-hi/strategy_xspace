@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, signedInAsAdmin } from './support'
+import { RUN_JOBS, fromTheMenu, roomForJobs, signedInAsAdmin } from './support'
 
 async function saveAndSetUp(page: Page, name: string) {
   await signedInAsAdmin(page)
@@ -39,6 +39,7 @@ for (const viewport of [
     await expect(range.getByRole('table', { name: 'October 2026' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
+    await roomForJobs(page, RUN_JOBS)
     await page.getByRole('button', { name: 'Start' }).click()
     await expect(page).toHaveURL(/\/jobs$/)
   })
@@ -55,6 +56,7 @@ test('run setup sends the fill delay beside the fill model, 0 being the same tou
   await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled()
   await delay.fill('2')
   await expect(page.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
+  await roomForJobs(page, RUN_JOBS)
   const posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/runs'))
   await page.getByRole('button', { name: 'Start' }).click()
   const body = (await posted).postDataJSON()
