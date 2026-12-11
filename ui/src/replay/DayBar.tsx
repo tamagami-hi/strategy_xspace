@@ -17,7 +17,7 @@ export interface ReplaySearch {
   run?: string
 }
 
-function canReplay(entry: UnderlyingEntry) {
+export function canReplay(entry: UnderlyingEntry) {
   return hasOptionChain(entry) || (entry.kind === 'stock' && entry.instruments.some((each) => each.instrument === 'equity'))
 }
 

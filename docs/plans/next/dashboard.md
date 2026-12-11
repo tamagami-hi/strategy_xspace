@@ -60,6 +60,7 @@ There is no code editor: no user writes code (ENG-2). The builder's expression c
 /analyses                      AnalysisListPage
 /analyses/:id                  AnalysisPage
 /replay[?date&underlying&run]  ReplayPage
+/simulator[?date&underlying]   SimulatorPage (E3: a day traded by hand; tabs Option Chain and Positions)
 /jobs                          JobsPage
 /admin/users, /admin/usage, /admin/audit                                       People
 /admin/market, /admin/lot-days, /admin/storage, /admin/holidays, /admin/special-sessions, /admin/events  Market data
@@ -78,7 +79,7 @@ Each admin page is its own menu entry and a child of a layout route (`AdminGroup
   | --- | --- |
   | Dashboard | Home |
   | Build | Strategies, New strategy |
-  | Test | New run, Runs, New sweep, Sweeps, Analyses, Compare, Replay |
+  | Test | New run, Runs, New sweep, Sweeps, Analyses, Compare, Replay, Simulator |
   | Activity | Jobs, Shared with me, Share |
   | Admin (admins only) | **People:** Users, Usage, Audit. **Market data:** Registry and archive, Lots by day, Store, Holidays, Special sessions, Events. **Costs and rates:** Lot sizes, Charges, Sessions, Brokerage plans, Repo rate. **System:** All jobs, Settings, Service health |
   | Help | Docs |
@@ -103,6 +104,7 @@ ui/src/
   charts/       EquityChart, PriceChart (lightweight-charts) with fillMarks, FillTip and chartTime, PlotlyFigure with plotlyBundles and usePlotlyPreload, CalendarHeatmap, ReturnHistogram, BreakdownBars, CompareEquity, Sparkline (no page draws it since D9's home)
   components/   the shared parts: VirtualTable, ListView, UserPicker, Tabs, Dialog, Drawer, Menu, Tooltip and HelpTip, Card and Chip, SectionIndex, FailedRead, ReadAgain, ReadFailure, PendingHeader, Reserved, icons, useFocusTrap
   replay/       ReplayPage parts: controls, stream reducer, coalescer, positions
+  simulator/    the option simulator's parts (§9, "The option simulator"): the time bar, the chain and positions tabs, the book's file, its names and day moves
   results/      the run result: its tabs, tiles and their categories (categories.ts), trade table, breakdowns, the Adjust panel (§6), the view picker, sharing, the worker's charts in place (WorkerChart), the analysis's labels and groups (analysisLabels.ts)
   styles/       tokens.css, base.css, fonts.css and fonts/, and one module per feature
   format/       rupees, time (IST), numbers, counts, durations, unknown
@@ -128,6 +130,7 @@ ui/src/
 | Sweep result: Analyse again, Remove | yes, Analyse again once the sweep is done | sweeps are not shared | no; its header says "Read only: *owner*'s" (UI-5), from the sweep's `owner.username` |
 | Compare: Compare their Sharpe ratios | exactly two finished runs, both their own | no | no |
 | The builder, run setup, sweep setup, Replay | yes, for their own strategies | the same | the same |
+| Simulator (`/simulator`, PRJ-16) | yes: their own replay session and its book | the same | the same; no one's book but their own |
 | Analysis page (`/analyses/:id`) | read, and Remove, for the owner of the run, the sweep or both compared runs | read | read |
 
 ## 4. Sign-in, the home and the lists
@@ -281,6 +284,16 @@ Beyond the run result: compare's equity curves (Plotly); the sweep's parameter h
 **During the market session, with the admin's hold on,** a strategy cannot be attached (PRJ-6): the strategy picker is disabled with the time it opens again, and a replay with a strategy still playing at the open stops with a message; the day can still be watched without one. A strategy with expressions attaches like any other, and one that reads a future or a stock is refused by the server's `422 unconfigured`, shown as it comes.
 
 **Updating:** `useReplayStream` opens `GET /replays/{id}/stream`; each event (`state` ≤ 3 a second) goes to a coalescer; one `requestAnimationFrame`, no sooner than 334 ms after the last (§2), applies them to React state through a pure reducer. A `levels` event (D43, [http-api](http-api.md) §7) is appended to the page's copy of the record (`levelBook.ts`), its first one on each connection replacing it whole, as does any later one marked `from_start` (a seek back, cutting it there first, or a connection that fell behind and is sent the record again, D70), and a `history` event's fills, events and gaps replace the page's own, in time order, so a page that connects late or falls behind lists every one and none a seek back it missed has cut, and clear an end it held, which the `end` sent after a history restores when the day has ended, and the layers draw it cut at the second shown; a condition line appends the seconds played and is drawn whole again only after a seek back or a change of source or timeframe. A chart reads its whole day once, `GET /replays/{id}/series` for the replay's own sources and `market/series` for another security ([http-api](http-api.md) §7, §8), kept for the session under its source's name, and draws it to the position: playing on appends with `series.update`, and a move back, a jump or a change of source, style or timeframe sets the data again. The chain drawer refetches `…/chain` only when `chain_version` changed and at most once a second, and an answer shows only if it is newer than the last shown; the chain is the second's, to its end. Seeking pauses, and resumes if it was playing. The browser holds one per-second line (≈23,300 values) per source it has drawn.
+
+### The option simulator (E3, [option-simulator](option-simulator.md) §5)
+
+`/simulator`, **Simulator** in the Test group for every signed-in user (PRJ-16), is a replay with no strategy, traded by hand. It shares the replay's one session per user (`replayStore`, D21): a day opened here closes a replay open on the Replay page, and the opener says so first ("Your replay of …, with … is open on the Replay page: opening a day here closes it"); the Replay page's strategy session is never shown here. Its address takes `date` and `underlying` to fill the opener; nothing opens until **Open the day** is pressed.
+
+- **The opener** (`SimulatorOpen`): the underlying (the indices and F&O stocks the replay offers, `canReplay`), the day (archive and candle days alike, PRJ-12, through the replay's `DaySelect`) and, for a day that holds both, the replay's Data select; it waits for the catalogue ("Reading the underlyings") and folds away once a day is open, **Change the day** in the header bringing it back. The body waits for the stream's first state ("Opening the day…") and is drawn once, then kept through every poll.
+- **The time bar** (`TimeBar`): the clock (IST), then −1d, SOD, −1h, −30m, −15m, −5m, −1m, the date select, the time field (HH:MM:SS, kept as typed until Enter or leaving it), +1m, +5m, +15m, +30m, +1h, EOD and +1d, Autoplay or Pause with the replay's speeds, and the replay's slider from the session open to the close. Each step seeks the replay (`/control`) to the second it names, within the day; a step past either end stops at it. −1d, +1d and the date select open that day (the same data source when the day holds it) and seek to the same time of day; the book stays with its day's replay, so when it holds a leg a dialog asks first ("This day’s book goes with its replay. Export it first, on Positions, to keep it."). −1d or +1d is off with no openable day before or after.
+- **Option Chain** (`ChainTab`): the underlying's name, spot and change since the open (the day's first known spot; the archive holds no previous close), and the nearest future by expiry on or after the day with its price at the second (`GET /market/series`), a lots field and Buy and Sell; on a candle day it is "priced when ordered", since the candle days serve no future series. Then one expiry tab, "2026-11-03 · 5 DTE" (a day's chain holds its nearest expiry only), the chain at the second ("The chain at HH:MM:SS IST", read as the replay's chain is, `useChainFeed`) with D52's table and, innermost on each side, a lots field (whole lots, 1 or more) with **B** and **S** ("Buy 25,000 CE"), and the synthetic future at the ATM (the strike plus the call's last price less the put's, or "unknown" naming the missing price). A stock's day and a spot-only candle day say they have no chain.
+- **Positions** (`PositionsTab`): every leg of the book (`state.book`, or the order's and the import's answer at once), its include switch (the page’s own, read by the payoff and Greeks only), side, name ("NIFTY 25,000 CE 2026-11-03", a future "NIFTY future 2026-11-24"), open lots of those entered, entry price and second, the price now, the MTM (a closed leg's realised, so marked) and **Exit**, which sends the opposite order for the open lots; a closed leg says "Closed". Realised, Unrealised and Total at the foot, each unknown with its cause when the server answers none (rule 5). **Export** downloads the book's JSON (`book-<underlying>-<date>.json`, the server's `?format=json`); **Import** reads one back (`POST …/book`), a file that is not JSON named as such and a refusal in the server's words, the book left as it was.
+- **An order** (`POST /replays/{id}/orders`) fills at once at the second's last price (PRJ-11); a refusal shows above the tabs in the server's words and places nothing.
 
 ## 10. Theming and layout
 

@@ -138,3 +138,30 @@
   color: var(--color-unknown);
   text-align: center;
 }
+.trade {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.trade input {
+  width: 3.25rem;
+  min-height: 1.75rem;
+  padding: 0 var(--space-1);
+  font: inherit;
+  text-align: right;
+}
+.trade button {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0 var(--space-1);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+.trade button[data-action='buy'] {
+  color: var(--color-gain);
+  border-color: var(--color-gain);
+}
+.trade button[data-action='sell'] {
+  color: var(--color-loss);
+  border-color: var(--color-loss);
+}

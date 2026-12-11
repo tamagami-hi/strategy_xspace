@@ -22,6 +22,7 @@ import {
   SessionsIcon,
   SettingsIcon,
   SharedIcon,
+  SimulatorIcon,
   ShareIcon,
   SpecialSessionIcon,
   StoreIcon,
@@ -43,6 +44,7 @@ export type MenuPath =
   | '/analyses'
   | '/compare'
   | '/replay'
+  | '/simulator'
   | '/jobs'
   | '/shared'
   | '/share'
@@ -107,6 +109,7 @@ export const MENU: readonly MenuGroup[] = [
       { to: '/analyses', name: 'Analyses', icon: <AnalysesIcon /> },
       { to: '/compare', name: 'Compare', icon: <CompareIcon /> },
       { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
+      { to: '/simulator', name: 'Simulator', icon: <SimulatorIcon /> },
     ],
   },
   {

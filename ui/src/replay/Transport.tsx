@@ -63,7 +63,7 @@ function StepButton({ candles, playing, onStep }: { candles: boolean; playing: b
   )
 }
 
-function SeekSlider({
+export function SeekSlider({
   grid,
   fills,
   ts,

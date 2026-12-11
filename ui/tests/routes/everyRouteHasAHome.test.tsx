@@ -44,7 +44,7 @@ function homeless() {
 describe('every route has a home', () => {
   it('walks a route tree that holds the pages it should', () => {
     const paths = routePaths()
-    for (const known of ['/', '/docs', '/runs', '/runs/$id', '/strategies/$id/v/$version', '/admin/users', '/admin/users/$id']) {
+    for (const known of ['/', '/docs', '/runs', '/runs/$id', '/strategies/$id/v/$version', '/simulator', '/admin/users', '/admin/users/$id']) {
       expect(paths).toContain(known)
     }
   })

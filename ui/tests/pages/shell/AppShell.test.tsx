@@ -45,7 +45,7 @@ describe('the market-hours banner', () => {
 const GROUPS = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
-  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay'],
+  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay', 'Simulator'],
   Activity: ['Jobs', 'Shared with me', 'Share'],
 }
 const ADMIN_GROUP = {
@@ -275,6 +275,7 @@ describe('the routes of the dashboard', () => {
     '/sweeps',
     '/shared',
     '/replay',
+    '/simulator',
     '/compare?runs=a,b',
     '/sweeps/new?strategy=s',
     '/sweeps/s1',

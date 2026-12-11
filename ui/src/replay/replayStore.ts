@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { sendJson } from '../api/client'
+import type { ManualBook } from '../api/types/book'
 import { readReplay, replayStreamPath } from '../api/queries/replay'
 import { type StreamHandlers, openStream } from '../api/sse'
 import { whenForgotten, whenSigningOut } from '../pages/shell/kept'
@@ -104,6 +105,12 @@ export const replayStore = {
   },
   showPanel(id: string, panel: boolean) {
     changed(id, (replay) => ({ ...replay, panel }))
+  },
+  booked(id: string, book: ManualBook) {
+    changed(id, (replay) => {
+      const { state } = replay.view
+      return state === null ? replay : { ...replay, view: { ...replay.view, state: { ...state, book } } }
+    })
   },
 }
 

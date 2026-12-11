@@ -69,6 +69,17 @@ export const ReplayIcon = () => (
   </Icon>
 )
 
+export const SimulatorIcon = () => (
+  <Icon>
+    <path d="M3 20h18" />
+    <path d="M6 16V9" />
+    <path d="M12 16V5" />
+    <path d="M18 16v-4" />
+    <path d="m4 9 2-2 2 2" />
+    <path d="m16 12 2 2 2-2" />
+  </Icon>
+)
+
 export const JobsIcon = () => (
   <Icon>
     <path d="M8 6h13" />

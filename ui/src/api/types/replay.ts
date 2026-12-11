@@ -1,5 +1,6 @@
 import type { SpecialSessions } from './adjustments'
 import type { ErrorEnvelope, FillModel, Metric, MetricKey, RunDetail } from '../types'
+import type { ManualBook } from './book'
 import type { Unknowns } from './unknowns'
 
 export type Gap = [number, number]
@@ -81,6 +82,7 @@ export interface ReplayState {
   positions: ReplayPosition[]
   closed: ClosedTrade[]
   pnl: ReplayPnl | null
+  book?: ManualBook | null
   chain_version: number
 }
 export interface MarginCause {

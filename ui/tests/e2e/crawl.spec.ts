@@ -26,6 +26,7 @@ const SHELL_ROUTES: readonly (readonly [string, RegExp])[] = [
   ['/strategies/$id/v/$version', /^\/strategies\/[^/]+\/v\/[^/]+$/],
   ['/compare', /^\/compare$/],
   ['/replay', /^\/replay$/],
+  ['/simulator', /^\/simulator$/],
   ['/jobs', /^\/jobs$/],
   ['/shared', /^\/shared$/],
   ['/share', /^\/share$/],

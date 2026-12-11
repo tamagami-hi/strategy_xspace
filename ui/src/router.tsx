@@ -15,6 +15,7 @@ import { RunResultPage } from './pages/runs/RunResultPage'
 import { RunSetupPage } from './pages/runs/RunSetupPage'
 import { SharePage } from './pages/share/SharePage'
 import { SharedWithMePage } from './pages/shared/SharedWithMePage'
+import { SimulatorPage } from './pages/simulator/SimulatorPage'
 import { AppShell } from './pages/shell/AppShell'
 import { RequireAdmin } from './pages/shell/RequireAdmin'
 import { RequireSession } from './pages/shell/RequireSession'
@@ -79,6 +80,15 @@ const replayRoute = createRoute({
     run: textOf(search.run),
   }),
 })
+const simulatorRoute = createRoute({
+  getParentRoute: () => signedRoute,
+  path: '/simulator',
+  component: SimulatorPage,
+  validateSearch: (search: Record<string, unknown>): { date?: string; underlying?: string } => ({
+    date: textOf(search.date),
+    underlying: textOf(search.underlying),
+  }),
+})
 const runResultRoute = createRoute({ getParentRoute: () => signedRoute, path: '/runs/$id', component: RunResultPage })
 const strategyRoute = createRoute({ getParentRoute: () => signedRoute, path: '/strategies/$id', component: StrategyPage })
 const strategyVersionRoute = createRoute({
@@ -118,6 +128,7 @@ const routeTree = rootRoute.addChildren([
     sweepSetupRoute,
     compareRoute,
     replayRoute,
+    simulatorRoute,
     runResultRoute,
     strategyRoute,
     strategyVersionRoute,

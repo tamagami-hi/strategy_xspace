@@ -6,7 +6,7 @@ import { renderAt, signedIn } from '../../support/routed'
 const PLAIN = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
-  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay'],
+  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay', 'Simulator'],
   Activity: ['Jobs', 'Shared with me', 'Share'],
 }
 const ADMIN = {

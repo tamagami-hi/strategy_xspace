@@ -1,0 +1,103 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { json } from '../pages/admin/serve'
+import { ATM, at } from '../replay/fixtures'
+import { EXPIRY, bookOf, filled, leg, orders, simRoutes, simState, simulate } from './page'
+
+vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
+
+const BOUGHT = leg({ side: 'buy', entry_ts: at(0), entry_paise: 10_170, ltp_paise: 10_170, mtm_paise: 0 })
+const SOLD = leg({ id: 1, side: 'sell', lots: 2, entered_lots: 2, quantity: 130, entry_ts: at(60), ltp_paise: 9_000, mtm_paise: 152_100 })
+const SOLD_OUT = leg({
+  ...SOLD,
+  lots: 0,
+  quantity: 0,
+  ltp_paise: 9_000,
+  mtm_paise: 0,
+  exits: [{ ts: at(120), lots: 2, quantity: 130, price_paise: 9_000, realised_paise: 152_100 }],
+  realised_paise: 152_100,
+})
+
+function legsTable() {
+  return screen.getByRole('table', { name: 'Legs' })
+}
+
+async function showPositions() {
+  await userEvent.click(screen.getByRole('tab', { name: 'Positions' }))
+}
+
+describe('the simulator book', () => {
+  it('buys a strike at the second shown, and lists the leg with its entry in Positions', async () => {
+    const routes = simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [BOUGHT]))) })
+    const { sent } = await simulate(routes)
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    await waitFor(() =>
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 1 }]),
+    )
+    await showPositions()
+    const row = within(legsTable()).getByRole('row', { name: /25,000 CE/ })
+    expect(row).toHaveTextContent('Buy')
+    expect(row).toHaveTextContent('₹101.70')
+    expect(row).toHaveTextContent('09:15:00')
+  })
+
+  it('sells as many lots as the strike asks for', async () => {
+    const routes = simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [SOLD]))) })
+    const { sent } = await simulate(routes)
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    const lots = within(chain).getByRole('spinbutton', { name: 'Lots of 25,000 PE' })
+    await userEvent.clear(lots)
+    await userEvent.type(lots, '3')
+    await userEvent.click(within(chain).getByRole('button', { name: 'Sell 25,000 PE' }))
+    await waitFor(() =>
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'PE', expiry: EXPIRY, strike_paise: ATM }, side: 'sell', lots: 3 }]),
+    )
+  })
+
+  it('says why an order was refused, in the server words', async () => {
+    const refused = json({ error: { code: 'order_refused', message: 'no last price for NIFTY 25,000 CE at 09:15:00' } }, 422)
+    await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': refused }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('no last price for NIFTY 25,000 CE at 09:15:00')
+  })
+
+  it('exits a leg on the other side for its open lots, and moves its MTM to Realised', async () => {
+    const closedBook = bookOf(120, [SOLD_OUT], { realised_paise: 152_100, unrealised_paise: 0, total_paise: 152_100 })
+    const routes = simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(closedBook, { side: 'buy', lots: 2 })) })
+    const { sent } = await simulate(routes, simState(120, bookOf(120, [SOLD])))
+    await showPositions()
+    expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('₹1,521.00')
+    expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹0.00')
+    await userEvent.click(within(legsTable()).getByRole('button', { name: 'Exit leg 1' }))
+    await waitFor(() =>
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 2 }]),
+    )
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹1,521.00'))
+    expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('₹0.00')
+    expect(screen.getByRole('group', { name: 'Total' })).toHaveTextContent('₹1,521.00')
+    expect(within(legsTable()).queryByRole('button', { name: 'Exit leg 1' })).not.toBeInTheDocument()
+    expect(within(legsTable()).getByRole('row', { name: /25,000 CE/ })).toHaveTextContent('Closed')
+  })
+
+  it('reads the book from the stream, an unknown price kept unknown', async () => {
+    const unpriced = leg({ ltp_paise: null, mtm_paise: null })
+    const { send } = await simulate()
+    send(['state', simState(60, bookOf(60, [unpriced], { unrealised_paise: null, total_paise: null }))])
+    await showPositions()
+    expect(within(legsTable()).getByRole('row', { name: /25,000 CE/ })).toHaveTextContent('unknown')
+    expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('unknown')
+    expect(screen.getByRole('group', { name: 'Total' })).toHaveTextContent('unknown')
+  })
+
+  it('keeps an include switch on each leg, all included at first', async () => {
+    await simulate(simRoutes(), simState(60, bookOf(60, [SOLD])))
+    await showPositions()
+    const include = within(legsTable()).getByRole('checkbox', { name: 'Include leg 1 in the payoff' })
+    expect(include).toBeChecked()
+    await userEvent.click(include)
+    expect(include).not.toBeChecked()
+  })
+})
