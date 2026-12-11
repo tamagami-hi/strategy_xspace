@@ -13,6 +13,7 @@ import { LineChart, underwater } from './Charts'
 import { SlippageSection } from './slippage/SlippageSection'
 import { TileGrid } from './Tiles'
 import { type TileBasis, metricTiles } from './tileViews'
+import { SECTION_CHARTS } from './decisionCharts'
 import { CurveStops, UnknownDays } from './Unknown'
 import { ChartCard, type ViewCharts, WorkerChart, WorkerFigure } from './WorkerChart'
 
@@ -65,11 +66,6 @@ function ReturnCharts({
   )
 }
 
-const SECTION_CHARTS: Record<string, string> = {
-  'Trade statistics': 'charts_mae_mfe',
-  Costs: 'charts_costs',
-}
-
 export function PerformanceTab({
   run,
   view,
@@ -93,7 +89,13 @@ export function PerformanceTab({
   return PERFORMANCE.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
       {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} unknown={basis.unknown} />}
-      {SECTION_CHARTS[section.title] && <WorkerChart charts={charts} name={SECTION_CHARTS[section.title]} />}
+      {SECTION_CHARTS[section.title] && (
+        <div className={styles.figures}>
+          {SECTION_CHARTS[section.title].map((name) => (
+            <WorkerChart key={name} charts={charts} name={name} />
+          ))}
+        </div>
+      )}
       {section.title === 'Costs' && <SlippageSection run={run} view={view} delay={delay} />}
     </SectionCard>
   ))

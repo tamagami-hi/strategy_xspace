@@ -49,6 +49,11 @@ const SHARES = new Set([
   'atm_iv_percentile',
   'predicted_turbulent',
   'filtered_turbulent',
+  'mae_share',
+  'mfe_share',
+  'captured_share',
+  'share_of_zero',
+  'mtm_share_of_margin',
 ])
 
 export function significant(value: number) {

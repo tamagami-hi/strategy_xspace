@@ -1,4 +1,5 @@
 import { figureLine, figureTitle } from '../../results/analysisLabels'
+import { plateauFigure } from '../../results/decisionLabels'
 
 export const WALK_FORWARD_GROUP = 'Walk-forward'
 const OVERFITTING = 'Overfitting'
@@ -11,7 +12,8 @@ const STABILITY = 'sweep_stability_'
 const HEATMAP = 'sweep_heatmap_'
 
 const ABOUT: Record<string, string> = {
-  [WALK_FORWARD_GROUP]: 'The out-of-sample windows stitched together, and the parameters each window chose in sample.',
+  [WALK_FORWARD_GROUP]:
+    'The out-of-sample windows stitched together, the parameters each window chose in sample, and whether they sit on a plateau.',
   [OVERFITTING]: 'Whether the trial chosen in sample holds up out of sample, over the combinations of the session groups.',
   [AROUND]: `The objective as one parameter moves, ${HELD}.`,
   [PAIRS]: `The objective over two parameters at a time, ${HELD}.`,
@@ -98,6 +100,11 @@ function windowedLabel(name: string): Label | null {
   return null
 }
 
+function plateauLabel(name: string): Label | null {
+  const found = plateauFigure(name)
+  return found === null ? null : [WALK_FORWARD_GROUP, ...found]
+}
+
 function prefixLabel(name: string): Label {
   if (name.startsWith(STABILITY)) {
     return [AROUND, `${name.slice(STABILITY.length)} around the best trial`, null]
@@ -110,7 +117,7 @@ function prefixLabel(name: string): Label {
 
 export function figureGroups(figures: readonly string[], parameters: readonly string[], walkForward: boolean): FigureGroup[] {
   const named = parameterLabels(parameters)
-  const labelOf = (name: string) => FIXED[name] ?? named[name] ?? windowedLabel(name) ?? prefixLabel(name)
+  const labelOf = (name: string) => FIXED[name] ?? named[name] ?? plateauLabel(name) ?? windowedLabel(name) ?? prefixLabel(name)
   const labelled = figures.map((name) => [name, labelOf(name)] as const)
   return GROUPS.map((title) => ({
     title,

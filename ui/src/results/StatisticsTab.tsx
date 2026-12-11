@@ -9,6 +9,7 @@ import styles from '../styles/results.module.css'
 import { noAnalysisText } from './analysisStatus'
 import { CHARTS_GROUP } from './analysisLabels'
 import { AnalysisView } from './AnalysisView'
+import { PLACED_CHARTS } from './decisionCharts'
 import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
 import { TileGrid } from './Tiles'
@@ -84,7 +85,7 @@ export function StatisticsTab({
           listed={row.status}
           starts={starts}
           canAgain={canRequest}
-          leaveOut={[CHARTS_GROUP]}
+          leaveOut={[CHARTS_GROUP, ...PLACED_CHARTS]}
         />
       ) : (
         <p className={styles.note}>{noAnalysisText('view')}</p>

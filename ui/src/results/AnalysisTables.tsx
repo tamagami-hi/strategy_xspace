@@ -10,7 +10,7 @@ import { formatRupees } from '../format/rupees'
 import { istDate, istSeconds } from '../format/time'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
-import { measureText } from './measureText'
+import { measureText, percentText } from './measureText'
 import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
 
 const TIMES = ['ts', 'peak_ts', 'entry_ts', 'exit_ts']
@@ -20,6 +20,8 @@ const LEAST_REM = 4
 const WIDEST_LINE_REM = 24
 const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
 const MEASURED = ['value', 'low', 'high']
+const SUMMED = ['low', 'high', 'total_net_pnl', 'change']
+
 const MONEY_OF: Record<string, readonly string[]> = {
   attribution_days: ['delta', 'gamma', 'theta', 'vega'],
   margin_days: ['span', 'elm', 'premium', 'margin'],
@@ -33,6 +35,21 @@ const MONEY_OF: Record<string, readonly string[]> = {
   conditional: ['ci_low', 'ci_high'],
   regimes_markov_conditional: ['ci_low', 'ci_high'],
   regimes_hmm_conditional: ['ci_low', 'ci_high'],
+  ...Object.fromEntries(
+    ['entry_time', 'entry_dte', 'filters', 'triggers', 'exits_stop_sweep', 'exits_target_sweep'].map((table) => [
+      table,
+      SUMMED,
+    ]),
+  ),
+  entry_dte_difference: ['difference', 'low', 'high'],
+  cost_sensitivity: ['slippage_paise', 'low', 'high'],
+  tail_worst_days: ['max_open_loss', 'margin'],
+}
+
+const SHARE_OF: Record<string, readonly string[]> = {
+  exits_stop_sweep: ['level'],
+  exits_target_sweep: ['level'],
+  cost_sensitivity: ['slippage_pct'],
 }
 
 interface Placed {
@@ -47,6 +64,9 @@ function numberText(table: string, column: string, value: number, row: TableRow)
   const measure = row.metric ?? row.measure
   if (typeof measure === 'string' && MEASURED.includes(column)) {
     return measureText(measure, value)
+  }
+  if (SHARE_OF[table]?.includes(column)) {
+    return percentText(value)
   }
   return MONEY_OF[table]?.includes(column) ? formatRupees(value) : measureText(column, value)
 }

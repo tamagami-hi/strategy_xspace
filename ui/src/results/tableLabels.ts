@@ -36,6 +36,17 @@ const TITLES: Record<string, string> = {
   walk_forward: 'Walk-forward windows',
   snooping: 'Trials tested for snooping',
   sweep_surface: 'Trials by parameter',
+  entry_time: 'P&L per position by time of entry',
+  entry_dte: 'P&L per position by underlying and days to expiry',
+  entry_dte_difference: 'Expiry day less the day before, by underlying',
+  filters: 'P&L per position by IV percentile, gap and shape of the day',
+  exits_shares: 'Open P&L and premium kept over the credit, by quantile',
+  exits_stop_sweep: 'A stop at each share of the credit',
+  exits_target_sweep: 'A target at each share of the credit',
+  triggers: 'P&L per leg by exit rule and re-entry',
+  cost_sensitivity: 'Net P&L by slippage percentage',
+  tail_worst_days: 'The five worst days',
+  walk_forward_plateau: 'Each window’s grid in sample',
 }
 
 const WORDS: Record<string, string> = {
@@ -64,6 +75,9 @@ const WORDS: Record<string, string> = {
 
 const FIRST = [
   'date',
+  'underlying',
+  'level',
+  'slippage_pct',
   'ts',
   'moment',
   'window',

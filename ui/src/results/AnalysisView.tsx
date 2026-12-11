@@ -98,7 +98,7 @@ function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: read
   const groups = GROUP_ORDER.map((title) => ({
     title,
     items: items.filter(([name]) => groupOfItem(name) === title),
-    figures: detail.figures.filter((name) => groupOfFigure(name) === title),
+    figures: detail.figures.filter((name) => groupOfFigure(name) === title && !leaveOut.includes(name)),
   })).filter((group) => !leaveOut.includes(group.title) && (group.items.length > 0 || group.figures.length > 0))
   return (
     <>

@@ -1,3 +1,5 @@
+import { DECISION_FIGURES, DECISION_GROUPS, DECISION_ITEMS, plateauFigure } from './decisionLabels'
+
 export interface AnalysisGroup {
   name: string
   about: string
@@ -7,6 +9,7 @@ export interface AnalysisGroup {
 export const EDGE_ANALYSES = ['permutation', 'sign_tests', 'bootstrap']
 
 export const ANALYSIS_GROUPS: readonly AnalysisGroup[] = [
+  ...DECISION_GROUPS,
   {
     name: 'Uncertainty',
     about: 'How far the figures could move on other draws of the same days and trades.',
@@ -166,6 +169,7 @@ export const ITEM_LABELS: Record<string, string> = {
   'sizing.ruin': 'Risk of ruin at the sizes',
   'charts.days': 'Days drawn',
   'charts.mae_mfe': 'MAE and MFE drawn as a share of the credit',
+  ...DECISION_ITEMS,
 }
 
 export const FIGURES: Record<string, readonly [title: string, line: string]> = {
@@ -257,6 +261,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
     'The mean net P&L per position by the time of entry, in 15-minute buckets, with its 95% interval.',
   ],
   charts_leg_mean: ['By leg, mean', 'The mean net P&L per leg by leg, with its 95% interval.'],
+  ...DECISION_FIGURES,
 }
 
 const NEWER: Record<string, string> = {
@@ -294,12 +299,16 @@ export function itemLabel(key: string) {
   return ITEM_LABELS[key] ?? key
 }
 
+function figureOf(name: string) {
+  return FIGURES[name] ?? plateauFigure(name)
+}
+
 export function figureTitle(name: string) {
-  return FIGURES[name]?.[0] ?? name
+  return figureOf(name)?.[0] ?? name
 }
 
 export function figureLine(name: string) {
-  return FIGURES[name]?.[1] ?? null
+  return figureOf(name)?.[1] ?? null
 }
 
 export const EDGE_GROUP = 'Is the edge real'

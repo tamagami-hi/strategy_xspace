@@ -8,6 +8,8 @@ describe("an analysis's tables", () => {
     expect(tableTitle('clustering_forecast')).toBe('Volatility forecast, day by day')
     expect(tableTitle('some_new_table')).toBe('Some new table')
     expect(tableTitle('options_variance_premium')).toBe('Variance premium, position by position')
+    expect(tableTitle('exits_stop_sweep')).toBe('A stop at each share of the credit')
+    expect(tableTitle('walk_forward_plateau')).toBe('Each window’s grid in sample')
   })
 
   it('names the loss-follows-loss check in words', () => {
@@ -23,6 +25,9 @@ describe("an analysis's tables", () => {
   it('puts what a row is first, leaves its ids out and reads each column in words', () => {
     expect(shownColumns(['avg_win', 'label', 'regime', 'risk_free_rate_id', 'sharpe'])).toEqual(['regime', 'label', 'avg_win', 'sharpe'])
     expect(columnTitle('ci_low')).toBe('CI low')
+    expect(shownColumns(['positions', 'bucket', 'underlying'])).toEqual(['underlying', 'bucket', 'positions'])
+    expect(shownColumns(['stopped', 'level'])).toEqual(['level', 'stopped'])
+    expect(shownColumns(['net_pnl', 'slippage_pct'])).toEqual(['slippage_pct', 'net_pnl'])
     expect(['avg_win', 'forward_paise', 'mean_dte', 'sd_net_pnl'].map(columnTitle)).toEqual([
       'Average win',
       'Forward',
@@ -72,6 +77,32 @@ describe("an analysis's tables", () => {
     ['conditional', 'ci_low', { ci_low: -10_050 }, '-₹100.50'],
     ['regimes_hmm_conditional', 'ci_high', { ci_high: 20_000 }, '₹200.00'],
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
+    ['entry_time', 'mean_net_pnl', { mean_net_pnl: -12345 }, '-₹123.45'],
+    ['entry_time', 'low', { low: -50000 }, '-₹500.00'],
+    ['entry_time', 'high', { high: 25000 }, '₹250.00'],
+    ['entry_time', 'total_net_pnl', { total_net_pnl: null }, 'unknown'],
+    ['entry_time', 'small_sample', { small_sample: true }, 'yes'],
+    ['entry_dte', 'positions', { positions: 12 }, '12'],
+    ['entry_dte_difference', 'difference', { difference: 4200 }, '₹42.00'],
+    ['filters', 'total_net_pnl', { total_net_pnl: 90000 }, '₹900.00'],
+    ['exits_shares', 'mae_share', { mae_share: 0.425 }, '42.5%'],
+    ['exits_shares', 'captured_share', { captured_share: -0.3 }, '-30%'],
+    ['exits_stop_sweep', 'level', { level: 1.5 }, '150%'],
+    ['exits_stop_sweep', 'change', { change: -7500 }, '-₹75.00'],
+    ['exits_target_sweep', 'level', { level: 0.5 }, '50%'],
+    ['exits_target_sweep', 'stopped', { stopped: 3 }, '3'],
+    ['triggers', 'legs', { legs: 9 }, '9'],
+    ['triggers', 'mean_net_pnl', { mean_net_pnl: 1000 }, '₹10.00'],
+    ['cost_sensitivity', 'slippage_pct', { slippage_pct: 0.005 }, '0.5%'],
+    ['cost_sensitivity', 'slippage_paise', { slippage_paise: 123456 }, '₹1,234.56'],
+    ['cost_sensitivity', 'net_pnl', { net_pnl: 500000 }, '₹5,000.00'],
+    ['cost_sensitivity', 'low', { low: 100 }, '₹1.00'],
+    ['cost_sensitivity', 'share_of_zero', { share_of_zero: 0.8 }, '80%'],
+    ['tail_worst_days', 'max_open_loss', { max_open_loss: -2_000_000 }, '-₹20,000.00'],
+    ['tail_worst_days', 'margin', { margin: 15_000_000 }, '₹1,50,000.00'],
+    ['tail_worst_days', 'mtm_share_of_margin', { mtm_share_of_margin: -0.133 }, '-13.3%'],
+    ['walk_forward_plateau', 'chosen', { chosen: true }, 'yes'],
+    ['walk_forward_plateau', 'in_sample_objective', { in_sample_objective: 40 }, '40'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)
   })

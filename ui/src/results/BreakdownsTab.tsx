@@ -11,6 +11,7 @@ import { reasonName } from '../format/reasons'
 import { formatRupees } from '../format/rupees'
 import { partsText, cellParts } from '../format/causes'
 import { shownOr } from './Unknown'
+import { BREAKDOWN_CHARTS } from './decisionCharts'
 import { ChartCard, type ViewCharts, WorkerChart } from './WorkerChart'
 
 const KINDS = [
@@ -22,8 +23,6 @@ const KINDS = [
   ['leg', 'Leg'],
   ['vix_band', 'VIX band'],
 ] as const
-
-const WORKER_BREAKDOWNS = ['charts_dte_weekday', 'charts_time_of_day', 'charts_leg']
 
 const HEADERS = ['Legs', 'Win rate', 'Net', 'Average win', 'Average loss', 'Max profit', 'Max loss']
 
@@ -130,7 +129,7 @@ export function BreakdownsTab({ run, view, charts }: { run: string; view: string
       <ReadFailure what="The breakdown" query={breakdown} alone={problemsOf} />
       {breakdown.data && <Rows name={name} by={shown} rows={breakdown.data.rows} />}
       <div className={styles.charts}>
-        {WORKER_BREAKDOWNS.map((name) => (
+        {BREAKDOWN_CHARTS.map((name) => (
           <WorkerChart key={name} charts={charts} name={name} />
         ))}
       </div>

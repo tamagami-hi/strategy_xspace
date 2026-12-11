@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import { figureLine, figureTitle, groupOfFigure, groupOfItem, itemLabel, itemPlace } from '../../src/results/analysisLabels'
+import { methodText, valueText } from '../../src/results/analysisValues'
+import { BREAKDOWN_CHARTS, SECTION_CHARTS, placedInTabs } from '../../src/results/decisionCharts'
+
+const ITEMS: [key: string, group: string][] = [
+  ['entry.positions', 'Entry and expiry'],
+  ['entry.dte0_less_dte1', 'Entry and expiry'],
+  ['filters.iv_percentile', 'Filters and day types'],
+  ['filters.gap_size', 'Filters and day types'],
+  ['filters.day_shape', 'Filters and day types'],
+  ['exits.mae_share', 'Stops, targets and premium'],
+  ['exits.mfe_share', 'Stops, targets and premium'],
+  ['exits.premium_captured', 'Stops, targets and premium'],
+  ['exits.mtm_path', 'Stops, targets and premium'],
+  ['triggers.re_entries', 'Triggers and costs'],
+  ['triggers.re_entry_net_pnl', 'Triggers and costs'],
+  ['cost_sensitivity.net_pnl_at_0pct', 'Triggers and costs'],
+  ['cost_sensitivity.net_pnl_at_0_5pct', 'Triggers and costs'],
+  ['cost_sensitivity.net_pnl_at_1pct', 'Triggers and costs'],
+  ['cost_sensitivity.net_pnl_at_2pct', 'Triggers and costs'],
+  ['tail.worst_day', 'Tail and margin'],
+  ['tail.worst_intraday_on_margin', 'Tail and margin'],
+  ['tail.return_on_margin', 'Tail and margin'],
+  ['walk_forward.net_pnl', 'Walk-forward'],
+  ['walk_forward.max_drawdown', 'Walk-forward'],
+  ['walk_forward.plateau', 'Walk-forward'],
+  ['walk_forward.efficiency', 'Walk-forward'],
+]
+
+const FIGURES: [name: string, group: string][] = [
+  ['entry_time', 'Entry and expiry'],
+  ['entry_dte', 'Entry and expiry'],
+  ['filters_iv_percentile', 'Filters and day types'],
+  ['filters_gap_size', 'Filters and day types'],
+  ['filters_day_shape', 'Filters and day types'],
+  ['exits_stop_sweep', 'Stops, targets and premium'],
+  ['exits_target_sweep', 'Stops, targets and premium'],
+  ['exits_mae', 'Stops, targets and premium'],
+  ['exits_premium_captured', 'Stops, targets and premium'],
+  ['triggers_exit_reason', 'Triggers and costs'],
+  ['triggers_re_entry', 'Triggers and costs'],
+  ['cost_sensitivity', 'Triggers and costs'],
+]
+
+describe("the decision analyses' numbers and figures", () => {
+  it.each(ITEMS)('names %s in words and puts it in %s', (key, group) => {
+    expect(itemLabel(key)).not.toBe(key)
+    expect(groupOfItem(key)).toBe(group)
+  })
+
+  it.each(FIGURES)('titles %s, says what it shows and puts it in %s', (name, group) => {
+    expect(figureTitle(name)).not.toBe(name)
+    expect(figureLine(name)).not.toBeNull()
+    expect(groupOfFigure(name)).toBe(group)
+  })
+
+  it("lists the walk-forward efficiency after the plateau, out of the walk-forward's headline", () => {
+    expect(itemPlace('walk_forward.net_pnl')).toBeLessThan(itemPlace('walk_forward.plateau'))
+    expect(itemPlace('walk_forward.plateau')).toBeLessThan(itemPlace('walk_forward.efficiency'))
+  })
+
+  it('says beside the efficiency that short windows make it a note, not a headline', () => {
+    const short = 'the shortest out-of-sample window has 2 sessions, under 60: read the ratio as a note, not a headline'
+    const item = { value: 0.12, n: 4, unit: 'ratio', method: 'm', params: { short_windows: short, reading: 'r' } }
+    expect(methodText(item, 'walk_forward.efficiency')).toBe(`m; r; ${short}`)
+  })
+
+  it('reads a ratio of the plateau as a share, and an unknown margin figure with its reason', () => {
+    expect(valueText('walk_forward.plateau', { value: 0.84, n: 2, unit: 'ratio' })).toBe('84%')
+    const reason = 'margin is read only by the margin analysis'
+    expect(valueText('tail.return_on_margin', { value: null, n: 0, unit: 'fraction', params: { reason } })).toBe(
+      `unknown: ${reason}`,
+    )
+  })
+
+  it('titles each window of the plateau map by its window', () => {
+    expect(figureTitle('walk_forward_plateau_3')).toBe('The objective over the grid in sample, window 3')
+    expect(figureLine('walk_forward_plateau_3')).not.toBeNull()
+    expect(groupOfFigure('walk_forward_plateau_3')).toBe('Walk-forward')
+  })
+})
+
+describe("the decision figures' tabs", () => {
+  it('places every decision figure in one category tab, and only once', () => {
+    const placed = [...BREAKDOWN_CHARTS, ...Object.values(SECTION_CHARTS).flat()]
+    expect(new Set(placed).size).toBe(placed.length)
+    expect(FIGURES.map(([name]) => name).filter((name) => !placed.includes(name))).toEqual([])
+  })
+
+  it('leaves out of the statistics only the figures a tab shows', () => {
+    expect(placedInTabs('exits_stop_sweep')).toBe(true)
+    expect(placedInTabs('charts_costs')).toBe(true)
+    expect(placedInTabs('conditional_gap')).toBe(false)
+  })
+})

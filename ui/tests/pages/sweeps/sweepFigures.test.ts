@@ -15,6 +15,19 @@ describe("the sweep's figures, read", () => {
     ])
   })
 
+  it("names each window's plateau map by its window, in the walk-forward group", () => {
+    expect(titles(['walk_forward_equity', 'walk_forward_plateau_0', 'walk_forward_plateau_1'], true)).toEqual([
+      [
+        'Walk-forward',
+        [
+          'Stitched out-of-sample equity',
+          'The objective over the grid in sample, window 0',
+          'The objective over the grid in sample, window 1',
+        ],
+      ],
+    ])
+  })
+
   it('keeps the walk-forward group for its purge reading when the worker drew none of its figures', () => {
     const [group] = figureGroups([], PARAMETERS, true)
     expect(group).toEqual({ title: 'Walk-forward', about: expect.any(String), figures: [] })
