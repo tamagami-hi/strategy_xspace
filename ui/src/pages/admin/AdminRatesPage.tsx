@@ -72,77 +72,82 @@ export function AdminRatesPage() {
     ask(`Correct the rate from ${row?.effective_from} to ${input.rate_pct}%: ${input.note}.`, () => correct.mutate(input))
   }
   const corrected = correction.draft
+  const settled = !rates.isPending && !imported.isPending
   return (
     <section className={styles.page} aria-label="Risk-free rate">
       <ReadFailure what="The rates" query={rates} />
       <ReadFailure what="The rate import" query={imported} />
-      <div className={styles.sections}>
-        <RateImport state={imported.data} />
-        {imported.data && (
-          <RateDisagreements disagreements={imported.data.disagreements} undated={imported.data.undated} fixes={fixes} />
-        )}
-      </div>
-      <form key={`entry-${entry.times}`} ref={entryForm} className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
-        <h2>Enter a rate</h2>
-        <Fields>
-          <label>
-            From
-            <input name="effective_from" type="date" required defaultValue={entry.draft.effective_from} />
-          </label>
-          <label>
-            Rate, %
-            <input name="rate_pct" inputMode="decimal" required defaultValue={entry.draft.rate_pct} />
-          </label>
-          <label>
-            Note
-            <input name="note" defaultValue={entry.draft.note} />
-          </label>
-        </Fields>
-        <Submit>
-          <button type="submit" data-variant="primary">
-            Enter the rate
-          </button>
-        </Submit>
-      </form>
-      <Problems error={enter.error} />
-      {(rates.isPending || rows.length > 0) && (
-        <form
-          key={`correction-${correction.times}`}
-          ref={correctionForm}
-          className={styles.form}
-          onSubmit={submitCorrection}
-          aria-label="Correct a rate"
-        >
-          <h2>Correct a rate</h2>
-          <Fields>
-            <label>
-              The row from
-              <select name="id" defaultValue={corrected === null ? undefined : String(corrected.id)}>
-                {rows.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.effective_from}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Corrected rate, %
-              <input name="rate_pct" inputMode="decimal" required defaultValue={corrected?.rate_pct ?? ''} />
-            </label>
-            <label>
-              Why
-              <input name="note" required defaultValue={corrected?.note ?? ''} />
-            </label>
-          </Fields>
-          <Submit>
-            <button type="submit" data-variant="primary" disabled={rows.length === 0}>
-              Correct the rate
-            </button>
-          </Submit>
-        </form>
+      {settled && (
+        <>
+          <div className={styles.sections}>
+            <RateImport state={imported.data} />
+            {imported.data && (
+              <RateDisagreements disagreements={imported.data.disagreements} undated={imported.data.undated} fixes={fixes} />
+            )}
+          </div>
+          <form key={`entry-${entry.times}`} ref={entryForm} className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
+            <h2>Enter a rate</h2>
+            <Fields>
+              <label>
+                From
+                <input name="effective_from" type="date" required defaultValue={entry.draft.effective_from} />
+              </label>
+              <label>
+                Rate, %
+                <input name="rate_pct" inputMode="decimal" required defaultValue={entry.draft.rate_pct} />
+              </label>
+              <label>
+                Note
+                <input name="note" defaultValue={entry.draft.note} />
+              </label>
+            </Fields>
+            <Submit>
+              <button type="submit" data-variant="primary">
+                Enter the rate
+              </button>
+            </Submit>
+          </form>
+          <Problems error={enter.error} />
+          {rows.length > 0 && (
+            <form
+              key={`correction-${correction.times}`}
+              ref={correctionForm}
+              className={styles.form}
+              onSubmit={submitCorrection}
+              aria-label="Correct a rate"
+            >
+              <h2>Correct a rate</h2>
+              <Fields>
+                <label>
+                  The row from
+                  <select name="id" defaultValue={corrected === null ? undefined : String(corrected.id)}>
+                    {rows.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.effective_from}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Corrected rate, %
+                  <input name="rate_pct" inputMode="decimal" required defaultValue={corrected?.rate_pct ?? ''} />
+                </label>
+                <label>
+                  Why
+                  <input name="note" required defaultValue={corrected?.note ?? ''} />
+                </label>
+              </Fields>
+              <Submit>
+                <button type="submit" data-variant="primary" disabled={rows.length === 0}>
+                  Correct the rate
+                </button>
+              </Submit>
+            </form>
+          )}
+          <Problems error={correct.error} />
+          <RateRows rows={rows} read={rates.data !== undefined} />
+        </>
       )}
-      <Problems error={correct.error} />
-      <RateRows rows={rows} read={rates.data !== undefined} />
       {question}
     </section>
   )

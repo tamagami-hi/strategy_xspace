@@ -69,7 +69,7 @@ function page(imported: RateImportState, rows = [row(7, '2025-12-05', '5.25', tr
 describe('Admin -> Rates, the import', () => {
   it('names each row by its source and marks an imported row unverified with a Verify button', async () => {
     const sent = page(state())
-    const table = screen.getByRole('table', { name: 'The RBI repo rate' })
+    const table = await screen.findByRole('table', { name: 'The RBI repo rate' })
     await within(table).findByText('2025-06-06')
     const imported = within(table).getByText('2025-12-05').closest('tr') as HTMLElement
     const entered = within(table).getByText('2025-06-06').closest('tr') as HTMLElement
@@ -85,14 +85,14 @@ describe('Admin -> Rates, the import', () => {
   })
   it('says who verified an imported row once it is', async () => {
     page(state(), [row(7, '2025-12-05', '5.25', true, true)])
-    const table = screen.getByRole('table', { name: 'The RBI repo rate' })
+    const table = await screen.findByRole('table', { name: 'The RBI repo rate' })
     const imported = (await within(table).findByText('2025-12-05')).closest('tr') as HTMLElement
     expect(imported).toHaveTextContent('Verified by admin')
     expect(within(imported).queryByText('Unverified')).not.toBeInTheDocument()
   })
   it('says when the folder was last read, its newest week and the files read, and imports on asking', async () => {
     const sent = page(state({ folder_changed: true }))
-    const line = screen.getByRole('region', { name: "RBI's figures" })
+    const line = await screen.findByRole('region', { name: "RBI's figures" })
     await within(line).findByText(/Last read/)
     expect(line).toHaveTextContent('Last read 2026-12-07 17:30: the newest week ended 2026-12-04 at 5.25%, no row entered')
     expect(line).toHaveTextContent(`changes.json ${'a'.repeat(12)}`)
@@ -105,7 +105,7 @@ describe('Admin -> Rates, the import', () => {
   })
   it('says the import is unconfigured without the folder, and why a failed one entered nothing', async () => {
     page(state({ configured: false, last: null }))
-    const line = screen.getByRole('region', { name: "RBI's figures" })
+    const line = await screen.findByRole('region', { name: "RBI's figures" })
     await within(line).findByText(/not configured/)
     expect(line).toHaveTextContent('The rate import is not configured: it needs SSP_RATES_DIR')
     expect(within(line).getByRole('button', { name: 'Import now' })).toBeDisabled()
@@ -180,7 +180,7 @@ describe('Admin -> Rates, the import', () => {
   })
   it('says an import is waiting and asks for no second one', async () => {
     page(state({ waiting: true }))
-    const line = screen.getByRole('region', { name: "RBI's figures" })
+    const line = await screen.findByRole('region', { name: "RBI's figures" })
     expect(await within(line).findByText('An import is waiting')).toBeInTheDocument()
     expect(within(line).getByRole('button', { name: 'Import now' })).toBeDisabled()
   })

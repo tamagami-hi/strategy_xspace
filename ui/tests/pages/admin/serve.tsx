@@ -11,7 +11,19 @@ export interface Sent {
   body: unknown
 }
 export type Route = (body: unknown) => Response
-export function serve(routes: Record<string, Route>) {
+export type Later = (body: unknown) => Promise<Response>
+export interface Held {
+  route: Later
+  answer: (value: unknown) => void
+}
+export function held(): Held {
+  let answer: (value: unknown) => void = () => undefined
+  const response = new Promise<Response>((resolve) => {
+    answer = (value) => resolve(Response.json(value))
+  })
+  return { route: () => response, answer: (value) => answer(value) }
+}
+export function serve(routes: Record<string, Route | Later>) {
   const sent: Sent[] = []
   vi.stubGlobal(
     'fetch',

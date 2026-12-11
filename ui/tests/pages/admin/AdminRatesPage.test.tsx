@@ -4,8 +4,18 @@ import { describe, expect, it } from 'vitest'
 import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
 import { RateReminder, reminderText } from '../../../src/pages/admin/RateReminder'
 import { renderAt } from '../../support/routed'
-import { changes, confirmChange, json, me, renderWithClient, serve } from './serve'
+import { changes, confirmChange, held, json, me, renderWithClient, serve } from './serve'
 const RATES = '/api/v1/admin/risk-free-rates'
+const IMPORT = '/api/v1/admin/rates/import'
+const IMPORT_STATE = {
+  configured: false,
+  last: null,
+  folder_changed: false,
+  open: 0,
+  waiting: false,
+  disagreements: [],
+  undated: [],
+}
 const row = (id: number, from: string, pct: string, note: string | null) => ({
   id,
   effective_from: from,
@@ -47,14 +57,26 @@ describe('AdminRatesPage', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Correct a rate' })).not.toBeInTheDocument()
   })
-  it('keeps the correction form in its place while the rates are read, so the table below never moves', async () => {
-    serve({ 'GET /api/v1/auth/me': me(), [`GET ${RATES}`]: json({ items: [row(7, '2026-10-01', '5.25', null)] }) })
+  it('draws its figures, forms and table only once both reads have answered, so nothing on it moves', async () => {
+    const imported = held()
+    const sent = serve({
+      'GET /api/v1/auth/me': me(),
+      [`GET ${RATES}`]: json({ items: [row(7, '2026-10-01', '5.25', null)] }),
+      [`GET ${IMPORT}`]: imported.route,
+    })
     renderWithClient(<AdminRatesPage />)
-    expect(screen.getByRole('form', { name: 'Correct a rate' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Correct the rate' })).toBeDisabled()
-    expect(await screen.findByText('5.25%')).toBeInTheDocument()
+    await waitFor(() => expect(sent.map((each) => each.path)).toEqual(expect.arrayContaining([RATES, IMPORT])))
+    await new Promise((settle) => setTimeout(settle, 0))
+    expect(screen.queryByRole('region', { name: "RBI's figures" })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Enter a rate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Correct a rate' })).not.toBeInTheDocument()
+    expect(screen.queryByText('5.25%')).not.toBeInTheDocument()
+    imported.answer(IMPORT_STATE)
+    expect(await screen.findByRole('region', { name: "RBI's figures" })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Enter a rate' })).toBeInTheDocument()
     expect(screen.getByRole('form', { name: 'Correct a rate' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Correct the rate' })).toBeEnabled()
+    expect(screen.getByText('5.25%')).toBeInTheDocument()
   })
   it('corrects a row with its reason', async () => {
     const sent = serve({
