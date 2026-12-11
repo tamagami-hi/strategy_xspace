@@ -1,17 +1,22 @@
 use crate::replay::book::Instrument;
+use crate::replay::futures::NoFutures;
 use ssp_core::archive::chain::header::IST;
+use ssp_core::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
 
 const PAISE: i64 = 100;
 const ATTACHED: &str =
     "a manual book is kept only on a replay with no strategy, and this replay follows one";
 const NO_CHAIN: &str = "the day has no option chain: a stock's day holds its last price, and a candle day with no chain file its spot";
-const NO_FUTURE: &str = "the replay's day holds no future: an index's day holds its option chain only, and a stock's day its last price";
+const NO_FUTURE: &str = "the replay's day holds no future";
+const CANDLES: &str = "a candle replay does not read the FUTURES folder";
 const OFF_AXIS: &str = "its strike is not on that second's frame";
+const NO_FRAME: &str = "the futures file has no frame at or before it";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoPrice {
     OffAxis,
+    NoFrame,
     NoTrade,
 }
 
@@ -19,10 +24,16 @@ pub enum NoPrice {
 pub enum Refusal {
     StrategyAttached,
     NoChain,
-    NoFuture,
+    NoFuture {
+        why: NoFutures,
+    },
     OtherExpiry {
         asked: Date,
         held: Date,
+    },
+    OtherFutures {
+        asked: Date,
+        held: Vec<Date>,
     },
     NotInDay {
         strike_paise: i64,
@@ -34,6 +45,7 @@ pub enum Refusal {
     },
     NoLotSize {
         underlying: String,
+        kind: InstrumentKind,
         expiry: Date,
     },
     TooMany {
@@ -67,6 +79,46 @@ pub fn clock(second: u64) -> String {
     })
 }
 
+fn listed(dates: &[Date]) -> String {
+    let named: Vec<String> = dates.iter().map(Date::to_string).collect();
+    match named.split_last() {
+        None => "on no date".to_string(),
+        Some((last, [])) => format!("on {last}"),
+        Some((last, rest)) => format!("on {} and {last}", rest.join(", ")),
+    }
+}
+
+fn kind_words(kind: InstrumentKind) -> &'static str {
+    match kind {
+        InstrumentKind::IndexOption => "index options",
+        InstrumentKind::IndexFuture => "index futures",
+        InstrumentKind::StockFuture => "stock futures",
+        InstrumentKind::Equity
+        | InstrumentKind::EquityIntraday
+        | InstrumentKind::EquityDelivery => "equity",
+    }
+}
+
+fn no_future(why: &NoFutures) -> String {
+    let because = match why {
+        NoFutures::NoFile { folder, date } => {
+            format!("the archive has no {folder} file for {date}")
+        }
+        NoFutures::NoRow {
+            folder,
+            date,
+            symbol,
+        } => format!("{date}'s {folder} file has no {symbol} row"),
+        NoFutures::Unread {
+            folder,
+            date,
+            error,
+        } => format!("{date}'s {folder} file could not be read: {error}"),
+        NoFutures::Candles => CANDLES.to_string(),
+    };
+    format!("{NO_FUTURE}: {because}")
+}
+
 fn named(instrument: &Instrument) -> String {
     let strike = instrument.strike_paise().map(rupees);
     let parts = [Some(instrument.expiry.to_string()), strike];
@@ -79,8 +131,10 @@ impl Refusal {
         match self {
             Self::StrategyAttached => "strategy_attached",
             Self::NoChain => "no_chain",
-            Self::NoFuture => "no_future",
-            Self::OtherExpiry { .. } | Self::NotInDay { .. } => "not_in_day",
+            Self::NoFuture { .. } => "no_future",
+            Self::OtherExpiry { .. } | Self::OtherFutures { .. } | Self::NotInDay { .. } => {
+                "not_in_day"
+            }
             Self::NoPrice { .. } => "no_price",
             Self::NoLotSize { .. } => "no_lot_size",
             Self::TooMany { .. } => "too_many_lots",
@@ -94,9 +148,12 @@ impl Refusal {
         match self {
             Self::StrategyAttached => ATTACHED.to_string(),
             Self::NoChain => NO_CHAIN.to_string(),
-            Self::NoFuture => NO_FUTURE.to_string(),
+            Self::NoFuture { why } => no_future(why),
             Self::OtherExpiry { asked, held } => {
                 format!("the day's chain expires on {held}, not on {asked}")
+            }
+            Self::OtherFutures { asked, held } => {
+                format!("the day's futures expire {}, not on {asked}", listed(held))
             }
             Self::NotInDay { strike_paise } => {
                 format!("strike {} is not on the day's chain", rupees(*strike_paise))
@@ -109,11 +166,17 @@ impl Refusal {
                 let (name, at) = (named(instrument), clock(*second));
                 match why {
                     NoPrice::OffAxis => format!("{name} has no price at {at}: {OFF_AXIS}"),
+                    NoPrice::NoFrame => format!("{name} has no price at {at}: {NO_FRAME}"),
                     NoPrice::NoTrade => format!("{name} has no last traded price at {at}"),
                 }
             }
-            Self::NoLotSize { underlying, expiry } => format!(
-                "no lot size is in force for {underlying} index options expiring on {expiry}"
+            Self::NoLotSize {
+                underlying,
+                kind,
+                expiry,
+            } => format!(
+                "no lot size is in force for {underlying} {} expiring on {expiry}",
+                kind_words(*kind)
             ),
             Self::TooMany { lots } => format!("{lots} lots are more units than the book counts"),
             Self::BookFull => format!("the book holds {} legs, as many as it can", u16::MAX),

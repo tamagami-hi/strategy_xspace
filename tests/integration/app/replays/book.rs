@@ -199,7 +199,12 @@ async fn an_option_with_no_price_at_the_second_or_not_in_the_day_is_refused_and_
     );
     let future = json!({"instrument": {"kind": "FUT", "expiry": EXPIRY}, "side": "buy", "lots": 1});
     let future = order(&app, &admin, &id, future).await;
-    assert_eq!(refusal(&future, "order_refused").0, "no_future");
+    let none =
+        "the replay's day holds no future: the archive has no INDICES_FnO file for 2026-08-31";
+    assert_eq!(
+        refusal(&future, "order_refused"),
+        ("no_future".to_string(), none.to_string())
+    );
     for (body, path) in [
         (option("CE", EXPIRY, held, "buy", 0), "lots"),
         (option("CE", EXPIRY, held, "buy", -2), "lots"),

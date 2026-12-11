@@ -1,6 +1,6 @@
 use super::{Session, no_pnl};
 use crate::replay::book_view::{closed_view, pnl_view, positions_view};
-use crate::replay::manual::{BookAsked, price_at};
+use crate::replay::manual::BookAsked;
 use crate::replay::refusal::Refusal;
 use crate::replay::step_day::StepDay;
 use serde_json::{Value, json};
@@ -36,14 +36,14 @@ impl<D: StepDay> Session<'_, D> {
                 book: Value::Null,
             };
         };
-        let view = self.replay.view();
-        let priced = |instrument: &_| price_at(view, instrument);
+        let (view, second) = (self.replay.view(), self.replay.second());
+        let priced = |instrument: &_| manual.price(view, second, instrument);
         let book = manual.book();
         Figures {
             positions: positions_view(book, priced),
             closed: closed_view(book),
             pnl: pnl_view(book, priced),
-            book: manual.view(view, self.replay.second()),
+            book: manual.view(view, second),
         }
     }
 }

@@ -9,6 +9,7 @@ pub mod candle_series;
 pub mod day;
 pub mod drive;
 pub mod ended;
+pub mod futures;
 pub mod grid;
 pub mod history;
 pub mod iv;

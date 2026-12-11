@@ -1,12 +1,13 @@
 use crate::replay::book::{Contract, Exit, Instrument, Leg, ManualBook, Order};
 use crate::replay::book_trades::trades_of;
 use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
+use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::margin::MarginBook;
 use crate::replay::refusal::{NoPrice, Refusal};
 use crate::replay::series::held_strike;
 use serde_json::Value;
-use ssp_core::archive::chain::columns::PriceField;
-use ssp_core::archive::layout::Underlying;
+use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
+use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::costs::lots::{Lot, lot_size};
 use ssp_core::exchange::Exchange;
 use ssp_core::registry::key::{Index, Key};
@@ -23,6 +24,7 @@ pub struct ManualRows {
     pub sessions: Vec<SessionRow>,
     pub holidays: Vec<HolidayRow>,
     pub lot_sizes: Vec<LotSizeRow>,
+    pub futures: Futures,
 }
 
 pub struct Asked {
@@ -64,15 +66,11 @@ pub struct Manual<'r> {
     book: ManualBook,
 }
 
-fn held(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Result<(), Refusal> {
-    let Contract::Option { strike_paise, .. } = instrument.contract else {
-        return Err(Refusal::NoFuture);
-    };
+fn held(snapshot: &Snapshot<'_>, expiry: Date, strike_paise: i64) -> Result<(), Refusal> {
     let expires = snapshot.expiry_date();
-    if expires != instrument.expiry {
-        let asked = instrument.expiry;
+    if expires != expiry {
         return Err(Refusal::OtherExpiry {
-            asked,
+            asked: expiry,
             held: expires,
         });
     }
@@ -82,10 +80,17 @@ fn held(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Result<(), Refusal>
         .map_err(|_| Refusal::NotInDay { strike_paise })
 }
 
-fn quoted(snapshot: &Snapshot<'_>, instrument: &Instrument, second: u64) -> Result<i64, Refusal> {
-    let Contract::Option { side, strike_paise } = instrument.contract else {
-        return Err(Refusal::NoFuture);
-    };
+struct Strike {
+    side: ChainSide,
+    strike_paise: i64,
+}
+
+fn quoted(
+    snapshot: &Snapshot<'_>,
+    instrument: &Instrument,
+    strike: &Strike,
+    second: u64,
+) -> Result<i64, Refusal> {
     let no_price = |why| Refusal::NoPrice {
         instrument: *instrument,
         second,
@@ -94,25 +99,24 @@ fn quoted(snapshot: &Snapshot<'_>, instrument: &Instrument, second: u64) -> Resu
     if snapshot.expiry_date() != instrument.expiry {
         return Err(no_price(NoPrice::OffAxis));
     }
-    let position = snapshot.position_of(strike_paise);
+    let position = snapshot.position_of(strike.strike_paise);
     let position = position.ok_or_else(|| no_price(NoPrice::OffAxis))?;
-    let price = snapshot.price(side, PriceField::Ltp, position);
+    let price = snapshot.price(strike.side, PriceField::Ltp, position);
     price.ok_or_else(|| no_price(NoPrice::NoTrade))
 }
 
-pub fn price_at<D: Holds>(view: &View<'_, D>, instrument: &Instrument) -> Option<i64> {
-    let snapshot = view.latest()?;
-    quoted(&snapshot, instrument, snapshot.second()).ok()
-}
-
-fn chain_of<'v, D: Holds>(
-    view: &'v View<'_, D>,
+fn option_quote<D: Holds>(
+    view: &View<'_, D>,
     instrument: &Instrument,
-) -> Result<Snapshot<'v>, Refusal> {
-    if instrument.contract == Contract::Future {
-        return Err(Refusal::NoFuture);
-    }
-    view.latest().ok_or(Refusal::NoChain)
+    strike: &Strike,
+    second: u64,
+) -> Result<Quote, Refusal> {
+    let snapshot = view.latest().ok_or(Refusal::NoChain)?;
+    let price_paise = quoted(&snapshot, instrument, strike, second)?;
+    Ok(Quote {
+        price_paise,
+        price_ms: snapshot.timestamp_ms(),
+    })
 }
 
 impl<'r> Manual<'r> {
@@ -130,28 +134,104 @@ impl<'r> Manual<'r> {
 
     fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
         let rows = &self.rows;
-        let kind = InstrumentKind::IndexOption;
+        let kind = match instrument.contract {
+            Contract::Option { .. } => InstrumentKind::IndexOption,
+            Contract::Future => match self.tape()?.kind() {
+                MatrixKind::IndexFno => InstrumentKind::IndexFuture,
+                MatrixKind::Stocks => InstrumentKind::StockFuture,
+            },
+        };
         let found = lot_size(&rows.lot_sizes, &rows.underlying, kind, instrument.expiry);
         let lot = found.ok_or_else(|| Refusal::NoLotSize {
             underlying: rows.underlying.clone(),
+            kind,
             expiry: instrument.expiry,
         })?;
         let units = lots.checked_mul(i64::from(lot.size));
         units.map(|_| lot).ok_or(Refusal::TooMany { lots })
     }
 
+    fn index(&self) -> Option<Index> {
+        Index::classified(Underlying::from_name(&self.rows.underlying)?)
+    }
+
     fn security_of(&self, instrument: &Instrument) -> Option<u32> {
-        let Contract::Option { side, strike_paise } = instrument.contract else {
-            return None;
-        };
-        let underlying = Underlying::from_name(&self.rows.underlying)?;
-        let key = Key::IndexOption {
-            index: Index::classified(underlying)?,
-            expiry: instrument.expiry,
-            strike_paise,
-            side,
+        let expiry = instrument.expiry;
+        let key = match instrument.contract {
+            Contract::Option { side, strike_paise } => Key::IndexOption {
+                index: self.index()?,
+                expiry,
+                strike_paise,
+                side,
+            },
+            Contract::Future => match self.tape().ok()?.kind() {
+                MatrixKind::IndexFno => Key::IndexFuture {
+                    index: self.index()?,
+                    expiry,
+                },
+                MatrixKind::Stocks => Key::StockFuture {
+                    symbol: self.rows.underlying.clone(),
+                    expiry,
+                },
+            },
         };
         self.registry.id(&key)
+    }
+
+    fn tape(&self) -> Result<&FutureTape, Refusal> {
+        match &self.rows.futures {
+            Futures::Held(tape) => Ok(tape),
+            Futures::Missing(why) => Err(Refusal::NoFuture { why: why.clone() }),
+        }
+    }
+
+    fn in_day<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        second: u64,
+        instrument: &Instrument,
+    ) -> Result<(), Refusal> {
+        match instrument.contract {
+            Contract::Future => self.tape()?.held(instrument.expiry, second),
+            Contract::Option { strike_paise, .. } => {
+                let snapshot = view.latest().ok_or(Refusal::NoChain)?;
+                held(&snapshot, instrument.expiry, strike_paise)
+            }
+        }
+    }
+
+    fn quote<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        second: u64,
+        instrument: &Instrument,
+    ) -> Result<Quote, Refusal> {
+        match instrument.contract {
+            Contract::Future => self.tape()?.quote(instrument, second),
+            Contract::Option { side, strike_paise } => {
+                let strike = Strike { side, strike_paise };
+                option_quote(view, instrument, &strike, second)
+            }
+        }
+    }
+
+    pub fn price<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        second: u64,
+        instrument: &Instrument,
+    ) -> Option<i64> {
+        match instrument.contract {
+            Contract::Future => {
+                let quote = self.tape().ok()?.quote(instrument, second).ok()?;
+                Some(quote.price_paise)
+            }
+            Contract::Option { side, strike_paise } => {
+                let strike = Strike { side, strike_paise };
+                let snapshot = view.latest()?;
+                quoted(&snapshot, instrument, &strike, snapshot.second()).ok()
+            }
+        }
     }
 
     pub fn serve<D: Holds>(
@@ -177,7 +257,9 @@ impl<'r> Manual<'r> {
     }
 
     pub fn view<D: Holds>(&self, view: &View<'_, D>, second: u64) -> Value {
-        book_view(&self.book, second, |instrument| price_at(view, instrument))
+        book_view(&self.book, second, |instrument| {
+            self.price(view, second, instrument)
+        })
     }
 
     fn place<D: Holds>(
@@ -186,10 +268,9 @@ impl<'r> Manual<'r> {
         second: u64,
         asked: &Asked,
     ) -> Result<Value, Refusal> {
-        let snapshot = chain_of(view, &asked.instrument)?;
-        held(&snapshot, &asked.instrument)?;
+        self.in_day(view, second, &asked.instrument)?;
         let lot = self.lot_of(&asked.instrument, asked.lots)?;
-        let price = quoted(&snapshot, &asked.instrument, second)?;
+        let quote = self.quote(view, second, &asked.instrument)?;
         let order = Order {
             instrument: asked.instrument,
             security_id: self.security_of(&asked.instrument),
@@ -197,21 +278,25 @@ impl<'r> Manual<'r> {
             lots: asked.lots,
             lot,
         };
-        let placed = self.book.place(&order, second, price);
+        let placed = self.book.place(&order, second, quote.price_paise);
         let placed = placed.map_err(|_| Refusal::BookFull)?;
         let filled = Filled {
             order: &order,
             placed: &placed,
             second,
-            price_paise: price,
-            price_ms: snapshot.timestamp_ms(),
+            price_paise: quote.price_paise,
+            price_ms: quote.price_ms,
         };
         Ok(fill_view(&filled, self.view(view, second)))
     }
 
-    fn imported_leg<D: Holds>(&self, view: &View<'_, D>, leg: ImportedLeg) -> Result<Leg, Refusal> {
-        let snapshot = chain_of(view, &leg.instrument)?;
-        held(&snapshot, &leg.instrument)?;
+    fn imported_leg<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        second: u64,
+        leg: ImportedLeg,
+    ) -> Result<Leg, Refusal> {
+        self.in_day(view, second, &leg.instrument)?;
         let lot = self.lot_of(&leg.instrument, leg.lots)?;
         Ok(Leg {
             id: 0,
@@ -243,7 +328,7 @@ impl<'r> Manual<'r> {
                 leg: at,
                 refusal: Box::new(refusal),
             };
-            self.imported_leg(view, leg).map_err(refused)
+            self.imported_leg(view, second, leg).map_err(refused)
         });
         let legs = legs.collect::<Result<Vec<Leg>, Refusal>>()?;
         self.book = ManualBook::replaced(legs).map_err(|_| Refusal::BookFull)?;

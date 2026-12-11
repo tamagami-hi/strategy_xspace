@@ -14,6 +14,7 @@ mod as_a_run;
 mod attached;
 mod book;
 mod book_candles;
+mod book_futures;
 mod book_import;
 mod book_margin;
 mod books_end;

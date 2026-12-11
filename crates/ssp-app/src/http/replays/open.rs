@@ -14,8 +14,10 @@ use crate::replay::attach::{
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
 use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::futures::{Asked, FutureTape, Futures, NoFutures, futures_of};
 use crate::replay::manual::ManualRows;
 use crate::replay::step_day::Warm;
+use crate::replay::stock::STOCKS;
 use crate::replay::{NewSession, open_day};
 use axum::Json;
 use axum::extract::State;
@@ -181,11 +183,42 @@ pub async fn open(
     Ok((StatusCode::CREATED, Json(answer)))
 }
 
+async fn futures_held(
+    state: &AppState,
+    watched: &Watched,
+    day: &ReplayDay,
+) -> Result<Futures, ApiError> {
+    let (underlying, date) = match (day, watched) {
+        (ReplayDay::Chain(held), Watched::Index(underlying)) => (*underlying, held.date()),
+        (ReplayDay::Stock(stock), _) => {
+            return Ok(Futures::Held(FutureTape::new(
+                stock.days(),
+                STOCKS,
+                stock.row(),
+            )));
+        }
+        _ => return Ok(Futures::Missing(NoFutures::Candles)),
+    };
+    let sources = state.sources.clone().ok_or_else(unconfigured)?;
+    let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
+    let opened = tokio::task::spawn_blocking(move || {
+        futures_of(Asked {
+            archive: &sources.archive,
+            store,
+            kind: MatrixKind::IndexFno,
+            symbol: underlying.name(),
+            date,
+        })
+    });
+    opened.await.map_err(ApiError::internal)
+}
+
 async fn manual_rows(
     state: &AppState,
     watched: &Watched,
-    date: Date,
+    day: &ReplayDay,
 ) -> Result<ManualRows, ApiError> {
+    let date = day.date();
     let pool = state.pool()?;
     let internal = |error: tables::TablesError| ApiError::internal(error);
     let (underlying, kind) = match watched {
@@ -199,6 +232,7 @@ async fn manual_rows(
         sessions: tables::sessions(pool).await.map_err(internal)?,
         holidays: tables::holidays(pool).await.map_err(internal)?,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
+        futures: futures_held(state, watched, day).await?,
     })
 }
 
@@ -211,7 +245,7 @@ pub(super) async fn session_opened(
     let (watched, day, attached, registry) = watching;
     let manual = match attached {
         Some(_) => None,
-        None => Some(manual_rows(state, &watched, day.date()).await?),
+        None => Some(manual_rows(state, &watched, &day).await?),
     };
     let opened = state.replays.open(NewSession {
         owner: signed.user.id,
