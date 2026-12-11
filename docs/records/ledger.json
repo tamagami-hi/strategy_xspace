@@ -9953,7 +9953,7 @@
       "name": "one strategy on both data types, and the latest engine live",
       "track": "main",
       "weight": 5,
-      "waits": "ASAP (the operator, 2026-12-11 15:40): T2, T9 and T1 (built locally) and T4 (cloud) in round 2; then T3 on the test stack, and T5 to T8 with the live deploy on the operator's go",
+      "waits": "ASAP (the operator, 2026-12-11): T1, T2, T4 and T9 landed in round 2; T3 on the test stack next; T5 to T8 in the one live deploy, after everything on the board has landed",
       "delivers": [
         {
           "id": "E2-lengths",
@@ -9994,7 +9994,8 @@
         {
           "id": "1 the rules in the docs",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "6ca6fb2",
           "also": [],
           "brief": "SPEC-24 in docs/manual/expressions.md and the strategy spec; C1's stale lines fixed: strategies.md's data_mode row (ohlc runs, hybrid still refused) and expressions.md §'In an OHLC run' ('planned and not yet built').",
           "paths": [
@@ -10010,12 +10011,14 @@
           ],
           "accept": [
             "every line about ohlc runs and lengths describes the code"
-          ]
+          ],
+          "landedAt": "2026-12-11T11:19:45.364Z"
         },
         {
           "id": "2 lengths as durations, short windows on candles",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "24935a8",
           "also": [],
           "brief": "ssp-core's expression compiler: a duration where a length is taken is counted in the run's samples (1 s per second, 15 s per frame), refused when not whole; in an ohlc run a window under 15 s is the previous frame. Tests first in tests/; every existing document's results unchanged. The engine freeze is lifted for this one change (the operator, 2026-12-08).",
           "paths": [
@@ -10033,7 +10036,8 @@
             "ema(x, 89m) is 5340 samples per second and 356 frames on candles (control: a plain 89 stays 89)",
             "last_when(c, 1, 1s) on candles is the previous frame (control: before the change it is refused)",
             "a length that is not a whole number of samples is refused, naming it"
-          ]
+          ],
+          "landedAt": "2026-12-11T11:19:44.682Z"
         },
         {
           "id": "3 the three strategies written once",
@@ -10054,7 +10058,8 @@
         {
           "id": "4 the live candle mount",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "515601b",
           "also": [],
           "brief": "paths.json candles_root /srv/data/DATA_DOWNLOADER/OHLC; compose.strategy_space.yml binds it read-only at /data/candles in ssp-app with SSP_CANDLES_DIR; the deploy refuses a missing or unreadable root, a rollback never; tests/release.",
           "paths": [
@@ -10069,7 +10074,8 @@
           "accept": [
             "the live gate refuses a writable or missing candle mount (control)",
             "DEP-17: no live cap or job setting changes"
-          ]
+          ],
+          "landedAt": "2026-12-11T11:19:44.389Z"
         },
         {
           "id": "5 the 2022 rows on live",
@@ -10118,7 +10124,8 @@
         {
           "id": "9 a candle sale floors at 5 paise",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "bef4044",
           "also": [],
           "brief": "Fri 12 Dec, before T3's proofs. SIM-23: in an ohlc run a sale never fills below the exchange's minimum price, 5 paise for index options; the slippage stops at the floor and the fill says it was floored. Tests first; per-second runs unchanged.",
           "paths": [
@@ -10132,7 +10139,8 @@
           "accept": [
             "a candle sale whose price less slippage would be under 5 paise fills at 5 paise, marked floored (control: before, at the price less slippage)",
             "per-second fills unchanged"
-          ]
+          ],
+          "landedAt": "2026-12-11T11:19:44.992Z"
         },
         {
           "id": "8 save the strategies and close",
@@ -10156,7 +10164,7 @@
       "name": "the option simulator page",
       "track": "main",
       "weight": 5,
-      "waits": "ASAP (the operator, 2026-12-11 15:40): T1 and T2 landed; T8 in round 2 (archive days); T3, T4, then T5 and T7, then the close; deployed with the rest on the operator's go",
+      "waits": "ASAP (the operator, 2026-12-11): T1, T2 and T8 (archive days) landed; T9 (candle-day futures), T3, T4, then T5 and T7, then the close; live in the one deploy after everything has landed",
       "delivers": [
         {
           "id": "E3-book",
@@ -10329,7 +10337,8 @@
         {
           "id": "8 futures orders in the manual book",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b9d2c2c",
           "also": [],
           "brief": "Sat 13 Dec, T2's follow-up found in round 1's review: a FUT order for the expiry the day holds fills at the future's last traded price at the replay's second (PRJ-11), or at the minute's close on a candle day with a FUTURES file (PRJ-12); its MTM, export, import and margin work as an option leg's; where the day truly holds no future the refusal names exactly why. Tests first. Plan: docs/plans/next/board/e3-simulator.md T8.",
           "paths": [
@@ -10347,6 +10356,35 @@
           "accept": [
             "a FUT buy on a day whose matrix holds the current future fills at that second's last traded price and its MTM follows it (control: before, refused no_future)",
             "a FUT order on a day with no future is refused, naming why the day lacks it"
+          ],
+          "deferred": [
+            {
+              "what": "futures on a candle day from 1MIN/FUTURES, counted in the replay's memory budget",
+              "to": "E3:9 a candle day's futures"
+            }
+          ],
+          "landedAt": "2026-12-11T11:19:44.061Z"
+        },
+        {
+          "id": "9 a candle day's futures",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "E3 T8's rest (round 2 fills futures on archive days only): a candle replay reads the day's 1MIN/FUTURES file, a futures order there fills at the minute's close (PRJ-12), a day with no file is refused saying so, and the replay's memory budget counts the futures file. Tests first. Board row 8.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-core/src/candles/**",
+            "tests/**"
+          ],
+          "covers": [
+            "E3-book"
+          ],
+          "cites": [
+            "PRJ-12"
+          ],
+          "accept": [
+            "a futures order on a candle fixture day fills at the minute's close from its FUTURES file (control: before, refused: a candle replay does not read the FUTURES folder)",
+            "the replay's memory budget includes the futures file"
           ]
         },
         {
@@ -10371,7 +10409,7 @@
       "name": "candle data on a par with seconds",
       "track": "main",
       "weight": 5,
-      "waits": "ASAP (the operator, 2026-12-11 15:40): T1 in round 2 (straddle VWAP and IV; the CE, PE, future and stock VWAP to follow); T2, T5 and T3 next; then the close",
+      "waits": "ASAP (the operator, 2026-12-11): T1 landed in round 2 (straddle VWAP and IV); T6 (the CE, PE, future and stock VWAP), T2, T5 and T3 next; then the close",
       "delivers": [
         {
           "id": "E4-lines",
@@ -10390,7 +10428,8 @@
         {
           "id": "1 VWAP and IV on a candle day",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "be59a57",
           "also": [],
           "brief": "Fri 12 Dec. ANA-38 (answers Q-97): a candle day draws every VWAP line a per-second day draws (UI-9: CE, PE, future, stock, straddle, ATM straddle) and the IV lines, worked from the minute bars and labelled so. Server: /replays/{id}/series answers straddle_vwap, atm_straddle_vwap, atm_iv, ce_iv and pe_iv on a candle day (candle_series.rs NOT_DRAWN_ON_CANDLES goes). UI: usePaneIndicators.ts's NOT_ON_CANDLES refusal of every VWAP on a candle day goes; a bar's volume is the weight. Tests first. Plan: docs/plans/next/board/e4-candle-par.md T1.",
           "paths": [
@@ -10408,7 +10447,14 @@
           "accept": [
             "a candle day's straddle VWAP equals a hand-worked figure from its minute bars (control: before, 400)",
             "a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the Q-97 notice)"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the CE, PE, future and stock VWAP on a candle day (the UI still refuses them, citing Q-97)",
+              "to": "E4:6 the other VWAP lines on a candle day"
+            }
+          ],
+          "landedAt": "2026-12-11T11:19:43.759Z"
         },
         {
           "id": "2 the seconds or minutes choice",
@@ -10476,6 +10522,29 @@
           ],
           "accept": [
             "a day held only as minutes shows the minutes symbol, a day held as both shows both (control: before, minutes are not shown)"
+          ]
+        },
+        {
+          "id": "6 the other VWAP lines on a candle day",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "E4 T1's rest (round 2 drew only the straddle VWAP and the IV lines on candle days): the CE, PE, future and stock VWAP on a candle day, worked from the minute bars' volume and labelled so; the UI's NOT_ON_CANDLES refusal for them goes (ANA-38, UI-9). Tests first. Board row 7.",
+          "paths": [
+            "ui/src/replay/**",
+            "crates/ssp-app/src/replay/**",
+            "tests/**",
+            "ui/tests/**"
+          ],
+          "covers": [
+            "E4-lines"
+          ],
+          "cites": [
+            "ANA-38",
+            "UI-9"
+          ],
+          "accept": [
+            "a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the Q-97 notice)"
           ]
         },
         {
@@ -10949,6 +11018,18 @@
     {
       "commit": "5bad0ef",
       "note": "the board's day plan replaced by one ASAP order of work (the operator, 2026-12-11 15:40: the cloud's own credit, everything together)"
+    },
+    {
+      "commit": "d172baa",
+      "note": "the board answers the cloud agent's five questions (npm ci, candle futures, the Q-97 refusals, every VWAP line, the memory budget), and names round 2"
+    },
+    {
+      "commit": "b380bca",
+      "note": "the board says one live deploy, after everything on it has landed (the operator, 2026-12-11)"
+    },
+    {
+      "commit": "9b01640",
+      "note": "the board after round 2: six tasks landed, E4 T6 and E3 T9 named, the rebase note for the cloud"
     }
   ]
 }
