@@ -33,6 +33,9 @@ COMPLETE = {
         "conditional",
         "conditional_transitions",
         "dependence_follows",
+        "entry_dte",
+        "entry_dte_difference",
+        "entry_time",
     ],
     "figures": [
         "charts_calendar",
@@ -49,6 +52,8 @@ COMPLETE = {
         "conditional_vix_bucket",
         "dependence_follows",
         "distribution_histogram",
+        "entry_dte",
+        "entry_time",
     ],
 }
 

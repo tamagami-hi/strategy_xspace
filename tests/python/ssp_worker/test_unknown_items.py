@@ -36,6 +36,7 @@ NEEDS_NO_NET = {
     "options.atm_iv_percentile",
     "options.pnl_by_vix_rank",
     "options.pnl_by_atm_iv_rank",
+    "entry.positions",
 }
 
 
@@ -100,6 +101,7 @@ def test_the_known_view_knows_all_but_its_rule_regimes_and_an_empty_tercile(know
     assert {key for key, item in known.items() if item["value"] is None} == {
         "conditional.regimes",
         "conditioning.high",
+        "entry.dte0_less_dte1",
     }
 
 
