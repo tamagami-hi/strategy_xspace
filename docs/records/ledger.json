@@ -425,7 +425,7 @@
       "name": "SPAN margin",
       "track": "-",
       "weight": 33,
-      "waits": "Day plan (2026-12-11): T10's evidence Fri 12; the close and gate wait for the operator's own calculator reading",
+      "waits": "T10's measured run as soon as tickvault is idle after 15:45 IST on a trading day (ASAP, the operator, 2026-12-11); the close and gate wait for the operator's own calculator reading",
       "tasks": [
         {
           "id": "1 the real files read",
@@ -9816,7 +9816,7 @@
       "name": "C1's later tasks: every run kind on candles",
       "track": "-",
       "weight": 10,
-      "waits": "Day plan (the operator, 2026-12-11: \"complete all the jobs and tasks\", spread to 15 Dec): T1 Fri 12; T2 Sat 13; T3 Sun 14; T4, T5 and the close Mon 15. Stages C and D close on the operator's word",
+      "waits": "ASAP (the operator, 2026-12-11 15:40: everything left together, built by the cloud agent, checked by local CI each round): T1 landed; T2 to T5 and the close next, T5 after T4. Board: docs/plans/next/board/README.md",
       "delivers": [
         {
           "id": "E1-sweeps",
@@ -9953,7 +9953,7 @@
       "name": "one strategy on both data types, and the latest engine live",
       "track": "main",
       "weight": 5,
-      "waits": "Day plan (the operator, 2026-12-11: spread to 15 Dec, work daily): T2, T1 and T9 (SIM-23's floor) Fri 12; T3 and T4 Sat 13; T6, T5, T7 and T8 Sun 14, the deploy before 15:30 IST",
+      "waits": "ASAP (the operator, 2026-12-11 15:40): T2, T9 and T1 (built locally) and T4 (cloud) in round 2; then T3 on the test stack, and T5 to T8 with the live deploy on the operator's go",
       "delivers": [
         {
           "id": "E2-lengths",
@@ -10156,7 +10156,7 @@
       "name": "the option simulator page",
       "track": "main",
       "weight": 5,
-      "waits": "Day plan (2026-12-11; PRJ-11 to PRJ-16 answer Q-110 to Q-115): T1 Thu 11 (landed); T2 Fri 12; T3 Sat 13; T4 Sun 14; T5, T7 alerts and the close Mon 15, deployed with E1",
+      "waits": "ASAP (the operator, 2026-12-11 15:40): T1 and T2 landed; T8 in round 2 (archive days); T3, T4, then T5 and T7, then the close; deployed with the rest on the operator's go",
       "delivers": [
         {
           "id": "E3-book",
@@ -10371,7 +10371,7 @@
       "name": "candle data on a par with seconds",
       "track": "main",
       "weight": 5,
-      "waits": "Day plan (the operator's answers of 2026-12-11 to Q-95, Q-96, Q-97, and UI-16): T1 VWAP and IV Fri 12; T2 the seconds or minutes choice and T5 the calendar Sat 13; T3 security ids Sun 14; the close Mon 15",
+      "waits": "ASAP (the operator, 2026-12-11 15:40): T1 in round 2 (straddle VWAP and IV; the CE, PE, future and stock VWAP to follow); T2, T5 and T3 next; then the close",
       "delivers": [
         {
           "id": "E4-lines",
@@ -10494,7 +10494,7 @@
       "name": "the Fibonacci ladder on every chart",
       "track": "main",
       "weight": 2,
-      "waits": "Day plan (the operator, 2026-12-11, UI-15): T1 Sat 13; the close Sun 14",
+      "waits": "ASAP (the operator, 2026-12-11 15:40): T1 (Q-117's meanwhile), then the close",
       "delivers": [
         {
           "id": "E5-ladder",
@@ -10945,6 +10945,10 @@
     {
       "commit": "adde260",
       "note": "the board answers the cloud agent's questions: E4 T1 draws every VWAP line on a candle day (ANA-38, UI-9); E3 T8 reads 1MIN/FUTURES and counts it in the memory budget"
+    },
+    {
+      "commit": "5bad0ef",
+      "note": "the board's day plan replaced by one ASAP order of work (the operator, 2026-12-11 15:40: the cloud's own credit, everything together)"
     }
   ]
 }
