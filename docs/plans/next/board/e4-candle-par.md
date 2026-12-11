@@ -17,7 +17,7 @@ The candle files and their reader rules are in `docs/market_data/next/candles-pl
 
 ## T1: VWAP and IV on a candle day
 
-**Landed** as `be59a57` in round 2: the server answers the straddle and ATM straddle VWAP and the three IV lines on a candle day, each with `"worked_from": "minutes"`, and the UI offers them. **T6** is the rest: the CE, PE, future and stock VWAP, which the UI still refuses on a candle day.
+**Landed** as `be59a57` in round 2: the server answers the straddle and ATM straddle VWAP and the three IV lines on a candle day, each with `"worked_from": "minutes"`, and the UI offers them. **T6** is the rest: the CE, PE, future and stock VWAP, which the UI still refuses on a candle day. For the future, the chart's source picker offers it on a candle day once E3 T9's reader opens the day's `1MIN/FUTURES` file (answer 6 in the README).
 
 **What:** a candle day draws every VWAP line a per-second day draws, and the IV lines, worked from the minute bars and labelled as worked from minutes. UI-9 lists those VWAP lines: a CE, a PE, a future, a stock, a straddle and the ATM straddle.
 - **The server:** `GET /api/v1/replays/{id}/series` answers `straddle_vwap`, `atm_straddle_vwap` and the IV series (`atm_iv`, `ce_iv`, `pe_iv`) on a candle day.
@@ -48,6 +48,8 @@ Q-97 is answered by ANA-38, so both refusals that cite it go.
 5. A per-second day's lines are unchanged.
 
 ## T2: seconds or minutes, in one catalogue
+
+**Stocks (answer 8 in the README):** a stock's minute days are the `EQUITY/NSE` days whose header lists it, plus its own `CHAIN/` and `FUTURES/` folders if it trades F&O. Read each EQUITY day's header once and keep the stocks it lists. A day not yet read is unknown for a stock, never absent.
 
 **What:** one catalogue for both sources. The replay's picker (and the simulator's, E3 T4) lists the same underlyings and offers **Seconds** or **Minutes** for a day either source holds. A day only one source holds offers that one.
 

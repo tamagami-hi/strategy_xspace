@@ -136,7 +136,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | E | E4 candle data on a par with seconds | main | 1 of 6 tasks landed; main next: 2 the seconds or minutes choice; 1 VWAP and IV on a candle day landed in part: the CE, PE, future and stock VWAP on a candle day (the UI still refuses them, citing Q-97) |
 | E | E5 the Fibonacci ladder on every chart | main | 0 of 2 tasks landed; main next: 1 the ladder on every chart |
 
-Tracks: none, work lands on main. Open questions: 116 (engine), 117 (plans), 118 (engine), 119 (engine); the next row is 120.
+Tracks: none, work lands on main. Open questions: 116 (engine), 117 (plans), 118 (engine), 119 (engine), 120 (engine); the next row is 121.
 <!-- /tally:standing -->
 
 ## Task map
