@@ -112,7 +112,16 @@ def test_a_run_of_an_index_is_given_that_index_s_market_table(database, tmp_path
     closed_on(database, {"2026-10-20": ("NSE", "BSE"), "2026-10-21": ("NSE",)})
     job = finished_job(database, data, {"type": "index", "name": "NIFTY"})
     closed = ["2026-10-20"]
+    hours = job["market"].pop("sessions")
     assert job["market"] == {"name": "NIFTY", "path": str(path), "closed": closed}
+    assert {
+        "exchange": "NSE",
+        "open": "09:15:00",
+        "close": "15:30:00",
+        "effective_from": "2024-10-01",
+        "on_date": None,
+    } in hours
+    assert {row["exchange"] for row in hours} == {"NSE", "BSE"}
 
 
 def test_an_index_with_no_table_written_yet_is_given_none(database, tmp_path):

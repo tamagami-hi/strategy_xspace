@@ -1,8 +1,10 @@
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from ssp_worker.inputs import InputRefused
+from ssp_worker.market_hours import Session
 
 CLOSED = "closed"
+HOURS = "sessions"
 WEEKEND = 5
 
 
@@ -14,6 +16,29 @@ def closed_days(market: dict) -> frozenset[date]:
         return frozenset(date.fromisoformat(day) for day in listed)
     except ValueError as error:
         raise InputRefused(f"job.json's market closed days: {error}") from None
+
+
+def session_of(row: dict) -> Session:
+    on_date = row["on_date"]
+    return Session(
+        row["exchange"],
+        time.fromisoformat(row["open"]),
+        time.fromisoformat(row["close"]),
+        date.fromisoformat(row["effective_from"]),
+        None if on_date is None else date.fromisoformat(on_date),
+    )
+
+
+def session_hours(market: dict) -> tuple[Session, ...] | None:
+    listed = market.get(HOURS)
+    if listed is None:
+        return None
+    if not isinstance(listed, list):
+        raise InputRefused("job.json's market session hours are not a list")
+    try:
+        return tuple(session_of(row) for row in listed)
+    except (KeyError, TypeError, ValueError) as error:
+        raise InputRefused(f"job.json's market session hours: {error}") from None
 
 
 def sessions_before(day: date, count: int, closed: frozenset[date]) -> list[date]:

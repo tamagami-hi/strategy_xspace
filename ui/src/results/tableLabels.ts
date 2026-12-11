@@ -23,6 +23,7 @@ const TITLES: Record<string, string> = {
   regimes_hmm_transitions: 'Moves between hidden regimes',
   options_rank: 'Volatility rank, day by day',
   options_iv_realised: 'Implied against realised, day by day',
+  options_variance_premium: 'Variance premium, position by position',
   attribution_days: 'P&L by Greek, day by day',
   attribution_book: 'The book, read by read',
   smile: 'The smile, day by day',

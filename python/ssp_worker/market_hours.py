@@ -77,11 +77,32 @@ def market_at(instant: datetime, sessions: list[Session], holidays: set) -> Hour
     return Hours(day, trading_day, "closed" if closes is None else "open", closes)
 
 
-def current(connection, now: datetime) -> Hours:
+def sessions_of(connection) -> list[Session]:
     sessions = [Session(*row) for row in connection.execute(SESSIONS).fetchall()]
-    sessions += [Session(*row) for row in connection.execute(SPECIALS).fetchall()]
+    return sessions + [Session(*row) for row in connection.execute(SPECIALS).fetchall()]
+
+
+def current(connection, now: datetime) -> Hours:
     holidays = set(connection.execute(HOLIDAYS).fetchall())
-    return market_at(now, sessions, holidays)
+    return market_at(now, sessions_of(connection), holidays)
+
+
+def listed(row: Session) -> dict:
+    return {
+        "exchange": row.exchange,
+        "open": row.open.isoformat(),
+        "close": row.close.isoformat(),
+        "effective_from": row.effective_from.isoformat(),
+        "on_date": None if row.on_date is None else row.on_date.isoformat(),
+    }
+
+
+def session_rows(connection) -> list[dict]:
+    rows = [listed(row) for row in sessions_of(connection)]
+    return sorted(
+        rows,
+        key=lambda row: (row["exchange"], row["on_date"] or "", row["effective_from"]),
+    )
 
 
 def closed_everywhere(connection) -> list[str]:

@@ -125,6 +125,8 @@ export const ITEM_LABELS: Record<string, string> = {
   'regimes.hmm': 'Regimes, hidden Markov model',
   'options.iv_minus_realised': 'Implied less realised volatility',
   'options.variance_premium': 'Variance risk premium',
+  'options.iv_minus_realised_hold': 'Implied less realised volatility over each hold',
+  'options.variance_premium_hold': 'Variance risk premium over each hold',
   'options.vix_rank': 'India VIX rank',
   'options.vix_percentile': 'India VIX percentile',
   'options.atm_iv_rank': 'At-the-money IV rank',
@@ -208,6 +210,10 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   conditional_gap: ['P&L by opening gap', 'The mean daily net P&L by the gap the underlying opened with.'],
   options_rank: ['Volatility rank', 'India VIX and at-the-money IV, ranked against their own history.'],
   options_iv_realised: ['Implied against realised', 'Implied volatility beside the volatility that followed.'],
+  options_variance_premium: [
+    'Variance premium by position',
+    'Each position’s implied variance less the variance realised over its own hold, on the IV’s 365-day basis.',
+  ],
   attribution_stack: [
     'P&L by Greek',
     'Each day’s gross P&L split into delta, gamma, theta, vega, execution and residual.',

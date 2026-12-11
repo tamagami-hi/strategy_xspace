@@ -11,10 +11,7 @@ from ssp_worker.series import PAISE_PER_RUPEE, Trades
 
 UNMATCHED = "its legs could not be matched to it"
 NO_CREDIT = "no credit received: its legs took in no net premium"
-NO_PATH = (
-    "the 1-second path gives no MAE and MFE: it holds overnight, another book "
-    "held legs beside it, or the path does not cover it"
-)
+NO_PATH = "the 1-second path gives no MAE and MFE for it"
 PERCENT = 100.0
 SCHEMA = pa.schema(
     [

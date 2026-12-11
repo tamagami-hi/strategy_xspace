@@ -154,10 +154,15 @@ def excursion_item(trades: Trades, credits) -> dict:
     return item(drawn, size, trades.counted, EXCURSION_METHOD, params)
 
 
+def unread(reason: str, counted: str) -> dict:
+    params = {"reason": reason, "counted": counted}
+    return {EXCURSIONS: item(None, 0, counted, EXCURSION_METHOD, params)}
+
+
 def excursions(view: View) -> tuple[dict, dict, dict]:
     trades = trades_of(view)
     if len(trades.net) == 0:
-        return {}, {}, {}
+        return unread("the view holds no trade", trades.counted), {}, {}
     credits = credits_of(view)
     figure = excursion_figure(trades, credits)
     return (
@@ -234,6 +239,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         reason = "no session day" if size == 0 else "a day of unknown P&L"
         return Output(
             items={DAYS: item(None, size, "days", METHOD, {"reason": reason})}
+            | unread(reason, trades_of(view).counted)
         )
     figures = day_figures(days, view.record["capital_paise"])
     tables = {}

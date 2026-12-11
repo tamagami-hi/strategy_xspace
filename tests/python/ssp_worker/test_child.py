@@ -10,6 +10,7 @@ from builders import daily_view, write_view
 from conftest import RESULTS, RUN_ID, SEED, copy_view, run_child, write_job
 
 from ssp_worker.analyses import ANALYSES, Analysis
+from ssp_worker.attribution_inputs import read_attributed
 from ssp_worker.child import run
 from ssp_worker.inputs import InputRefused
 from ssp_worker.supervisor import environment
@@ -259,6 +260,40 @@ def test_a_market_entry_without_its_closed_days_is_refused(folder, closed):
     )
     with pytest.raises(InputRefused, match="closed"):
         run(folder, job)
+
+
+NSE_HOURS = {
+    "exchange": "NSE",
+    "open": "09:15:00",
+    "close": "15:30:00",
+    "effective_from": "2024-10-01",
+    "on_date": None,
+}
+
+
+def test_the_session_hours_a_job_lists_reach_the_view_and_none_listed_stay_none(
+    folder,
+):
+    table = str(RESULTS / "market" / "daily" / "NIFTY.parquet")
+    market = {"name": "NIFTY", "path": table, "closed": []}
+    assert read_attributed(folder, market).hours is None
+    (found,) = read_attributed(folder, market | {"sessions": [NSE_HOURS]}).hours
+    assert (found.exchange, found.open.isoformat(), found.close.isoformat()) == (
+        "NSE",
+        "09:15:00",
+        "15:30:00",
+    )
+    assert (found.effective_from.isoformat(), found.on_date) == ("2024-10-01", None)
+
+
+@pytest.mark.parametrize(
+    "sessions", ["09:15", [{"exchange": "NSE"}], [NSE_HOURS | {"open": "9.15"}]]
+)
+def test_session_hours_that_do_not_read_are_refused(folder, sessions):
+    table = str(RESULTS / "market" / "daily" / "NIFTY.parquet")
+    market = {"name": "NIFTY", "path": table, "closed": [], "sessions": sessions}
+    with pytest.raises(InputRefused, match="session hours"):
+        read_attributed(folder, market)
 
 
 def test_a_listed_market_table_that_is_missing_is_refused_naming_it(folder, tmp_path):

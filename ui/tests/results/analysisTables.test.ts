@@ -7,6 +7,7 @@ describe("an analysis's tables", () => {
   it('reads a table by its name in words, a known one by what it holds', () => {
     expect(tableTitle('clustering_forecast')).toBe('Volatility forecast, day by day')
     expect(tableTitle('some_new_table')).toBe('Some new table')
+    expect(tableTitle('options_variance_premium')).toBe('Variance premium, position by position')
   })
 
   it('names the loss-follows-loss check in words', () => {
@@ -60,6 +61,8 @@ describe("an analysis's tables", () => {
     ['charts_mae_mfe', 'credit', { credit: 1_170_000 }, '₹11,700.00'],
     ['charts_mae_mfe', 'mae', { mae: -585_000 }, '-₹5,850.00'],
     ['charts_mae_mfe', 'mae_pct_of_credit', { mae_pct_of_credit: -50 }, '-50'],
+    ['options_variance_premium', 'exit_ts', { exit_ts: Date.parse('2026-11-04T15:30:00+05:30') }, '2026-11-04 15:30:00'],
+    ['options_variance_premium', 'exit_ts', { exit_ts: null }, 'unknown'],
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)

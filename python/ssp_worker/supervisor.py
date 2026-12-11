@@ -72,13 +72,18 @@ def clear(folder: Path) -> None:
             entry.unlink()
 
 
-def market_table(data: Path, underlying: dict | None, closed) -> dict | None:
+def market_table(data: Path, underlying: dict | None, closed, hours) -> dict | None:
     if not underlying or underlying.get("type") != "index":
         return None
     path = data / "market" / "daily" / f"{underlying['name']}.parquet"
     if not path.is_file():
         return None
-    return {"name": underlying["name"], "path": str(path), "closed": closed()}
+    return {
+        "name": underlying["name"],
+        "path": str(path),
+        "closed": closed(),
+        "sessions": hours(),
+    }
 
 
 def last_line(path: Path) -> tuple[str, str]:
@@ -245,7 +250,8 @@ class Supervisor:
         clear(folder)
         strategy = self.strategy(row)
         closed = partial(market_hours.closed_everywhere, self.connection)
-        market = market_table(self.data, strategy.underlying, closed)
+        hours = partial(market_hours.session_rows, self.connection)
+        market = market_table(self.data, strategy.underlying, closed, hours)
         sweep = None
         if row["subject_kind"] == "sweep":
             sweep = jobs.sweep_of(self.connection, row["subject_ids"][0], self.data)

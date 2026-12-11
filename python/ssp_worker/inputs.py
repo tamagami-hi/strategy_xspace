@@ -152,6 +152,7 @@ class View:
     margin: Margin | None = None
     positions: pa.Table | None = None
     closed: frozenset | None = None
+    hours: tuple | None = None
 
 
 @dataclass(frozen=True)

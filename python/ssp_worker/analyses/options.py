@@ -3,43 +3,27 @@ import plotly.graph_objects as go
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.figures.lines import any_known, drawn, lines
+from ssp_worker.analyses.options_held import (
+    HELD,
+    PREMIUM_HOLD,
+    PREMIUM_METHOD,
+    SPREAD_HOLD,
+    SPREAD_METHOD,
+    hold_parts,
+)
+from ssp_worker.figures.lines import drawn, lines
 from ssp_worker.inputs import View
-from ssp_worker.report import explained, item, known_list
+from ssp_worker.report import item, known_list
 from ssp_worker.series import NEEDS_MARKET, Market, market_of, with_warm_up
-from ssp_worker.volatility import close_to_close, open_to_next_open
 
 NAME = "options"
-SPREAD = f"{NAME}.iv_minus_realised"
-PREMIUM = f"{NAME}.variance_premium"
 VIX_RANK = f"{NAME}.vix_rank"
 VIX_PERCENTILE = f"{NAME}.vix_percentile"
 IV_RANK = f"{NAME}.atm_iv_rank"
 IV_PERCENTILE = f"{NAME}.atm_iv_percentile"
-REALISED = f"{NAME}_iv_realised"
 RANK = f"{NAME}_rank"
-LOOKBACK = 5
 RANK_WINDOW = 252
 FEWEST_HISTORY = 20
-CLOSE_TO_CLOSE = (
-    "√(A × the mean of r²), r a session's close-to-close log return, over the "
-    f"{LOOKBACK} returns that end at the previous close; A the run's sessions per "
-    "year"
-)
-NIGHT_AFTER = (
-    "√(A × r²), r the spot's log return from a session's open to the next "
-    "session's open: the session and the night after it, which IV at the open "
-    "prices, never the night before (ANA-34); A the run's sessions per year"
-)
-SPREAD_METHOD = (
-    f"mean ATM IV at the open less the close-to-close realised volatility of the "
-    f"{LOOKBACK} sessions before, overnight moves included: ex ante"
-)
-PREMIUM_METHOD = (
-    "mean of ATM IV squared at a session's open less A × the squared log return "
-    "of the spot from that open to the next session's open (the session and the "
-    "night after): ex post, for evaluation only, never a signal"
-)
 RANK_METHOD = (
     f"where the close stands in its range over up to {RANK_WINDOW} sessions, at "
     f"least {FEWEST_HISTORY} before it"
@@ -54,8 +38,8 @@ FLAT = "the sessions ranked do not vary"
 IV_NEEDS = "an ATM IV needs a risk-free rate in force and a quote"
 RATIO, ANNUALISED = "ratio", "annualised"
 MEASURES = {
-    SPREAD: (ANNUALISED, SPREAD_METHOD),
-    PREMIUM: (ANNUALISED, PREMIUM_METHOD),
+    SPREAD_HOLD: (ANNUALISED, SPREAD_METHOD),
+    PREMIUM_HOLD: (ANNUALISED, PREMIUM_METHOD),
     VIX_RANK: (RATIO, RANK_METHOD),
     VIX_PERCENTILE: (RATIO, PERCENTILE_METHOD),
     IV_RANK: (RATIO, RANK_METHOD),
@@ -67,18 +51,7 @@ LEGEND = {
     "atm_iv_rank": "ATM IV rank",
     "atm_iv_percentile": "ATM IV percentile",
 }
-IV_LINE, REALISED_LINE = "ATM IV at the open", "Realised, open to the next open"
 RANK_TITLE = "IV rank and percentile, each from the sessions before"
-REALISED_TITLES = {
-    (True, True): (
-        "ATM IV against the volatility realised to the next open, the realised leg "
-        "ex post"
-    ),
-    (True, False): IV_LINE,
-    (False, True): "The volatility realised from each open to the next, ex post",
-}
-NO_PAIR = "no day has both the ATM IV and the return to the next session's open"
-NO_LAG = f"no day has the ATM IV and {LOOKBACK} close-to-close returns before it"
 
 
 def ranks(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -96,13 +69,6 @@ def ranks(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return rank, percentile
 
 
-def realised_before(realised: np.ndarray, sessions: float) -> np.ndarray:
-    found = np.full(len(realised), np.nan)
-    for place in range(LOOKBACK, len(realised)):
-        found[place] = np.sqrt(sessions * realised[place - LOOKBACK : place].mean())
-    return found
-
-
 def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
     known = int(np.isfinite(values).sum())
     if known == len(values):
@@ -116,28 +82,6 @@ def why_no_iv(moment: str, values: np.ndarray, reason: str) -> str:
 
 def run_only(market: Market, values: np.ndarray) -> np.ndarray:
     return np.where(market.reported(market.dates), values, np.nan)
-
-
-def premium_items(market: Market, sessions: float) -> tuple[dict, np.ndarray]:
-    lagged = realised_before(close_to_close(market) ** 2, sessions)
-    iv_open = run_only(market, market.iv_open)
-    spread = iv_open - lagged
-    premium = iv_open**2 - sessions * open_to_next_open(market) ** 2
-    shown = market.reported(market.dates)
-    pairs = (
-        (SPREAD, spread, NO_LAG, CLOSE_TO_CLOSE),
-        (PREMIUM, premium, NO_PAIR, NIGHT_AFTER),
-    )
-    found = {}
-    for key, values, reason, convention in pairs:
-        params = {"annualised": convention, "sessions_per_year": sessions}
-        known = values[np.isfinite(values)]
-        value = float(known.mean()) if len(known) else None
-        no_iv = why_no_iv("open", market.iv_open[shown], reason)
-        said = explained(params, value, no_iv)
-        unit, method = MEASURES[key]
-        found[key] = item(value, len(known), unit, method, said)
-    return found, lagged
 
 
 def latest(key: str, market: Market, values: np.ndarray, params: dict, reason: str):
@@ -190,13 +134,6 @@ def rank_figure(dates: list[str], columns: dict) -> go.Figure:
     return lines(dates, series, RANK_TITLE, "session", RATIO)
 
 
-def realised_figure(dates: list[str], iv_open: list, realised: list) -> go.Figure:
-    known = (any_known(iv_open), any_known(realised))
-    series = {IV_LINE: iv_open, REALISED_LINE: realised}
-    title = REALISED_TITLES.get(known, "")
-    return lines(dates, series, title, "session", ANNUALISED)
-
-
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     market = market_of(view)
     if market is None:
@@ -216,30 +153,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         )
     }
     figures = {RANK: rank_figure(dates, columns)}
-    sessions = view.record["sessions_per_year"]
-    if sessions is None:
-        params = {"reason": "the run has no sessions per year"}
-        items[SPREAD] = item(None, 0, ANNUALISED, SPREAD_METHOD, params)
-        items[PREMIUM] = item(None, 0, ANNUALISED, PREMIUM_METHOD, params)
-        items = with_warm_up(items, market)
-        return Output(items=items, tables=tables, figures=drawn(figures))
-    found, lagged = premium_items(market, sessions)
-    realised = np.sqrt(sessions * open_to_next_open(market) ** 2)[shown]
-    iv_open = market.iv_open[shown]
-    tables[REALISED] = pa.table(
-        {
-            "date": days,
-            "iv_open": pa.array(known_list(iv_open), pa.float64()),
-            "realised": pa.array(known_list(realised), pa.float64()),
-            "realised_before": pa.array(known_list(lagged[shown]), pa.float64()),
-        }
-    )
-    figures[REALISED] = realised_figure(
-        dates, known_list(iv_open), known_list(realised)
-    )
+    found, held_tables, held_figures = hold_parts(view)
     items = with_warm_up(items | found, market)
-    return Output(items=items, tables=tables, figures=drawn(figures))
+    return Output(
+        items=items,
+        tables=tables | held_tables,
+        figures=drawn(figures | held_figures),
+    )
 
 
 ITEMS = tuple(MEASURES)
-ANALYSIS = Analysis(NAME, ITEMS, (RANK, REALISED), (RANK, REALISED), compute)
+ANALYSIS = Analysis(NAME, ITEMS, (RANK, HELD), (RANK, HELD), compute)

@@ -41,7 +41,7 @@ def market_items(view):
 
 MARKET_ITEMS = (
     "conditioning.low",
-    "options.variance_premium",
+    "options.variance_premium_hold",
     "options.vix_rank",
     "breaks.bocpd.underlying",
 )

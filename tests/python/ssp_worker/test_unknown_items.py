@@ -1,3 +1,6 @@
+from dataclasses import replace
+from datetime import date, time
+
 import numpy as np
 import pytest
 from builders import (
@@ -14,6 +17,7 @@ from builders import (
 
 from ssp_worker.analyses import ANALYSES, FULL
 from ssp_worker.analyses.base import Seeded
+from ssp_worker.market_hours import Session
 
 NETS = fixed_series()["daily_pnl"]
 MARKET = fixed_market()
@@ -28,8 +32,8 @@ NEEDS_NO_NET = {
     "bootstrap.days_traded",
     "bootstrap.pi",
     "breaks.bocpd.underlying",
-    "options.iv_minus_realised",
-    "options.variance_premium",
+    "options.iv_minus_realised_hold",
+    "options.variance_premium_hold",
     "options.vix_rank",
     "options.vix_percentile",
     "options.atm_iv_rank",
@@ -38,10 +42,15 @@ NEEDS_NO_NET = {
 
 
 HISTORY = MARKET[0]["date"]
+HOURS = tuple(
+    Session(exchange, time(9, 15), time(15, 30), date(2020, 1, 1))
+    for exchange in ("NSE", "BSE")
+)
 
 
 def known_view():
-    return daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
+    view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
+    return replace(view, hours=HOURS)
 
 
 def view_with_an_unknown_day():
@@ -55,7 +64,7 @@ def view_with_an_unknown_day():
     rows[TRADED] = rows[TRADED] | {"net_pnl": None, "charges": None}
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
     rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
-    return view_of(rows, trades, MARKET, **HELD)
+    return replace(view_of(rows, trades, MARKET, **HELD), hours=HOURS)
 
 
 VIEWS = {
