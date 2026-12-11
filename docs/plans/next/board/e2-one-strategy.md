@@ -2,9 +2,9 @@
 
 **Milestone:** E2, group engine, in tally's ledger. **Who:** most of it is local, because it needs the test stack, live or the operator's strategies. The cloud builds T4.
 
-## Built locally, landing on `main` in round 2 after local CI (don't build these)
+## Built locally, landed in round 2
 
-They are built on a local branch, `worktree-agent-a8725f5e86dde2d91`, and land on `main` in round 2, after the cloud's round 2 commits. That branch isn't on GitHub.
+They landed on `main` in round 2 as `24935a8` (T2), `bef4044` (T9) and `6ca6fb2` (T1).
 
 - **T2, SPEC-24** (`8ad6a2aa`):
   - A length of `sma`, `ema`, `wma`, `rsi`, `macd` or `bollinger` may be a duration, counted in the run's own samples. `ema(straddle("atm"), 89m)` is 5,340 samples per second and 356 frames on candles.

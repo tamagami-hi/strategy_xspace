@@ -17,6 +17,8 @@ The candle files and their reader rules are in `docs/market_data/next/candles-pl
 
 ## T1: VWAP and IV on a candle day
 
+**Landed** as `be59a57` in round 2: the server answers the straddle and ATM straddle VWAP and the three IV lines on a candle day, each with `"worked_from": "minutes"`, and the UI offers them. **T6** is the rest: the CE, PE, future and stock VWAP, which the UI still refuses on a candle day.
+
 **What:** a candle day draws every VWAP line a per-second day draws, and the IV lines, worked from the minute bars and labelled as worked from minutes. UI-9 lists those VWAP lines: a CE, a PE, a future, a stock, a straddle and the ATM straddle.
 - **The server:** `GET /api/v1/replays/{id}/series` answers `straddle_vwap`, `atm_straddle_vwap` and the IV series (`atm_iv`, `ce_iv`, `pe_iv`) on a candle day.
 - **The UI:** today it refuses every VWAP on a candle day (`ui/src/replay/charts/usePaneIndicators.ts:63`, `vwapUnavailable`, `NOT_ON_CANDLES` "VWAP is not drawn on a candle day (Q-97)"). Lift that refusal, so the CE's, PE's, future's and stock's VWAP are worked from the minute bars' volume (`minuteVwap.ts`, `useVolume.ts`). A candle bar's volume is the minute's traded volume, so it is the weight directly.

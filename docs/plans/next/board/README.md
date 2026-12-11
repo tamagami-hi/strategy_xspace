@@ -32,9 +32,9 @@ After each round the local session replies with what was tested, what landed, an
 | Round | Tested | Landed on `main` | Fixes |
 | --- | --- | --- | --- |
 | 1 (Fri 11) | `d176a13` + `64b23db` | E3 T2 `aca8801`, E1 T1 `d176a13` | `64b23db`: every direct API call in a journey waits out the session's 429 |
-| 2 (Fri 11, running) | the cloud's `7672580`, `8d59779` and `20f5141`, rebased locally onto `4599c7b`, then the local E2 T2, T9 and T1 | | |
+| 2 (Fri 11) | the cloud's `7672580`, `8d59779` and `20f5141` and the local E2 T2, T9 and T1, rebased onto `main` (`cac544a`) | E4 T1 `be59a57`, E3 T8 `b9d2c2c`, E2 T4 `515601b`, E2 T2 `24935a8`, E2 T9 `bef4044`, E2 T1 `6ca6fb2` | none needed |
 
-**Round 2's note:** the local session rebased the cloud's three commits onto `main` itself, so they land with new hashes. Update your branch from `main` now, and again after round 2 lands. Commits already on `main` drop out of your rebase.
+**Round 2's note:** the local session rebased the cloud's three commits itself, so they landed with new hashes. Rebase your branch onto `main`: your copies of them drop out, since their changes are already there.
 
 ## The rules (RULES.md binds; read it whole first, then CLAUDE.md)
 
@@ -79,17 +79,17 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | --- | --- | --- | --- | --- | --- |
 | 1 | E3 T2: the manual book | cloud | | landed `aca8801` | [e3](e3-simulator.md) |
 | 2 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | cloud | | landed `d176a13` | [e1](e1-candle-runs.md) |
-| 3 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | round 2 (`7672580`): straddle VWAP and IV only | [e4](e4-candle-par.md) |
-| 4 | E3 T8: futures orders in the manual book | cloud | | round 2 (`8d59779`): archive days only | [e3](e3-simulator.md) |
-| 5 | E2 T4: the live candle mount | cloud | | round 2 (`20f5141`) | [e2](e2-one-strategy.md) |
-| 6 | E2 T2, T9, T1: SPEC-24, the 5-paise floor, their docs | local (built) | | round 2, after the cloud's commits | [e2](e2-one-strategy.md) |
-| 7 | E4 T1's rest: the CE, PE, future and stock VWAP on a candle day | cloud | 3 | | [e4](e4-candle-par.md) |
-| 8 | E3 T8's rest: a candle day's futures from `1MIN/FUTURES`, counted in the memory budget | cloud | 4 | | [e3](e3-simulator.md) |
+| 3 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | landed `be59a57`: straddle VWAP and IV | [e4](e4-candle-par.md) |
+| 4 | E3 T8: futures orders in the manual book | cloud | | landed `b9d2c2c`: archive days | [e3](e3-simulator.md) |
+| 5 | E2 T4: the live candle mount | cloud | | landed `515601b` | [e2](e2-one-strategy.md) |
+| 6 | E2 T2, T9, T1: SPEC-24, the 5-paise floor, their docs | local (built) | | landed `24935a8`, `bef4044`, `6ca6fb2` | [e2](e2-one-strategy.md) |
+| 7 | E4 T6: the CE, PE, future and stock VWAP on a candle day (T1's rest) | cloud | | | [e4](e4-candle-par.md) |
+| 8 | E3 T9: a candle day's futures from `1MIN/FUTURES`, counted in the memory budget (T8's rest) | cloud | | | [e3](e3-simulator.md) |
 | 9 | E3 T3: payoff and Greeks | cloud | 1 | | [e3](e3-simulator.md) |
 | 10 | E3 T4: the page, part one | cloud | 1 | | [e3](e3-simulator.md) |
 | 11 | E3 T5: the page, part two | cloud | 9, 10 | | [e3](e3-simulator.md) |
 | 12 | E3 T7: alerts (PRJ-14) | cloud | 10 | | [e3](e3-simulator.md) |
-| 13 | E1 T2: candle timeframes beyond 1m (Q-116's meanwhile) | cloud | 6 | | [e1](e1-candle-runs.md) |
+| 13 | E1 T2: candle timeframes beyond 1m (Q-116's meanwhile) | cloud | | | [e1](e1-candle-runs.md) |
 | 14 | E1 T3: stock strategies on candles (Q-119's meanwhile) | cloud | | | [e1](e1-candle-runs.md) |
 | 15 | E1 T4: BTST and positional holds on candles | cloud | | | [e1](e1-candle-runs.md) |
 | 16 | E1 T5: the hybrid mode | cloud | 15 | | [e1](e1-candle-runs.md) |
@@ -99,7 +99,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 20 | E5 T1: the Fibonacci ladder on every chart (UI-15, Q-117's meanwhile) | cloud | | | [e5](e5-ladder.md) |
 | 21 | The closes: E1 T6, E3 T6, E4 T4, E5 T2 | cloud docs, local records | each milestone's tasks | | each plan |
 | 22 | C2 T10: SPAN margin's measured run | local | after 15:45 IST on a trading day | | [c2](c2-margin.md) |
-| 23 | E2 T3: the three strategies proven on the test stack | local | 6 | | [e2](e2-one-strategy.md) |
+| 23 | E2 T3: the three strategies proven on the test stack | local | | | [e2](e2-one-strategy.md) |
 | 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | | [e2](e2-one-strategy.md) |
 | 25 | E2 T8: save the three strategies on live, and close E2 | local | 23, 24 | | [e2](e2-one-strategy.md) |
 
