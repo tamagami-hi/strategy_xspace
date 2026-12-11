@@ -3,6 +3,14 @@ import plotly.graph_objects as go
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.analyses.options_buckets import (
+    MEASURED,
+    PNL_BY_IV,
+    PNL_BY_VIX,
+    TABLE,
+    bucket_parts,
+)
+from ssp_worker.analyses.options_buckets import METHOD as BUCKET_METHOD
 from ssp_worker.analyses.options_held import (
     HELD,
     PREMIUM_HOLD,
@@ -14,7 +22,13 @@ from ssp_worker.analyses.options_held import (
 from ssp_worker.figures.lines import drawn, lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item, known_list
-from ssp_worker.series import NEEDS_MARKET, Market, market_of, with_warm_up
+from ssp_worker.series import (
+    NEEDS_MARKET,
+    Market,
+    market_of,
+    trades_of,
+    with_warm_up,
+)
 
 NAME = "options"
 VIX_RANK = f"{NAME}.vix_rank"
@@ -94,9 +108,10 @@ def latest(key: str, market: Market, values: np.ndarray, params: dict, reason: s
     return item(float(values[last]), len(known), unit, method, dated)
 
 
-def rank_items(market: Market) -> tuple[dict, dict]:
-    vix_rank, vix_percentile = (run_only(market, v) for v in ranks(market.vix_close))
-    iv_rank, iv_percentile = (run_only(market, v) for v in ranks(market.iv_close))
+def rank_items(market: Market) -> tuple[dict, dict, dict]:
+    vix_ranks, iv_ranks = ranks(market.vix_close), ranks(market.iv_close)
+    vix_rank, vix_percentile = (run_only(market, v) for v in vix_ranks)
+    iv_rank, iv_percentile = (run_only(market, v) for v in iv_ranks)
     params = {"window_sessions": RANK_WINDOW}
     iv_params = params | {"reading": DTE_PATTERN}
     shown = market.reported(market.dates)
@@ -117,16 +132,21 @@ def rank_items(market: Market) -> tuple[dict, dict]:
         "atm_iv_rank": iv_rank,
         "atm_iv_percentile": iv_percentile,
     }
-    return found, columns
+    return found, columns, {"vix_rank": vix_ranks[0], "atm_iv_rank": iv_ranks[0]}
 
 
-def needs_market() -> Output:
-    return Output(
-        items={
-            key: item(None, 0, unit, method, needs=NEEDS_MARKET)
-            for key, (unit, method) in MEASURES.items()
-        }
-    )
+def needs_market(counted: str) -> Output:
+    found = {
+        key: item(None, 0, unit, method, needs=NEEDS_MARKET)
+        for key, (unit, method) in MEASURES.items()
+    }
+    buckets = {
+        key: item(
+            None, 0, counted, BUCKET_METHOD, {"counted": counted}, needs=NEEDS_MARKET
+        )
+        for key in MEASURED
+    }
+    return Output(items=found | buckets)
 
 
 def rank_figure(dates: list[str], columns: dict) -> go.Figure:
@@ -135,10 +155,10 @@ def rank_figure(dates: list[str], columns: dict) -> go.Figure:
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
-    market = market_of(view)
+    market, trades = market_of(view), trades_of(view)
     if market is None:
-        return needs_market()
-    items, columns = rank_items(market)
+        return needs_market(trades.counted)
+    items, columns, whole = rank_items(market)
     shown = market.reported(market.dates)
     days = [day for day, kept in zip(market.dates, shown) if kept]
     dates = [day.isoformat() for day in days]
@@ -154,13 +174,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     }
     figures = {RANK: rank_figure(dates, columns)}
     found, held_tables, held_figures = hold_parts(view)
-    items = with_warm_up(items | found, market)
+    ranked, bucket_tables, bucket_figures = bucket_parts(market, whole, trades)
+    items = with_warm_up(items | found | ranked, market)
     return Output(
         items=items,
-        tables=tables | held_tables,
-        figures=drawn(figures | held_figures),
+        tables=tables | held_tables | bucket_tables,
+        figures=drawn(figures | held_figures | bucket_figures),
     )
 
 
-ITEMS = tuple(MEASURES)
-ANALYSIS = Analysis(NAME, ITEMS, (RANK, HELD), (RANK, HELD), compute)
+ITEMS = (*MEASURES, PNL_BY_VIX, PNL_BY_IV)
+ANALYSIS = Analysis(NAME, ITEMS, (RANK, HELD, TABLE), (RANK, HELD, TABLE), compute)

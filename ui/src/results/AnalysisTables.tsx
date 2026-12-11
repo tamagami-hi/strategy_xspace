@@ -28,6 +28,7 @@ const MONEY_OF: Record<string, readonly string[]> = {
   distribution_qq: ['ordered'],
   montecarlo_fan: ['p5', 'p25', 'p50', 'p75', 'p95'],
   charts_mae_mfe: ['credit', 'mae', 'mfe'],
+  options_rank_buckets: ['mean_net_pnl', 'ci_low', 'ci_high'],
 }
 
 interface Placed {

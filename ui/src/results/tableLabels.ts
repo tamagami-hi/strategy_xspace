@@ -24,6 +24,7 @@ const TITLES: Record<string, string> = {
   options_rank: 'Volatility rank, day by day',
   options_iv_realised: 'Implied against realised, day by day',
   options_variance_premium: 'Variance premium, position by position',
+  options_rank_buckets: 'P&L by volatility rank',
   attribution_days: 'P&L by Greek, day by day',
   attribution_book: 'The book, read by read',
   smile: 'The smile, day by day',
@@ -58,6 +59,7 @@ const WORDS: Record<string, string> = {
   sha256: 'SHA-256',
   mae: 'MAE',
   mfe: 'MFE',
+  ci: 'CI',
 }
 
 const FIRST = [

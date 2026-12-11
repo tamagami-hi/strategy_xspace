@@ -22,6 +22,7 @@ describe("an analysis's tables", () => {
 
   it('puts what a row is first, leaves its ids out and reads each column in words', () => {
     expect(shownColumns(['avg_win', 'label', 'regime', 'risk_free_rate_id', 'sharpe'])).toEqual(['regime', 'label', 'avg_win', 'sharpe'])
+    expect(columnTitle('ci_low')).toBe('CI low')
     expect(['avg_win', 'forward_paise', 'mean_dte', 'sd_net_pnl'].map(columnTitle)).toEqual([
       'Average win',
       'Forward',
@@ -63,6 +64,9 @@ describe("an analysis's tables", () => {
     ['charts_mae_mfe', 'mae_pct_of_credit', { mae_pct_of_credit: -50 }, '-50'],
     ['options_variance_premium', 'exit_ts', { exit_ts: Date.parse('2026-11-04T15:30:00+05:30') }, '2026-11-04 15:30:00'],
     ['options_variance_premium', 'exit_ts', { exit_ts: null }, 'unknown'],
+    ['options_rank_buckets', 'ci_low', { ci_low: -250_050 }, '-₹2,500.50'],
+    ['options_rank_buckets', 'mean_net_pnl', { mean_net_pnl: null }, 'unknown'],
+    ['options_rank_buckets', 'positions', { positions: 14 }, '14'],
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)
