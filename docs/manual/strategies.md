@@ -317,8 +317,8 @@ These belong to each run, not to the document. Run setup, sweep setup, the hold-
 
 | Setting | Values |
 | --- | --- |
-| `data_mode` | `per_second`, the only mode that runs: `ohlc` and `hybrid` answer `422 unconfigured`, since they need broker candles, which the archive does not hold yet |
-| `fill_model` | `next_touch` (a buy at the ask, a sell at the bid), `same_touch`, `ltp` (the decision second's LTP, ignoring the spread); `next_bar_open` is accepted by name but refused in a `per_second` run |
+| `data_mode` | `per_second`, or `ohlc`, a single run on FYERS' 1-minute candles ([expressions](expressions.md#in-an-ohlc-run)) with `bar_timeframe` `1m`, `fill_model` `next_bar_open` and `candles` (`path`, `slippage_paise`, `iv`); a sweep, walk-forward or hold-out on candles, and `hybrid`, answer `422 unconfigured` until C1's later tasks |
+| `fill_model` | `next_touch` (a buy at the ask, a sell at the bid), `same_touch`, `ltp` (the decision second's LTP, ignoring the spread); `next_bar_open`, an `ohlc` run's only model, is refused in a `per_second` run. On candles every fill moves `slippage_paise` against the trader, and an index option's sale never fills below 5 paise (SIM-23) |
 | `fill_delay_seconds` | the whole seconds after the decision at whose touch every order fills: 1 is `next_touch`'s default, 0 is the decision second's touch and is labelled optimistic; `ltp` takes only 0 |
 | `capital_paise` | the capital ratios are worked out on; `null` gives rupee metrics only |
 | `brokerage_plan_id` | an admin plan, or `null`: net P&L is then labelled "excl. brokerage" |
