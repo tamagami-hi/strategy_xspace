@@ -1,6 +1,6 @@
 # The option simulator page
 
-**Status:** planned 2026-12-11 on the operator's ask, with AlgoTest's option simulator as the example: "I would like to add another page for the live stack, a simulator page like this … include this in the plan as well and lay it out in the 15dec stretch". It is milestone E3 on the board. Questions 110 to 115 are open, and the build goes ahead on their meanwhile (rule 18).
+**Status:** planned 2026-12-11 on the operator's ask, with AlgoTest's option simulator as the example: "I would like to add another page for the live stack, a simulator page like this … include this in the plan as well and lay it out in the 15dec stretch". It is milestone E3 on the board. The operator answered Q-110 to Q-115 the same day: PRJ-11 to PRJ-16.
 
 ## 1. What it is
 
@@ -20,14 +20,14 @@ What is new is a **manual book**: the legs a user places at the replay's current
 ## 3. The manual book (server)
 
 - **`POST /api/v1/replays/{id}/orders`** takes `{"instrument": {"kind": "CE"|"PE"|"FUT", "expiry", "strike_paise"?}, "side": "buy"|"sell", "lots"}`.
-  - It fills at the replay's current second, by the meanwhile of Q-110: buy at the ask and sell at the bid, the decision second (SIM-12 delay 0). On a candle day it fills at the candle's close.
+  - It fills at once at the last traded price of the replay's current second, with no delay and no slippage (PRJ-11). On a candle day that price is the minute's close. Archive and candle days work alike (PRJ-12).
   - An instrument with no price at that second is refused, and the refusal names why (rule 5).
 - **`GET /api/v1/replays/{id}/book`** gives each leg's entry, its price now and its MTM, then the realised, unrealised and total MTM.
 - **Exiting a leg** (`POST …/orders` with the opposite side) realises its MTM. A leg's include switch is the client's, for the payoff and Greeks only.
 - **The stream** carries the book's MTM with each state event, as it carries a strategy's positions. `PositionList` and `PnlCard` read it unchanged.
 - **`GET /replays/{id}/margin`** answers for the manual book when no strategy is attached.
 - **Export and import:** `GET …/book?format=json` and `POST …/book` (a book exported from the same underlying), checked against the day's instruments.
-- **Where the book lives:** in the replay session's memory, as the session does (one per user, closed after 30 idle minutes). That is Q-112's meanwhile.
+- **Where the book lives:** in the replay session's memory, as the session does (one per user, closed after 30 idle minutes), with Export and Import (PRJ-13).
 
 ## 4. Payoff and Greeks (server)
 
@@ -37,11 +37,11 @@ What is new is a **manual book**: the legs a user places at the replay's current
 - **Greeks:** each leg's delta, gamma, theta and vega, and their total;
 - **its basis:** how every figure was worked out.
 
-POP is the probability that the expiry payoff is above zero, under a lognormal spot at the ATM IV (Q-114's meanwhile). An unknown IV makes its leg's T+0 and Greeks unknown, and says why.
+POP is the probability that the expiry payoff is above zero, under a risk-neutral lognormal spot at the nearest included leg's expiry with that expiry's ATM IV, summed exactly over the payoff's profitable intervals (PRJ-15). An unknown IV makes its leg's T+0 and Greeks unknown, and says why.
 
 ## 5. The page
 
-- **Where it is:** the route `/simulator`, as **Simulator** in the menu's Test group, for every signed-in user (Q-115's meanwhile). It uses the new look (UI-2) in both themes at 1280.
+- **Where it is:** the route `/simulator`, as **Simulator** in the menu's Test group, for every signed-in user (PRJ-16). It uses the new look (UI-2) in both themes at 1280.
 - **The top bar:**
   - the day's slider from the session open to the close;
   - −1d, SOD, −1h, −30m, −15m, −5m, −1m, the date and time pickers, +1m, +5m, +15m, +30m, +1h, EOD and +1d;
@@ -63,11 +63,11 @@ POP is the probability that the expiry payoff is above zero, under a lognormal s
   - **Charts:** the underlying's candles (the replay's chart), the book's MTM line, or both.
   - **Activity:** each order, fill and exit, with its second.
 
-## 6. Not in this cut (after 15 Dec, unless the operator asks)
+## 6. Alerts (PRJ-14), and what is not in this cut
 
-- Alerts on an overall target, stop-loss, delta or the underlying (AlgoTest's "Add/Edit Alerts"). Q-113 asks.
-- Drawing tools on the chart.
-- More than one book per user.
+**Alerts are in this cut.** The book can carry an overall target and an overall stop-loss on its MTM, delta alerts and underlying alerts, set and edited on the page (Add/Edit). Each is checked at every second the replay plays, and an alert that fires is listed in Activity with its second.
+
+**Not in this cut:** drawing tools on the chart, and more than one book per user.
 
 ## 7. Tasks (milestone E3; each lands on its day)
 
@@ -79,12 +79,15 @@ POP is the probability that the expiry payoff is above zero, under a lognormal s
 | 4 | Sun 14 | The page, part one (§5): route, menu, top bar, Option Chain and Positions |
 | 5 | Mon 15 | The page, part two: Payoff, Greeks, Charts and Activity; journeys at 1280 in both themes and at 375 |
 | 6 | Mon 15 | Close: the docs (http-api, dashboard, the manual), the build log, the checks; deployed with E1 |
+| 7 | Mon 15 | Alerts (§6) |
 
-## 8. Questions (`docs/records/questions.json`)
+## 8. The operator's answers (2026-12-11)
 
-- **Q-110:** a manual order's fill price. Meanwhile: buy at the ask, sell at the bid, at the second the order is placed (the decision second); on a candle day, the close.
-- **Q-111:** which days. Meanwhile: every day the replay opens, archive or candle.
-- **Q-112:** whether the book is kept beyond the session. Meanwhile: the session only, with export and import.
-- **Q-113:** whether alerts are in this cut. Meanwhile: no.
-- **Q-114:** how POP is worked out. Meanwhile: a lognormal spot at the ATM IV, to the nearest leg's expiry.
-- **Q-115:** who sees the page. Meanwhile: every signed-in user.
+| Question | Decision |
+| --- | --- |
+| Q-110, the fill price | PRJ-11: at once, at the last traded price, no delay and no slippage |
+| Q-111, which days | PRJ-12: every day, per second and FYERS 1-minute |
+| Q-112, keeping the book | PRJ-13: with the session, plus Export and Import |
+| Q-113, alerts | PRJ-14: yes, all of them |
+| Q-114, POP | PRJ-15: left to the builder, as §4 says |
+| Q-115, who sees it | PRJ-16: every signed-in user |
