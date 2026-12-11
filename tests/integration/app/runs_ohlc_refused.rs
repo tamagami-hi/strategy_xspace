@@ -1,13 +1,7 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::runs::{builder_jobs, post_run, run_body};
-use crate::runs_ohlc::{
-    THURSDAY, WEDNESDAY, candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of,
-};
-use crate::sweeps::{SWEEPS, grid_body};
-use crate::walk_forward;
-use reqwest::Method;
+use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
 use serde_json::{Value, json};
-use uuid::Uuid;
 
 const LATER: &str = "waits on C1's later tasks";
 
@@ -147,71 +141,5 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     );
     assert_eq!(refused.body["error"]["details"][0]["code"], "no_days");
     assert_eq!(builder_jobs(&app).await, 0);
-    app.stop().await;
-}
-
-async fn locked(app: &TestApp, auth: &Auth, strategy: Uuid) -> String {
-    let path = format!("/api/v1/strategies/{strategy}/holdout");
-    let body = json!({ "from_date": WEDNESDAY, "to_date": THURSDAY });
-    let reply = app.call(Method::POST, &path, auth, Some(body)).await;
-    assert_eq!(reply.status, 201, "{}", reply.text);
-    reply.body["holdout_id"].as_str().unwrap().to_string()
-}
-
-#[tokio::test]
-async fn a_sweep_a_walk_forward_and_a_holdout_spend_in_ohlc_wait_for_c1() {
-    let app = candle_app(Some(&candle_week())).await;
-    let admin = app.admin().await;
-    let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let in_ohlc = |mut body: Value| {
-        body["data_mode"] = json!("ohlc");
-        body["bar_timeframe"] = json!("1m");
-        body["fill_model"] = json!("next_bar_open");
-        body
-    };
-    let holdout = locked(&app, &admin, strategy).await;
-    let spend = json!({
-        "strategy_version": 1, "name": "the last look", "data_mode": "ohlc",
-        "bar_timeframe": "1m", "fill_model": "next_bar_open", "capital_paise": 50_000_000,
-        "brokerage_plan_id": null, "include_untrusted_days": false,
-    });
-    let asked = [
-        (
-            SWEEPS.to_string(),
-            in_ohlc(grid_body(strategy)),
-            "an ohlc sweep",
-        ),
-        (
-            format!("{SWEEPS}/walk-forward"),
-            in_ohlc(walk_forward::body(strategy)),
-            "an ohlc walk-forward",
-        ),
-        (
-            format!("/api/v1/holdouts/{holdout}/spend"),
-            spend,
-            "an ohlc hold-out spend",
-        ),
-    ];
-    for (path, body, named) in asked {
-        let refused = app.call(Method::POST, &path, &admin, Some(body)).await;
-        assert_eq!(
-            code(&refused),
-            (422, Some("unconfigured")),
-            "{path}: {}",
-            refused.text
-        );
-        let message = refused.body["error"]["message"].as_str().unwrap();
-        assert!(
-            message.starts_with(&format!("{named} {LATER}")),
-            "{message}"
-        );
-    }
-    let jobs: i64 = sqlx::query_scalar(
-        "select count(*) from jobs where kind in ('builder_run', 'sweep', 'walk_forward')",
-    )
-    .fetch_one(&app.pool)
-    .await
-    .unwrap();
-    assert_eq!(jobs, 0);
     app.stop().await;
 }

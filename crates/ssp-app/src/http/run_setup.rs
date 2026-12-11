@@ -6,9 +6,7 @@ use crate::db::runs::{self, NewRun};
 use crate::db::strategies;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
-use crate::http::run_ohlc::{
-    Purpose, candle_catalogue, candles_asked, refused_on_candles, whole_runs_only,
-};
+use crate::http::run_ohlc::{Purpose, candle_catalogue, candles_asked, refused_on_candles};
 use crate::http::strategies::NAME_CHARS;
 use crate::run_candles::RunCandles;
 use serde::Deserialize;
@@ -260,7 +258,6 @@ pub(crate) async fn prepared_for(
     body: &NewRunBody,
     purpose: Purpose,
 ) -> Result<Prepared, ApiError> {
-    whole_runs_only(purpose, &body.data_mode)?;
     let asked = checked_fields(state, body).await?;
     let pool = state.pool()?;
     if !caller::owns_strategy(pool, caller, body.strategy_id).await? {

@@ -141,6 +141,7 @@ pub(crate) fn run_fields_of(body: &NewRunBody, prepared: &Prepared) -> Value {
         "capital_paise": body.capital_paise,
         "brokerage_plan_id": body.brokerage_plan_id,
         "include_untrusted_days": prepared.include_untrusted_days,
+        "candles": asked.candles.map(|candles| candles.stored()),
     })
 }
 

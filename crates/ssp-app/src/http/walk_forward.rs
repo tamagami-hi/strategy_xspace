@@ -7,7 +7,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
 use crate::http::limits::admission::admit;
-use crate::http::run_ohlc::Purpose;
+use crate::http::run_ohlc::{Purpose, candle_trading_days};
 use crate::http::run_setup::{new_run, prepared_for, still_clear};
 use crate::http::sweeps::{
     SweepBody, checked_body, chosen_view, most_trials, parameters_view, planned, run_fields_of,
@@ -25,6 +25,7 @@ use serde_json::{Value, json};
 use ssp_core::archive::layout::list_chain_days;
 use ssp_core::backtest::trials::trial_document;
 use ssp_core::spec::document::Document;
+use ssp_core::spec::series::DataMode;
 use ssp_core::spec::values::ParamValues;
 use ssp_core::sweep::purge::longest_possible;
 use ssp_core::sweep::walk_forward::{WalkForwardPlan, Window, windows};
@@ -66,7 +67,7 @@ fn groups_of(asked: Option<Value>, days: usize) -> Result<Option<u64>, ApiError>
         .ok_or_else(|| refused("cpcv_groups", &problem))
 }
 
-async fn trading_days(state: &AppState, from: Date, to: Date) -> Result<Vec<Date>, ApiError> {
+async fn trading_days(state: &AppState, (from, to): (Date, Date)) -> Result<Vec<Date>, ApiError> {
     let sources = state.sources.clone();
     let sources = sources.ok_or_else(|| ApiError::unconfigured("the archive is not configured"))?;
     let listing = tokio::task::spawn_blocking(move || list_chain_days(&sources.archive, None))
@@ -146,7 +147,11 @@ pub async fn create(
     let groups = body.unknown.remove("cpcv_groups");
     checked_body(&body)?;
     let prepared = prepared_for(&state, &caller, &body.run, Purpose::WalkForward).await?;
-    let days = trading_days(&state, prepared.asked.from, prepared.asked.to).await?;
+    let range = (prepared.asked.from, prepared.asked.to);
+    let days = match prepared.asked.mode {
+        DataMode::Ohlc => candle_trading_days(&state, &prepared.document, range).await?,
+        DataMode::PerSecond | DataMode::Hybrid => trading_days(&state, range).await?,
+    };
     let groups = groups_of(groups, days.len())?;
     let id = Uuid::now_v7();
     let plan = planned(&state, &body, &prepared, id).await?;

@@ -122,20 +122,34 @@ impl Work {
     }
 
     fn candle_catalogue(&self, root: &Path, as_of_ts: u64) -> Result<Catalogue, RunError> {
-        let tables = &self.tables;
-        let fields = &self.fields;
-        let query = Query {
-            from: Some(fields.date_from),
-            to: Some(fields.date_to),
-            include_untrusted_days: fields.include_untrusted_days,
-        };
-        let inputs = CandleInputs {
-            root,
-            lot_sizes: &tables.lot_sizes,
-            charges: &tables.charges,
-            sessions: &tables.sessions,
-        };
-        on_candle_files(&inputs, matrix::name(&self.document), &query, as_of_ts)
+        let on = OnCandles { root, as_of_ts };
+        candle_catalogue_of(&self.tables, &self.fields, &self.document, on)
             .map_err(RunError::Unsupported)
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct OnCandles<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) as_of_ts: u64,
+}
+
+pub(crate) fn candle_catalogue_of(
+    tables: &Tables,
+    fields: &RunFields,
+    document: &Document,
+    on: OnCandles<'_>,
+) -> Result<Catalogue, String> {
+    let query = Query {
+        from: Some(fields.date_from),
+        to: Some(fields.date_to),
+        include_untrusted_days: fields.include_untrusted_days,
+    };
+    let inputs = CandleInputs {
+        root: on.root,
+        lot_sizes: &tables.lot_sizes,
+        charges: &tables.charges,
+        sessions: &tables.sessions,
+    };
+    on_candle_files(&inputs, matrix::name(document), &query, on.as_of_ts)
 }

@@ -1,7 +1,7 @@
 use crate::db::runs;
 use crate::db::sweep_best;
 use crate::db::sweeps::{self, SweepRow, TrialRow};
-use crate::jobs::builder::{Tables, fields_of, text};
+use crate::jobs::builder::{Tables, text};
 use crate::jobs::queue::JobRow;
 use crate::jobs::sweep::{Pending, Sweeper, Wave};
 use serde_json::Value;
@@ -53,8 +53,8 @@ impl Sweeper {
         let sweep = sweeps::by_id(pool, id).await.map_err(text)?;
         let sweep: SweepRow = sweep.ok_or("the sweep is gone")?;
         let row = runs::by_id(pool, run).await.map_err(text)?;
-        let fields = fields_of(&row.ok_or("the trial is gone")?)?;
-        self.wave(job, &sweep, document, tables, fields, wave).await
+        let row = row.ok_or("the trial is gone")?;
+        self.wave(job, &sweep, document, tables, &row, wave).await
     }
 
     async fn frozen(

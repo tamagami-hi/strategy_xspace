@@ -1,6 +1,7 @@
 pub mod candle;
 mod candle_fills;
 mod candle_run;
+pub mod candle_trials;
 mod carry;
 pub mod day;
 mod day_reads;

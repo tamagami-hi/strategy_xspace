@@ -5,12 +5,14 @@ use crate::http::error::{ApiError, Detail};
 use crate::run_candles::{IV, IV_NAMES, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::matrix;
+use ssp_core::candles::calendar::index_days;
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::expr::Program;
 use ssp_core::spec::document::{Document, StrategyType, Underlying};
 use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::series::{BarTimeframe, DataMode};
+use time::Date;
 use uuid::Uuid;
 
 const CANDLES: &str = "candles";
@@ -31,25 +33,6 @@ impl Purpose {
             Self::Run | Self::Sweep | Self::WalkForward => None,
         }
     }
-
-    fn name(self) -> &'static str {
-        match self {
-            Self::Run => "run",
-            Self::Sweep => "sweep",
-            Self::WalkForward => "walk-forward",
-            Self::Spend(_) => "hold-out spend",
-        }
-    }
-}
-
-pub(crate) fn whole_runs_only(purpose: Purpose, data_mode: &str) -> Result<(), ApiError> {
-    if purpose == Purpose::Run || DataMode::from_name(data_mode) != Some(DataMode::Ohlc) {
-        return Ok(());
-    }
-    Err(ApiError::unconfigured(format!(
-        "an ohlc {} {LATER}: until then only a single run reads candles",
-        purpose.name()
-    )))
 }
 
 pub(crate) fn candles_asked(
@@ -112,6 +95,22 @@ pub(crate) fn refused_on_candles(
         )));
     }
     Ok(())
+}
+
+pub(crate) async fn candle_trading_days(
+    state: &AppState,
+    document: &Document,
+    (from, to): (Date, Date),
+) -> Result<Vec<Date>, ApiError> {
+    let root = candle_root(state)?;
+    let name = matrix::name(document).to_string();
+    let calendar = tokio::task::spawn_blocking(move || index_days(&root, &name))
+        .await
+        .map_err(ApiError::internal)?
+        .map_err(ApiError::internal)?;
+    let chain = calendar.days.iter().filter(|day| day.chain);
+    let dates = chain.map(|day| day.date);
+    Ok(dates.filter(|date| (from..=to).contains(date)).collect())
 }
 
 pub(crate) async fn candle_catalogue(

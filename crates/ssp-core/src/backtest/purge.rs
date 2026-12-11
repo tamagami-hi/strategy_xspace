@@ -51,7 +51,7 @@ fn holding(
     }
 }
 
-fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<u64>, RunError> {
+pub(super) fn spanning(simulated: &Simulated, embargo: usize) -> Result<Option<u64>, RunError> {
     let days: Vec<Date> = simulated.days.iter().map(|day| day.date).collect();
     let Some(after) = days.last().and_then(|last| last.next_day()) else {
         return Ok(None);

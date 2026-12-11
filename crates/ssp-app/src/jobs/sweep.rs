@@ -9,18 +9,19 @@ use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
 use crate::jobs::sweep_files::{counted, finish_trial, keep_rows, report_of, write_summary};
 use crate::jobs::sweep_plan::{Search, combinations, declared_values};
+use crate::jobs::sweep_source::Waved;
 use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
-use ssp_core::backtest::input::{AdminRows, RunFields};
+use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use ssp_core::backtest::trials::{Trial, TrialProgress, run_trials};
+use ssp_core::backtest::trials::{Trial, TrialProgress};
 use ssp_core::backtest::{Extras, RunInput, RunSummary};
-use ssp_core::catalogue::build::Query;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
 use ssp_core::spec::document::{Document, StrategyType};
+use ssp_core::spec::series::DataMode;
 use ssp_core::spec::validate::validate;
 use ssp_core::spec::values::ParamValues;
 use std::path::{Path, PathBuf};
@@ -122,24 +123,13 @@ impl Sweeper {
         sweep: &SweepRow,
         document: &Arc<Document>,
         tables: &Arc<Tables>,
-        fields: RunFields,
+        run: &RunRow,
         wave: Wave,
     ) -> Result<(), String> {
         let Wave { pending, embargo } = wave;
         let builder = &self.builder;
-        let query = Query {
-            from: Some(fields.date_from),
-            to: Some(fields.date_to),
-            include_untrusted_days: fields.include_untrusted_days,
-        };
-        let catalogue = builder
-            .catalogues
-            .answer(&query)
-            .ok_or("the catalogue is not built")?;
-        let registry = builder
-            .catalogues
-            .registry()
-            .ok_or("the registry is not read")?;
+        let fields = fields_of(run)?;
+        let source = builder.trial_source(run, &fields, document, tables)?;
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<TrialProgress>);
@@ -152,7 +142,6 @@ impl Sweeper {
             version: sweep.strategy_version as u32,
         };
         let before = sweep.trials_done as usize;
-        let store = builder.store_of(&fields);
         let (document, tables) = (document.clone(), tables.clone());
         let mut task = tokio::task::spawn_blocking(move || {
             let brokerage = tables.plan.as_ref().map(|(name, rows)| Plan { name, rows });
@@ -162,16 +151,16 @@ impl Sweeper {
                 fields,
                 brokerage,
                 archive: &archive,
-                registry: &registry,
+                registry: &source.registry,
                 tables: AdminRows {
                     sessions: &tables.sessions,
                     lot_sizes: &tables.lot_sizes,
                     charges: &tables.charges,
                     holidays: &tables.holidays,
                 },
-                catalogue: &catalogue,
+                catalogue: &source.catalogue,
                 folder: &parent,
-                store: store.as_ref(),
+                store: source.store.as_ref(),
             };
             let mut partials = Vec::with_capacity(pending.len());
             for one in &pending {
@@ -213,16 +202,14 @@ impl Sweeper {
                     tracing::debug!("sweep: trial {id} ended after its job stopped");
                 }
             };
-            let ran = run_trials(
-                &input,
-                &extras,
-                &trials,
-                TRIAL_THREADS,
-                &mut report,
-                &mut done,
-                &stop,
-            );
-            ran.map_err(text)
+            let waved = Waved {
+                trials: &trials,
+                threads: TRIAL_THREADS,
+                progress: &mut report,
+                done: &mut done,
+                stop: &stop,
+            };
+            source.run(&input, &extras, waved).map_err(text)
         });
         let mut listening = true;
         let ran = loop {
@@ -270,7 +257,8 @@ impl Sweeper {
             .map_err(text)?
             .ok_or("the trial is gone")?;
         let fields = fields_of(&run)?;
-        if builder.awaiting(&job, &document, &fields).await? {
+        let on_archive = fields.data_mode != DataMode::Ohlc;
+        if on_archive && builder.awaiting(&job, &document, &fields).await? {
             return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
         }
         let tables = Arc::new(builder.tables(&run, &document).await?);
@@ -309,7 +297,7 @@ impl Sweeper {
                 pending,
                 embargo: None,
             };
-            self.wave(&job, &sweep, &document, &tables, fields, wave)
+            self.wave(&job, &sweep, &document, &tables, &run, wave)
                 .await?;
         }
         self.ended(&sweep, &folder, carries_positions).await

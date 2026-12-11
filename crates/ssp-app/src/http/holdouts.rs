@@ -45,6 +45,8 @@ pub struct SpendBody {
     pub special_sessions: SpecialSessions,
     #[serde(default)]
     pub accepted_warnings: Vec<String>,
+    #[serde(default)]
+    pub candles: Option<Value>,
 }
 
 fn view(row: &HoldoutRow) -> Value {
@@ -129,7 +131,7 @@ fn run_body(body: SpendBody, row: &HoldoutRow) -> NewRunBody {
         include_untrusted_days: body.include_untrusted_days,
         special_sessions: body.special_sessions,
         accepted_warnings: body.accepted_warnings,
-        candles: None,
+        candles: body.candles,
     }
 }
 

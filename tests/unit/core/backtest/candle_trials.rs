@@ -1,0 +1,163 @@
+use super::*;
+use crate::backtest::input::{AdminRows, Extras, RunError, RunInput};
+use crate::backtest::ohlc_support::{
+    OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
+};
+use crate::backtest::support::{files_in, read_only, strategy};
+use crate::backtest::trials::{Trial, trial_document};
+use crate::candles::path::PathOrder;
+use crate::metrics::report::METRICS_FILE;
+use crate::spec::document::Document;
+use crate::spec::values::{ParamValue, ParamValues};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::sync::atomic::AtomicBool;
+use tempfile::{TempDir, tempdir};
+
+fn swept() -> Document {
+    let mut spec = put_credit();
+    spec["parameters"] = json!({
+        "sl_pct": { "value": 30, "sweep": { "from": 10, "to": 30, "step": 10 } }
+    });
+    spec["legs"][0]["risk"]["stop_loss"] = json!({ "type": "pct", "value": { "param": "sl_pct" } });
+    read_only(&spec)
+}
+
+fn sl(value: ParamValue) -> ParamValues {
+    BTreeMap::from([("sl_pct".to_string(), value)])
+}
+
+fn number(pct: &str) -> ParamValues {
+    sl(ParamValue::Number(pct.to_string()))
+}
+
+fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
+    let mut files = files_in(folder);
+    files.sort();
+    files
+        .into_iter()
+        .map(|file| {
+            let bytes = fs::read(folder.join(&file)).unwrap();
+            (file, bytes)
+        })
+        .collect()
+}
+
+struct Ran {
+    folders: Vec<TempDir>,
+    seen: Vec<(usize, u32)>,
+    result: Result<(), RunError>,
+}
+
+fn run(
+    bench: &OhlcBench,
+    document: &Document,
+    picks: &[ParamValues],
+    embargo: Option<usize>,
+) -> Ran {
+    let root = run_week();
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let catalogue = bench.catalogue(&root, &fields);
+    let scratch = tempdir().unwrap();
+    let folders: Vec<TempDir> = picks.iter().map(|_| tempdir().unwrap()).collect();
+    let trials: Vec<Trial<'_>> = picks
+        .iter()
+        .zip(&folders)
+        .map(|(values, folder)| Trial {
+            values,
+            folder: folder.path(),
+        })
+        .collect();
+    let input = RunInput {
+        document,
+        strategy: strategy(),
+        fields,
+        brokerage: None,
+        archive: &bench.archive,
+        registry: &bench.registry,
+        tables: AdminRows {
+            sessions: &bench.sessions,
+            lot_sizes: &bench.lot_sizes,
+            charges: &bench.charges,
+            holidays: &bench.holidays,
+        },
+        catalogue: &catalogue,
+        folder: scratch.path(),
+        store: None,
+    };
+    let extras = Extras {
+        risk_free_rates: &bench.rates,
+        embargo,
+        ..Extras::default()
+    };
+    let mut seen = Vec::new();
+    let result = run_trials_on_candles(
+        &input,
+        &candles(&root, PathOrder::Colour),
+        &extras,
+        &trials,
+        &mut |_| {},
+        &mut |index, summary| seen.push((index, summary.days_total)),
+        &AtomicBool::new(false),
+    );
+    Ran {
+        folders,
+        seen,
+        result,
+    }
+}
+
+#[test]
+fn each_candle_trial_writes_byte_for_byte_the_ohlc_run_of_its_own_values() {
+    let bench = OhlcBench::new();
+    let document = swept();
+    let picks = ["10", "30"].map(number);
+    let ran = run(&bench, &document, &picks, None);
+    ran.result.unwrap();
+    assert_eq!(ran.seen, [(0, 2), (1, 2)]);
+    let root = run_week();
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    for (values, folder) in picks.iter().zip(&ran.folders) {
+        let alone = trial_document(&document, values).unwrap();
+        let (own, result) = bench.run(&alone, fields, &candles(&root, PathOrder::Colour));
+        result.unwrap();
+        let written = bytes_of(folder.path());
+        assert!(!written.is_empty());
+        assert_eq!(written, bytes_of(own.path()), "{values:?}");
+    }
+}
+
+#[test]
+fn a_window_on_candles_counts_its_held_out_trades_as_a_per_second_window_does() {
+    let bench = OhlcBench::new();
+    let document = swept();
+    let picks = [number("30")];
+    let windowed = run(&bench, &document, &picks, Some(0));
+    windowed.result.as_ref().unwrap();
+    let metrics = |ran: &Ran| -> Value {
+        let path = ran.folders[0].path().join(METRICS_FILE);
+        assert!(path.is_file(), "{path:?}");
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    assert_eq!(metrics(&windowed)["trades_dropped"], 0);
+    let whole = run(&bench, &document, &picks, None);
+    whole.result.as_ref().unwrap();
+    assert_eq!(metrics(&whole)["trades_dropped"], Value::Null);
+}
+
+#[test]
+fn a_trial_that_cannot_run_refuses_the_wave_before_any_trial_is_written() {
+    let bench = OhlcBench::new();
+    let document = swept();
+    let picks = [number("30"), sl(ParamValue::Text("wide".to_string()))];
+    let ran = run(&bench, &document, &picks, None);
+    assert!(
+        matches!(ran.result, Err(RunError::Invalid(_))),
+        "{:?}",
+        ran.result
+    );
+    assert!(ran.seen.is_empty());
+    assert!(files_in(ran.folders[0].path()).is_empty());
+}

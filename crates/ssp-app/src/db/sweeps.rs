@@ -147,9 +147,9 @@ pub async fn insert_trials(
         "insert into runs (id, owner_id, strategy_id, strategy_version, name, kind, date_from, \
          date_to, data_mode, bar_timeframe, fill_model, capital_paise, brokerage_plan_id, \
          include_untrusted_days, status, sweep_id, trial_index, parameters, is_oos, window_index, \
-         created_at, fill_delay_seconds, special_sessions) select t.id, $1, $2, $3, t.name, \
-         'trial', $4, $5, $6, $7, $8, $9, $10, $11, 'queued', $12, t.trial_index, t.parameters, \
-         t.is_oos, t.window_index, $13, $20, $21 \
+         created_at, fill_delay_seconds, special_sessions, candles) select t.id, $1, $2, $3, \
+         t.name, 'trial', $4, $5, $6, $7, $8, $9, $10, $11, 'queued', $12, t.trial_index, \
+         t.parameters, t.is_oos, t.window_index, $13, $20, $21, $22 \
          from unnest($14::uuid[], $15::text[], $16::int[], $17::jsonb[], $18::bool[], $19::int[]) \
          as t (id, name, trial_index, parameters, is_oos, window_index)",
     )
@@ -174,6 +174,7 @@ pub async fn insert_trials(
     .bind(&windows)
     .bind(run.fill_delay_seconds)
     .bind(run.special_sessions)
+    .bind(run.candles.as_ref().map(Json))
     .execute(connection)
     .await?;
     Ok(())

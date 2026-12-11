@@ -1,7 +1,7 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
 use super::candle_fills::fill_candles;
 use super::days::{Simulated, Wave};
-use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
+use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, InstrumentRecord, Instruments, RunRecord};
 use super::run::{applied, backtestable, checked, labelled_view, record};
 use super::session::traded_underlying;
@@ -19,6 +19,7 @@ use crate::spec::breakout::range_days;
 use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::{BarTimeframe, DataMode};
+use crate::tables::RiskFreeRateRow;
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 
@@ -31,17 +32,69 @@ pub fn run_on_candles(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
+    let document = refused(input, candles, extras.accepted)?;
+    let ran = simulated(input, document, candles, extras, progress, stop)?;
+    finished(input, candles, extras.risk_free_rates, ran, None)
+}
+
+pub(super) struct CandleRan {
+    pub(super) document: Document,
+    applied: Document,
+    source: PathSource,
+    pub(super) simulated: Simulated,
+    survey: Survey,
+}
+
+pub(super) fn refused(
+    input: &RunInput<'_>,
+    candles: &CandleRun<'_>,
+    accepted: Accepted,
+) -> Result<Document, RunError> {
     refuse_mode(input, candles)?;
-    let document = checked(input, extras.accepted)?;
+    let document = checked(input, accepted)?;
     refuse_document(&document, candles)?;
     backtestable(input, &document)?;
+    Ok(document)
+}
+
+pub(super) fn simulated(
+    input: &RunInput<'_>,
+    document: Document,
+    candles: &CandleRun<'_>,
+    extras: &Extras<'_>,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
     let source = path_source(&applied, candles)?;
-    let (mut simulated, survey) =
+    let (simulated, survey) =
         simulate_on_candles(input, &applied, &source, candles, extras, stop, progress)?;
-    let rates = extras.risk_free_rates;
+    Ok(CandleRan {
+        document,
+        applied,
+        source,
+        simulated,
+        survey,
+    })
+}
+
+pub(super) fn finished(
+    input: &RunInput<'_>,
+    candles: &CandleRun<'_>,
+    rates: &[RiskFreeRateRow],
+    ran: CandleRan,
+    dropped: Option<usize>,
+) -> Result<RunSummary, RunError> {
+    let CandleRan {
+        document,
+        applied,
+        source,
+        mut simulated,
+        survey,
+    } = ran;
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     base.metrics.labels.push(label(candles));
+    base.metrics.trades_dropped = dropped;
     let record = RunRecord {
         candles: Some(CandlesRecord {
             path: candles.path.name().to_string(),
