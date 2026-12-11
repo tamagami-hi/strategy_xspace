@@ -37,15 +37,6 @@
       "asked": "2026-12-11T06:56:56.266Z",
       "by": "claude-opus-5-5",
       "track": "main"
-    },
-    {
-      "row": 120,
-      "group": "engine",
-      "question": "Should strategy runs on candles (ohlc) accept vwap() and straddle_vwap(), worked from the minute bars with the same formula ANA-38 gave the replay (a minute's close weighed by its volume, seen from the minute's close)? Q-97 asked only about the replay's lines, so ANA-38 does not cover runs, and a VWAP from minute volume will not equal the per-second one. It is an engine change beyond SPEC-24.",
-      "meanwhile": "An ohlc run still refuses vwap() and straddle_vwap(); the refusal's words name this question instead of the answered Q-97.",
-      "asked": "2026-12-11T11:36:17.134Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
     }
   ],
   "answered": [
@@ -1566,6 +1557,23 @@
         "session": "50d560c7-ad82-4b65-b59f-41723f10c54d",
         "track": "main",
         "agent": "claude-opus-5-5 (operator session)"
+      }
+    },
+    {
+      "row": 120,
+      "group": "engine",
+      "question": "Should strategy runs on candles (ohlc) accept vwap() and straddle_vwap(), worked from the minute bars with the same formula ANA-38 gave the replay (a minute's close weighed by its volume, seen from the minute's close)? Q-97 asked only about the replay's lines, so ANA-38 does not cover runs, and a VWAP from minute volume will not equal the per-second one. It is an engine change beyond SPEC-24.",
+      "meanwhile": "An ohlc run still refuses vwap() and straddle_vwap(); the refusal's words name this question instead of the answered Q-97.",
+      "asked": "2026-12-11T11:36:17.134Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-11T11:39:46.581Z",
+      "decision": "SPEC-25",
+      "said": "\"Yes\" (to turning it on with the three safeguards: no look-ahead, the gap measured on the overlap days, each run labelled)",
+      "via": {
+        "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
+        "track": "main",
+        "agent": "claude-opus-5-5"
       }
     }
   ]

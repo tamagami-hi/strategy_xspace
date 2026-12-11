@@ -10143,6 +10143,46 @@
           "landedAt": "2026-12-11T11:19:44.992Z"
         },
         {
+          "id": "10 vwap() and straddle_vwap() on candles",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "SPEC-25 (Q-120): an ohlc run accepts vwap() and straddle_vwap(), fed from the minute bars through the shared view/vwap.rs code (the minute's close weighed by its volume; a straddle's CE + PE at the close, weighed by the smaller volume); a minute's VWAP is seen only from its closing frame (s+60); each candle run's basis says its VWAP was worked from minute candles; the refusal in expr/check/ohlc.rs goes and docs/manual/expressions.md says so. Tests first. Cloud. Board row 26.",
+          "paths": [
+            "crates/ssp-core/src/expr/**",
+            "crates/ssp-core/src/view/vwap.rs",
+            "crates/ssp-core/src/backtest/**",
+            "tests/**",
+            "docs/manual/expressions.md"
+          ],
+          "covers": [
+            "E2-lengths"
+          ],
+          "cites": [
+            "SPEC-25",
+            "SPEC-24",
+            "ANA-38"
+          ],
+          "accept": [
+            "an ohlc run's straddle_vwap on a candle fixture day equals the hand-worked minute VWAP (control: before, refused)",
+            "a minute's VWAP is not seen before its closing frame",
+            "per-second runs give the same results as before"
+          ]
+        },
+        {
+          "id": "11 the VWAP gap report",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "SPEC-25's measurement, local on the server's data: on the days both the per-second archive and the FYERS candles hold, the candle VWAP against the per-second VWAP (median and worst gap, in rupees and as a percent of the straddle), and straddle-jump run both ways over those days, trade by trade. A report in docs/engine/reports/. Needs T10 landed. Board row 27.",
+          "cites": [
+            "SPEC-25"
+          ],
+          "accept": [
+            "the gap is reported with its command, and straddle-jump's trades in both modes are compared"
+          ]
+        },
+        {
           "id": "8 save the strategies and close",
           "track": "main",
           "status": "planned",
@@ -11034,6 +11074,10 @@
     {
       "commit": "2399677",
       "note": "the board answers the cloud agent's round 2 questions: futures charts on candle days (E4 T6), vwap() in ohlc runs asked as Q-120, stock minute data from the EQUITY day headers"
+    },
+    {
+      "commit": "bb9a397",
+      "note": "the board takes SPEC-25 (the operator's answer to Q-120): vwap() on candles as E2 T10 (cloud) and the gap report as E2 T11 (local)"
     }
   ]
 }

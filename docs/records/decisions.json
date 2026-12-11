@@ -3964,6 +3964,35 @@
       "confirmed": {
         "at": "2026-12-11T06:45:24.216Z"
       }
+    },
+    {
+      "id": "SPEC-25",
+      "group": "engine",
+      "section": "The expression language on candles",
+      "text": "A strategy run on candles (ohlc) accepts vwap() and straddle_vwap(), worked from the minute bars with the formula ANA-38 gave the replay (UI-9's one-minute VWAP: the minute's close weighed by its traded volume; a straddle's CE plus PE at the close, weighed by the smaller of their volumes), through the shared VWAP code. A minute's VWAP is seen only from that minute's closing frame (s+60); the s+15, s+30 and s+45 frames see the previous minute's value (rule 6). Each candle run's basis says its VWAP was worked from minute candles. The gap to the per-second VWAP is measured on the days both sources hold, in rupees and as a percent of the straddle, and a VWAP strategy (straddle-jump) is run both ways over those days, trade by trade, before a candle result is trusted.",
+      "since": "2026-12-11",
+      "status": "decided, not built; E2 T10 (the engine, cloud) and E2 T11 (the gap report, local)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-11T11:39:35.739Z",
+      "said": "Q-120, after the recommendation to turn it on with three safeguards (no look-ahead, measure the gap on the overlap days, label each run): \"Yes\"",
+      "via": {
+        "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "an ohlc run's straddle_vwap on a candle fixture day equals the hand-worked minute VWAP (control: before, refused citing Q-97/Q-120)",
+        "a minute's VWAP is not seen before its closing frame",
+        "per-second runs give the same results as before",
+        "the gap to the per-second VWAP on the overlap days is reported with straddle-jump run both ways"
+      ],
+      "paths": [
+        "crates/ssp-core/src/expr/**",
+        "crates/ssp-core/src/view/vwap.rs",
+        "crates/ssp-core/src/backtest/**",
+        "docs/manual/expressions.md"
+      ]
     }
   ],
   "replaced": [
