@@ -18,19 +18,16 @@ from ssp_worker.series import (
 )
 from ssp_worker.volatility import (
     FEWEST_HISTORY,
-    PERCENT,
     REFIT_SESSIONS,
     causal_terciles,
     expanding_mean_before,
     forecast_variance,
-    har_forecast,
     market_returns,
 )
 
 NAME = "conditioning"
 TERCILES = f"{NAME}_terciles"
 TARGET = f"{NAME}_target"
-HAR = f"{NAME}_har"
 LABELS = ("low", "mid", "high")
 FORECAST_RULE = (
     "the underlying's GARCH(1,1) forecast for the day, from returns before it, "
@@ -42,10 +39,7 @@ TARGET_METHOD = (
     "forecast, with no cap and no rounding to lots"
 )
 RAW_METHOD = "net P&L of the same days at the run's own size"
-HAR_METHOD = "correlation of the HAR-RV forecast with the day's realised variance"
 NO_HISTORY = f"fewer than {FEWEST_HISTORY} forecasts before any day"
-FLAT_REALISED = "the realised variance does not vary"
-FLAT_FORECAST = "the forecast does not vary"
 UNKNOWN_DAY = "a day of unknown P&L"
 BOUNDARY = (
     f"nearest-rank terciles of the forecasts before the day, at least {FEWEST_HISTORY}"
@@ -54,7 +48,7 @@ BOUNDARY = (
 
 def forecast_by_day(market: Market) -> dict:
     returns = market_returns(market)
-    variance = forecast_variance(returns, "garch").variance
+    variance = forecast_variance(returns)
     return dict(zip(returns.dates, np.sqrt(variance)))
 
 
@@ -83,53 +77,6 @@ def deepest(values: np.ndarray) -> float:
     return float(drawdowns(values[None, :])[0][0])
 
 
-def harness(market: Market, sessions: float | None):
-    forecast = har_forecast(market.realised_var)
-    known = np.isfinite(forecast) & np.isfinite(market.realised_var)
-    known &= market.reported(market.dates)
-    if known.sum() < 3:
-        return None
-    scale = 1.0 if sessions is None else sessions
-    found = forecast[known]
-    seen = market.realised_var[known]
-    return {
-        "dates": [day for day, kept in zip(market.dates, known) if kept],
-        "forecast": PERCENT * np.sqrt(found * scale),
-        "realised": PERCENT * np.sqrt(seen * scale),
-        "correlation": float(np.corrcoef(found, seen)[0, 1]),
-        "n": int(known.sum()),
-    }
-
-
-def why_flat(forecast: np.ndarray, realised: np.ndarray) -> str:
-    return FLAT_REALISED if np.ptp(realised) == 0 else FLAT_FORECAST
-
-
-def har_outputs(found: dict | None, sessions: float | None):
-    if found is None:
-        reason = "too few days of known realised variance"
-        params = {"reason": reason}
-        return item(None, 0, "correlation", HAR_METHOD, params), {}, {}
-    convention = "√(A × variance)" if sessions is not None else "√variance, a day"
-    params = {"annualised": convention, "refit_sessions": REFIT_SESSIONS}
-    series = {"forecast": found["forecast"], "realised": found["realised"]}
-    params = explained(params, found["correlation"], why_flat(**series))
-    table = {"date": found["dates"]}
-    table |= {name: values.tolist() for name, values in series.items()}
-    figure = lines(
-        [day.isoformat() for day in found["dates"]],
-        {name: values.tolist() for name, values in series.items()},
-        "HAR-RV forecast against the day's realised volatility",
-        "session",
-        "%",
-    )
-    return (
-        item(found["correlation"], found["n"], "correlation", HAR_METHOD, params),
-        {HAR: pa.table(table)},
-        {HAR: figure},
-    )
-
-
 def no_pnl_items(size: int, params: dict, needs: str | None = None) -> dict:
     items = {
         f"{NAME}.{label}": item(
@@ -144,9 +91,7 @@ def no_pnl_items(size: int, params: dict, needs: str | None = None) -> dict:
 
 
 def needs_market(size: int) -> Output:
-    har = item(None, 0, "correlation", HAR_METHOD, needs=NEEDS_MARKET)
-    items = no_pnl_items(size, {}, NEEDS_MARKET) | {HAR_ITEM: har}
-    return Output(items=items)
+    return Output(items=no_pnl_items(size, {}, NEEDS_MARKET))
 
 
 def tercile_items(rows: list[dict]) -> dict:
@@ -255,24 +200,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     market = market_of(view)
     if market is None:
         return needs_market(size)
-    sessions = view.record["sessions_per_year"]
-    har, tables, figures = har_outputs(harness(market, sessions), sessions)
-    items = {HAR_ITEM: har}
     if not days.known:
-        items |= no_pnl_items(size, {"reason": UNKNOWN_DAY})
-        return Output(items=with_warm_up(items, market), tables=tables, figures=figures)
-    found, pnl_tables, pnl_figures = pnl_outputs(days, market)
-    return Output(
-        items=with_warm_up(items | found, market),
-        tables=tables | pnl_tables,
-        figures=figures | pnl_figures,
-    )
+        items = no_pnl_items(size, {"reason": UNKNOWN_DAY})
+        return Output(items=with_warm_up(items, market))
+    found, tables, figures = pnl_outputs(days, market)
+    return Output(items=with_warm_up(found, market), tables=tables, figures=figures)
 
 
 RAW = f"{NAME}.raw"
 TARGETED = f"{NAME}.targeted"
-HAR_ITEM = f"{NAME}.har"
-ITEMS = tuple(f"{NAME}.{label}" for label in LABELS) + (RAW, TARGETED, HAR_ITEM)
-ANALYSIS = Analysis(
-    NAME, ITEMS, (TERCILES, TARGET, HAR), (TERCILES, TARGET, HAR), compute
-)
+ITEMS = tuple(f"{NAME}.{label}" for label in LABELS) + (RAW, TARGETED)
+ANALYSIS = Analysis(NAME, ITEMS, (TERCILES, TARGET), (TERCILES, TARGET), compute)

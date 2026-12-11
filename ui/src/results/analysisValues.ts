@@ -22,7 +22,7 @@ const PERCENT = 100
 const WHOLE_CAPITAL = 1
 
 const BARE_METHODS: Record<string, string> = {
-  montecarlo: 'the trades drawn again in random order, many times over',
+  montecarlo: 'the run drawn again, many times over',
   breaks: 'tests for where the daily P&L, or the underlying, changed',
   conditioning: "the days split by the volatility forecast for them, and the size set by it",
   options: "the option chain's implied volatility and India VIX against what was realised",

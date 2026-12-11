@@ -1,10 +1,6 @@
 import numpy as np
 import plotly.graph_objects as go
-from scipy import stats
 
-CURVE_POINTS = 200
-LINE = "#d62728"
-BAND = "#7f7f7f"
 NOTE_MARGIN = 130
 ROUNDING = 1e-12
 LABELS = {"type": "category"}
@@ -49,57 +45,14 @@ def with_note(layout: dict, note: str | None) -> dict:
     return layout | {"title": title, "margin": {"t": NOTE_MARGIN}}
 
 
-def normal_histogram(values: np.ndarray, title: str, axis: str) -> go.Figure:
+def day_histogram(values: np.ndarray, title: str, axis: str) -> go.Figure:
     counts, edges = np.histogram(settled(values), bins="auto")
-    width = float(edges[1] - edges[0])
-    grid = np.linspace(edges[0], edges[-1], CURVE_POINTS)
-    curve = stats.norm.pdf(grid, values.mean(), values.std(ddof=1))
     return go.Figure(
-        [
-            go.Bar(
-                x=((edges[:-1] + edges[1:]) / 2).tolist(),
-                y=counts.tolist(),
-                width=width,
-                name="days",
-            ),
-            go.Scatter(
-                x=grid.tolist(),
-                y=(curve * len(values) * width).tolist(),
-                line={"color": LINE},
-                name="normal",
-            ),
-        ],
-        layout=plain_layout(title, axis, "days") | {"bargap": 0},
-    )
-
-
-def qq_plot(theoretical, ordered, slope, intercept, title, axis) -> go.Figure:
-    line = slope * theoretical + intercept
-    return go.Figure(
-        [
-            go.Scatter(
-                x=theoretical.tolist(),
-                y=ordered.tolist(),
-                mode="markers",
-                name="days",
-            ),
-            go.Scatter(
-                x=theoretical.tolist(),
-                y=line.tolist(),
-                line={"color": LINE},
-                name="normal",
-            ),
-        ],
-        layout=plain_layout(title, "normal quantile", axis),
-    )
-
-
-def correlogram(lags, values, band: float, title: str) -> go.Figure:
-    edge = {"type": "line", "xref": "paper", "x0": 0, "x1": 1}
-    edge |= {"line": {"color": BAND, "dash": "dash"}}
-    shapes = [edge | {"y0": level, "y1": level} for level in (band, -band)]
-    return go.Figure(
-        go.Bar(x=list(lags), y=list(values), name="correlation"),
-        layout=labelled(plain_layout(title, "lag, sessions", "correlation"), "x")
-        | {"shapes": shapes, "showlegend": False},
+        go.Bar(
+            x=((edges[:-1] + edges[1:]) / 2).tolist(),
+            y=counts.tolist(),
+            width=float(edges[1] - edges[0]),
+            name="days",
+        ),
+        layout=plain_layout(title, axis, "days") | {"bargap": 0, "showlegend": False},
     )

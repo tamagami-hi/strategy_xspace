@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { cellText, columnsOf } from '../../src/results/AnalysisTables'
+import { figureTitle, itemLabel } from '../../src/results/analysisLabels'
 import { columnTitle, shownColumns, tableTitle } from '../../src/results/tableLabels'
 
 describe("an analysis's tables", () => {
   it('reads a table by its name in words, a known one by what it holds', () => {
     expect(tableTitle('clustering_forecast')).toBe('Volatility forecast, day by day')
     expect(tableTitle('some_new_table')).toBe('Some new table')
+  })
+
+  it('names the loss-follows-loss check in words', () => {
+    expect(tableTitle('dependence_follows')).toBe('The day after a loss and after a win')
+    expect(itemLabel('dependence.loss_follows_loss')).toBe('Loss follows loss: after a loss less after a win')
+    expect(figureTitle('dependence_follows')).toBe('Loss follows loss')
   })
 
   it('puts what a row is first, leaves its ids out and reads each column in words', () => {

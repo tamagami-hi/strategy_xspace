@@ -17,7 +17,7 @@ from conftest import SEED, write_job
 
 from ssp_worker.analyses import FULL, bootstrap
 from ssp_worker.child import draws, run
-from ssp_worker.figures.diagnostics import normal_histogram
+from ssp_worker.figures.diagnostics import day_histogram
 from ssp_worker.figures.distribution import (
     interval_distribution,
     null_distribution,
@@ -44,7 +44,7 @@ DRAWN = {
     ),
     "a null": lambda values: null_distribution(values, 8.3, "t", "x"),
     "a split at zero": lambda values: split_at_zero(values, "t", "x", "n", "zero"),
-    "a normal curve": lambda values: normal_histogram(values, "t", "x"),
+    "a histogram of days": lambda values: day_histogram(values, "t", "x"),
 }
 
 

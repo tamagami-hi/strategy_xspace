@@ -31,6 +31,7 @@ COMPLETE = {
         "charts_breakdowns",
         "conditional",
         "conditional_transitions",
+        "dependence_follows",
         "permutation",
     ],
     "figures": [
@@ -46,6 +47,8 @@ COMPLETE = {
         "charts_underwater",
         "conditional_trend",
         "conditional_vix_bucket",
+        "dependence_follows",
+        "distribution_histogram",
         "permutation",
     ],
 }

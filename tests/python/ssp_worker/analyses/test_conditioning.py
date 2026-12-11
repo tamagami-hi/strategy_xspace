@@ -2,7 +2,6 @@ import math
 
 import numpy as np
 import pytest
-from arch import arch_model
 from builders import (
     daily_view,
     day_row,
@@ -16,27 +15,19 @@ from builders import (
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.conditioning import (
+    ANALYSIS,
     compute,
     forecast_by_day,
-    har_outputs,
     scaled_sizes,
 )
 from ssp_worker.report import figure_spec
 from ssp_worker.series import market_of
-from ssp_worker.volatility import (
-    FEWEST_HAR,
-    REFIT_SESSIONS,
-    causal_terciles,
-    expanding_mean_before,
-    har_features,
-    har_forecast,
-)
+from ssp_worker.volatility import causal_terciles, expanding_mean_before
 
 NETS = fixed_series()["daily_pnl"]
 MARKET = fixed_market()
 NONE = Seeded("1", np.random.default_rng(1))
 SESSIONS = 248.0
-REALISED = np.array([row["realised_var_1s"] for row in MARKET])
 
 
 def view_over(rows=MARKET, nets=NETS, offset=0):
@@ -103,68 +94,6 @@ def test_a_size_is_the_mean_forecast_before_the_day_over_the_day_s_forecast():
     assert sizes[21] == pytest.approx((2.0 * 20 + 4.0) / 21)
 
 
-def test_har_features_are_the_day_week_and_month_means_ending_on_the_day():
-    features = har_features(REALISED)
-    assert np.isnan(features[20]).all()
-    place = 40
-    assert features[place, 0] == REALISED[place]
-    assert features[place, 1] == pytest.approx(REALISED[place - 4 : place + 1].mean())
-    assert features[place, 2] == pytest.approx(REALISED[place - 21 : place + 1].mean())
-
-
-def test_har_is_least_squares_on_what_was_known_before_each_window():
-    features = har_features(REALISED)
-    split = FEWEST_HAR
-    rows = np.arange(21, split - 1)
-    design = np.column_stack([np.ones(len(rows)), features[rows]])
-    beta, *_ = np.linalg.lstsq(design, REALISED[rows + 1], rcond=None)
-    forecast = har_forecast(REALISED)
-    expected = beta[0] + features[split - 1] @ beta[1:]
-    assert forecast[split] == pytest.approx(expected, rel=1e-9)
-    later = beta[0] + features[split + 5] @ beta[1:]
-    assert forecast[split + 6] == pytest.approx(later, rel=1e-9)
-
-
-def test_har_matches_arch_s_own_har_model_on_the_same_window():
-    split = FEWEST_HAR
-    scaled = REALISED * 1e4
-    fitted = arch_model(
-        scaled[:split], mean="HAR", lags=[1, 5, 22], vol="constant", rescale=False
-    ).fit(disp="off", show_warning=False)
-    constant, *slopes = fitted.params.to_numpy()[:4]
-    features = har_features(scaled)
-    expected = constant + features[split - 1] @ np.array(slopes)
-    assert har_forecast(scaled)[split] == pytest.approx(expected, rel=1e-5)
-
-
-def test_a_har_forecast_is_unchanged_when_later_days_are_deleted_or_changed():
-    whole = har_forecast(REALISED)
-    for cut in (61, 100, 150):
-        assert har_forecast(REALISED[:cut]).tolist() == pytest.approx(
-            whole[:cut].tolist(), rel=1e-12, nan_ok=True
-        )
-    changed = REALISED.copy()
-    changed[100:] *= 3
-    assert har_forecast(changed)[:101].tolist() == pytest.approx(
-        whole[:101].tolist(), rel=1e-12, nan_ok=True
-    )
-
-
-def test_a_har_forecast_that_rests_on_an_unknown_day_is_unknown():
-    realised = REALISED.copy()
-    realised[100] = np.nan
-    forecast = har_forecast(realised)
-    assert np.isnan(forecast[101 : 101 + 22]).all()
-    assert np.isfinite(forecast[100])
-    assert np.isfinite(forecast[124])
-
-
-def test_har_refits_each_window_and_a_non_positive_forecast_stays_unknown():
-    assert REFIT_SESSIONS == 20
-    rising = np.linspace(1.0, -1.0, 120)
-    assert not (har_forecast(rising) <= 0).any()
-
-
 def test_the_terciles_table_counts_every_labelled_day_and_its_p_and_l():
     view = view_over()
     output = compute(view, NONE, {})
@@ -213,28 +142,10 @@ def test_a_day_s_outputs_do_not_change_when_later_days_are_deleted():
     assert found == whole[:cut]
 
 
-def test_the_har_item_states_its_annualising_and_its_figures_validate():
-    output = compute(view_over(), NONE, {})
-    found = output.items["conditioning.har"]
-    assert found["params"]["annualised"] == "√(A × variance)"
-    assert -1 <= found["value"] <= 1
-    table = output.tables["conditioning_har"].to_pylist()
-    day = next(row for row in MARKET if row["date"] == table[0]["date"])
-    expected = 100 * math.sqrt(day["realised_var_1s"] * SESSIONS)
-    assert table[0]["realised"] == pytest.approx(expected, rel=1e-12)
-    for figure in output.figures.values():
-        figure_spec(figure)
-    assert set(output.figures) == {
-        "conditioning_terciles",
-        "conditioning_target",
-        "conditioning_har",
-    }
-
-
 def test_without_a_market_table_every_item_needs_one():
     items = compute(daily_view(NETS), NONE, {}).items
     assert {found["needs"] for found in items.values()} == {"market table"}
-    assert len(items) == 6
+    assert len(items) == 5
 
 
 def test_a_short_market_gives_nulls_with_reasons_and_no_failure():
@@ -245,7 +156,6 @@ def test_a_short_market_gives_nulls_with_reasons_and_no_failure():
         in output.items["conditioning.raw"]["params"]["reason"]
     )
     assert output.items["conditioning.low"]["value"] is None
-    assert output.items["conditioning.har"]["value"] is None
     assert output.tables == {} and output.figures == {}
 
 
@@ -269,19 +179,6 @@ def test_an_unknown_day_leaves_every_p_and_l_item_null():
         assert items[key]["params"]["reason"] == "a day of unknown P&L"
 
 
-def test_the_har_forecast_needs_no_p_and_l():
-    known = compute(view_over(), NONE, {})
-    output = compute(days_ending_unknown(), NONE, {})
-    assert output.items["conditioning.har"]["value"] is not None
-    assert output.items["conditioning.har"] == known.items["conditioning.har"]
-    assert set(output.tables) == {"conditioning_har"}
-    assert output.tables["conditioning_har"].equals(known.tables["conditioning_har"])
-    assert set(output.figures) == {"conditioning_har"}
-    assert figure_spec(output.figures["conditioning_har"]) == figure_spec(
-        known.figures["conditioning_har"]
-    )
-
-
 def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
     known = compute(view_over(), NONE, {}).items
     unknown = compute(days_ending_unknown(), NONE, {}).items
@@ -291,31 +188,11 @@ def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
         assert unknown[key]["unit"] == known[key]["unit"]
 
 
-def test_a_flat_realised_variance_is_named_as_what_does_not_vary():
-    rows = [row | {"realised_var_1s": 1e-6} for row in MARKET]
-    found = compute(view_over(rows), NONE, {}).items["conditioning.har"]
-    assert found["value"] is None
-    assert found["params"]["reason"] == "the realised variance does not vary"
-
-
-MOVING, FLAT = np.array([1.0, 2.0, 3.0]), np.full(3, 2.0)
-
-
-@pytest.mark.parametrize(
-    ("forecast", "realised", "reason"),
-    [
-        (FLAT, MOVING, "the forecast does not vary"),
-        (MOVING, FLAT, "the realised variance does not vary"),
-    ],
-)
-def test_an_unknown_har_correlation_names_the_leg_that_does_not_vary(
-    forecast, realised, reason
-):
-    found = {
-        "dates": session_dates(3),
-        "forecast": forecast,
-        "realised": realised,
-        "correlation": math.nan,
-        "n": 3,
-    }
-    assert har_outputs(found, SESSIONS)[0]["params"]["reason"] == reason
+def test_the_figures_validate_and_no_har_forecast_is_written():
+    output = compute(view_over(), NONE, {})
+    for figure in output.figures.values():
+        figure_spec(figure)
+    assert set(output.figures) == {"conditioning_terciles", "conditioning_target"}
+    assert set(output.tables) == {"conditioning_terciles", "conditioning_target"}
+    assert "conditioning.har" not in output.items
+    assert "conditioning.har" not in ANALYSIS.items

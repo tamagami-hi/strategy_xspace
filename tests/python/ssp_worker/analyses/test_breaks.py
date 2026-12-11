@@ -16,7 +16,7 @@ from builders import (
 from scipy.special import gammaln
 
 from ssp_worker.analyses.base import Seeded
-from ssp_worker.analyses.breaks import binseg_breaks, compute, pelt_breaks
+from ssp_worker.analyses.breaks import ANALYSIS, compute
 from ssp_worker.bocpd import (
     BURN_IN,
     Prior,
@@ -117,53 +117,14 @@ def test_the_prior_is_set_from_the_burn_in_alone():
     assert prior_from(np.zeros(BURN_IN)) is None
 
 
-def best_partition(values, penalty, smallest):
-    size = len(values)
-
-    def cost(start, stop):
-        part = values[start:stop]
-        return ((part - part.mean()) ** 2).sum()
-
-    best = {0: (0.0, [])}
-    for stop in range(smallest, size + 1):
-        options = []
-        for start in best:
-            if stop - start >= smallest:
-                total = best[start][0] + cost(start, stop) + penalty
-                options.append((total, best[start][1] + [stop]))
-        if options:
-            best[stop] = min(options, key=lambda option: option[0])
-    return [end for end in best[size][1] if end < size]
-
-
-def step_series():
-    rng = np.random.default_rng(5)
-    levels = np.repeat([0.0, 8.0, 2.0], 30)
-    return levels + rng.normal(size=90)
-
-
-def test_pelt_finds_the_optimal_partition_worked_by_dynamic_programming():
-    values = step_series()
-    penalty = 2 * values.var(ddof=1) * math.log(len(values))
-    assert pelt_breaks(values) == best_partition(values, penalty, 5)
-    assert pelt_breaks(values) == pytest.approx([30, 60], abs=2)
-
-
-def test_binary_segmentation_finds_the_same_steps():
-    assert binseg_breaks(step_series()) == pytest.approx([30, 60], abs=2)
-
-
-def test_a_hindsight_item_says_what_it_is_and_names_its_dates():
-    series = (step_series() * 1000).round().tolist()
-    found = compute(daily_view(series), NONE, {}).items["breaks.pelt"]
-    when = session_dates(len(series))
-    assert found["value"] == 2
-    assert (
-        found["params"]["breaks"][0]
-        == when[pelt_breaks(np.array(series))[0]].isoformat()
-    )
-    assert found["params"]["reading"].startswith("hindsight")
-    assert found["method"].endswith("hindsight")
+def test_no_hindsight_partition_is_written():
+    output = compute(daily_view(NETS), NONE, {})
+    assert sorted(output.items) == ["breaks.bocpd.pnl", "breaks.bocpd.underlying"]
+    assert sorted(output.tables) == ["breaks_bocpd"]
+    assert sorted(output.figures) == ["breaks_run_length"]
+    assert ANALYSIS.items == ("breaks.bocpd.pnl", "breaks.bocpd.underlying")
+    assert ANALYSIS.tables == ("breaks_bocpd",)
+    assert ANALYSIS.figures == ("breaks_run_length",)
 
 
 def test_the_bocpd_item_names_its_prior_and_its_chance_of_a_recent_break():
@@ -184,7 +145,6 @@ def test_the_table_starts_after_the_burn_in_and_the_figures_validate():
     assert rows[0]["date"] == session_dates(len(NETS))[BURN_IN]
     spec = figure_spec(output.figures["breaks_run_length"])
     assert spec["data"][0]["type"] == "heatmap"
-    figure_spec(output.figures["breaks_equity"])
 
 
 def test_a_long_run_length_is_cut_at_the_heatmap_s_height():
@@ -198,13 +158,12 @@ def test_without_a_market_table_the_underlying_needs_one():
     assert found["needs"] == "market table"
 
 
-def test_a_series_no_longer_than_the_burn_in_has_no_bocpd_but_keeps_hindsight():
-    items = compute(daily_view(NETS[:15]), NONE, {}).items
-    assert items["breaks.bocpd.pnl"]["value"] is None
-    assert (
-        items["breaks.bocpd.pnl"]["params"]["reason"] == "no more than 20 observations"
-    )
-    assert items["breaks.pelt"]["value"] is not None
+def test_a_series_no_longer_than_the_burn_in_has_no_bocpd():
+    output = compute(daily_view(NETS[:15]), NONE, {})
+    found = output.items["breaks.bocpd.pnl"]
+    assert found["value"] is None
+    assert found["params"]["reason"] == "no more than 20 observations"
+    assert output.tables == {} and output.figures == {}
 
 
 def test_a_flat_burn_in_has_no_prior_and_says_so():
@@ -213,7 +172,7 @@ def test_a_flat_burn_in_has_no_prior_and_says_so():
     assert found["params"]["reason"] == "the first 20 observations do not vary"
 
 
-NEED_P_AND_L = ("breaks.bocpd.pnl", "breaks.pelt", "breaks.binseg")
+NEED_P_AND_L = ("breaks.bocpd.pnl",)
 UNDERLYING = "breaks.bocpd.underlying"
 
 
@@ -235,7 +194,7 @@ def whole_days(nets):
 
 @pytest.mark.parametrize(
     ("nets", "reason"),
-    [([1, 2, 3], "fewer than 11 days: 3"), ([0] * 40, "the days do not vary")],
+    [([1, 2, 3], "no more than 20 observations"), ([0] * 40, "the days do not vary")],
 )
 def test_too_little_p_and_l_is_null_and_says_which(nets, reason):
     output = compute(daily_view(nets), NONE, {})
@@ -277,4 +236,3 @@ def test_an_unknown_item_keeps_the_method_and_unit_it_has_when_known():
         assert known[key]["value"] is not None
         assert unknown[key]["method"] == known[key]["method"]
         assert unknown[key]["unit"] == known[key]["unit"]
-    assert unknown["breaks.pelt"]["params"]["reading"].startswith("hindsight")

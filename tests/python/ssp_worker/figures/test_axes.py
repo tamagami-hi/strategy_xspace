@@ -5,7 +5,6 @@ import numpy as np
 from ssp_worker.analyses.breaks import run_length_figure
 from ssp_worker.figures.bars import bars
 from ssp_worker.figures.calendar import calendar_heatmap, heatmap, monthly_heatmap
-from ssp_worker.figures.diagnostics import correlogram
 from ssp_worker.figures.fan import fan_chart
 from ssp_worker.figures.lines import lines
 from ssp_worker.report import figure_spec
@@ -44,11 +43,6 @@ def test_the_calendar_keeps_its_weeks_as_dates_and_its_weekdays_as_labels():
 
 def test_bars_read_their_buckets_as_labels():
     figure = bars(["0", "1", "7+"], [1.0, 2.0, 3.0], "Net P&L", "days to expiry", "₹")
-    assert axis(figure, "x").get("type") == LABELS
-
-
-def test_the_correlogram_reads_its_lags_as_labels():
-    figure = correlogram([1, 2, 3], [0.1, -0.2, 0.05], 0.3, "Autocorrelation")
     assert axis(figure, "x").get("type") == LABELS
 
 

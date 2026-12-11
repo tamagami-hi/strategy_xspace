@@ -16,62 +16,11 @@ NETS = json.loads((RESULTS.parent / "series" / "series.json").read_text())["dail
 NONE = Seeded("1", np.random.default_rng(1))
 CAPITAL = 5_000_000
 SESSIONS = 248.0
-ADF, KPSS, CUSUM = "stability.adf", "stability.kpss", "stability.cusum"
+CUSUM = "stability.cusum"
 
 
 def values():
     return np.array(NETS, dtype=float)
-
-
-def dickey_fuller_t(series):
-    change, lagged = np.diff(series), series[:-1]
-    design = np.column_stack([np.ones(len(lagged)), lagged])
-    beta, *_ = np.linalg.lstsq(design, change, rcond=None)
-    residuals = change - design @ beta
-    variance = residuals @ residuals / (len(change) - 2)
-    cov = variance * np.linalg.inv(design.T @ design)
-    return beta[1] / math.sqrt(cov[1, 1])
-
-
-def kpss_eta(series, lags):
-    residuals = series - series.mean()
-    size = len(series)
-    partial = np.cumsum(residuals)
-    long_run = residuals @ residuals / size
-    for lag in range(1, lags + 1):
-        weight = 1 - lag / (lags + 1)
-        long_run += 2 * weight * (residuals[lag:] @ residuals[:-lag]) / size
-    return (partial @ partial) / (size**2 * long_run)
-
-
-def test_with_no_lag_chosen_adf_is_the_plain_dickey_fuller_regression():
-    found = compute(daily_view(NETS), NONE, {}).items[ADF]
-    assert found["params"]["lags"] == 0
-    assert found["params"]["statistic"] == pytest.approx(
-        dickey_fuller_t(values()), rel=1e-9
-    )
-    assert found["value"] < 0.01
-
-
-def test_a_random_walk_does_not_reject_a_unit_root():
-    walk = np.cumsum(np.random.default_rng(6).normal(size=120) * 1000)
-    assert compute(daily_view(walk.tolist()), NONE, {}).items[ADF]["value"] > 0.05
-
-
-def test_kpss_is_eta_with_bartlett_weights_over_its_lags():
-    found = compute(daily_view(NETS), NONE, {}).items[KPSS]
-    lags = found["params"]["lags"]
-    assert found["params"]["statistic"] == pytest.approx(
-        kpss_eta(values(), lags), rel=1e-9
-    )
-    assert found["params"]["p_value"].startswith("from a table")
-
-
-def test_a_drifting_edge_rejects_a_stationary_level():
-    drift = np.linspace(-5_000, 5_000, 120)
-    noise = np.random.default_rng(8).normal(size=120) * 300
-    found = compute(daily_view((drift + noise).tolist()), NONE, {}).items[KPSS]
-    assert found["value"] == pytest.approx(0.01)
 
 
 def test_cusum_is_the_scaled_supremum_against_the_brownian_bridge():
@@ -166,7 +115,7 @@ def test_every_figure_validates_and_the_band_is_drawn():
 )
 def test_too_little_to_test_is_null_with_its_reason(nets, reason):
     output = compute(daily_view(nets), NONE, {})
-    assert output.items[ADF]["value"] is None
+    assert output.items[CUSUM]["value"] is None
     assert output.items[CUSUM]["params"]["reason"] == reason
     assert output.tables == {} and output.figures == {}
 
@@ -175,8 +124,13 @@ def test_an_unknown_day_leaves_the_tests_null():
     when = session_dates(25)
     rows = [day_row(day, 100 + index) for index, day in enumerate(when[:-1])]
     view = view_of(rows + [day_row(when[-1], None, net_pnl=None)])
-    assert compute(view, NONE, {}).items[KPSS]["value"] is None
+    assert compute(view, NONE, {}).items[CUSUM]["value"] is None
 
 
 def test_the_fixture_view_is_too_short(folder):
-    assert compute(read_view(folder), NONE, {}).items[ADF]["value"] is None
+    assert compute(read_view(folder), NONE, {}).items[CUSUM]["value"] is None
+
+
+def test_no_unit_root_or_level_stationarity_test_is_written():
+    output = compute(daily_view(NETS, capital=CAPITAL, sessions=SESSIONS), NONE, {})
+    assert list(output.items) == [CUSUM]

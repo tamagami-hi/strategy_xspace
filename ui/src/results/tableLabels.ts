@@ -5,6 +5,7 @@ const TITLES: Record<string, string> = {
   montecarlo_fan: 'Equity fan percentiles',
   distribution_qq: 'Q–Q plot points',
   dependence: 'Autocorrelation by lag',
+  dependence_follows: 'The day after a loss and after a win',
   clustering_forecast: 'Volatility forecast, day by day',
   stability_rolling: 'Rolling mean and spread, day by day',
   breaks_bocpd: 'Run length, day by day',
