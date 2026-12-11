@@ -136,6 +136,10 @@ export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_sp
 `cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`.
 
 ```bash
+# CI's checks in CI's order, with a Postgres of their own (--e2e, --images, --plain, --help;
+# docs/manual/containers-and-deployment.md, "Continuous integration")
+tools/ci/local.sh
+
 # the verification sweep (RULES.md, "Verification")
 cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
 (cd python && uv run ruff check && uv run pytest ../tests/python)

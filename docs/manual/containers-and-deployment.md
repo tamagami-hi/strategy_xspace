@@ -372,6 +372,24 @@ The download is queued from 09:00 IST on each market day (a weekday that is not 
 
 `SSP_CACHE_DIR` is set by compose. `SSP_CACHE_BUDGET_GIB` seeds `cache_budget_gib` at first start, and `PUT /api/v1/admin/storage/budget` changes it after, evicting at once when lowered. With no budget nothing is transcoded and every day replays from the archive. A `registry_check` that adds days queues a `transcode` for them; older days are the admin's request, `POST /api/v1/admin/store/transcode`. `GET /api/v1/admin/storage` shows what is stored and each disk's free space.
 
+## Continuous integration and `tools/ci/local.sh`
+
+**What CI runs.** `.github/workflows/ci.yml` runs on a push to `main` and on a pull request, never on a push to another branch. A newer push to the same pull request cancels the run before it; runs on `main` are never cancelled, so each push to `main` keeps its own result. Every job has a time limit. A first job, What changed, lists the paths the push or pull request changed, and `tools/ci/changes.sh` picks the jobs they need: a job is skipped only when every changed path is one it cannot read, so a docs-only change runs only the release scripts, a Rust test runs only the Rust job, and a path the script does not know runs every test job. A change to the workflow or to `tools/ci/` runs everything, and so does a push with no earlier commit to compare with. A skipped job reads as skipped, not pending. The release and CI scripts job always runs; it also runs ShellCheck over `tools/ci/` and the script's tests in `tests/ci/`.
+
+- **Rust:** fmt, clippy, then `cargo llvm-cov` runs the tests once, instrumented, with the 80% line gate; there is no separate `cargo test`, and the workspace has no doc-tests to lose. Then `cargo audit`.
+- **Images:** on `main` an image is built when a path its Dockerfile copies changed (the app: `crates/`, `migrations/`, `ui/`, `docs/manual/`; the feed: `crates/`; the worker: `python/`); on a pull request only when its Dockerfile or `.dockerignore` changed, so a broken Dockerfile is caught before it lands and a code change that breaks only an image is caught on `main`. There is no layer cache: the cargo build uses cache mounts, which GitHub's cache does not keep.
+- **End to end:** the Playwright browser is cached by Playwright's version in `ui/package-lock.json`.
+- **Steps that need sudo** (freeing the disk before coverage, Chromium's system libraries) run only on GitHub's own runners, never on a self-hosted one.
+
+**The same checks on your machine.** `tools/ci/local.sh` runs CI's jobs in CI's order: rust, python, dashboard and release by default; `--e2e` adds the Playwright journeys, `--images` the three images, and `--only rust,python` picks jobs. `--plain` runs the Rust tests with `cargo test`, without coverage; `--no-audit` skips the two audits, which need the network; `--jobs <n>` limits cargo's build jobs, the image builds' included. The tests get their own Postgres (`postgres:17-alpine`, the credentials CI uses) in a container named `ssp-ci-postgres-<pid>` on a free port from 54330, and the images are built and started as `ssp-ci-<image>:local-<pid>` and `ssp-ci-<image>-<pid>`. Each of them is removed when the script ends, however it ends, and it touches no other container (rule 8). It refuses to run as root or under sudo unless given `--allow-root`. ShellCheck is run when installed and otherwise named as skipped. `tools/ci/local.sh --help` lists the options.
+
+**A self-hosted runner**, if one is ever used, needs:
+
+- a dedicated user that is not root and has no sudo, so no step can change the system;
+- a separate machine, or strict CPU and memory limits on the runner's service that keep it away from the live stack and tickvault on `beonedge` (an instrumented Rust build roughly doubles the target folder, and one runner runs the jobs one after another, well over an hour for all of them);
+- no runs during market hours (09:15 to 15:30 IST on trading days), for example by keeping the runner's service stopped then;
+- a scheduled cleanup of its build folders (`_work`, the cargo target folders, `ssp-ci-*` images and Docker's build cache), since nothing removes them by itself.
+
 ## Hardening (when the app exists)
 
 - **Security → Bots:** Bot Fight Mode on. Access already keeps everything else out.
