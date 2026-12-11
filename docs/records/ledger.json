@@ -11030,6 +11030,10 @@
     {
       "commit": "9b01640",
       "note": "the board after round 2: six tasks landed, E4 T6 and E3 T9 named, the rebase note for the cloud"
+    },
+    {
+      "commit": "2399677",
+      "note": "the board answers the cloud agent's round 2 questions: futures charts on candle days (E4 T6), vwap() in ohlc runs asked as Q-120, stock minute data from the EQUITY day headers"
     }
   ]
 }

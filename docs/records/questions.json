@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 120,
+  "nextRow": 121,
   "open": [
     {
       "row": 116,
@@ -35,6 +35,15 @@
       "question": "SIM-23 floors index options at 5 paise. What minimum price applies on candles to stock options, stock futures and index futures (E1 T3 brings stock strategies to candles)?",
       "meanwhile": "No floor is applied to them: their candle sales fill at the price less the slippage, as before SIM-23 (rule 7: no minimum price is invented).",
       "asked": "2026-12-11T06:56:56.266Z",
+      "by": "claude-opus-5-5",
+      "track": "main"
+    },
+    {
+      "row": 120,
+      "group": "engine",
+      "question": "Should strategy runs on candles (ohlc) accept vwap() and straddle_vwap(), worked from the minute bars with the same formula ANA-38 gave the replay (a minute's close weighed by its volume, seen from the minute's close)? Q-97 asked only about the replay's lines, so ANA-38 does not cover runs, and a VWAP from minute volume will not equal the per-second one. It is an engine change beyond SPEC-24.",
+      "meanwhile": "An ohlc run still refuses vwap() and straddle_vwap(); the refusal's words name this question instead of the answered Q-97.",
+      "asked": "2026-12-11T11:36:17.134Z",
       "by": "claude-opus-5-5",
       "track": "main"
     }
