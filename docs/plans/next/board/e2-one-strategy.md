@@ -22,6 +22,34 @@ Two questions from that work are on tally's board:
 
 **Until T2 lands,** code that depends on SPEC-24 builds on `main` as it is and says so in the report.
 
+## T10: `vwap()` and `straddle_vwap()` in ohlc runs (cloud)
+
+**SPEC-25** (the operator's answer to Q-120, 2026-12-11): a strategy run on candles accepts `vwap()` and `straddle_vwap()`, worked from the minute bars with the formula ANA-38 gave the replay. That formula is UI-9's one-minute VWAP: the minute's close weighed by its traded volume. For a straddle, it is CE plus PE at the close, weighed by the smaller of their volumes.
+
+**Where:**
+- the refusal in `crates/ssp-core/src/expr/check/ohlc.rs` (`OnCandles::Vwap`, line 27) and its use in `expr/check/named.rs`;
+- the shared VWAP code that round 2 put in `crates/ssp-core/src/view/vwap.rs` (`Running`, `bar_stamps`): feed it from the candle frames, never write the formula twice;
+- the candle run's frames, in `backtest/candle_run.rs`.
+
+**Rules:**
+- A minute's VWAP is seen only from that minute's closing frame (s+60). The s+15, s+30 and s+45 frames see the previous minute's value (rule 6).
+- Each candle run's basis says its VWAP was worked from minute candles.
+- `docs/manual/expressions.md`, "In an OHLC run": the VWAP line now says how it is worked.
+
+**Tests first:**
+1. An ohlc run's `straddle_vwap("atm")` on a candle fixture day equals the minute VWAP worked by hand (control: before, refused).
+2. Across one minute's four frames, the VWAP changes only at the closing frame.
+3. `vwap()` of a future or an option on candles equals its hand-worked minute VWAP.
+4. Per-second runs give the same results as before.
+
+## T11: the VWAP gap report (local, after T10)
+
+On the days both the per-second archive and the FYERS candles hold, the local session reports two things:
+- the gap between the candle VWAP and the per-second VWAP: median and worst, in rupees and as a percent of the straddle;
+- the operator's straddle-jump strategy run both ways over those days, trade by trade.
+
+The report goes in `docs/engine/reports/`. It tells the operator how far to trust a candle result from earlier years.
+
 ## T3: the three strategies written once (local)
 
 The operator's held3, lock 50 and trail 50/75 strategies live in the local `.temp/strategies/spike-held3/`. Each is written once in the one form: EMA lengths `89m` to `8m`, `last_when(…, 1s)`, `premium[1]`.

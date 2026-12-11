@@ -54,7 +54,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (121 at the time of writing).
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (121 at the time of writing). Answered so far here: Q-120, as SPEC-25.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -102,6 +102,8 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 23 | E2 T3: the three strategies proven on the test stack | local | | | [e2](e2-one-strategy.md) |
 | 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | | [e2](e2-one-strategy.md) |
 | 25 | E2 T8: save the three strategies on live, and close E2 | local | 23, 24 | | [e2](e2-one-strategy.md) |
+| 26 | E2 T10: `vwap()` and `straddle_vwap()` in ohlc runs (SPEC-25) | cloud | | | [e2](e2-one-strategy.md) |
+| 27 | E2 T11: the VWAP gap report on the overlap days (SPEC-25) | local | 26 | | [e2](e2-one-strategy.md) |
 
 ## Answers to the cloud agent's questions (2026-12-11)
 
@@ -113,7 +115,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 4 | Is VWAP for straddles only the scope on candle days? | No. Every VWAP line UI-9 lists (a CE, a PE, a future, a stock, a straddle and the ATM straddle), and the three IV lines, worked from the minute bars and labelled so. A candle bar's volume is the minute's traded volume, so it is the weight directly. This is E4 T1's rest (row 7). |
 | 5 | Is it fine that the replay's memory budget doesn't count the futures file? | Count it: the budget is a guard only if it counts every file the day holds. If that takes more than a small change, land without it and say so in the commit body. |
 | 6 | On candle days, should futures be drawable on the chart so their VWAP shows? | Yes: a candle day offers what a per-second day offers (SRC-13), and D19 put the futures on the per-second replay's charts. Once E3 T9's reader opens the day's `1MIN/FUTURES` file, the chart's source picker offers the future, and its VWAP is drawn from the minute volume (UI-9, ANA-38). This is part of E4 T6, after or with E3 T9. |
-| 7 | Should strategy runs on candles stop refusing `vwap()` too? | Not yet: it's the operator's call, asked as **Q-120**. Q-97 asked only about the replay's lines, so ANA-38 doesn't cover runs, and a change to a run's results is an engine change beyond SPEC-24. Meanwhile an ohlc run keeps refusing `vwap()` and `straddle_vwap()`. Change the refusal's words (`crates/ssp-core/src/expr/check/ohlc.rs:27`) and the manual's line (`docs/manual/expressions.md`, "In an OHLC run") to name Q-120 instead of the answered Q-97. |
+| 7 | Should strategy runs on candles stop refusing `vwap()` too? | **Yes: SPEC-25**, the operator's answer to Q-120. Lift the refusal (`crates/ssp-core/src/expr/check/ohlc.rs:27`). Feed `vwap()` and `straddle_vwap()` from the minute bars with ANA-38's formula through the shared `view/vwap.rs` code. A minute's VWAP is seen only from its closing frame (s+60); the s+15, s+30 and s+45 frames see the previous minute's value (rule 6). Each candle run's basis says its VWAP was worked from minute candles. `docs/manual/expressions.md` says so. This is E2 T10 (row 26); the local session then measures the gap to the per-second VWAP (E2 T11, row 27). |
 | 8 | Stocks never show minute data, because the candle files have no per-stock folders. Is that right? | No. The data is there, laid out two ways. **(a)** Each F&O stock has its own folders, `CHAIN/NSE/<SYMBOL>/` and `FUTURES/NSE/<SYMBOL>/` (145 NSE stocks; `FUTURES/BSE/` has 17). **(b)** Every stock's cash candles are in one file per day, `EQUITY/NSE/<YYYY>/<date>.bin.zst` (from 2018-02-28), one instrument per stock, and whether the file lists a stock is in its header (candles-plan, "A stock"). So a stock's minute days are the EQUITY days whose header lists it, plus its own folders. Read each EQUITY day's header once and keep the list of stocks per day; the candle-day registration of E4 T3 reads those files anyway. Never guess from the folder names. Until a day's list is read, that stock's minutes on that day are unknown, shown as unknown and not as absent (rule 5). This applies to E4 T2's catalogue and E4 T5's calendar. |
 
 ## Open questions (answers come from the operator through the local session)
@@ -124,7 +126,6 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | Q-117 | Should the chart ladder line carry the exit's ×1.02 offset, a factor the user sets, or none? (E5 T1) | Drawn at ×1.00, and the menu says so |
 | Q-118 | Should a view's slippage percentage stop at SIM-23's 5-paise floor? (E2 T9) | It applies as before, with no floor |
 | Q-119 | What minimum price applies on candles to stock options, stock futures and index futures? (E1 T3) | No floor for them |
-| Q-120 | Should ohlc runs accept `vwap()` and `straddle_vwap()`, worked from minute bars as the replay does (ANA-38)? | They stay refused, and the words name Q-120 |
 
 ## Where things are
 
