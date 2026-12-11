@@ -10,7 +10,8 @@ use super::walk::{Feed, walk_wave};
 use super::write::write_run;
 use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
-use crate::expr::Program;
+use crate::expr::{ExtraColumn, Program};
+
 use crate::registry::minutes::Pricing;
 use crate::registry::table::Registry;
 use crate::results::candles::CANDLE_FILLS_FILE;
@@ -24,6 +25,7 @@ use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 
 const LATER: &str = "waits on C1's later tasks";
+const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
 
 pub fn run_on_candles(
     input: &RunInput<'_>,
@@ -94,6 +96,9 @@ pub(super) fn finished(
     } = ran;
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     base.metrics.labels.push(label(candles));
+    if reads_vwap(&applied) {
+        base.metrics.labels.push(MINUTE_VWAP.to_string());
+    }
     base.metrics.trades_dropped = dropped;
     let record = RunRecord {
         candles: Some(CandlesRecord {
@@ -135,7 +140,16 @@ fn path_source(document: &Document, candles: &CandleRun<'_>) -> Result<PathSourc
     let underlying = traded_underlying(document)?.0;
     let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
         .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
-    Ok(source.with_iv(candles.iv))
+    Ok(source
+        .with_iv(candles.iv)
+        .with_minutes(reads_vwap(document)))
+}
+
+fn reads_vwap(document: &Document) -> bool {
+    programs(document).iter().any(|program| {
+        !program.straddle_vwaps().is_empty()
+            || program.extra_columns().contains(&ExtraColumn::Volume)
+    })
 }
 
 fn simulate_on_candles(
@@ -329,3 +343,7 @@ mod entry_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_crossing.rs"]
 mod crossing_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_vwap.rs"]
+mod vwap_tests;

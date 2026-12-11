@@ -2,6 +2,7 @@ use crate::archive::layout::Underlying;
 use crate::candles::calendar::Unclassified;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
+use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::path_columns;
@@ -49,6 +50,7 @@ pub struct PathSource {
     exchange: Exchange,
     order: PathOrder,
     iv: Option<IvForm>,
+    minutes: bool,
 }
 
 impl PathSource {
@@ -67,11 +69,16 @@ impl PathSource {
             exchange,
             order,
             iv: None,
+            minutes: false,
         })
     }
 
     pub fn with_iv(self, iv: Option<IvForm>) -> Self {
         Self { iv, ..self }
+    }
+
+    pub fn with_minutes(self, minutes: bool) -> Self {
+        Self { minutes, ..self }
     }
 
     pub fn underlying(&self) -> Underlying {
@@ -92,6 +99,10 @@ impl PathSource {
         let walked = match self.iv {
             Some(IvForm::Fyers) => walked.with_candle_iv(CandleIv::of(day)),
             _ => walked,
+        };
+        let walked = match self.minutes {
+            true => walked.with_candle_minutes(CandleMinutes::of(day)),
+            false => walked,
         };
         walked.with_walked(Walked { iv: self.iv })
     }

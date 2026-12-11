@@ -5,11 +5,10 @@ const NO_QUOTE: &str = "an ohlc run's candles carry no quote";
 const GREEK: &str = "an ohlc run works out no option IV or Greek but atm_iv";
 const DAILY: &str = "iv_rank reads the archive's daily table, which an ohlc run does not open";
 const NO_OI: &str = "an ohlc run opens no OI or volume";
-const VWAP: &str = "a VWAP on candles waits for the operator's answer (Q-97)";
 const FIRST_PART: &str = "C1's first part reads an index's chain and spot alone";
 const FRAME: &str = "an ohlc run steps every 15 s, so a duration is a whole number of 15 s frames";
 
-const REFUSED: [(&str, &str); 20] = [
+const REFUSED: [(&str, &str); 18] = [
     (r#"option("atm", "CE").bid > 1"#, NO_QUOTE),
     (r#"option("atm", "CE").ask > 1"#, NO_QUOTE),
     (r#"option("atm", "CE").mid > 1"#, NO_QUOTE),
@@ -22,8 +21,6 @@ const REFUSED: [(&str, &str); 20] = [
     (r#"option("atm", "CE").volume > 1"#, NO_OI),
     (r#"pcr("oi", "all", 0) > 1"#, NO_OI),
     (r#"oi_change(option("atm", "CE"), "day_open") > 0"#, NO_OI),
-    (r#"straddle_vwap("atm") > 1"#, VWAP),
-    (r#"vwap(bar(option("strike:25000", "CE"), "1m")) > 1"#, VWAP),
     (r#"future("current").ltp > 1"#, FIRST_PART),
     (r#"candles(spot, "1m").close > 1"#, FIRST_PART),
     ("ago(spot, 20s) < spot", FRAME),
@@ -32,7 +29,9 @@ const REFUSED: [(&str, &str); 20] = [
     (r#"lowest(spot, param("w")) < spot"#, FRAME),
 ];
 
-const PASSED: [&str; 9] = [
+const PASSED: [&str; 11] = [
+    r#"straddle_vwap("atm") > 1"#,
+    r#"vwap(bar(option("strike:25000", "CE"), "1m")) > 1"#,
     r#"straddle("atm") > 1"#,
     r#"straddle("min") > 1"#,
     "atm_iv > 0.1",

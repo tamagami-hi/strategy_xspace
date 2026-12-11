@@ -6,6 +6,7 @@ use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
 use crate::candles::iv::CandleIv;
+use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
 use crate::clock::{ClockError, Opens, within_budget};
 use std::path::PathBuf;
@@ -39,6 +40,7 @@ pub struct SourceDays {
     matrices: Vec<MatrixDay>,
     from_store: bool,
     candle_iv: Option<CandleIv>,
+    candle_minutes: Option<CandleMinutes>,
     walked: Option<Walked>,
 }
 
@@ -50,6 +52,7 @@ impl SourceDays {
             matrices,
             from_store: false,
             candle_iv: None,
+            candle_minutes: None,
             walked: None,
         }
     }
@@ -67,6 +70,17 @@ impl SourceDays {
 
     pub fn candle_iv(&self) -> Option<&CandleIv> {
         self.candle_iv.as_ref()
+    }
+
+    pub fn with_candle_minutes(self, minutes: CandleMinutes) -> Self {
+        Self {
+            candle_minutes: Some(minutes),
+            ..self
+        }
+    }
+
+    pub fn candle_minutes(&self) -> Option<&CandleMinutes> {
+        self.candle_minutes.as_ref()
     }
 
     pub fn with_walked(self, walked: Walked) -> Self {
@@ -108,6 +122,10 @@ impl SourceDays {
                 .map(MatrixDay::heap_bytes)
                 .sum::<usize>()
             + self.candle_iv.as_ref().map_or(0, CandleIv::heap_bytes)
+            + self
+                .candle_minutes
+                .as_ref()
+                .map_or(0, CandleMinutes::heap_bytes)
     }
 }
 
@@ -145,6 +163,7 @@ impl Opens for Sources {
             matrices: built,
             from_store: false,
             candle_iv: None,
+            candle_minutes: None,
             walked: None,
         })
     }

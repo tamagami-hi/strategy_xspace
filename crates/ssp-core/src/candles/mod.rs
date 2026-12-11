@@ -5,6 +5,7 @@ pub mod error;
 pub mod frame;
 pub mod header;
 pub mod iv;
+pub mod minutes;
 pub mod names;
 pub mod path;
 pub mod path_day;

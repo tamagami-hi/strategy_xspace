@@ -1,5 +1,4 @@
 use super::composite::Composite;
-use super::ohlc::OnCandles;
 use super::series::strike_of;
 use super::{Checker, Scalar};
 use crate::expr::ast::Expr;
@@ -138,7 +137,6 @@ impl Checker<'_> {
         let Some(strike) = chosen else {
             return self.refuse_type(reference.offset, "expected \"atm\" or \"strike:<rupees>\"");
         };
-        self.candles_refuse(offset, OnCandles::Vwap)?;
         self.named_sources.extend(both_sides(strike));
         self.columns.insert(ExtraColumn::Volume);
         self.straddle_vwaps.insert(strike);

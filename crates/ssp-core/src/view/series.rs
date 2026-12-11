@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{PriceField, QuantityField, Side};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
@@ -8,6 +8,8 @@ use crate::view::straddle::{StraddlePick, straddle_by};
 use crate::view::vwap::{Stamp, minute_stamps, stamp_by};
 use crate::view::{Holds, View};
 use time::{Date, Time};
+
+const VOLUME: Column = Column::Quantity(QuantityField::Volume);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PriceSeries {
@@ -68,6 +70,7 @@ impl PriceSeries {
                             second: day.second(frame),
                             ltp: position.and_then(|p| day.price(frame, *side, PriceField::Ltp, p)),
                             volume: position
+                                .filter(|_| day.holds(VOLUME))
                                 .map(|p| day.quantity(frame, *side, QuantityField::Volume, p)),
                         }
                     })
@@ -143,7 +146,12 @@ impl<'r, D: Holds> View<'r, D> {
             unix_second(date, close),
             samples.iter().copied(),
         );
-        let stamps = minute_stamps(unix_second(date, BAR_ORIGIN), &samples);
+        let stamps = match (&series, self.days.candle_minutes()) {
+            (PriceSeries::Option { side, strike_paise }, Some(minutes)) => {
+                minutes.option_stamps(*side, *strike_paise)
+            }
+            _ => minute_stamps(unix_second(date, BAR_ORIGIN), &samples),
+        };
         self.tracked.push(TrackedBars {
             series,
             timeframe,

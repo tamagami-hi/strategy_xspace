@@ -11,7 +11,6 @@ pub(super) enum OnCandles {
     OptionGreek,
     DailyTable,
     NoOpenInterest,
-    Vwap,
     FirstPart,
 }
 
@@ -24,7 +23,6 @@ impl OnCandles {
                 "iv_rank reads the archive's daily table, which an ohlc run does not open"
             }
             Self::NoOpenInterest => "an ohlc run opens no OI or volume",
-            Self::Vwap => "a VWAP on candles waits for the operator's answer (Q-97)",
             Self::FirstPart => "C1's first part reads an index's chain and spot alone",
         }
     }

@@ -154,7 +154,6 @@ impl Checker<'_> {
     fn vwap(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
         let [bars] = self.arity("vwap", arguments, offset)?;
         let feed = self.bars_input("vwap", bars)?;
-        self.candles_refuse(offset, OnCandles::Vwap)?;
         if matches!(self.feeds[feed].source, Source::Straddle(_)) {
             let message = "a straddle has no volume of its own: use straddle_vwap(…)";
             return self.refuse_input(bars.offset, message);

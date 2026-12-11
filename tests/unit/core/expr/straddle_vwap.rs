@@ -1,7 +1,7 @@
 use crate::expr::support::{Tape, compiled, env, once, refused};
 use crate::expr::{
-    DataMode, E_EXPR_TYPE, E_SERIES_FOR_MODE, ExtraColumn, OptionRef, Side, Source, StraddleRef,
-    Strike, Value, ValueType, compile,
+    DataMode, E_EXPR_TYPE, ExtraColumn, OptionRef, Side, Source, StraddleRef, Strike, Value,
+    ValueType, compile,
 };
 
 const STRIKE: i64 = 2_500_000;
@@ -79,6 +79,5 @@ fn straddle_vwap_takes_only_the_atm_or_an_exact_strike() {
     let errors = compile(r#"straddle_vwap("atm") > 0"#, &ohlc)
         .err()
         .unwrap_or_default();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(errors[0].code, E_SERIES_FOR_MODE);
+    assert_eq!(errors, []);
 }

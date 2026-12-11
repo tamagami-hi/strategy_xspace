@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{QuantityField, Side};
+use crate::archive::chain::columns::{Column, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::clock::unix_second;
 use crate::view::bars::BAR_ORIGIN;
@@ -16,6 +16,7 @@ pub enum StraddleOf {
 type Leg = (i64, Side);
 
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
+const VOLUME: Column = Column::Quantity(QuantityField::Volume);
 
 pub fn atm_strike(day: &DayColumns, frame: usize) -> Option<i64> {
     let strikes = day.strikes(frame);
@@ -83,10 +84,11 @@ impl<D: Holds> View<'_, D> {
         if self.straddle_vwaps.iter().any(|(_, held, _)| *held == of) {
             return;
         }
-        let stamps = self
-            .days
-            .chain()
-            .map_or_else(Vec::new, |day| straddle_stamps(day, of));
+        let stamps = match (self.days.candle_minutes(), self.days.chain()) {
+            (Some(minutes), _) => minutes.straddle_stamps(of),
+            (None, Some(day)) if day.holds(VOLUME) => straddle_stamps(day, of),
+            _ => Vec::new(),
+        };
         self.straddle_vwaps.push((date, of, stamps));
     }
 
