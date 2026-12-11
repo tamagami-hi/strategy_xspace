@@ -4,7 +4,6 @@ from arch.bootstrap import StationaryBootstrap, optimal_block_length
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.analyses.bootstrap_interval import (
-    at_limits,
     finite_or_none,
     interval,
     resamples_said,
@@ -14,7 +13,6 @@ from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.headline import Frame, frame_of, measures, observed
 from ssp_worker.inputs import View
 from ssp_worker.report import explained, item
-from ssp_worker.series import with_counted
 
 NAME = "bootstrap"
 REPS = 10_000
@@ -25,67 +23,28 @@ ANNUALISED = "annualised"
 METHOD = "stationary bootstrap of the session days, Politis–White block length"
 SCENARIO = "a scenario distribution, not a confidence interval of a parameter"
 METRICS = {
-    "gross_pnl": PAISE,
     "net_pnl": PAISE,
-    "trades": "count",
-    "days_traded": "count",
-    "pi": "ratio",
-    "win_rate": "ratio",
-    "avg_win": PAISE,
-    "avg_loss": PAISE,
-    "profit_factor": "ratio",
-    "expectancy_trade": PAISE,
-    "best_day": PAISE,
-    "worst_day": PAISE,
     "es_95": PAISE,
     "max_drawdown": PAISE,
-    "max_drawdown_trading_days": "count",
     "sharpe": ANNUALISED,
-    "sortino": ANNUALISED,
-    "calmar": "ratio",
-    "psr_0": "ratio",
-    "min_trl": "days",
-}
-UNDEFINED = {
-    "win_rate": "no trades",
-    "expectancy_trade": "no trades",
-    "avg_win": "no winning trade",
-    "avg_loss": "no losing trade",
-    "profit_factor": "no losing trade",
-    "calmar": "no drawdown",
-    "sortino": "no day below the risk-free rate",
-    "min_trl": "the Sharpe ratio is not above zero",
 }
 OTHERWISE = "undefined on these days"
 UNKNOWN_DAY = "a day of unknown P&L"
-UNKNOWN_TRADE = "a trade of unknown P&L"
-UNKNOWN_GROSS = "a day of unknown gross P&L"
-NET, GROSS = "net", "gross"
-FROM_GROSS = "block length from the daily gross P&L: a day's net P&L is unknown"
 ONE_VALUE = "every resample gives the same value"
 NO_VALUE = "no resample has a value"
-BY_TRADE = {"win_rate", "avg_win", "avg_loss", "profit_factor", "expectancy_trade"}
-COUNTED = BY_TRADE | {"trades"}
-NEEDS_CAPITAL = {"sharpe", "sortino", "psr_0", "min_trl"}
-SCENARIOS = {"max_drawdown", "max_drawdown_trading_days"}
+NEEDS_CAPITAL = {"sharpe"}
+SCENARIOS = {"max_drawdown"}
 DRAWN = {
     "net_pnl": ("Net P&L across resamples", "₹", 100.0),
     "max_drawdown": ("Maximum drawdown across resamples", "₹", 100.0),
     "sharpe": ("Sharpe ratio across resamples", "annualised", 1.0),
-    "calmar": ("Calmar ratio across resamples", "ratio", 1.0),
 }
 
 
-def basis_of(frame: Frame) -> tuple[str, np.ndarray]:
-    return (GROSS, frame.gross) if np.isnan(frame.net).any() else (NET, frame.net)
-
-
-def why_no_block(basis: str, series: np.ndarray) -> str | None:
-    if np.isnan(series).any():
-        return f"no block length: {UNKNOWN_GROSS}"
+def why_no_block(series: np.ndarray) -> str | None:
     if len(series) < FEWEST_DAYS:
         return f"fewer than {FEWEST_DAYS} days: {len(series)}"
-    return f"the daily {basis} P&L does not vary" if np.ptp(series) == 0 else None
+    return "the daily net P&L does not vary" if np.ptp(series) == 0 else None
 
 
 def block_length(series: np.ndarray) -> float:
@@ -123,8 +82,8 @@ def needs_of(metric: str, frame: Frame) -> str | None:
     return "capital" if metric in NEEDS_CAPITAL and frame.excess is None else None
 
 
-def sample_of(metric: str, found: dict) -> int:
-    return int(found["trades"]) if metric in BY_TRADE else int(found["days_total"])
+def sample_of(found: dict) -> int:
+    return int(found["days_total"])
 
 
 def label_of(frame: Frame) -> dict:
@@ -136,16 +95,12 @@ def label_of(frame: Frame) -> dict:
 def why_none(metric: str, frame: Frame, found: dict, params: dict) -> dict:
     if needs_of(metric, frame) is not None:
         return params
-    return explained(params, found[metric], UNDEFINED.get(metric, OTHERWISE))
+    return explained(params, found[metric], OTHERWISE)
 
 
 def why_unread(metric: str, frame: Frame, found: dict) -> str | None:
     if np.isfinite(found[metric]):
         return None
-    if metric in BY_TRADE:
-        return UNKNOWN_TRADE if np.isnan(frame.wins).any() else None
-    if metric == "gross_pnl":
-        return UNKNOWN_GROSS
     return UNKNOWN_DAY if np.isnan(frame.net).any() else None
 
 
@@ -153,7 +108,7 @@ def bare_item(metric: str, frame: Frame, found: dict, reason: str) -> dict:
     needs = needs_of(metric, frame)
     return item(
         found[metric],
-        sample_of(metric, found),
+        sample_of(found),
         unit_of(metric, found["pi"]),
         METHOD,
         params={"reason": reason} if needs is None else {},
@@ -165,7 +120,7 @@ def why_bare(metric: str, frame: Frame, found: dict, reason: str) -> str:
     if np.isfinite(found[metric]):
         return reason
     unread = why_unread(metric, frame, found)
-    return unread or UNDEFINED.get(metric, OTHERWISE)
+    return unread or OTHERWISE
 
 
 def bare_items(frame: Frame, found: dict, reason: str) -> dict:
@@ -221,10 +176,8 @@ def row_of(metric: str, value: float, ci, method: str | None, defined: int) -> d
     }
 
 
-def reading_of(metric: str, basis: str) -> dict:
-    if metric in SCENARIOS:
-        return {"reading": SCENARIO}
-    return {"reading": FROM_GROSS} if basis == GROSS else {}
+def reading_of(metric: str) -> dict:
+    return {"reading": SCENARIO} if metric in SCENARIOS else {}
 
 
 def bounded_params(params: dict, values: np.ndarray, ci) -> tuple[list | None, dict]:
@@ -240,7 +193,7 @@ def interval_item(metric: str, frame: Frame, found: dict, ci, params, seed) -> d
         params = params | {"reason": ONE_VALUE if params["replicates"] else NO_VALUE}
     return item(
         found[metric],
-        sample_of(metric, found),
+        sample_of(found),
         unit_of(metric, found["pi"]),
         METHOD,
         params=why_none(metric, frame, found, params),
@@ -259,23 +212,16 @@ def counts_of(metric: str, values: np.ndarray) -> dict:
     return counts if said is None else counts | {"resamples": said}
 
 
-def intervals(
-    frame: Frame, found: dict, basis: str, block: float, seeded: Seeded, reps: int
-):
-    drawn = at_limits(replicates(frame, block, reps, seeded.rng))
+def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int):
+    drawn = replicates(frame, block, reps, seeded.rng)
     jackknife = leave_one_out(frame)
     items, rows, figures = {}, [], {}
     for metric in METRICS:
-        unread = why_unread(metric, frame, found)
-        if unread is not None:
-            items[f"{NAME}.{metric}"] = bare_item(metric, frame, found, unread)
-            rows.append(row_of(metric, found[metric], None, None, 0))
-            continue
         values = drawn[metric]
         ci, method, defined = interval(values, found[metric], jackknife[metric])
         params = {"block": block, "reps": reps, "replicates": defined}
         params |= counts_of(metric, values) | {"interval": method}
-        params |= label_of(frame) | reading_of(metric, basis)
+        params |= label_of(frame) | reading_of(metric)
         shown, params = bounded_params(params, values, ci)
         items[f"{NAME}.{metric}"] = interval_item(
             metric, frame, found, shown, params, seeded.seed
@@ -294,20 +240,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     found = observed(frame) if len(frame.net) else None
     if found is None:
         return Output(items={})
-    basis, series = basis_of(frame)
-    reason = why_no_block(basis, series)
+    if np.isnan(frame.net).any():
+        return Output(items=bare_items(frame, found, UNKNOWN_DAY))
+    reason = why_no_block(frame.net)
     if reason is not None:
-        return Output(items=counted_of(bare_items(frame, found, reason), frame))
-    block = block_length(series)
-    items, rows, figures = intervals(frame, found, basis, block, seeded, reps)
-    items = counted_of(items, frame)
+        return Output(items=bare_items(frame, found, reason))
+    block = block_length(frame.net)
+    items, rows, figures = intervals(frame, found, block, seeded, reps)
     return Output(items=items, tables={NAME: table_of(rows)}, figures=figures)
-
-
-def counted_of(items: dict, frame: Frame) -> dict:
-    keys = {f"{NAME}.{metric}" for metric in COUNTED}
-    by_trade = {key: found for key, found in items.items() if key in keys}
-    return items | with_counted(by_trade, frame.counted)
 
 
 ANALYSIS = Analysis(

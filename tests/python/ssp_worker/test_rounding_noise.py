@@ -79,30 +79,19 @@ def test_a_run_that_loses_every_day_gives_a_whole_report(tmp_path, nets, capital
     assert checked(folder)["status"] == "complete"
 
 
-@pytest.mark.parametrize("nets", LOSERS.values(), ids=LOSERS)
-def test_resamples_the_same_up_to_rounding_draw_as_one_value(tmp_path, nets):
-    folder = tmp_path / "analysis"
-    report = analysed(folder, daily_view(nets), ("bootstrap",), parameters=PARAMETERS)
-    bars = bars_of(folder, "bootstrap_calmar")
-    assert filled(bars) == [REPS]
-    place = bars["x"][int(np.argmax(bars["y"]))]
-    value = report["items"]["bootstrap.calmar"]["value"]
-    assert place == pytest.approx(value, abs=bars["width"])
-
-
 def test_the_metric_s_own_interval_stays_as_it_is(tmp_path):
     view = daily_view(LOSERS["the same loss but one"])
     frame = frame_of(view)
     block = bootstrap.block_length(frame.net)
     drawn = bootstrap.replicates(frame, block, REPS, draws(int(SEED), "bootstrap"))
     expected = bootstrap.interval(
-        drawn["calmar"],
-        observed(frame)["calmar"],
-        bootstrap.leave_one_out(frame)["calmar"],
+        drawn["max_drawdown"],
+        observed(frame)["max_drawdown"],
+        bootstrap.leave_one_out(frame)["max_drawdown"],
     )[0]
     folder = tmp_path / "analysis"
     report = analysed(folder, view, ("bootstrap",), parameters=PARAMETERS)
-    found = report["items"]["bootstrap.calmar"]
+    found = report["items"]["bootstrap.max_drawdown"]
     assert found.get("ci") == expected
     assert found["ci"] is not None
 

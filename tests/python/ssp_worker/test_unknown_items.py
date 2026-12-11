@@ -27,10 +27,6 @@ HELD = {"capital": 5_000_000, "rates": RATES, "sessions": 248.0}
 REPS = {"reps": 99}
 TRADED = next(place for place, net in enumerate(NETS) if net)
 NEEDS_NO_NET = {
-    "bootstrap.gross_pnl",
-    "bootstrap.trades",
-    "bootstrap.days_traded",
-    "bootstrap.pi",
     "breaks.bocpd.underlying",
     "options.iv_minus_realised_hold",
     "options.variance_premium_hold",

@@ -9,7 +9,7 @@ from ssp_worker.conditional import (
     transition_rows,
     transition_table,
 )
-from ssp_worker.figures.bars import bars
+from ssp_worker.figures.bars import mean_bars
 from ssp_worker.headline import frame_of
 from ssp_worker.inputs import View
 from ssp_worker.report import item
@@ -24,7 +24,10 @@ NAMES = {
     "gap": "opening gap",
 }
 ORDER = ("low", "mid", "high", "down", "flat", "up")
-METHOD = "the headline metrics over each rule regime's days, labels as the run stored"
+METHOD = (
+    "the headline metrics over each rule regime's days, labels as the run stored, "
+    "the mean daily net P&L with a Student-t 95% interval"
+)
 UNREAD = (
     "days of unknown P&L: {} of {}; a label that holds one shows no P&L, and no "
     "label's share of the total is known"
@@ -40,13 +43,15 @@ def place(row: dict) -> tuple[int, str]:
     return (ORDER.index(label) if label in ORDER else len(ORDER), label)
 
 
-def mean_bars(regime: str, rows: list[dict]) -> go.Figure:
+def regime_bars(regime: str, rows: list[dict]) -> go.Figure:
     named = regime_name(regime)
     placed = sorted(rows, key=place)
-    return bars(
+    return mean_bars(
         [row["label"] for row in placed],
         [rupees(row["mean_net_pnl"]) for row in placed],
-        f"Mean daily net P&L by {named}",
+        [rupees(row["ci_low"]) for row in placed],
+        [rupees(row["ci_high"]) for row in placed],
+        f"Mean daily net P&L by {named}, with its 95% interval",
         named,
         "₹ per day",
         [f"{row['days']} days" for row in placed],
@@ -74,7 +79,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         moves += transition_rows(regime, labels)
         durations[regime] = mean_durations(labels)
         if any(row["mean_net_pnl"] is not None for row in found):
-            figures[f"{NAME}_{regime}"] = mean_bars(regime, found)
+            figures[f"{NAME}_{regime}"] = regime_bars(regime, found)
     labelled = {
         regime: sum(1 for found in days.labels if regime in found) for regime in regimes
     }

@@ -117,10 +117,7 @@ def test_a_positions_file_with_other_columns_is_refused(tmp_path):
         read_positions(folder, read_view(folder))
 
 
-def test_the_bootstrap_s_trade_items_read_positions_and_say_so():
+def test_the_bootstrap_keeps_no_trade_item_and_counts_no_positions():
     items = bootstrap.compute(operator_view(), seeded(), {"reps": 50}).items
-    for metric in bootstrap.COUNTED:
-        found = items[f"{bootstrap.NAME}.{metric}"]
-        assert found["params"]["counted"] == COUNTED, metric
-    assert items[f"{bootstrap.NAME}.trades"]["value"] == 70
-    assert "counted" not in items[f"{bootstrap.NAME}.net_pnl"]["params"]
+    assert set(items) == {f"{bootstrap.NAME}.{metric}" for metric in bootstrap.METRICS}
+    assert all("counted" not in found["params"] for found in items.values())

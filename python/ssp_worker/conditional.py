@@ -4,6 +4,7 @@ import numpy as np
 import pyarrow as pa
 
 from ssp_worker.headline import Frame, measures
+from ssp_worker.mean_interval import mean_interval
 from ssp_worker.report import known
 
 MEASURED = (
@@ -28,6 +29,8 @@ SCHEMA = pa.schema(
         ("days", pa.int64()),
         ("share_of_net_pnl", pa.float64()),
         ("mean_net_pnl", pa.float64()),
+        ("ci_low", pa.float64()),
+        ("ci_high", pa.float64()),
         ("median_net_pnl", pa.float64()),
         ("sd_net_pnl", pa.float64()),
         ("mean_dte", pa.float64()),
@@ -52,12 +55,15 @@ def label_row(
     nets = frame.net[places]
     total = frame.net.sum()
     spread = nets.std(ddof=1) if len(nets) > 1 else np.nan
+    _, low, high = mean_interval(nets)
     row = {
         "regime": regime,
         "label": label,
         "days": len(places),
         "share_of_net_pnl": known(nets.sum() / total) if total else None,
         "mean_net_pnl": known(nets.mean()),
+        "ci_low": low,
+        "ci_high": high,
         "median_net_pnl": known(np.median(nets)),
         "sd_net_pnl": known(spread),
         "mean_dte": known(np.nanmean(dte[places]))

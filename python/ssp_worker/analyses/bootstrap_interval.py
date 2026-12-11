@@ -6,50 +6,12 @@ from scipy import stats
 SIZE = 0.95
 TAIL = (1 - SIZE) / 2
 AT_LIMIT = {
-    "profit_factor": "a resample with a winning trade and no losing one counts at +∞",
-    "calmar": "a resample with a positive mean and no drawdown counts at +∞",
-    "sortino": "a resample with a positive mean and no day below the rate counts at +∞",
     "sharpe": "a resample whose days do not vary counts at ±∞, by its mean's sign",
-    "min_trl": (
-        "a resample whose Sharpe ratio is not above zero counts at +∞: "
-        "no track record is long enough"
-    ),
 }
 LEFT_OUT = {
-    "win_rate": "no trade",
-    "expectancy_trade": "no trade",
-    "avg_win": "no winning trade",
-    "avg_loss": "no losing trade",
-    "profit_factor": "no trade that won or lost",
-    "calmar": "every day flat",
-    "sortino": "every day at the rate",
     "sharpe": "every day at the rate",
-    "psr_0": "days that do not vary",
-    "min_trl": "days that do not vary",
 }
 SIGNS = {math.inf: "+∞", -math.inf: "−∞"}
-LEANING = {
-    "psr_0": (
-        "such a resample's limit rests on a kurtosis it does not have, so none is "
-        "kept, and the interval leans low where its mean is above zero (the most "
-        "favourable resample) and high where it is below"
-    ),
-    "min_trl": (
-        "one whose mean is above zero, the most favourable, has a limit resting on a "
-        "kurtosis it does not have, so none is kept, and the interval leans high"
-    ),
-}
-
-
-def at_limits(drawn: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-    factor = drawn["profit_factor"]
-    no_loss = np.isnan(factor) & (drawn["avg_win"] > 0) & np.isnan(drawn["avg_loss"])
-    record = drawn["min_trl"]
-    endless = np.isnan(record) & (drawn["sharpe"] <= 0)
-    return drawn | {
-        "profit_factor": np.where(no_loss, math.inf, factor),
-        "min_trl": np.where(endless, math.inf, record),
-    }
 
 
 def quantile(ordered: np.ndarray, level: float) -> float:
@@ -98,7 +60,6 @@ def resamples_said(metric: str) -> str | None:
     parts = [
         AT_LIMIT.get(metric),
         None if left is None else f"one with {left} has no value and is left out",
-        LEANING.get(metric),
     ]
     said = "; ".join(part for part in parts if part)
     return said or None

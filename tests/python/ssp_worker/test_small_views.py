@@ -255,22 +255,5 @@ def test_runs_that_truly_match_still_say_they_made_the_same_days(tmp_path):
 def test_a_ratio_that_needs_capital_says_only_that(tmp_path):
     nets = [100_000 + day for day in range(30)]
     items = only("bootstrap", daily_view(nets))(tmp_path / "a")
-    assert items["bootstrap.sortino"]["needs"] == "capital"
-    assert reason_of(items["bootstrap.sortino"]) is None
-
-
-@pytest.mark.parametrize(
-    "metric, reason",
-    [
-        ("avg_loss", "no losing trade"),
-        ("profit_factor", "no losing trade"),
-        ("calmar", "no drawdown"),
-        ("sortino", "no day below the risk-free rate"),
-    ],
-)
-def test_a_bootstrap_metric_with_no_value_says_why(tmp_path, metric, reason):
-    nets = [100_000 + day for day in range(30)]
-    view = daily_view(nets, capital=HELD["capital"], rates=RATES)
-    found = only("bootstrap", view)(tmp_path / "a")[f"bootstrap.{metric}"]
-    assert found["value"] is None
-    assert reason_of(found) == reason
+    assert items["bootstrap.sharpe"]["needs"] == "capital"
+    assert reason_of(items["bootstrap.sharpe"]) is None

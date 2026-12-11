@@ -37,7 +37,7 @@ def view():
     return daily_view(NETS, capital=CAPITAL, rates=RATE, sessions=248.0)
 
 
-@pytest.mark.parametrize("metric", ["sharpe", "net_pnl", "calmar", "win_rate", "es_95"])
+@pytest.mark.parametrize("metric", ["sharpe", "net_pnl", "max_drawdown", "es_95"])
 def test_each_interval_equals_arch_s_own_bca_on_the_fixed_series(view, metric):
     frame = frame_of(view)
     block = 3.0
@@ -100,8 +100,11 @@ def test_an_item_carries_its_interval_block_reps_and_seed(view):
     assert sharpe["params"]["block"] == 1.0
     assert sharpe["unit"] == f"annualised, π = {observed(frame)['pi']:.2f}"
     assert "label" not in sharpe["params"]
-    assert output.items["bootstrap.win_rate"]["n"] == observed(frame)["trades"]
     assert set(output.items) == {f"bootstrap.{m}" for m in METRICS}
+
+
+def test_it_keeps_the_four_intervals_the_review_named():
+    assert list(METRICS) == ["net_pnl", "es_95", "max_drawdown", "sharpe"]
 
 
 def test_a_drawdown_is_said_to_be_a_scenario_not_a_parameter(view):
@@ -122,7 +125,6 @@ def test_its_table_lists_every_metric_and_its_figures_validate(view):
         "bootstrap_net_pnl",
         "bootstrap_max_drawdown",
         "bootstrap_sharpe",
-        "bootstrap_calmar",
     }
     for figure in output.figures.values():
         spec = figure_spec(figure)
@@ -146,7 +148,7 @@ def test_without_capital_a_ratio_is_null_and_names_what_it_needs():
     assert items["bootstrap.sharpe"]["ci"] is None
     assert items["bootstrap.net_pnl"]["ci"] is not None
     assert "needs" not in items["bootstrap.net_pnl"]
-    assert items["bootstrap.calmar"]["ci"] is not None
+    assert items["bootstrap.max_drawdown"]["ci"] is not None
 
 
 def test_with_no_rate_in_force_the_ratio_says_nothing_was_deducted():
@@ -155,9 +157,8 @@ def test_with_no_rate_in_force_the_ratio_says_nothing_was_deducted():
     assert items["bootstrap.sharpe"]["params"]["label"].startswith("Sharpe of P&L")
 
 
-def test_an_extreme_with_no_bias_correction_falls_to_the_percentile_interval(view):
+def test_the_sharpe_ratio_takes_the_bias_corrected_interval(view):
     items = compute(view, seeded(), {"reps": 299}).items
-    assert items["bootstrap.worst_day"]["params"]["interval"] == "percentile"
     assert items["bootstrap.sharpe"]["params"]["interval"] == "bca"
 
 
@@ -178,10 +179,12 @@ def test_a_flat_series_has_no_interval_and_does_not_fail():
     assert found["params"]["reason"] == "the daily net P&L does not vary"
 
 
-def test_a_metric_with_no_value_and_no_block_says_why_it_has_no_value():
+def test_every_metric_of_a_flat_series_says_why_it_has_no_interval():
     output = compute(daily_view([0] * 30, sessions=248.0), seeded(), {"reps": 99})
-    assert output.items["bootstrap.win_rate"]["params"]["reason"] == "no trades"
-    assert output.items["bootstrap.calmar"]["params"]["reason"] == "no drawdown"
+    for metric in ("net_pnl", "es_95", "max_drawdown"):
+        found = output.items[f"bootstrap.{metric}"]
+        assert found["params"]["reason"] == "the daily net P&L does not vary"
+    assert output.items["bootstrap.sharpe"]["needs"] == "capital"
 
 
 def test_an_unknown_day_leaves_every_item_null_with_its_reason():

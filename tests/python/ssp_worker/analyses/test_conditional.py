@@ -2,6 +2,7 @@ import statistics
 
 import numpy as np
 import pytest
+from scipy import stats
 from builders import day_row, session_dates, trade_row, view_of
 
 from ssp_worker.analyses.base import Seeded
@@ -51,6 +52,29 @@ def test_each_label_s_row_is_worked_from_its_own_days():
     returns = [net / CAPITAL for net in nets]
     expected = statistics.mean(returns) / statistics.stdev(returns) * SESSIONS**0.5
     assert row["sharpe"] == pytest.approx(expected, rel=1e-12)
+
+
+def test_each_cell_has_its_days_and_a_95_percent_interval_on_its_mean():
+    row = row_for(compute(labelled_view(), NONE, {}), "up")
+    nets = [300, -100, 150, 600, 100]
+    half = stats.t.ppf(0.975, 4) * statistics.stdev(nets) / 5**0.5
+    mean = statistics.mean(nets)
+    assert row["days"] == 5
+    assert (row["ci_low"], row["ci_high"]) == pytest.approx((mean - half, mean + half))
+    flat = row_for(compute(labelled_view(), NONE, {}), "flat")
+    assert (flat["ci_low"], flat["ci_high"]) == (None, None)
+
+
+def test_a_regime_s_bars_carry_their_intervals():
+    output = compute(labelled_view(), NONE, {})
+    bars = figure_spec(output.figures["conditional_trend"])["data"][0]
+    up = row_for(output, "up")
+    assert bars["x"] == ["down", "flat", "up"]
+    assert bars["error_y"]["array"][2] == pytest.approx(
+        (up["ci_high"] - up["mean_net_pnl"]) / 100
+    )
+    assert bars["error_y"]["array"][1] is None
+    assert bars["text"][2] == "5 days"
 
 
 def test_a_flat_day_counts_in_its_regime_and_not_as_traded():
