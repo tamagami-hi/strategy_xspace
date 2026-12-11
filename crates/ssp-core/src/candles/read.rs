@@ -120,6 +120,11 @@ pub fn read_chain(root: &Path, place: &Place) -> Result<ChainDay, CandleFileErro
     })
 }
 
+pub fn candle_header(root: &Path, place: &Place) -> Result<CandleHeader, CandleFileError> {
+    let (_, header) = first_record(root, place, |payload| parse_candle_header(payload, place))?;
+    Ok(header)
+}
+
 pub fn chain_header(root: &Path, place: &Place) -> Result<ChainHeader, CandleFileError> {
     let (_, header) = first_record(root, place, |payload| parse_chain_header(payload, place))?;
     Ok(header)

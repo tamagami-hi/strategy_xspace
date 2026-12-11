@@ -55,6 +55,22 @@ pub fn index_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
 pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
     let exchange = classified(UnderlyingKind::Stock, name)?;
     let mut walk = Walk::new(root);
+    let equity = walk.dates(&group(Segment::Equity, exchange, None), true);
+    let chains = walk.dates(&group(Segment::Chain, exchange, Some(name)), true);
+    let days = equity
+        .union(&chains)
+        .map(|date| CandleDate {
+            date: *date,
+            spot: equity.contains(date),
+            chain: chains.contains(date),
+            vix: false,
+        })
+        .collect();
+    Ok(walk.into_calendar(days))
+}
+
+pub fn equity_days(root: &Path, exchange: Exchange) -> Calendar {
+    let mut walk = Walk::new(root);
     let days = walk
         .dates(&group(Segment::Equity, exchange, None), true)
         .into_iter()
@@ -65,7 +81,7 @@ pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
             vix: false,
         })
         .collect();
-    Ok(walk.into_calendar(days))
+    walk.into_calendar(days)
 }
 
 pub fn chain_underlyings(root: &Path) -> Vec<String> {

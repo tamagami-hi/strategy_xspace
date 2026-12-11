@@ -1,0 +1,149 @@
+use crate::app::{Reply, TestApp};
+use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root};
+use crate::replays::candles::{id_of, open_candles};
+use crate::replays::registered;
+use reqwest::Method;
+use serde_json::{Value, json};
+use std::path::Path;
+use std::time::Duration;
+
+const CANDLE_DAYS: &str = "/api/v1/market/candle-days";
+const UNDERLYINGS: &str = "/api/v1/market/underlyings";
+const EQUITY_27: &str = "1MIN/EQUITY/NSE/2024/2024-03-27.bin.zst";
+
+async fn get(held: &CandleApp, path: &str) -> Reply {
+    let reply = held.app.call(Method::GET, path, &held.ann, None).await;
+    assert_eq!(reply.status, 200, "{path}: {}", reply.text);
+    reply
+}
+
+async fn stock_days(held: &CandleApp, stock: &str) -> Value {
+    get(held, &format!("{CANDLE_DAYS}?source=stock:{stock}"))
+        .await
+        .body
+}
+
+pub async fn read_lists(held: &CandleApp) {
+    for _ in 0..100 {
+        let answer = stock_days(held, "M%26M").await;
+        if answer["unread_days"] == 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the EQUITY headers were not read within five seconds");
+}
+
+async fn app_over(candles: &Path) -> CandleApp {
+    let archive = candle_archive();
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.path().to_str()),
+        ("SSP_CANDLES_DIR", candles.to_str()),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    registered(&app).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    CandleApp::holding(app, ann, archive)
+}
+
+fn entry<'a>(catalogue: &'a Value, kind: &str, name: &str) -> Option<&'a Value> {
+    let listed = catalogue["underlyings"].as_array().unwrap();
+    listed
+        .iter()
+        .find(|entry| entry["kind"] == kind && entry["name"] == name)
+}
+
+#[tokio::test]
+async fn a_stock_s_minute_days_are_the_equity_days_whose_header_lists_it() {
+    let held = candle_app(Some(&candle_root())).await;
+    read_lists(&held).await;
+    let mm = stock_days(&held, "M%26M").await;
+    let expected = json!([
+        {"date": "2024-03-27", "spot": true, "chain": false},
+        {"date": "2024-03-28", "spot": true, "chain": false},
+    ]);
+    assert_eq!(mm["days"], expected, "{mm}");
+    assert_eq!(mm["unread_days"], 0);
+    assert_eq!(mm["reason"], Value::Null);
+    let zydus = stock_days(&held, "ZYDUSLIFE").await;
+    assert_eq!(zydus["days"], json!([]), "{zydus}");
+    assert_eq!(zydus["reason"], Value::Null, "{zydus}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_refused_equity_header_leaves_its_day_unknown_and_names_the_file() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    std::fs::write(copy.path().join(EQUITY_27), b"not a candle file").unwrap();
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let mm = stock_days(&held, "M%26M").await;
+    let expected = json!([
+        {"date": "2024-03-27", "spot": null, "chain": false},
+        {"date": "2024-03-28", "spot": true, "chain": false},
+    ]);
+    assert_eq!(mm["days"], expected, "{mm}");
+    assert_eq!(mm["unreadable"], json!([EQUITY_27]), "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_s_own_chain_folder_marks_its_chain_days() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let chain = copy.path().join("1MIN/CHAIN/NSE/M_M/2024");
+    std::fs::create_dir_all(&chain).unwrap();
+    let nifty = candle_root().join("1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    std::fs::copy(nifty, chain.join("2024-03-28.bin.zst")).unwrap();
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let mm = stock_days(&held, "M%26M").await;
+    assert_eq!(
+        mm["days"][1],
+        json!({"date": "2024-03-28", "spot": true, "chain": true})
+    );
+    assert_eq!(mm["days"][0]["chain"], false, "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_catalogue_names_each_stock_the_equity_headers_list() {
+    let held = candle_app(Some(&candle_root())).await;
+    read_lists(&held).await;
+    let catalogue = get(&held, UNDERLYINGS).await.body;
+    let tcs = entry(&catalogue, "stock", "TCS").expect("TCS is listed");
+    assert_eq!(tcs["sources"], json!(["minutes"]), "{tcs}");
+    assert_eq!(tcs["exchange"], "NSE");
+    assert_eq!(tcs["backtestable"], false);
+    assert_eq!(tcs["reasons"][0]["code"], "minutes_only");
+    assert_eq!(
+        tcs["reasons"][0]["message"],
+        "the archive holds no day of TCS; FYERS's minute candles hold its cash minutes in the EQUITY files, which a replay reads"
+    );
+    let mm = entry(&catalogue, "stock", "M&M").unwrap();
+    assert_eq!(mm["sources"], json!(["seconds", "minutes"]), "{mm}");
+    let zydus = entry(&catalogue, "stock", "ZYDUSLIFE").unwrap();
+    assert_eq!(zydus["sources"], json!(["seconds"]), "{zydus}");
+    assert_eq!(catalogue["equity_days_unread"], 0, "{catalogue}");
+    let ranged = format!("{UNDERLYINGS}?from=2026-10-01&to=2026-10-31");
+    let ranged = get(&held, &ranged).await.body;
+    assert!(entry(&ranged, "stock", "TCS").is_none(), "{ranged}");
+    let mm = entry(&ranged, "stock", "M&M").unwrap();
+    assert_eq!(mm["sources"], json!(["seconds"]), "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_only_the_equity_files_hold_opens_in_a_replay() {
+    let held = candle_app(Some(&candle_root())).await;
+    read_lists(&held).await;
+    let reply = open_candles(&held, "2024-03-28", "TCS").await;
+    id_of(&reply);
+    assert_eq!(
+        reply.body["candles"]["files"],
+        json!(["1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst"])
+    );
+    held.app.stop().await;
+}

@@ -56,6 +56,7 @@ fn unread_state() -> AppState {
         cache_dir: None,
         replays: Arc::default(),
         limits: Arc::new(Limits::default()),
+        stock_lists: Arc::default(),
     }
 }
 

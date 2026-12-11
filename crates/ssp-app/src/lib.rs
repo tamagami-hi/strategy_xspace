@@ -192,7 +192,9 @@ pub async fn run_with(
         cache_dir: config.cache_dir.clone(),
         replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
+        stock_lists: Arc::default(),
     };
+    state.stock_lists.fill(state.candles_dir.clone());
     let app = http::router(state, &config.ui_dir);
     let served = axum::serve(
         listener,

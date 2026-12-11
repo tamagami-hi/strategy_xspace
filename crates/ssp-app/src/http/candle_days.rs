@@ -4,11 +4,12 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::minutes::{archive_of, second_dates};
+use crate::http::stock_days::stock_answer;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::candles::calendar::{Calendar, CandleDate, holds_chain, index_days, stock_days};
+use ssp_core::candles::calendar::{Calendar, CandleDate, holds_chain, index_days};
 use ssp_core::candles::names::{Skip, Timeframe};
 use ssp_core::catalogue::build::Query;
 use std::collections::BTreeSet;
@@ -50,6 +51,9 @@ pub(crate) fn listed_kinds(state: &AppState, name: &str) -> Result<Vec<&'static 
     if chain && !kinds.contains(&INDEX) {
         kinds.push(INDEX);
     }
+    if state.stock_lists.read().knows(name) && !kinds.contains(&STOCK) {
+        kinds.push(STOCK);
+    }
     Ok(kinds)
 }
 
@@ -59,7 +63,7 @@ pub(crate) fn hidden_message(kind: &str, name: &str) -> String {
             "the catalogue lists no index {name}, and the candle files hold no option chain of it, so it is no underlying (SRC-13)"
         ),
         _ => format!(
-            "the catalogue lists no stock {name}; the candle files name no stock by folder, so a stock only they hold is not offered (SRC-13)"
+            "the catalogue lists no stock {name}, and no EQUITY day read lists it, so it is no underlying (SRC-13)"
         ),
     }
 }
@@ -79,10 +83,7 @@ fn source_of(asked: Option<&str>) -> Result<(&'static str, &str), ApiError> {
     Ok((kind, name))
 }
 
-fn day_view(kind: &str, day: &CandleDate, seconds: &BTreeSet<Date>) -> Value {
-    if kind == STOCK {
-        return json!({ "date": day.date.to_string() });
-    }
+fn day_view(day: &CandleDate, seconds: &BTreeSet<Date>) -> Value {
     json!({
         "date": day.date.to_string(),
         "spot": day.spot,
@@ -92,31 +93,18 @@ fn day_view(kind: &str, day: &CandleDate, seconds: &BTreeSet<Date>) -> Value {
     })
 }
 
-struct Listed<'a> {
-    source: &'a str,
-    kind: &'a str,
-    calendar: &'a Calendar,
-    seconds: &'a BTreeSet<Date>,
-}
-
-fn answer(listed: &Listed<'_>, reason: Option<Value>) -> Value {
-    let Listed {
-        source,
-        kind,
-        calendar,
-        seconds,
-    } = *listed;
+pub(crate) fn answer(
+    source: &str,
+    calendar: &Calendar,
+    days: Vec<Value>,
+    reason: Option<Value>,
+) -> Value {
     let skipped: serde_json::Map<String, Value> = SKIPS
         .iter()
         .map(|skip| {
             let count = calendar.skipped.get(skip).copied().unwrap_or_default();
             (skip.name().to_string(), json!(count))
         })
-        .collect();
-    let days: Vec<Value> = calendar
-        .days
-        .iter()
-        .map(|day| day_view(kind, day, seconds))
         .collect();
     let unreadable: Vec<String> = calendar
         .unreadable
@@ -134,7 +122,7 @@ fn answer(listed: &Listed<'_>, reason: Option<Value>) -> Value {
     })
 }
 
-fn reason(code: &str, message: String) -> Option<Value> {
+pub(crate) fn reason(code: &str, message: String) -> Option<Value> {
     Some(json!({ "code": code, "message": message }))
 }
 
@@ -147,30 +135,35 @@ pub async fn days(
     let (kind, name) = source_of(source)?;
     let root = candle_root(&state)?;
     let source = source.unwrap_or_default();
-    let empty = (Calendar::default(), BTreeSet::new());
-    let listed = |(calendar, seconds): &(Calendar, BTreeSet<Date>), why| {
-        let listed = Listed {
-            source,
-            kind,
-            calendar,
-            seconds,
-        };
-        Json(answer(&listed, why))
-    };
+    if kind == STOCK {
+        return stock_answer(&state, root, source, name).await;
+    }
+    let empty = Calendar::default();
     if !listed_kinds(&state, name)?.contains(&kind) {
         let hidden = reason("not_in_catalogue", hidden_message(kind, name));
-        return Ok(listed(&empty, hidden));
+        return Ok(Json(answer(source, &empty, Vec::new(), hidden)));
     }
     let named = name.to_string();
     let archive = archive_of(&state);
-    let read = tokio::task::spawn_blocking(move || match kind {
-        INDEX => index_days(&root, &named)
-            .map(|calendar| (calendar, second_dates(archive.as_deref(), &named))),
-        _ => stock_days(&root, &named).map(|calendar| (calendar, BTreeSet::new())),
+    let read = tokio::task::spawn_blocking(move || {
+        index_days(&root, &named)
+            .map(|calendar| (calendar, second_dates(archive.as_deref(), &named)))
     });
     let read = read.await.map_err(ApiError::internal)?;
-    Ok(match read {
-        Ok(read) => listed(&read, None),
-        Err(unclassified) => listed(&empty, reason("unclassified", unclassified.to_string())),
-    })
+    Ok(Json(match read {
+        Ok((calendar, seconds)) => {
+            let days = calendar
+                .days
+                .iter()
+                .map(|day| day_view(day, &seconds))
+                .collect();
+            answer(source, &calendar, days, None)
+        }
+        Err(unclassified) => answer(
+            source,
+            &empty,
+            Vec::new(),
+            reason("unclassified", unclassified.to_string()),
+        ),
+    }))
 }

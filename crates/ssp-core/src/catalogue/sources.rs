@@ -4,6 +4,7 @@ use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 pub const SECONDS: &str = "seconds";
 pub const MINUTES: &str = "minutes";
 const INDEX: &str = "index";
+const STOCK: &str = "stock";
 
 pub(crate) fn mark_seconds(entry: &mut UnderlyingEntry) {
     if entry.instruments.iter().any(|found| found.days > 0) {
@@ -19,27 +20,44 @@ pub(crate) fn sort_entries(entries: &mut [UnderlyingEntry]) {
 }
 
 pub fn with_minutes(catalogue: &mut Catalogue, minutes: &[String]) {
-    for name in minutes {
+    mark_minutes(catalogue, UnderlyingKind::Index, minutes);
+}
+
+pub fn with_stock_minutes(catalogue: &mut Catalogue, stocks: &[String]) {
+    mark_minutes(catalogue, UnderlyingKind::Stock, stocks);
+}
+
+fn kind_name(kind: UnderlyingKind) -> &'static str {
+    match kind {
+        UnderlyingKind::Index => INDEX,
+        UnderlyingKind::Stock => STOCK,
+    }
+}
+
+fn mark_minutes(catalogue: &mut Catalogue, kind: UnderlyingKind, names: &[String]) {
+    for name in names {
         let listed = catalogue
             .underlyings
             .iter_mut()
-            .find(|entry| entry.kind == INDEX && entry.name == *name);
+            .find(|entry| entry.kind == kind_name(kind) && entry.name == *name);
         match listed {
             Some(entry) => entry.sources.push(MINUTES),
-            None => catalogue.underlyings.push(minutes_only(name)),
+            None => catalogue.underlyings.push(minutes_only(kind, name)),
         }
     }
     sort_entries(&mut catalogue.underlyings);
 }
 
-fn minutes_only(name: &str) -> UnderlyingEntry {
-    let exchange = exchange_of(UnderlyingKind::Index, name);
-    let message = format!(
-        "the archive holds no day of {name}; FYERS's minute candles hold its option chain, which a replay and an ohlc run read"
-    );
+fn minutes_only(kind: UnderlyingKind, name: &str) -> UnderlyingEntry {
+    let exchange = exchange_of(kind, name);
+    let held = match kind {
+        UnderlyingKind::Index => "its option chain, which a replay and an ohlc run read",
+        UnderlyingKind::Stock => "its cash minutes in the EQUITY files, which a replay reads",
+    };
+    let message = format!("the archive holds no day of {name}; FYERS's minute candles hold {held}");
     UnderlyingEntry {
         name: name.to_string(),
-        kind: INDEX,
+        kind: kind_name(kind),
         exchange: exchange.map(Exchange::name),
         derivatives_segment: exchange.map(Exchange::derivatives_segment),
         instruments: Vec::new(),

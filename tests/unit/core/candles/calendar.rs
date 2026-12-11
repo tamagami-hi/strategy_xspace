@@ -57,6 +57,33 @@ fn a_stock_lists_the_equity_days() {
 }
 
 #[test]
+fn a_stock_s_chain_folder_marks_its_chain_days_and_adds_its_own() {
+    let copy = tempfile::tempdir().unwrap();
+    let equity = copy.path().join("1MIN/EQUITY/NSE/2024");
+    std::fs::create_dir_all(&equity).unwrap();
+    for day in ["2024-03-27", "2024-03-28"] {
+        std::fs::write(equity.join(format!("{day}.bin.zst")), b"").unwrap();
+    }
+    let chain = copy.path().join("1MIN/CHAIN/NSE/M_M/2024");
+    std::fs::create_dir_all(&chain).unwrap();
+    for day in ["2024-03-28", "2024-04-01"] {
+        std::fs::write(chain.join(format!("{day}.bin.zst")), b"").unwrap();
+    }
+    let stock = stock_days(copy.path(), "M&M").unwrap();
+    assert_eq!(
+        stock.days,
+        vec![
+            day(date!(2024 - 03 - 27), true, false, false),
+            day(date!(2024 - 03 - 28), true, true, false),
+            day(date!(2024 - 04 - 01), false, true, false),
+        ]
+    );
+    let equity_only = equity_days(copy.path(), Exchange::Nse);
+    let dates: Vec<Date> = equity_only.days.iter().map(|found| found.date).collect();
+    assert_eq!(dates, vec![date!(2024 - 03 - 27), date!(2024 - 03 - 28)]);
+}
+
+#[test]
 fn an_unclassified_name_gets_no_days_and_says_why() {
     let error = index_days(&ohlc(), "NIFTY100").unwrap_err();
     assert_eq!(

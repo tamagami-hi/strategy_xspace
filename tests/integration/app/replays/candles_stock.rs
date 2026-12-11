@@ -68,7 +68,8 @@ async fn a_minute_a_stock_did_not_trade_is_its_only_gap() {
 #[tokio::test]
 async fn a_stock_the_days_header_or_the_catalogue_lacks_is_not_found() {
     let held = candle_app(Some(&candle_root())).await;
-    for (date, stock) in [(WIDE, "ZYDUSLIFE"), (WIDE, "TCS"), ("2024-03-29", "M&M")] {
+    crate::market_stock_minutes::read_lists(&held).await;
+    for (date, stock) in [(WIDE, "ZYDUSLIFE"), (WIDE, "INFY"), ("2024-03-29", "M&M")] {
         let reply = open_candles(&held, date, stock).await;
         assert_eq!(reply.status, 404, "{stock} on {date}: {}", reply.text);
     }

@@ -42,6 +42,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         cache_dir: None,
         replays: Arc::default(),
         limits: Arc::new(limits::Limits::default()),
+        stock_lists: Arc::default(),
     }
 }
 

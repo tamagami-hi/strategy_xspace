@@ -114,23 +114,12 @@ async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skip
 }
 
 #[tokio::test]
-async fn a_stock_lists_every_equity_day_whatever_its_header_holds() {
-    let held = candle_app(Some(&candle_root())).await;
-    let reply = days(&held, "stock:M%26M").await;
-    assert_eq!(reply.status, 200, "{}", reply.text);
-    let expected = json!([{"date": "2024-03-27"}, {"date": "2024-03-28"}]);
-    assert_eq!(reply.body, listed("stock:M&M", expected, NO_SKIPS));
-    let zydus = days(&held, "stock:ZYDUSLIFE").await;
-    assert_eq!(zydus.body["days"], reply.body["days"], "{}", zydus.text);
-    held.app.stop().await;
-}
-
-#[tokio::test]
 async fn a_name_the_catalogue_does_not_list_gets_no_days_and_says_why() {
     let held = candle_app(Some(&candle_root())).await;
+    crate::market_stock_minutes::read_lists(&held).await;
     for (source, kind, name) in [
         ("index:NIFTY100", "index", "NIFTY100"),
-        ("stock:TCS", "stock", "TCS"),
+        ("stock:INFY", "stock", "INFY"),
         ("index:RELIANCE", "index", "RELIANCE"),
         ("stock:NIFTY", "stock", "NIFTY"),
     ] {
@@ -142,7 +131,7 @@ async fn a_name_the_catalogue_does_not_list_gets_no_days_and_says_why() {
                 "the catalogue lists no index {name}, and the candle files hold no option chain of it, so it is no underlying (SRC-13)"
             ),
             _ => format!(
-                "the catalogue lists no stock {name}; the candle files name no stock by folder, so a stock only they hold is not offered (SRC-13)"
+                "the catalogue lists no stock {name}, and no EQUITY day read lists it, so it is no underlying (SRC-13)"
             ),
         };
         let reason = json!({"code": "not_in_catalogue", "message": message});

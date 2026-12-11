@@ -35,6 +35,8 @@ pub mod run_setup;
 pub mod runs;
 pub mod shares;
 pub mod slippage;
+mod stock_days;
+pub mod stock_lists;
 pub mod strategies;
 pub mod strategy_delete;
 pub mod sweep_delete;
@@ -81,6 +83,7 @@ pub struct AppState {
     pub cache_dir: Option<PathBuf>,
     pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,
+    pub stock_lists: Arc<stock_lists::StockLists>,
 }
 
 impl AppState {

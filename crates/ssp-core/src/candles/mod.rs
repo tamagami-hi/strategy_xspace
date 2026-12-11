@@ -1,5 +1,6 @@
 pub mod calendar;
 pub mod chain;
+pub mod equity;
 pub mod error;
 pub mod frame;
 pub mod header;

@@ -93,7 +93,7 @@ pub(super) async fn open_candles(
             let read = move || CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES);
             candle_day(Watched::Index(underlying), read).await?
         }
-        None if kinds.contains(&STOCK) => {
+        None if kinds.contains(&STOCK) || !state.stock_lists.read().is_read(date) => {
             let symbol = body.underlying.clone();
             let watched = Watched::Stock(symbol.clone());
             let read = move || CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES);
