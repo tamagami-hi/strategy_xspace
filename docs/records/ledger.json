@@ -10392,7 +10392,7 @@
           "track": "main",
           "status": "planned",
           "also": [],
-          "brief": "Fri 12 Dec. ANA-38: /replays/{id}/series answers straddle_vwap, atm_straddle_vwap and the IV series on a candle day, worked from the minute bars (Spike's formula over minute volume; Black-76 IV at each close), each answer labelled as worked from minutes; the 400 on candle days goes. Tests first.",
+          "brief": "Fri 12 Dec. ANA-38 (answers Q-97): a candle day draws every VWAP line a per-second day draws (UI-9: CE, PE, future, stock, straddle, ATM straddle) and the IV lines, worked from the minute bars and labelled so. Server: /replays/{id}/series answers straddle_vwap, atm_straddle_vwap, atm_iv, ce_iv and pe_iv on a candle day (candle_series.rs NOT_DRAWN_ON_CANDLES goes). UI: usePaneIndicators.ts's NOT_ON_CANDLES refusal of every VWAP on a candle day goes; a bar's volume is the weight. Tests first. Plan: docs/plans/next/board/e4-candle-par.md T1.",
           "paths": [
             "crates/ssp-app/src/replay/**",
             "crates/ssp-app/src/http/replays/**",
@@ -10406,7 +10406,8 @@
             "ANA-38"
           ],
           "accept": [
-            "a candle day's straddle VWAP equals a hand-worked figure from its minute bars (control: before, 400)"
+            "a candle day's straddle VWAP equals a hand-worked figure from its minute bars (control: before, 400)",
+            "a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the Q-97 notice)"
           ]
         },
         {
@@ -10940,6 +10941,10 @@
     {
       "commit": "cc8c591",
       "note": "the board after round 1: E3 T2 and E1 T1 landed, the six round rules, the rounds table, E3 T8 futures orders"
+    },
+    {
+      "commit": "adde260",
+      "note": "the board answers the cloud agent's questions: E4 T1 draws every VWAP line on a candle day (ANA-38, UI-9); E3 T8 reads 1MIN/FUTURES and counts it in the memory budget"
     }
   ]
 }
