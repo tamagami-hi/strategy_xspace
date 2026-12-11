@@ -48,7 +48,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **37%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 3%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **38%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 11%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -130,9 +130,9 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
-| E | E1 C1's later tasks: every run kind on candles | - | 0 of 6 tasks landed; - next: 1 ohlc sweeps, walk-forwards and hold-outs |
+| E | E1 C1's later tasks: every run kind on candles | - | 1 of 6 tasks landed; - next: 2 candle timeframes beyond 1m |
 | E | E2 one strategy on both data types, and the latest engine live | main | 0 of 9 tasks landed; main next: 1 the rules in the docs |
-| E | E3 the option simulator page | main | 1 of 7 tasks landed; main next: 2 the manual book |
+| E | E3 the option simulator page | main | 2 of 8 tasks landed; main next: 3 payoff and Greeks; 2 the manual book landed in part: FUT orders: every futures order is refused no_future although the replay carries futures (D19); plan §3 lists them |
 | E | E4 candle data on a par with seconds | main | 0 of 5 tasks landed; main next: 1 VWAP and IV on a candle day |
 | E | E5 the Fibonacci ladder on every chart | main | 0 of 2 tasks landed; main next: 1 the ladder on every chart |
 

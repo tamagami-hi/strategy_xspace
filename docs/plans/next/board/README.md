@@ -16,6 +16,23 @@
 
 The operator follows the work on GitHub.
 
+## How each round works (agreed with the operator, 2026-12-11)
+
+1. The cloud agent builds forward on `claude/strategy-space-work` and pushes only that branch. It does each task on a local branch and merges it into this one; it never pushes a branch per task.
+2. The operator tells the local session of a push. The local session runs the full local CI on the exact commit at the branch's tip: Rust, the Python worker, the dashboard with every journey, and the release scripts. Then it fast-forwards `main` to that commit, so the hashes stay the same. Commits pushed while a run is going wait for the next round.
+3. Before each push, the cloud agent rebases its unpushed work onto `origin/main`. `main` moves between rounds with tally's records commits, these board updates, local fixes, and local work. Commits already on `main` drop out of the rebase by themselves.
+4. A problem the CI finds is fixed in a separate commit on top. The cloud agent's commits are never amended.
+5. The cloud agent never edits `docs/records/` or this folder. Questions and corrections to the plans go in its report.
+6. Deploys go out only in the planned windows (Sun 14 before 15:30, Mon 15), from a `main` that passed the full CI.
+
+After each round the local session replies with what was tested, what landed, any fixes, and "rebase onto `main` at <hash>". A branch the local session pushed is deleted from GitHub once its work is merged.
+
+## Rounds so far
+
+| Round | Tested | Landed on `main` | Fixes |
+| --- | --- | --- | --- |
+| 1 (Thu 11) | `d176a13` + `64b23db` | E3 T2 `aca8801`, E1 T1 `d176a13` | `64b23db`: every direct API call in a journey waits out the session's 429 |
+
 ## The rules (RULES.md binds; read it whole first, then CLAUDE.md)
 
 | | Rule |
@@ -58,12 +75,13 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | Fri 12 | E2 T2: lengths as durations (SPEC-24) | built | | [e2](e2-one-strategy.md) |
 | Fri 12 | E2 T9: a candle sale floors at 5 paise (SIM-23) | built | | [e2](e2-one-strategy.md) |
 | Fri 12 | E2 T1: SPEC-24 and C1 in the docs | built | | [e2](e2-one-strategy.md) |
-| Fri 12 | E3 T2: the manual book | cloud, finishing branch `wip/e3-manual-book` | | [e3](e3-simulator.md) |
-| Fri 12 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | cloud | | [e1](e1-candle-runs.md) |
+| Fri 12 | E3 T2: the manual book | landed `aca8801` (Thu 11) | | [e3](e3-simulator.md) |
+| Fri 12 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | landed `d176a13` (Thu 11) | | [e1](e1-candle-runs.md) |
 | Fri 12 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | [e4](e4-candle-par.md) |
 | Fri 12 | C2 T10: SPAN margin's measured run and close | local | after 15:45 IST | [c2](c2-margin.md) |
 | Sat 13 | E2 T3: the three strategies written once | local | E2 T2 on `main` | [e2](e2-one-strategy.md) |
 | Sat 13 | E2 T4: the live candle mount | cloud | | [e2](e2-one-strategy.md) |
+| Sat 13 | E3 T8: futures orders in the manual book | cloud | | [e3](e3-simulator.md) |
 | Sat 13 | E3 T3: payoff and Greeks | cloud | E3 T2 | [e3](e3-simulator.md) |
 | Sat 13 | E1 T2: candle timeframes beyond 1m | cloud | E1 T1 | [e1](e1-candle-runs.md) |
 | Sat 13 | E5 T1: the Fibonacci ladder on every chart (UI-15) | cloud | | [e5](e5-ladder.md) |

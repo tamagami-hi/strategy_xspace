@@ -26,6 +26,8 @@
 
 ## T1: ohlc sweeps, walk-forwards and hold-outs (Fri 12)
 
+**Landed** as `d176a13` on Thu 11 (round 1). `backtest::candle_trials` runs every trial on candles and checks them all before writing any. `jobs::sweep_source` picks the candle or per-second path from the sweep's row, and the candle settings are stored in `runs.candles` (migration 0013's column). A trial held past its window's end is refused, naming E1 T4, which must lift that refusal.
+
 **What:** lift `whole_runs_only`, so that a sweep trial, a walk-forward window and a hold-out spend run through the same candle path as a single ohlc run.
 
 **Where:** `run_ohlc.rs:45` and `run_setup.rs:263`, the sweep, walk-forward and hold-out handlers and their jobs (`crates/ssp-app/src/jobs/`). `crates/ssp-app/src/db/sweeps.rs:148` stores `data_mode` and `bar_timeframe` but no `candles` settings. If a sweep or walk-forward needs them stored, add an optional column in a new migration that the previous release ignores (rule 9), and wire it through (rule 15).

@@ -14,23 +14,11 @@
 
 ## T2: the manual book, on the server (Fri 12)
 
-**Start from the branch `wip/e3-manual-book`** (one WIP commit, `0d513b3`, on top of `main`'s `e260bec`). A local agent wrote it from the brief below and was stopped before its checks, at the operator's order of 2026-12-11. It holds:
-- the routes, in `http/replays/book.rs`;
-- the book, in `replay/book.rs`, `book_trades.rs`, `book_view.rs`, `manual.rs`, `refusal.rs` and `session/book.rs`;
-- changes to `open.rs`, `drive.rs` and `session.rs`;
-- the tests, in `tests/integration/app/replays/book*.rs` and `tests/unit/app/replay/book.rs`;
-- the routes in `http-api.md`.
+**Landed** as `aca8801` on Thu 11 (round 1), finished by the cloud agent from the local agent's work.
 
-`cargo fmt --check` and `cargo clippy --all-targets --locked -- -D warnings` were clean on it after the rebase. The tests were not run.
+Refusals as built: `422 order_refused` with a code and words (`strategy_attached`, `no_chain`, `no_future`, `not_in_day`, `no_price`, `no_lot_size`, `too_many_lots`, `book_full`); lots below 1 are `400`. An opposite order closes the oldest open lots first. A bare replay's `/margin` now answers for its manual book, so with no SPAN folder it says `no_span_files`.
 
-To finish it:
-1. Check it against the list below, line by line.
-2. Run clippy and the full `cargo test`.
-3. Confirm each new test fails with the change reverted.
-4. Fix what is wrong or missing.
-5. Land it on `claude/strategy-space-work` as the task's one commit (squash the WIP), with the subject given at the end of this section.
-
-The brief it was written from follows.
+The brief it was built from follows.
 
 **What exists:**
 - A replay (`crates/ssp-app/src/replay/`; routes in `crates/ssp-app/src/http/replays/`, under `/api/v1/replays`) opens a day, with or without a strategy attached.
@@ -67,6 +55,17 @@ Read `session.rs`, `drive.rs`, `attached.rs`, `margin.rs` and the stream first, 
 7. On a candle day, an order fills at the minute's close (fixtures in `tests/fixtures/candles/`).
 
 **Docs:** in `docs/plans/next/http-api.md`'s replays section, the new routes and the stream's manual book. Commit as `feat(replay): a manual book placed by hand at the replay's second (E3 T2)`.
+
+## T8: futures orders in the manual book (Sat 13; T2's follow-up)
+
+**What:** T2 refuses every `FUT` order with `no_future`, whose words say the replay's day holds no future and an index's day holds its option chain only (`crates/ssp-app/src/replay/manual.rs`: `held`, `quoted` and `chain_of`). But a replay does carry futures: D19 put every underlying's futures in the replay, and a strategy's levels name the current, mid and far future (`replay/levels.rs`, SIM-9). Plan §3 lists `FUT` orders.
+
+**Build:** a `FUT` order for the expiry the day holds fills at the future's last traded price at the replay's second (PRJ-11), or at the minute's close on a candle day that has a `FUTURES/` file (PRJ-12). Its MTM, export and import, and margin work as an option leg's do. Where the day truly holds no future, the refusal names exactly why (no matrix file that day, or a stock day).
+
+**Tests first:**
+1. A `FUT` buy on a fixture day whose matrix holds the current future fills at that second's last traded price, and its MTM follows it (control: before, refused `no_future`).
+2. A `FUT` order on a day with no future is refused, and the words name the reason the day lacks it.
+3. `/margin` over a short straddle hedged with a long future answers as D55's code gives.
 
 ## T3: payoff and Greeks, on the server (Sat 13; needs T2)
 
