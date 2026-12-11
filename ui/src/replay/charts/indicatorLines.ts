@@ -1,7 +1,7 @@
 import { type Candle, type LineAt, candleEnd } from './candles'
 import { type DaySeries, reachedBy } from './daySeries'
 import { type Advanced, type Stream, createRun } from './indicatorRun'
-import { type Stepper, bollingerStepper, emaStepper, rsiStepper } from './indicators'
+import { type Stepper, bollingerStepper, emaStepper, ladderStepper, rsiStepper } from './indicators'
 import type { MinuteRead } from './minuteVwap'
 
 export const INDICATORS = [
@@ -10,12 +10,17 @@ export const INDICATORS = [
   ['vwap', 'VWAP'],
   ['bollinger', 'Bollinger 20, 2'],
   ['rsi', 'RSI 14'],
+  ['ladder', 'Fibonacci ladder'],
 ] as const
 
 export type IndicatorKey = (typeof INDICATORS)[number][0]
 
-export const SLOTS: Record<IndicatorKey, number> = { ema9: 1, ema21: 2, vwap: 3, bollinger: 4, rsi: 5 }
+export const SLOTS: Record<IndicatorKey, number> = { ema9: 1, ema21: 2, vwap: 3, bollinger: 4, rsi: 5, ladder: 6 }
 export const VWAP_TITLE = 'VWAP'
+export const LADDER_TITLE = 'Fibonacci ladder'
+export const LADDER_LENGTHS = [8, 13, 21, 34, 55, 89] as const
+export const LADDER_NOTE = 'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 bars of this timeframe, and a line on the longest one known, drawn at ×1.00 with no exit offset.'
+const LADDER_EMA = 'Ladder EMA '
 
 const SHORT = 9
 const LONG = 21
@@ -40,6 +45,14 @@ interface Line {
   titles: readonly string[]
   pane: 0 | 1
   advance: (sources: Sources) => Advanced | null
+}
+
+export function ladderEmaTitle(length: number) {
+  return `${LADDER_EMA}${length}`
+}
+
+export function isLadderEma(title: string) {
+  return title.startsWith(LADDER_EMA)
 }
 
 export function isIndicator(value: unknown): value is IndicatorKey {
@@ -80,6 +93,8 @@ function closesLine<S, V>(titles: readonly string[], pane: 0 | 1, stepper: Stepp
   return { titles, pane, advance: ({ closes }) => run.advance(closes) }
 }
 
+const LADDER_UNKNOWN: readonly null[] = [...LADDER_LENGTHS, LADDER_TITLE].map(() => null)
+
 const PASSED: Stepper<null, number | null, number> = { start: null, step: (state, value) => ({ state, value }) }
 
 function vwapLine(): Line {
@@ -115,6 +130,8 @@ const LINES: Record<IndicatorKey, () => Line> = {
       band?.lower ?? null,
     ]),
   rsi: () => closesLine(['RSI 14'], 1, rsiStepper(RSI_LENGTH), single),
+  ladder: () =>
+    closesLine([...LADDER_LENGTHS.map(ladderEmaTitle), LADDER_TITLE], 0, ladderStepper(LADDER_LENGTHS), (values) => values ?? LADDER_UNKNOWN),
 }
 
 export function createIndicatorBook() {

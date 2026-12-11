@@ -7,8 +7,9 @@ import { type VolumeSeries, createMinuteTally } from '../../../src/replay/charts
 
 const SECOND = 1_000
 const ORIGIN = Date.UTC(2026, 10, 26, 3, 45)
-const ALL: readonly IndicatorKey[] = ['ema9', 'ema21', 'vwap', 'bollinger', 'rsi']
-const CLOSES_ONLY: readonly IndicatorKey[] = ['ema9', 'ema21', 'bollinger', 'rsi']
+const ALL: readonly IndicatorKey[] = ['ema9', 'ema21', 'vwap', 'bollinger', 'rsi', 'ladder']
+const CLOSES_ONLY: readonly IndicatorKey[] = ['ema9', 'ema21', 'bollinger', 'rsi', 'ladder']
+const RUNGS = [8, 13, 21, 34, 55, 89]
 const UNKNOWN = new Set([40, 41, 95])
 const QUIET_FROM = 150
 const QUIET_TO = 170
@@ -62,6 +63,8 @@ function whole(series: DaySeries, candles: readonly Candle[], width: number, to:
   const close = width > 1 ? candles.map((candle) => candle.close) : series.value.slice(0, until)
   const bands = bollinger(close, 20, 2)
   const vwap = minuteVwapOf(series, candles, width, to)
+  const rungs = RUNGS.map((length) => ema(close, length))
+  const longest = close.map((_, index) => rungs.map((line) => line[index]).findLast((value) => value !== null) ?? null)
   const lines: Record<IndicatorKey, Record<string, LineAt[]>> = {
     ema9: { 'EMA 9': along(ts, ema(close, 9)) },
     ema21: { 'EMA 21': along(ts, ema(close, 21)) },
@@ -72,6 +75,10 @@ function whole(series: DaySeries, candles: readonly Candle[], width: number, to:
       'BB lower': along(ts, bands.map((band) => band?.lower ?? null)),
     },
     rsi: { 'RSI 14': along(ts, rsi(close, 14)) },
+    ladder: {
+      ...Object.fromEntries(RUNGS.map((length, rung) => [`Ladder EMA ${length}`, along(ts, rungs[rung])])),
+      'Fibonacci ladder': along(ts, longest),
+    },
   }
   return Object.assign({}, ...chosen.map((key) => lines[key]))
 }

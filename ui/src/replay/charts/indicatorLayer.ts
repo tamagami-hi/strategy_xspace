@@ -2,7 +2,7 @@ import { type IChartApi, type IPriceLine, type ISeriesApi, LineSeries, LineStyle
 import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
 import type { LineAt } from './candles'
-import { type IndicatorLine, VWAP_TITLE } from './indicatorLines'
+import { type IndicatorLine, LADDER_TITLE, VWAP_TITLE, isLadderEma } from './indicatorLines'
 
 const OVERSOLD = 30
 const OVERBOUGHT = 70
@@ -10,6 +10,7 @@ const OSCILLATOR_SHARE = 0.28
 const OSCILLATOR_RANGE = { priceRange: { minValue: 0, maxValue: 100 } }
 const OSCILLATOR_MARGINS = { scaleMargins: { top: 0.04, bottom: 0.04 } }
 const LINE_WIDTH = 1
+const LADDER_WIDTH = 2
 
 interface Held {
   series: ISeriesApi<'Line'>
@@ -27,12 +28,19 @@ function carriesOn({ sent, lastTs }: Held, points: readonly LineAt[]) {
   return sent > 0 && points.length >= sent && points[sent - 1].ts === lastTs
 }
 
+function styleOf(title: string) {
+  if (isLadderEma(title)) {
+    return LineStyle.Dotted
+  }
+  return title.startsWith('BB ') && !title.endsWith('mid') ? LineStyle.Dashed : LineStyle.Solid
+}
+
 function lineOptions(line: IndicatorLine, theme: ChartTheme) {
   return {
     title: line.title,
     color: theme.series[line.slot % theme.series.length],
-    lineWidth: LINE_WIDTH as 1,
-    lineStyle: line.title.startsWith('BB ') && !line.title.endsWith('mid') ? LineStyle.Dashed : LineStyle.Solid,
+    lineWidth: (line.title === LADDER_TITLE ? LADDER_WIDTH : LINE_WIDTH) as 1 | 2,
+    lineStyle: styleOf(line.title),
     lastValueVisible: line.pane === 1 || line.title === VWAP_TITLE,
     priceLineVisible: false,
     crosshairMarkerVisible: false,

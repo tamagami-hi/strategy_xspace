@@ -65,7 +65,7 @@ describe("a chart's indicators", () => {
     resetCharts()
   })
 
-  it('offer EMA 9, EMA 21, VWAP, Bollinger and RSI in a dropdown of checkboxes, none ticked at first', async () => {
+  it('offer EMA 9, EMA 21, VWAP, Bollinger, RSI and the Fibonacci ladder in a dropdown of checkboxes, none ticked at first', async () => {
     await shownAt(1_800)
     const menu = await open('1')
     expect(menu.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label') ?? box.closest('label')?.textContent)).toEqual([
@@ -74,6 +74,7 @@ describe("a chart's indicators", () => {
       'VWAP',
       'Bollinger 20, 2',
       'RSI 14',
+      'Fibonacci ladder',
     ])
     for (const box of menu.getAllByRole('checkbox')) {
       expect(box).not.toBeChecked()

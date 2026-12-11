@@ -1,6 +1,6 @@
 import { useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
-import { INDICATORS, type IndicatorKey, SLOTS } from './indicatorLines'
+import { INDICATORS, type IndicatorKey, LADDER_NOTE, SLOTS } from './indicatorLines'
 import { LineChoices, linesTicked } from './LineChoices'
 import type { LineChoice } from './strategyLines'
 import { useOpenMenu } from './useOpenMenu'
@@ -36,7 +36,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINE
           {INDICATORS.map(([key, label]) => {
             const reason = unavailable[key]
             return (
-              <label key={key} title={reason}>
+              <label key={key} title={reason ?? (key === 'ladder' ? LADDER_NOTE : undefined)}>
                 <input
                   type="checkbox"
                   checked={chosen.includes(key) && reason === undefined}
@@ -49,6 +49,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINE
             )
           })}
           {unavailable.vwap && <p className={styles.indicatorNote}>{unavailable.vwap}</p>}
+          <p className={styles.indicatorNote}>{LADDER_NOTE}</p>
           <LineChoices choices={lines} on={linesOn} onChange={onLines} />
         </div>
       )}

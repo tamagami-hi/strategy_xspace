@@ -5,6 +5,7 @@ import { chartTime } from '../../../src/charts/chartTime'
 import type { IndicatorLine } from '../../../src/replay/charts/indicatorLines'
 import { createIndicatorLayer } from '../../../src/replay/charts/indicatorLayer'
 import { type FakeChart, fakeCharts } from '../lightweightCharts'
+import { OTHER_THEME, THEME } from '../../charts/themes'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
@@ -20,10 +21,10 @@ function lineOf(title: string, slot: number, pane: 0 | 1): IndicatorLine {
   return { title, slot, pane, points: [{ ts: T0 + SECOND, value: 100 }] }
 }
 
-function layer() {
+function layer(theme = chartTheme()) {
   const chart = fakeCharts().createChart(document.createElement('div'), {}) as FakeChart
   chart.addSeries('candles')
-  const drawn = createIndicatorLayer(chart as unknown as IChartApi, document.createElement('div'), chartTheme())
+  const drawn = createIndicatorLayer(chart as unknown as IChartApi, document.createElement('div'), theme)
   return { chart, drawn }
 }
 
@@ -54,5 +55,17 @@ describe("a chart's indicator layer", () => {
     expect(series?.setData).toHaveBeenCalledTimes(1)
     expect(series?.update).toHaveBeenCalledTimes(3)
     expect(series?.data()).toHaveLength(12)
+  })
+
+  it("draws the ladder's EMAs dotted and its line solid and wider, in its palette colour in either theme", () => {
+    const { chart, drawn } = layer(THEME)
+    drawn.draw([lineOf('Ladder EMA 8', 6, 0), lineOf('Ladder EMA 89', 6, 0), lineOf('Fibonacci ladder', 6, 0)], true)
+    const option = (title: string, name: string) => chart.line(title)?.options[name]
+    expect(['Ladder EMA 8', 'Ladder EMA 89', 'Fibonacci ladder'].map((title) => option(title, 'lineStyle'))).toEqual([1, 1, 0])
+    expect(['Ladder EMA 8', 'Fibonacci ladder'].map((title) => option(title, 'lineWidth'))).toEqual([1, 2])
+    expect(option('Fibonacci ladder', 'color')).toBe(THEME.series[6])
+    drawn.setTheme(OTHER_THEME)
+    expect(chart.line('Fibonacci ladder')?.applyOptions).toHaveBeenCalledWith({ color: OTHER_THEME.series[6] })
+    expect(chart.line('Ladder EMA 8')?.applyOptions).toHaveBeenCalledWith({ color: OTHER_THEME.series[6] })
   })
 })

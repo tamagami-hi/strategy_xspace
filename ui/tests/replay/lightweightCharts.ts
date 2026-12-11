@@ -251,7 +251,7 @@ export function fakeCharts() {
     CandlestickSeries: 'candles',
     LineSeries: 'line',
     CrosshairMode: { Normal: 0 },
-    LineStyle: { Dashed: 2 },
+    LineStyle: { Solid: 0, Dotted: 1, Dashed: 2 },
     LineType: { Simple: 0, WithSteps: 1 },
     createChart: (box: HTMLElement, options: object) => {
       const chart = fakeChart(box, options)

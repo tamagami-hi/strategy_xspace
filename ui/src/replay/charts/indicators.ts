@@ -78,6 +78,18 @@ export function emaStepper(n: number): Stepper<Seed, number | null, number> {
   }
 }
 
+export function ladderStepper(lengths: readonly number[]): Stepper<readonly Seed[], number | null, readonly (number | null)[]> {
+  const steppers = lengths.map(emaStepper)
+  return {
+    start: steppers.map((each) => each.start),
+    step: (seeds, sample) => {
+      const next = steppers.map((each, at) => each.step(seeds[at], sample))
+      const values = next.map((each) => each.value)
+      return { state: next.map((each) => each.state), value: [...values, values.findLast(isKnown) ?? null] }
+    },
+  }
+}
+
 export function rsiStepper(n: number): Stepper<Strength, number | null, number> {
   return {
     start: { previous: null, gain: UNSEEDED, loss: UNSEEDED },
