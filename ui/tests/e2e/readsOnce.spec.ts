@@ -1,6 +1,6 @@
 import { type Page, type Request, expect, test } from '@playwright/test'
 import { jobsBeyond } from './jobsBeyond'
-import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS } from './support'
+import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -37,7 +37,7 @@ function aroundTheLogin(seen: string[]) {
 }
 
 async function activeJobs(page: Page) {
-  const jobs = (await (await page.request.get(ACTIVE_JOBS)).json()) as { total: number }
+  const jobs = (await (await patiently(() => page.request.get(ACTIVE_JOBS))).json()) as { total: number }
   return jobs.total
 }
 

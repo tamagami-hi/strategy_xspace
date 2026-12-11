@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin } from './support'
+import { closeTheSessionToday, csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, patiently } from './support'
 
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
@@ -9,11 +9,11 @@ const LATE_PLAN = 'the replay plan'
 const PLAN_STARTS = '2026-10-29'
 
 async function enterTheLatePlan(page: Page) {
-  const plans = (await (await page.request.get('/api/v1/brokerage-plans')).json()) as { items: { name: string }[] }
+  const plans = (await (await patiently(() => page.request.get('/api/v1/brokerage-plans'))).json()) as { items: { name: string }[] }
   if (plans.items.some((row) => row.name === LATE_PLAN)) {
     return
   }
-  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/brokerage-plans', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: {
       name: LATE_PLAN,
@@ -24,7 +24,7 @@ async function enterTheLatePlan(page: Page) {
       effective_from: PLAN_STARTS,
       note: null,
     },
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 

@@ -1,9 +1,23 @@
-import { type Browser, type Locator, type Page, type Response, expect } from '@playwright/test'
+import { type APIResponse, type Browser, type Locator, type Page, type Response, expect } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
 export const SECOND_ORIGIN = `http://127.0.0.1:${port + 1}`
 export const LOT_MASTER_ORIGIN = `http://127.0.0.1:${port + 2}`
+
+const TOO_MANY = 429
+const PATIENT_TRIES = 20
+const SECOND_MS = 1000
+
+export async function patiently(send: () => Promise<APIResponse>): Promise<APIResponse> {
+  let answer = await send()
+  for (let tries = 1; answer.status() === TOO_MANY && tries < PATIENT_TRIES; tries += 1) {
+    const wait = Number(answer.headers()['retry-after'] ?? 1) * SECOND_MS
+    await new Promise((done) => setTimeout(done, wait))
+    answer = await send()
+  }
+  return answer
+}
 
 const TEST_RATE = {
   effective_from: '2026-01-01',
@@ -63,35 +77,35 @@ export async function signOut(page: Page, username: string) {
 }
 
 export async function csrfOf(page: Page) {
-  return (await (await page.request.get('/api/v1/auth/me')).json()).csrf_token as string
+  return (await (await patiently(() => page.request.get('/api/v1/auth/me'))).json()).csrf_token as string
 }
 
 export async function closeTheSessionToday(page: Page) {
-  const status = await (await page.request.get('/api/v1/market/status')).json()
+  const status = await (await patiently(() => page.request.get('/api/v1/market/status'))).json()
   if (!status.session_open) {
     return
   }
   const csrf = await csrfOf(page)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   for (const exchange of ['NSE', 'BSE']) {
-    const added = await page.request.post('/api/v1/admin/holidays', {
+    const added = await patiently(() => page.request.post('/api/v1/admin/holidays', {
       headers: { 'X-SSP-CSRF': csrf },
       data: { date: today, exchange, description: 'the end-to-end run', source: 'e2e' },
-    })
+    }))
     expect(added.status()).toBe(201)
   }
 }
 
 export async function enterTheTestRate(page: Page) {
-  const entered = await page.request.post('/api/v1/admin/risk-free-rates', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/risk-free-rates', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: TEST_RATE,
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 
 export async function lotMasterAnswers(page: Page, status: number) {
-  const told = await page.request.put(`${LOT_MASTER_ORIGIN}/${status}`)
+  const told = await patiently(() => page.request.put(`${LOT_MASTER_ORIGIN}/${status}`))
   expect(told.ok()).toBe(true)
 }
 
@@ -217,13 +231,13 @@ export const ACTIVE_JOBS = '/api/v1/jobs?status=queued,claimed,running&order=new
 const NEWEST_JOBS = '/api/v1/jobs?order=newest&limit=100'
 
 async function listedJobs(page: Page, path: string) {
-  return ((await (await page.request.get(path)).json()) as { items: ListedJob[] }).items
+  return ((await (await patiently(() => page.request.get(path))).json()) as { items: ListedJob[] }).items
 }
 
 export async function roomForJobs(page: Page, needed: number) {
   const roomTaken = async () => {
     const [active, newest] = [await listedJobs(page, ACTIVE_JOBS), await listedJobs(page, NEWEST_JOBS)]
-    const analyses = (await (await page.request.get('/api/v1/analyses?limit=500')).json()) as {
+    const analyses = (await (await patiently(() => page.request.get('/api/v1/analyses?limit=500'))).json()) as {
       items: { id: string; status: string }[]
     }
     const queued = new Set(active.map((job) => job.target.analysis_id))

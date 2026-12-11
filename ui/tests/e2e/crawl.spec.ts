@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { ADMIN, signIn, signedInAsAdmin } from './support'
+import { ADMIN, signIn, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -129,22 +129,22 @@ async function plainUserExists(browser: Browser) {
   const context = await browser.newContext()
   const page = await context.newPage()
   await signedInAsAdmin(page)
-  const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf_token: string }
-  const made = await page.request.post('/api/v1/admin/users', {
+  const me = (await (await patiently(() => page.request.get('/api/v1/auth/me'))).json()) as { csrf_token: string }
+  const made = await patiently(() => page.request.post('/api/v1/admin/users', {
     headers: { 'X-SSP-CSRF': me.csrf_token },
     data: { username: CRAWLER.username },
-  })
+  }))
   expect(made.status()).toBe(201)
   CRAWLER.password = ((await made.json()) as { one_time_password: string }).one_time_password
   await context.close()
   const own = await (await browser.newContext()).newPage()
   await signIn(own, CRAWLER)
   await expect(own).toHaveURL(/\/change-password$/)
-  const mine = (await (await own.request.get('/api/v1/auth/me')).json()) as { csrf_token: string }
-  const changed = await own.request.post('/api/v1/auth/change-password', {
+  const mine = (await (await patiently(() => own.request.get('/api/v1/auth/me'))).json()) as { csrf_token: string }
+  const changed = await patiently(() => own.request.post('/api/v1/auth/change-password', {
     headers: { 'X-SSP-CSRF': mine.csrf_token },
     data: { current_password: CRAWLER.password, new_password: CRAWLER.chosen },
-  })
+  }))
   expect(changed.ok()).toBe(true)
   await own.context().close()
 }

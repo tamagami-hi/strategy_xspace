@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, lotMasterAnswers, signedInAsAdmin } from './support'
+import { buildAndRun, lotMasterAnswers, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -31,7 +31,7 @@ async function queueALotRefresh(page: Page) {
 
 async function analysesEnded(page: Page, path: string) {
   const ended = async () => {
-    const run = (await (await page.request.get(`/api/v1${path}`)).json()) as { analyses: { status: string }[] }
+    const run = (await (await patiently(() => page.request.get(`/api/v1${path}`))).json()) as { analyses: { status: string }[] }
     return run.analyses.every((each) => ['done', 'failed', 'cancelled'].includes(each.status))
   }
   await expect.poll(ended, { timeout: 60_000, message: "the run's full analysis and its margin end" }).toBe(true)

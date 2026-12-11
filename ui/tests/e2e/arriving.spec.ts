@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -121,7 +121,7 @@ test('a day opens from the result with the strategy attached, and it trades', as
   await page.getByRole('tab', { name: 'Days' }).click()
   await page.getByRole('cell', { name: DAY }).first().click()
   await expect(page).toHaveURL(/\/replay\?/)
-  const run = await (await page.request.get(`/api/v1${runPath}`)).json()
+  const run = await (await patiently(() => page.request.get(`/api/v1${runPath}`))).json()
   const posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/replays'))
   await page.getByRole('button', { name: 'Watch the day' }).click()
   expect((await posted).postDataJSON().strategy).toMatchObject({
@@ -391,6 +391,6 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   await locked.getByRole('button', { name: 'Yes, spend it' }).click()
   const { run_id: id } = await (await spent).json()
   await expect(page).toHaveURL(/\/(jobs|runs)/)
-  const run = await (await page.request.get(`/api/v1/runs/${id}`)).json()
+  const run = await (await patiently(() => page.request.get(`/api/v1/runs/${id}`))).json()
   expect([run.fill_model, run.fill_delay_seconds]).toEqual(['next_touch', 2])
 })

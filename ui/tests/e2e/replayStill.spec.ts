@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, csrfOf, savedStraddle, signedInAsAdmin } from './support'
+import { closeTheSessionToday, csrfOf, savedStraddle, signedInAsAdmin, patiently } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
 const WIDE = { width: 2400, height: 1500 }
@@ -98,10 +98,10 @@ function belowTheTopBar(page: Page) {
 
 async function noReplayOpen(page: Page) {
   const headers = { 'X-SSP-CSRF': await csrfOf(page) }
-  const opened = await page.request.post('/api/v1/replays', { headers, data: { date: DAY, underlying: 'NIFTY' } })
+  const opened = await patiently(() => page.request.post('/api/v1/replays', { headers, data: { date: DAY, underlying: 'NIFTY' } }))
   expect(opened.status()).toBe(201)
   const { replay_id: id } = (await opened.json()) as { replay_id: string }
-  expect((await page.request.delete(`/api/v1/replays/${id}`, { headers })).ok()).toBe(true)
+  expect((await patiently(() => page.request.delete(`/api/v1/replays/${id}`, { headers }))).ok()).toBe(true)
 }
 
 async function readyToWatch(page: Page) {

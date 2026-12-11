@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, signIn, signedInAsAdmin } from './support'
+import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, signIn, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -15,10 +15,10 @@ const made = { run: '', runName: '', copy: '' }
 type Who = typeof SHARER
 
 async function madeUser(admin: Page, browser: Browser, who: Who) {
-  const created = await admin.request.post('/api/v1/admin/users', {
+  const created = await patiently(async () => admin.request.post('/api/v1/admin/users', {
     headers: { 'X-SSP-CSRF': await csrfOf(admin) },
     data: { username: who.username },
-  })
+  }))
   expect(created.status()).toBe(201)
   who.password = ((await created.json()) as { one_time_password: string }).one_time_password
   const page = await (await browser.newContext()).newPage()
@@ -129,7 +129,7 @@ test('the admin filters every share by user and stops one, naming both users, wh
   const every = page.getByRole('table', { name: 'Every share and copy' })
   await expect(every.getByRole('row').filter({ hasText: TAKER.username })).toHaveCount(2)
   await expect(every.getByRole('row').filter({ hasText: ADMIN.username }).first()).toBeVisible()
-  const users = (await (await page.request.get('/api/v1/admin/users')).json()) as { items: { id: string; username: string }[] }
+  const users = (await (await patiently(() => page.request.get('/api/v1/admin/users'))).json()) as { items: { id: string; username: string }[] }
   const taker = users.items.find((user) => user.username === TAKER.username)?.id ?? ''
   await page.getByLabel('Shared by or with').selectOption(taker)
   await expect(every.getByRole('row')).toHaveCount(3)

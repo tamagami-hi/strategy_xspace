@@ -1,20 +1,5 @@
 import { expect, test } from '@playwright/test'
-import {
-  ADMIN,
-  buildAndRun,
-  closeTheSessionToday,
-  csrfOf,
-  fromTheMenu,
-  menu,
-  secondPage,
-  signIn,
-  signOut,
-  signedInAsAdmin,
-  rowOfStarted,
-  startedJob,
-  roomForJobs,
-  RUN_JOBS,
-} from './support'
+import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, menu, secondPage, signIn, signOut, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -136,7 +121,7 @@ test('share the run with a second user, who reads it and can change nothing', as
 test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', async ({ page, browser }) => {
   test.setTimeout(60_000)
   await signedInAsAdmin(page)
-  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/brokerage-plans', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: {
       name: 'the flat plan',
@@ -147,7 +132,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
       effective_from: '2026-01-01',
       note: null,
     },
-  })
+  }))
   expect(entered.status()).toBe(201)
   await menu(page).getByRole('link', { name: 'Strategies', exact: true }).click()
   await page.getByRole('link', { name: 'the pages straddle' }).first().click()

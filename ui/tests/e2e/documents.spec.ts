@@ -1,7 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { type Draft, type LegDraft, leg, parameter, straddle, toDocument } from '../../src/builder/draft'
 import { DRAFTS, LEG_RISK, STRIKES } from '../builder/drafts'
-import { csrfOf, signedInAsAdmin } from './support'
+import { csrfOf, signedInAsAdmin, patiently } from './support'
 
 const HYBRID = { hybridActivation: '30', hybridBase: '150', hybridHard: '100' }
 
@@ -46,10 +46,10 @@ async function refusals(page: Page, csrf: string, drafts: Draft[]) {
   const found: string[] = []
   for (const [at, draft] of drafts.entries()) {
     await page.waitForTimeout(BELOW_THE_RATE_LIMIT_MS)
-    const answer = await page.request.post('/api/v1/strategies/validate', {
+    const answer = await patiently(() => page.request.post('/api/v1/strategies/validate', {
       headers: { 'X-SSP-CSRF': csrf },
       data: { spec: toDocument(draft) },
-    })
+    }))
     if (answer.status() !== 200) {
       const { error } = await answer.json()
       const details: { path?: string; message?: string; problem?: string }[] = error.details ?? [error]

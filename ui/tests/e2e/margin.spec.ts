@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, cellsOf, csrfOf, shownAnalysis, signedInAsAdmin } from './support'
+import { buildAndRun, cellsOf, csrfOf, shownAnalysis, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -94,7 +94,7 @@ test('a view whose margin was removed offers to work it out, and shows it once i
   await buildAndRun(page, 'the margin asked for again', { from: DAY, to: DAY, capital: '100000' })
   await tileText(page, 'Peak margin used')
   const { id } = await shownAnalysis(page, 'margin', 'Margin')
-  const removed = await page.request.delete(`/api/v1/analyses/${id}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+  const removed = await patiently(async () => page.request.delete(`/api/v1/analyses/${id}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } }))
   expect(removed.status()).toBe(204)
   await page.reload()
   await page.getByRole('tab', { name: 'Overview' }).click()

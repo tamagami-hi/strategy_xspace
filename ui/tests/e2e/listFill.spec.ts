@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { type Made, test } from './steadyMade'
-import { csrfOf, fromTheMenu, signedInAsAdmin } from './support'
+import { csrfOf, fromTheMenu, signedInAsAdmin, patiently } from './support'
 import { framesSeen, heightsOnceShown, mostOverflow, watchTheFrames } from './framesSeen'
 
 test.describe.configure({ mode: 'serial' })
@@ -164,14 +164,14 @@ async function scrolledToItsEnd(page: Page, view: View) {
 }
 
 async function anEventEntered(page: Page) {
-  const events = (await (await page.request.get('/api/v1/admin/market-events?limit=1')).json()) as Served
+  const events = (await (await patiently(() => page.request.get('/api/v1/admin/market-events?limit=1'))).json()) as Served
   if (events.items.length > 0) {
     return
   }
-  const entered = await page.request.post('/api/v1/admin/market-events', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/market-events', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: AN_EVENT,
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 

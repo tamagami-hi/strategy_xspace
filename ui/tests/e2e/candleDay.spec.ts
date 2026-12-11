@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, signedInAsAdmin } from './support'
+import { closeTheSessionToday, signedInAsAdmin, patiently } from './support'
 
 const DAYS = '/api/v1/market/candle-days?source=index:NIFTY'
 const ARCHIVE_DAYS = '/api/v1/market/days?source=index:NIFTY'
@@ -13,7 +13,7 @@ interface CandleDay {
 }
 
 async function candleDays(page: Page): Promise<CandleDay[] | null> {
-  const answer = await page.request.get(DAYS)
+  const answer = await patiently(() => page.request.get(DAYS))
   if (answer.status() === 404 || answer.status() === 422) {
     return null
   }
@@ -22,7 +22,7 @@ async function candleDays(page: Page): Promise<CandleDay[] | null> {
 }
 
 async function archiveDates(page: Page) {
-  const answer = (await (await page.request.get(ARCHIVE_DAYS)).json()) as { days: { date: string }[] }
+  const answer = (await (await patiently(() => page.request.get(ARCHIVE_DAYS))).json()) as { days: { date: string }[] }
   return new Set(answer.days.map((day) => day.date))
 }
 

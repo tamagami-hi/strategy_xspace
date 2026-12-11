@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Page, expect } from '@playwright/test'
-import { ADMIN } from './support'
+import { ADMIN, patiently } from './support'
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url))
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
@@ -22,7 +22,7 @@ function serverDatabase() {
 }
 
 async function jobsHeld(page: Page) {
-  const listed = await page.request.get('/api/v1/jobs?limit=1')
+  const listed = await patiently(() => page.request.get('/api/v1/jobs?limit=1'))
   expect(listed.status()).toBe(200)
   return ((await listed.json()) as { total: number }).total
 }

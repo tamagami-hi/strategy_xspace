@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import type { Catalogue, UnderlyingEntry } from '../../src/api/types'
-import { fromTheMenu, signedInAsAdmin } from './support'
+import { fromTheMenu, signedInAsAdmin, patiently } from './support'
 
 const BEONEDGE_UNDERLYINGS = 230
 const STEP_OF_VIEW = 0.4
@@ -113,7 +113,7 @@ async function openThePicker(page: Page) {
     await route.fulfill({ json: widened(served) })
   })
   await signedInAsAdmin(page)
-  const real = (await (await page.request.get('/api/v1/market/underlyings')).json()) as Catalogue
+  const real = (await (await patiently(() => page.request.get('/api/v1/market/underlyings'))).json()) as Catalogue
   expect(real.underlyings.length).toBeGreaterThan(0)
   const catalogue = widened(real)
   await fromTheMenu(page, 'New strategy')

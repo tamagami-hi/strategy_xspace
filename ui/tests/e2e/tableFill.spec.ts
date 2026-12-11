@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { type Made, idOf, test } from './steadyMade'
-import { csrfOf, signedInAsAdmin } from './support'
+import { csrfOf, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -114,14 +114,14 @@ async function servedAs(page: Page) {
 }
 
 async function aPlanEntered(page: Page) {
-  const plans = (await (await page.request.get('/api/v1/admin/brokerage-plans')).json()) as { items: Item[] }
+  const plans = (await (await patiently(() => page.request.get('/api/v1/admin/brokerage-plans'))).json()) as { items: Item[] }
   if (plans.items.some((plan) => plan.name === A_PLAN.name)) {
     return
   }
-  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/brokerage-plans', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: A_PLAN,
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 

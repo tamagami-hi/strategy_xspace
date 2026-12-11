@@ -5,7 +5,7 @@ import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, loaded, read, signedIn, startFixtureAp
 import { HIGH, LOW, MINUTES_DAY, writeMinutesArchive } from './minutesDay'
 import { type Legs, keyOf, legOf, minutesOf, spikesStamps, stampAt } from './minuteStamps'
 import { menuClosed } from './replayFrame'
-import { csrfOf } from './support'
+import { csrfOf, patiently } from './support'
 
 const VIEWPORT = { width: 1280, height: 800 }
 const LAST_SECOND = '09:19:05'
@@ -26,7 +26,7 @@ test.afterAll(async () => {
 
 async function opened(page: Page) {
   await signedIn(page)
-  const made = await page.request.post('/api/v1/replays', { data: { date: MINUTES_DAY, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+  const made = await patiently(async () => page.request.post('/api/v1/replays', { data: { date: MINUTES_DAY, underlying: 'NIFTY' }, headers: { 'X-SSP-CSRF': await csrfOf(page) } }))
   expect(made.status(), await made.text()).toBe(201)
   return ((await made.json()) as { replay_id: string }).replay_id
 }

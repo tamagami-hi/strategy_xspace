@@ -1,8 +1,8 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile, rowOfStarted, startedJob, roomForJobs, RUN_JOBS } from './support'
+import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
 
 async function runsMade(page: Page) {
-  const listed = (await (await page.request.get('/api/v1/runs?limit=500')).json()) as { items: unknown[] }
+  const listed = (await (await patiently(() => page.request.get('/api/v1/runs?limit=500'))).json()) as { items: unknown[] }
   return listed.items.length
 }
 

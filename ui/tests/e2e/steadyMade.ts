@@ -1,5 +1,5 @@
 import { type Page, test as base, expect } from '@playwright/test'
-import { closeTheSessionToday, declareParameter, fromTheMenu, roomForJobs, signedInAsAdmin, startTheRun } from './support'
+import { closeTheSessionToday, declareParameter, fromTheMenu, patiently, roomForJobs, signedInAsAdmin, startTheRun } from './support'
 import { DESKTOP, forget, slowAnswers, watchFrames } from './steadiness'
 
 export const NAME = 'the steady straddle'
@@ -21,16 +21,8 @@ export function idOf(path: string) {
   return path.split('/').at(-1) ?? ''
 }
 
-const BUSY = 429
-const BUSY_TRIES = 20
-const BUSY_WAIT_MS = 1_500
-
 async function read<T>(page: Page, path: string): Promise<T> {
-  let answered = await page.request.get(path)
-  for (let tries = 1; answered.status() === BUSY && tries < BUSY_TRIES; tries += 1) {
-    await page.waitForTimeout(BUSY_WAIT_MS)
-    answered = await page.request.get(path)
-  }
+  const answered = await patiently(() => page.request.get(path))
   expect(answered.ok(), `${path} answered ${answered.status()}`).toBe(true)
   return (await answered.json()) as T
 }

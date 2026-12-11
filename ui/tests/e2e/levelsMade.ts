@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { DAY } from './replayFrame'
-import { csrfOf } from './support'
+import { csrfOf, patiently } from './support'
 
 export const SEEN_WITHIN_MS = 30_000
 const OPEN = 9 * 60 * 60 + 15 * 60
@@ -55,10 +55,10 @@ export function straddle(name: string, more: Record<string, unknown>) {
 export const points = (value: number) => ({ type: 'points', value_paise: value })
 
 export async function made(page: Page, spec: Record<string, unknown>) {
-  const answer = await page.request.post('/api/v1/strategies', {
+  const answer = await patiently(async () => page.request.post('/api/v1/strategies', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: { name: spec.name, description: 'D43', spec },
-  })
+  }))
   expect(answer.status(), await answer.text()).toBe(201)
 }
 
@@ -82,10 +82,10 @@ export async function watched(page: Page, name: string) {
 
 export async function seekTo(page: Page, seconds: number) {
   const ts = watching.first + seconds * 1000
-  const answer = await page.request.post(`/api/v1/replays/${watching.id}/control`, {
+  const answer = await patiently(async () => page.request.post(`/api/v1/replays/${watching.id}/control`, {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: { action: 'seek', ts },
-  })
+  }))
   expect(answer.status(), await answer.text()).toBe(200)
   const clock = new Date(ts).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false })
   await expect(page.getByRole('timer', { name: 'Replay clock' })).toHaveText(clock, { timeout: SEEN_WITHIN_MS })

@@ -1,12 +1,12 @@
 import { type Page, expect, test } from '@playwright/test'
-import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun } from './support'
+import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun, patiently } from './support'
 
 const DAY = '2026-10-26'
 const RANGE = { from: DAY, to: '2026-10-28' }
 const SPECIAL = '/api/v1/admin/special-sessions'
 
 async function runsMade(page: Page) {
-  const listed = (await (await page.request.get('/api/v1/runs?limit=500')).json()) as { items: unknown[] }
+  const listed = (await (await patiently(() => page.request.get('/api/v1/runs?limit=500'))).json()) as { items: unknown[] }
   return listed.items.length
 }
 
@@ -35,9 +35,9 @@ async function theDayReads(page: Page, view: RegExp) {
 
 test.afterEach(async ({ page }) => {
   const headers = { 'x-ssp-csrf': await csrfOf(page) }
-  const listed = (await (await page.request.get(SPECIAL)).json()) as { items: { id: number }[] }
+  const listed = (await (await patiently(() => page.request.get(SPECIAL))).json()) as { items: { id: number }[] }
   for (const { id } of listed.items) {
-    expect((await page.request.delete(`${SPECIAL}/${id}`, { headers })).status()).toBe(204)
+    expect((await patiently(() => page.request.delete(`${SPECIAL}/${id}`, { headers }))).status()).toBe(204)
   }
 })
 

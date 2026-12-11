@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, roomForJobs, signedInAsAdmin, RUN_JOBS } from './support'
+import { buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, roomForJobs, signedInAsAdmin, RUN_JOBS, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -20,7 +20,7 @@ interface Run {
 }
 
 async function runOf(page: Page, id: string) {
-  return (await (await page.request.get(`/api/v1/runs/${id}`)).json()) as Run
+  return (await (await patiently(() => page.request.get(`/api/v1/runs/${id}`))).json()) as Run
 }
 
 async function analysed(page: Page, id: string) {
@@ -63,7 +63,7 @@ test('an analysis is removed from its page, its run then has none, and its addre
   const run = await ran(page, ANALYSED)
   const [{ analysis_id: analysis }] = run.analyses.filter((each) => each.kind === 'full')
   for (const { analysis_id: margin } of run.analyses.filter((each) => each.kind === 'margin')) {
-    const removed = await page.request.delete(`/api/v1/analyses/${margin}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } })
+    const removed = await patiently(async () => page.request.delete(`/api/v1/analyses/${margin}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } }))
     expect(removed.status(), 'the margin worked out by itself goes first, leaving the full suite alone').toBe(204)
   }
   await page.goto(`/analyses/${analysis}`)
@@ -147,11 +147,11 @@ test('a refusal is shown as the server sends it: a spent hold-out keeps its run,
   test.setTimeout(240_000)
   const { strategy } = await ran(page, SPENT)
   const headers = { 'X-SSP-CSRF': await csrfOf(page) }
-  const locked = await page.request.post(`/api/v1/strategies/${strategy.id}/holdout`, { headers, data: HELD_OUT })
+  const locked = await patiently(() => page.request.post(`/api/v1/strategies/${strategy.id}/holdout`, { headers, data: HELD_OUT }))
   expect(locked.status()).toBe(201)
   const { holdout_id: holdout } = (await locked.json()) as { holdout_id: string }
   await roomForJobs(page, RUN_JOBS)
-  const spent = await page.request.post(`/api/v1/holdouts/${holdout}/spend`, {
+  const spent = await patiently(() => page.request.post(`/api/v1/holdouts/${holdout}/spend`, {
     headers,
     data: {
       strategy_version: 1,
@@ -163,7 +163,7 @@ test('a refusal is shown as the server sends it: a spent hold-out keeps its run,
       brokerage_plan_id: null,
       include_untrusted_days: false,
     },
-  })
+  }))
   expect(spent.status()).toBe(202)
   await analysed(page, ((await spent.json()) as { run_id: string }).run_id)
 

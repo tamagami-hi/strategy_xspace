@@ -1,7 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { copyFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { csrfOf, signedInAsAdmin } from './support'
+import { csrfOf, signedInAsAdmin, patiently } from './support'
 
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
 const RATES_DIR = fileURLToPath(new URL(`../../../target/e2e-data/${port}.rates/`, import.meta.url))
@@ -13,14 +13,14 @@ const ROWS = '/api/v1/admin/risk-free-rates'
 
 async function aLaterRowStands(page: Page) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
-  const rows: { effective_from: string }[] = (await (await page.request.get(ROWS)).json()).items
+  const rows: { effective_from: string }[] = (await (await patiently(() => page.request.get(ROWS))).json()).items
   if (rows.some((row) => row.effective_from > '2025-06-06')) {
     return
   }
-  const entered = await page.request.post(ROWS, {
+  const entered = await patiently(async () => page.request.post(ROWS, {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: { effective_from: today, rate_pct: '5.50', note: 'a test value of the end-to-end run, not an RBI repo rate' },
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 

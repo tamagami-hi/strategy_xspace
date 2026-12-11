@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { csrfOf, fromTheMenu, signedInAsAdmin, tokenRadius } from './support'
+import { csrfOf, fromTheMenu, signedInAsAdmin, tokenRadius, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -21,11 +21,11 @@ type Theme = (typeof THEMES)[number]
 const made = { strategy: '' }
 
 async function enterTheLatePlan(page: Page) {
-  const plans = (await (await page.request.get('/api/v1/brokerage-plans')).json()) as { items: { name: string }[] }
+  const plans = (await (await patiently(() => page.request.get('/api/v1/brokerage-plans'))).json()) as { items: { name: string }[] }
   if (plans.items.some((row) => row.name === LATE_PLAN)) {
     return
   }
-  const entered = await page.request.post('/api/v1/admin/brokerage-plans', {
+  const entered = await patiently(async () => page.request.post('/api/v1/admin/brokerage-plans', {
     headers: { 'X-SSP-CSRF': await csrfOf(page) },
     data: {
       name: LATE_PLAN,
@@ -36,7 +36,7 @@ async function enterTheLatePlan(page: Page) {
       effective_from: PLAN_STARTS,
       note: null,
     },
-  })
+  }))
   expect(entered.status()).toBe(201)
 }
 

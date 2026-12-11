@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin, startTheRun } from './support'
+import { closeTheSessionToday, csrfOf, fromTheMenu, signedInAsAdmin, startTheRun, patiently } from './support'
 
 const IST = 'Asia/Kolkata'
 const WEEKEND = ['Sat', 'Sun']
@@ -15,14 +15,14 @@ function weekdayInIst() {
 async function openTheSessionAllDay(page: Page) {
   const headers = { 'X-SSP-CSRF': await csrfOf(page) }
   const today = todayInIst()
-  const listed = await (await page.request.get('/api/v1/admin/holidays')).json()
+  const listed = await (await patiently(() => page.request.get('/api/v1/admin/holidays'))).json()
   const todays = (listed.items as { id: number; date: string }[]).filter((holiday) => holiday.date === today)
   for (const holiday of todays) {
-    const removed = await page.request.delete(`/api/v1/admin/holidays/${holiday.id}`, { headers })
+    const removed = await patiently(() => page.request.delete(`/api/v1/admin/holidays/${holiday.id}`, { headers }))
     expect(removed.ok()).toBe(true)
   }
   for (const exchange of ['NSE', 'BSE']) {
-    const added = await page.request.post('/api/v1/admin/sessions', {
+    const added = await patiently(() => page.request.post('/api/v1/admin/sessions', {
       headers,
       data: {
         exchange,
@@ -33,7 +33,7 @@ async function openTheSessionAllDay(page: Page) {
         effective_from: today,
         note: 'the end-to-end run',
       },
-    })
+    }))
     expect(added.status()).toBe(201)
   }
 }
@@ -44,7 +44,7 @@ test('with the hold off, a backtest runs while the session is open and no page s
   await signedInAsAdmin(page)
   await openTheSessionAllDay(page)
   try {
-    const status = await (await page.request.get('/api/v1/market/status')).json()
+    const status = await (await patiently(() => page.request.get('/api/v1/market/status'))).json()
     expect(status).toMatchObject({ session_open: true, hold_on: false, work_held: false, queued_work_starts_ts: null })
     await page.reload()
     await expect(page.getByText(/^The market is open until \d\d:\d\d\. Backtests run through the session$/)).toBeVisible()
@@ -56,7 +56,7 @@ test('with the hold off, a backtest runs while the session is open and no page s
     await expect(page.getByRole('heading', { name: 'Run run in the session, version 1' })).toBeVisible()
     await expect(page.getByText(/the run starts after the close/)).toHaveCount(0)
     await startTheRun(page)
-    const after = await (await page.request.get('/api/v1/market/status')).json()
+    const after = await (await patiently(() => page.request.get('/api/v1/market/status'))).json()
     expect(after.session_open).toBe(true)
     await fromTheMenu(page, 'Replay')
     await expect(page.getByRole('combobox', { name: 'Strategy', exact: true })).toBeEnabled()

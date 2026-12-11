@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { type Page, expect, test } from '@playwright/test'
-import { ADMIN, signOut, signedInAsAdmin } from './support'
+import { ADMIN, signOut, signedInAsAdmin, patiently } from './support'
 
 const SIZE = { width: 1280, height: 800 } as const
 const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/adminlook/shots/', import.meta.url))
@@ -33,7 +33,7 @@ const PAGES = [
 type Theme = keyof typeof THEMES
 
 async function adminId(page: Page) {
-  const listed = (await (await page.request.get('/api/v1/admin/users')).json()) as {
+  const listed = (await (await patiently(() => page.request.get('/api/v1/admin/users'))).json()) as {
     items: { id: string; username: string }[]
   }
   const own = listed.items.find((account) => account.username === ADMIN.username)

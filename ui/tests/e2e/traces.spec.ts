@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ACTIVE_JOBS, RUN_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun } from './support'
+import { ACTIVE_JOBS, RUN_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun, patiently } from './support'
 
 const NAME = 'the traced straddle'
 const DRAWN_WITHIN_MS = 120_000
@@ -33,7 +33,7 @@ const TRACES: Traced[] = [
 ]
 
 async function read<T>(page: Page, path: string): Promise<T> {
-  const answered = await page.request.get(path)
+  const answered = await patiently(() => page.request.get(path))
   expect(answered.ok(), path).toBe(true)
   return (await answered.json()) as T
 }
