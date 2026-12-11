@@ -58,7 +58,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | Fri 12 | E2 T2: lengths as durations (SPEC-24) | built | | [e2](e2-one-strategy.md) |
 | Fri 12 | E2 T9: a candle sale floors at 5 paise (SIM-23) | built | | [e2](e2-one-strategy.md) |
 | Fri 12 | E2 T1: SPEC-24 and C1 in the docs | built | | [e2](e2-one-strategy.md) |
-| Fri 12 | E3 T2: the manual book | cloud | | [e3](e3-simulator.md) |
+| Fri 12 | E3 T2: the manual book | cloud, finishing branch `wip/e3-manual-book` | | [e3](e3-simulator.md) |
 | Fri 12 | E1 T1: ohlc sweeps, walk-forwards and hold-outs | cloud | | [e1](e1-candle-runs.md) |
 | Fri 12 | E4 T1: VWAP and IV on a candle day (ANA-38) | cloud | | [e4](e4-candle-par.md) |
 | Fri 12 | C2 T10: SPAN margin's measured run and close | local | after 15:45 IST | [c2](c2-margin.md) |

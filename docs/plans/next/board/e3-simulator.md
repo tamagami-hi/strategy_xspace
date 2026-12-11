@@ -14,6 +14,24 @@
 
 ## T2: the manual book, on the server (Fri 12)
 
+**Start from the branch `wip/e3-manual-book`** (one WIP commit, `0d513b3`, on top of `main`'s `e260bec`). A local agent wrote it from the brief below and was stopped before its checks, at the operator's order of 2026-12-11. It holds:
+- the routes, in `http/replays/book.rs`;
+- the book, in `replay/book.rs`, `book_trades.rs`, `book_view.rs`, `manual.rs`, `refusal.rs` and `session/book.rs`;
+- changes to `open.rs`, `drive.rs` and `session.rs`;
+- the tests, in `tests/integration/app/replays/book*.rs` and `tests/unit/app/replay/book.rs`;
+- the routes in `http-api.md`.
+
+`cargo fmt --check` and `cargo clippy --all-targets --locked -- -D warnings` were clean on it after the rebase. The tests were not run.
+
+To finish it:
+1. Check it against the list below, line by line.
+2. Run clippy and the full `cargo test`.
+3. Confirm each new test fails with the change reverted.
+4. Fix what is wrong or missing.
+5. Land it on `claude/strategy-space-work` as the task's one commit (squash the WIP), with the subject given at the end of this section.
+
+The brief it was written from follows.
+
 **What exists:**
 - A replay (`crates/ssp-app/src/replay/`; routes in `crates/ssp-app/src/http/replays/`, under `/api/v1/replays`) opens a day, with or without a strategy attached.
 - `/control` seeks, steps, plays and sets the speed.
