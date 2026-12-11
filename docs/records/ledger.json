@@ -9858,7 +9858,8 @@
         {
           "id": "1 ohlc sweeps, walk-forwards and hold-outs",
           "track": "-",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d176a13",
           "also": [],
           "brief": "Lift whole_runs_only for ohlc: a sweep trial, a walk-forward window and a hold-out read candles through the same ohlc path as a single run.",
           "paths": [
@@ -9869,7 +9870,8 @@
           ],
           "accept": [
             "an ohlc sweep trial equals the same single ohlc run, byte for byte in its results"
-          ]
+          ],
+          "landedAt": "2026-12-11T09:44:58.220Z"
         },
         {
           "id": "2 candle timeframes beyond 1m",
@@ -10216,7 +10218,8 @@
         {
           "id": "2 the manual book",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "aca8801",
           "also": [],
           "brief": "Fri 12 Dec. Plan §3: POST /replays/{id}/orders fills at once at the last traded price of the replay's second, no delay and no slippage (PRJ-11), on archive and candle days alike (PRJ-12); GET /replays/{id}/book, exits, the book's MTM in the stream, /margin over the manual book, export and import (PRJ-13). Tests first in tests/.",
           "paths": [
@@ -10237,7 +10240,14 @@
             "a sell of the ATM CE at 09:16 fills at that second's last price and its MTM follows the last price",
             "an instrument with no price at the second is refused, naming why",
             "an exported book imports to the same legs"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "FUT orders: every futures order is refused no_future although the replay carries futures (D19); plan §3 lists them",
+              "to": "E3:8 futures orders in the manual book"
+            }
+          ],
+          "landedAt": "2026-12-11T09:44:57.809Z"
         },
         {
           "id": "3 payoff and Greeks",
@@ -10314,6 +10324,29 @@
           ],
           "accept": [
             "a target the MTM reaches fires once, at the first second it is reached, and shows in Activity"
+          ]
+        },
+        {
+          "id": "8 futures orders in the manual book",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Sat 13 Dec, T2's follow-up found in round 1's review: a FUT order for the expiry the day holds fills at the future's last traded price at the replay's second (PRJ-11), or at the minute's close on a candle day with a FUTURES file (PRJ-12); its MTM, export, import and margin work as an option leg's; where the day truly holds no future the refusal names exactly why. Tests first. Plan: docs/plans/next/board/e3-simulator.md T8.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-app/src/http/replays/**",
+            "tests/**"
+          ],
+          "covers": [
+            "E3-book"
+          ],
+          "cites": [
+            "PRJ-11",
+            "PRJ-12"
+          ],
+          "accept": [
+            "a FUT buy on a day whose matrix holds the current future fills at that second's last traded price and its MTM follows it (control: before, refused no_future)",
+            "a FUT order on a day with no future is refused, naming why the day lacks it"
           ]
         },
         {
@@ -10899,6 +10932,14 @@
     {
       "commit": "5519872",
       "note": "the board's E3 plan points T2 at the pushed branch wip/e3-manual-book (the local agent's unfinished manual book, for the cloud agent to finish)"
+    },
+    {
+      "commit": "64b23db",
+      "note": "round 1's CI fix: every direct API call in a journey waits out the session's 429 (specialSessions' afterEach got 429 at d176a13)"
+    },
+    {
+      "commit": "cc8c591",
+      "note": "the board after round 1: E3 T2 and E1 T1 landed, the six round rules, the rounds table, E3 T8 futures orders"
     }
   ]
 }
