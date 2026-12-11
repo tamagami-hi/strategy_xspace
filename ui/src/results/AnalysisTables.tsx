@@ -27,6 +27,7 @@ const MONEY_OF: Record<string, readonly string[]> = {
   conditioning_target: ['raw', 'targeted'],
   distribution_qq: ['ordered'],
   montecarlo_fan: ['p5', 'p25', 'p50', 'p75', 'p95'],
+  charts_mae_mfe: ['credit', 'mae', 'mfe'],
 }
 
 interface Placed {

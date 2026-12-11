@@ -30,6 +30,7 @@ const TITLES: Record<string, string> = {
   margin_files: 'The files read',
   sizing_curve: 'Growth by size',
   charts_breakdowns: 'Breakdowns',
+  charts_mae_mfe: 'MAE and MFE by position',
   walk_forward: 'Walk-forward windows',
   snooping: 'Trials tested for snooping',
   sweep_surface: 'Trials by parameter',
@@ -54,6 +55,8 @@ const WORDS: Record<string, string> = {
   span: 'SPAN',
   elm: 'exposure (ELM)',
   sha256: 'SHA-256',
+  mae: 'MAE',
+  mfe: 'MFE',
 }
 
 const FIRST = [
@@ -75,6 +78,8 @@ const FIRST = [
   'bucket',
   'lag',
   'trade',
+  'position',
+  'entry_date',
   'multiple',
   'span',
   'elm',

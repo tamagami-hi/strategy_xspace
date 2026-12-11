@@ -32,7 +32,7 @@ def test_every_figure_of_the_fixture_view_validates(folder):
         "charts_calendar",
         "charts_monthly",
         "charts_costs",
-        "charts_mae_mfe",
+        "charts_mae_mfe_credit",
         "charts_time_of_day",
         "charts_leg",
         "charts_dte_weekday",
@@ -156,11 +156,11 @@ def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
 
 
 def test_mae_and_mfe_split_winners_from_losers():
-    spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_mae_mfe"])
-    winners, losers = spec["data"]
+    figure = compute(trades_view(), NONE, {}).figures["charts_mae_mfe_credit"]
+    winners, losers = figure_spec(figure)["data"]
     assert (winners["name"], losers["name"]) == ("winners", "losers")
     assert len(winners["x"]) == 2 and len(losers["x"]) == 1
-    assert winners["x"][0] == -10.0
+    assert winners["x"][0] == -100 * 1_000 / 650_000
 
 
 def test_a_week_starts_on_monday_and_a_month_sums_its_days():
@@ -182,7 +182,7 @@ def test_the_calendar_puts_each_day_in_its_week_and_weekday():
 def test_no_trades_still_draws_the_day_figures():
     output = compute(daily_view([0, 0]), NONE, {})
     assert "charts_equity" in output.figures
-    assert "charts_mae_mfe" not in output.figures
+    assert "charts_mae_mfe_credit" not in output.figures
     assert output.tables == {}
 
 

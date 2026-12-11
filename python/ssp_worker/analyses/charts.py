@@ -5,6 +5,12 @@ import plotly.graph_objects as go
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.excursions import (
+    credits_of,
+    excursion_figure,
+    excursion_table,
+    unknown_counts,
+)
 from ssp_worker.figures.bars import bars
 from ssp_worker.figures.calendar import (
     WEEKDAYS,
@@ -17,10 +23,19 @@ from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.report import item
-from ssp_worker.series import GAPS, PAISE_PER_RUPEE, Days, Trades, days_of, legs_of
+from ssp_worker.series import (
+    GAPS,
+    PAISE_PER_RUPEE,
+    Days,
+    Trades,
+    days_of,
+    legs_of,
+    trades_of,
+)
 
 NAME = "charts"
 DAYS = f"{NAME}.days"
+EXCURSIONS = f"{NAME}.mae_mfe"
 BREAKDOWNS = f"{NAME}_breakdowns"
 EQUITY = f"{NAME}_equity"
 PERCENT = f"{NAME}_equity_percent"
@@ -28,6 +43,7 @@ UNDERWATER = f"{NAME}_underwater"
 CALENDAR = f"{NAME}_calendar"
 MONTHLY = f"{NAME}_monthly"
 MAE_MFE = f"{NAME}_mae_mfe"
+MAE_MFE_CREDIT = f"{NAME}_mae_mfe_credit"
 COSTS = f"{NAME}_costs"
 DTE_WEEKDAY = f"{NAME}_dte_weekday"
 LAST_DTE = 7
@@ -35,6 +51,10 @@ UNKNOWN_DTE = "unknown"
 DTE_LABELS = (*(str(value) for value in range(LAST_DTE)), f"{LAST_DTE}+")
 BUCKET_MINUTES = 15
 METHOD = "the session days the figures are drawn from"
+EXCURSION_METHOD = (
+    "each position's MAE and MFE, its legs' open P&L together, over the credit its "
+    "legs took in at entry (premium sold less premium bought), in percent"
+)
 
 
 def dte_bucket(dte: float) -> str:
@@ -118,19 +138,33 @@ def dte_weekday(trades: Trades) -> go.Figure:
     )
 
 
-def mae_mfe(trades: Trades) -> go.Figure:
-    traces = []
-    for name, chosen in (("winners", trades.net > 0), ("losers", trades.net <= 0)):
-        traces.append(
-            go.Scatter(
-                x=(trades.mae[chosen] / PAISE_PER_RUPEE).tolist(),
-                y=(trades.mfe[chosen] / PAISE_PER_RUPEE).tolist(),
-                mode="markers",
-                name=name,
-            )
+def excursion_item(trades: Trades, credits) -> dict:
+    unknown = unknown_counts(trades, credits)
+    size = len(trades.net)
+    drawn = size - sum(unknown.values())
+    params = {"counted": trades.counted, "unknown": unknown}
+    if drawn == 0:
+        said = "; ".join(
+            f"{reason}: {count} of {size} {trades.counted}"
+            for reason, count in unknown.items()
         )
-    layout = plain_layout("MAE against MFE of each trade", "MAE, ₹", "MFE, ₹")
-    return go.Figure(traces, layout=layout)
+        return item(
+            None, size, trades.counted, EXCURSION_METHOD, params | {"reason": said}
+        )
+    return item(drawn, size, trades.counted, EXCURSION_METHOD, params)
+
+
+def excursions(view: View) -> tuple[dict, dict, dict]:
+    trades = trades_of(view)
+    if len(trades.net) == 0:
+        return {}, {}, {}
+    credits = credits_of(view)
+    figure = excursion_figure(trades, credits)
+    return (
+        {EXCURSIONS: excursion_item(trades, credits)},
+        {MAE_MFE: excursion_table(trades, credits)},
+        {} if figure is None else {MAE_MFE_CREDIT: figure},
+    )
 
 
 def cost_lines(view: View) -> dict | None:
@@ -212,24 +246,26 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             [row for group in rows.values() for row in group]
         )
         figures |= breakdown_figures(rows)
-        figures[MAE_MFE] = mae_mfe(trades)
         figures[DTE_WEEKDAY] = dte_weekday(trades)
+    items, found_tables, found_figures = excursions(view)
     return Output(
-        items={DAYS: item(size, size, "days", METHOD)}, tables=tables, figures=figures
+        items={DAYS: item(size, size, "days", METHOD)} | items,
+        tables=tables | found_tables,
+        figures=figures | found_figures,
     )
 
 
 ANALYSIS = Analysis(
     NAME,
-    (DAYS,),
-    (BREAKDOWNS,),
+    (DAYS, EXCURSIONS),
+    (BREAKDOWNS, MAE_MFE),
     (
         EQUITY,
         UNDERWATER,
         CALENDAR,
         MONTHLY,
         COSTS,
-        MAE_MFE,
+        MAE_MFE_CREDIT,
         DTE_WEEKDAY,
     ),
     compute,

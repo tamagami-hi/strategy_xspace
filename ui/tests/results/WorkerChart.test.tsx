@@ -101,6 +101,22 @@ describe("the worker's charts, each in its category", () => {
     expect(within(breakdowns).getByRole('region', { name: 'DTE by weekday' })).toBeInTheDocument()
   })
 
+  it("draws a newer report's MAE and MFE as a share of the credit, and an older report's in rupees", async () => {
+    const newer = [...CHARTS.filter((name) => name !== 'charts_mae_mfe'), 'charts_mae_mfe_credit']
+    renderAt(
+      '/runs/r1',
+      drawnRun({
+        [`GET ${ANALYSIS}`]: json({ ...DONE, figures: newer }),
+        [`GET ${ANALYSIS}/figures/charts_mae_mfe_credit`]: json(FIGURE),
+      }),
+    )
+    const performance = await tab('Performance')
+    const statistics = within(performance).getByRole('region', { name: 'Trade statistics' })
+    const card = await within(statistics).findByRole('region', { name: 'MAE and MFE, % of credit' })
+    expect(await within(card).findByRole('img', { name: 'MAE and MFE, % of credit' })).toBeInTheDocument()
+    expect(within(statistics).queryByRole('region', { name: 'MAE against MFE' })).not.toBeInTheDocument()
+  })
+
   it('keeps the time-of-entry and by-leg charts, which the app does not draw, in Breakdowns', async () => {
     renderAt('/runs/r1', drawnRun())
     const breakdowns = await tab('Breakdowns')

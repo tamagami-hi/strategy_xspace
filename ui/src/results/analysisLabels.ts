@@ -161,6 +161,7 @@ export const ITEM_LABELS: Record<string, string> = {
   'sizing.optimal_f': 'Optimal f',
   'sizing.ruin': 'Risk of ruin at the sizes',
   'charts.days': 'Days drawn',
+  'charts.mae_mfe': 'MAE and MFE drawn as a share of the credit',
 }
 
 export const FIGURES: Record<string, readonly [title: string, line: string]> = {
@@ -227,11 +228,27 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_monthly: ['Monthly P&L', 'The net P&L of each month.'],
   charts_costs: ['From gross to net', 'The gross P&L less the percentage slippage and the charges, to the net.'],
   charts_mae_mfe: ['MAE against MFE', 'Each trade’s worst and best open P&L, winners and losers apart.'],
+  charts_mae_mfe_credit: [
+    'MAE and MFE, % of credit',
+    'Each position’s worst and best open P&L as a share of the credit its legs took in, winners and losers apart.',
+  ],
   charts_dte_weekday: ['DTE by weekday', 'Net P&L by days to expiry and weekday together.'],
   charts_dte: ['By days to expiry', 'Net P&L by the days to expiry at entry.'],
   charts_weekday: ['By weekday', 'Net P&L by weekday; weekday and DTE are confounded.'],
   charts_time_of_day: ['By time of entry', 'Net P&L by the time of entry, in 15-minute buckets.'],
   charts_leg: ['By leg', 'Net P&L by leg.'],
+}
+
+const NEWER: Record<string, string> = {
+  charts_mae_mfe: 'charts_mae_mfe_credit',
+}
+
+export function drawnName(name: string, figures: readonly string[]) {
+  const newer = NEWER[name]
+  if (newer === undefined || (!figures.includes(newer) && figures.includes(name))) {
+    return name
+  }
+  return newer
 }
 
 const SHOWN_BY_THE_ENGINE = new Set(['montecarlo.reshuffled.max_drawdown', 'montecarlo.reshuffled.loss_streak'])

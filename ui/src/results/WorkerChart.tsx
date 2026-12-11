@@ -8,7 +8,7 @@ import { Card } from '../components/Card'
 import { causesOf } from '../format/causes'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
-import { figureLine, figureTitle } from './analysisLabels'
+import { drawnName, figureLine, figureTitle } from './analysisLabels'
 import { requestedText, unfinishedText } from './analysisStatus'
 import { FigureBody } from './AnalysisView'
 import { analysesOf, newestOf } from './viewAnalyses'
@@ -125,10 +125,22 @@ export function WorkerFigure({ charts, name, fallback }: { charts: ViewCharts; n
   return <FromSuite charts={charts} suite={charts.suite} name={name} fallback={fallback} />
 }
 
-export function WorkerChart({ charts, name }: { charts: ViewCharts; name: string }) {
+function NamedCard({ charts, name }: { charts: ViewCharts; name: string }) {
   return (
     <ChartCard title={figureTitle(name)} line={figureLine(name)}>
       <WorkerFigure charts={charts} name={name} />
     </ChartCard>
   )
+}
+
+function SuiteCard({ charts, suite, name }: { charts: ViewCharts; suite: RunAnalysis; name: string }) {
+  const analysis = useAnalysis(suite.analysis_id)
+  return <NamedCard charts={charts} name={drawnName(name, analysis.data?.figures ?? [])} />
+}
+
+export function WorkerChart({ charts, name }: { charts: ViewCharts; name: string }) {
+  if (charts.suite === null) {
+    return <NamedCard charts={charts} name={drawnName(name, [])} />
+  }
+  return <SuiteCard charts={charts} suite={charts.suite} name={name} />
 }

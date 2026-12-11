@@ -228,7 +228,7 @@ Both setups take the builder's layout: the section index on the left marking eac
 | Performance, Returns | **Calendar**, each day's net on its week and weekday | the app, Plotly |
 | Performance, Returns | **Return histogram**, how the daily net of the days the view kept is spread | the app, Plotly |
 | Performance, Returns | **Monthly P&L** | the worker, `charts_monthly` |
-| Performance, Trade statistics | **MAE against MFE**, winners and losers apart | the worker, `charts_mae_mfe` |
+| Performance, Trade statistics | **MAE and MFE, % of credit**, each position's worst and best open P&L over the credit its legs took in, winners and losers apart; a report from before draws **MAE against MFE** in rupees (`drawnName` picks the newer figure when the report holds it) | the worker, `charts_mae_mfe_credit` (before, `charts_mae_mfe`) |
 | Performance, Costs | **From gross to net**, the gross less the percentage slippage and the charges | the worker, `charts_costs` |
 | Performance, Costs, Slippage | **Slippage by time of day**, the measured slippage, its spread and its delay each hour, beside what the percentage takes when the view sets one; **Distribution of slippage**, with its quantiles | the app, Plotly |
 | Risk, Drawdowns | **Underwater**, how far below its peak the equity stood each day | the worker's `charts_underwater` once drawn, the app's SVG until then |

@@ -29,6 +29,7 @@ COMPLETE = {
     "failed": [],
     "tables": [
         "charts_breakdowns",
+        "charts_mae_mfe",
         "conditional",
         "conditional_transitions",
         "dependence_follows",
@@ -40,7 +41,7 @@ COMPLETE = {
         "charts_equity",
         "charts_equity_percent",
         "charts_leg",
-        "charts_mae_mfe",
+        "charts_mae_mfe_credit",
         "charts_monthly",
         "charts_time_of_day",
         "charts_underwater",

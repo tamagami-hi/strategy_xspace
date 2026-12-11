@@ -57,6 +57,9 @@ describe("an analysis's tables", () => {
     ['bootstrap', 'low', { metric: 'win_rate', low: 0.4 }, '40%'],
     ['snooping', 'superior', { superior: true }, 'yes'],
     ['snooping', 'superior', { superior: false }, 'no'],
+    ['charts_mae_mfe', 'credit', { credit: 1_170_000 }, '₹11,700.00'],
+    ['charts_mae_mfe', 'mae', { mae: -585_000 }, '-₹5,850.00'],
+    ['charts_mae_mfe', 'mae_pct_of_credit', { mae_pct_of_credit: -50 }, '-50'],
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)
