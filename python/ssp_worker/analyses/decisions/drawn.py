@@ -12,12 +12,12 @@ def gap(row: dict, end: str):
     return abs(row[end] - row["mean_net_pnl"]) / PAISE_PER_RUPEE
 
 
-def mean_trace(rows: list[dict], name: str | None = None) -> go.Bar:
+def mean_trace(rows: list[dict], name: str | None, counted: str) -> go.Bar:
     return go.Bar(
         x=[row["bucket"] for row in rows],
         y=[rupees(row["mean_net_pnl"]) for row in rows],
         name=name,
-        text=[f"{row['positions']} positions" for row in rows],
+        text=[f"{row[counted]} {counted}" for row in rows],
         error_y={
             "type": "data",
             "symmetric": False,
@@ -27,11 +27,13 @@ def mean_trace(rows: list[dict], name: str | None = None) -> go.Bar:
     )
 
 
-def mean_bars(groups: dict, title: str, x_title: str, y_title: str = UNIT):
+def mean_bars(
+    groups: dict, title: str, x_title: str, y_title=UNIT, counted="positions"
+):
     shown = {name: rows for name, rows in groups.items() if rows}
     if not shown:
         return None
-    traces = [mean_trace(rows, name) for name, rows in shown.items()]
+    traces = [mean_trace(rows, name, counted) for name, rows in shown.items()]
     layout = labelled(plain_layout(title, x_title, y_title), "x")
     return go.Figure(traces, layout=layout | {"showlegend": len(traces) > 1})
 

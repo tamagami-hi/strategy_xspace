@@ -32,6 +32,7 @@ COMPLETE = {
         "charts_mae_mfe",
         "conditional",
         "conditional_transitions",
+        "cost_sensitivity",
         "dependence_follows",
         "entry_dte",
         "entry_dte_difference",
@@ -39,6 +40,7 @@ COMPLETE = {
         "exits_shares",
         "exits_stop_sweep",
         "exits_target_sweep",
+        "triggers",
     ],
     "figures": [
         "charts_calendar",
@@ -61,6 +63,8 @@ COMPLETE = {
         "exits_premium_captured",
         "exits_stop_sweep",
         "exits_target_sweep",
+        "triggers_exit_reason",
+        "triggers_re_entry",
     ],
 }
 

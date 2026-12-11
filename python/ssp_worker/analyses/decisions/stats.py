@@ -10,7 +10,7 @@ SMALL_TEXT = (
     f"fewer than {SMALL_SAMPLE} positions in a bucket: its interval is wide and its "
     "mean may not hold"
 )
-UNKNOWN_TEXT = "positions of unknown P&L: {} of {}"
+UNKNOWN_TEXT = "{} of unknown P&L: {} of {}"
 
 
 def known(values) -> np.ndarray:
@@ -91,7 +91,7 @@ def table(rows: list[dict], keys: tuple) -> pa.Table:
     return pa.Table.from_pylist(rows, schema=pa.schema(list(keys) + list(SUMMARY)))
 
 
-def unread(nets) -> str | None:
+def unread(nets, counted: str = "positions") -> str | None:
     found = np.asarray(nets, dtype=np.float64)
     missing = int(np.isnan(found).sum())
-    return UNKNOWN_TEXT.format(missing, len(found)) if missing else None
+    return UNKNOWN_TEXT.format(counted, missing, len(found)) if missing else None
