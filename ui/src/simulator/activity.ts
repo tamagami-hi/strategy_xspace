@@ -1,0 +1,38 @@
+import type { BookLeg, BookSide, ManualBook } from '../api/types/book'
+import type { Mark } from '../charts/fillMarks'
+import { formatRupees } from '../format/rupees'
+import { istSeconds } from '../format/time'
+import { known } from '../format/unknown'
+import { bookName, opposite } from './bookNames'
+
+const DONE = { buy: 'Bought', sell: 'Sold' } as const
+
+export interface Happened {
+  key: string
+  ts: number
+  side: BookSide
+  text: string
+}
+
+function lotsText(lots: number) {
+  return lots === 1 ? '1 lot' : `${lots} lots`
+}
+
+function ofLeg(leg: BookLeg, underlying: string): Happened[] {
+  const name = bookName(underlying, leg.instrument)
+  const entry = { key: `${leg.id} in`, ts: leg.entry_ts, side: leg.side, text: `${DONE[leg.side]} ${lotsText(leg.entered_lots)} of ${name} at ${formatRupees(leg.entry_paise)}` }
+  const exits = leg.exits.map((exit, at) => {
+    const side = opposite(leg.side)
+    const realised = known(exit.realised_paise, formatRupees)
+    return { key: `${leg.id} out ${at}`, ts: exit.ts, side, text: `${DONE[side]} ${lotsText(exit.lots)} of ${name} at ${formatRupees(exit.price_paise)}, realised ${realised}` }
+  })
+  return [entry, ...exits]
+}
+
+export function activityOf(book: ManualBook | null, underlying: string): Happened[] {
+  return (book?.legs ?? []).flatMap((leg) => ofLeg(leg, underlying)).toSorted((first, second) => first.ts - second.ts)
+}
+
+export function marksOf(happened: readonly Happened[]): Mark[] {
+  return happened.map(({ ts, side, text }) => ({ ts, side, text: `${istSeconds(ts)} ${text}` }))
+}

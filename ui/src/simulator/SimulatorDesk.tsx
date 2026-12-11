@@ -12,6 +12,7 @@ import { useReplayMoves } from '../replay/useReplayMoves'
 import type { ReplaySession } from '../replay/useReplaySession'
 import { useReplayStream } from '../replay/useReplayStream'
 import styles from '../styles/simulator.module.css'
+import { AnalysisSide } from './AnalysisSide'
 import { ChainTab } from './ChainTab'
 import { PositionsTab } from './PositionsTab'
 import { TimeBar } from './TimeBar'
@@ -95,6 +96,7 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
             )}
           </Tabs>
         </section>
+        <AnalysisSide session={session} state={state} left={left} />
       </div>
     </div>
   )

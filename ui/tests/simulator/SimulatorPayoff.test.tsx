@@ -1,0 +1,97 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { Payoff } from '../../src/api/types/payoff'
+import { json } from '../pages/admin/serve'
+import { simRoutes, simState, simulate } from './page'
+import { MARGIN, MARGIN_KEY, STRADDLE, payoffKey, payoffOf } from './payoff'
+
+vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
+
+async function payoffShown(payoff: Payoff, extra: Record<string, ReturnType<typeof json>> = {}) {
+  const routes = simRoutes({ [payoffKey()]: json(payoff), [MARGIN_KEY]: json(MARGIN), ...extra })
+  const opened = await simulate(routes)
+  opened.send(['state', simState(60, STRADDLE)])
+  await screen.findByRole('tablist', { name: 'The analysis' })
+  return opened
+}
+
+function figure(name: string) {
+  return screen.getByRole('group', { name })
+}
+
+describe('the simulator payoff', () => {
+  it('shows the payoff route’s figures, the margin and the Greeks, per lot or times the lot size', async () => {
+    await payoffShown(payoffOf())
+    await waitFor(() => expect(figure('Max profit')).toHaveTextContent('₹13,026.00'))
+    expect(figure('Total MTM')).toHaveTextContent('₹1,001.00')
+    expect(figure('Max loss')).toHaveTextContent('Unlimited')
+    expect(figure('POP')).toHaveTextContent('46.4%')
+    expect(figure('Risk/reward')).toHaveTextContent('unknown: the profit or the loss is unlimited')
+    expect(figure('Breakevens')).toHaveTextContent('₹24,799.60 · ₹25,200.40')
+    expect(await screen.findByRole('group', { name: 'Margin in use' })).toHaveTextContent('₹2,24,500.00')
+    expect(figure('Delta')).toHaveTextContent('-0.03')
+    expect(figure('Theta')).toHaveTextContent('13.50')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Multiply by the lot size' }))
+    expect(figure('Delta')).toHaveTextContent('-1.95')
+    expect(figure('Gamma')).toHaveTextContent('-0.0507')
+    expect(figure('Theta')).toHaveTextContent('877.50')
+    expect(figure('Vega')).toHaveTextContent('-2,197.00')
+    expect(screen.getByRole('img', { name: 'Payoff at expiry and today' })).toBeInTheDocument()
+  })
+
+  it('names each unknown with the server’s words and never makes a figure up', async () => {
+    const unknown = payoffOf({
+      greeks: null,
+      greeks_unknown: [{ leg: 2, code: 'no_quote', words: 'the put has no quote at the second' }],
+      max_profit_paise: null,
+      max_profit_unbounded: null,
+      max_loss_paise: null,
+      max_loss_unbounded: null,
+      breakevens_paise: null,
+      pop: null,
+      pop_unknown: { code: 'other_expiry', words: 'the chain at the second has no ATM IV for the horizon’s expiry' },
+      unknown: { code: 'no_chain', words: 'no chain file holds the day' },
+    })
+    await payoffShown(unknown)
+    await waitFor(() => expect(figure('Max profit')).toHaveTextContent('unknown: no chain file holds the day'))
+    expect(figure('Breakevens')).toHaveTextContent('unknown: no chain file holds the day')
+    expect(figure('POP')).toHaveTextContent('unknown: the chain at the second has no ATM IV for the horizon’s expiry')
+    expect(figure('Delta')).toHaveTextContent('unknown: leg 2: the put has no quote at the second')
+  })
+
+  it('reads the payoff of the included legs only, and none when every leg is left out', async () => {
+    const callOnly = payoffOf({ legs: payoffOf().legs.slice(0, 1), max_profit_paise: 1_000 })
+    const { sent } = await payoffShown(payoffOf(), { [payoffKey('&include=1')]: json(callOnly) })
+    await waitFor(() => expect(figure('Max profit')).toHaveTextContent('₹13,026.00'))
+    await userEvent.click(screen.getByRole('tab', { name: 'Positions' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include leg 2 in the payoff' }))
+    await waitFor(() => expect(figure('Max profit')).toHaveTextContent('₹10.00'))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include leg 1 in the payoff' }))
+    expect(await screen.findByText('No leg is included in the payoff: tick one on Positions.')).toBeInTheDocument()
+    expect(sent.filter((each) => each.path.includes('include=&') || each.path.endsWith('include='))).toEqual([])
+  })
+
+  it('says a book with no leg has no payoff, and reads none', async () => {
+    const { sent } = await simulate(simRoutes())
+    expect(await screen.findByText('No leg placed yet: buy or sell on the Option Chain.')).toBeInTheDocument()
+    expect(sent.filter((each) => each.path.includes('/payoff'))).toEqual([])
+  })
+})
+
+describe('the simulator Greeks', () => {
+  it('lists each leg’s IV and Greeks and their total, and an unknown leg’s cause', async () => {
+    const one = payoffOf()
+    const unpriced = { ...one.legs[1], iv: null, greeks: null, unknown: { code: 'no_quote', words: 'the put has no quote at the second' } }
+    await payoffShown({ ...one, legs: [one.legs[0], unpriced], greeks: null, greeks_unknown: [{ leg: 2, ...unpriced.unknown }] })
+    await userEvent.click(screen.getByRole('tab', { name: 'Greeks' }))
+    const table = await screen.findByRole('table', { name: 'Greeks by leg' })
+    const call = within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })
+    expect(call).toHaveTextContent('12.10%')
+    expect(call).toHaveTextContent('-0.50')
+    expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 PE/ })).toHaveTextContent('unknown: the put has no quote at the second')
+    expect(within(table).getByRole('row', { name: /Total/ })).toHaveTextContent('unknown: leg 2: the put has no quote at the second')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Multiply by the lot size' }))
+    expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })).toHaveTextContent('-32.50')
+  })
+})
