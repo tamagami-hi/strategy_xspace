@@ -23,7 +23,7 @@ The operator follows the work on GitHub.
 3. Before each push, the cloud agent rebases its unpushed work onto `origin/main`. `main` moves between rounds with tally's records commits, these board updates, local fixes, and local work. Commits already on `main` drop out of the rebase by themselves.
 4. A problem the CI finds is fixed in a separate commit on top. The cloud agent's commits are never amended.
 5. The cloud agent never edits `docs/records/` or this folder. Questions and corrections to the plans go in its report.
-6. Deploys go out on the operator's go, from a `main` that passed the full CI: the first once E2's engine and live mount have landed, the last when everything has.
+6. **One live deploy, after everything has landed** (the operator, 2026-12-11), from a `main` that passed the full CI. Nothing goes live round by round.
 
 After each round the local session replies with what was tested, what landed, any fixes, and "rebase onto `main` at <hash>". A branch the local session pushed is deleted from GitHub once its work is merged.
 
@@ -100,8 +100,8 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 21 | The closes: E1 T6, E3 T6, E4 T4, E5 T2 | cloud docs, local records | each milestone's tasks | | each plan |
 | 22 | C2 T10: SPAN margin's measured run | local | after 15:45 IST on a trading day | | [c2](c2-margin.md) |
 | 23 | E2 T3: the three strategies proven on the test stack | local | 6 | | [e2](e2-one-strategy.md) |
-| 24 | E2 T5 to T8: the 2022 rows, the full CI and push, the live deploy, the saved strategies | local | 5, 6, the operator's go | | [e2](e2-one-strategy.md) |
-| 25 | The final deploy, with everything above | local | all landed, the full CI, the operator's go | | |
+| 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | | [e2](e2-one-strategy.md) |
+| 25 | E2 T8: save the three strategies on live, and close E2 | local | 23, 24 | | [e2](e2-one-strategy.md) |
 
 ## Answers to the cloud agent's questions (2026-12-11)
 

@@ -66,6 +66,8 @@ Rust, Python, Vitest and every journey run on the release commit, niced, one run
 
 ## T7: the live deploy (local)
 
+The one live deploy goes out after every task on the board has landed (the operator, 2026-12-11), so it carries E1, E3, E4 and E5 too.
+
 1. Deploy `main` to live: migrations 0012 to 0014 and the candle mount, with the slow uplink's timeout of 7,200 s.
 2. Check health, then walk the live site in the browser (DEP-9).
 3. Run one short per-second run and one ohlc run in the admin's account.
