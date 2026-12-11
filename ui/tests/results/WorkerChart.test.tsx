@@ -126,6 +126,24 @@ describe("the worker's charts, each in its category", () => {
     }
   })
 
+  it("draws a newer report's breakdowns as means with intervals, and an older report's as sums", async () => {
+    const means = ['charts_time_of_day_mean', 'charts_leg_mean']
+    const newer = [...CHARTS.filter((name) => name !== 'charts_time_of_day' && name !== 'charts_leg'), ...means]
+    renderAt(
+      '/runs/r1',
+      drawnRun({
+        [`GET ${ANALYSIS}`]: json({ ...DONE, figures: newer }),
+        ...Object.fromEntries(means.map((name) => [`GET ${ANALYSIS}/figures/${name}`, json(FIGURE)])),
+      }),
+    )
+    const breakdowns = await tab('Breakdowns')
+    for (const name of ['By time of entry, mean', 'By leg, mean']) {
+      const card = within(breakdowns).getByRole('region', { name })
+      expect(await within(card).findByRole('img', { name })).toBeInTheDocument()
+    }
+    expect(within(breakdowns).queryByRole('region', { name: 'By leg' })).not.toBeInTheDocument()
+  })
+
   it('leaves the Statistics tab its statistical groups and no Charts group, and the app its own equity and calendar', async () => {
     renderAt('/runs/r1', drawnRun())
     const statistics = await tab('Statistics')

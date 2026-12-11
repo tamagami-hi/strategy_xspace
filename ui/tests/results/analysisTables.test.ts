@@ -67,6 +67,8 @@ describe("an analysis's tables", () => {
     ['options_rank_buckets', 'ci_low', { ci_low: -250_050 }, '-₹2,500.50'],
     ['options_rank_buckets', 'mean_net_pnl', { mean_net_pnl: null }, 'unknown'],
     ['options_rank_buckets', 'positions', { positions: 14 }, '14'],
+    ['charts_breakdowns', 'ci_high', { ci_high: 12_345 }, '₹123.45'],
+    ['charts_breakdowns', 'count', { count: 9 }, '9'],
     ['walk_forward', 'parameters', { parameters: '{"stop_pct": 25}' }, 'stop pct 25'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)

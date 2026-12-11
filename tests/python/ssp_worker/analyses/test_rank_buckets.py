@@ -71,7 +71,9 @@ def test_each_position_is_bucketed_by_the_rank_at_the_close_before_its_entry():
     nets = nets_of(TRADED)
     output = compute(traded_view(nets), NONE, {})
     rows = output.tables["options_rank_buckets"].to_pylist()
-    closes = [np.nan if row["vix_close"] is None else row["vix_close"] for row in MARKET]
+    closes = [
+        np.nan if row["vix_close"] is None else row["vix_close"] for row in MARKET
+    ]
     rank, _ = ranks(np.array(closes, dtype=float))
     before = rank[-TRADED - 1 : -1]
     expected = {}

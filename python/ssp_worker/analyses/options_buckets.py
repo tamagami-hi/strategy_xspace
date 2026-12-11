@@ -4,6 +4,7 @@ import numpy as np
 import plotly.graph_objects as go
 import pyarrow as pa
 
+from ssp_worker.figures.bars import error_bars
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.mean_interval import LEVEL, mean_interval
 from ssp_worker.report import item
@@ -90,7 +91,7 @@ def bucket_item(buckets: list[str], counted: str) -> dict:
     return item(None, len(buckets), counted, METHOD, params | {"reason": said})
 
 
-def buckets_figure(rows: list[dict]) -> go.Figure | None:
+def buckets_figure(rows: list[dict], counted: str) -> go.Figure | None:
     traces = []
     for measure, legend in MEASURED.values():
         drawn = [
@@ -110,24 +111,16 @@ def buckets_figure(rows: list[dict]) -> go.Figure | None:
                 x=[row["bucket"] for row in drawn],
                 y=means,
                 name=legend,
-                error_y={
-                    "type": "data",
-                    "array": [
-                        None if h is None else h - m for h, m in zip(highs, means)
-                    ],
-                    "arrayminus": [
-                        None if lo is None else m - lo for lo, m in zip(lows, means)
-                    ],
-                },
+                error_y=error_bars(means, lows, highs),
                 hovertext=[
-                    f"{row['positions']} positions, {row['days']} days" for row in drawn
+                    f"{row['positions']} {counted}, {row['days']} days" for row in drawn
                 ],
             )
         )
     if not traces:
         return None
     layout = plain_layout(
-        "Mean net P&L per position by the rank at the previous close",
+        "Mean net P&L per position by the rank at the previous close, 95% interval",
         "rank",
         "₹",
     )
@@ -143,6 +136,6 @@ def bucket_parts(market: Market, columns: dict, trades: Trades) -> tuple:
         rows += bucket_rows(measure, buckets, trades)
     if not rows:
         return items, {}, {}
-    figure = buckets_figure(rows)
+    figure = buckets_figure(rows, trades.counted)
     tables = {TABLE: pa.Table.from_pylist(rows, schema=SCHEMA)}
     return items, tables, {} if figure is None else {TABLE: figure}

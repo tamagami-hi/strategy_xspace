@@ -238,7 +238,10 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_underwater: ['Underwater', 'How far below its peak the equity stood each day.'],
   charts_calendar: ['Calendar', 'The net P&L of each day.'],
   charts_monthly: ['Monthly P&L', 'The net P&L of each month.'],
-  charts_costs: ['From gross to net', 'The gross P&L less the percentage slippage and the charges, to the net.'],
+  charts_costs: [
+    'From gross to net',
+    'The P&L at the decision prices less the spread slippage, the percentage slippage and the charges, to the net; an older report starts at the fills.',
+  ],
   charts_mae_mfe: ['MAE against MFE', 'Each trade’s worst and best open P&L, winners and losers apart.'],
   charts_mae_mfe_credit: [
     'MAE and MFE, % of credit',
@@ -249,10 +252,17 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_weekday: ['By weekday', 'Net P&L by weekday; weekday and DTE are confounded.'],
   charts_time_of_day: ['By time of entry', 'Net P&L by the time of entry, in 15-minute buckets.'],
   charts_leg: ['By leg', 'Net P&L by leg.'],
+  charts_time_of_day_mean: [
+    'By time of entry, mean',
+    'The mean net P&L per position by the time of entry, in 15-minute buckets, with its 95% interval.',
+  ],
+  charts_leg_mean: ['By leg, mean', 'The mean net P&L per leg by leg, with its 95% interval.'],
 }
 
 const NEWER: Record<string, string> = {
   charts_mae_mfe: 'charts_mae_mfe_credit',
+  charts_time_of_day: 'charts_time_of_day_mean',
+  charts_leg: 'charts_leg_mean',
 }
 
 export function drawnName(name: string, figures: readonly string[]) {
