@@ -7,7 +7,7 @@ const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/homecal/shots/', import.
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
 const NO_FILE = 'no file (a holiday or not saved)'
-const LEGEND = ['Data', 'Axis untrusted', 'In the replay store', 'Expiry', 'No file (a holiday or not saved)']
+const LEGEND = ['Data', 'Seconds', 'Minutes', 'Axis untrusted', 'In the replay store', 'Expiry', 'No file (a holiday or not saved)']
 
 type Theme = (typeof THEMES)[number]
 
@@ -48,19 +48,22 @@ for (const theme of THEMES) {
     const box = await theCalendar(page)
     await inTheme(page, theme)
     await expect(box.getByRole('combobox', { name: 'Underlying' })).toHaveValue('NIFTY')
-    await expect(box.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+    await expect(box.getByRole('button', { name: 'Previous month' })).toBeEnabled()
     await expect(box.getByRole('button', { name: 'Next month' })).toBeDisabled()
     const october = box.getByRole('table', { name: 'October 2026' })
     for (const date of ['2026-10-19', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-26', '2026-10-28']) {
-      await expect(october.getByRole('link', { name: `${date}: data. Replay NIFTY on this day`, exact: true })).toBeVisible()
+      await expect(october.getByRole('link', { name: `${date}: data, seconds. Replay NIFTY on this day`, exact: true })).toBeVisible()
     }
-    await expect(october.getByRole('link', { name: '2026-10-20: data, expiry. Replay NIFTY on this day', exact: true })).toBeVisible()
+    await expect(october.getByRole('link', { name: '2026-10-20: data, seconds, expiry. Replay NIFTY on this day', exact: true })).toBeVisible()
     const missing = october.getByRole('cell', { name: `2026-10-27: ${NO_FILE}, expiry`, exact: true })
     await expect(missing).toHaveText('27')
     await expect(october.getByRole('cell', { name: '2026-10-24: weekend', exact: true })).toHaveText('24')
-    await expect(october.getByRole('cell', { name: '2026-10-29: outside the archive', exact: true })).toHaveText('29')
-    await expect(october.getByRole('cell', { name: '2026-10-16: outside the archive', exact: true })).toHaveText('16')
-    const held = october.getByRole('cell', { name: '2026-10-19: data. Replay NIFTY on this day', exact: true })
+    const minutes = october.getByRole('link', { name: '2026-10-29: data, minutes. Replay NIFTY on this day', exact: true })
+    await expect(minutes).toBeVisible()
+    await expect(minutes.getByText('m', { exact: true })).toBeVisible()
+    await expect(october.getByRole('cell', { name: '2026-10-30: outside the archive', exact: true })).toHaveText('30')
+    await expect(october.getByRole('cell', { name: `2026-10-16: ${NO_FILE}`, exact: true })).toHaveText('16')
+    const held = october.getByRole('cell', { name: '2026-10-19: data, seconds. Replay NIFTY on this day', exact: true })
     expect(await styleOf(held, 'background-color')).toBe(await token(page, '--color-gain-tint'))
     expect(await styleOf(held, 'color')).toBe(await token(page, '--color-gain'))
     expect(await styleOf(missing, 'border-top-style')).toBe('dashed')
@@ -80,7 +83,9 @@ test('from the keyboard, a day with data opens its replay for the underlying', a
   const box = await theCalendar(page)
   await box.getByRole('combobox', { name: 'Underlying' }).focus()
   await page.keyboard.press('Tab')
-  const first = box.getByRole('link', { name: '2026-10-19: data. Replay NIFTY on this day', exact: true })
+  await expect(box.getByRole('button', { name: 'Previous month' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const first = box.getByRole('link', { name: '2026-10-19: data, seconds. Replay NIFTY on this day', exact: true })
   await expect(first).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/replay\?date=2026-10-19&underlying=NIFTY$/)

@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client'
-import type { CandleDay, DaySource, MarketDay } from '../api/types/replay'
+import type { CandleDay, CandleDays, DaySource, MarketDay } from '../api/types/replay'
 
 export interface PickerDay {
   date: string
@@ -13,6 +13,16 @@ const YEAR_LENGTH = 4
 
 export function hasNoCandleData(error: Error | null) {
   return error instanceof ApiError && (error.status === NOT_FOUND || error.code === NO_CANDLE_DATA)
+}
+
+export function candleNoteOf(read: CandleDays | undefined) {
+  if (read === undefined) {
+    return null
+  }
+  if (read.reason !== null) {
+    return `No minute candles: ${read.reason.message}.`
+  }
+  return read.unreadable.length === 0 ? null : `These candle folders could not be read, so their days are missing: ${read.unreadable.join(', ')}.`
 }
 
 export function mergedDays(seconds: readonly MarketDay[], candles: readonly CandleDay[]): PickerDay[] {

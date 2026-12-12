@@ -396,7 +396,7 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 
 ### Candle days: `GET /api/v1/market/candle-days`
 
-**The days the FYERS candle files hold for one name** (D73, [candles-plan](../../market_data/next/candles-plan.md) §3), listed from the files' names, and for a stock from each EQUITY day's header, read once and kept (§8); the replay picker merges them with `GET /market/days`. Any signed-in user may read it. It reads no registry, so it never answers `409 registry_unread`.
+**The days the FYERS candle files hold for one name** (D73, [candles-plan](../../market_data/next/candles-plan.md) §3), listed from the files' names, and for a stock from each EQUITY day's header, read once and kept (§8); the replay picker and the home's data calendar (UI-16, E4 T5) merge them with `GET /market/days`, the calendar reading an index's whole list once per underlying, since it steps over every month either source holds. Any signed-in user may read it. It reads no registry, so it never answers `409 registry_unread`.
 
 **Query:** `source`, required: `index:<NAME>` or `stock:<SYMBOL>`, a name as the catalogue spells it (`index:NIFTY`, `stock:M&M`, percent-encoded in the URL).
 

@@ -1,25 +1,37 @@
 import styles from '../../styles/calendar.module.css'
-import { UNTRUSTED_GLYPH } from './calendarDays'
+import { MINUTES_GLYPH, SECONDS_GLYPH, UNTRUSTED_GLYPH } from './calendarDays'
 
 interface LegendEntry {
   name: string
   says: string
   swatch: string | undefined
   mark?: string
-  glyph?: string
+  glyph?: { text: string; className: string | undefined }
 }
 
 const ENTRIES: LegendEntry[] = [
   {
     name: 'Data',
-    says: 'its file is in the archive and its strike axis is trusted; choose the day to replay it',
+    says: 'the day is held as seconds with a trusted strike axis, or as minutes; choose the day to replay it',
     swatch: styles.data,
   },
   {
+    name: 'Seconds',
+    says: "the archive holds the day's per-second file",
+    swatch: styles.plain,
+    glyph: { text: SECONDS_GLYPH, className: styles.seconds },
+  },
+  {
+    name: 'Minutes',
+    says: "FYERS's stored 1-minute candles hold the day; the replay opens it as minutes",
+    swatch: styles.plain,
+    glyph: { text: MINUTES_GLYPH, className: styles.minutes },
+  },
+  {
     name: 'Axis untrusted',
-    says: 'a schema-1 day whose strikes may be wrong, so runs leave it out unless asked and the replay does not open it',
+    says: 'a schema-1 day whose strikes may be wrong, so runs leave it out unless asked and the replay does not open its seconds',
     swatch: styles.untrusted,
-    glyph: UNTRUSTED_GLYPH,
+    glyph: { text: UNTRUSTED_GLYPH, className: styles.flag },
   },
   {
     name: 'In the replay store',
@@ -30,7 +42,7 @@ const ENTRIES: LegendEntry[] = [
   { name: 'Expiry', says: "an expiry date the archive's option chains name", swatch: styles.plain, mark: styles.expiry },
   {
     name: 'No file (a holiday or not saved)',
-    says: "a weekday within the archive's range that the archive holds no file for",
+    says: 'a weekday within the range held that neither the archive nor the minute candles hold',
     swatch: styles.none,
   },
 ]
@@ -42,7 +54,7 @@ export function CalendarLegend() {
         <li key={name}>
           <span className={`${styles.swatch} ${swatch}`} aria-hidden="true">
             {mark && <span className={mark} />}
-            {glyph && <span className={styles.flag}>{glyph}</span>}
+            {glyph && <span className={glyph.className}>{glyph.text}</span>}
           </span>
           <span>
             <strong>{name}</strong>: {says}

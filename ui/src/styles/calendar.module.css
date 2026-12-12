@@ -158,6 +158,20 @@
   font-weight: 700;
   line-height: 1;
 }
+.seconds,
+.minutes {
+  position: absolute;
+  bottom: 0.125rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+.seconds {
+  left: 0.3125rem;
+}
+.minutes {
+  right: 0.3125rem;
+}
 .unread {
   display: flex;
   flex-wrap: wrap;

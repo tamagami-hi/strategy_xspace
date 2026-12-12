@@ -36,6 +36,10 @@ export function useIndexDays(underlying: string) {
   return useMarketDays(`index${NAMED}${underlying}`)
 }
 
+export function useIndexCandleDays(underlying: string) {
+  return useCandleDays(`index${NAMED}${underlying}`)
+}
+
 export function useChain(underlying: string, date: string, time: string) {
   const name = encodeURIComponent(underlying)
   return useQuery({

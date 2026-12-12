@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useCandleDays, useMarketDays } from '../api/queries/market'
 import type { UnderlyingEntry } from '../api/types'
-import type { CandleDays, DaySource, MarketDay } from '../api/types/replay'
-import { type PickerDay, hasNoCandleData, mergedDays, sourcesOf } from './pickerDays'
+import type { DaySource, MarketDay } from '../api/types/replay'
+import { type PickerDay, candleNoteOf, hasNoCandleData, mergedDays, sourcesOf } from './pickerDays'
 
 function daysOf(entry: UnderlyingEntry | undefined) {
   if (entry === undefined) {
@@ -16,16 +16,6 @@ function candleDaysOf(entry: UnderlyingEntry | undefined) {
     return null
   }
   return `${entry.kind === 'stock' ? 'stock' : 'index'}:${entry.name}`
-}
-
-function candleNoteOf(read: CandleDays | undefined) {
-  if (read === undefined) {
-    return null
-  }
-  if (read.reason !== null) {
-    return `No minute candles: ${read.reason.message}.`
-  }
-  return read.unreadable.length === 0 ? null : `These candle folders could not be read, so their days are missing: ${read.unreadable.join(', ')}.`
 }
 
 function listedFor(entry: UnderlyingEntry | undefined, days: readonly MarketDay[]) {

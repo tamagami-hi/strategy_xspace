@@ -7,6 +7,8 @@ export type DayState = 'data' | 'untrusted' | 'none' | 'weekend' | 'outside'
 export interface CalendarDay {
   date: string
   state: DayState
+  seconds: boolean
+  minutes: boolean
   stored: boolean
   expiry: boolean
 }
@@ -15,10 +17,13 @@ export interface ArchiveDays {
   first: string
   newest: string
   held: ReadonlyMap<string, MarketDay>
+  minutes: ReadonlySet<string>
   expiries: ReadonlySet<string>
 }
 
 export const UNTRUSTED_GLYPH = '!'
+export const SECONDS_GLYPH = 's'
+export const MINUTES_GLYPH = 'm'
 const FIRST_UNDERLYING = 'NIFTY'
 const SUNDAY = 0
 const SATURDAY = 6
@@ -38,8 +43,8 @@ export function chainNames(catalogue: Catalogue | undefined): string[] {
   return [...names.filter((name) => name === FIRST_UNDERLYING), ...names.filter((name) => name !== FIRST_UNDERLYING)]
 }
 
-export function archiveOf(days: readonly MarketDay[]): ArchiveDays | null {
-  const dates = days.map((day) => day.date).toSorted()
+export function archiveOf(days: readonly MarketDay[], minutes: readonly string[]): ArchiveDays | null {
+  const dates = [...days.map((day) => day.date), ...minutes].toSorted()
   if (dates.length === 0) {
     return null
   }
@@ -47,6 +52,7 @@ export function archiveOf(days: readonly MarketDay[]): ArchiveDays | null {
     first: dates[0],
     newest: dates[dates.length - 1],
     held: new Map(days.map((day) => [day.date, day])),
+    minutes: new Set(minutes),
     expiries: new Set(days.flatMap((day) => (day.expiry === null ? [] : [day.expiry]))),
   }
 }
@@ -61,6 +67,9 @@ function stateOf(archive: ArchiveDays, date: string): DayState {
   if (held) {
     return held.axis_trusted ? 'data' : 'untrusted'
   }
+  if (archive.minutes.has(date)) {
+    return 'data'
+  }
   if (date < archive.first || date > archive.newest) {
     return 'outside'
   }
@@ -72,12 +81,24 @@ export function dayOf(archive: ArchiveDays, date: string): CalendarDay {
   return {
     date,
     state,
+    seconds: archive.held.has(date),
+    minutes: archive.minutes.has(date),
     stored: archive.held.get(date)?.in_store ?? false,
     expiry: state !== 'outside' && archive.expiries.has(date),
   }
 }
 
-export function dayText({ date, state, stored, expiry }: CalendarDay): string {
-  const words = [STATE_WORDS[state], ...(stored ? ['in the replay store'] : []), ...(expiry ? ['expiry'] : [])]
+function heldWords({ seconds, minutes }: CalendarDay): string[] {
+  const held = [...(seconds ? ['seconds'] : []), ...(minutes ? ['minutes'] : [])]
+  return held.length === 0 ? [] : [held.join(' and ')]
+}
+
+export function opens(day: CalendarDay): boolean {
+  return day.state === 'data' || day.minutes
+}
+
+export function dayText(day: CalendarDay): string {
+  const { date, state, stored, expiry } = day
+  const words = [STATE_WORDS[state], ...heldWords(day), ...(stored ? ['in the replay store'] : []), ...(expiry ? ['expiry'] : [])]
   return `${date}: ${words.join(', ')}`
 }
