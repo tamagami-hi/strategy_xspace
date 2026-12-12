@@ -247,6 +247,7 @@ pub fn env() -> Env {
             },
         ],
         data_mode: Some(DataMode::PerSecond),
+        candle_seconds: 60,
         underlying: Underlying::Stock,
         leg_ids: vec!["l1".into(), "l2".into()],
     }

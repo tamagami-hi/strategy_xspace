@@ -290,7 +290,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
 }
 
 fn walked_strategy(strategy: Strategy<'_>, walked: Walked) -> Strategy<'_> {
-    let on_frames = strategy.with_candle_frames();
+    let on_frames = strategy.with_candle_frames(walked.grid);
     match walked.iv {
         Some(form) => on_frames.with_candle_iv(form),
         None => on_frames,

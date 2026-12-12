@@ -1,6 +1,7 @@
 use super::document::{CheckOn, Document, Entry, SelectionPrice};
 use super::expr_texts::candle_issues;
 use super::issue::{Code, Issue, Pointer};
+use super::series::BarTimeframe;
 
 const NO_QUOTE: &str = "an ohlc run's candles carry no quote";
 const GREEK: &str = "an ohlc run works out no option IV or Greek but atm_iv";
@@ -50,7 +51,7 @@ fn delta_strikes(document: &Document) -> Vec<Pointer> {
         .collect()
 }
 
-pub fn candle_refusals(document: &Document) -> Vec<Issue> {
+pub fn candle_refusals(document: &Document, timeframe: Option<BarTimeframe>) -> Vec<Issue> {
     let refused = |path: &Pointer, message: &str| Issue::new(Code::SeriesForMode, path, message);
     let mut issues: Vec<Issue> = touch_checks(document)
         .iter()
@@ -68,7 +69,7 @@ pub fn candle_refusals(document: &Document) -> Vec<Issue> {
         let path = Pointer::root().key("filters").key("regimes");
         issues.push(refused(&path, REGIMES));
     }
-    issues.extend(candle_issues(document));
+    issues.extend(candle_issues(document, timeframe));
     issues
 }
 

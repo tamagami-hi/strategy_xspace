@@ -4,8 +4,9 @@ use crate::http::candle_days::{CATALOGUE_UNBUILT, candle_root};
 use crate::http::error::{ApiError, Detail};
 use crate::run_candles::{IV, IV_NAMES, RunCandles};
 use serde_json::{Value, json};
-use ssp_core::backtest::matrix;
-use ssp_core::candles::calendar::index_days;
+use ssp_core::backtest::{candle_timeframe, matrix, refused_at_timeframe};
+use ssp_core::candles::calendar::index_days_at;
+use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::expr::Program;
@@ -78,11 +79,9 @@ pub(crate) fn refused_on_candles(
         return Err(ApiError::validation("the run is refused", refused));
     }
     candle_root(state)?;
-    if timeframe != Some(BarTimeframe::M1) {
-        let named = timeframe.map_or("none", BarTimeframe::name);
-        return Err(ApiError::unconfigured(format!(
-            "an ohlc run reads 1m candles; bar_timeframe {named} {LATER}"
-        )));
+    timeframe_of(timeframe)?;
+    if let Some(refusal) = refused_at_timeframe(document, timeframe) {
+        return Err(ApiError::unconfigured(refusal));
     }
     if let Underlying::Stock { symbol } = &document.underlying {
         return Err(ApiError::unconfigured(format!(
@@ -97,14 +96,20 @@ pub(crate) fn refused_on_candles(
     Ok(())
 }
 
+fn timeframe_of(bar: Option<BarTimeframe>) -> Result<Timeframe, ApiError> {
+    candle_timeframe(bar).map_err(|refused| ApiError::unconfigured(refused.to_string()))
+}
+
 pub(crate) async fn candle_trading_days(
     state: &AppState,
     document: &Document,
+    bar: Option<BarTimeframe>,
     (from, to): (Date, Date),
 ) -> Result<Vec<Date>, ApiError> {
     let root = candle_root(state)?;
+    let timeframe = timeframe_of(bar)?;
     let name = matrix::name(document).to_string();
-    let calendar = tokio::task::spawn_blocking(move || index_days(&root, &name))
+    let calendar = tokio::task::spawn_blocking(move || index_days_at(&root, &name, timeframe))
         .await
         .map_err(ApiError::internal)?
         .map_err(ApiError::internal)?;
@@ -116,14 +121,18 @@ pub(crate) async fn candle_trading_days(
 pub(crate) async fn candle_catalogue(
     state: &AppState,
     document: &Document,
+    bar: Option<BarTimeframe>,
     query: Query,
 ) -> Result<Catalogue, ApiError> {
     let root = candle_root(state)?;
+    let timeframe = timeframe_of(bar)?;
     let catalogues = state.catalogues.clone();
     let name = matrix::name(document).to_string();
-    let answered = tokio::task::spawn_blocking(move || catalogues.on_candles(&root, &name, &query))
-        .await
-        .map_err(ApiError::internal)?;
+    let answered = tokio::task::spawn_blocking(move || {
+        catalogues.on_candles((&root, timeframe), &name, &query)
+    })
+    .await
+    .map_err(ApiError::internal)?;
     let answered = answered.ok_or_else(|| ApiError::unconfigured(CATALOGUE_UNBUILT))?;
     answered.map_err(|message| {
         let issue =

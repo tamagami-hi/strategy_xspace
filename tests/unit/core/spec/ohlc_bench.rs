@@ -5,6 +5,7 @@ use crate::archive::support::{named, write_day_file};
 use crate::backtest::support::edited;
 use crate::calendar::market::Unannualised;
 use crate::candles::iv::IvForm;
+use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
@@ -191,8 +192,10 @@ impl Bench {
         let strategy = Strategy::new(rules);
         match judged {
             Judged::Seconds => strategy,
-            Judged::EveryFrame => strategy.with_candle_frames(),
-            Judged::Closes => strategy.with_candle_frames().with_candle_iv(IvForm::Fyers),
+            Judged::EveryFrame => strategy.with_candle_frames(FrameGrid::MINUTE),
+            Judged::Closes => strategy
+                .with_candle_frames(FrameGrid::MINUTE)
+                .with_candle_iv(IvForm::Fyers),
         }
     }
 

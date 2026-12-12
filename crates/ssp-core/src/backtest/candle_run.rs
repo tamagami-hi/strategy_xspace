@@ -8,6 +8,7 @@ use super::session::traded_underlying;
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use super::write::write_run;
+use crate::candles::names::Timeframe;
 use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
@@ -55,6 +56,9 @@ pub(super) fn refused(
     refuse_mode(input, candles)?;
     let document = checked(input, accepted)?;
     refuse_document(&document, candles)?;
+    if let Some(refusal) = refused_at_timeframe(&document, input.fields.bar_timeframe) {
+        return Err(unsupported(refusal));
+    }
     backtestable(input, &document)?;
     Ok(document)
 }
@@ -68,7 +72,11 @@ pub(super) fn simulated(
     stop: &AtomicBool,
 ) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
-    let source = path_source(&applied, candles)?;
+    let source = path_source(
+        &applied,
+        candles,
+        candle_timeframe(input.fields.bar_timeframe)?,
+    )?;
     let (simulated, survey) =
         simulate_on_candles(input, &applied, &source, candles, extras, stop, progress)?;
     Ok(CandleRan {
@@ -95,7 +103,9 @@ pub(super) fn finished(
         survey,
     } = ran;
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
-    base.metrics.labels.push(label(candles));
+    base.metrics
+        .labels
+        .push(label(candles, source.grid().bar_seconds()));
     if reads_vwap(&applied) {
         base.metrics.labels.push(MINUTE_VWAP.to_string());
     }
@@ -136,13 +146,46 @@ pub(super) fn finished(
     })
 }
 
-fn path_source(document: &Document, candles: &CandleRun<'_>) -> Result<PathSource, RunError> {
+fn path_source(
+    document: &Document,
+    candles: &CandleRun<'_>,
+    timeframe: Timeframe,
+) -> Result<PathSource, RunError> {
     let underlying = traded_underlying(document)?.0;
     let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
         .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
     Ok(source
+        .at(timeframe)
         .with_iv(candles.iv)
         .with_minutes(reads_vwap(document)))
+}
+
+pub fn candle_timeframe(bar: Option<BarTimeframe>) -> Result<Timeframe, RunError> {
+    let named = bar.map_or("none", BarTimeframe::name);
+    bar.and_then(Timeframe::of_bar).ok_or_else(|| {
+        unsupported(format!(
+            "an ohlc run reads a minute folder of candles; bar_timeframe {named} names none (FYERS keeps 1d candles one file per instrument, which no run reads)"
+        ))
+    })
+}
+
+pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> Option<String> {
+    if bar == Some(BarTimeframe::M1) {
+        return None;
+    }
+    let named = bar.map_or("none", BarTimeframe::name);
+    let compiled = programs(document);
+    if compiled
+        .iter()
+        .any(|program| !program.minute_reads().is_empty())
+    {
+        return Some(format!(
+            "spike() counts one-minute candles, which a {named} ohlc run does not walk"
+        ));
+    }
+    reads_vwap(document).then(|| {
+        format!("a VWAP is worked from one-minute candles, which a {named} ohlc run does not walk")
+    })
 }
 
 fn reads_vwap(document: &Document) -> bool {
@@ -163,7 +206,8 @@ fn simulate_on_candles(
 ) -> Result<(Simulated, Survey), RunError> {
     let underlying = source.underlying();
     let fields = input.fields;
-    let days = candle_days(candles.root, underlying, (fields.date_from, fields.date_to))?;
+    let range = (fields.date_from, fields.date_to);
+    let days = candle_days(candles.root, underlying, source.timeframe(), range)?;
     let reads = minute_reads(document);
     let profile = (!reads.is_empty()).then_some(Profile {
         reads: &reads,
@@ -214,12 +258,7 @@ fn refuse_mode(input: &RunInput<'_>, candles: &CandleRun<'_>) -> Result<(), RunE
             fields.data_mode.name()
         )));
     }
-    if fields.bar_timeframe != Some(BarTimeframe::M1) {
-        let named = fields.bar_timeframe.map_or("none", BarTimeframe::name);
-        return Err(unsupported(format!(
-            "an ohlc run reads 1m candles; bar_timeframe {named} {LATER}"
-        )));
-    }
+    candle_timeframe(fields.bar_timeframe)?;
     if fields.fill_delay_seconds.is_some_and(|delay| delay != 0) {
         return Err(unsupported(
             "next_bar_open takes no fill delay but 0: the next frame is its delay".to_string(),
@@ -287,11 +326,12 @@ fn unsupported(message: String) -> RunError {
     RunError::Unsupported(message)
 }
 
-fn label(candles: &CandleRun<'_>) -> String {
+fn label(candles: &CandleRun<'_>, bar_seconds: u64) -> String {
     let paise = candles.slippage_paise;
     let iv = candles.iv.map_or("not read", |form| form.name());
     format!(
-        "OHLC 1m (FYERS): path {}, slippage ₹{}.{:02} per unit a fill, IV {iv}; fills approximate (no quotes)",
+        "OHLC {}m (FYERS): path {}, slippage ₹{}.{:02} per unit a fill, IV {iv}; fills approximate (no quotes)",
+        bar_seconds / 60,
         candles.path.name(),
         paise / 100,
         paise % 100
@@ -347,3 +387,7 @@ mod crossing_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_vwap.rs"]
 mod vwap_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_bars.rs"]
+mod bar_tests;

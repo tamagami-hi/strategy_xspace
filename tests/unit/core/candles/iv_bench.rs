@@ -5,6 +5,7 @@ use crate::archive::support::{named, write_day_file};
 use crate::backtest::support::edited;
 use crate::calendar::market::Unannualised;
 use crate::candles::iv::{CandleIv, IvForm};
+use crate::candles::path_day::FrameGrid;
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -185,7 +186,7 @@ impl Bench {
             entries_end: None,
         };
         Strategy::new(rules)
-            .with_candle_frames()
+            .with_candle_frames(FrameGrid::MINUTE)
             .with_candle_iv(form)
     }
 
@@ -210,6 +211,7 @@ impl Bench {
         let env = Env {
             parameters: Vec::new(),
             data_mode: Some(DataMode::Ohlc),
+            candle_seconds: 60,
             underlying: Underlying::Index,
             leg_ids: Vec::new(),
         };

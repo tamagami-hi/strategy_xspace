@@ -34,12 +34,21 @@ struct Walk<'r> {
 }
 
 pub fn index_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
+    index_days_at(root, name, Timeframe::MINUTE)
+}
+
+pub fn index_days_at(
+    root: &Path,
+    name: &str,
+    timeframe: Timeframe,
+) -> Result<Calendar, Unclassified> {
     let exchange = classified(UnderlyingKind::Index, name)?;
     let vix_exchange = classified(UnderlyingKind::Index, INDIA_VIX)?;
     let mut walk = Walk::new(root);
-    let chains = walk.dates(&group(Segment::Chain, exchange, Some(name)), true);
-    let spots = walk.dates(&group(Segment::Index, exchange, Some(name)), true);
-    let vixes = walk.dates(&group(Segment::Index, vix_exchange, Some(INDIA_VIX)), false);
+    let at = |segment, exchange, name| group_at(timeframe, segment, exchange, name);
+    let chains = walk.dates(&at(Segment::Chain, exchange, Some(name)), true);
+    let spots = walk.dates(&at(Segment::Index, exchange, Some(name)), true);
+    let vixes = walk.dates(&at(Segment::Index, vix_exchange, Some(INDIA_VIX)), false);
     let days = chains
         .union(&spots)
         .map(|date| CandleDate {
@@ -116,7 +125,16 @@ fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, Unclassified
 }
 
 fn group(segment: Segment, exchange: Exchange, name: Option<&str>) -> PathBuf {
-    let mut path = PathBuf::from(Timeframe::MINUTE.folder());
+    group_at(Timeframe::MINUTE, segment, exchange, name)
+}
+
+fn group_at(
+    timeframe: Timeframe,
+    segment: Segment,
+    exchange: Exchange,
+    name: Option<&str>,
+) -> PathBuf {
+    let mut path = PathBuf::from(timeframe.folder());
     path.push(segment.folder());
     path.push(exchange.name());
     if let Some(name) = name {

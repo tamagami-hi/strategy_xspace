@@ -117,6 +117,7 @@ mod run_wiring;
 mod runs;
 mod runs_accept;
 mod runs_ohlc;
+mod runs_ohlc_bars;
 mod runs_ohlc_refused;
 mod runs_ohlc_sweeps;
 mod runs_ohlc_trades;

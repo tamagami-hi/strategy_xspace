@@ -90,13 +90,17 @@ fn a_hybrid_run_is_refused() {
 }
 
 #[test]
-fn a_timeframe_other_than_one_minute_is_refused() {
+fn a_day_timeframe_is_refused_naming_its_files() {
     let fields = RunFields {
-        bar_timeframe: Some(BarTimeframe::M3),
+        bar_timeframe: Some(BarTimeframe::D1),
         ..ohlc_fields(WEDNESDAY, THURSDAY)
     };
     let error = refused(&OhlcBench::new(), put_credit(), fields);
-    assert!(unsupported(&error).contains("bar_timeframe 3m"), "{error}");
+    assert!(unsupported(&error).contains("bar_timeframe 1d"), "{error}");
+    assert!(
+        unsupported(&error).contains("one file per instrument"),
+        "{error}"
+    );
 }
 
 #[test]

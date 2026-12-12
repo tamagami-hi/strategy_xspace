@@ -17,6 +17,7 @@ use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::backtest::{Extras, RunInput, RunSummary, run_on_candles, run_with};
 use ssp_core::calendar::days::index_days;
+use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
@@ -236,6 +237,7 @@ fn catalogue_of(args: &RunArgs, given: &Given, query: &Query) -> Result<Catalogu
     if let Some(on) = &args.candles {
         let inputs = CandleInputs {
             root: &on.root,
+            timeframe: Timeframe::MINUTE,
             lot_sizes: &rows.lot_sizes,
             charges: &rows.charges,
             sessions: &rows.sessions,

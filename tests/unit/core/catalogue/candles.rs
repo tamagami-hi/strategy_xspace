@@ -1,5 +1,6 @@
 use super::*;
 use crate::backtest::support::{lot_sizes, sessions};
+use crate::candles::names::Timeframe;
 use crate::candles::support::candle_fixtures;
 use crate::costs::support::seeded_charges;
 use crate::tables::LotSizeRow;
@@ -14,6 +15,7 @@ fn entry(lots: &[LotSizeRow], name: &str, from: Date, to: Date) -> UnderlyingEnt
     let (sessions, charges) = (sessions(), seeded_charges().to_vec());
     let inputs = CandleInputs {
         root: &root,
+        timeframe: Timeframe::MINUTE,
         lot_sizes: lots,
         charges: &charges,
         sessions: &sessions,

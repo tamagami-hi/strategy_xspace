@@ -149,7 +149,10 @@ pub async fn create(
     let prepared = prepared_for(&state, &caller, &body.run, Purpose::WalkForward).await?;
     let range = (prepared.asked.from, prepared.asked.to);
     let days = match prepared.asked.mode {
-        DataMode::Ohlc => candle_trading_days(&state, &prepared.document, range).await?,
+        DataMode::Ohlc => {
+            let bar = prepared.asked.timeframe;
+            candle_trading_days(&state, &prepared.document, bar, range).await?
+        }
         DataMode::PerSecond | DataMode::Hybrid => trading_days(&state, range).await?,
     };
     let groups = groups_of(groups, days.len())?;

@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::candles::chain::ChainFrame;
 use crate::candles::frame::Cell;
 use crate::candles::path::{POINTS, Point};
-use crate::candles::path_day::POINT_SECONDS;
+use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::registry::key::Key;
@@ -79,9 +79,13 @@ fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
         .collect()
 }
 
-fn between_of(fill: &Fill, crossed: &BTreeMap<Decided, (i64, f64)>) -> Option<FillBetween> {
+fn between_of(
+    grid: FrameGrid,
+    fill: &Fill,
+    crossed: &BTreeMap<Decided, (i64, f64)>,
+) -> Option<FillBetween> {
     let (from, fraction) = crossed.get(&(fill.leg, fill.security_id, fill.decision_ts))?;
-    let (_, point) = frame_of(*from)?;
+    let (_, point) = frame_of(grid, *from)?;
     Some(FillBetween {
         from: FRAMES[point],
         fraction: *fraction,
@@ -95,7 +99,8 @@ fn candle_of(
     fill: &Fill,
     (crossed, floored): Marks<'_>,
 ) -> Option<FillCandle> {
-    let (minute_start, point) = frame_of(fill.ts)?;
+    let grid = source.grid();
+    let (minute_start, point) = frame_of(grid, fill.ts)?;
     let Key::IndexOption {
         strike_paise, side, ..
     } = registry.key(fill.security_id)?
@@ -124,15 +129,15 @@ fn candle_of(
         close: cell.close()?,
         frame: frame_name,
         point: point_name(used),
-        between: between_of(fill, crossed),
+        between: between_of(grid, fill, crossed),
         floored: floored.contains(&fill.fill_id),
     })
 }
 
-fn frame_of(ts: i64) -> Option<(i64, usize)> {
+fn frame_of(grid: FrameGrid, ts: i64) -> Option<(i64, usize)> {
     let second = ts.checked_div(MILLIS)?;
-    let step = i64::try_from(POINT_SECONDS).ok()?;
-    let offset = second.rem_euclid(step * POINTS as i64);
+    let step = i64::try_from(grid.point_seconds()).ok()?;
+    let offset = i64::try_from(grid.offset(u64::try_from(second).ok()?)).ok()?;
     if ts % MILLIS != 0 || offset % step != 0 {
         return None;
     }

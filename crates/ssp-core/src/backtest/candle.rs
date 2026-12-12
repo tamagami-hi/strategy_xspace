@@ -2,10 +2,10 @@ use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::index_days;
+use crate::candles::calendar::{index_days, index_days_at};
 use crate::candles::iv::IvForm;
+use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
-use crate::candles::path_day::POINT_SECONDS;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::expr::MinuteSeries;
@@ -45,42 +45,60 @@ pub(super) struct Profile<'a> {
 }
 
 pub(super) fn uncovered(days: &impl Holds, window: DayWindow) -> Option<i32> {
-    days.walked()?;
+    let grid = days.walked()?.grid;
     let chain = days.chain()?;
     let covered = chain.first_from(window.end + 1) - chain.first_from(window.start + 1);
     let seconds = window.end.saturating_sub(window.start);
-    let missing = seconds.saturating_sub(POINT_SECONDS * covered as u64);
+    let missing = seconds.saturating_sub(grid.point_seconds() * covered as u64);
     Some(i32::try_from(missing).unwrap_or(i32::MAX))
 }
 
 pub(super) fn candle_days(
     root: &Path,
     underlying: Underlying,
+    timeframe: Timeframe,
     (from, to): (Date, Date),
 ) -> Result<RunDays, RunError> {
-    let calendar = index_days(root, underlying.name())
-        .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
+    let unclassified =
+        |error: crate::candles::calendar::Unclassified| RunError::Unsupported(error.to_string());
+    let name = underlying.name();
+    let calendar = index_days_at(root, name, timeframe).map_err(unclassified)?;
     let chain_dates: BTreeSet<Date> = calendar
         .days
         .iter()
         .filter(|day| day.chain)
         .map(|day| day.date)
         .collect();
-    let in_range = |date: Date| from <= date && date <= to;
+    let in_range = |date: &Date| from <= *date && *date <= to;
+    let finer: BTreeSet<Date> = match timeframe == Timeframe::MINUTE {
+        true => BTreeSet::new(),
+        false => index_days(root, name)
+            .map_err(unclassified)?
+            .days
+            .iter()
+            .map(|day| day.date)
+            .collect(),
+    };
     let dates: BTreeSet<Date> = calendar
         .days
         .iter()
         .map(|day| day.date)
-        .filter(|date| in_range(*date))
+        .chain(finer.iter().copied())
+        .filter(in_range)
         .collect();
+    let folder = timeframe.folder();
     let left_out = dates
         .iter()
         .filter(|date| !chain_dates.contains(date))
         .map(|date| {
-            let detail = format!(
-                "no candle chain file for {} on {date}, which a run with legs reads",
-                underlying.name()
-            );
+            let detail = match finer.contains(date) {
+                true => format!(
+                    "no {folder} candle chain file for {name} on {date}, only finer candles, which are not resampled (Q-116)"
+                ),
+                false => format!(
+                    "no candle chain file for {name} on {date}, which a run with legs reads"
+                ),
+            };
             (*date, LeftOut::new(*date, DayStatus::NoData, detail))
         })
         .collect();

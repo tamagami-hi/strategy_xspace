@@ -1,5 +1,7 @@
 use crate::archive::layout::parse_date;
 use crate::exchange::Exchange;
+use crate::spec::series::BarTimeframe;
+use crate::view::bars::Timeframe as DerivedTimeframe;
 use std::path::{Component, Path, PathBuf};
 use time::Date;
 
@@ -64,6 +66,21 @@ pub struct Timeframe {
 
 impl Timeframe {
     pub const MINUTE: Self = Self { minutes: 1 };
+
+    pub fn of_minutes(minutes: u32) -> Option<Self> {
+        MINUTE_STEPS.contains(&minutes).then_some(Self { minutes })
+    }
+
+    pub fn of_bar(bar: BarTimeframe) -> Option<Self> {
+        match bar.derived() {
+            DerivedTimeframe::Minutes(minutes) => Self::of_minutes(u32::from(minutes.get())),
+            DerivedTimeframe::Session => None,
+        }
+    }
+
+    pub fn minutes(self) -> u32 {
+        self.minutes
+    }
 
     pub fn from_folder(folder: &str) -> Option<Self> {
         let minutes: u32 = folder.strip_suffix("MIN")?.parse().ok()?;

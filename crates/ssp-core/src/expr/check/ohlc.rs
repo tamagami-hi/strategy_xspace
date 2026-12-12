@@ -3,7 +3,7 @@ use crate::expr::ast::Expr;
 use crate::expr::env::DataMode;
 use crate::expr::error::ExprError;
 
-const FRAME_SECONDS: u32 = 15;
+const FRAMES_PER_CANDLE: u32 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum OnCandles {
@@ -40,10 +40,16 @@ impl Checker<'_> {
         Some(())
     }
 
+    fn frame_seconds(&self) -> u32 {
+        self.env.candle_seconds / FRAMES_PER_CANDLE
+    }
+
     pub(super) fn whole_frames(&mut self, offset: usize, seconds: u32) -> Option<()> {
-        if self.on_candles() && !seconds.is_multiple_of(FRAME_SECONDS) {
-            let message =
-                "an ohlc run steps every 15 s, so a duration is a whole number of 15 s frames";
+        let frame = self.frame_seconds();
+        if self.on_candles() && (frame == 0 || !seconds.is_multiple_of(frame)) {
+            let message = format!(
+                "an ohlc run steps every {frame} s, so a duration is a whole number of {frame} s frames"
+            );
             return self.refuse(ExprError::for_mode(offset, message));
         }
         Some(())
@@ -51,19 +57,21 @@ impl Checker<'_> {
 
     pub(super) fn previous_frame(&self, span: &Expr) -> Option<u32> {
         let seconds = self.written_seconds(span)?;
-        let within_a_frame = self.on_candles() && (1..FRAME_SECONDS).contains(&seconds);
-        within_a_frame.then_some(FRAME_SECONDS)
+        let frame = self.frame_seconds();
+        let within_a_frame = self.on_candles() && (1..frame).contains(&seconds);
+        within_a_frame.then_some(frame)
     }
 
     pub(super) fn run_samples(&mut self, offset: usize, seconds: u32) -> Option<usize> {
         if !self.on_candles() {
             return Some(seconds as usize);
         }
-        if seconds.is_multiple_of(FRAME_SECONDS) {
-            return Some((seconds / FRAME_SECONDS) as usize);
+        let frame = self.frame_seconds();
+        if frame > 0 && seconds.is_multiple_of(frame) {
+            return Some((seconds / frame) as usize);
         }
         let message = format!(
-            "a length of {seconds} s is not a whole number of an ohlc run's {FRAME_SECONDS} s frames"
+            "a length of {seconds} s is not a whole number of an ohlc run's {frame} s frames"
         );
         self.refuse(ExprError::for_mode(offset, message))
     }

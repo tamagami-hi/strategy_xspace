@@ -2,7 +2,7 @@ use super::crossing_walk::Sampled;
 use super::document::{Document, Underlying as Traded};
 use super::expr_texts::{Role, Text, env_of, run_env, texts};
 use super::levels::Bound;
-use super::series::DataMode;
+use super::series::RunData;
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
@@ -215,8 +215,8 @@ impl Expressions {
         Self::in_env(document, &env_of(document))
     }
 
-    pub fn of_run(document: &Document, mode: DataMode) -> Result<Option<Self>, String> {
-        Self::in_env(document, &run_env(document, mode))
+    pub fn of_run(document: &Document, run: RunData) -> Result<Option<Self>, String> {
+        Self::in_env(document, &run_env(document, run.0, run.1))
     }
 
     fn in_env(document: &Document, env: &Env) -> Result<Option<Self>, String> {

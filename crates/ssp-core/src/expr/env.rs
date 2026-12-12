@@ -30,6 +30,7 @@ pub struct Param {
 pub struct Env {
     pub parameters: Vec<Param>,
     pub data_mode: Option<DataMode>,
+    pub candle_seconds: u32,
     pub underlying: Underlying,
     pub leg_ids: Vec<String>,
 }

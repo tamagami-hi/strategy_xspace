@@ -5,7 +5,7 @@ use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
-use crate::candles::path_day::path_columns;
+use crate::candles::path_day::{FrameGrid, off_grid, path_columns};
 use crate::candles::read::{ChainDay, read_chain};
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens};
@@ -24,6 +24,8 @@ pub enum PathDayError {
         file: String,
         error: CandleFileError,
     },
+    #[error("{file} holds a candle that does not start on the {minutes}-minute grid from 09:15")]
+    OffGrid { file: String, minutes: u32 },
 }
 
 impl PathDayError {
@@ -41,6 +43,7 @@ impl PathDayError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Walked {
     pub iv: Option<IvForm>,
+    pub grid: FrameGrid,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +52,7 @@ pub struct PathSource {
     underlying: Underlying,
     exchange: Exchange,
     order: PathOrder,
+    timeframe: Timeframe,
     iv: Option<IvForm>,
     minutes: bool,
 }
@@ -68,6 +72,7 @@ impl PathSource {
             underlying,
             exchange,
             order,
+            timeframe: Timeframe::MINUTE,
             iv: None,
             minutes: false,
         })
@@ -79,6 +84,18 @@ impl PathSource {
 
     pub fn with_minutes(self, minutes: bool) -> Self {
         Self { minutes, ..self }
+    }
+
+    pub fn at(self, timeframe: Timeframe) -> Self {
+        Self { timeframe, ..self }
+    }
+
+    pub fn timeframe(&self) -> Timeframe {
+        self.timeframe
+    }
+
+    pub fn grid(&self) -> FrameGrid {
+        FrameGrid::of(self.timeframe)
     }
 
     pub fn underlying(&self) -> Underlying {
@@ -104,11 +121,14 @@ impl PathSource {
             true => walked.with_candle_minutes(CandleMinutes::of(day)),
             false => walked,
         };
-        walked.with_walked(Walked { iv: self.iv })
+        walked.with_walked(Walked {
+            iv: self.iv,
+            grid: self.grid(),
+        })
     }
 
     pub fn place(&self, date: Date) -> Place {
-        chain_place(self.exchange, self.underlying, date)
+        chain_place_at(self.timeframe, self.exchange, self.underlying, date)
     }
 
     pub fn read(&self, date: Date) -> Result<ChainDay, PathDayError> {
@@ -121,16 +141,31 @@ impl PathSource {
                 date,
             });
         }
-        read_chain(&self.root, &place).map_err(|error| PathDayError::Refused {
-            file: relative.display().to_string(),
+        let file = relative.display().to_string();
+        let day = read_chain(&self.root, &place).map_err(|error| PathDayError::Refused {
+            file: file.clone(),
             error,
-        })
+        })?;
+        if off_grid(&day) {
+            let minutes = self.timeframe.minutes();
+            return Err(PathDayError::OffGrid { file, minutes });
+        }
+        Ok(day)
     }
 }
 
 pub fn chain_place(exchange: Exchange, underlying: Underlying, date: Date) -> Place {
+    chain_place_at(Timeframe::MINUTE, exchange, underlying, date)
+}
+
+pub fn chain_place_at(
+    timeframe: Timeframe,
+    exchange: Exchange,
+    underlying: Underlying,
+    date: Date,
+) -> Place {
     Place {
-        timeframe: Timeframe::MINUTE,
+        timeframe,
         segment: Segment::Chain,
         exchange,
         folder: Some(folder_name(underlying.name())),

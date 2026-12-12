@@ -2,13 +2,10 @@ use super::document::CheckOn;
 use super::levels::ONE;
 use super::overall::{Marked, OverallExit};
 use super::strategy::{Moment, Strategy};
-use crate::candles::path_day::POINT_SECONDS;
 use crate::sim::between::Between;
 use crate::sim::book::Sim;
 use crate::sim::quote::{Instrument, Quotes};
 use crate::view::{Holds, View};
-
-const MINUTE: u64 = 60;
 
 impl Strategy<'_> {
     pub(super) fn level_crossing<D: Holds>(
@@ -18,12 +15,12 @@ impl Strategy<'_> {
         second: u64,
         level: Option<i128>,
     ) -> Option<Between> {
-        let opens = second % MINUTE == POINT_SECONDS;
-        if !self.candle_frames || opens {
+        let grid = self.candle_frames?;
+        if grid.opens(second) {
             return None;
         }
         let level = level? as f64 / ONE as f64;
-        let from = second.checked_sub(POINT_SECONDS)?;
+        let from = second.checked_sub(grid.point_seconds())?;
         let before = Quotes::at(view, instrument, from)?.ltp? as f64;
         let now = Quotes::at(view, instrument, second)?.ltp? as f64;
         Between::crossing(from, before - level, now - level)
@@ -55,13 +52,13 @@ impl Strategy<'_> {
         check_on: CheckOn,
         level: Option<i128>,
     ) -> Option<Between> {
-        let opens = now.second % MINUTE == POINT_SECONDS;
+        let grid = self.candle_frames?;
         let closes = matches!(check_on, CheckOn::CandleClose { .. });
-        if !self.candle_frames || opens || closes {
+        if grid.opens(now.second) || closes {
             return None;
         }
         let level = level? as f64 / ONE as f64;
-        let from = now.second.checked_sub(POINT_SECONDS)?;
+        let from = now.second.checked_sub(grid.point_seconds())?;
         let earlier = Moment {
             second: from,
             ..now

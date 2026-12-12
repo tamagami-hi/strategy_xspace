@@ -55,6 +55,7 @@ fn env(data_mode: Option<DataMode>) -> Env {
             duration("brief", 10),
         ],
         data_mode,
+        candle_seconds: 60,
         underlying: Underlying::Index,
         leg_ids: Vec::new(),
     }

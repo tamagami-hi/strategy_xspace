@@ -1,11 +1,12 @@
 use crate::archive::layout::Underlying;
 use crate::backtest::candle::CandleRun;
-use crate::backtest::candle_run::run_on_candles;
+use crate::backtest::candle_run::{candle_timeframe, run_on_candles};
 use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
 use crate::backtest::support::{lot_sizes, read_only, sessions, strategy};
 use crate::candles::iv::IvForm;
+use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
@@ -94,6 +95,7 @@ impl OhlcBench {
     pub fn catalogue(&self, root: &Path, fields: &RunFields) -> Catalogue {
         let inputs = CandleInputs {
             root,
+            timeframe: candle_timeframe(fields.bar_timeframe).unwrap_or(Timeframe::MINUTE),
             lot_sizes: &self.lot_sizes,
             charges: &self.charges,
             sessions: &self.sessions,

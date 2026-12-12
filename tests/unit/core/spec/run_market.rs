@@ -136,6 +136,7 @@ pub(super) fn read_at(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec
     let env = Env {
         parameters: Vec::new(),
         data_mode: Some(DataMode::PerSecond),
+        candle_seconds: 60,
         underlying: Underlying::Index,
         leg_ids: Vec::new(),
     };

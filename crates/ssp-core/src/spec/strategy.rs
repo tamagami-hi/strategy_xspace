@@ -12,6 +12,7 @@ use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::candles::iv::IvForm;
+use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
 use crate::greeks::{FramePricing, Unknown};
@@ -31,7 +32,6 @@ use std::sync::Arc;
 use time::{Date, Time};
 
 pub const ENTRY_AT_MAX_DELAY: u64 = 60;
-const CANDLE_SECONDS: u64 = 60;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DayRules<'a> {
@@ -123,7 +123,7 @@ pub struct Strategy<'a> {
     pub(super) condition_day: ConditionDay,
     pub(super) side_book: SideBook,
     pub(super) side_risks: Vec<Option<OverallRisk>>,
-    pub(super) candle_frames: bool,
+    pub(super) candle_frames: Option<FrameGrid>,
     pub(super) candle_iv: Option<IvForm>,
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
@@ -177,7 +177,7 @@ impl<'a> Strategy<'a> {
             condition_day: ConditionDay::default(),
             side_book: SideBook::default(),
             side_risks: side_risks(rules.document),
-            candle_frames: false,
+            candle_frames: None,
             candle_iv: None,
             rate_unknown: Cell::new(false),
             atm_spot: None,
@@ -254,8 +254,8 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn with_candle_frames(mut self) -> Self {
-        self.candle_frames = true;
+    pub fn with_candle_frames(mut self, grid: FrameGrid) -> Self {
+        self.candle_frames = Some(grid);
         self
     }
 
@@ -270,7 +270,7 @@ impl<'a> Strategy<'a> {
     }
 
     pub(super) fn at_close(&self, second: u64) -> bool {
-        !self.candle_frames || second.is_multiple_of(CANDLE_SECONDS)
+        self.candle_frames.is_none_or(|grid| grid.closes(second))
     }
 
     pub fn events(&self) -> &[Event] {

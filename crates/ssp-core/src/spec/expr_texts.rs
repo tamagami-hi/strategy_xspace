@@ -2,8 +2,9 @@ use super::decimal::{span_seconds, time_of_day};
 use super::document::{Document, Entry, ExitCondition, LegLevel, Underlying as Traded};
 use super::issue::{Code, Issue, Pointer};
 use super::levels::Bound;
-use super::series::DataMode as RunMode;
+use super::series::{BarTimeframe, DataMode as RunMode};
 use super::values::ParamValue as Declared;
+use crate::candles::names::Timeframe as CandleTimeframe;
 use crate::expr::{
     DataMode, E_EXPR_PARSE, E_EXPR_TYPE, E_SERIES_FOR_MODE, Env, Param, ParamValue, Program,
     Underlying, ValueType, compile,
@@ -31,6 +32,8 @@ fn declared(name: &str, value: &Declared) -> Param {
     }
 }
 
+const ONE_MINUTE_CANDLE: u32 = 60;
+
 pub fn env_of(document: &Document) -> Env {
     Env {
         parameters: document
@@ -39,6 +42,7 @@ pub fn env_of(document: &Document) -> Env {
             .map(|(name, parameter)| declared(name, &parameter.value))
             .collect(),
         data_mode: None,
+        candle_seconds: ONE_MINUTE_CANDLE,
         underlying: match document.underlying {
             Traded::Index { .. } => Underlying::Index,
             Traded::Stock { .. } => Underlying::Stock,
@@ -47,7 +51,7 @@ pub fn env_of(document: &Document) -> Env {
     }
 }
 
-pub fn run_env(document: &Document, mode: RunMode) -> Env {
+pub fn run_env(document: &Document, mode: RunMode, timeframe: Option<BarTimeframe>) -> Env {
     let data_mode = match mode {
         RunMode::PerSecond => DataMode::PerSecond,
         RunMode::Ohlc => DataMode::Ohlc,
@@ -55,8 +59,15 @@ pub fn run_env(document: &Document, mode: RunMode) -> Env {
     };
     Env {
         data_mode: Some(data_mode),
+        candle_seconds: candle_seconds(timeframe),
         ..env_of(document)
     }
+}
+
+pub fn candle_seconds(timeframe: Option<BarTimeframe>) -> u32 {
+    timeframe
+        .and_then(CandleTimeframe::of_bar)
+        .map_or(0, |candle| candle.step_seconds() as u32)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -201,9 +212,10 @@ pub fn expression_issues(document: &Document) -> Vec<Issue> {
     issues
 }
 
-pub fn candle_issues(document: &Document) -> Vec<Issue> {
+pub fn candle_issues(document: &Document, timeframe: Option<BarTimeframe>) -> Vec<Issue> {
     let env = Env {
         data_mode: Some(DataMode::Ohlc),
+        candle_seconds: candle_seconds(timeframe),
         ..env_of(document)
     };
     let refused = |error: &crate::expr::ExprError| error.code == E_SERIES_FOR_MODE;

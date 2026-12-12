@@ -37,7 +37,7 @@ mod window;
 pub mod write;
 
 pub use candle::CandleRun;
-pub use candle_run::run_on_candles;
+pub use candle_run::{candle_timeframe, refused_at_timeframe, run_on_candles};
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
 

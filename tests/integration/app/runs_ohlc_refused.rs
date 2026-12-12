@@ -86,8 +86,26 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
+    let mut daily = ohlc_body(strategy, colour());
+    daily["bar_timeframe"] = json!("1d");
+    let refused = post_run(&app, &admin, daily).await;
+    assert_eq!(
+        code(&refused),
+        (422, Some("unconfigured")),
+        "{}",
+        refused.text
+    );
+    let message = refused.body["error"]["message"].as_str().unwrap();
+    assert!(message.contains("one file per instrument"), "{message}");
     let mut five = ohlc_body(strategy, colour());
     five["bar_timeframe"] = json!("5m");
+    let refused = post_run(&app, &admin, five).await;
+    assert_eq!(
+        code(&refused),
+        (422, Some("not_backtestable")),
+        "{}",
+        refused.text
+    );
     let btst = with(|spec| {
         spec["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:16:00" });
         spec["timing"]["exit_time"] = Value::Null;
@@ -99,7 +117,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         spec["legs"][0]["instrument"] = json!({ "type": "future", "slot": "current" });
         spec["legs"][0]["strike"] = Value::Null;
     });
-    let mut asked = vec![five];
+    let mut asked = Vec::new();
     for spec in [btst, stock] {
         let held = strategy_of(&app, &admin, spec).await;
         asked.push(ohlc_body(held, colour()));

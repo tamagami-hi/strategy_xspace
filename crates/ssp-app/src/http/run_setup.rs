@@ -184,7 +184,7 @@ async fn backed(
     query: Query,
 ) -> Result<(), ApiError> {
     let catalogue = match asked.mode {
-        DataMode::Ohlc => candle_catalogue(state, document, query).await?,
+        DataMode::Ohlc => candle_catalogue(state, document, asked.timeframe, query).await?,
         DataMode::PerSecond | DataMode::Hybrid => {
             state.catalogues.answer(&query).ok_or_else(|| {
                 ApiError::unconfigured(

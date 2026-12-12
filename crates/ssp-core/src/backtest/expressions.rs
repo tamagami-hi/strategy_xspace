@@ -14,7 +14,7 @@ use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::expressions::Expressions;
 use crate::spec::expressions::WarmTracks;
-use crate::spec::series::DataMode;
+use crate::spec::series::RunData;
 use crate::view::Holds;
 use crate::view::series::PriceSeries;
 use crate::view::warmup::{WarmUp, WarmWalk, warm_up};
@@ -261,12 +261,12 @@ fn session_close(setup: &DaySetup<'_>, date: Date) -> Option<Time> {
 
 pub(super) fn expression_states(
     documents: &[Document],
-    mode: DataMode,
+    run: RunData,
 ) -> Result<Vec<Option<Mutex<Expressions>>>, RunError> {
     documents
         .iter()
         .map(|document| {
-            let state = Expressions::of_run(document, mode).map_err(RunError::Unsupported)?;
+            let state = Expressions::of_run(document, run).map_err(RunError::Unsupported)?;
             Ok(state.map(Mutex::new))
         })
         .collect()

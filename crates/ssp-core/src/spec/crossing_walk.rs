@@ -1,10 +1,8 @@
 use super::expressions::Condition;
-use crate::candles::path_day::POINT_SECONDS;
+use crate::candles::path_day::FrameGrid;
 use crate::expr::{Above, Compared, Operand, OperandClock, Relation, Value};
 use crate::sim::between::Between;
 use std::collections::BTreeMap;
-
-const MINUTE: u64 = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Reading {
@@ -109,9 +107,14 @@ fn fraction(before: f64, now: f64) -> Option<f64> {
         .or_else(|| reached.then_some(1.0))
 }
 
-pub(super) fn became_true(parts: &[Compared], before: &Sampled, now: &Sampled) -> Option<Between> {
-    let consecutive = before.second + POINT_SECONDS == now.second;
-    let opens = now.second % MINUTE == POINT_SECONDS;
+pub(super) fn became_true(
+    grid: FrameGrid,
+    parts: &[Compared],
+    before: &Sampled,
+    now: &Sampled,
+) -> Option<Between> {
+    let consecutive = before.second + grid.point_seconds() == now.second;
+    let opens = grid.opens(now.second);
     let rose = before.whole == Some(false) && now.whole == Some(true);
     if !consecutive || opens || !rose || parts.len() != now.parts.len() {
         return None;
@@ -181,18 +184,22 @@ impl Condition {
         }
     }
 
-    pub(super) fn crossing(&mut self, second: u64) -> Option<Between> {
+    pub(super) fn crossing(&mut self, grid: FrameGrid, second: u64) -> Option<Between> {
         let now = self.sampled(second);
         let before = self.last.replace(now)?;
-        became_true(&self.compared, &before, self.last.as_ref()?)
+        became_true(grid, &self.compared, &before, self.last.as_ref()?)
     }
 }
 
-pub(super) fn crossings(conditions: &mut [Condition], second: u64) -> BTreeMap<usize, Between> {
+pub(super) fn crossings(
+    grid: FrameGrid,
+    conditions: &mut [Condition],
+    second: u64,
+) -> BTreeMap<usize, Between> {
     conditions
         .iter_mut()
         .enumerate()
-        .filter_map(|(index, condition)| Some((index, condition.crossing(second)?)))
+        .filter_map(|(index, condition)| Some((index, condition.crossing(grid, second)?)))
         .collect()
 }
 

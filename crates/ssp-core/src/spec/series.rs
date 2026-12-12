@@ -33,6 +33,8 @@ impl DataMode {
     }
 }
 
+pub type RunData = (DataMode, Option<BarTimeframe>);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, JsonSchema)]
 pub enum BarTimeframe {
     #[serde(rename = "1m")]
@@ -221,7 +223,7 @@ pub fn check_run(
     }
     issues.extend(check_series(&series(document), mode));
     if mode == DataMode::Ohlc {
-        issues.extend(candle_refusals(document));
+        issues.extend(candle_refusals(document, timeframe));
     }
     issues
 }

@@ -205,10 +205,9 @@ impl Strategy<'_> {
             .iter_mut()
             .map(|entry| reading.step(entry).is_true())
             .collect();
-        day.entering = if candles {
-            crossings(entries, now.second)
-        } else {
-            BTreeMap::new()
+        day.entering = match candles {
+            Some(grid) => crossings(grid, entries, now.second),
+            None => BTreeMap::new(),
         };
         if self.judges_entries(now.second) {
             day.before = std::mem::replace(&mut day.held, held);
@@ -218,7 +217,9 @@ impl Strategy<'_> {
         day.crossing.clear();
         for (index, exit) in exits.iter_mut().enumerate() {
             let fired = reading.step(exit).is_true();
-            if candles && let Some(at) = exit.crossing(now.second) {
+            if let Some(grid) = candles
+                && let Some(at) = exit.crossing(grid, now.second)
+            {
                 day.crossing.insert(index, at);
             }
             if fired {

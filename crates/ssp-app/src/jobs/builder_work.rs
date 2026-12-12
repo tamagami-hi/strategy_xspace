@@ -145,8 +145,11 @@ pub(crate) fn candle_catalogue_of(
         to: Some(fields.date_to),
         include_untrusted_days: fields.include_untrusted_days,
     };
+    let timeframe =
+        backtest::candle_timeframe(fields.bar_timeframe).map_err(|refused| refused.to_string())?;
     let inputs = CandleInputs {
         root: on.root,
+        timeframe,
         lot_sizes: &tables.lot_sizes,
         charges: &tables.charges,
         sessions: &tables.sessions,

@@ -41,13 +41,13 @@ fn judged_price(leg: &Leg) -> bool {
 
 impl Strategy<'_> {
     pub(super) fn note_recheck(&mut self, sim: &Sim<'_>, index: usize, recheck: Recheck) {
-        if self.candle_frames && sim.awaits(index as u16, u64::MAX) {
+        if self.candle_frames.is_some() && sim.awaits(index as u16, u64::MAX) {
             self.legs[index].recheck = Some(recheck);
         }
     }
 
     pub fn recheck<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
-        if !self.candle_frames {
+        if self.candle_frames.is_none() {
             return;
         }
         let mut failed = Vec::new();

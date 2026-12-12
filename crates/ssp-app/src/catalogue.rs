@@ -3,6 +3,7 @@ use crate::db::tables;
 use sqlx::PgPool;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
+use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue};
 use ssp_core::catalogue::object::Catalogue;
@@ -119,7 +120,7 @@ impl Catalogues {
 
     pub fn on_candles(
         &self,
-        root: &Path,
+        (root, timeframe): (&Path, Timeframe),
         name: &str,
         query: &Query,
     ) -> Option<Result<Catalogue, String>> {
@@ -130,6 +131,7 @@ impl Catalogues {
             .clone()?;
         let inputs = CandleInputs {
             root,
+            timeframe,
             lot_sizes: &read.lot_sizes,
             charges: &read.charges,
             sessions: &read.sessions,

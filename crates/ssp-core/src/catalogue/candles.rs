@@ -1,6 +1,7 @@
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::index_days;
-use crate::candles::path_source::chain_place;
+use crate::candles::calendar::index_days_at;
+use crate::candles::names::Timeframe;
+use crate::candles::path_source::chain_place_at;
 use crate::candles::read::chain_header;
 use crate::catalogue::build::Query;
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
@@ -13,11 +14,12 @@ use time::Date;
 
 const INDEX: &str = "index";
 const OPTIONS: &str = "options";
-const CHAIN_SOURCE: &str = "1MIN/CHAIN";
+const CHAIN_FOLDER: &str = "CHAIN";
 
 #[derive(Debug, Clone, Copy)]
 pub struct CandleInputs<'a> {
     pub root: &'a Path,
+    pub timeframe: Timeframe,
     pub lot_sizes: &'a [LotSizeRow],
     pub charges: &'a [ChargeRow],
     pub sessions: &'a [SessionRow],
@@ -47,7 +49,7 @@ fn candle_entry(
 ) -> UnderlyingEntry {
     let name = underlying.name();
     let exchange = exchange_of(UnderlyingKind::Index, name);
-    let chain_days: Vec<Date> = index_days(inputs.root, name)
+    let chain_days: Vec<Date> = index_days_at(inputs.root, name, inputs.timeframe)
         .map(|calendar| calendar.days)
         .unwrap_or_default()
         .into_iter()
@@ -60,7 +62,7 @@ fn candle_entry(
     };
     let options = InstrumentEntry {
         instrument: OPTIONS,
-        source: format!("{CHAIN_SOURCE}/{name}"),
+        source: format!("{}/{CHAIN_FOLDER}/{name}", inputs.timeframe.folder()),
         canonical: None,
         first_date: chain_days.first().map(Date::to_string),
         last_date: chain_days.last().map(Date::to_string),
@@ -103,7 +105,7 @@ fn option_reasons(
         name,
         kind,
         chain_days.iter().filter_map(|date| {
-            let place = chain_place(exchange, underlying, *date);
+            let place = chain_place_at(inputs.timeframe, exchange, underlying, *date);
             chain_header(inputs.root, &place)
                 .ok()
                 .map(|header| header.expiry_date)

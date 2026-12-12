@@ -161,7 +161,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
     }
 
     fn greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
-        if self.strategy.candle_frames {
+        if self.strategy.candle_frames.is_some() {
             return self.candle_greek(option, greek);
         }
         let snapshot = self.view.latest()?;
@@ -317,7 +317,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         if start + MINUTE > self.now.second {
             return None;
         }
-        if self.strategy.candle_frames {
+        if self.strategy.candle_frames.is_some() {
             return self.candle_minute(series, start);
         }
         let pricing = Pricing {

@@ -1,4 +1,5 @@
 use super::{Reading, Sampled, became_true, gapped};
+use crate::candles::path_day::FrameGrid;
 use crate::expr::{Compared, DataMode, Env, Param, ParamValue, Underlying, compile};
 
 const EXTREME: u64 = 1_793_159_130;
@@ -13,6 +14,7 @@ fn env() -> Env {
             value: ParamValue::Number("2".into()),
         }],
         data_mode: Some(DataMode::Ohlc),
+        candle_seconds: 60,
         underlying: Underlying::Index,
         leg_ids: Vec::new(),
     }
@@ -49,7 +51,7 @@ fn walked(text: &str, flipped: &[(Part, Part)]) -> Option<f64> {
         frame(EXTREME, false, &before),
         frame(EXTREME + 15, true, &now),
     );
-    became_true(&compared, &was, &is).map(|at| {
+    became_true(FrameGrid::MINUTE, &compared, &was, &is).map(|at| {
         assert_eq!(at.from, EXTREME);
         at.fraction
     })
@@ -159,6 +161,7 @@ fn a_minutes_open_frame_or_a_frame_not_next_to_the_one_before_takes_effect_at_it
     let now = [(Some(true), Some(3.0))];
     let walk = |from: u64, to: u64| {
         became_true(
+            FrameGrid::MINUTE,
             &compared,
             &frame(from, false, &before),
             &frame(to, true, &now),
