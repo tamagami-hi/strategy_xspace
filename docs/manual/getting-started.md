@@ -30,6 +30,7 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Test | Analyses | the Python analyses of your runs and sweeps |
 | Test | Compare | up to six finished runs side by side |
 | Test | Replay | one day played back, with a strategy or without |
+| Test | Simulator | a day traded by hand: options and futures placed at the day's prices, with the book's payoff, Greeks, margin and alerts |
 | Activity | Jobs | every run, sweep and analysis job, with its progress; cancel a run or a sweep here |
 | Activity | Shared with me | runs other users shared with you, read-only |
 | Activity | Share | share a run or give a copy of a strategy to users you pick, and see and stop what you shared |
@@ -132,3 +133,4 @@ Declare parameters in the strategy's Parameters section, saved as a version. **N
 - [strategies.md](strategies.md): every field of a strategy, what happens at each second, the run settings and the validation codes.
 - [expressions.md](expressions.md): the expression language for conditions, with worked examples.
 - [sweeps.md](sweeps.md): parameters, sweeps, walk-forwards, the hold-out, and how to tell a real edge from a lucky one.
+- [simulator.md](simulator.md): the option simulator, a day traded by hand.

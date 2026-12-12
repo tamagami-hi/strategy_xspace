@@ -11,6 +11,7 @@ const TITLES = [
   'Writing a strategy: the document',
   'The expression language',
   'Parameters, sweeps and telling a real edge from a lucky one',
+  'Trading a day by hand: the option simulator',
 ]
 const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const AS_A_VISITOR = { 'GET /api/v1/auth/me': signedOut, 'GET /api/v1/auth/identity': json({ access_email: null }) }
@@ -59,7 +60,7 @@ describe('the docs page', () => {
     expect(screen.getByRole('button', { name: 'Copy all' })).toBeInTheDocument()
   })
 
-  it('lists the four manuals in its contents, each with its sections', async () => {
+  it('lists the five manuals in its contents, each with its sections', async () => {
     renderAt('/docs', AS_A_VISITOR)
     const nav = await contents()
     const manuals = within(nav).getAllByRole('listitem').filter((item) => item.parentElement?.parentElement === nav)
@@ -107,7 +108,7 @@ describe('the docs page', () => {
     expect(scrolledTo()).toContain(WORKED_EXAMPLE)
   })
 
-  it('copies the four manuals whole and says so, then labels the button Copy all again', async () => {
+  it('copies the five manuals whole and says so, then labels the button Copy all again', async () => {
     const user = userEvent.setup()
     const writeText = vi.fn(async () => undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -120,7 +121,7 @@ describe('the docs page', () => {
     }
     const status = screen.getByRole('status')
     expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(status).toHaveTextContent(`Copied all four manuals, ${[...copied].length.toLocaleString('en-IN')} characters`)
+    expect(status).toHaveTextContent(`Copied all five manuals, ${[...copied].length.toLocaleString('en-IN')} characters`)
     expect(button).toHaveTextContent('Copied')
     await waitFor(() => expect(button).toHaveTextContent('Copy all'), { timeout: COPIED_FOR_MS + 2_000 })
   })
@@ -134,10 +135,10 @@ describe('the docs page', () => {
     await user.click(button)
     const status = screen.getByRole('status')
     const first = status.firstElementChild
-    expect(first).toHaveTextContent(/Copied all four manuals/)
+    expect(first).toHaveTextContent(/Copied all five manuals/)
     await user.click(button)
     await waitFor(() => expect(status.firstElementChild).not.toBe(first))
-    expect(status.firstElementChild).toHaveTextContent(/Copied all four manuals/)
+    expect(status.firstElementChild).toHaveTextContent(/Copied all five manuals/)
   })
 
   it('says the browser refused, and what to do, when neither way of copying works', async () => {

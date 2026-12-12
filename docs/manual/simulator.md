@@ -1,0 +1,118 @@
+# Trading a day by hand: the option simulator
+
+The **Simulator** page, in the menu's Test group, lets you pick an underlying and a day, place option and futures orders by hand at the day's recorded prices, and then move time forward and watch the book: its MTM, its payoff at expiry and today, its Greeks and the margin it would need. Nothing on the page is a backtest and nothing is stored as a run. It answers "what if I had placed these legs at 09:16 on this day".
+
+Every signed-in user sees it, and each user's book is their own.
+
+## Opening a day
+
+Pick the **Underlying** (an index with its option chain, or an F&O stock), the **Day**, and, for a day held both as seconds and as FYERS minute candles, which to open. Then press **Open the day**. A link to the page may fill the underlying and the day for you; nothing opens until you press the button.
+
+- **A day of seconds** is the archive's: prices move second by second.
+- **A day of minute candles** is FYERS': prices move a minute at a time, and the price at any second is the close of the last minute that has closed by then, so at 09:15:59 no minute has closed and at 09:16:00 the 09:15 minute has.
+- **A stock's day** has no option chain: only its future can be traded.
+
+The simulator and the [Replay page](getting-started.md#watching-a-day-the-replay) share one replay per user. Opening a day here closes a replay open on the Replay page, and the page says so before you open. **Change the day** in the header brings the opener back.
+
+**The book lives with the day's replay.** It goes when the replay closes: when you open another day, here or on the Replay page, or after 30 minutes paused and unused. Export it first (below) to keep it.
+
+## Moving through the day
+
+The time bar shows the time (IST) and moves the day in steps:
+
+| Control | What it does |
+| --- | --- |
+| −1d, +1d | open the day before or after that the data holds, at the same time of day; off when there is none |
+| SOD, EOD | the start or the end of the day |
+| −1h, −30m, −15m, −5m, −1m, +1m, +5m, +15m, +30m, +1h | back or on by that much; a step past either end of the day stops at it |
+| Date | open any day the data holds |
+| Time | type a time (HH:MM:SS) and press Enter or leave the field |
+| Autoplay, Pause | play the day at 1x, 2x, 5x, 10x, 30x or 60x |
+| The slider | any second from the open to the close |
+
+Space plays or pauses. The arrow keys step one second (one minute with Shift), or on a candle day one minute (five with Shift).
+
+When the book holds a leg, opening another day asks first, since the book goes with its day.
+
+## Placing orders
+
+The **Option Chain** tab shows the underlying, its spot and its change since the day's first known spot, and the nearest future by expiry with its price and its own lots field and **B** and **S** buttons. Below it, the day's expiry with its days to expiry (a day's chain holds its nearest expiry only), the chain at the second, and the **synthetic future** at the ATM strike: the strike plus its call's last price less its put's.
+
+Each strike's call and put has a lots field (whole lots, 1 or more) with **B** to buy and **S** to sell.
+
+**An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. The book charges nothing: every figure is gross.
+
+An order is refused, with the reason in words, and nothing is placed when:
+
+- the contract has no price at that second (its strike is not on that second's chain, or it has not traded);
+- the day does not hold the contract (another expiry, a strike off the chain, no futures file for the day);
+- no lot size is in force for it;
+- the day has no option chain (a stock's day, or a candle day with only the spot).
+
+**An order on the other side of a contract you hold is an exit:** it closes that many lots, the oldest first, each realised at the fill, and any lots left over open a new leg on the order's side.
+
+## Positions
+
+The **Positions** tab lists every leg: whether it is included in the payoff, its side, the contract ("NIFTY 25,000 CE 2026-11-03", or "NIFTY future 2026-11-24"), the lots still open of those entered, the entry price and time, the price now and the MTM. **Exit** sends the opposite order for the leg's open lots, at the current price; a closed leg stays in the list with what it realised.
+
+The foot shows **Realised**, **Unrealised** and **Total**. When a leg has no price at the second, Unrealised and Total say "unknown" and why, rather than a number made up.
+
+Moving the time moves the prices, never the legs: a leg stays in the book if you move back before it was placed.
+
+The include switch is for the payoff and the Greeks only: a leg left out still counts in the MTM.
+
+## Saving and loading a book
+
+**Export** downloads the book as a file, `book-<underlying>-<date>.json`: each leg's contract, side, lots, entry and exits. **Import** loads such a file back, replacing the book. It is refused, and the book left as it was, when the file is not an exported book, is another underlying's, or names a contract the day lacks, the refusal naming the leg. Each imported leg takes the lot size in force now. Alerts are not in the file.
+
+## Payoff
+
+The **Payoff** tab works out the included legs at the second shown:
+
+- **Margin in use:** SPAN, exposure and premium, from the exchange's SPAN files for the day, as the replay works out a strategy's margin. With nothing held it says so; where the files cannot give a figure it says why.
+- **Total MTM**, **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
+- **Delta, Gamma, Theta and Vega**, with **Multiply by the lot size**.
+- **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the MTM now as a marker, over the spot ±8%.
+
+How the figures are made:
+
+- **At expiry:** each included leg's value at the horizon, less its entry, times its quantity, plus what its exits have realised. The horizon is the nearest expiry among the included legs; a future that expires later is carried to it at the repo rate.
+- **Max profit, Max loss and Breakevens** are exact, from the payoff's corners and its slope beyond the last strike. A side with no cap reads **Unlimited**, and Risk/reward then says it needs both a bounded profit and a bounded loss.
+- **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens.
+- **Today (T+0) and the Greeks** are Black-76 at each option's own IV at the second: on a day of seconds from the chain's bid and ask, on a candle day FYERS' IV for the minute, at the repo rate in force, with time run to the expiry's close.
+
+A figure that cannot be worked out reads "unknown" and why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown is left out and named.
+
+## Greeks
+
+The **Greeks** tab lists each included leg with its IV (a future has none) and its delta, gamma, theta and vega, and their total. Delta is per rupee of the forward, gamma per rupee, theta in rupees per calendar day and vega in rupees per volatility point. They are per lot by default; **Multiply by the lot size** shows them for the whole quantity, signed for the side. A future's delta is its quantity. A leg whose IV is unknown shows why across its row, and the total is then unknown too.
+
+## Charts
+
+**Show** picks the underlying's chart (the replay's own chart, with its timeframes and indicators, the Fibonacci ladder among them), the book's MTM, or both. The MTM line is the book's total at each second watched since the day was opened here, with each fill and exit marked.
+
+## Alerts
+
+The **Alerts** tab sets alerts on the book:
+
+| Alert on | Fires when |
+| --- | --- |
+| Target on the MTM | the book's total MTM is at or above the level, in ₹ |
+| Stop-loss on the MTM | the total MTM is at or below minus the level, in ₹ |
+| Delta | the book's total delta (as the Greeks show it with Multiply by the lot size ticked) reaches the level from the side it was on |
+| The underlying | the spot reaches the level, in ₹, from the side it was on |
+
+Type the level (rupees to the paisa, or a number for delta) and press **Add**; no level is filled in for you. A delta or underlying alert watches the way the value must move, "rising" or "falling", taken when it is set, or at the first second the value is known and off the level.
+
+The server checks every alert at every second the replay passes, whatever the speed, so a 60x play or a jump forward never skips one. **Each alert fires once,** at the first second its condition holds, and stays fired; an unknown value never fires it. An alert that has not fired has **Edit** and **Remove**; moving back in time takes its direction again from the second you land on.
+
+## Activity
+
+The **Activity** tab lists, in time order with the second of each, every fill and exit ("Sold 1 lot of NIFTY 25,000 CE 2026-11-03 at ₹101.70", an exit with what it realised) and every alert that fired.
+
+## What it does not do
+
+- It places no real order: StrategySpace has no way to.
+- A strategy cannot be attached here; the Replay page plays a strategy's day.
+- Only the day's nearest expiry is on the chain.
+- Fills take no slippage and no charges, and the book is not stored beyond its exported file.

@@ -145,22 +145,24 @@ describe('the rest of the Markdown', () => {
   })
 })
 
-describe('the four manuals as served', () => {
+describe('the five manuals as served', () => {
   const all = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
   const ids = new Set(all.flatMap((manual) => manual.headings.map((heading) => heading.id)))
 
-  it('are the getting started, strategies, expressions and sweeps manuals, in that order, each under its own title', () => {
+  it('are the getting started, strategies, expressions, sweeps and simulator manuals, in that order, each under its own title', () => {
     expect(MANUALS.map((manual) => [manual.id, manual.file])).toEqual([
       ['getting-started', 'getting-started.md'],
       ['strategies', 'strategies.md'],
       ['expressions', 'expressions.md'],
       ['sweeps', 'sweeps.md'],
+      ['simulator', 'simulator.md'],
     ])
     expect(all.map((manual) => manual.title)).toEqual([
       'Getting started with StrategySpace',
       'Writing a strategy: the document',
       'The expression language',
       'Parameters, sweeps and telling a real edge from a lucky one',
+      'Trading a day by hand: the option simulator',
     ])
   })
 
@@ -169,6 +171,7 @@ describe('the four manuals as served', () => {
     expect(ids).toContain('strategies-run-settings')
     expect(ids).toContain('getting-started-the-pages')
     expect(ids).toContain('expressions-worked-examples')
+    expect(ids).toContain('simulator-alerts')
   })
 
   it('give no in-page link a heading the page does not have', () => {

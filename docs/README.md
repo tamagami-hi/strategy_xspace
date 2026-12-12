@@ -59,7 +59,7 @@ Only documents that describe this project as it is, or that it was verified agai
 
 ## manual/: operating
 
-The dashboard also serves `strategies.md`, `expressions.md` and `sweeps.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
+The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md`, `sweeps.md` and `simulator.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
 
 | document | what it covers |
 | --- | --- |
@@ -71,5 +71,6 @@ The dashboard also serves `strategies.md`, `expressions.md` and `sweeps.md` at `
 | [strategies.md](manual/strategies.md) | The strategy document the New strategy page writes, opening with a whole document: every field, its allowed values and units, the strike rules, leg and overall risk, re-entry, the entry kinds, exit conditions, run settings and the validation codes. |
 | [expressions.md](manual/expressions.md) | The expression language of condition entries and exit conditions: syntax, types and units, every variable and contract field, every indicator and function the engine accepts (the spike score among them), which arguments a parameter may set, general worked examples (a premium-jump straddle, a future EMA crossover with an ATR stop, an opening-range breakout, an RSI condition with a VWAP filter, a `first_known` ladder) and what it cannot express. |
 | [sweeps.md](manual/sweeps.md) | Parameters and sweeps: declaring them, grid and random sweeps, objectives, walk-forward and the hold-out, the trial ledger, every validation figure and how to read it, and a worked example from a sweep to a hold-out, with a random-entry null built by hand. |
+| [simulator.md](manual/simulator.md) | The option simulator page (E3) for every user: opening a day, moving through it, orders and exits at the day's prices, positions, export and import, the payoff, POP and Greeks and how each is worked out, the charts, alerts and activity. |
 | [../release_manager/README.md](../release_manager/README.md) | The release pipeline and `status.sh`. |
 | [../release_manager/stacks/strategy_space/APP_GUIDE.md](../release_manager/stacks/strategy_space/APP_GUIDE.md) | Operating the stack on the VPS by hand: what runs, its mounts, rebuilding the replay store. |
