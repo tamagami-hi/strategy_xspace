@@ -1,4 +1,6 @@
+use super::days::Simulated;
 use super::input::{LeftOut, RowsUsed};
+use crate::registry::table::Registry;
 use crate::results::settings::{SpecialSessions, iso_date, optional_dates};
 use crate::results::view::StrategyVersion;
 use serde::{Deserialize, Serialize};
@@ -66,4 +68,30 @@ pub struct InstrumentRecord {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Instruments {
     pub instruments: Vec<InstrumentRecord>,
+}
+
+pub(super) fn instruments(simulated: &Simulated, registry: &Registry) -> Instruments {
+    let carried: BTreeSet<u32> = simulated
+        .fills
+        .iter()
+        .map(|fill| fill.security_id)
+        .chain(
+            simulated
+                .events
+                .iter()
+                .filter_map(|event| event.security_id),
+        )
+        .collect();
+    Instruments {
+        instruments: carried
+            .into_iter()
+            .filter_map(|id| {
+                let key = registry.key(id)?;
+                Some(InstrumentRecord {
+                    id,
+                    key: key.spelling(),
+                })
+            })
+            .collect(),
+    }
 }

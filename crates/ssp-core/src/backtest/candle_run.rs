@@ -2,7 +2,7 @@ use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
 use super::candle_fills::fill_candles;
 use super::days::{Simulated, Wave};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
-use super::record::{CandlesRecord, INSTRUMENTS_FILE, InstrumentRecord, Instruments, RunRecord};
+use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
 use super::run::{applied, backtestable, checked, labelled_view, record};
 use super::session::traded_underlying;
 use super::vix::VixSource;
@@ -14,11 +14,10 @@ use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
 
 use crate::registry::minutes::Pricing;
-use crate::registry::table::Registry;
 use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::json::write_json;
 use crate::spec::breakout::range_days;
-use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
+use crate::spec::document::{Document, Instrument, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::{BarTimeframe, DataMode};
 use crate::tables::RiskFreeRateRow;
@@ -36,7 +35,7 @@ pub fn run_on_candles(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, candles, extras.accepted)?;
-    let ran = simulated(input, document, candles, extras, progress, stop)?;
+    let ran = simulated(input, (document, None), candles, extras, progress, stop)?;
     finished(input, candles, extras.risk_free_rates, ran, None)
 }
 
@@ -65,7 +64,7 @@ pub(super) fn refused(
 
 pub(super) fn simulated(
     input: &RunInput<'_>,
-    document: Document,
+    (document, entries_end): (Document, Option<u64>),
     candles: &CandleRun<'_>,
     extras: &Extras<'_>,
     progress: &mut dyn FnMut(&Progress),
@@ -77,8 +76,12 @@ pub(super) fn simulated(
         candles,
         candle_timeframe(input.fields.bar_timeframe)?,
     )?;
-    let (simulated, survey) =
-        simulate_on_candles(input, &applied, &source, candles, extras, stop, progress)?;
+    let run = Walking {
+        source: &source,
+        candles,
+        entries_end,
+    };
+    let (simulated, survey) = simulate_on_candles(input, &applied, &run, extras, stop, progress)?;
     Ok(CandleRan {
         document,
         applied,
@@ -195,15 +198,21 @@ fn reads_vwap(document: &Document) -> bool {
     })
 }
 
+struct Walking<'a> {
+    source: &'a PathSource,
+    candles: &'a CandleRun<'a>,
+    entries_end: Option<u64>,
+}
+
 fn simulate_on_candles(
     input: &RunInput<'_>,
     document: &Document,
-    source: &PathSource,
-    candles: &CandleRun<'_>,
+    run: &Walking<'_>,
     extras: &Extras<'_>,
     stop: &AtomicBool,
     progress: &mut dyn FnMut(&Progress),
 ) -> Result<(Simulated, Survey), RunError> {
+    let (source, candles) = (run.source, run.candles);
     let underlying = source.underlying();
     let fields = input.fields;
     let range = (fields.date_from, fields.date_to);
@@ -229,7 +238,7 @@ fn simulate_on_candles(
         minute_rows: &surveyed.minute_rows,
         threads: 1,
         keep_equity: true,
-        entries_end: &[],
+        entries_end: std::slice::from_ref(&run.entries_end),
     };
     let feed = Feed {
         clock: Clock::new(source.clone(), days.run_dates()),
@@ -272,11 +281,6 @@ fn refuse_document(document: &Document, candles: &CandleRun<'_>) -> Result<(), R
     if let Underlying::Stock { symbol } = &document.underlying {
         return Err(unsupported(format!(
             "a stock strategy ({symbol}) on candles {LATER}"
-        )));
-    }
-    if document.strategy_type != StrategyType::Intraday {
-        return Err(unsupported(format!(
-            "an ohlc run is intraday; a BTST or positional strategy {LATER}"
         )));
     }
     if document
@@ -338,32 +342,6 @@ fn label(candles: &CandleRun<'_>, bar_seconds: u64) -> String {
     )
 }
 
-fn instruments(simulated: &Simulated, registry: &Registry) -> Instruments {
-    let carried: BTreeSet<u32> = simulated
-        .fills
-        .iter()
-        .map(|fill| fill.security_id)
-        .chain(
-            simulated
-                .events
-                .iter()
-                .filter_map(|event| event.security_id),
-        )
-        .collect();
-    Instruments {
-        instruments: carried
-            .into_iter()
-            .filter_map(|id| {
-                let key = registry.key(id)?;
-                Some(InstrumentRecord {
-                    id,
-                    key: key.spelling(),
-                })
-            })
-            .collect(),
-    }
-}
-
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc.rs"]
 mod ohlc_tests;
@@ -391,3 +369,7 @@ mod vwap_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_bars.rs"]
 mod bar_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_holds.rs"]
+mod hold_tests;

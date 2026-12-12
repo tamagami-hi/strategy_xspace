@@ -106,33 +106,22 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         "{}",
         refused.text
     );
-    let btst = with(|spec| {
-        spec["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:16:00" });
-        spec["timing"]["exit_time"] = Value::Null;
-        spec["timing"]["no_reentry_after"] = Value::Null;
-    });
     let stock = with(|spec| {
         spec["underlying"] = json!({ "type": "stock", "symbol": "RELIANCE" });
         spec["legs"].as_array_mut().unwrap().truncate(1);
         spec["legs"][0]["instrument"] = json!({ "type": "future", "slot": "current" });
         spec["legs"][0]["strike"] = Value::Null;
     });
-    let mut asked = Vec::new();
-    for spec in [btst, stock] {
-        let held = strategy_of(&app, &admin, spec).await;
-        asked.push(ohlc_body(held, colour()));
-    }
-    for body in asked {
-        let refused = post_run(&app, &admin, body).await;
-        assert_eq!(
-            code(&refused),
-            (422, Some("unconfigured")),
-            "{}",
-            refused.text
-        );
-        let message = refused.body["error"]["message"].as_str().unwrap();
-        assert!(message.contains(LATER), "{message}");
-    }
+    let stock = strategy_of(&app, &admin, stock).await;
+    let refused = post_run(&app, &admin, ohlc_body(stock, colour())).await;
+    assert_eq!(
+        code(&refused),
+        (422, Some("unconfigured")),
+        "{}",
+        refused.text
+    );
+    let message = refused.body["error"]["message"].as_str().unwrap();
+    assert!(message.contains(LATER), "{message}");
     let mut quoted = put_credit();
     quoted["selection_price"] = json!("mid");
     let quoted = strategy_of(&app, &admin, quoted).await;

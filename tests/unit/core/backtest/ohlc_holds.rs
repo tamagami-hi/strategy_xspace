@@ -1,0 +1,141 @@
+use crate::backtest::ohlc_support::{
+    LOT, MONDAY, OhlcBench, candles, ohlc_fields, put_credit, run_week,
+};
+use crate::backtest::support::read_only;
+use crate::candles::path::PathOrder;
+use crate::candles::support::candle_fixtures;
+use crate::clock::unix_second;
+use crate::results::events::{EVENTS_FILE, Event};
+use crate::results::fills::{FILLS_FILE, Fill, FillReason, Side};
+use crate::results::table::read_table;
+use crate::spec::document::Document;
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use time::macros::{date, time};
+use time::{Date, Time};
+
+const TUESDAY: Date = date!(2026 - 07 - 28);
+const IN_THE_MONEY: i64 = 2_510_000;
+
+fn held_week() -> PathBuf {
+    candle_fixtures().join("RUN_HOLD")
+}
+
+fn at(day: Date, clock: Time) -> i64 {
+    (unix_second(day, clock) * 1_000) as i64
+}
+
+fn held(kind: Value, change: impl FnOnce(&mut Value)) -> Document {
+    let mut document = put_credit();
+    document["strategy_type"] = kind;
+    document["timing"]["exit_time"] = Value::Null;
+    document["timing"]["no_reentry_after"] = Value::Null;
+    document["overall_risk"] = Value::Null;
+    change(&mut document);
+    read_only(&document)
+}
+
+fn seen(fills: &[Fill]) -> Vec<(i64, u16, Side, i64, FillReason)> {
+    fills
+        .iter()
+        .map(|fill| {
+            assert_eq!(fill.quantity, LOT);
+            (fill.ts, fill.leg, fill.side, fill.fill_price, fill.reason)
+        })
+        .collect()
+}
+
+#[test]
+fn a_btst_run_on_candles_exits_at_the_next_candle_days_close_frame() {
+    let document = held(
+        json!({ "type": "btst", "exit_next_day_at": "09:16:00" }),
+        |document| document["filters"]["weekdays"] = json!(["mon"]),
+    );
+    let root = run_week();
+    let run = candles(&root, PathOrder::Colour);
+    let fills = OhlcBench::new().fills(&document, ohlc_fields(MONDAY, TUESDAY), &run);
+    let entered = at(MONDAY, time!(09:20:15));
+    let exited = at(TUESDAY, time!(09:16:15));
+    assert_eq!(
+        seen(&fills),
+        [
+            (entered, 0, Side::Sell, 8_000 - 50, FillReason::Entry),
+            (entered, 1, Side::Buy, 1_600 + 50, FillReason::Entry),
+            (exited, 0, Side::Buy, 8_000 + 50, FillReason::TimeExit),
+            (exited, 1, Side::Sell, 1_600 - 50, FillReason::TimeExit),
+        ]
+    );
+}
+
+fn to_expiry() -> Document {
+    held(
+        json!({ "type": "positional", "entry_dte": 1, "exit_dte": 0, "exit_at": "15:50:00" }),
+        |document| {
+            document["session"]["end"] = json!("16:00:00");
+            let mut leg = document["legs"][0].clone();
+            leg["action"] = json!("buy");
+            leg["strike"] = json!({ "type": "exact_strike", "strike_paise": IN_THE_MONEY });
+            document["legs"] = json!([leg]);
+        },
+    )
+}
+
+#[test]
+fn a_positional_run_on_candles_settles_at_expiry_on_the_rounded_proxy() {
+    let root = held_week();
+    let run = candles(&root, PathOrder::Colour);
+    let (folder, result) = OhlcBench::new().run(&to_expiry(), ohlc_fields(MONDAY, TUESDAY), &run);
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let entry_price = (IN_THE_MONEY - 2_500_000) + 6_800;
+    let proxy = 2_500_000 + 51;
+    let intrinsic = IN_THE_MONEY - proxy;
+    assert_eq!(fills.len(), 2);
+    assert_eq!(
+        (fills[0].ts, fills[0].side, fills[0].fill_price),
+        (at(MONDAY, time!(09:20:15)), Side::Buy, entry_price + 50)
+    );
+    let settled = &fills[1];
+    assert_eq!(settled.reason, FillReason::Expiry);
+    assert_eq!(settled.date, TUESDAY);
+    assert_eq!(settled.fill_price, intrinsic);
+    assert!(settled.settlement_approximate);
+    assert_eq!(
+        settled.charges.stt_on_exercise,
+        Some(intrinsic as i128 * LOT as i128 * 1_500_000)
+    );
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let settlement = events
+        .iter()
+        .find(|event| event.kind == "settlement")
+        .unwrap();
+    let detail: Value = serde_json::from_str(&settlement.detail).unwrap();
+    assert_eq!(detail["sum_paise"], (120 * 2_500_000 + 6_060).to_string());
+    assert_eq!(detail["captured_seconds"], 120);
+    assert_eq!(detail["spot_paise"], proxy);
+    assert_eq!(detail["cash_paise"], intrinsic);
+    assert_eq!(detail["approximate"], true);
+}
+
+#[test]
+fn an_intraday_run_on_candles_still_squares_off_the_same_day() {
+    let document = read_only(&put_credit());
+    let root = run_week();
+    let run = candles(&root, PathOrder::Colour);
+    let fills = OhlcBench::new().fills(&document, ohlc_fields(MONDAY, TUESDAY), &run);
+    let dates: Vec<(Date, FillReason)> =
+        fills.iter().map(|fill| (fill.date, fill.reason)).collect();
+    assert_eq!(
+        dates,
+        [
+            (MONDAY, FillReason::Entry),
+            (MONDAY, FillReason::Entry),
+            (MONDAY, FillReason::TimeExit),
+            (MONDAY, FillReason::TimeExit),
+            (TUESDAY, FillReason::Entry),
+            (TUESDAY, FillReason::Entry),
+            (TUESDAY, FillReason::TimeExit),
+            (TUESDAY, FillReason::TimeExit),
+        ]
+    );
+}

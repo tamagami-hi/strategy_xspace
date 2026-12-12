@@ -104,22 +104,6 @@ fn a_day_timeframe_is_refused_naming_its_files() {
 }
 
 #[test]
-fn a_held_strategy_is_refused() {
-    let mut document = put_credit();
-    document["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:20:00" });
-    document["timing"]["exit_time"] = Value::Null;
-    let error = refused(
-        &OhlcBench::new(),
-        document,
-        ohlc_fields(WEDNESDAY, THURSDAY),
-    );
-    assert!(
-        unsupported(&error).contains("BTST or positional"),
-        "{error}"
-    );
-}
-
-#[test]
 fn a_document_reading_atm_iv_without_an_iv_form_is_refused() {
     let mut document = put_credit();
     document["exit_conditions"] = json!([{ "exit": "all", "expr": "atm_iv > 0.5" }]);

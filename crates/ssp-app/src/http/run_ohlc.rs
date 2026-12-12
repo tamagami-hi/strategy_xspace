@@ -10,7 +10,7 @@ use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::expr::Program;
-use ssp_core::spec::document::{Document, StrategyType, Underlying};
+use ssp_core::spec::document::{Document, Underlying};
 use ssp_core::spec::expr_texts::programs;
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use time::Date;
@@ -86,11 +86,6 @@ pub(crate) fn refused_on_candles(
     if let Underlying::Stock { symbol } = &document.underlying {
         return Err(ApiError::unconfigured(format!(
             "a stock strategy ({symbol}) on candles {LATER}"
-        )));
-    }
-    if document.strategy_type != StrategyType::Intraday {
-        return Err(ApiError::unconfigured(format!(
-            "an ohlc run is intraday; a BTST or positional strategy {LATER}"
         )));
     }
     Ok(())

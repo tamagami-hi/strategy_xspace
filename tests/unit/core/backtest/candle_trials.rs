@@ -161,3 +161,32 @@ fn a_trial_that_cannot_run_refuses_the_wave_before_any_trial_is_written() {
     assert!(ran.seen.is_empty());
     assert!(files_in(ran.folders[0].path()).is_empty());
 }
+
+#[test]
+fn a_hold_past_the_window_on_candles_is_purged_and_counted_as_per_second() {
+    let bench = OhlcBench::new();
+    let mut spec = put_credit();
+    spec["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:16:00" });
+    spec["timing"]["exit_time"] = Value::Null;
+    spec["timing"]["no_reentry_after"] = Value::Null;
+    spec["overall_risk"] = Value::Null;
+    spec["parameters"] = json!({
+        "lots": { "value": 1, "sweep": { "from": 1, "to": 1, "step": 1 } }
+    });
+    spec["legs"][0]["lots"] = json!({ "param": "lots" });
+    let document = read_only(&spec);
+    let ran = run(&bench, &document, &[sl_lots()], Some(1));
+    ran.result.unwrap();
+    let folder = ran.folders[0].path();
+    let metrics: Value =
+        serde_json::from_slice(&fs::read(folder.join(METRICS_FILE)).unwrap()).unwrap();
+    assert_eq!(metrics["trades_dropped"], 2);
+    let fills: Vec<crate::results::fills::Fill> =
+        crate::results::table::read_table(&folder.join(crate::results::fills::FILLS_FILE)).unwrap();
+    let dates: Vec<_> = fills.iter().map(|fill| fill.date).collect();
+    assert_eq!(dates, [WEDNESDAY, WEDNESDAY, THURSDAY, THURSDAY]);
+}
+
+fn sl_lots() -> ParamValues {
+    BTreeMap::from([("lots".to_string(), ParamValue::Number("1".to_string()))])
+}

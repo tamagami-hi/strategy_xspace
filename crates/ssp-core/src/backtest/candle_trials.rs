@@ -1,13 +1,9 @@
 use super::candle::CandleRun;
 use super::candle_run::{finished, refused, simulated};
-use super::days::Simulated;
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::purge::spanning;
 use super::trials::{Trial, TrialProgress, trial_document};
 use std::sync::atomic::AtomicBool;
-
-const HELD_PAST: &str =
-    "a trade on candles held past its window's end waits on C1's later tasks (E1 T4)";
 
 pub fn run_trials_on_candles(
     input: &RunInput<'_>,
@@ -46,11 +42,23 @@ pub fn run_trials_on_candles(
                 days_total: day.days_total,
             });
         };
-        let ran = simulated(&one, document.clone(), candles, extras, &mut report, stop)?;
-        let dropped = extras
-            .embargo
-            .map(|embargo| held_out(&ran.simulated, embargo))
-            .transpose()?;
+        let mut ran = simulated(
+            &one,
+            (document.clone(), None),
+            candles,
+            extras,
+            &mut report,
+            stop,
+        )?;
+        let entered = ran.simulated.trades.len();
+        if let Some(embargo) = extras.embargo {
+            while let Some(end) = spanning(&ran.simulated, embargo)? {
+                let shorter = (document.clone(), Some(end));
+                ran = simulated(&one, shorter, candles, extras, &mut report, stop)?;
+            }
+        }
+        let kept = ran.simulated.trades.len();
+        let dropped = extras.embargo.map(|_| entered.saturating_sub(kept));
         let summary = finished(&one, candles, extras.risk_free_rates, ran, dropped)?;
         done(index, &summary);
         progress(&TrialProgress {
@@ -62,13 +70,6 @@ pub fn run_trials_on_candles(
         });
     }
     Ok(())
-}
-
-fn held_out(simulated: &Simulated, embargo: usize) -> Result<usize, RunError> {
-    match spanning(simulated, embargo)? {
-        None => Ok(0),
-        Some(_) => Err(RunError::Unsupported(HELD_PAST.to_string())),
-    }
 }
 
 #[cfg(test)]
