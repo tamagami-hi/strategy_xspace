@@ -6,8 +6,8 @@ writers need:
     /usr/bin/python3.14 tests/fixtures/candles/generate.py \
         --tickvault /home/nethunter07/PROJECTS/market_data_dwndr
 
-It replaces OHLC/, PATH/, RUN/, RUN_B/, RUN_CAS/, RUN_5M/, RUN_HOLD/, broken/ and
-manifest.json beside
+It replaces OHLC/, PATH/, RUN/, RUN_B/, RUN_CAS/, RUN_5M/, RUN_HOLD/, SIDS/,
+broken/ and manifest.json beside
 itself and writes nothing else outside its temporary folder. OHLC/ is an OHLC
 root as `frames` lays it out (1MIN/INDEX, CHAIN, FUTURES, EQUITY), days.py its
 days; PATH/ is C1's NIFTY week of four-frame minutes, path_days.py its days;
@@ -15,12 +15,13 @@ RUN/ and RUN_B/ are C1's week for an ohlc run's fills, run_days.py its days;
 RUN_CAS/ is C1's week whose spot ends before its chain, cas_days.py its days;
 RUN_5M/ is E1 T2's 5-minute day beside a 1-minute one, bar_days.py its days;
 RUN_HOLD/ is E1 T4's Monday and its Tuesday expiry, hold_days.py its days;
-broken/<case>/ is one hand-broken file each, broken_cases.py its cases. The
+SIDS/ is E4 T3's day of instruments the registry's tests name, sid_days.py its
+days; broken/<case>/ is one hand-broken file each, broken_cases.py its cases. The
 manifest holds what the writers' own Python decoders read back from each file
 (header, stamps, flag tallies and sums; OHLC/'s under "files", PATH/'s, RUN/'s,
-RUN_B/'s, RUN_CAS/'s, RUN_5M/'s and RUN_HOLD/'s under "path_files",
-"run_files", "run_b_files", "run_cas_files", "run_5m_files" and
-"run_hold_files"), the file's
+RUN_B/'s, RUN_CAS/'s, RUN_5M/'s, RUN_HOLD/'s and SIDS/'s under "path_files",
+"run_files", "run_b_files", "run_cas_files", "run_5m_files", "run_hold_files"
+and "sid_files"), the file's
 and its body's sha256, and, with --tickvault, what tickvault's scan_frames
 finds in the body. Run again, it
 writes the same bytes; tests/python/fyers/test_candle_fixtures.py checks
@@ -51,7 +52,17 @@ COMMAND = (
     "/usr/bin/python3.14 tests/fixtures/candles/generate.py "
     "--tickvault /home/nethunter07/PROJECTS/market_data_dwndr"
 )
-TOPS = ("OHLC", "PATH", "RUN", "RUN_B", "RUN_CAS", "RUN_5M", "RUN_HOLD", "broken")
+TOPS = (
+    "OHLC",
+    "PATH",
+    "RUN",
+    "RUN_B",
+    "RUN_CAS",
+    "RUN_5M",
+    "RUN_HOLD",
+    "SIDS",
+    "broken",
+)
 LISTS = (
     "files",
     "path_files",
@@ -60,6 +71,7 @@ LISTS = (
     "run_cas_files",
     "run_5m_files",
     "run_hold_files",
+    "sid_files",
 )
 OUTPUTS = (*TOPS, "manifest.json")
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
@@ -210,11 +222,12 @@ def build(out: Path, codec, tickvault: Path | None = None) -> dict:
     cas = sibling("cas_days").write_all(out / "RUN_CAS", codec, days, runs)
     bars = sibling("bar_days").write_all(out / "RUN_5M", codec, days, runs)
     held = sibling("hold_days").write_all(out / "RUN_HOLD", codec, days, runs)
+    sids = sibling("sid_days").write_all(out / "SIDS", codec, days)
     skipped = days.write_skipped(ohlc, codec)
     with tempfile.TemporaryDirectory(dir=out) as scratch:
         listed = [
             [file_entry(out, p, codec, tickvault, Path(scratch)) for p in paths]
-            for paths in (written, week, run, run_b, cas, bars, held)
+            for paths in (written, week, run, run_b, cas, bars, held, sids)
         ]
     return {
         "command": COMMAND,
@@ -287,6 +300,7 @@ def main() -> None:
         f"{len(manifest['run_cas_files'])} closing-auction-week files, "
         f"{len(manifest['run_5m_files'])} five-minute-day files, "
         f"{len(manifest['run_hold_files'])} held-week files, "
+        f"{len(manifest['sid_files'])} security-id files, "
         f"{len(manifest['skipped'])} skipped files, "
         f"{len(manifest['broken'])} broken copies in {args.out}"
     )

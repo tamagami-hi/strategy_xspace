@@ -271,7 +271,7 @@ impl<'a> Assigner<'a> {
         {
             return id;
         }
-        let id = self.registry.assigned() + self.added.len() as u32 + 1;
+        let id = self.registry.assigned() + self.pending.len() as u32 + 1;
         self.pending.insert(key.clone(), id);
         self.added.push(KeyRecord { id, key });
         id
@@ -279,6 +279,10 @@ impl<'a> Assigner<'a> {
 
     pub(crate) fn added(self) -> Vec<KeyRecord> {
         self.added
+    }
+
+    pub(crate) fn take_added(&mut self) -> Vec<KeyRecord> {
+        std::mem::take(&mut self.added)
     }
 }
 

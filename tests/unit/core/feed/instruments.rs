@@ -141,3 +141,37 @@ fn one_instrument_answers_by_id_or_key_with_its_token_and_a_new_key_has_none() {
     );
     assert_eq!(KindFilter::parse("XX").unwrap_err().code(), "bad_request");
 }
+
+#[test]
+fn a_candle_only_instrument_is_listed_without_seconds_and_candle_days_are_not_archived_days() {
+    let log = fs::read(fixtures().join("registry/registry.v1.candles.log")).unwrap();
+    let feed = Feed {
+        registry: Arc::new(read_log(&log).registry),
+        ..feed()
+    };
+    let asked = InstrumentQuery {
+        q: Some("TCS".to_string()),
+        ..query()
+    };
+    let page = feed.instruments(&asked);
+    assert_eq!(page.rows.len(), 1);
+    let row = &page.rows[0];
+    assert_eq!(row.instrument.security_id, Some(282));
+    assert_eq!(
+        (row.first_date, row.last_date, row.has_seconds),
+        (None, None, false)
+    );
+    let (found, _) = feed.instrument("EQ:NSE:TCS").unwrap();
+    assert_eq!(found, *row);
+    let (nifty, _) = feed.instrument("IDX:NSE:NIFTY").unwrap();
+    assert!(nifty.has_seconds);
+    assert_eq!(nifty.first_date, Some(date!(2026 - 08 - 27)));
+    let (unregistered, _) = feed.instrument("FUT:NFO:NIFTY:2031-01-30").unwrap();
+    assert_eq!(unregistered.instrument.security_id, None);
+    assert!(unregistered.has_seconds);
+    let on_a_candle_day = InstrumentQuery {
+        date: Some(date!(2018 - 03 - 01)),
+        ..query()
+    };
+    assert!(feed.instruments(&on_a_candle_day).rows.is_empty());
+}

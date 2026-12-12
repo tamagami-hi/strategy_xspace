@@ -7,6 +7,8 @@ use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::object::Catalogue;
+use ssp_core::registry::candle_keys::candle_source;
+use ssp_core::registry::candles::CandleRegistration;
 use ssp_core::registry::market::{MarketRow, market_file};
 use ssp_core::registry::register::source_of;
 use ssp_core::registry::table::Registry;
@@ -30,6 +32,7 @@ pub struct Report {
     pub log: Option<LogReport>,
     pub ids: Option<IdsReport>,
     pub rebuild: Option<RebuildReport>,
+    pub candles: Option<CandleReport>,
     pub market: Option<MarketReport>,
     pub catalogue: Option<Catalogue>,
     pub timing: Timing,
@@ -60,6 +63,65 @@ pub struct SourceDayReport {
     pub date: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub underlyings: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CandleReport {
+    pub root: String,
+    pub root_found: bool,
+    pub dates: u64,
+    pub source_days: u64,
+    pub new_keys: u64,
+    pub already_registered: u64,
+    pub refused: Vec<RefusedReport>,
+    pub left_out: Vec<LeftOutReport>,
+    pub skipped: BTreeMap<&'static str, u64>,
+    pub unreadable: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LeftOutReport {
+    pub source: String,
+    pub reason: String,
+    pub days: u64,
+    pub first_date: String,
+    pub last_date: String,
+}
+
+pub fn candle_report(root: &Path, registration: &CandleRegistration) -> CandleReport {
+    let refused = registration.refused.iter().map(|day| RefusedReport {
+        source: candle_source(&day.place),
+        underlying: None,
+        date: day.place.date.to_string(),
+        error: ErrorReport {
+            kind: day.error.kind(),
+            detail: day.error.to_string(),
+        },
+    });
+    let left_out = registration
+        .left_out
+        .iter()
+        .map(|(source, left)| LeftOutReport {
+            source: source.clone(),
+            reason: left.reason.clone(),
+            days: left.days,
+            first_date: left.first.to_string(),
+            last_date: left.last.to_string(),
+        });
+    let skipped = registration.skipped.iter();
+    let unreadable = registration.unreadable.iter();
+    CandleReport {
+        root: root.display().to_string(),
+        root_found: registration.root_found,
+        dates: registration.dates,
+        source_days: registration.source_days,
+        new_keys: registration.new_keys,
+        already_registered: registration.already_registered,
+        refused: refused.collect(),
+        left_out: left_out.collect(),
+        skipped: skipped.map(|(skip, count)| (skip.name(), *count)).collect(),
+        unreadable: unreadable.map(|path| path.display().to_string()).collect(),
+    }
 }
 
 #[derive(Debug, Serialize)]

@@ -15,7 +15,11 @@ fn fixtures() -> PathBuf {
 }
 
 pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
-    let log = std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
+    state_on(gate, limits, "registry.v1.matrix.log")
+}
+
+pub(crate) fn state_on(gate: Gate, limits: LimitSettings, golden: &str) -> FeedState {
+    let log = std::fs::read(fixtures().join("registry").join(golden)).unwrap();
     let feed = Feed {
         archive: fixtures().join("archive"),
         store: None,

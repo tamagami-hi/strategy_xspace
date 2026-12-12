@@ -26944,6 +26944,505 @@
    "tickvault": null
   }
  ],
+ "sid_files": [
+  {
+   "path": "SIDS/1MIN/EQUITY/NSE/2026/2026-10-29.bin.zst",
+   "bytes": 241,
+   "sha256": "d565753602e75186bd07b40bcedb2c5f1ef047694ce6df508a4a02de1f9fd4d8",
+   "body_bytes": 1118,
+   "body_sha256": "1a1d3cb43de19ffae12cfd16e8e9572953172290a7dfbb7ba8199aaf8f4684a1",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "EQUITY",
+    "exchange": "NSE",
+    "name": "",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "NSE:M&M-EQ",
+      "kind": "equity",
+      "expiry": "",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:INFY-EQ",
+      "kind": "equity",
+      "expiry": "",
+      "strike_paise": 0,
+      "side": ""
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 6,
+     "flags": {
+      "1": 6,
+      "2": 6,
+      "4": 6,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 1410600,
+      "high": 1411500,
+      "low": 1410000,
+      "close": 1410840,
+      "volume": 4800,
+      "oi": 0
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst",
+   "bytes": 264,
+   "sha256": "e48303754ac1d1f5f6b1ea8e6846a7065cc731a4d62581fa3b3136a70d5e014d",
+   "body_bytes": 1151,
+   "body_sha256": "1da42f41e7408f58df941b197e59714357e6c7d9298b153c1a4446784f3a09c0",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "FUTURES",
+    "exchange": "NSE",
+    "name": "M&M",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "NSE:M&M26NOVFUT",
+      "kind": "future",
+      "expiry": "2026-11-24",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:M&M27FEBFUT",
+      "kind": "future",
+      "expiry": "2027-02-23",
+      "strike_paise": 0,
+      "side": ""
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 6,
+     "flags": {
+      "1": 6,
+      "2": 6,
+      "4": 6,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 1928100,
+      "high": 1929000,
+      "low": 1927500,
+      "close": 1928340,
+      "volume": 1800,
+      "oi": 240000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/FUTURES/NSE/NIFTYNXT50/2026/2026-10-29.bin.zst",
+   "bytes": 227,
+   "sha256": "0028692da4357f7e36078b18380baab44b9d63ddc60fb96a453207e820488bbb",
+   "body_bytes": 827,
+   "body_sha256": "1f9a607969046555f37fdc09be2d5ea02e1157da702c1d1f3f759973bf4403ad",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "FUTURES",
+    "exchange": "NSE",
+    "name": "NIFTYNXT50",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "NSE:NIFTYNXT5026NOVFUT",
+      "kind": "future",
+      "expiry": "2026-11-24",
+      "strike_paise": 0,
+      "side": ""
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 3,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 963300,
+      "high": 963750,
+      "low": 963000,
+      "close": 963420,
+      "volume": 900,
+      "oi": 120000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst",
+   "bytes": 404,
+   "sha256": "b2d16cc9762f2f89244d1e80d50b3487a71d1efbc6ef4ec0b4fe6e15f0c8c7c8",
+   "body_bytes": 2759,
+   "body_sha256": "3b09bbe0bff11f9d071236d0d2d098ffbec59a544f6bb0ab5f8891a3647fa1fd",
+   "schema": "candle-chain",
+   "version": 1,
+   "header": {
+    "timeframe": "1MIN",
+    "trading_date": "2026-10-29",
+    "exchange": "NSE",
+    "underlying": "M&M",
+    "expiry_date": "2026-11-24",
+    "source": "fyers",
+    "spot_symbol": "NSE:M&M-EQ",
+    "vix_symbol": "NSE:INDIAVIX-INDEX",
+    "atm_strike_paise": 320000,
+    "schema_version": 1
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "spot": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 3,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 960300,
+      "high": 960750,
+      "low": 960000,
+      "close": 960420,
+      "volume": 2700,
+      "oi": 0
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "vix": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 0,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 3753,
+      "high": 4203,
+      "low": 3453,
+      "close": 3873,
+      "volume": 0,
+      "oi": 0
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "calls": {
+     "cells": 9,
+     "flags": {
+      "1": 9,
+      "2": 9,
+      "4": 9,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 72090,
+      "high": 73440,
+      "low": 71190,
+      "close": 72450,
+      "volume": 675,
+      "oi": 45000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "puts": {
+     "cells": 9,
+     "flags": {
+      "1": 9,
+      "2": 9,
+      "4": 9,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 17910,
+      "high": 19260,
+      "low": 17010,
+      "close": 18270,
+      "volume": 450,
+      "oi": 36000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/FNO/NSE/NIFTY/2026/2026-10-29.bin.zst",
+   "bytes": 310,
+   "sha256": "1044d7e62dbab691a8dd1e325e31f76556d9f6f78c7e390e91a05cf4034107de",
+   "body_bytes": 1505,
+   "body_sha256": "fe256f9d8bef7dcf166578e68ef995444ef4789da14f53d4cbbaf445bda39279",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "FNO",
+    "exchange": "NSE",
+    "name": "NIFTY",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "NSE:NIFTY26NOVFUT",
+      "kind": "future",
+      "expiry": "2026-11-24",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:NIFTY26N1024200CE",
+      "kind": "option",
+      "expiry": "2026-11-10",
+      "strike_paise": 2420000,
+      "side": "CE"
+     },
+     {
+      "symbol": "NSE:NIFTY26N1024200PE",
+      "kind": "option",
+      "expiry": "2026-11-10",
+      "strike_paise": 2420000,
+      "side": "PE"
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 9,
+     "flags": {
+      "1": 9,
+      "2": 9,
+      "4": 9,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 7323900,
+      "high": 7325250,
+      "low": 7323000,
+      "close": 7324260,
+      "volume": 4950,
+      "oi": 27300000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/FNO/NSE/M_M/2026/2026-10-29.bin.zst",
+   "bytes": 269,
+   "sha256": "c4c5cff31cfe28667747fa850d379f33038c346a403746d43b99b01525374452",
+   "body_bytes": 1152,
+   "body_sha256": "f8a74f17e590f0401692a900a2c7132631a294f8a308ceb186cbd6c341d0f04a",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "FNO",
+    "exchange": "NSE",
+    "name": "M&M",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "NSE:M&M26NOVFUT",
+      "kind": "future",
+      "expiry": "2026-11-24",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:M&M26NOV3200CE",
+      "kind": "option",
+      "expiry": "2026-11-24",
+      "strike_paise": 320000,
+      "side": "CE"
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 6,
+     "flags": {
+      "1": 6,
+      "2": 6,
+      "4": 6,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 975600,
+      "high": 976500,
+      "low": 975000,
+      "close": 975840,
+      "volume": 1125,
+      "oi": 135000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
+  }
+ ],
  "skipped": [
   {
    "path": "OHLC/1MIN/INDEX/NSE/NIFTY/2026/2026-10-30.bin.zst.partial",

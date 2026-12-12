@@ -1,6 +1,7 @@
 use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::layout::{MatrixKind, Underlying, chain_day_files, matrix_day_files};
 use crate::archive::matrix::scan::scan_matrix_day;
+use crate::registry::candle_keys::{StockEvidence, derive_candle, is_candle_source, place_of};
 use crate::registry::key::Index;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::matrix::{MatrixDerived, derive_matrix};
@@ -44,6 +45,10 @@ impl Rebuild {
 }
 
 pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
+    rebuild_check_with(archive, None, folder)
+}
+
+pub fn rebuild_check_with(archive: &Path, candles: Option<&Path>, folder: &Path) -> Rebuild {
     let rebuild = Rebuild {
         source_days: 0,
         keys: 0,
@@ -65,10 +70,14 @@ pub fn rebuild_check(archive: &Path, folder: &Path) -> Rebuild {
     let read = read_log(&bytes);
     let mut rebuild = rebuild;
     let mut registry = Registry::default();
+    let mut roots = Roots {
+        archive,
+        candles: candles.map(|root| (root, StockEvidence::new(root))),
+    };
     for batch in &read.batches {
         let day = &batch.day;
         let given = withdrawn.lists(day.date, &day.source);
-        if !given && let Err(detail) = check_batch(archive, batch, &registry) {
+        if !given && let Err(detail) = check_batch(&mut roots, batch, &registry) {
             return rebuild.stop(Some(day.date), Some(day.source.clone()), detail);
         }
         if let Err(error) = registry.apply_batch(batch) {
@@ -108,7 +117,43 @@ fn not_classified(source: &str, names: &[&str]) -> String {
     )
 }
 
-fn derive_again(archive: &Path, day: &DayRecord, registry: &Registry) -> Result<Batch, String> {
+struct Roots<'r> {
+    archive: &'r Path,
+    candles: Option<(&'r Path, StockEvidence<'r>)>,
+}
+
+fn derive_candle_again(
+    candles: Option<&mut (&Path, StockEvidence<'_>)>,
+    day: &DayRecord,
+    registry: &Registry,
+) -> Result<Batch, String> {
+    let Some((root, stocks)) = candles else {
+        return Err(format!(
+            "{} cannot be derived again: no candle root is given",
+            day.source
+        ));
+    };
+    let place = place_of(&day.source, day.date)
+        .ok_or_else(|| format!("{} is not a source of the candle files", day.source))?;
+    if !root.join(place.relative()).is_file() {
+        return Err(format!(
+            "the candle files have no {} file for {}",
+            day.source, day.date
+        ));
+    }
+    derive_candle(root, &place, registry, stocks)
+        .map_err(|reason| format!("the candle file is not registered again: {reason}"))
+}
+
+fn derive_again(
+    roots: &mut Roots<'_>,
+    day: &DayRecord,
+    registry: &Registry,
+) -> Result<Batch, String> {
+    if is_candle_source(&day.source) {
+        return derive_candle_again(roots.candles.as_mut(), day, registry);
+    }
+    let archive = roots.archive;
     let listed = |error: std::io::Error| format!("the archive could not be listed: {error}");
     let missing = || format!("the archive has no {} file for {}", day.source, day.date);
     let refused = |error: &dyn std::fmt::Display| format!("the archive refuses the day: {error}");
@@ -135,9 +180,9 @@ fn derive_again(archive: &Path, day: &DayRecord, registry: &Registry) -> Result<
     derive(&scan_day_axes(&files), index.exchange, registry).map_err(|error| refused(&error))
 }
 
-fn check_batch(archive: &Path, logged: &Batch, registry: &Registry) -> Result<(), String> {
+fn check_batch(roots: &mut Roots<'_>, logged: &Batch, registry: &Registry) -> Result<(), String> {
     let day = &logged.day;
-    let derived = derive_again(archive, day, registry)?;
+    let derived = derive_again(roots, day, registry)?;
     for (logged, derived) in logged.keys.iter().zip(&derived.keys) {
         if logged != derived {
             return Err(format!(

@@ -182,7 +182,13 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
     let inputs = job_market::inputs(&pool, data.path(), &json!({}))
         .await
         .unwrap();
-    let stopped = registry::register(archive.path(), &folder, &inputs, &AtomicBool::new(true));
+    let stopped = registry::register(
+        archive.path(),
+        None,
+        &folder,
+        &inputs,
+        &AtomicBool::new(true),
+    );
     assert_eq!(stopped, Err(registry::STOPPED.to_string()));
     let log = read_log(&std::fs::read(folder.join(LOG_FILE)).unwrap()).registry;
     for day in every_day() {
@@ -193,7 +199,13 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
         let file = market_file(data.path(), named(name));
         assert!(!file.exists(), "{name}'s rows were written after the stop");
     }
-    let next = registry::register(archive.path(), &folder, &inputs, &AtomicBool::new(false));
+    let next = registry::register(
+        archive.path(),
+        None,
+        &folder,
+        &inputs,
+        &AtomicBool::new(false),
+    );
     let next = next.unwrap();
     assert_eq!(next["source_days"], 0);
     assert_eq!(
@@ -216,16 +228,16 @@ async fn days_registered_before_the_minute_table_get_their_minutes_once() {
         .await
         .unwrap();
     let stop = AtomicBool::new(false);
-    registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     let daily = rows(data.path(), "NIFTY");
     std::fs::remove_dir_all(data.path().join("market/minutes")).unwrap();
-    let filled = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let filled = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     let every = json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []});
     assert_eq!(filled["market"], every);
     let held = dates_held(&minutes_file(data.path(), named("NIFTY"))).unwrap();
     assert_eq!(held.into_iter().collect::<Vec<_>>(), NIFTY_DAYS);
     assert_eq!(rows(data.path(), "NIFTY"), daily);
-    let again = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let again = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     let none = json!({"rows": 0, "minute_rows": 0, "refused": []});
     assert_eq!(again["market"], none);
     database.drop(Some(pool)).await;
@@ -243,13 +255,13 @@ fn a_day_without_a_session_in_force_is_not_reopened_for_minutes_it_cannot_have()
         again: None,
     };
     let stop = AtomicBool::new(false);
-    let first = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let first = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     assert_eq!(
         first["market"],
         json!({"rows": 5, "minute_rows": 0, "refused": []})
     );
     assert!(!minutes_file(data.path(), named("NIFTY")).exists());
-    let again = registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    let again = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     assert_eq!(
         again["market"],
         json!({"rows": 0, "minute_rows": 0, "refused": []})
@@ -266,10 +278,10 @@ async fn a_minutes_file_that_cannot_be_read_fails_the_check() {
         .await
         .unwrap();
     let stop = AtomicBool::new(false);
-    registry::register(archive.path(), &folder, &inputs, &stop).unwrap();
+    registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
     let file = minutes_file(data.path(), named("NIFTY"));
     std::fs::write(&file, b"not a parquet file").unwrap();
-    let failed = registry::register(archive.path(), &folder, &inputs, &stop);
+    let failed = registry::register(archive.path(), None, &folder, &inputs, &stop);
     let named = |error: &String| error.contains(&file.display().to_string());
     assert!(failed.as_ref().is_err_and(named), "{failed:?}");
     database.drop(Some(pool)).await;

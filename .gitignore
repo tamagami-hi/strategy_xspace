@@ -29,8 +29,10 @@ ui/blob-report/
 # as are the golden registries in tests/fixtures/registry/: registry.v1.log,
 # written by ssp-app check register over tests/fixtures/archive;
 # registry.v1.sensex.log, appended to a copy of it with tests/fixtures/sensex
-# beside the archive; and registry.v1.matrix.log, appended to a copy of that
-# with tests/fixtures/matrix beside both (each negated under *.log)
+# beside the archive; registry.v1.matrix.log, appended to a copy of that
+# with tests/fixtures/matrix beside both; and registry.v1.candles.log,
+# appended to a copy of the matrix one with tests/fixtures/candles/OHLC
+# (each negated under *.log)
 /data
 *.bin
 *.bin.zst
@@ -41,6 +43,7 @@ ui/blob-report/
 !tests/fixtures/registry/registry.v1.log
 !tests/fixtures/registry/registry.v1.sensex.log
 !tests/fixtures/registry/registry.v1.matrix.log
+!tests/fixtures/registry/registry.v1.candles.log
 .idea/
 .vscode/
 .DS_Store

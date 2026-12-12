@@ -5,6 +5,7 @@ use super::manifest::{
 use super::manifest_fs::{artifact_name, joined, regular, root, source_directory};
 use super::publication::{Expected, generation};
 use super::publication_files::{read_day, read_index, verify_files, verify_sources, verify_stat};
+use crate::registry::candle_keys::is_candle_source;
 use crate::registry::table::Registry;
 use std::path::{Path, PathBuf};
 use time::Date;
@@ -160,7 +161,8 @@ fn late_source(
     registry: &Registry,
 ) -> Result<Option<String>, ManifestError> {
     let missing = |source: &str| !day.sources.contains_key(source);
-    if !registry.sources_on(date).any(missing) {
+    let archived = |source: &&str| !is_candle_source(source);
+    if !registry.sources_on(date).filter(archived).any(missing) {
         return Ok(None);
     }
     let registered = DaySource::registered(archive, date, registry)?.into_iter();
@@ -177,3 +179,7 @@ impl LocatedSource {
         Ok(path)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/store/catalog.rs"]
+mod tests;

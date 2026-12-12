@@ -3,9 +3,11 @@ use crate::clock::Clock;
 use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::transcode;
+use crate::register_report::candle_report;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::registry::rebuild::rebuild_check;
+use ssp_core::registry::candles::register_candles;
+use ssp_core::registry::rebuild::rebuild_check_with;
 use ssp_core::registry::register::register_archive;
 use ssp_core::registry::writer::RegistryWriter;
 use std::collections::BTreeSet;
@@ -30,6 +32,7 @@ pub struct Registration {
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub cache: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
 }
 
 pub fn handler(registration: Arc<Registration>) -> Handler {
@@ -47,10 +50,13 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
             let stop = Arc::new(AtomicBool::new(false));
             let _stop_on_drop = StopOnDrop(stop.clone());
             let rebuild = job.target.0.get(REBUILD_CHECK).is_some();
+            let candles = registration.candles.clone();
             let registered = tokio::task::spawn_blocking(move || {
-                let summary = register(&sources.archive, &sources.registry, &inputs, &stop)?;
+                let (archive, registry) = (&sources.archive, &sources.registry);
+                let candles = candles.as_deref();
+                let summary = register(archive, candles, registry, &inputs, &stop)?;
                 Ok(match rebuild {
-                    true => with_rebuild(summary, &sources.archive, &sources.registry),
+                    true => with_rebuild(summary, archive, candles, registry),
                     false => summary,
                 })
             })
@@ -81,8 +87,13 @@ pub fn handler(registration: Arc<Registration>) -> Handler {
     })
 }
 
-fn with_rebuild(mut summary: Value, archive: &Path, registry: &Path) -> Value {
-    let rebuild = rebuild_check(archive, registry);
+fn with_rebuild(
+    mut summary: Value,
+    archive: &Path,
+    candles: Option<&Path>,
+    registry: &Path,
+) -> Value {
+    let rebuild = rebuild_check_with(archive, candles, registry);
     summary["rebuild"] = json!({
         "reproduced": rebuild.reproduced(),
         "source_days": rebuild.source_days,
@@ -95,6 +106,7 @@ fn with_rebuild(mut summary: Value, archive: &Path, registry: &Path) -> Value {
 
 pub fn register(
     archive: &Path,
+    candles: Option<&Path>,
     registry: &Path,
     inputs: &MarketInputs,
     stop: &AtomicBool,
@@ -112,6 +124,23 @@ pub fn register(
             archive.display()
         );
     }
+    let candles = match candles {
+        Some(root) => {
+            let registered = register_candles(root, &mut writer).map_err(|e| e.to_string())?;
+            tracing::info!(
+                "registry_check: {} candle source-days registered on {} dates, {} new keys, \
+                 {} already, {} refused, {} sources left out",
+                registered.source_days,
+                registered.dates,
+                registered.new_keys,
+                registered.already_registered,
+                registered.refused.len(),
+                registered.left_out.len(),
+            );
+            json!(candle_report(root, &registered))
+        }
+        None => Value::Null,
+    };
     let mut days = registration.registered.clone();
     if let Some(span) = inputs.again {
         let registered = &registration.registered;
@@ -181,6 +210,7 @@ pub fn register(
         "already_registered": registration.already_registered,
         "refused": refused,
         "unclassified": unclassified,
+        "candles": candles,
         "market": market,
     }))
 }

@@ -67,6 +67,10 @@ pub struct Timeframe {
 impl Timeframe {
     pub const MINUTE: Self = Self { minutes: 1 };
 
+    pub fn every() -> impl Iterator<Item = Self> {
+        MINUTE_STEPS.into_iter().map(|minutes| Self { minutes })
+    }
+
     pub fn of_minutes(minutes: u32) -> Option<Self> {
         MINUTE_STEPS.contains(&minutes).then_some(Self { minutes })
     }

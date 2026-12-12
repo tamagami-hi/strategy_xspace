@@ -171,7 +171,7 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 **D73 builds it for the replay, display only:**
 - **Decode** §3's files as a zstd stream, checking every frame as it comes, and hold only the rows asked for: of an EQUITY day, about 2,000 stocks, the one stock's row.
 - **A candle day as the replay's columns:** a chain day becomes the replay's `DayColumns` through `archive::chain::assembly::DayAssembly`; a spot-only day holds the spot from its INDEX file and VIX from India VIX's INDEX file of the day, with no legs; a stock's day becomes a one-row STOCKS `MatrixDay` through `MatrixAssembly` and `SourceDays::new`. **Each frame is stamped at its candle's close,** start + 60 s, so the replay's clock, state, chain view and series run unchanged and see nothing before a close (rule 6). The spot's, VIX's and each leg's last price is the candle's close; open, high, low, volume and open interest are kept beside it for the series; an unknown value stays `None`; the strike axis and the expiry are the header's.
-- **No security ids** (Q-95): nothing reads or writes the registry for a candle day, and its answers name the FYERS symbol where the file has one.
+- **Security ids** (SID-4, the operator's answer to Q-95 of 2026-12-11, built in E4 T3): `registry_check` and `check register --candles` register the candle files after the archive, one batch per file, so an instrument only the candle files hold gets the next id under [security-id-plan](security-id-plan.md) §2's key and one contract has one id in both sources and at every timeframe ([security-id-plan](security-id-plan.md) §6). The replay's answers on a candle day still name the FYERS symbol where the file has one.
 - **Never mix sources:** a candle day reads only candle files, even on a date the archive holds as well, and every answer about it says `"source": "candles"`.
 - **`ssp-app check candles`** decodes a folder's files and reports frames, refusals by kind, bytes, decode time and `VmHWM`, exiting 1 when a file is refused.
 
@@ -180,7 +180,7 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 - **`chain_header`** (`candles::read`): a day's header record alone, for the catalogue's chain expiries and lots without decoding the frames.
 - **FYERS IV** (`candles::iv`): each minute's IV by strike and side, unknown where its flag is off, for an `ohlc` run's `atm_iv` in the `fyers` form.
 - **Minute rows from a path day** (`registry::minutes::minute_rows`): spike's per-minute table worked from the candle files for the run alone, each minute's close, never stored and never mixed with the archive's.
-- **No security ids** still (Q-95): an `ohlc` run numbers its own instruments and writes them as `instruments.json` ([data-model](../../plans/next/data-model.md) §3).
+- **An `ohlc` run numbers its own instruments** and writes them as `instruments.json` ([data-model](../../plans/next/data-model.md) §3); the registry's ids for candle instruments (SID-4) are not yet read by it.
 
 **C1's later part builds the rest on it:** `bars(security_id, timeframe, from, to)` returning the candles whose close is at or before the clock's `to`, across as many daily files as a range needs, a gap returned as a gap; the simulator's hybrid mode and `ohlc` runs of other timeframes ([simulator](../../engine/next/simulator.md) §2), the feed ([feed-api-plan](feed-api-plan.md)) and `GET /api/v1/market/bars?source=candles` read it. A candle series and a derived series (BAR-3) of one security stay different sources, each answer naming its own.
 
@@ -202,4 +202,4 @@ In `tests/unit/core/candles/` (the routes' in `tests/integration/app/`):
 - **The calendar:** a `.partial`, a misnamed file and a file under another year are skipped and counted; a spot-only day is listed with no chain.
 - **Gaps:** a missing minute stays missing in the replay's grid and series, and a full day has no gap.
 - **For C1's `ohlc` run:** the path day's frames, stamps, sides and sizes, FYERS IV and minute rows, as [simulator](../../engine/next/simulator.md) §11 lists them.
-- **For C1's later part:** across days, a range spanning several daily files returns their candles in order, with none lost or repeated at a day boundary; the same option in a candle file and a chain file gets one security id once Q-95 allows ids.
+- **For C1's later part:** across days, a range spanning several daily files returns their candles in order, with none lost or repeated at a day boundary; the same option in a candle file and a chain file gets one security id (SID-4, E4 T3's tests in `tests/unit/core/registry/`: `candle_keys.rs`, `candles.rs`, `golden_candles.rs`, and `tests/integration/app/register_candles.rs`).

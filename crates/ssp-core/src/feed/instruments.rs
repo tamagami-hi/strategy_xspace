@@ -59,6 +59,7 @@ pub struct InstrumentRow {
     pub instrument: Instrument,
     pub first_date: Option<Date>,
     pub last_date: Option<Date>,
+    pub has_seconds: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -133,6 +134,7 @@ impl Feed {
                 },
                 first_date: seen.map(|(first, _)| first),
                 last_date: seen.map(|(_, last)| last),
+                has_seconds: seen.is_some(),
             });
         }
         page
@@ -147,11 +149,13 @@ impl Feed {
             .security_id
             .and_then(|id| self.registry.attribute(id, KITE_TOKEN))
             .map(str::to_string);
+        let has_seconds = instrument.security_id.is_none() || seen.is_some();
         Ok((
             InstrumentRow {
                 instrument,
                 first_date: seen.map(|(first, _)| first),
                 last_date: seen.map(|(_, last)| last),
+                has_seconds,
             },
             token,
         ))

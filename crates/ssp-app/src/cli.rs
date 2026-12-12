@@ -18,7 +18,7 @@ use time::Date;
 pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | check register --archive <dir> --registry <dir> \
-                         [--admin <file>] [--data <dir>] \
+                         [--admin <file>] [--data <dir>] [--candles <dir>] \
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
@@ -67,6 +67,7 @@ pub struct RegisterArgs {
     pub registry: PathBuf,
     pub admin: Option<PathBuf>,
     pub data: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -216,12 +217,14 @@ pub(crate) fn parse_decode(
 
 fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs, UsageError> {
     let (mut archive, mut registry, mut admin, mut data) = (None, None, None, None);
+    let mut candles = None;
     while let Some(flag) = args.next() {
         let (slot, name) = match flag.as_str() {
             "--archive" => (&mut archive, "--archive"),
             "--registry" => (&mut registry, "--registry"),
             "--admin" => (&mut admin, "--admin"),
             "--data" => (&mut data, "--data"),
+            "--candles" => (&mut candles, "--candles"),
             _ => return Err(UsageError::UnknownFlag(flag)),
         };
         let value = value_of(&mut args, name)?;
@@ -237,6 +240,7 @@ fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs
         registry,
         admin,
         data,
+        candles,
     })
 }
 

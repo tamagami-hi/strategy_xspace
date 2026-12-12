@@ -2,7 +2,7 @@ use super::*;
 use crate::format::{ARROW_TYPE, NEXT_CURSOR};
 use crate::gate::Gate;
 use crate::http::router;
-use crate::http::tests::{fetch, open, state, with_session};
+use crate::http::tests::{fetch, open, state, state_on, with_session};
 use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode, header};
@@ -375,4 +375,21 @@ fn paging_returns_every_row_once_and_a_cursor_that_is_no_number_is_refused() {
     let (last, next) = page(rows.clone(), Some("4"), 2).unwrap();
     assert_eq!((last, next), (vec![4], None));
     assert_eq!(page(rows, Some("x"), 2).unwrap_err().code(), "bad_request");
+}
+
+#[tokio::test]
+async fn an_instrument_only_the_candle_files_hold_has_no_seconds() {
+    let state = state_on(
+        Gate::Development("consumer".into()),
+        TARGETS,
+        "registry.v1.candles.log",
+    );
+    let (_, body) = fetch(state.clone(), &v1("instruments/EQ:NSE:TCS")).await;
+    let row = &body["data"];
+    assert_eq!(
+        (&row["security_id"], &row["has_seconds"]),
+        (&json!(282), &json!(false))
+    );
+    let (_, body) = fetch(state, &v1("instruments/1")).await;
+    assert_eq!(body["data"]["has_seconds"], true);
 }

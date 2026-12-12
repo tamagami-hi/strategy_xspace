@@ -1,3 +1,4 @@
+use crate::registry::candle_keys::is_candle_source;
 use crate::registry::error::BadRecord;
 use crate::registry::key::Key;
 use crate::registry::record::{AttributeRecord, Batch, DayRecord, KeyRecord, Record};
@@ -125,7 +126,8 @@ impl Registry {
         {
             return Err(BadRecord::DayMissesId(missing));
         }
-        for id in &record.ids {
+        let archived = !is_candle_source(&record.source);
+        for id in record.ids.iter().filter(|_| archived) {
             let seen = &mut self.seen[*id as usize - 1];
             *seen = Some(match *seen {
                 None => (record.date, record.date),

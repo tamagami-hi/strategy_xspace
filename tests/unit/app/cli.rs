@@ -184,6 +184,7 @@ fn check_register_takes_the_archive_and_the_registry_in_either_order() {
         registry: PathBuf::from("r"),
         admin: None,
         data: None,
+        candles: None,
     };
     assert_eq!(
         register(&["check", "register", "--archive", "a", "--registry", "r"]),
@@ -254,6 +255,7 @@ fn check_register_takes_the_admin_rows_and_a_data_folder_only_with_them() {
             registry: PathBuf::from("r"),
             admin: Some(PathBuf::from("rows.json")),
             data: Some(PathBuf::from("d")),
+            candles: None,
         }))
     );
     let admin = register(&[&args[..], &["--admin", "rows.json"]].concat());
@@ -267,6 +269,17 @@ fn check_register_takes_the_admin_rows_and_a_data_folder_only_with_them() {
         UsageError::DataWithoutAdmin.to_string(),
         "check register --data needs --admin: a market row needs the sessions and the rates"
     );
+}
+
+#[test]
+fn check_register_takes_a_candle_root_once() {
+    let args = ["check", "register", "--archive", "a", "--registry", "r"];
+    let candles = register(&[&args[..], &["--candles", "c"]].concat());
+    assert_eq!(candles.candles, Some(PathBuf::from("c")));
+    assert_eq!((candles.admin, candles.data), (None, None));
+    let twice = [&args[..], &["--candles", "c", "--candles", "d"]].concat();
+    assert_eq!(parsed(&twice), Err(UsageError::Repeated("--candles")));
+    assert!(USAGE.contains("[--admin <file>] [--data <dir>] [--candles <dir>]"));
 }
 
 #[test]

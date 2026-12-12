@@ -3,12 +3,13 @@ use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
 use crate::cli::{RegisterArgs, USAGE};
 use crate::register_report::{
     DifferenceReport, GroupReport, IdsReport, LogReport, RebuildReport, Records, RefusedReport,
-    Registered, Report, SourceDayReport, Timing, catalogue_report, market_report,
+    Registered, Report, SourceDayReport, Timing, candle_report, catalogue_report, market_report,
 };
 use ssp_core::archive::check::{ErrorReport, IgnoredReport};
 use ssp_core::archive::layout::INDICES;
+use ssp_core::registry::candles::register_candles;
 use ssp_core::registry::log::{LogRead, read_log};
-use ssp_core::registry::rebuild::{Rebuild, rebuild_check};
+use ssp_core::registry::rebuild::{Rebuild, rebuild_check_with};
 use ssp_core::registry::register::{Registration, SourceDay, register_archive, source_of};
 use ssp_core::registry::summary::{Group, groups};
 use ssp_core::registry::writer::{Opened, RegistryWriter};
@@ -48,6 +49,7 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
         log: None,
         ids: None,
         rebuild: None,
+        candles: None,
         market: None,
         catalogue: None,
         timing: Timing::default(),
@@ -72,9 +74,19 @@ pub fn run_register(args: &RegisterArgs, out: &mut impl Write) -> u8 {
             return REFUSED;
         }
     };
+    if let Some(root) = &args.candles {
+        match register_candles(root, &mut writer) {
+            Ok(candles) => report.candles = Some(candle_report(root, &candles)),
+            Err(error) => {
+                tracing::error!("check register: {error}");
+                return REFUSED;
+            }
+        }
+    }
     report.timing.register_ms = millis(registering.elapsed());
     let rebuilding = Instant::now();
-    let rebuild = rebuild_check(&args.archive, &args.registry);
+    let candles = args.candles.as_deref();
+    let rebuild = rebuild_check_with(&args.archive, candles, &args.registry);
     report.timing.rebuild_ms = millis(rebuilding.elapsed());
     let read = match fs::read(writer.log_path()) {
         Ok(bytes) => read_log(&bytes),
@@ -113,7 +125,12 @@ fn finish(mut report: Report, started: Instant, out: &mut impl Write) -> u8 {
         .market
         .as_ref()
         .is_some_and(|market| market.days_without_a_row > 0);
-    if report.indices_found && report.refused.is_empty() && reproduced && !rows_missing {
+    let candles_refused = report
+        .candles
+        .as_ref()
+        .is_some_and(|candles| !candles.refused.is_empty());
+    let refused = !report.refused.is_empty() || candles_refused;
+    if report.indices_found && !refused && reproduced && !rows_missing {
         COMPLETE
     } else {
         REFUSED

@@ -60,7 +60,7 @@ fn instrument_json(row: &InstrumentRow) -> Value {
         "kind": key.kind().prefix(),
         "exchange": key.exchange_code(),
         "underlying": key.symbol(),
-        "has_seconds": true,
+        "has_seconds": row.has_seconds,
         "candle_timeframes": [],
     });
     if let Some(id) = row.instrument.security_id {

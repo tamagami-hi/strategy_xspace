@@ -102,6 +102,7 @@ mod queue;
 mod rate_import;
 mod rate_rows;
 mod register;
+mod register_candles;
 mod register_market;
 mod register_matrix;
 mod register_withdrawn;
