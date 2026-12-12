@@ -1,3 +1,5 @@
+pub mod alert_market;
+pub mod alerts;
 pub mod attach;
 pub mod attach_stock;
 pub mod attached;
@@ -30,6 +32,7 @@ pub mod vwap;
 use crate::catalogue::Sources;
 use crate::clock::Clock;
 use crate::config::resources::MOST_REPLAYS;
+use crate::replay::alerts::{AlertAsked, Quotes};
 use crate::replay::attached::Attached;
 use crate::replay::day::{HeldDay, ReplayDay, Watched};
 use crate::replay::drive::run;
@@ -83,6 +86,7 @@ pub enum Command {
     Margin(oneshot::Sender<Result<Booked, String>>),
     Book(BookAsked, oneshot::Sender<Result<Value, Refusal>>),
     Payoff(u64, oneshot::Sender<Result<PayoffBook, Refusal>>),
+    Alerts(AlertAsked, Quotes, oneshot::Sender<Result<Value, Refusal>>),
     Close,
 }
 
@@ -158,6 +162,17 @@ impl Handle {
     ) -> Result<Result<PayoffBook, Refusal>, ControlError> {
         let (reply, answer) = oneshot::channel();
         let sent = self.commands.send(Command::Payoff(second, reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
+    }
+
+    pub async fn alerts(
+        &self,
+        asked: AlertAsked,
+        quotes: Quotes,
+    ) -> Result<Result<Value, Refusal>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::Alerts(asked, quotes, reply));
         sent.map_err(|_| ControlError::Closed)?;
         answer.await.map_err(|_| ControlError::Closed)
     }

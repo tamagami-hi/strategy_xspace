@@ -222,6 +222,10 @@ impl ManualBook {
                 .map(|leg| leg.mtm(price_of(&leg.instrument))),
         )
     }
+
+    pub fn total(&self, price_of: impl Fn(&Instrument) -> Option<i64>) -> Option<i64> {
+        self.realised()?.checked_add(self.unrealised(price_of)?)
+    }
 }
 
 #[cfg(test)]

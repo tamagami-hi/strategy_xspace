@@ -4,17 +4,19 @@ import { Tabs } from '../components/Tabs'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
 import { ActivityTab } from './ActivityTab'
+import { AlertsTab } from './AlertsTab'
 import { ChartsTab } from './ChartsTab'
 import { GreeksTab } from './GreeksTab'
 import { NOTHING_INCLUDED, NOTHING_PLACED, PayoffTab } from './PayoffTab'
 import { useBookPayoff } from './useBookPayoff'
 import { useMtmLine } from './useMtmLine'
 
-type RightTab = 'payoff' | 'greeks' | 'charts' | 'activity'
+type RightTab = 'payoff' | 'greeks' | 'charts' | 'alerts' | 'activity'
 const RIGHT_TABS: readonly (readonly [RightTab, string])[] = [
   ['payoff', 'Payoff'],
   ['greeks', 'Greeks'],
   ['charts', 'Charts'],
+  ['alerts', 'Alerts'],
   ['activity', 'Activity'],
 ]
 
@@ -28,6 +30,7 @@ export function AnalysisSide({ session, state, left }: AnalysisSideProps) {
   const [tab, setTab] = useState<RightTab>('payoff')
   const [timesLot, setTimesLot] = useState(false)
   const book = state.book ?? null
+  const alerts = state.alerts ?? []
   const line = useMtmLine(state.ts, book?.total_paise ?? null)
   const payoff = useBookPayoff(session.id, state.ts, book, left, tab === 'payoff' || tab === 'greeks')
   const greeks = () => {
@@ -52,7 +55,8 @@ export function AnalysisSide({ session, state, left }: AnalysisSideProps) {
         {tab === 'payoff' && <PayoffTab id={session.id} state={state} payoff={payoff} timesLot={timesLot} onTimesLot={setTimesLot} />}
         {tab === 'greeks' && greeks()}
         {tab === 'charts' && <ChartsTab session={session} state={state} line={line} />}
-        {tab === 'activity' && <ActivityTab book={book} underlying={session.underlying} />}
+        {tab === 'alerts' && <AlertsTab id={session.id} underlying={session.underlying} alerts={alerts} />}
+        {tab === 'activity' && <ActivityTab book={book} alerts={alerts} underlying={session.underlying} />}
       </Tabs>
     </section>
   )

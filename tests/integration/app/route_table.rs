@@ -129,6 +129,10 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/replays/{id}/book"),
     ("POST", "/api/v1/replays/{id}/book"),
     ("GET", "/api/v1/replays/{id}/payoff"),
+    ("GET", "/api/v1/replays/{id}/alerts"),
+    ("POST", "/api/v1/replays/{id}/alerts"),
+    ("PUT", "/api/v1/replays/{id}/alerts/{alert}"),
+    ("DELETE", "/api/v1/replays/{id}/alerts/{alert}"),
     ("GET", "/api/v1/market/status"),
     ("GET", "/api/v1/market/underlyings"),
     ("GET", "/api/v1/market/days"),
@@ -175,6 +179,7 @@ pub fn filled(template: &str) -> String {
         .replace("{key}", "max_queued_jobs_per_user")
         .replace("{name}", "permutation")
         .replace("{date}", "2026-12-01")
+        .replace("{alert}", "1")
 }
 
 pub fn routes() -> Vec<(&'static str, String)> {

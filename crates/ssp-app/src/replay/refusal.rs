@@ -60,6 +60,14 @@ pub enum Refusal {
         leg: usize,
         refusal: Box<Refusal>,
     },
+    NoAlert {
+        alert: u16,
+    },
+    AlertFired {
+        alert: u16,
+        second: u64,
+    },
+    AlertsFull,
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -146,6 +154,9 @@ impl Refusal {
             Self::BookFull => "book_full",
             Self::AnotherUnderlying { .. } => "another_underlying",
             Self::InLeg { refusal, .. } => refusal.code(),
+            Self::NoAlert { .. } => "no_alert",
+            Self::AlertFired { .. } => "alert_fired",
+            Self::AlertsFull => "alerts_full",
         }
     }
 
@@ -189,6 +200,12 @@ impl Refusal {
                 format!("the book is {book}'s and the replay is {replay}'s")
             }
             Self::InLeg { leg, refusal } => format!("leg {}: {}", leg + 1, refusal.words()),
+            Self::NoAlert { alert } => format!("the book has no alert {alert}"),
+            Self::AlertFired { alert, second } => format!(
+                "alert {alert} fired at {} and stays as it fired",
+                clock(*second)
+            ),
+            Self::AlertsFull => format!("the book has held {} alerts, as many as it can", u16::MAX),
         }
     }
 }

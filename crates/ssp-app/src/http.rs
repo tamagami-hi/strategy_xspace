@@ -55,7 +55,7 @@ use crate::http::error::ApiError;
 use crate::jobs::transcode;
 use crate::replay::Replays;
 use axum::extract::{DefaultBodyLimit, State};
-use axum::routing::{any, delete, get, patch, post};
+use axum::routing::{any, delete, get, patch, post, put};
 use axum::{Json, Router, middleware};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -238,6 +238,14 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/replays/{id}/book",
             get(replays::read_book).post(replays::import_book),
+        )
+        .route(
+            "/api/v1/replays/{id}/alerts",
+            get(replays::list_alerts).post(replays::add_alert),
+        )
+        .route(
+            "/api/v1/replays/{id}/alerts/{alert}",
+            put(replays::edit_alert).delete(replays::remove_alert),
         )
         .route(
             "/api/v1/admin/risk-free-rates",

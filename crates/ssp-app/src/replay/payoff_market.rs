@@ -2,9 +2,9 @@ use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::Exchange;
 use ssp_core::feed::chain::{Cell, ChainAnswer};
-use ssp_core::greeks::{Unknown, expiry_instant_ms, years_between};
+use ssp_core::greeks::{Unknown, expiry_instant_ms, frame_pricing, years_between};
 use ssp_core::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
-use ssp_core::view::nearest_strike;
+use ssp_core::view::{Snapshot, nearest_strike};
 use time::Date;
 
 const PAISE: f64 = 100.0;
@@ -16,6 +16,8 @@ const FYERS: &str = "FYERS's IV for the minute that holds the second, from the c
 const FYERS_NONE: &str = "FYERS gave no IV for this option in the minute that holds the second";
 const NO_CANDLE: &str = "no candle has closed by the second";
 const NO_CHAIN: &str = "the day has no option chain";
+const UNTRUSTED: &str = "the day's strike axis is untrusted, so no option is priced from it";
+const NOT_READ: &str = "the ATM IV is read for the payoff, not for an alert's delta";
 const CARRIED: &str = "the spot carried to the expiry at the repo rate, as FYERS gives no forward";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,7 +85,7 @@ impl Tables<'_> {
         close.ok_or(Cause::of(Unknown::NoSession))
     }
 
-    fn years(&self, ts_ms: u64, expiry: Option<Date>) -> Result<f64, Cause> {
+    pub fn years(&self, ts_ms: u64, expiry: Option<Date>) -> Result<f64, Cause> {
         let expiry = expiry.ok_or_else(|| Cause::new("no_chain", NO_CHAIN))?;
         let years = years_between(ts_ms, self.close_ms(expiry)?);
         years.ok_or(Cause::of(Unknown::Expired))
@@ -182,6 +184,42 @@ impl Market {
         };
         market.atm_iv = market.atm(&strikes, spot_paise);
         market
+    }
+
+    pub fn of_frame(snapshot: &Snapshot<'_>, tables: &Tables<'_>, wanted: &[(Side, i64)]) -> Self {
+        let ts_ms = snapshot.timestamp_ms();
+        if snapshot.columns().axis_untrusted() {
+            return Self::unpriced(ts_ms, &Cause::new("axis_untrusted", UNTRUSTED));
+        }
+        let rate = tables.rate();
+        let years = tables.years(ts_ms, Some(snapshot.expiry_date()));
+        let pricing = frame_pricing(snapshot, tables.rates, tables.sessions);
+        let forward = match &pricing {
+            Ok(pricing) => Ok(pricing.forward_paise.round() / PAISE),
+            Err(_) => Err(first_cause(&rate, &years, Unknown::NoForward)),
+        };
+        let ivs = wanted.iter().filter_map(|(side, strike)| {
+            let position = snapshot.position_of(*strike)?;
+            let greeks = pricing.as_ref().map_err(|unknown| *unknown);
+            let greeks = greeks.and_then(|pricing| pricing.greeks(snapshot, *side, position));
+            Some((
+                *side,
+                *strike,
+                greeks.map(|greeks| greeks.iv).map_err(Cause::of),
+            ))
+        });
+        Self {
+            ts_ms,
+            spot: snapshot.spot().map(|spot| spot as f64 / PAISE),
+            expiry: Some(snapshot.expiry_date()),
+            forward,
+            rate,
+            years,
+            ivs: ivs.collect(),
+            atm_iv: Err(Cause::new("not_read", NOT_READ)),
+            iv_source: MID,
+            forward_source: None,
+        }
     }
 
     fn atm(&self, strikes: &[i64], spot_paise: Option<i64>) -> Result<f64, Cause> {

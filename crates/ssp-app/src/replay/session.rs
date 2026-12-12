@@ -1,4 +1,5 @@
 use crate::clock::Clock;
+use crate::replay::alerts::Alerts;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::grid::{MILLIS, crossed_every};
@@ -9,14 +10,17 @@ use crate::replay::margin::Booked;
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
+use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::clock::replay::{Moved, Replay, ReplayError, Speed};
 use ssp_core::registry::table::Registry;
+use ssp_core::view::View;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Weak};
 use time::{Duration, OffsetDateTime};
 use tokio::sync::{broadcast, watch};
 use uuid::Uuid;
 
+mod alerts;
 mod book;
 
 pub(super) const PUBLISH_EVERY: Duration = Duration::milliseconds(334);
@@ -75,6 +79,9 @@ pub(super) struct Session<'r, D: StepDay> {
     priced: Priced,
     stepper: Option<Stepper<'r, D>>,
     manual: Option<Manual<'r>>,
+    watch: Option<View<'r, D>>,
+    quotes: Option<View<'r, Arc<DayColumns>>>,
+    alerts: Alerts,
     seconds: Vec<u64>,
     step: u64,
     state: watch::Sender<Value>,
@@ -125,6 +132,7 @@ impl<D: StepDay> Session<'_, D> {
             "closed": held.closed,
             "pnl": held.pnl,
             "book": held.book,
+            "alerts": self.alerts_held(),
             "chain_version": self.chain_version,
         })
     }
@@ -206,6 +214,7 @@ impl<D: StepDay> Session<'_, D> {
     pub(super) fn moved(&mut self, moved: Moved) {
         self.chain_version += 1;
         self.stepped(Some(moved));
+        self.alerts_moved(moved);
         if moved.backwards() {
             rewound(&self.history, moved.to());
             self.rewound = Some(moved.to());
@@ -291,12 +300,14 @@ pub(super) struct Outlets {
 
 pub(super) type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
 
+pub(super) type Hand<'r, D> = (Manual<'r>, View<'r, D>);
+
 impl<'r, D: StepDay> Session<'r, D> {
     pub(super) fn started(
         replay: Replay<'r, D>,
         priced: Priced,
         stepped: Stepped<'r, D>,
-        manual: Option<Manual<'r>>,
+        hand: Option<Hand<'r, D>>,
         outlets: Outlets,
         now: OffsetDateTime,
     ) -> Self {
@@ -312,12 +323,19 @@ impl<'r, D: StepDay> Session<'r, D> {
             levels,
             history,
         } = outlets;
+        let (manual, mut watch) = hand.unzip();
+        if let Some(watch) = watch.as_mut() {
+            watch.advance(replay.first());
+        }
         let mut session = Session {
             charted: replay.first(),
             replay,
             priced,
             stepper,
             manual,
+            watch,
+            quotes: None,
+            alerts: Alerts::default(),
             seconds,
             step,
             state,

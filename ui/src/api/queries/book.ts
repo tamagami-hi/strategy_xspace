@@ -1,5 +1,5 @@
 import { getJson } from '../client'
-import type { ManualBook, OrderAsked, OrderFilled } from '../types/book'
+import type { AlertAsked, BookAlert, ManualBook, OrderAsked, OrderFilled } from '../types/book'
 import { useSend } from './admin'
 
 const REPLAYS = '/api/v1/replays'
@@ -24,4 +24,31 @@ export function useImportBook() {
 
 export function readBookExport(id: string) {
   return getJson<unknown>(`${REPLAYS}/${id}/book?format=json`)
+}
+
+export function useAddAlert() {
+  return useSend<{ id: string; alert: AlertAsked }, BookAlert>(
+    'POST',
+    ({ id }) => `${REPLAYS}/${id}/alerts`,
+    ({ alert }) => alert,
+    [],
+  )
+}
+
+export function useEditAlert() {
+  return useSend<{ id: string; alert: number; asked: AlertAsked }, BookAlert>(
+    'PUT',
+    ({ id, alert }) => `${REPLAYS}/${id}/alerts/${alert}`,
+    ({ asked }) => asked,
+    [],
+  )
+}
+
+export function useRemoveAlert() {
+  return useSend<{ id: string; alert: number }, undefined>(
+    'DELETE',
+    ({ id, alert }) => `${REPLAYS}/${id}/alerts/${alert}`,
+    () => undefined,
+    [],
+  )
 }

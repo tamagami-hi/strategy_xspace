@@ -1,8 +1,7 @@
 use super::{Session, no_pnl};
-use crate::replay::book::Contract;
 use crate::replay::book_view::{closed_view, pnl_view, positions_view};
 use crate::replay::manual::BookAsked;
-use crate::replay::payoff::{HeldLeg, PayoffBook};
+use crate::replay::payoff::PayoffBook;
 use crate::replay::refusal::Refusal;
 use crate::replay::step_day::StepDay;
 use serde_json::{Value, json};
@@ -23,15 +22,10 @@ impl<D: StepDay> Session<'_, D> {
 
     pub(in crate::replay) fn payoff_book(&self, second: u64) -> Result<PayoffBook, Refusal> {
         let manual = self.manual.as_ref().ok_or(Refusal::StrategyAttached)?;
-        let held = manual.book().legs().iter().map(|leg| HeldLeg {
-            future: matches!(leg.instrument.contract, Contract::Future)
-                .then(|| manual.future_price(&leg.instrument, second)),
-            leg: leg.clone(),
-        });
         let rows = manual.rows();
         Ok(PayoffBook {
             second,
-            legs: held.collect(),
+            legs: manual.held_legs(second),
             underlying: rows.underlying.clone(),
             date: rows.date,
             exchange: rows.exchange,

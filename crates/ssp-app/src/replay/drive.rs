@@ -91,12 +91,13 @@ pub fn run(thread: Thread) {
             let Ok(replay) = Replay::new(View::new(Arc::clone(&day), &registry)) else {
                 return;
             };
+            let hand = manual.map(|manual| (manual, View::new(Arc::clone(&day), &registry)));
             let stepped = attached
                 .as_ref()
                 .map(|attached| Stepper::open(attached, &registry, day))
                 .transpose();
             drive(
-                Session::started(replay, Priced::Chain, stepped, manual, outlets, now),
+                Session::started(replay, Priced::Chain, stepped, hand, outlets, now),
                 driver,
             );
         }
@@ -105,12 +106,13 @@ pub fn run(thread: Thread) {
                 return;
             };
             let priced = Priced::Stock { row: stock.row() };
+            let hand = manual.map(|manual| (manual, View::new(stock.days(), &registry)));
             let stepped = attached
                 .as_ref()
                 .map(|attached| Stepper::open(attached, &registry, stock.days()))
                 .transpose();
             drive(
-                Session::started(replay, priced, stepped, manual, outlets, now),
+                Session::started(replay, priced, stepped, hand, outlets, now),
                 driver,
             );
         }
@@ -119,8 +121,9 @@ pub fn run(thread: Thread) {
                 return;
             };
             let priced = Priced::of_candles(&candles);
+            let hand = manual.map(|manual| (manual, View::new(candles.days(), &registry)));
             drive(
-                Session::started(replay, priced, Ok(None), manual, outlets, now),
+                Session::started(replay, priced, Ok(None), hand, outlets, now),
                 driver,
             );
         }
@@ -154,6 +157,17 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
                 }
                 if reply.send(answer).is_err() {
                     tracing::debug!("replay {id}: the book's caller left");
+                }
+            }
+            Ok(Command::Alerts(asked, quotes, reply)) => {
+                used = clock.now();
+                let changes = asked.changes();
+                let answer = session.alerts_asked(asked, quotes);
+                if changes && answer.is_ok() {
+                    session.publish(used);
+                }
+                if reply.send(answer).is_err() {
+                    tracing::debug!("replay {id}: the alerts' caller left");
                 }
             }
             Ok(Command::Payoff(second, reply)) => {

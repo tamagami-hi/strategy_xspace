@@ -56,17 +56,12 @@ pub fn book_view(
         .iter()
         .map(|leg| leg_view(leg, price_of(&leg.instrument)))
         .collect();
-    let realised = book.realised();
-    let unrealised = book.unrealised(&price_of);
-    let total = realised
-        .zip(unrealised)
-        .and_then(|(realised, unrealised)| realised.checked_add(unrealised));
     json!({
         "ts": second * MILLIS,
         "legs": legs,
-        "realised_paise": realised,
-        "unrealised_paise": unrealised,
-        "total_paise": total,
+        "realised_paise": book.realised(),
+        "unrealised_paise": book.unrealised(&price_of),
+        "total_paise": book.total(&price_of),
     })
 }
 

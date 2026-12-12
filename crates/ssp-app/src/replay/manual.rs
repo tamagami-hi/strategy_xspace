@@ -1,8 +1,10 @@
+use crate::replay::alert_market::OptionPricing;
 use crate::replay::book::{Contract, Exit, Instrument, Leg, ManualBook, Order};
 use crate::replay::book_trades::trades_of;
 use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
 use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::margin::MarginBook;
+use crate::replay::payoff::HeldLeg;
 use crate::replay::refusal::{NoPrice, Refusal};
 use crate::replay::series::held_strike;
 use serde_json::Value;
@@ -13,7 +15,7 @@ use ssp_core::exchange::Exchange;
 use ssp_core::registry::key::{Index, Key};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::fills::Side;
-use ssp_core::tables::{HolidayRow, InstrumentKind, LotSizeRow, SessionRow};
+use ssp_core::tables::{HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow};
 use ssp_core::view::{Holds, Snapshot, View};
 use time::Date;
 
@@ -24,7 +26,9 @@ pub struct ManualRows {
     pub sessions: Vec<SessionRow>,
     pub holidays: Vec<HolidayRow>,
     pub lot_sizes: Vec<LotSizeRow>,
+    pub rates: Vec<RiskFreeRateRow>,
     pub futures: Futures,
+    pub pricing: OptionPricing,
 }
 
 pub struct Asked {
@@ -120,6 +124,10 @@ fn option_quote<D: Holds>(
 }
 
 impl<'r> Manual<'r> {
+    pub fn registry(&self) -> &'r Registry {
+        self.registry
+    }
+
     pub fn new(rows: ManualRows, registry: &'r Registry) -> Self {
         Self {
             rows,
@@ -139,6 +147,15 @@ impl<'r> Manual<'r> {
     pub fn future_price(&self, instrument: &Instrument, second: u64) -> Result<i64, Refusal> {
         let quote = self.tape()?.quote(instrument, second)?;
         Ok(quote.price_paise)
+    }
+
+    pub fn held_legs(&self, second: u64) -> Vec<HeldLeg> {
+        let legs = self.book.legs().iter().map(|leg| HeldLeg {
+            future: matches!(leg.instrument.contract, Contract::Future)
+                .then(|| self.future_price(&leg.instrument, second)),
+            leg: leg.clone(),
+        });
+        legs.collect()
     }
 
     fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {

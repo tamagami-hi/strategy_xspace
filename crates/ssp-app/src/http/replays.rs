@@ -33,6 +33,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
+mod alerts;
 mod book;
 mod candle_lines;
 mod candle_open;
@@ -43,6 +44,7 @@ mod payoff;
 pub(crate) mod registered;
 mod vwap;
 
+pub use alerts::{add_alert, edit_alert, list_alerts, remove_alert};
 pub use book::{import_book, place_order, read_book};
 pub use margin::margin;
 pub use open::{NewReplay, open};

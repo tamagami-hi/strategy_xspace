@@ -7,6 +7,7 @@ use crate::http::error::ApiError;
 use crate::http::extract::Body;
 use crate::http::replays::registered::{chain_registered, registry_holding};
 use crate::jobs::transcode::{LIMIT_BYTES, parse_date};
+use crate::replay::alert_market::OptionPricing;
 use crate::replay::attach::{
     AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
     vix_of, warm_of, with_past,
@@ -237,7 +238,9 @@ async fn manual_rows(
         sessions: tables::sessions(pool).await.map_err(internal)?,
         holidays: tables::holidays(pool).await.map_err(internal)?,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
+        rates: tables::risk_free_rates(pool).await.map_err(internal)?,
         futures: futures_held(state, watched, day).await?,
+        pricing: OptionPricing::of(day),
     })
 }
 

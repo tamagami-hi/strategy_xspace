@@ -10,6 +10,8 @@ use std::time::Duration as Wait;
 use time::macros::{date, datetime};
 use time::{Date, Duration, OffsetDateTime};
 
+mod alerts;
+mod alerts_crossing;
 mod as_a_run;
 mod attached;
 mod book;
