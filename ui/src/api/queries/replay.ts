@@ -92,9 +92,10 @@ export function readReplayMargin(id: string, ts: number) {
   return getJson<ReplayMargin>(`${REPLAYS}/${id}/margin?ts=${ts}`)
 }
 
-export function readReplaySeries(id: string, of: string, strike: number | null) {
+export function readReplaySeries(id: string, of: string, strike: number | null, expiry: string | null = null) {
   const at = strike === null ? '' : `&strike_paise=${strike}`
-  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=${of}${at}`)
+  const dated = expiry === null ? '' : `&expiry=${expiry}`
+  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?of=${of}${at}${dated}`)
 }
 
 export function readStraddleVwap(id: string, strike: number | null) {

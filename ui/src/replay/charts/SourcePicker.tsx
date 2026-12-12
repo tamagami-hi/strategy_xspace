@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useInstruments } from '../../api/queries/replay'
-import type { Instrument } from '../../api/types/replay'
+import type { CandleFuture, Instrument } from '../../api/types/replay'
 import { ReadFailure } from '../../components/ReadFailure'
 import { instrumentName } from '../../format/instrument'
 import { strikeText } from '../../format/strike'
@@ -11,6 +11,7 @@ import { type ChartSource, isStrikeKind, ivSource, legSource, nearestStrike, sou
 
 const SECURITY = 'security'
 const FUTURE = 'future '
+const CANDLE_FUTURE = 'candle_future '
 const CONDITION = 'condition:'
 const STRADDLES: [string, string][] = [
   ['atm_straddle', 'ATM straddle'],
@@ -90,6 +91,9 @@ function chosenOf(source: ChartSource, searching: boolean) {
   if (source.kind === 'condition') {
     return `${CONDITION}${source.key}`
   }
+  if (source.kind === 'candle_future') {
+    return `${CANDLE_FUTURE}${source.expiry}`
+  }
   return source.kind === 'future' ? `${FUTURE}${source.security.security_id}` : source.kind
 }
 
@@ -105,12 +109,29 @@ function ChainGroup({ label, chained, noChain, options }: { label: string; chain
   )
 }
 
-function FutureGroup({ futures, candles }: { futures: readonly Instrument[]; candles: boolean }) {
+function CandleFutureGroup({ underlying, held, none }: { underlying: string; held: readonly CandleFuture[]; none: string | null }) {
+  return (
+    <optgroup label="Futures">
+      {held.length === 0 && (
+        <option value="" disabled>
+          {none ?? NO_CANDLE_FUTURE}
+        </option>
+      )}
+      {held.map(({ expiry }) => (
+        <option key={expiry} value={`${CANDLE_FUTURE}${expiry}`}>
+          {sourceName({ kind: 'candle_future', expiry }, underlying)}
+        </option>
+      ))}
+    </optgroup>
+  )
+}
+
+function FutureGroup({ futures }: { futures: readonly Instrument[] }) {
   return (
     <optgroup label="Futures">
       {futures.length === 0 && (
         <option value="" disabled>
-          {candles ? NO_CANDLE_FUTURE : 'no future of the day'}
+          no future of the day
         </option>
       )}
       {futures.map((each) => (
@@ -133,6 +154,8 @@ export function SourcePicker({
   candles = false,
   noChain = null,
   futures,
+  candleFutures = [],
+  noFutures = null,
   strategy = false,
   conditions = [],
   books = [],
@@ -148,6 +171,8 @@ export function SourcePicker({
   candles?: boolean
   noChain?: string | null
   futures: readonly Instrument[]
+  candleFutures?: readonly CandleFuture[]
+  noFutures?: string | null
   strategy?: boolean
   conditions?: readonly ConditionChart[]
   books?: readonly number[]
@@ -165,11 +190,14 @@ export function SourcePicker({
     const picked = offered.find((each) => each.key === value)
     const future = futures.find((each) => `${FUTURE}${each.security_id}` === value)
     const condition = conditions.find((each) => `${CONDITION}${each.key}` === value)
+    const dated = candleFutures.find((each) => `${CANDLE_FUTURE}${each.expiry}` === value)
     setAsking(value === SECURITY)
     if (picked) {
       onSource(picked.source)
     } else if (condition) {
       onSource({ kind: 'condition', key: condition.key, label: condition.label })
+    } else if (dated) {
+      onSource({ kind: 'candle_future', expiry: dated.expiry })
     } else if (future) {
       onSource({ kind: 'future', security: future })
     } else if (isStrikeKind(value)) {
@@ -188,7 +216,7 @@ export function SourcePicker({
           <option value="spot">{sourceName({ kind: 'spot' }, underlying)}</option>
           <option value="vix">India VIX</option>
         </optgroup>
-        <FutureGroup futures={futures} candles={candles} />
+        {candles ? <CandleFutureGroup underlying={underlying} held={candleFutures} none={noFutures} /> : <FutureGroup futures={futures} />}
         <ChainGroup label="Straddle" chained={chained} noChain={noChain} options={STRADDLES} />
         <ChainGroup label="Option" chained={chained} noChain={noChain} options={OPTIONS} />
         <ChainGroup label={candles ? 'Implied volatility, worked from minutes' : 'Implied volatility'} chained={chained} noChain={noChain} options={VOLATILITIES} />

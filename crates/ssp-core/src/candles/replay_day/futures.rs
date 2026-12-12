@@ -1,5 +1,6 @@
 use super::merged;
 use crate::candles::error::{CandleFileError, CandleRefusal};
+use crate::candles::frame::Cell;
 use crate::candles::names::Place;
 use crate::candles::read::{Rows, read_candles};
 use std::collections::BTreeMap;
@@ -30,7 +31,8 @@ pub struct CandleFutures {
 #[derive(Debug)]
 pub(super) struct CandleFuture {
     expiry: Date,
-    closes: Vec<Option<i64>>,
+    symbol: String,
+    cells: Vec<Cell>,
 }
 
 pub(super) fn read_futures(
@@ -55,11 +57,13 @@ pub(super) fn read_futures(
             let expiry = instrument
                 .expiry
                 .filter(|_| instrument.kind == FUTURE_KIND)?;
-            let closes = frames
-                .iter()
-                .map(|frame| frame.cells[cell].close())
-                .collect();
-            Some(CandleFuture { expiry, closes })
+            let cells = frames.iter().map(|frame| frame.cells[cell]).collect();
+            let symbol = instrument.symbol.clone();
+            Some(CandleFuture {
+                expiry,
+                symbol,
+                cells,
+            })
         })
         .collect();
     futures.shrink_to_fit();
@@ -88,19 +92,37 @@ impl CandleFutures {
         after.checked_sub(1)
     }
 
+    pub fn at(&self, second: u64) -> Option<usize> {
+        self.seconds.binary_search(&second).ok()
+    }
+
     pub fn second(&self, frame: usize) -> u64 {
         self.seconds[frame]
     }
 
+    fn future(&self, expiry: Date) -> Option<&CandleFuture> {
+        self.futures.iter().find(|future| future.expiry == expiry)
+    }
+
+    pub fn symbol(&self, expiry: Date) -> Option<&str> {
+        self.future(expiry).map(|future| future.symbol.as_str())
+    }
+
+    pub fn cell(&self, frame: usize, expiry: Date) -> Option<Cell> {
+        let future = self.future(expiry)?;
+        Some(future.cells.get(frame).copied().unwrap_or_default())
+    }
+
     pub fn close(&self, frame: usize, expiry: Date) -> Option<i64> {
-        let future = self.futures.iter().find(|future| future.expiry == expiry)?;
-        future.closes.get(frame).copied().flatten()
+        self.cell(frame, expiry)?.close()
     }
 
     pub fn heap_bytes(&self) -> usize {
-        let closes: usize = self.futures.iter().map(|f| f.closes.capacity()).sum();
+        let cells: usize = self.futures.iter().map(|f| f.cells.capacity()).sum();
+        let symbols: usize = self.futures.iter().map(|f| f.symbol.capacity()).sum();
         self.seconds.capacity() * size_of::<u64>()
             + self.futures.capacity() * size_of::<CandleFuture>()
-            + closes * size_of::<Option<i64>>()
+            + cells * size_of::<Cell>()
+            + symbols
     }
 }

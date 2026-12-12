@@ -25,6 +25,9 @@ async function read(session: ReplaySession, source: ChartSource): Promise<DaySer
     }
     return securityRead(session, vix)
   }
+  if (source.kind === 'candle_future') {
+    return daySeries(await readReplaySeries(session.id, 'future', null, source.expiry))
+  }
   return daySeries(await readReplaySeries(session.id, source.kind, 'strike' in source ? source.strike : null))
 }
 

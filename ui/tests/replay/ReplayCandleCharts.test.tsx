@@ -206,6 +206,60 @@ describe('a candle day on the charts', () => {
   })
 })
 
+const NEAR = '2026-11-24'
+const FUTURE_SERIES = `/api/v1/replays/r1/series?of=future&expiry=${NEAR}`
+
+function withFutures(futures: { expiry: string; symbol: string }[], noFutures: string | null): Record<string, Route> {
+  const candles = { ...FILES, futures, no_futures: noFutures }
+  const opened = { replay_id: 'r1', source: 'candles', grid: GRID, chain: { expiry: OLD, strikes: STRIKES }, candles }
+  return { 'POST /api/v1/replays': json(opened, 201), [`GET ${FUTURE_SERIES}`]: json(candleAnswer(375, 2_510_000)) }
+}
+
+describe("a candle day's futures on the charts", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetCharts()
+  })
+
+  it("offers each future of the day's futures file and draws it from the replay's own minutes", async () => {
+    const { sent, send } = await watchCandles(true, withFutures([{ expiry: NEAR, symbol: 'NSE:NIFTY26NOVFUT' }], null))
+    send(['state', state(2 * MINUTE)])
+    await drawn('NIFTY spot')
+    const picker = pane('1').getByLabelText('Chart of')
+    const offered = within(within(picker).getByRole('group', { name: 'Futures' })).getByRole('option', { name: `NIFTY future ${NEAR}` })
+    expect(offered).toBeEnabled()
+    await userEvent.selectOptions(picker, offered)
+    const chart = await drawn(`NIFTY future ${NEAR}`)
+    await waitFor(() => expect(chart.data()).toHaveLength(2))
+    expect(chart.data()[0]).toEqual({ time: chartTime(at(0)), open: 25_099.5, high: 25_104, low: 25_095, close: 25_100 })
+    expect(reads(sent, FUTURE_SERIES)).toEqual([FUTURE_SERIES])
+    expect(reads(sent, '/market/series')).toEqual([])
+  })
+
+  it("draws a future's VWAP from its own minute volumes, worked by hand", async () => {
+    const { send } = await watchCandles(true, withFutures([{ expiry: NEAR, symbol: 'NSE:NIFTY26NOVFUT' }], null))
+    send(['state', state(3 * MINUTE)])
+    await drawn('NIFTY spot')
+    await userEvent.selectOptions(pane('1').getByLabelText('Chart of'), `candle_future ${NEAR}`)
+    await drawn(`NIFTY future ${NEAR}`)
+    await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
+    await userEvent.click(within(pane('1').getByRole('group', { name: 'Indicators shown' })).getByRole('checkbox', { name: 'VWAP' }))
+    const worked = [25_100, (25_100 * 1_000 + 25_101 * 1_001) / 2_001, (25_100 * 1_000 + 25_101 * 1_001 + 25_102 * 1_002) / 3_003]
+    await waitFor(() => expect(chartOf(`NIFTY future ${NEAR}`).line('VWAP')?.data()).toHaveLength(3))
+    const found = (chartOf(`NIFTY future ${NEAR}`).line('VWAP')?.data() ?? []).map((datum) => datum.value)
+    worked.forEach((value, at) => expect(found[at]).toBeCloseTo(value, 9))
+  })
+
+  it('names why a day without a futures file has no future, offering none', async () => {
+    const why = 'no futures file for this day: 1MIN/FUTURES/NSE/NIFTY/2019/2019-03-28.bin.zst'
+    const { sent, send } = await watchCandles(true, withFutures([], why))
+    send(['state', state(MINUTE)])
+    await drawn('NIFTY spot')
+    expect(within(pane('1').getByLabelText('Chart of')).getByRole('option', { name: why })).toBeDisabled()
+    expect(reads(sent, 'of=future')).toEqual([])
+  })
+})
+
 describe('a spot-only candle day', () => {
   beforeEach(() => {
     localStorage.clear()

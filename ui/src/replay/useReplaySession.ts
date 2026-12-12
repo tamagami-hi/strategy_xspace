@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
-import type { DaySource, NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
+import type { CandleFiles, CandleFuture, DaySource, NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
 import { replayStore, useKeptReplay } from './replayStore'
 
 export interface OpenAsked {
@@ -22,9 +22,15 @@ export interface ReplaySession {
   plan: string | null
   source?: DaySource
   noChain?: string | null
+  candleFutures?: readonly CandleFuture[]
+  noFutures?: string | null
 }
 
 const NOT_FOUND = 404
+
+function candleParts(candles: CandleFiles | undefined) {
+  return { noChain: candles?.no_chain ?? null, candleFutures: candles?.futures ?? [], noFutures: candles?.no_futures ?? null }
+}
 const ELSEWHERE = 'An older replay of yours was closed first.'
 
 function goneAlready(error: unknown) {
@@ -67,7 +73,7 @@ export function useReplaySession() {
       const opened = await opening.mutateAsync(asked)
       const { date, underlying } = asked
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
-      const session = opened.source === 'candles' ? { ...kept, source: opened.source, noChain: opened.candles?.no_chain ?? null } : kept
+      const session = opened.source === 'candles' ? { ...kept, source: opened.source, ...candleParts(opened.candles) } : kept
       replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
     } catch (error) {
       setProblem(error as Error)

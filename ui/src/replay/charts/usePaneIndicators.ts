@@ -67,7 +67,8 @@ function barsTraded(source: ChartSource, day: CandleDay) {
   if (source.kind === 'security') {
     return source.security.kind !== 'IDX'
   }
-  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'future' || (source.kind === 'spot' && day === 'stock')
+  const futures = source.kind === 'future' || source.kind === 'candle_future'
+  return source.kind === 'ce' || source.kind === 'pe' || futures || (source.kind === 'spot' && day === 'stock')
 }
 
 function candleDayOf(session: ReplaySession): CandleDay | undefined {

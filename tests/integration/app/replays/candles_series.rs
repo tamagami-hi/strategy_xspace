@@ -102,3 +102,34 @@ async fn a_spot_only_day_has_no_legs_and_no_chain() {
     refused_on(&chain, "ts", NO_CHAIN);
     held.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_candle_days_future_is_charted_from_its_futures_file_by_expiry() {
+    let held = candle_app(Some(&candle_root())).await;
+    let opened = open_candles(&held, "2026-10-29", "NIFTY").await;
+    let listed = json!([
+        {"expiry": "2026-11-24", "symbol": "NSE:NIFTY26NOVFUT"},
+        {"expiry": "2026-12-29", "symbol": "NSE:NIFTY26DECFUT"},
+    ]);
+    assert_eq!(opened.body["candles"]["futures"], listed, "{}", opened.text);
+    let id = id_of(&opened);
+    let near = get(
+        &held,
+        &format!("{REPLAYS}/{id}/series?of=future&expiry=2026-11-24"),
+    )
+    .await;
+    assert_eq!(near.status, 200, "{}", near.text);
+    assert_eq!(near.body["value"][0], 2_431_040, "{}", near.text);
+    assert_eq!(near.body["volume"][0], 1_500, "{}", near.text);
+    assert_eq!(near.body["symbol"], "NSE:NIFTY26NOVFUT");
+    assert_eq!(near.body["source"], "candles");
+    let absent = get(
+        &held,
+        &format!("{REPLAYS}/{id}/series?of=future&expiry=2026-10-27"),
+    )
+    .await;
+    refused_on(&absent, "expiry", "not a future in this day's futures file");
+    let bare = get(&held, &format!("{REPLAYS}/{id}/series?of=future")).await;
+    refused_on(&bare, "expiry", "a future's expiry as YYYY-MM-DD");
+    held.app.stop().await;
+}

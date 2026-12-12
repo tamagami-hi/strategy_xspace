@@ -170,7 +170,9 @@ fn a_101_strike_375_minute_day_holds_under_a_mebibyte_of_columns() {
     assert!(columns < 1 << 20);
     let candles = (2 * 375 + 2 * 375 * 101) * size_of::<Cell>();
     let futures = day.futures().unwrap();
-    let held = 375 * size_of::<u64>() + size_of::<CandleFuture>() + 375 * size_of::<Option<i64>>();
+    let symbol = "BSE:SENSEX24APRFUT".len();
+    let held =
+        375 * size_of::<u64>() + size_of::<CandleFuture>() + 375 * size_of::<Cell>() + symbol;
     assert_eq!(futures.heap_bytes(), held);
     assert_eq!(day.heap_bytes(), columns + candles + held);
 }
@@ -195,6 +197,44 @@ fn a_candle_day_holds_its_futures_file_each_close_beside_its_minute() {
     assert_eq!(futures.close(third, mid), None);
     assert_eq!(futures.close(first, date!(2026 - 10 - 27)), None);
     assert!(futures.holds(mid) && !futures.holds(date!(2026 - 10 - 27)));
+}
+
+#[test]
+fn a_candle_future_keeps_each_minute_whole_with_its_symbol_and_is_found_by_its_close() {
+    let day = nifty_on(date!(2026 - 10 - 29));
+    let futures = day.futures().unwrap();
+    let open = open_of(date!(2026 - 10 - 29));
+    let (near, mid) = (date!(2026 - 11 - 24), date!(2026 - 12 - 29));
+    assert_eq!(futures.symbol(near), Some("NSE:NIFTY26NOVFUT"));
+    assert_eq!(futures.symbol(mid), Some("NSE:NIFTY26DECFUT"));
+    assert_eq!(futures.symbol(date!(2026 - 10 - 27)), None);
+    assert_eq!(futures.at(open + 60), Some(0));
+    assert_eq!(futures.at(open + 61), None);
+    assert_eq!(futures.at(open + 6 * 60), None);
+    let first = futures.cell(0, near).unwrap();
+    let whole = (
+        first.open(),
+        first.high(),
+        first.low(),
+        first.close(),
+        first.volume(),
+        first.oi(),
+    );
+    let opening = 2_431_000;
+    let expected = (
+        Some(opening),
+        Some(opening + 150),
+        Some(opening - 100),
+        Some(opening + 40),
+        Some(1_500),
+        Some(9_000_000),
+    );
+    assert_eq!(whole, expected);
+    let fourth = futures.at(open + 4 * 60).unwrap();
+    let gap = futures.cell(fourth, mid).unwrap();
+    assert_eq!((gap.close(), gap.volume()), (None, None));
+    assert_eq!(futures.cell(fourth, near).unwrap().volume(), Some(1_500));
+    assert_eq!(futures.cell(0, date!(2026 - 10 - 27)), None);
 }
 
 #[test]

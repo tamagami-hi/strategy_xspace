@@ -19,6 +19,7 @@ export type ChartSource =
   | BookSource
   | StrikeSource
   | { kind: 'security' | 'future'; security: Instrument }
+  | { kind: 'candle_future'; expiry: string }
   | { kind: 'condition'; key: string; label: string }
 
 const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle', ce_iv: 'CE IV', pe_iv: 'PE IV' }
@@ -54,6 +55,8 @@ export function sourceName(source: ChartSource, underlying: string) {
     case 'security':
     case 'future':
       return instrumentName(source.security)
+    case 'candle_future':
+      return `${underlying} future ${source.expiry}`
     default:
       return `${underlying} ${strikeText(source.strike)} ${STRIKE_WORDS[source.kind]}`
   }
@@ -65,6 +68,9 @@ export function sourceKey(source: ChartSource) {
   }
   if (source.kind === 'condition') {
     return `condition ${source.key}`
+  }
+  if (source.kind === 'candle_future') {
+    return `candle_future ${source.expiry}`
   }
   if (isBookSource(source)) {
     return `strategy_mtm side ${source.side}`
@@ -99,7 +105,7 @@ export function holds(source: ChartSource, instrument: Instrument) {
   if (source.kind === 'security' || source.kind === 'future') {
     return source.security.security_id === instrument.security_id
   }
-  if (isIv(source) || source.kind === 'strategy_mtm' || source.kind === 'condition') {
+  if (isIv(source) || source.kind === 'strategy_mtm' || source.kind === 'condition' || source.kind === 'candle_future') {
     return false
   }
   if (!('strike' in source)) {
@@ -118,5 +124,5 @@ export function hasOwnPrice(source: ChartSource) {
 }
 
 export function isOneSecurity(source: ChartSource) {
-  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security' || source.kind === 'future'
+  return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security' || source.kind === 'future' || source.kind === 'candle_future'
 }

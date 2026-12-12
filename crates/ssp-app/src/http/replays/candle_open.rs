@@ -4,6 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
 use crate::http::error::ApiError;
+use crate::replay::candle_future::futures_listed;
 use crate::replay::day::{ReplayDay, Watched};
 use axum::Json;
 use axum::http::StatusCode;
@@ -50,10 +51,13 @@ fn candles_view(day: &CandleReplayDay, spot_only: bool) -> Value {
         .iter()
         .map(|(refusal, count)| (refusal.name().to_string(), json!(count)))
         .collect();
+    let (futures, no_futures) = futures_listed(day);
     json!({
         "files": files,
         "refused_frames": refused,
         "no_chain": spot_only.then_some(NO_CHAIN),
+        "futures": futures,
+        "no_futures": no_futures,
     })
 }
 

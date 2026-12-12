@@ -222,6 +222,8 @@ export function ChartPane({
           candles={step > 1}
           noChain={session.noChain ?? null}
           futures={futures}
+          candleFutures={session.candleFutures}
+          noFutures={session.noFutures ?? null}
           strategy={strategy}
           conditions={conditions}
           books={books}

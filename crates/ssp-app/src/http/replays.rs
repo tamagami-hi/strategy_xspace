@@ -7,6 +7,7 @@ use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs::STREAM_TICK;
 use crate::http::limits::GuardedStream;
 use crate::http::market_series::chain_at;
+use crate::replay::candle_future::candle_future_series;
 use crate::replay::candle_lines::candle_line_asked;
 use crate::replay::candle_series::{candle_chain, candle_series};
 use crate::replay::day::{ReplayDay, Watched};
@@ -48,6 +49,7 @@ pub use open::{NewReplay, open};
 pub use payoff::payoff;
 
 const PING_EVERY: Duration = Duration::from_secs(15);
+const FUTURE: &str = "future";
 const NO_CHAIN: &str = "a stock's day has no option chain";
 const NO_CHAIN_FILE: &str = "no chain file for this day";
 const REACHED: &str = "a second of the day the replay has reached";
@@ -72,6 +74,7 @@ pub struct ChainAsked {
 pub struct SeriesAsked {
     pub of: String,
     pub strike_paise: Option<i64>,
+    pub expiry: Option<String>,
 }
 
 pub(crate) fn refused(path: &str, problem: &str) -> ApiError {
@@ -214,6 +217,9 @@ pub async fn series(
         ReplayDay::Stock(held) => held
             .series(&asked.of)
             .map(|answer| iv::named(answer, registry.as_ref(), &day, None)),
+        ReplayDay::Candles(held) if asked.of == FUTURE => {
+            candle_future_series(held, asked.expiry.as_deref())
+        }
         ReplayDay::Candles(held) => candle_series(held, &asked.of, asked.strike_paise),
     });
     let answer = read.await.map_err(ApiError::internal)?;

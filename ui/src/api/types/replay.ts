@@ -34,10 +34,16 @@ export interface ReplayChain {
   expiry: string
   strikes: number[]
 }
+export interface CandleFuture {
+  expiry: string
+  symbol: string
+}
 export interface CandleFiles {
   files: string[]
   refused_frames: Record<string, number>
   no_chain: string | null
+  futures?: CandleFuture[]
+  no_futures?: string | null
 }
 export interface ReplayOpened {
   replay_id: string

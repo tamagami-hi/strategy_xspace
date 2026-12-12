@@ -31,7 +31,7 @@ pub(crate) fn sourced(mut answer: Value, day: &CandleReplayDay) -> Value {
     answer
 }
 
-fn cells_view(
+pub(crate) fn cells_view(
     day: &CandleReplayDay,
     cell_at: impl Fn(usize) -> Cell,
     symbol: Option<&str>,

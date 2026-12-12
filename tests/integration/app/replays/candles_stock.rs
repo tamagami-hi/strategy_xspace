@@ -26,7 +26,11 @@ async fn a_stock_opens_from_its_row_of_the_equity_file() {
         let id = id_of(&reply);
         assert_eq!(reply.body["chain"], Value::Null, "{stock}");
         let files = json!(["1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst"]);
-        let candles = json!({"files": files, "refused_frames": {}, "no_chain": null});
+        let none = format!(
+            "no futures file for this day: 1MIN/FUTURES/NSE/{}/2024/2024-03-28.bin.zst",
+            stock.replace('&', "_")
+        );
+        let candles = json!({"files": files, "refused_frames": {}, "no_chain": null, "futures": [], "no_futures": none});
         assert_eq!(reply.body["candles"], candles, "{stock}");
         assert_eq!(reply.body["grid"]["seconds"], frames, "{stock}");
         assert_eq!(
