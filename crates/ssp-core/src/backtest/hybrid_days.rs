@@ -1,4 +1,5 @@
 use super::candle::{Profile, Survey, candle_days, survey, with_earlier};
+use super::candle_stock::Walker;
 use super::input::{LeftOut, RunError, RunInput};
 use super::run_source::RunSource;
 use super::session::{RunDays, run_days, traded_underlying};
@@ -35,7 +36,7 @@ impl Prefer {
 #[derive(Debug)]
 pub(super) struct HybridSource {
     pub(super) seconds: RunSource,
-    pub(super) candles: PathSource,
+    pub(super) candles: Walker,
     pub(super) on_candles: BTreeSet<Date>,
 }
 
@@ -108,6 +109,12 @@ fn restarts(per_second: &BTreeSet<Date>, on_candles: &BTreeSet<Date>) -> Vec<Dat
     starts
 }
 
+pub(super) struct Sides {
+    pub(super) seconds: RunDays,
+    pub(super) held: BTreeSet<Date>,
+    pub(super) candles: RunDays,
+}
+
 pub(super) fn hybrid_days(
     input: &RunInput<'_>,
     (document, prefer): (&Document, Prefer),
@@ -116,7 +123,7 @@ pub(super) fn hybrid_days(
 ) -> Result<Split, RunError> {
     let fields = input.fields;
     let underlying = traded_underlying(document)?.0;
-    let mut seconds = run_days(input, underlying)?;
+    let seconds = run_days(input, underlying)?;
     let candles = candle_days(
         root,
         underlying,
@@ -124,20 +131,45 @@ pub(super) fn hybrid_days(
         (fields.date_from, fields.date_to),
     )?;
     let per_second: BTreeSet<Date> = seconds.run_dates().into_iter().collect();
-    let mut walked = RunDays {
-        archived_dates: candles.archived_dates.clone(),
-        dates: candle_candidates(prefer, &per_second, candles.run_dates()),
-        days: BTreeMap::new(),
-        left_out: BTreeMap::new(),
-    };
+    let mut walked = candidates(prefer, &per_second, &candles);
     let mut surveyed = survey(source, (&mut walked, input.registry), profile, stop)?;
-    let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
-    let dates: BTreeSet<Date> = seconds.dates.union(&candles.dates).copied().collect();
     if let Some(profile) = profile {
+        let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
         let starts = restarts(&per_second, &on_candles);
         let rows = std::mem::take(&mut surveyed.minute_rows);
         surveyed.minute_rows = with_earlier(source, &walked, (rows, &starts), profile, stop)?;
     }
+    let held = seconds.days.keys().copied().collect();
+    let sides = Sides {
+        seconds,
+        held,
+        candles,
+    };
+    Ok(split(prefer, sides, walked, surveyed))
+}
+
+pub(super) fn candidates(
+    prefer: Prefer,
+    per_second: &BTreeSet<Date>,
+    candles: &RunDays,
+) -> RunDays {
+    RunDays {
+        archived_dates: candles.archived_dates.clone(),
+        dates: candle_candidates(prefer, per_second, candles.run_dates()),
+        days: BTreeMap::new(),
+        left_out: BTreeMap::new(),
+    }
+}
+
+pub(super) fn split(prefer: Prefer, sides: Sides, walked: RunDays, survey: Survey) -> Split {
+    let Sides {
+        mut seconds,
+        held,
+        candles,
+    } = sides;
+    let per_second: BTreeSet<Date> = seconds.run_dates().into_iter().collect();
+    let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
+    let dates: BTreeSet<Date> = seconds.dates.union(&candles.dates).copied().collect();
     let candle_out = |date: &Date| {
         let surveyed = walked.left_out.get(date);
         surveyed.or_else(|| candles.left_out.get(date))
@@ -158,10 +190,7 @@ pub(super) fn hybrid_days(
         if on_seconds || on_candles.contains(date) {
             continue;
         }
-        let archived = seconds
-            .left_out
-            .get(date)
-            .filter(|_| seconds.days.contains_key(date));
+        let archived = seconds.left_out.get(date).filter(|_| held.contains(date));
         let out = match prefer {
             Prefer::Seconds => walked
                 .left_out
@@ -175,7 +204,7 @@ pub(super) fn hybrid_days(
         }
     }
     seconds.archived_dates.extend(candles.archived_dates);
-    Ok(Split {
+    Split {
         days: RunDays {
             archived_dates: seconds.archived_dates,
             dates,
@@ -183,9 +212,9 @@ pub(super) fn hybrid_days(
             left_out,
         },
         on_candles,
-        survey: surveyed,
+        survey,
         fallbacks,
-    })
+    }
 }
 
 #[cfg(test)]

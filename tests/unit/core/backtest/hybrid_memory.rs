@@ -1,7 +1,7 @@
 use super::tests::{
     FIRST_SECOND_DAY, HybridBench, LAST_SECOND_DAY, days_of, fills_of, hybrid_fields,
 };
-use crate::backtest::hybrid::{Prefer, refused_in_hybrid};
+use crate::backtest::hybrid::Prefer;
 use crate::backtest::ohlc_support::{FRIDAY, MONDAY, WEDNESDAY, entering_on, spiked};
 use crate::backtest::support::read_only;
 use crate::results::daily::DailyRow;
@@ -65,7 +65,6 @@ fn each_source_alone(document: &Document, from: Date) {
 #[test]
 fn a_hybrid_run_takes_an_expression_that_remembers_earlier_samples() {
     let document = read_only(&entering_on(ON_BARS));
-    assert_eq!(refused_in_hybrid(&document), None);
     each_source_alone(&document, MONDAY);
 }
 

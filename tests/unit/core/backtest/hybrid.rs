@@ -1,13 +1,12 @@
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_trials::run_trials_hybrid;
-use crate::backtest::hybrid::{HybridRun, Prefer, refused_in_hybrid, run_hybrid};
+use crate::backtest::hybrid::{HybridRun, Prefer, run_hybrid};
 use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
 use crate::backtest::ohlc_support::{
-    FRIDAY, MONDAY, OhlcBench, candles, entering_on, leg, ohlc_fields, on_a_stock, put_credit,
-    run_week,
+    FRIDAY, MONDAY, OhlcBench, candles, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::{Bench, fields, read_only, strategy};
 use crate::backtest::trials::Trial;
@@ -331,20 +330,6 @@ fn a_position_open_on_the_last_candle_day_carries_into_the_first_per_second_day(
         .map(|trade| (trade.entry_date, trade.exit_reason, trade.exit_price))
         .collect();
     assert_eq!(ended, [(FRIDAY, FillReason::Expiry, None); 2]);
-}
-
-#[test]
-fn a_hybrid_run_takes_an_expression_of_the_present_sample() {
-    let document = read_only(&entering_on("spot > 0"));
-    assert_eq!(refused_in_hybrid(&document), None);
-}
-
-#[test]
-fn a_hybrid_run_refuses_a_stock_strategy_by_name() {
-    let equity = leg("eq", json!({ "type": "equity" }), "buy", Value::Null);
-    let document = read_only(&on_a_stock("RELIANCE", json!([equity])));
-    let refusal = refused_in_hybrid(&document).unwrap();
-    assert!(refusal.contains("RELIANCE"), "{refusal}");
 }
 
 #[test]

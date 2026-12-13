@@ -7,8 +7,7 @@ use crate::db::strategies;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
 use crate::http::run_ohlc::{
-    Purpose, candle_catalogue, candles_asked, hybrid_backed, refused_in_a_hybrid,
-    refused_on_candles,
+    Purpose, candle_catalogue, candles_asked, hybrid_backed, refused_on_candles,
 };
 use crate::http::strategies::NAME_CHARS;
 use crate::run_candles::RunCandles;
@@ -287,9 +286,8 @@ pub(crate) async fn prepared_for(
     }
     match asked.mode {
         DataMode::PerSecond => {}
-        DataMode::Ohlc => refused_on_candles(state, &document, asked.candles, asked.timeframe)?,
-        DataMode::Hybrid => {
-            refused_in_a_hybrid(state, &document, (asked.candles, asked.timeframe))?
+        DataMode::Ohlc | DataMode::Hybrid => {
+            refused_on_candles(state, &document, asked.candles, asked.timeframe)?
         }
     }
     let spending = purpose.spending();

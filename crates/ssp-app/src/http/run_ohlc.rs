@@ -6,8 +6,8 @@ use crate::http::run_setup::backed_by;
 use crate::run_candles::{IV, IV_NAMES, PREFER, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::{
-    candle_timeframe, refused_at_timeframe, refused_in_hybrid, refused_on_candle_files,
-    refused_on_its_underlying, stock_candle_dates,
+    candle_timeframe, refused_at_timeframe, refused_on_candle_files, refused_on_its_underlying,
+    stock_candle_dates,
 };
 use ssp_core::candles::calendar::index_days_at;
 use ssp_core::candles::names::Timeframe;
@@ -170,18 +170,6 @@ pub(crate) async fn candle_catalogue(
             json!({ "path": "/underlying/name", "problem": "E_UNDERLYING", "message": message });
         ApiError::cannot_run("the strategy cannot run as asked", vec![issue])
     })
-}
-
-pub(crate) fn refused_in_a_hybrid(
-    state: &AppState,
-    document: &Document,
-    (candles, timeframe): (Option<RunCandles>, Option<BarTimeframe>),
-) -> Result<(), ApiError> {
-    refused_on_candles(state, document, candles, timeframe)?;
-    match refused_in_hybrid(document) {
-        Some(refusal) => Err(ApiError::unconfigured(refusal)),
-        None => Ok(()),
-    }
 }
 
 pub(crate) async fn hybrid_backed(

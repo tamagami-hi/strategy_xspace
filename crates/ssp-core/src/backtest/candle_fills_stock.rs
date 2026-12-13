@@ -1,4 +1,6 @@
-use super::candle_fills::{Marks, by_day, candle_of, crossings, floors, frame_of, named};
+use super::candle_fills::{
+    Marks, by_day, candle_dates, candle_of, crossings, floors, frame_of, named,
+};
 use crate::archive::chain::columns::Side;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
@@ -7,6 +9,7 @@ use crate::candles::stock_source::StockSource;
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::results::candles::{CandleFills, FillCandle};
+use crate::results::daily::DailyRow;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 
@@ -19,13 +22,17 @@ struct Day {
 pub(super) fn stock_fill_candles(
     source: &StockSource,
     registry: &Registry,
-    fills: &[Fill],
+    (fills, days): (&[Fill], &[DailyRow]),
     events: &[Event],
 ) -> CandleFills {
     let crossed = crossings(events);
     let floored = floors(events);
+    let on_candles = candle_dates(days);
     let mut found = Vec::new();
     for (date, day_fills) in by_day(fills) {
+        if !on_candles.contains(&date) {
+            continue;
+        }
         let needs = source.needs();
         let day = Day {
             minutes: (needs.equity || needs.futures)

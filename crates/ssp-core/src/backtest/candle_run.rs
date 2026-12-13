@@ -161,9 +161,12 @@ pub(super) fn finished(
             (&simulated.fills, &simulated.days),
             &simulated.events,
         ),
-        Walker::Stock(source) => {
-            stock_fill_candles(source, input.registry, &simulated.fills, &simulated.events)
-        }
+        Walker::Stock(source) => stock_fill_candles(
+            source,
+            input.registry,
+            (&simulated.fills, &simulated.days),
+            &simulated.events,
+        ),
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     let floors = SaleFloors {

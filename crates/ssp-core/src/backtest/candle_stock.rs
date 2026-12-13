@@ -16,7 +16,8 @@ use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::StockMinutes;
 use crate::candles::stock_source::{StockNeeds, StockSource};
-use crate::clock::Clock;
+use crate::clock::sources::SourceDays;
+use crate::clock::{Clock, ClockError, Opens};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::spec::document::{Document, Instrument};
@@ -47,6 +48,17 @@ impl Walker {
     }
 }
 
+impl Opens for Walker {
+    type Day = SourceDays;
+
+    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
+        match self {
+            Self::Index(source) => source.open(date),
+            Self::Stock(source) => source.open(date),
+        }
+    }
+}
+
 pub(super) fn simulate_stock(
     input: &RunInput<'_>,
     (document, symbol): (&Document, &str),
@@ -54,21 +66,7 @@ pub(super) fn simulate_stock(
     extras: &Extras<'_>,
     (progress, stop): (&mut dyn FnMut(&Progress), &AtomicBool),
 ) -> Result<(StockSource, Simulated, Survey), RunError> {
-    let traded = reads_volume(document);
-    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
-    let sessions: std::sync::Arc<[_]> = input.tables.sessions.into();
-    let source = stock_source(candles.root, symbol, candles.path, document)?
-        .at(timeframe)
-        .with_sessions(sessions.clone())
-        .with_traded(traded)
-        .with_vix(reads_vix(document))
-        .with_chain(|chain| {
-            chain
-                .at(timeframe)
-                .with_sessions(sessions)
-                .with_iv(candles.iv)
-                .with_minutes(traded)
-        });
+    let source = stock_walker(input, (document, symbol), candles)?;
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let survey = stock_survey(&source, (&mut days, input.registry), stop)?;
@@ -94,6 +92,28 @@ pub(super) fn simulate_stock(
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
     Ok((source, simulated.swap_remove(0), survey))
+}
+
+pub(super) fn stock_walker(
+    input: &RunInput<'_>,
+    (document, symbol): (&Document, &str),
+    candles: &CandleRun<'_>,
+) -> Result<StockSource, RunError> {
+    let traded = reads_volume(document);
+    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
+    let sessions: std::sync::Arc<[_]> = input.tables.sessions.into();
+    Ok(stock_source(candles.root, symbol, candles.path, document)?
+        .at(timeframe)
+        .with_sessions(sessions.clone())
+        .with_traded(traded)
+        .with_vix(reads_vix(document))
+        .with_chain(|chain| {
+            chain
+                .at(timeframe)
+                .with_sessions(sessions)
+                .with_iv(candles.iv)
+                .with_minutes(traded)
+        }))
 }
 
 fn stock_source(
@@ -143,7 +163,7 @@ pub fn stock_candle_dates(
         .collect())
 }
 
-fn stock_run_days(
+pub(super) fn stock_run_days(
     root: &Path,
     (document, symbol): (&Document, &str),
     (from, to): (Date, Date),
@@ -158,7 +178,7 @@ fn stock_run_days(
     })
 }
 
-fn stock_survey(
+pub(super) fn stock_survey(
     source: &StockSource,
     (days, registry): (&mut RunDays, &Registry),
     stop: &AtomicBool,

@@ -1,13 +1,12 @@
 use super::candle::{CandleRun, Profile, sale_ticks};
 use super::candle_refusals::refuse_document;
-use super::candle_run::{
-    CandleRan, candle_timeframe, finished, minute_reads, path_source, refused_at_timeframe,
-};
-use super::candle_stock::Walker;
+use super::candle_run::{CandleRan, candle_timeframe, finished, minute_reads, path_source};
+use super::candle_stock::{Walker, stock_walker};
 use super::days::Wave;
 use super::expressions::named_sources;
 pub use super::hybrid_days::Prefer;
-use super::hybrid_days::{HybridSource, hybrid_days};
+use super::hybrid_days::{HybridSource, Split, hybrid_days};
+use super::hybrid_stock::stock_hybrid_days;
 use super::input::{Accepted, Extras, FillModel, Progress, RunError, RunInput, RunSummary};
 use super::run::{applied, backtestable, checked};
 use super::run_source::run_source;
@@ -27,15 +26,6 @@ pub struct HybridRun<'a> {
     pub candles: CandleRun<'a>,
     pub candle_catalogue: &'a Catalogue,
     pub prefer: Prefer,
-}
-
-pub fn refused_in_hybrid(document: &Document) -> Option<String> {
-    if let Underlying::Stock { symbol } = &document.underlying {
-        return Some(format!(
-            "a hybrid run walks an index's option chain in the archive and in its candles; a stock strategy ({symbol}) runs per_second or ohlc"
-        ));
-    }
-    None
 }
 
 pub fn run_hybrid(
@@ -77,21 +67,7 @@ pub(super) fn simulated(
 ) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
     let candles = &hybrid.candles;
-    let source = path_source(input, &applied, candles)?;
-    let reads = minute_reads(&applied);
-    let profile = (!reads.is_empty()).then_some(Profile {
-        reads: &reads,
-        pricing: Pricing {
-            rates: extras.risk_free_rates,
-            sessions: input.tables.sessions,
-        },
-    });
-    let mut split = hybrid_days(
-        input,
-        (&applied, hybrid.prefer),
-        (&source, candles.root, profile),
-        stop,
-    )?;
+    let (source, mut split) = walked(input, &applied, hybrid, extras, stop)?;
     let run_dates = split.days.run_dates();
     let seconds: Vec<Date> = run_dates
         .iter()
@@ -148,10 +124,42 @@ pub(super) fn simulated(
     Ok(CandleRan {
         document,
         applied,
-        source: Walker::Index(source),
+        source,
         simulated,
         survey: split.survey,
     })
+}
+
+fn walked(
+    input: &RunInput<'_>,
+    applied: &Document,
+    hybrid: &HybridRun<'_>,
+    extras: &Extras<'_>,
+    stop: &AtomicBool,
+) -> Result<(Walker, Split), RunError> {
+    let candles = &hybrid.candles;
+    if let Underlying::Stock { symbol } = &applied.underlying {
+        let source = stock_walker(input, (applied, symbol), candles)?;
+        let traded = (applied, symbol.as_str(), hybrid.prefer);
+        let split = stock_hybrid_days(input, traded, (&source, candles.root), stop)?;
+        return Ok((Walker::Stock(source), split));
+    }
+    let source = path_source(input, applied, candles)?;
+    let reads = minute_reads(applied);
+    let profile = (!reads.is_empty()).then_some(Profile {
+        reads: &reads,
+        pricing: Pricing {
+            rates: extras.risk_free_rates,
+            sessions: input.tables.sessions,
+        },
+    });
+    let split = hybrid_days(
+        input,
+        (applied, hybrid.prefer),
+        (&source, candles.root, profile),
+        stop,
+    )?;
+    Ok((Walker::Index(source), split))
 }
 
 pub(super) fn refused(
@@ -174,13 +182,7 @@ pub(super) fn refused(
     };
     let document = checked(input, accepted)
         .or_else(|seconds| checked(&on_candles, accepted).map_err(|_| seconds))?;
-    if let Some(refusal) = refused_in_hybrid(&document) {
-        return Err(RunError::Unsupported(refusal));
-    }
     refuse_document(&document, &hybrid.candles, fields.bar_timeframe)?;
-    if let Some(refusal) = refused_at_timeframe(&document, fields.bar_timeframe) {
-        return Err(RunError::Unsupported(refusal));
-    }
     backtestable(input, &document)
         .or_else(|seconds| backtestable(&on_candles, &document).map_err(|_| seconds))?;
     Ok(document)
@@ -223,3 +225,11 @@ mod seam_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid_trials.rs"]
 mod trial_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_stock.rs"]
+mod stock_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_stock_trials.rs"]
+mod stock_trial_tests;

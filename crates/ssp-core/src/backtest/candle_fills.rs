@@ -32,11 +32,7 @@ pub(super) fn fill_candles(
 ) -> CandleFills {
     let crossed = crossings(events);
     let floored = floors(events);
-    let on_candles: BTreeSet<Date> = days
-        .iter()
-        .filter(|day| day.data_source == Some(DataSource::Candles))
-        .map(|day| day.date)
-        .collect();
+    let on_candles = candle_dates(days);
     let mut found = Vec::new();
     for (date, day_fills) in by_day(fills) {
         if !on_candles.contains(&date) {
@@ -53,6 +49,13 @@ pub(super) fn fill_candles(
         );
     }
     CandleFills { fills: found }
+}
+
+pub(super) fn candle_dates(days: &[DailyRow]) -> BTreeSet<Date> {
+    days.iter()
+        .filter(|day| day.data_source == Some(DataSource::Candles))
+        .map(|day| day.date)
+        .collect()
 }
 
 pub(super) fn by_day(fills: &[Fill]) -> BTreeMap<Date, Vec<&Fill>> {
