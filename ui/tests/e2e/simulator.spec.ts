@@ -5,6 +5,7 @@ test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
 const STEPS_TO_THE_NEXT_PRICES = 3
+const PAST_THE_NEXT_PRICES = /^10:(1[1-9]|[2-5]\d):/
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 375, height: 812 }
 const RUNS = [
@@ -56,14 +57,16 @@ for (const run of RUNS) {
     await expect(clock).not.toHaveText(shown)
     await page.getByRole('button', { name: 'Pause' }).click()
     for (let step = 0; step < STEPS_TO_THE_NEXT_PRICES; step += 1) {
+      const at = await clock.innerText()
       await page.getByRole('button', { name: 'On 15 minutes' }).click()
+      await expect(clock).not.toHaveText(at)
     }
-    await expect(clock).toHaveText(/^1[01]:/)
+    await expect(clock).toHaveText(PAST_THE_NEXT_PRICES)
     await expect.poll(() => totalMtm(page)).not.toBe(before)
     await page.getByRole('button', { name: 'Exit leg 1' }).click()
     await page.getByRole('button', { name: 'Exit leg 2' }).click()
     await expect(page.getByRole('table', { name: 'Legs' }).getByText('Closed')).toHaveCount(2)
-    await expect(page.getByRole('group', { name: 'Realised' })).not.toHaveText(/unknown/)
+    await expect(page.getByRole('group', { name: 'Realised', exact: true })).not.toHaveText(/unknown/)
     await page.getByRole('tab', { name: 'Activity' }).click()
     await expect(page.getByRole('list', { name: 'Activity' }).getByRole('listitem')).toHaveCount(4)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(run.viewport.width)
