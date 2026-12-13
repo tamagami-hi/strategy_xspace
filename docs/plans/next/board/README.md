@@ -35,6 +35,7 @@ After each round the local session replies with what was tested, what landed, an
 | 2 (Fri 11) | the cloud's `7672580`, `8d59779` and `20f5141` and the local E2 T2, T9 and T1, rebased onto `main` (`cac544a`) | E4 T1 `be59a57`, E3 T8 `b9d2c2c`, E2 T4 `515601b`, E2 T2 `24935a8`, E2 T9 `bef4044`, E2 T1 `6ca6fb2` | none needed |
 | 3 (Sun 13) | the cloud's 44 commits to `edc52fb` (its own rounds 3 to 5), rebased onto `main` (`95d2326`); the first run (`all-cw3`) failed 11 journeys, the second (`all-cw3b`, on `aab5507`) 2; the UI stage and every journey ran again (`all-cw3c`) on `ce6305e` | E3 T3 `cc44e3f`, T4 `23c1afb`, T5 `59d7070`, T7 `4792437`, T9 `7eada1e`; E4 T2 `9c3137f`, T3 `93dc745`, T5 `2978341`, T6 `5e3a556`; E1 T2 `83ecb90`, T4 `da56250`; E2 T10 `f66dfcb`; E5 T1 `ddb38cf`; E1, E3 and E4's close docs; the analytics and CI review (`9a811d4` to `c216d53`) | `b17bc9e`: five journeys follow the round's renames, drops and catalogue; `f33d656`: the docs page's subtitle fits one line; `542c492`: the simulator journey plays on to the fixture day's next prices; `aab5507`: the home calendar reads seconds and minutes in one read, so the replay journey keeps D6's 32-read budget; `ce6305e`: the arriving and simulator journeys wait for what the fixture day can show |
 | 4 (Sun 13) | the cloud's 17 fix commits to `46c1ea2` (F1 to F16, F18), taken onto round 3's `main` (its 44 copies of round 3 already there); `all-cw4` all green on `8e68664` | E4 T8 `2aa224a` (F1 to F7), E3 T10 `03b9361` (F8 to F10), E6 T4 `1d0addf` (F11 to F16), F18 `b204504` | F7 resolved onto the one-read calendar inside F7; `de8ce35`: a minutes-only index's days answer; `c505dc4`: the journey E4 T2 asked for (SENSEX, minutes only); `8e68664`: http-api's minute_days wording |
+| 5 (Sun 13) | the cloud's 38 commits to `85f1d48` on `4106864` (rows 14, 16, 29 to 35 and the questions); the first run (`all-cw5`) failed one fixture test, the second (`all-cw5b`) all green on `4bfa7fb` | E1 T3 `7df64b6`, T5 `39038d7`, T7 `f15b258`, T8 `fb9e617`, T9 `e01fcef`, T10 `d197513`; E4 T7 `e98b159`; E3 T11 `15091b5`; E6 T7 `cb1fb2e`; by fast-forward, the cloud's hashes kept | `4bfa7fb`: the candle fixtures regenerated with Python 3.14 and tickvault (Q192) |
 
 **Round 2's note:** the local session rebased the cloud's three commits itself, so they landed with new hashes. Rebase your branch onto `main`: your copies of them drop out, since their changes are already there.
 
@@ -58,7 +59,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (175 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (207 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -94,9 +95,9 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 11 | E3 T5: the page, part two | cloud | 9, 10 | landed `59d7070`, journey fixed `542c492`, `ce6305e`; F10 (row 28) | [e3](e3-simulator.md) |
 | 12 | E3 T7: alerts (PRJ-14) | cloud | 10 | landed `4792437`; the direction is the user's: PRJ-18 (row 34) | [e3](e3-simulator.md) |
 | 13 | E1 T2: candle timeframes beyond 1m (Q-116's meanwhile) | cloud | | landed `83ecb90`; F3, F4 (row 28); bars from 1m: row 30 | [e1](e1-candle-runs.md) |
-| 14 | E1 T3: stock strategies on candles: equity, futures and options, from the minute data each is held in (row 160, PRJ-17, SID-5, SIM-27) | cloud | 28 (F1, F2) | | [e1](e1-candle-runs.md) |
+| 14 | E1 T3: stock strategies on candles: equity, futures and options, from the minute data each is held in (row 160, PRJ-17, SID-5, SIM-27) | cloud | 28 (F1, F2) | landed `7df64b6`; the rest: rows 38 (G1 to G3) and 39 (Q186 to Q189) | [e1](e1-candle-runs.md) |
 | 15 | E1 T4: BTST and positional holds on candles | cloud | | landed `da56250`; settlement on the 30 closes: row 32 | [e1](e1-candle-runs.md) |
-| 16 | E1 T5: the hybrid mode, one range across both sources (ENG-12 replaces ENG-4; PRJ-17) | cloud | 15, 29 | | [e1](e1-candle-runs.md) |
+| 16 | E1 T5: the hybrid mode, one range across both sources (ENG-12 replaces ENG-4; PRJ-17) | cloud | 15, 29 | landed `39038d7`; the rest: rows 38 (G6, G7), 39 (Q200) and 40 (Q201) | [e1](e1-candle-runs.md) |
 | 17 | E4 T2: seconds or minutes in one catalogue (SRC-13) | cloud | | landed `9c3137f`, `7540e8f`, `04e56ec`; F2, F7 (row 28) | [e4](e4-candle-par.md) |
 | 18 | E4 T5: the calendar shows minutes and seconds (UI-16) | cloud | | landed `2978341`, one read `aab5507` | [e4](e4-candle-par.md) |
 | 19 | E4 T3: security ids for candle instruments (SID-4) | cloud | | landed `93dc745`; F1 (row 28); SID-6, SID-7: row 33 | [e4](e4-candle-par.md) |
@@ -109,17 +110,23 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 26 | E2 T10: `vwap()` and `straddle_vwap()` in ohlc runs (SPEC-25) | cloud | | landed `f66dfcb`; F6 (row 28); `vwap(bar())`: row 31 | [e2](e2-one-strategy.md) |
 | 27 | E2 T11: the VWAP gap report on the overlap days (SPEC-25) | local | 26 | | [e2](e2-one-strategy.md) |
 | 28 | The local review's fixes F1 to F18, first | cloud | | landed in round 4 (F17 needed no change, F19 was local) | [answers](../../../engine/reports/2026-12-13/answers.md), "Fixes" |
-| 29 | E1 T10: the data choice in run setup, sweep setup and the hold-out form: seconds, minutes with the timeframe, or both side by side (PRJ-17, UI-17, row 174) | cloud | 28 | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 30 | E1 T7: 3m to 60m bars built from the 1-minute candles where no own file exists, labelled derived, a short last bar flagged (BAR-8, Q-116, row 164) | cloud | | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 31 | E1 T8: `bar()` and `vwap(bar())` on candles (SPEC-26, Q-159) | cloud | 30 | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 32 | E1 T9: candle settlement on the 30 one-minute closes, a view's slippage at the floor, every option's 5-paise floor (SIM-25, SIM-26, SIM-27) | cloud | | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 33 | E4 T7: ids follow the candles: `registry_check` after the candle root changes, ohlc runs name registry ids, the rollback note (SID-6, SID-7, rows 170 to 172); the measured registration (row 169) | cloud; row 169 local | 28 (F1) | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 34 | E3 T11: the simulator's answers: an alert's direction (PRJ-18), the ladder's factor and colours (UI-18, UI-20), the Greeks' basis (UI-19), Q121 to Q130 | cloud | 28 (F8 to F10) | | [answers](../../../engine/reports/2026-12-13/answers.md) |
-| 35 | E6 T7: the worker's answers, Q137 to Q158, with ANA-40's event-day table | cloud | 28 (F11 to F17) | | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 29 | E1 T10: the data choice in run setup, sweep setup and the hold-out form: seconds, minutes with the timeframe, or both side by side (PRJ-17, UI-17, row 174) | cloud | 28 | landed `d197513`; G1, G6 | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 30 | E1 T7: 3m to 60m bars built from the 1-minute candles where no own file exists, labelled derived, a short last bar flagged (BAR-8, Q-116, row 164) | cloud | | landed `f15b258`; G10 | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 31 | E1 T8: `bar()` and `vwap(bar())` on candles (SPEC-26, Q-159) | cloud | 30 | landed `fb9e617`; G11 | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 32 | E1 T9: candle settlement on the 30 one-minute closes, a view's slippage at the floor, every option's 5-paise floor (SIM-25, SIM-26, SIM-27) | cloud | | landed `e01fcef`; G10, G11, G13 | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 33 | E4 T7: ids follow the candles: `registry_check` after the candle root changes, ohlc runs name registry ids, the rollback note (SID-6, SID-7, rows 170 to 172); the measured registration (row 169) | cloud; row 169 local | 28 (F1) | landed `e98b159`; G4, G12; row 169 local | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 34 | E3 T11: the simulator's answers: an alert's direction (PRJ-18), the ladder's factor and colours (UI-18, UI-20), the Greeks' basis (UI-19), Q121 to Q130 | cloud | 28 (F8 to F10) | landed `15091b5`; G5, G12 | [answers](../../../engine/reports/2026-12-13/answers.md) |
+| 35 | E6 T7: the worker's answers, Q137 to Q158, with ANA-40's event-day table | cloud | 28 (F11 to F17) | landed `cb1fb2e`; G8, G9, G12 | [answers](../../../engine/reports/2026-12-13/answers.md) |
 | 36 | E6 T5: Greek attribution in every run (ANA-39) | cloud | every cloud row above | | [answers](../../../engine/reports/2026-12-13/answers.md) |
 | 37 | E5 T2, and the closes again for E1, E3, E4 and E6 | cloud docs, local records | each milestone's rows | | each plan |
+| 38 | Round 5's review fixes G1 to G13, first (G13 restates SIM-27: an option sale floors at its own contract's tick, 1 or 5 paise) | cloud | | | [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md), "Fixes" |
+| 39 | The round-5 answers' work: Q176 (the server's risk/reward read), Q178 (ANA-41: the ATM IV at each entry), Q179 (a per-second view's floor), Q182 and Q183 (G11), Q186 (stock-option lots from Dhan and charges), Q187 to Q190 (a stock as an index, overnight options, `candle_fills`, the per-second refusal), Q193 (G5), Q199 (G6), Q200 (memory restarts at a change of source), Q205 (G8), Q206 (the copy script) | cloud | 38 | | [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md) |
+| 40 | Q201: a stock strategy, and hybrid sweeps, walk-forwards and hold-outs | cloud | 38, 39 | | [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md) |
+| 41 | Q204's candle fixture next to an archive day (the cloud writes its day spec and tests; the local session generates the files); Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA (local) | cloud, then local | | | [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md) |
 
 ## Answers of 2026-12-13
+
+Round 5's questions, rows 175 to 206, are answered in [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md): the operator's Q178 (ANA-41) and Q198 (UI-17: Both in run setup only), the rest from the records and beonedge's data; G13 restates SIM-27. Rows 38 to 41 above name the work.
 
 Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is answered in [answers](../../../engine/reports/2026-12-13/answers.md), with the rules it set: PRJ-17, PRJ-18, ENG-12 (replacing ENG-4), SID-5 to SID-7, BAR-8, SIM-25 to SIM-27, SPEC-26, UI-17 to UI-20, ANA-39, ANA-40, and REL-2 replaced. Build from it; rows 28 to 37 above name the work.
 
@@ -138,7 +145,7 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None open. A new question goes in your report; the local session gives it the next row, 175.
+None open. A new question goes in your report; the local session gives it the next row, 207.
 
 ## Where things are
 
