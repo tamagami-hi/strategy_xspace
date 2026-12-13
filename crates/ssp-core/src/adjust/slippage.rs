@@ -179,3 +179,7 @@ fn stored_settlement(fill: &Fill) -> Charged {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/slippage.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/adjust/slippage_kind.rs"]
+mod equity_kind;
