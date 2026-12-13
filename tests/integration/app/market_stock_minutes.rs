@@ -161,6 +161,47 @@ async fn the_catalogue_names_each_stock_the_equity_headers_list() {
 }
 
 #[tokio::test]
+async fn the_catalogue_offers_minutes_for_a_stock_s_options_and_futures_its_candles_hold() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let nifty = candle_root().join("1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    let future = candle_root().join("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    for (from, folder) in [(&nifty, "CHAIN/NSE/M_M"), (&future, "FUTURES/BSE/TCS")] {
+        let held = copy.path().join(format!("1MIN/{folder}/2024"));
+        std::fs::create_dir_all(&held).unwrap();
+        std::fs::copy(from, held.join("2024-03-28.bin.zst")).unwrap();
+    }
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let catalogue = get(&held, UNDERLYINGS).await.body;
+    let mm = entry(&catalogue, "stock", "M&M").unwrap();
+    assert_eq!(
+        mm["minute_instruments"],
+        json!(["options", "equity"]),
+        "{mm}"
+    );
+    let tcs = entry(&catalogue, "stock", "TCS").unwrap();
+    assert_eq!(
+        tcs["minute_instruments"],
+        json!(["futures", "equity"]),
+        "{tcs}"
+    );
+    assert_eq!(
+        tcs["reasons"][0]["message"],
+        "the archive holds no day of TCS; FYERS's minute candles hold its futures and its cash minutes in the EQUITY files, which a replay and an ohlc run read"
+    );
+    let ranged = get(
+        &held,
+        &format!("{UNDERLYINGS}?from=2024-03-27&to=2024-03-27"),
+    )
+    .await
+    .body;
+    let mm = entry(&ranged, "stock", "M&M").unwrap();
+    assert_eq!(mm["minute_instruments"], json!(["equity"]), "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
 async fn a_stock_only_the_equity_files_hold_opens_in_a_replay() {
     let held = candle_app(Some(&candle_root())).await;
     read_lists(&held).await;

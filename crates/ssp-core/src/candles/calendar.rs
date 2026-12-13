@@ -83,15 +83,25 @@ pub fn chain_days_at(
     Ok(read_from)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StockDerivativeDays {
+    pub chain: BTreeSet<Date>,
+    pub futures: BTreeSet<Date>,
+}
+
+pub fn stock_derivative_days(root: &Path, name: &str) -> Result<StockDerivativeDays, Unclassified> {
+    let exchange = classified(UnderlyingKind::Stock, name)?;
+    Ok(Walk::new(root).derivatives(exchange, name))
+}
+
 pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
     let exchange = classified(UnderlyingKind::Stock, name)?;
     let mut walk = Walk::new(root);
     let equity = walk.dates(&group(Segment::Equity, exchange, None), true);
-    let chains = walk.dates(&group(Segment::Chain, exchange, Some(name)), true);
-    let futures: BTreeSet<Date> = Exchange::ALL
-        .into_iter()
-        .flat_map(|held| walk.dates(&group(Segment::Futures, held, Some(name)), true))
-        .collect();
+    let StockDerivativeDays {
+        chain: chains,
+        futures,
+    } = walk.derivatives(exchange, name);
     let days = equity
         .iter()
         .chain(&chains)
@@ -190,6 +200,15 @@ impl<'r> Walk<'r> {
             skipped: self.skipped,
             unreadable: self.unreadable,
         }
+    }
+
+    fn derivatives(&mut self, exchange: Exchange, name: &str) -> StockDerivativeDays {
+        let chain = self.dates(&group(Segment::Chain, exchange, Some(name)), true);
+        let futures = Exchange::ALL
+            .into_iter()
+            .flat_map(|held| self.dates(&group(Segment::Futures, held, Some(name)), true))
+            .collect();
+        StockDerivativeDays { chain, futures }
     }
 
     fn dates(&mut self, group: &Path, counted: bool) -> BTreeSet<Date> {

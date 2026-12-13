@@ -10,7 +10,7 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::catalogue::build::Query;
-use ssp_core::catalogue::sources::{with_minutes, with_stock_minutes};
+use ssp_core::catalogue::sources::{StockMinutes, stock_minutes, with_minutes, with_stock_minutes};
 use std::sync::Arc;
 
 #[derive(Debug, Default, Deserialize)]
@@ -51,7 +51,7 @@ pub async fn underlyings(
         ApiError::unconfigured("the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread")
     })?;
     with_minutes(&mut catalogue, &listed_minutes(&state, query).await?);
-    let (stocks, unread) = stock_minutes(&state, query).await?;
+    let (stocks, unread) = listed_stock_minutes(&state, query).await?;
     with_stock_minutes(&mut catalogue, &stocks);
     let mut answer = serde_json::to_value(catalogue).map_err(ApiError::internal)?;
     if let Some(unread) = unread {
@@ -60,17 +60,21 @@ pub async fn underlyings(
     Ok(Json(answer))
 }
 
-async fn stock_minutes(
+async fn listed_stock_minutes(
     state: &AppState,
     query: Query,
-) -> Result<(Vec<String>, Option<u64>), ApiError> {
+) -> Result<(Vec<StockMinutes>, Option<u64>), ApiError> {
     let Some(root) = state.candles_dir.clone() else {
         return Ok((Vec::new(), None));
     };
     state.stock_lists.fill(Some(root.clone()));
     let lists = Arc::clone(&state.stock_lists);
     let read = move || {
-        let stocks = lists.read().listed_where(|date| query.holds(date));
+        let names = lists.read().listed_where(|date| query.holds(date));
+        let stocks = names
+            .iter()
+            .map(|name| stock_minutes(&root, name, |date| query.holds(date)))
+            .collect();
         (stocks, Some(lists.unread(&root)))
     };
     tokio::task::spawn_blocking(read)
