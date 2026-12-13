@@ -57,6 +57,9 @@ def test_dte_zero_and_one_are_compared_per_underlying():
     assert found["value"] == 300.0
     assert found["n"] == 4
     assert found["ci"][0] < 300.0 < found["ci"][1]
+    assert found["params"]["reading"].startswith(
+        "fewer than 30 positions at DTE 0 or at DTE 1:"
+    )
 
 
 def test_two_underlyings_keep_their_differences_in_the_table():

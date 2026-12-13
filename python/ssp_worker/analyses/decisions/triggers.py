@@ -5,11 +5,11 @@ from ssp_worker.analyses.decisions.drawn import drawn, mean_bars
 from ssp_worker.analyses.decisions.held import held_of
 from ssp_worker.analyses.decisions.stats import (
     SMALL_SAMPLE,
-    SMALL_TEXT,
     SUMMARY,
     grouped,
     known,
     mean_interval,
+    small_text,
     unread,
 )
 from ssp_worker.inputs import View
@@ -58,7 +58,9 @@ def re_entry_item(legs: list, nets: list) -> dict:
     if reason is not None:
         return item(None, len(chosen), "paise", NET_METHOD, {"reason": reason})
     mean, low, high = mean_interval(known(chosen))
-    params = {"reading": SMALL_TEXT} if len(chosen) < SMALL_SAMPLE else {}
+    params = (
+        {"reading": small_text("re-entered legs")} if len(chosen) < SMALL_SAMPLE else {}
+    )
     ci = None if low is None else [low, high]
     return item(mean, len(chosen), "paise", NET_METHOD, params, ci)
 

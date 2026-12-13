@@ -10,7 +10,7 @@ import { formatRupees } from '../format/rupees'
 import { istDate, istSeconds } from '../format/time'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/results.module.css'
-import { measureText, percentText } from './measureText'
+import { measureText, percentText, significant } from './measureText'
 import { columnTitle, inWords, shownColumns, tableTitle } from './tableLabels'
 
 const TIMES = ['ts', 'peak_ts', 'entry_ts', 'exit_ts']
@@ -21,6 +21,7 @@ const WIDEST_LINE_REM = 24
 const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
 const MEASURED = ['value', 'low', 'high']
 const SUMMED = ['low', 'high', 'total_net_pnl', 'change']
+const IN_PERCENT = /_pct_of_/
 
 const MONEY_OF: Record<string, readonly string[]> = {
   attribution_days: ['delta', 'gamma', 'theta', 'vega'],
@@ -50,6 +51,7 @@ const SHARE_OF: Record<string, readonly string[]> = {
   exits_stop_sweep: ['level'],
   exits_target_sweep: ['level'],
   cost_sensitivity: ['slippage_pct'],
+  dependence_follows: ['low', 'high'],
 }
 
 interface Placed {
@@ -67,6 +69,9 @@ function numberText(table: string, column: string, value: number, row: TableRow)
   }
   if (SHARE_OF[table]?.includes(column)) {
     return percentText(value)
+  }
+  if (IN_PERCENT.test(column)) {
+    return `${significant(value)}%`
   }
   return MONEY_OF[table]?.includes(column) ? formatRupees(value) : measureText(column, value)
 }

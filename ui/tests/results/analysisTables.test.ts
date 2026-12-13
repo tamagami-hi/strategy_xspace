@@ -38,6 +38,10 @@ describe("an analysis's tables", () => {
 
   it.each<[table: string, column: string, row: Record<string, number | string | boolean | null>, text: string]>([
     ['regimes_hmm_conditional', 'avg_loss', { avg_loss: null }, 'unknown'],
+    ['dependence_follows', 'share', { share: 0.4 }, '40%'],
+    ['dependence_follows', 'low', { low: 0.1682 }, '16.8%'],
+    ['dependence_follows', 'high', { high: 0.6873 }, '68.7%'],
+    ['charts_mae_mfe', 'mfe_pct_of_credit', { mfe_pct_of_credit: 61.25 }, '61.25%'],
     ['regimes_hmm_conditional', 'net_pnl', { net_pnl: 2171563 }, '₹21,715.63'],
     ['regimes_hmm_transitions', 'share', { share: 0.9333333 }, '93.3%'],
     ['regimes_hmm_transitions', 'count', { count: 14 }, '14'],
@@ -66,7 +70,7 @@ describe("an analysis's tables", () => {
     ['snooping', 'superior', { superior: false }, 'no'],
     ['charts_mae_mfe', 'credit', { credit: 1_170_000 }, '₹11,700.00'],
     ['charts_mae_mfe', 'mae', { mae: -585_000 }, '-₹5,850.00'],
-    ['charts_mae_mfe', 'mae_pct_of_credit', { mae_pct_of_credit: -50 }, '-50'],
+    ['charts_mae_mfe', 'mae_pct_of_credit', { mae_pct_of_credit: -50 }, '-50%'],
     ['options_variance_premium', 'exit_ts', { exit_ts: Date.parse('2026-11-04T15:30:00+05:30') }, '2026-11-04 15:30:00'],
     ['options_variance_premium', 'exit_ts', { exit_ts: null }, 'unknown'],
     ['options_rank_buckets', 'ci_low', { ci_low: -250_050 }, '-₹2,500.50'],

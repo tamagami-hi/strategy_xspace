@@ -6,11 +6,14 @@ from scipy import stats
 
 SMALL_SAMPLE = 30
 LEVEL = 0.95
-SMALL_TEXT = (
-    f"fewer than {SMALL_SAMPLE} positions in a bucket: its interval is wide and its "
-    "mean may not hold"
-)
 UNKNOWN_TEXT = "{} of unknown P&L: {} of {}"
+
+
+def small_text(counted: str) -> str:
+    return (
+        f"fewer than {SMALL_SAMPLE} {counted}: its interval is wide and its mean "
+        "may not hold"
+    )
 
 
 def known(values) -> np.ndarray:

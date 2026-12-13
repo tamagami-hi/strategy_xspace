@@ -57,6 +57,7 @@ def test_re_entries_are_split_by_their_count_from_first_entries():
     earned = output.items[triggers.RE_ENTRY_NET]
     assert earned["value"] == pytest.approx(np.mean([-50, -70, 30]))
     assert earned["ci"][0] < earned["value"] < earned["ci"][1]
+    assert earned["params"]["reading"].startswith("fewer than 30 re-entered legs:")
 
 
 def test_without_a_re_entry_its_earnings_say_so():

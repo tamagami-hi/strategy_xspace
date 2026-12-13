@@ -8,9 +8,9 @@ from ssp_worker.analyses.decisions.drawn import drawn, mean_bars
 from ssp_worker.analyses.decisions.held import Book, book_of
 from ssp_worker.analyses.decisions.stats import (
     SMALL_SAMPLE,
-    SMALL_TEXT,
     difference,
     grouped,
+    small_text,
     table,
     unread,
 )
@@ -116,7 +116,7 @@ def difference_item(book: Book, rows: list[dict]) -> dict:
     ci = None if row["low"] is None else [row["low"], row["high"]]
     params = {"underlying": row["underlying"]}
     if min(row["dte0_positions"], row["dte1_positions"]) < SMALL_SAMPLE:
-        params |= {"reading": SMALL_TEXT}
+        params |= {"reading": small_text("positions at DTE 0 or at DTE 1")}
     return item(row["difference"], n, "paise", DIFFERENCE_METHOD, params, ci)
 
 
