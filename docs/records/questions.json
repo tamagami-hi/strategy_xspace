@@ -1,44 +1,7 @@
 {
   "schema": 1,
   "nextRow": 121,
-  "open": [
-    {
-      "row": 116,
-      "group": "engine",
-      "question": "E1 T2, candle timeframes beyond 1m: FYERS keeps a coarser timeframe only for the time before the finer one's first candle, so 5MIN/ files exist only where 1MIN/ does not, and the recent years exist only as 1MIN/. May a 5m (or 3m, 15m …) ohlc run build its bars from the 1-minute candles on days that hold only 1MIN/, labelled as derived (as BAR-3 labels bars derived from seconds)?",
-      "meanwhile": "A day without the asked timeframe's own file is left out of the run and named in its days-left-out list; nothing is resampled (rule 7).",
-      "asked": "2026-12-11T06:56:55.395Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 117,
-      "group": "plans",
-      "question": "E5, the Fibonacci ladder on every chart (UI-15): should the chart indicator's ladder line carry your exit's offset (×1.02 in the saved put exit), or a factor the user sets on the chart, or none?",
-      "meanwhile": "The ladder line is drawn at ×1.00 (the longest known of the 8 to 89-bar EMAs), and the indicator menu says so.",
-      "asked": "2026-12-11T06:56:55.644Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 118,
-      "group": "engine",
-      "question": "SIM-23's floor (E2 T9): a candle sale of an index option now never fills below 5 paise. A view's slippage percentage (adjust::slippage, applied after the run) can still take a floored sale lower. Should the view's slippage stop at 5 paise too?",
-      "meanwhile": "The view's slippage percentage applies as before, with no floor; only the fill itself is floored.",
-      "asked": "2026-12-11T06:56:55.940Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    },
-    {
-      "row": 119,
-      "group": "engine",
-      "question": "SIM-23 floors index options at 5 paise. What minimum price applies on candles to stock options, stock futures and index futures (E1 T3 brings stock strategies to candles)?",
-      "meanwhile": "No floor is applied to them: their candle sales fill at the price less the slippage, as before SIM-23 (rule 7: no minimum price is invented).",
-      "asked": "2026-12-11T06:56:56.266Z",
-      "by": "claude-opus-5-5",
-      "track": "main"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -1574,6 +1537,74 @@
         "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
         "track": "main",
         "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 116,
+      "group": "engine",
+      "question": "E1 T2, candle timeframes beyond 1m: FYERS keeps a coarser timeframe only for the time before the finer one's first candle, so 5MIN/ files exist only where 1MIN/ does not, and the recent years exist only as 1MIN/. May a 5m (or 3m, 15m …) ohlc run build its bars from the 1-minute candles on days that hold only 1MIN/, labelled as derived (as BAR-3 labels bars derived from seconds)?",
+      "meanwhile": "A day without the asked timeframe's own file is left out of the run and named in its days-left-out list; nothing is resampled (rule 7).",
+      "asked": "2026-12-11T06:56:55.395Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-13T12:40:23.215Z",
+      "decision": "BAR-8",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13, answers.md: Q-116 B)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "row": 117,
+      "group": "plans",
+      "question": "E5, the Fibonacci ladder on every chart (UI-15): should the chart indicator's ladder line carry your exit's offset (×1.02 in the saved put exit), or a factor the user sets on the chart, or none?",
+      "meanwhile": "The ladder line is drawn at ×1.00 (the longest known of the 8 to 89-bar EMAs), and the indicator menu says so.",
+      "asked": "2026-12-11T06:56:55.644Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-13T12:40:23.567Z",
+      "decision": "UI-18",
+      "said": "Q-117: User sets it, ×1.00 default (Recommended)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "row": 118,
+      "group": "engine",
+      "question": "SIM-23's floor (E2 T9): a candle sale of an index option now never fills below 5 paise. A view's slippage percentage (adjust::slippage, applied after the run) can still take a floored sale lower. Should the view's slippage stop at 5 paise too?",
+      "meanwhile": "The view's slippage percentage applies as before, with no floor; only the fill itself is floored.",
+      "asked": "2026-12-11T06:56:55.940Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-13T12:40:23.894Z",
+      "decision": "SIM-26",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13, answers.md: Q-118 A)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "row": 119,
+      "group": "engine",
+      "question": "SIM-23 floors index options at 5 paise. What minimum price applies on candles to stock options, stock futures and index futures (E1 T3 brings stock strategies to candles)?",
+      "meanwhile": "No floor is applied to them: their candle sales fill at the price less the slippage, as before SIM-23 (rule 7: no minimum price is invented).",
+      "asked": "2026-12-11T06:56:56.266Z",
+      "by": "claude-opus-5-5",
+      "track": "main",
+      "answeredAt": "2026-12-13T12:40:24.225Z",
+      "decision": "SIM-27",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13, answers.md: Q-119 C)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
       }
     }
   ]

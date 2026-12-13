@@ -9876,7 +9876,8 @@
         {
           "id": "2 candle timeframes beyond 1m",
           "track": "-",
-          "status": "planned",
+          "status": "landed",
+          "commit": "83ecb90",
           "also": [],
           "brief": "bar_timeframe other than 1m reads FYERS's matching folder, each bar walked as its frames.",
           "paths": [
@@ -9887,28 +9888,46 @@
           ],
           "accept": [
             "a 5m ohlc run reads 5MIN candles and its fills fall on that bar's frames"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "bars built from the 1-minute candles where no own file exists (BAR-8)",
+              "to": "E1:7 bars from 1-minute candles"
+            },
+            {
+              "what": "an entry at a time on 10m to 60m frames (F3), a day held only at an intermediate timeframe named (F4)",
+              "to": "E4:8 the review's market fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:36.315Z"
         },
         {
           "id": "3 stock strategies on candles",
           "track": "-",
           "status": "planned",
           "also": [],
-          "brief": "A stock strategy (equity, futures or options) runs on FYERS's stock candles.",
+          "brief": "Row 160 as answered (PRJ-17): a stock strategy on candles trades what its document names, each from the minute data that holds it: equity (EQUITY), futures (FUTURES) and options (CHAIN, key SID-5); a leg the data does not hold on a day is refused for that day, naming why; the BSE stocks' options refused (SRC-12); lots from the lot table, unknown where none; the floor SIM-27. Needs the fixes F1 and F2.",
           "paths": [
             "crates/ssp-app/src/http/run_ohlc.rs"
           ],
           "covers": [
             "E1-stocks"
           ],
+          "cites": [
+            "PRJ-17",
+            "SID-5",
+            "SIM-27",
+            "SRC-12"
+          ],
           "accept": [
-            "a stock strategy's ohlc run is accepted and fills on the stock's candles"
+            "a stock strategy with an option leg runs on a stock's candle day and fills from its CHAIN file (control: refused before)"
           ]
         },
         {
           "id": "4 BTST and positional holds on candles",
           "track": "-",
-          "status": "planned",
+          "status": "landed",
+          "commit": "da56250",
           "also": [],
           "brief": "A position held overnight carries across candle days, with expiry settlement as SIM-6 and SIM-7.",
           "paths": [
@@ -9919,22 +9938,90 @@
           ],
           "accept": [
             "a BTST ohlc run exits on the next candle day as its per-second run does"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "settlement on the 30 one-minute closes, the event counting minutes (SIM-25)",
+              "to": "E1:9 settlement and floors on candles"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:36.663Z"
         },
         {
           "id": "5 the hybrid mode",
           "track": "-",
           "status": "planned",
           "also": [],
-          "brief": "A range that spans both sources runs per second where tickvault has the day and on candles before it, each day naming its source.",
+          "brief": "ENG-12 (replaces ENG-4): one range across both sources, each day on the finest data it holds, per second where the archive has it and minute candles before, each day naming its source; positions carry across the boundary; PRJ-17's choice sets the preference.",
           "paths": [
             "crates/ssp-app/src/http/run_setup.rs"
           ],
           "covers": [
             "E1-hybrid"
           ],
+          "cites": [
+            "ENG-12",
+            "PRJ-17"
+          ],
           "accept": [
             "a hybrid run over a range spanning both sources equals the per-second run on the per-second days and the ohlc run on the candle days"
+          ]
+        },
+        {
+          "id": "7 bars from 1-minute candles",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "BAR-8 (Q-116): a 3m to 60m run takes the timeframe's own file where one exists, else builds its bars from the 1-minute candles, aligned to 09:15, labelled derived, a bar with a missing minute flagged partial, a short last bar flagged short (row 164). Tests first.",
+          "cites": [
+            "BAR-8"
+          ],
+          "accept": [
+            "a 5m run over a day that holds only 1MIN equals the hand-built 5m bars and says derived (control: the day left out before)"
+          ]
+        },
+        {
+          "id": "8 bar() on candles",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "SPEC-26 (Q-159): bar() allowed in an ohlc run when its timeframe is a whole number of the run's bars, built by BAR-8's code, seen from its closing frame, so vwap(bar(...)) works on candles. Tests first.",
+          "cites": [
+            "SPEC-26",
+            "SPEC-25",
+            "BAR-8"
+          ],
+          "accept": [
+            "vwap(bar(option(...),\"5m\")) runs on candles and equals the hand-worked figure (control: refused before)"
+          ]
+        },
+        {
+          "id": "9 settlement and floors on candles",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "SIM-25: settlement on the 30 one-minute closes 15:00 to 15:30, the event counting minutes; SIM-26: a view's slippage stops at the floor; SIM-27: every option's candle sale floors at 5 paise. Tests first; per-second runs unchanged.",
+          "cites": [
+            "SIM-25",
+            "SIM-26",
+            "SIM-27",
+            "SIM-7",
+            "SIM-23"
+          ]
+        },
+        {
+          "id": "10 the data choice in the setups",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "PRJ-17 and UI-17 (row 174): run setup, sweep setup and the hold-out form offer Seconds, Minutes with the timeframe, or Both side by side, only where the underlying, the strategy's instruments and the range hold them; the candle fields have no default (rule 7); Both opens the two runs in Compare. Vitest and a journey; before the live deploy.",
+          "cites": [
+            "PRJ-17",
+            "UI-17",
+            "ENG-12"
+          ],
+          "accept": [
+            "a strategy over a range both sources hold offers Seconds, Minutes and Both; one held only as minutes offers Minutes alone"
           ]
         },
         {
@@ -10145,7 +10232,8 @@
         {
           "id": "10 vwap() and straddle_vwap() on candles",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f66dfcb",
           "also": [],
           "brief": "SPEC-25 (Q-120): an ohlc run accepts vwap() and straddle_vwap(), fed from the minute bars through the shared view/vwap.rs code (the minute's close weighed by its volume; a straddle's CE + PE at the close, weighed by the smaller volume); a minute's VWAP is seen only from its closing frame (s+60); each candle run's basis says its VWAP was worked from minute candles; the refusal in expr/check/ohlc.rs goes and docs/manual/expressions.md says so. Tests first. Cloud. Board row 26.",
           "paths": [
@@ -10167,7 +10255,18 @@
             "an ohlc run's straddle_vwap on a candle fixture day equals the hand-worked minute VWAP (control: before, refused)",
             "a minute's VWAP is not seen before its closing frame",
             "per-second runs give the same results as before"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "vwap(bar(...)) on candles (SPEC-26)",
+              "to": "E1:8 bar() on candles"
+            },
+            {
+              "what": "the minute straddle rule written once (F6)",
+              "to": "E4:8 the review's market fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:37.036Z"
         },
         {
           "id": "11 the VWAP gap report",
@@ -10300,8 +10399,11 @@
         {
           "id": "3 payoff and Greeks",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "cc44e3f",
+          "also": [
+            "fcad8d2"
+          ],
           "brief": "Sat 13 Dec. Plan §4: GET /replays/{id}/payoff with ssp-core's Black-76 at each leg's IV, the repo rate in force, the expiry and T+0 curves over ±8% in 200 steps, breakevens, max profit and loss (unbounded marked), POP (Q-114's meanwhile), risk/reward, each leg's and the total Greeks. Tests first, worked by hand for a short straddle and an iron condor.",
           "paths": [
             "crates/ssp-app/src/http/replays/**",
@@ -10314,12 +10416,20 @@
           "accept": [
             "a short straddle's and an iron condor's breakevens, max profit and max loss equal the hand-worked figures",
             "an unknown IV leaves its leg's Greeks unknown, saying why"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the page names POP's basis (F8), risk/reward the right way up (F9)",
+              "to": "E3:10 the simulator's answers and fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:19.630Z"
         },
         {
           "id": "4 the page, part one",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "23c1afb",
           "also": [],
           "brief": "Sun 14 Dec. Plan §5: /simulator in the Test group; the top bar (slider, -1d to +1d steps, SOD, EOD, date and time, Autoplay with speeds); left, Option Chain (underlying, future, expiry tabs, Buy/Sell and lots per strike, synthetic future) and Positions (include switch, entry, now, MTM, Exit, totals, Export and Import). Vitest first.",
           "paths": [
@@ -10332,13 +10442,24 @@
           "accept": [
             "a Buy on a strike adds a leg filled at that second, shown in Positions",
             "every time step moves the replay to the second it names"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the day's change says since 09:15 (Q122), a candle day's future priced from its minute file (Q123), refused orders in Activity (Q127)",
+              "to": "E3:10 the simulator's answers and fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:19.969Z"
         },
         {
           "id": "5 the page, part two",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "59d7070",
+          "also": [
+            "542c492",
+            "ce6305e"
+          ],
           "brief": "Mon 15 Dec. Plan §5: right, Payoff (summary, Greeks with the lot-size switch, the payoff chart with expiry areas, the T+0 line, the spot and MTM marker), Greeks, Charts (underlying, book MTM, both) and Activity; journeys at 1280 in both themes and at 375.",
           "paths": [
             "ui/src/**",
@@ -10350,12 +10471,20 @@
           "accept": [
             "the payoff tab's figures equal /payoff's",
             "the journeys pass in both themes"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the MTM marker of the included legs (F10), the Greeks' basis (UI-19)",
+              "to": "E3:10 the simulator's answers and fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:20.279Z"
         },
         {
           "id": "7 alerts",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4792437",
           "also": [],
           "brief": "Mon 15 Dec. PRJ-14: an overall target and stop-loss on the book's MTM, delta alerts and underlying alerts, set and edited on the page (Add/Edit), checked each second the replay plays, each one that fires listed in Activity with its second; Tests first.",
           "paths": [
@@ -10372,7 +10501,14 @@
           ],
           "accept": [
             "a target the MTM reaches fires once, at the first second it is reached, and shows in Activity"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "an alert's direction chosen by the user (PRJ-18), the day's quotes read once per session",
+              "to": "E3:10 the simulator's answers and fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:20.607Z"
         },
         {
           "id": "8 futures orders in the manual book",
@@ -10408,7 +10544,8 @@
         {
           "id": "9 a candle day's futures",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "7eada1e",
           "also": [],
           "brief": "E3 T8's rest (round 2 fills futures on archive days only): a candle replay reads the day's 1MIN/FUTURES file, a futures order there fills at the minute's close (PRJ-12), a day with no file is refused saying so, and the replay's memory budget counts the futures file. Tests first. Board row 8.",
           "paths": [
@@ -10425,6 +10562,27 @@
           "accept": [
             "a futures order on a candle fixture day fills at the minute's close from its FUTURES file (control: before, refused: a candle replay does not read the FUTURES folder)",
             "the replay's memory budget includes the futures file"
+          ],
+          "deferred": [
+            {
+              "what": "the candle day's memory budget enforced, not only counted (F5)",
+              "to": "E4:8 the review's market fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:20.954Z"
+        },
+        {
+          "id": "10 the simulator's answers and fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "answers.md: the fixes F8 (POP names its basis), F9 (risk/reward the right way up), F10 (the MTM marker of the included legs); PRJ-18 (an alert's direction chosen), UI-18 (the ladder's factor), UI-19 (the Greeks' basis), UI-20 (the ladder graded); Q121 to Q130 (the day change says since 09:15, a candle day's future priced from its minute file, refused orders listed in Activity). Tests first.",
+          "cites": [
+            "PRJ-15",
+            "PRJ-18",
+            "UI-18",
+            "UI-19",
+            "UI-20"
           ]
         },
         {
@@ -10499,8 +10657,12 @@
         {
           "id": "2 the seconds or minutes choice",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "9c3137f",
+          "also": [
+            "04e56ec",
+            "7540e8f"
+          ],
           "brief": "Sat 13 Dec. SRC-13: one catalogue for both sources; the replay picker (and the simulator's) lists the same underlyings and offers Seconds or Minutes for a day either source holds.",
           "paths": [
             "crates/ssp-app/src/**",
@@ -10516,12 +10678,20 @@
           ],
           "accept": [
             "a day both sources hold opens as seconds or minutes as chosen"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "a stock's FUTURES folder read (F2), minutes-only underlyings offered in the replay picker and the calendar (F7)",
+              "to": "E4:8 the review's market fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:21.287Z"
         },
         {
           "id": "3 security ids for candle instruments",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "93dc745",
           "also": [],
           "brief": "Sun 14 Dec. SID-4: registering a candle day appends ids for instruments only the candle files hold, under security-id-plan §2's keys, so one contract has one id whatever its timeframe; the registry stays readable by the previous release (rule 9); the rebuild check reproduces it.",
           "paths": [
@@ -10540,13 +10710,27 @@
             "a contract in both sources has one id",
             "the previous release reads the appended registry",
             "the rebuild check reproduces it"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "EQUITY files with BE, SM or ST symbols registered (F1: 653 such symbols on beonedge's 2026-12-02 header)",
+              "to": "E4:8 the review's market fixes"
+            },
+            {
+              "what": "registry_check after the candle root changes, ohlc runs on registry ids, the measured registration",
+              "to": "E4:7 ids follow the candles"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:21.609Z"
         },
         {
           "id": "5 the calendar shows minutes and seconds",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2978341",
+          "also": [
+            "aab5507"
+          ],
           "brief": "Sat 13 Dec. UI-16: the home page's data calendar (D45) reads the stored FYERS 1-minute coverage as well as the per-second days and marks each day with its own symbol for seconds and for minutes (both, one or neither), with a key; desktop in both themes. Tests first.",
           "paths": [
             "crates/ssp-app/src/**",
@@ -10562,13 +10746,17 @@
           ],
           "accept": [
             "a day held only as minutes shows the minutes symbol, a day held as both shows both (control: before, minutes are not shown)"
-          ]
+          ],
+          "landedAt": "2026-12-13T12:41:21.999Z"
         },
         {
           "id": "6 the other VWAP lines on a candle day",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "5e3a556",
+          "also": [
+            "3d69ebc"
+          ],
           "brief": "E4 T1's rest (round 2 drew only the straddle VWAP and the IV lines on candle days): the CE, PE, future and stock VWAP on a candle day, worked from the minute bars' volume and labelled so; the UI's NOT_ON_CANDLES refusal for them goes (ANA-38, UI-9). Tests first. Board row 7.",
           "paths": [
             "ui/src/replay/**",
@@ -10585,6 +10773,31 @@
           ],
           "accept": [
             "a CE chart on a candle day draws its VWAP from the minute volumes (control: before, the Q-97 notice)"
+          ],
+          "landedAt": "2026-12-13T12:41:22.349Z"
+        },
+        {
+          "id": "7 ids follow the candles",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "SID-6: registry_check after the candle root changes; SID-7: ohlc runs name their instruments by registry ids; row 171's rollback note in containers-and-deployment.md; row 169: the local session measures check register --candles on the test stack (time, peak memory, log size) before the live deploy.",
+          "cites": [
+            "SID-4",
+            "SID-6",
+            "SID-7"
+          ]
+        },
+        {
+          "id": "8 the review's market fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "answers.md F1 to F7: EQUITY files with BE/SM/ST symbols no longer dropped whole (F1), a stock's FUTURES folder read (F2), an entry at a time on 10m to 60m frames (F3), every day left out named (F4), the candle day's memory budget enforced (F5), the minute straddle rule written once (F6), minutes-only underlyings offered in the picker and calendar (F7). Tests first.",
+          "cites": [
+            "SRC-13",
+            "SID-4",
+            "SPEC-25"
           ]
         },
         {
@@ -10614,7 +10827,8 @@
         {
           "id": "1 the ladder on every chart",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ddb38cf",
           "also": [],
           "brief": "Sat 13 Dec. UI-15: the replay's, the simulator's and the results' price charts offer Fibonacci ladder in their indicator menu, off until turned on; its EMAs (8, 13, 21, 34, 55 and 89 bars) and the ladder line are worked on the bars the chart shows, so a 1m chart counts minutes and a 5m chart five-minute bars. Tests first.",
           "paths": [
@@ -10630,7 +10844,14 @@
           "accept": [
             "switching a chart from 1m to 5m redraws the ladder from 5m bars",
             "it is off until turned on"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the ladder's factor set on the chart (UI-18) and its graded colours (UI-20)",
+              "to": "E3:10 the simulator's answers and fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:37.410Z"
         },
         {
           "id": "2 close",
@@ -10638,6 +10859,165 @@
           "status": "planned",
           "also": [],
           "brief": "Sun 14 Dec. The docs (dashboard, the manual), the build log record."
+        }
+      ]
+    },
+    {
+      "id": "E6",
+      "stage": "E",
+      "group": "engine",
+      "name": "the analytics and CI review of 2026-12-11",
+      "track": "main",
+      "weight": 5,
+      "waits": "ASAP (the operator's review of 2026-12-11, built by the cloud agent; answers of 2026-12-13): T1 to T3 landed in round 3; T4, then T5 after the board's other rows",
+      "delivers": [
+        {
+          "id": "E6-ci",
+          "what": "CI on main pushes and pull requests, each job for what changed, and tools/ci/local.sh (REL-2 as replaced)",
+          "paths": [
+            ".github/workflows/ci.yml",
+            "tools/ci/**",
+            "tests/ci/**"
+          ]
+        },
+        {
+          "id": "E6-drops",
+          "what": "the analyses the review dropped are gone, stored reports still render (rule 9)",
+          "paths": [
+            "python/ssp_worker/**"
+          ]
+        },
+        {
+          "id": "E6-decisions",
+          "what": "the decision analyses the review asked for, per position, with intervals, placed and labelled in the result",
+          "paths": [
+            "python/ssp_worker/**",
+            "ui/src/results/**"
+          ]
+        },
+        {
+          "id": "E6-answers",
+          "what": "the answers Q137 to Q158 and the review's fixes F11 to F17 built, with ANA-40's event-day table",
+          "paths": [
+            "python/ssp_worker/**",
+            "crates/ssp-app/**",
+            "ui/src/**"
+          ]
+        },
+        {
+          "id": "E6-attribution",
+          "what": "ANA-39: Greek attribution in every run",
+          "paths": [
+            "crates/ssp-app/**",
+            "python/ssp_worker/**"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 CI by what changed, and the local script",
+          "track": "main",
+          "status": "landed",
+          "commit": "a862097",
+          "also": [
+            "42a2983"
+          ],
+          "brief": "The review's CI part: triggers on main pushes and pull requests, path filters by job (tools/ci/changes.sh), timeouts, the sudo step only on GitHub's runners, llvm-cov runs the tests once, the Playwright browser cached; tools/ci/local.sh runs CI's checks locally.",
+          "covers": [
+            "E6-ci"
+          ],
+          "cites": [
+            "REL-2",
+            "DEP-9"
+          ],
+          "landedAt": "2026-12-13T12:41:37.815Z"
+        },
+        {
+          "id": "2 the analyses that decide nothing dropped",
+          "track": "main",
+          "status": "landed",
+          "commit": "3def8bb",
+          "also": [
+            "4be5a91",
+            "522feb3",
+            "825ce0a",
+            "91347e8"
+          ],
+          "brief": "The review's Drop list: sign tests, permutation, normality, unit-root, Ljung-Box, ARCH, Markov and HMM regimes, PELT, sizing and Kelly, the reality check and best-two; the Monte Carlo over days in blocks; the docs.",
+          "covers": [
+            "E6-drops"
+          ],
+          "landedAt": "2026-12-13T12:41:38.159Z"
+        },
+        {
+          "id": "3 the decision analyses",
+          "track": "main",
+          "status": "landed",
+          "commit": "5c530cc",
+          "also": [
+            "16dcd1e",
+            "35285aa",
+            "651dbda",
+            "7ef2c3b",
+            "a141bcd",
+            "a676f0a",
+            "b11748b",
+            "b9035cb",
+            "c216d53",
+            "c2475fc",
+            "e06ae07",
+            "e910b7e"
+          ],
+          "brief": "The review's Fix and Missing lists: MAE and MFE per position as a share of credit, the variance premium over each hold, P&L by rank, entry time, DTE, IV percentile, gap and day shape, stop and target sweeps, exits and re-entries, cost sensitivity, the tail table, the walk-forward plateau, placed and labelled in the result.",
+          "covers": [
+            "E6-decisions"
+          ],
+          "deferred": [
+            {
+              "what": "the review's fixes F11 to F16 (the IV-RV bucket, the copies, the units, the IV at entry, one leg matcher, stale table entries)",
+              "to": "E6:4 the answers and the review's fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T12:41:38.528Z"
+        },
+        {
+          "id": "4 the answers and the review's fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "answers.md Q137 to Q158 (drop hmmlearn and ruptures; conditioning in the regimes kind; metrics.json in the job folder; intervals clustered by day; charges labelled as run; equity.parquet for the child; P&L by IV percentile kept, the rank table dropped) and F11 to F17; ANA-40's admin table of event days with P&L by event day.",
+          "covers": [
+            "E6-answers"
+          ],
+          "cites": [
+            "ANA-40"
+          ],
+          "accept": [
+            "every row Q137 to Q158 and F11 to F17 built as answers.md says, tests first"
+          ]
+        },
+        {
+          "id": "5 attribution in every run",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ANA-39: an attribution job queued like queue_margin, so every run carries Greek P&L attribution. After the board's other rows.",
+          "covers": [
+            "E6-attribution"
+          ],
+          "cites": [
+            "ANA-39"
+          ],
+          "accept": [
+            "a new run's result shows theta against gamma without asking"
+          ]
+        },
+        {
+          "id": "6 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The docs, the build log record, the checks."
         }
       ]
     }
@@ -11078,6 +11458,58 @@
     {
       "commit": "bb9a397",
       "note": "the board takes SPEC-25 (the operator's answer to Q-120): vwap() on candles as E2 T10 (cloud) and the gap report as E2 T11 (local)"
+    },
+    {
+      "commit": "54b80e9",
+      "note": "E1's close docs (cloud): the docs say what T1, T2 and T4 built and that T3 and T5 are not built; E1 T6 stays planned until its records"
+    },
+    {
+      "commit": "f0ffccb",
+      "note": "E3's close docs (cloud): the simulator's routes, page and manual; E3 T6 stays planned until T10 and its records"
+    },
+    {
+      "commit": "8412f4a",
+      "note": "E4's close docs (cloud): candle data on a par with seconds; E4 T4 stays planned until T7, T8 and its records"
+    },
+    {
+      "commit": "9a811d4",
+      "note": "the operator's analytics and CI review of 2026-12-11, committed as markdown at his request; E6's spec"
+    },
+    {
+      "commit": "c64fff0",
+      "note": "the cloud's round-4 choices and questions, Q121 to Q158 (answered in docs/engine/reports/2026-12-13/answers.md)"
+    },
+    {
+      "commit": "0505ab0",
+      "note": "every open question of the build for the operator, rows 160 to 174 with Q-116 to Q-119 and Q-159 (answered in answers.md)"
+    },
+    {
+      "commit": "5a298fe",
+      "note": "the open questions say where the answers go"
+    },
+    {
+      "commit": "b17bc9e",
+      "note": "round 3 local fix: five journeys follow the round's renames, drops and catalogue (all-cw3)"
+    },
+    {
+      "commit": "f33d656",
+      "note": "round 3 local fix: the docs page's subtitle fits one line again (E3 T6's fifth manual wrapped it; four docs journeys)"
+    },
+    {
+      "commit": "2f9e253",
+      "note": "the answers to the open questions of 2026-12-13 (rows 121 to 174, Q-116 to Q-119, Q-159) and the review's fixes F1 to F19, for the cloud"
+    },
+    {
+      "commit": "14ec503",
+      "note": "seven answers left for the operator"
+    },
+    {
+      "commit": "95d2326",
+      "note": "the operator's answers to the seven rows that waited, all as recommended"
+    },
+    {
+      "commit": "2820dd9",
+      "note": "the board after round 3 and the answers of 2026-12-13: round 3's row, landed statuses, rows 28 to 37, no open question (next row 175)"
     }
   ]
 }

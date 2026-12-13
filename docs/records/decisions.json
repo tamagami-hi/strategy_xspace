@@ -329,10 +329,18 @@
       "id": "REL-2",
       "group": "platform",
       "section": "5. Releases and CI",
-      "text": "**GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push.",
-      "since": "the operator, 2026-10-28",
-      "status": "in force: `.github/workflows/ci.yml`, extended in A0 (`46b5c0e`) to six jobs: Rust, Python, dashboard, end to end, release scripts, images; runs on every push to the remote (REL-4)",
-      "state": "in force"
+      "text": "**GitHub CI** runs on a push to main and on pull requests, each job only for what changed (tools/ci/changes.sh), with timeouts and a concurrency group; DEP-9's local run (tools/ci/local.sh or the local runner set) stays the gate (Q136).",
+      "since": "2026-12-13",
+      "status": "in force: .github/workflows/ci.yml since a862097c, tools/ci/local.sh since 42a29834",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-13T12:39:45.617Z",
+      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q136's recommendation: REL-2 becomes CI on main pushes and pull requests, each job for what changed, DEP-9's local run the gate)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
     },
     {
       "id": "REL-3",
@@ -665,8 +673,16 @@
       "section": "1. The engine",
       "text": "**A hybrid mode joins them** where both exist: signals on candles, stop-losses and targets watched every second.",
       "since": "build, 2026-10-29",
-      "status": "decided, not built: [simulator](next/simulator.md) §2",
-      "state": "decided, not built"
+      "status": "replaced by ENG-12 on 2026-12-13 (the operator: one range across both sources); never built",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-12-13T12:40:16.834Z",
+      "statusVia": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local",
+        "at": "2026-12-13T12:40:16.834Z"
+      }
     },
     {
       "id": "ENG-5",
@@ -3981,6 +3997,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-11T12:07:35.198Z"
+      },
       "accept": [
         "an ohlc run's straddle_vwap on a candle fixture day equals the hand-worked minute VWAP (control: before, refused citing Q-97/Q-120)",
         "a minute's VWAP is not seen before its closing frame",
@@ -3993,6 +4012,314 @@
         "crates/ssp-core/src/backtest/**",
         "docs/manual/expressions.md"
       ]
+    },
+    {
+      "id": "DEP-19",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "**StrategySpace's `market/` folder moves to the backup drive; `span/`, `lots/` and `registry/` stay where DEP-12 put them.** `market/` (the compact SPAN tables, the per-day market tables and the minute series, all worked out from raw files) is a cache, so it moves from `/srv/data/STRATEGY_SPACE/market` to `/srv/backup/market_data_cache/market`. That is the folder for every cache, already the replay store's (`/data/store`). It is still mounted at `/app/data/market`, so the paths inside the containers do not change. `span/` (NSE's raw files), `lots/` and `registry/` stay on `/srv/data/STRATEGY_SPACE/`. The move goes out with the one live deploy, with the app stopped, as DEP-12's move did; the old copy is kept and marked until the operator says otherwise. The market-data drive, `/srv/data`, is otherwise for raw data: the downloader's `.bin.zst` files and its raw `.json.zst` answers. Nothing in `/srv/data` is removed or moved before the FYERS backfill has finished.",
+      "since": "2026-12-11",
+      "status": "withdrawn 2026-12-11 by the operator, the same day: \"no need to move anything.\" Nothing moves: span/, lots/, market/ and registry/ stay on /srv/data/STRATEGY_SPACE as DEP-12 put them, and the replay store stays in /srv/backup/market_data_cache. Nothing in /srv/data is removed or moved before the FYERS backfill has finished.",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-12-11T14:43:54.632Z",
+      "said": "Asked whether DEP-12 should change so only market/ moves, or whether /srv/data's rule should become \"raw files in any format\" (after asking that \"/srv/data folder only holds the .bin.zst files and as well as the raw json.zst files. all the cache belongs to the /srv/backup/market_data_cache folder\" and \"i just need a map and don't want to remove anything before the download gets completed\"): \"span files keep them as they are. only the market cache stays in the the backup drive.\"",
+      "via": {
+        "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "Live ssp-app reads and writes market/ at /srv/backup/market_data_cache/market, mounted at /app/data/market as before; ssp-worker reads it there",
+        "span/, lots/ and registry/ stay on /srv/data/STRATEGY_SPACE, unchanged",
+        "The deploy moves market/ once, with the app stopped, without sudo, owned by uid 10001; the old copy is kept and marked, not deleted",
+        "The replay store's budget, eviction and storage report never touch market/ (checked in code before the move)",
+        "A rollback to the previous release still starts and reads its market/",
+        "The test stack rehearses the move first"
+      ],
+      "paths": [
+        "release_manager/**",
+        "docs/manual/containers-and-deployment.md",
+        "docs/plans/next/architecture.md"
+      ],
+      "statusVia": {
+        "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-11T14:43:54.632Z"
+      }
+    },
+    {
+      "id": "PRJ-17",
+      "group": "plans",
+      "text": "A strategy runs on the data that exists. After preparing a strategy, the user picks the data it runs on: seconds (1 s), minutes (1m, or a coarser timeframe such as 3m), or both side by side for comparison, offered only where the underlying, the instruments the strategy needs and the range hold them. A day without the chosen data runs on the data it holds and names its source (ENG-12). Both runs a seconds run and a minutes run of the same document, each on its own data, opened together in Compare. The instruments follow the strategy: a stock strategy that trades options reads the stock's option candles.",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T10 and E1 T3 (rows 160, 174 of the answers of 2026-12-13)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:43.419Z",
+      "said": "it will depend upon the strategy, it it requires options, then strategy space must display the ohlc 1min data as available for the options trading. all in all what i wanted is that, when a user prepares a strategy, then after the preparation there should be an option for both with 1sec data or 1min data or both as a comparision. but only if for that time frame or security the certsin 1sec or 1min data is available. if one type is available and another is not the the strategy must run with the data that is available.",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "ENG-12",
+      "group": "engine",
+      "text": "The hybrid mode is one range across both sources: each day runs on the finest data it holds, per second where the archive has the day and minute candles before it, each day naming its source; a position carries across the boundary (E1 T4); PRJ-17's data choice sets the preference. It replaces ENG-4's candle signals with exits watched every second.",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T5 (row 161 of the answers of 2026-12-13); replaces ENG-4",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:43.692Z",
+      "said": "yes range across sources, and as well as an option to select the data type (1sec, 1min, 3min) as per availability to run the strategy on.",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "UI-18",
+      "group": "plans",
+      "text": "The Fibonacci ladder line on a chart is drawn at a factor the user sets on the chart, ×1.00 until one is entered (answers Q-117).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E3 T10",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:44.001Z",
+      "said": "Q-117: User sets it, ×1.00 default (Recommended)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "UI-19",
+      "group": "plans",
+      "text": "The option simulator's Greeks show per unit with the lot-size switch off, and the whole position (lots × lot size) with it on (Q125).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E3 T10",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:44.341Z",
+      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q125's recommendation: per unit unticked, the whole position ticked)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "UI-20",
+      "group": "plans",
+      "text": "The Fibonacci ladder's lines are graded in one hue, darkest for the 89-bar EMA and lightest for the 8, the EMAs dotted and the ladder solid (Q128).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E3 T10",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:44.632Z",
+      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q128's recommendation: graded in one hue)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "ANA-39",
+      "group": "engine",
+      "text": "Greek P&L attribution runs with every run: an attribution job queued like queue_margin, built after the board's other rows (Q149).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E6 T5",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:44.945Z",
+      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q149's recommendation: build it after the board's rows)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "ANA-40",
+      "group": "engine",
+      "text": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source; P&L by event day reads it and stays unknown for a day the table does not cover (Q155). Q158: P&L by IV percentile is kept and the rank table dropped.",
+      "since": "2026-12-13",
+      "status": "decided, not built: E6 T4",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:39:45.285Z",
+      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q155's recommendation: an admin table of event days, since the review asked for P&L by event day)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SID-5",
+      "group": "market_data",
+      "text": "A stock option has a security-id key, OPT:NFO:<STOCK>:<expiry>:<strike>:<CE|PE>, spelled like the index options' keys in security-id-plan §2 and appended as SID-3 says (row 160, PRJ-17).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T3",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:13.449Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SID-6",
+      "group": "market_data",
+      "text": "registry_check also runs once a day after the candle root changes (after the minute save, and after a backfill stage's conversion), not only at start and after an archive change (row 170).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E4 T7",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:13.742Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SID-7",
+      "group": "market_data",
+      "text": "An ohlc run names its instruments by the registry's ids, so a candle fill and a per-second fill of one contract carry one id; old runs keep their files (rule 9) (row 172).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E4 T7",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:14.102Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "BAR-8",
+      "group": "market_data",
+      "text": "A run's 3m to 60m bars come from the timeframe's own FYERS file where one exists, otherwise built from the 1-minute candles: aligned to 09:15 IST, labelled derived, exact for open, high, low, close and volume when every minute is there, flagged partial (never hidden) when a minute is missing, with a short last bar (15:15 to 15:30 on 60m) flagged short (answers Q-116, row 164).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T7",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:14.423Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-116 from the records and the real files on beonedge: FYERS's coarse folders hold only boundary candles, so no coarse run reaches a recent day without this)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SIM-25",
+      "group": "engine",
+      "text": "On candles the expiry settlement proxy is the mean of the 30 one-minute closes from 15:00 to 15:30, rounded as SIM-7 says and flagged approximate; the settlement event counts minutes captured out of 30 expected, not seconds (row 165).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T9",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:14.775Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SIM-26",
+      "group": "engine",
+      "text": "A view's slippage percentage stops at the same floor as the fill (SIM-23): no view shows a sale below the exchange's minimum (answers Q-118).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T9",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:15.143Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-118 from SIM-23, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SIM-27",
+      "group": "engine",
+      "text": "On candles every option sale floors at 5 paise, index and stock, NSE and BSE, the exchanges' minimum option price; futures and equity have no floor, since no slippage percentage takes them near zero (answers Q-119).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T9",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:15.504Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-119 from SIM-23, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "SPEC-26",
+      "group": "engine",
+      "text": "In an ohlc run, bar() is allowed when its timeframe is a whole number of the run's bars, built from the candles by BAR-8's code and seen from its closing frame, so vwap(bar(…)) works on candles as SPEC-25 meant (answers Q-159).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T8",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:15.791Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-159 from SPEC-25 and PRJ-17, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "PRJ-18",
+      "group": "plans",
+      "text": "An alert on delta or on the underlying is added with its direction, \"crosses above\" or \"crosses below\", chosen by the user (row 168).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E3 T10",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:16.100Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
+    },
+    {
+      "id": "UI-17",
+      "group": "plans",
+      "text": "Run setup, sweep setup and the hold-out form offer PRJ-17's choice, Seconds, Minutes with the timeframe, or Both, where the data holds them; the candle fields (bar_timeframe, candles.path, candles.slippage_paise, candles.iv) have no default (rule 7) (row 174).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T10",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T12:40:16.491Z",
+      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from PRJ-17, in docs/engine/reports/2026-12-13/answers.md)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      }
     }
   ],
   "replaced": [
@@ -4219,6 +4546,13 @@
       "was": "**The risk-free rate is the RBI repo rate, entered by the admin; nothing fetches it.** The admin enters it on a page of its own as a rate effective from a date, and the dashboard reminds the admin when the latest entry is more than a week old. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
       "replaced": "2026-12-08, by ENG-8",
       "why": "The live rate rows were wrong for months (5.50% entered where RBI's rate was 5.25%, found 2026-12-08); the operator asked for rates fetched consistently and approved D76, the app's import of tools/repo-rate's output."
+    },
+    {
+      "id": "REL-2",
+      "group": "platform",
+      "was": "**GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push.",
+      "replaced": "2026-12-13, by REL-2",
+      "why": "CI no longer runs on every push (a862097c, the review of 2026-12-11); the operator took Q136's recommendation on 2026-12-13"
     }
   ]
 }
