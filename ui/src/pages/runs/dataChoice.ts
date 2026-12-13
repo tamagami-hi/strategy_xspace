@@ -90,7 +90,7 @@ export function chosenData(asked: DataChoice | undefined, offer: DataOffer, with
 }
 
 export function fillsOther(offer: DataOffer, spec: SetupSpec | undefined) {
-  return spec !== undefined && underlyingOf(spec).kind === 'index' && offer.seconds === null && offer.minutes === null
+  return spec !== undefined && offer.seconds === null && offer.minutes === null
 }
 
 export function candlesUntouched(form: CandleForm) {

@@ -154,12 +154,14 @@ describe('the runs sent', () => {
     expect(pair.map((part) => part.fields.data_mode)).toEqual(['per_second', 'ohlc'])
   })
 
-  it('lets the other type fill in only for an index whose range both hold, on a run or a sweep alike', () => {
+  it('lets the other type fill in for an index or a stock whose range both hold, on a run or a sweep alike', () => {
     const both = { seconds: null, minutes: null }
     expect(fillsOther(both, spec())).toBe(true)
     expect(fillsOther({ seconds: 'the archive cannot back this range', minutes: null }, spec())).toBe(false)
     const stock = { ...spec(), underlying: { type: 'stock', symbol: 'RELIANCE' } } as SetupSpec
-    expect(fillsOther(both, stock)).toBe(false)
+    expect(fillsOther(both, stock)).toBe(true)
+    expect(fillsOther({ seconds: null, minutes: 'no minute candles of RELIANCE in this range' }, stock)).toBe(false)
+    expect(fillsOther(both, undefined)).toBe(false)
   })
 
   it('sends both over one range, each named by its data, and nothing while a candle field is unchosen', () => {
