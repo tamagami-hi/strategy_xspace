@@ -24,3 +24,10 @@ def test_a_run_s_validation_is_the_bootstrap_and_the_monte_carlo():
 
 def test_a_run_s_regimes_holds_the_volatility_thirds_beside_the_labels_and_breaks():
     assert RUN_KINDS["regimes"] == ("conditioning", "conditional", "breaks")
+
+
+def test_p_and_l_by_volatility_rank_gives_way_to_p_and_l_by_iv_percentile():
+    options, filters = ANALYSES["options"], ANALYSES["filters"]
+    assert [key for key in options.items if "pnl_by" in key] == []
+    assert "options_rank_buckets" not in options.tables + options.figures
+    assert "filters.iv_percentile" in filters.items

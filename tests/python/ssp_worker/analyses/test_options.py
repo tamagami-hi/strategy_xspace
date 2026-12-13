@@ -85,7 +85,7 @@ def test_the_latest_ranks_are_reported_and_atm_iv_carries_its_warning():
 
 def test_its_figures_validate():
     output = compute(view_over(), NONE, {})
-    assert set(output.figures) == {"options_rank", "options_rank_buckets"}
+    assert set(output.figures) == {"options_rank"}
     for figure in output.figures.values():
         figure_spec(figure)
 
@@ -216,8 +216,4 @@ def test_a_figure_with_nothing_known_is_not_drawn():
     rows = [row | nothing | {"spot_open": None} for row in MARKET]
     output = compute(view_over(rows), NONE, {})
     assert output.figures == {}
-    assert set(output.tables) == {
-        "options_rank",
-        "options_variance_premium",
-        "options_rank_buckets",
-    }
+    assert set(output.tables) == {"options_rank", "options_variance_premium"}
