@@ -405,8 +405,8 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 
 ```json
 { "source": "index:NIFTY", "timeframe": "1MIN", "step_seconds": 60,
-  "days": [ { "date": "2019-03-01", "spot": true, "chain": false, "vix": true, "seconds": false },
-            { "date": "2024-03-28", "spot": true, "chain": true,  "vix": true, "seconds": false } ],
+  "days": [ { "date": "2019-03-01", "spot": true, "chain": false, "vix": true, "futures": false, "seconds": false },
+            { "date": "2024-03-28", "spot": true, "chain": true,  "vix": true, "futures": true,  "seconds": false } ],
   "skipped": { "partial": 0, "misnamed": 0, "wrong_year": 0 },
   "unreadable": [],
   "reason": null }
@@ -416,7 +416,7 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 | --- | --- | --- |
 | `source` | string | as asked |
 | `timeframe`, `step_seconds` | string, integer | `"1MIN"` and 60: D73 reads no other timeframe |
-| `days` | array, ascending by date | an index's: `{"date","spot","chain","vix","seconds"}`: an INDEX file, a CHAIN file and India VIX's INDEX file that day, and whether the archive holds that index's chain that day (SRC-13, E4 T2); a day is listed when it has a spot or a chain, and one with `chain` false opens spot-only (§7). A stock's: `{"date","spot","chain"}`: `spot` true when that day's EQUITY header lists the stock, null while the header is unread or was refused (unknown, never absent), and `chain` true when its own `1MIN/CHAIN/NSE/<folder>/` holds that day; a day whose header does not list it and with no chain file is left out |
+| `days` | array, ascending by date | an index's: `{"date","spot","chain","vix","futures","seconds"}`: an INDEX file, a CHAIN file, India VIX's INDEX file and the index's own `FUTURES` file that day (Q211), and whether the archive holds that index's chain that day (SRC-13, E4 T2); a day is listed when it has a spot or a chain, and one with `chain` false opens spot-only (§7); a `FUTURES` file alone makes no day, as India VIX's does not. A stock's: `{"date","spot","chain","futures"}`: `spot` true when that day's EQUITY header lists the stock, null while the header is unread or was refused (unknown, never absent), `chain` true when its own `1MIN/CHAIN/NSE/<folder>/` holds that day, and `futures` true when a `FUTURES` folder of it holds that day; a day whose header does not list it and with neither a chain nor a futures file is left out |
 | `unread_days` | integer, a stock's answer only | the EQUITY days whose header is not read yet; each is listed with `spot` null |
 | `skipped` | object | files under the name's folders that were not read: a `.partial` (`partial`), a name other than `<YYYY-MM-DD>.bin.zst` (`misnamed`), a file under another year's folder (`wrong_year`) |
 | `unreadable` | array of strings | folders that could not be listed, as paths under the root; their days are missing from `days`. For a stock, also each EQUITY file whose header was refused; its day is listed with `spot` null |

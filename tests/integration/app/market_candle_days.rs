@@ -99,17 +99,48 @@ async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skip
     let nifty = days(&held, "index:NIFTY").await;
     assert_eq!(nifty.status, 200, "{}", nifty.text);
     let expected = json!([
-        {"date": "2018-03-01", "spot": true, "chain": false, "vix": true, "seconds": false},
-        {"date": "2018-03-02", "spot": true, "chain": false, "vix": false, "seconds": false},
-        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "seconds": true},
+        {"date": "2018-03-01", "spot": true, "chain": false, "vix": true, "futures": false, "seconds": false},
+        {"date": "2018-03-02", "spot": true, "chain": false, "vix": false, "futures": false, "seconds": false},
+        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": true},
     ]);
     let skips = skipped(1, 2, 1);
     assert_eq!(nifty.body, listed("index:NIFTY", expected, skips));
     let sensex = days(&held, "index:SENSEX").await;
     let expected = json!([
-        {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "seconds": false}
+        {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": false}
     ]);
     assert_eq!(sensex.body, listed("index:SENSEX", expected, NO_SKIPS));
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_futures_file_alone_makes_no_index_day() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let year = copy.path().join("1MIN/FUTURES/NSE/NIFTY/2026");
+    std::fs::copy(
+        year.join("2026-10-29.bin.zst"),
+        year.join("2026-10-30.bin.zst"),
+    )
+    .unwrap();
+    let held = candle_app(Some(copy.path())).await;
+    let reply = days(&held, "index:NIFTY").await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let dates: Vec<&Value> = reply.body["days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| &day["date"])
+        .collect();
+    assert_eq!(
+        dates,
+        [
+            &json!("2018-03-01"),
+            &json!("2018-03-02"),
+            &json!("2026-10-29")
+        ]
+    );
+    assert_eq!(reply.body["days"][2]["futures"], true);
     held.app.stop().await;
 }
 

@@ -89,6 +89,7 @@ fn day_view(day: &CandleDate, seconds: &BTreeSet<Date>) -> Value {
         "spot": day.spot,
         "chain": day.chain,
         "vix": day.vix,
+        "futures": day.futures,
         "seconds": seconds.contains(&day.date),
     })
 }

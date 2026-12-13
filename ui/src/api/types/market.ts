@@ -59,6 +59,7 @@ export interface CandleDay {
   spot?: boolean
   chain?: boolean
   vix?: boolean
+  futures?: boolean
 }
 export interface CandleDays {
   source: string
