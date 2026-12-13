@@ -15,7 +15,6 @@ const RUN_KINDS = [
   ...SUITE_KINDS,
   ['monte_carlo', 'monte_carlo'],
   ['regimes', 'regimes'],
-  ['attribution', 'attribution'],
   ['smile', 'smile'],
   ['margin', 'margin'],
 ] as const
@@ -104,7 +103,7 @@ export function RequestAnalysis({ run, adjustment }: { run: string; adjustment: 
       kinds={RUN_KINDS}
       legend="Another analysis"
       action="Request the analysis"
-      note="An empty seed is derived from the run and stored; an empty parameters field asks for none. Attribution reads the market again, after the close, and needs the admin's risk-free rate for each day it holds an option. The smile reads each kept day of the chain again, so it takes longer and waits for the close. Margin reads the SPAN files stored for each day a position was open, and gives exchange margin, latest published parameters, no broker add-ons."
+      note="An empty seed is derived from the run and stored; an empty parameters field asks for none. The Greek attribution is on Performance, which offers to work it out where it is missing. The smile reads each kept day of the chain again, so it takes longer and waits for the close. Margin reads the SPAN files stored for each day a position was open, and gives exchange margin, latest published parameters, no broker add-ons."
     />
   )
 }
