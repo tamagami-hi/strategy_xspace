@@ -1,4 +1,5 @@
 use crate::archive::layout::Underlying;
+use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::calendar::Unclassified;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
@@ -8,7 +9,7 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, path_columns};
 use crate::candles::read::{ChainDay, read_chain};
 use crate::clock::sources::SourceDays;
-use crate::clock::{ClockError, Opens};
+use crate::clock::{ClockError, Opens, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use std::fs;
 use std::io::ErrorKind;
@@ -55,6 +56,7 @@ pub struct PathSource {
     timeframe: Timeframe,
     iv: Option<IvForm>,
     minutes: bool,
+    day_budget_bytes: usize,
 }
 
 impl PathSource {
@@ -75,6 +77,7 @@ impl PathSource {
             timeframe: Timeframe::MINUTE,
             iv: None,
             minutes: false,
+            day_budget_bytes: DAY_BUDGET_BYTES,
         })
     }
 
@@ -84,6 +87,17 @@ impl PathSource {
 
     pub fn with_minutes(self, minutes: bool) -> Self {
         Self { minutes, ..self }
+    }
+
+    pub fn with_budget(self, day_budget_bytes: usize) -> Self {
+        Self {
+            day_budget_bytes,
+            ..self
+        }
+    }
+
+    pub fn day_budget_bytes(&self) -> usize {
+        self.day_budget_bytes
     }
 
     pub fn at(self, timeframe: Timeframe) -> Self {
@@ -177,7 +191,9 @@ impl Opens for PathSource {
     type Day = SourceDays;
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        Ok(self.walk(&self.read(date)?))
+        let walked = self.walk(&self.read(date)?);
+        within_budget(walked.heap_bytes(), self.day_budget_bytes)?;
+        Ok(walked)
     }
 }
 

@@ -144,3 +144,34 @@ fn an_underlying_with_no_exchange_opens_no_source() {
     let error = PathSource::new(path_week(), unknown, PathOrder::Colour).unwrap_err();
     assert_eq!(error.name, "NIFTY100");
 }
+
+#[test]
+fn a_candle_day_over_the_day_budget_refuses_the_run_naming_it() {
+    let day = date!(2026 - 09 - 02);
+    assert_eq!(
+        source(path_week()).day_budget_bytes(),
+        crate::backtest::input::DAY_BUDGET_BYTES
+    );
+    let bytes = source(path_week()).open(day).unwrap().heap_bytes();
+    let at_size = source(path_week()).with_budget(bytes);
+    assert_eq!(at_size.open(day).unwrap().heap_bytes(), bytes);
+    let error = source(path_week())
+        .with_budget(bytes - 1)
+        .open(day)
+        .unwrap_err();
+    assert_eq!(
+        error,
+        ClockError::OverBudget {
+            bytes,
+            budget: bytes - 1,
+        }
+    );
+    let refused = LeftOut::of_failed_open(day, error).unwrap_err();
+    assert_eq!(
+        refused.to_string(),
+        format!(
+            "{day}: the day needs {bytes} bytes open, more than the {} a day may hold",
+            bytes - 1
+        )
+    );
+}
