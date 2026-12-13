@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getJson, sendJson } from '../client'
 import { isGone } from '../gone'
 import type {
@@ -113,13 +113,27 @@ export function runKey(id: string | undefined) {
   return ['runs', id]
 }
 
-export function useRun(id: string) {
-  return useQuery({
+const UNFINISHED = ['queued', 'running']
+
+export function isUnfinished(run: RunDetail | undefined) {
+  return UNFINISHED.includes(run?.status ?? '')
+}
+
+function runQuery(id: string) {
+  return {
     queryKey: runKey(id),
     queryFn: () => getJson<RunDetail>(`/api/v1/runs/${id}`),
-    refetchInterval: ({ state: { data, error } }) =>
-      ['queued', 'running'].includes(data?.status ?? '') && !isGone(error) ? RUN_POLL_MS : false,
-  })
+    refetchInterval: ({ state: { data, error } }: { state: { data?: RunDetail; error: Error | null } }) =>
+      isUnfinished(data) && !isGone(error) ? RUN_POLL_MS : false,
+  }
+}
+
+export function useRun(id: string) {
+  return useQuery(runQuery(id))
+}
+
+export function useRuns(ids: string[]) {
+  return useQueries({ queries: ids.map(runQuery) })
 }
 
 export function useMetrics(id: string, view: string, done: boolean) {

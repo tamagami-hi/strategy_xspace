@@ -1,4 +1,4 @@
-import type { SpecialSessions } from './adjustments'
+import type { RunFieldsBody } from './runs'
 import type { StrategySummary } from '../types'
 
 export interface CopiedFrom {
@@ -41,15 +41,7 @@ export interface Holdout {
   spent_run_id: string | null
 }
 
-export interface HoldoutSpend {
+export interface HoldoutSpend extends Omit<RunFieldsBody, 'date_from' | 'date_to'> {
   strategy_version: number
   name: string
-  data_mode: 'per_second'
-  bar_timeframe: null
-  fill_model: string
-  fill_delay_seconds: number | null
-  capital_paise: number | null
-  brokerage_plan_id: number | null
-  include_untrusted_days: boolean
-  special_sessions?: SpecialSessions
 }

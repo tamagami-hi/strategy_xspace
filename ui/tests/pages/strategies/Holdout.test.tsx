@@ -30,10 +30,13 @@ const LOCKED = {
   spent_ts: null,
   spent_run_id: null,
 }
+const HELD = '?from=2026-10-01&to=2026-10-28'
 const ROUTES = {
   'GET /api/v1/market/underlyings': json(CATALOGUE),
   [`GET ${STRATEGY}`]: json(DETAIL),
+  [`GET ${STRATEGY}/versions/1`]: json({ version: 1, spec: toDocument(straddle()), schema_version: 1, created_ts: 0 }),
   [`GET ${STRATEGY}/versions/2`]: json({ version: 2, spec: toDocument(straddle()), schema_version: 1, created_ts: 0 }),
+  [`GET /api/v1/market/underlyings${HELD}`]: json(CATALOGUE),
 }
 
 async function opened(routes = {}) {
@@ -196,5 +199,63 @@ describe('the hold-out', () => {
     await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/r9'))
     expect(changes(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
+  })
+
+  it('spends on minute candles once each candle field is chosen, and offers no Both', async () => {
+    const minutes = {
+      ...CATALOGUE,
+      underlyings: CATALOGUE.underlyings.map((entry) =>
+        entry.name === 'NIFTY' ? { ...entry, sources: ['seconds', 'minutes'], minute_instruments: ['options'] } : entry,
+      ),
+    }
+    const { sent, panel } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+      [`GET /api/v1/market/underlyings${HELD}`]: json(minutes),
+      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await userEvent.click(await panel.findByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(panel.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
+    expect(panel.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
+    expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles.')).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
+    await userEvent.selectOptions(panel.getByLabelText('Bar timeframe'), '1m')
+    await userEvent.selectOptions(panel.getByLabelText('Candle path'), 'low_first')
+    await userEvent.type(panel.getByLabelText('Candle slippage, paise'), '10')
+    await userEvent.selectOptions(panel.getByLabelText('IV form'), 'black76')
+    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({
+      strategy_version: 2,
+      data_mode: 'ohlc',
+      bar_timeframe: '1m',
+      fill_model: 'next_bar_open',
+      fill_delay_seconds: null,
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76' },
+    })
+  })
+
+  it('offers no spend where the hold-out\'s dates hold no data the strategy can read, and says why', async () => {
+    const none = {
+      ...CATALOGUE,
+      underlyings: CATALOGUE.underlyings.map((entry) =>
+        entry.name === 'NIFTY'
+          ? {
+              ...entry,
+              backtestable: false,
+              instruments: entry.instruments.map((each) => ({ ...each, backtestable: false })),
+              reasons: [{ code: 'no_days', instrument: 'options', message: 'the archive holds no options day of NIFTY' }],
+            }
+          : entry,
+      ),
+    }
+    const { panel } = await opened({ [`GET ${STRATEGY}/holdout`]: json(LOCKED), [`GET /api/v1/market/underlyings${HELD}`]: json(none) })
+    expect(
+      await panel.findByRole('radio', { name: 'Seconds: the archive, per second: the archive cannot back this range' }),
+    ).toBeDisabled()
+    expect(panel.getByRole('radio', { name: 'Minutes: FYERS candles: no minute candles of NIFTY in this range' })).toBeDisabled()
+    expect(panel.getByText('the archive holds no options day of NIFTY')).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
   })
 })

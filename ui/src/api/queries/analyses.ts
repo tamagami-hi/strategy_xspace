@@ -75,13 +75,13 @@ export function useRequestAnalysis() {
   })
 }
 
-export function useCompare(ids: string[], adjustments: Record<string, string>) {
+export function useCompare(ids: string[], adjustments: Record<string, string>, ready: boolean) {
   const token = useToken()
   const chosen = Object.keys(adjustments).length > 0 ? { adjustments } : {}
   return useQuery({
     queryKey: ['compare', ids, adjustments],
     queryFn: async () =>
       sendJson<Comparison>('POST', '/api/v1/runs/compare', await token(), { run_ids: ids, ...chosen }),
-    enabled: ids.length > 1,
+    enabled: ids.length > 1 && ready,
   })
 }

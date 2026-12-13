@@ -8,7 +8,9 @@ export interface RunPart {
   fields: RunFieldsBody
 }
 
-export function minutesOf(seconds: RunFieldsBody, form: CandleForm, oneMinuteOnly: string | null | undefined): RunFieldsBody | null {
+type Fields = Omit<RunFieldsBody, 'date_from' | 'date_to'>
+
+export function minutesOf<T extends Fields>(seconds: T, form: CandleForm, oneMinuteOnly: string | null | undefined): T | null {
   const candles = candlesOf(form)
   const timeframe = timeframeOf(form, oneMinuteOnly)
   if (candles === null || timeframe === '') {

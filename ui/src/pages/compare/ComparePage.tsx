@@ -21,6 +21,7 @@ import { problemsOf } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { useKept } from '../shell/kept'
 import { CompareSharpe } from './CompareSharpe'
+import { OnlyIn, Waiting, useFinished } from './CompareWait'
 
 const MAX_RUNS = 6
 const PAIR = 2
@@ -159,7 +160,8 @@ function CorrelationTable({ comparison }: { comparison: Comparison }) {
 function Compared({ ids }: { ids: string[] }) {
   const [views, setViews] = useKept<Readonly<Record<string, string>>>('compare:views', {})
   const chosen = Object.fromEntries(ids.flatMap((id) => (views[id] === undefined ? [] : [[id, views[id]]])))
-  const compare = useCompare(ids, chosen)
+  const finished = useFinished(ids)
+  const compare = useCompare(ids, chosen, finished.ready)
   return (
     <>
       <div className={styles.controls}>
@@ -172,12 +174,14 @@ function Compared({ ids }: { ids: string[] }) {
           />
         ))}
       </div>
+      <Waiting runs={finished.waiting} />
       <ReadFailure what="The comparison" query={compare} alone={problemsOf} />
       {compare.data && (
         <>
           <Card title="Headline metrics" label="The headline metrics">
             <HeadlineTable runs={compare.data.runs} />
           </Card>
+          <OnlyIn comparison={compare.data} />
           <div className={styles.charts}>
             <Card title="Equity" description="Each run's net P&L added up over the range.">
               <CompareEquity comparison={compare.data} />

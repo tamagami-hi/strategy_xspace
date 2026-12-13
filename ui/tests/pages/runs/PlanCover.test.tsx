@@ -98,6 +98,7 @@ describe('a brokerage plan that does not cover the range', () => {
     renderAt('/strategies/s1', {
       'GET /api/v1/auth/me': signedIn('user'),
       'GET /api/v1/market/underlyings': json(CATALOGUE),
+      'GET /api/v1/market/underlyings?from=2026-10-01&to=2026-10-28': json(CATALOGUE),
       [`GET ${strategy}`]: json({
         id: 's1',
         name: 'the straddle',
@@ -129,6 +130,6 @@ describe('a brokerage plan that does not cover the range', () => {
         'the late plan has no row in force for index options before 2026-10-22, so brokerage, GST and every net figure read unknown from 2026-10-01 to 2026-10-21. Choose a plan in force from 2026-10-01, or none (excl. brokerage).',
       ),
     ).toBeInTheDocument()
-    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeEnabled()
+    await waitFor(() => expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeEnabled())
   })
 })

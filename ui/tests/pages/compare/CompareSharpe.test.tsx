@@ -222,7 +222,10 @@ describe('comparing two Sharpe ratios', () => {
 
   it('is not offered until both runs are done', async () => {
     renderAt(PATH, routes({ 'GET /api/v1/runs/r2': json({ ...DETAIL, id: 'r2', name: 'strangle', status: 'running' }) }))
-    await screen.findByRole('table', { name: 'Headline metrics' })
+    expect(
+      await screen.findByText('Waiting for strangle: running. The comparison is read once every run has finished.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Headline metrics' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', ACTION)).not.toBeInTheDocument()
   })
 })
