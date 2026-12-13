@@ -90,7 +90,7 @@ The **Greeks** tab lists each included leg with its IV (a future has none) and i
 
 ## Charts
 
-**Show** picks the underlying's chart (the replay's own chart, with its timeframes and indicators, the Fibonacci ladder among them), the book's MTM, or both. The MTM line is the book's total at each second watched since the day was opened here, with each fill and exit marked.
+**Show** picks the underlying's chart (the replay's own chart, with its timeframes and indicators, the Fibonacci ladder among them), the book's MTM, or both. The MTM line is the book's total at each second watched since the day was opened here, with each fill and exit marked; a seek back cuts it back to the second sought, and it carries on from there.
 
 ## Alerts
 
