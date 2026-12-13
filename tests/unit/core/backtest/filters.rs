@@ -1,4 +1,3 @@
-use crate::adjust::slippage::OnCandles;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, base_settings};
 use crate::backtest::days::Simulated;
 use crate::backtest::input::Extras;
@@ -42,7 +41,6 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
-        on_candles: OnCandles::Never,
         floors: crate::results::floors::SaleFloors::default(),
     };
     let stored = Stored {

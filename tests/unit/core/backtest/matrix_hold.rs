@@ -1,5 +1,4 @@
 use super::support::*;
-use crate::adjust::slippage::OnCandles;
 use crate::backtest::support::read_only;
 use crate::metrics::positions::Books;
 use crate::results::events::{EVENTS_FILE, Event};
@@ -184,7 +183,6 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
         intraday: false,
         books: Books::one(),
         special_days: Default::default(),
-        on_candles: OnCandles::Never,
         floors: crate::results::floors::SaleFloors::default(),
     };
     let stored = Stored {

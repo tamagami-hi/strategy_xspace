@@ -4,7 +4,6 @@ use super::record::{RunRecord, fills_elsewhere};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::slippage::OnCandles;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
@@ -224,11 +223,6 @@ fn base_view(
         intraday: document.strategy_type == StrategyType::Intraday,
         books: Books::of(document),
         special_days: simulated.special_days.clone(),
-        on_candles: match input.fields.data_mode {
-            DataMode::PerSecond => OnCandles::Never,
-            DataMode::Ohlc => OnCandles::Every,
-            DataMode::Hybrid => OnCandles::of_days(&simulated.days),
-        },
         floors: SaleFloors {
             floors: simulated.floors.clone(),
         },

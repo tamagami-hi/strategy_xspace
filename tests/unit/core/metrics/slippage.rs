@@ -138,7 +138,6 @@ fn analysed(fills: &[Fill], percentage: Option<Percentage>) -> SlippageAnalysis 
         trades: &trades(),
         kept: &kept,
         percentage,
-        on_candles: &OnCandles::Never,
         floors: &crate::results::floors::SaleFloors::default(),
     })
 }

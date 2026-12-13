@@ -203,18 +203,13 @@ fn a_settlement_is_outside_every_percentage_scope_and_keeps_its_stored_charges()
 }
 
 #[test]
-fn on_candles_an_option_sale_s_percentage_stops_at_the_5_paise_floor() {
+fn an_option_sale_s_percentage_stops_at_the_5_paise_floor() {
     let sold = sale(6);
     let half = Percentage {
         ppb: 500_000_000,
         scope: SlippageScope::EveryFill,
     };
-    let floor = sale_floor(
-        &sold,
-        InstrumentKind::IndexOption,
-        true,
-        &SaleFloors::default(),
-    );
+    let floor = sale_floor(&sold, InstrumentKind::IndexOption, &SaleFloors::default());
     assert_eq!(floor, Some(5));
     assert_eq!(floored_price_nano(&sold, half.ppb, floor), 5 * NANO);
     assert_eq!(floored_cost_nano(&sold, half, floor), 65 * NANO);
@@ -237,48 +232,28 @@ fn on_candles_an_option_sale_s_percentage_stops_at_the_5_paise_floor() {
     );
     assert_eq!(booked.charged, Some(charge(&tables(true), &at_floor)));
     let above = sale(10_000);
-    let floor = sale_floor(
-        &above,
-        InstrumentKind::IndexOption,
-        true,
-        &SaleFloors::default(),
-    );
+    let floor = sale_floor(&above, InstrumentKind::IndexOption, &SaleFloors::default());
     assert_eq!(floored_cost_nano(&above, half, floor), 5_000 * 65 * NANO);
     let under = sale(3);
-    let floor = sale_floor(
-        &under,
-        InstrumentKind::IndexOption,
-        true,
-        &SaleFloors::default(),
-    );
+    let floor = sale_floor(&under, InstrumentKind::IndexOption, &SaleFloors::default());
     assert_eq!(floored_price_nano(&under, half.ppb, floor), 3 * NANO);
     assert_eq!(floored_cost_nano(&under, half, floor), 0);
 }
 
 #[test]
-fn no_floor_for_a_purchase_a_future_an_equity_or_a_per_second_run() {
+fn no_floor_for_a_purchase_a_future_or_an_equity_and_a_per_second_sale_floors_too() {
     let sold = sale(6);
     let bought = Fill {
         side: Side::Buy,
         ..sold.clone()
     };
     assert_eq!(
-        sale_floor(
-            &bought,
-            InstrumentKind::IndexOption,
-            true,
-            &SaleFloors::default()
-        ),
+        sale_floor(&bought, InstrumentKind::IndexOption, &SaleFloors::default()),
         None
     );
     assert_eq!(
-        sale_floor(
-            &sold,
-            InstrumentKind::IndexOption,
-            false,
-            &SaleFloors::default()
-        ),
-        None
+        sale_floor(&sold, InstrumentKind::IndexOption, &SaleFloors::default()),
+        Some(5)
     );
     for kind in [
         InstrumentKind::IndexFuture,
@@ -287,7 +262,7 @@ fn no_floor_for_a_purchase_a_future_an_equity_or_a_per_second_run() {
         InstrumentKind::EquityIntraday,
         InstrumentKind::EquityDelivery,
     ] {
-        assert_eq!(sale_floor(&sold, kind, true, &SaleFloors::default()), None);
+        assert_eq!(sale_floor(&sold, kind, &SaleFloors::default()), None);
     }
     assert_eq!(floored_price_nano(&sold, 500_000_000, None), 3 * NANO);
 }
@@ -425,7 +400,7 @@ mod equity_kind {
 }
 
 #[test]
-fn on_candles_a_sale_s_percentage_stops_at_its_recorded_tick_not_always_5_paise() {
+fn a_sale_s_percentage_stops_at_its_recorded_tick_not_always_5_paise() {
     let sold = sale(6);
     let floor = FillFloor {
         tick_paise: 1,
@@ -434,13 +409,13 @@ fn on_candles_a_sale_s_percentage_stops_at_its_recorded_tick_not_always_5_paise(
     let recorded = SaleFloors {
         floors: std::collections::BTreeMap::from([(sold.fill_id, floor)]),
     };
-    let floor = sale_floor(&sold, InstrumentKind::StockOption, true, &recorded);
+    let floor = sale_floor(&sold, InstrumentKind::StockOption, &recorded);
     assert_eq!(floor, Some(1));
     assert_eq!(floored_price_nano(&sold, 500_000_000, floor), 3 * NANO);
     assert_eq!(floored_price_nano(&sold, 900_000_000, floor), NANO);
     let unrecorded = SaleFloors::default();
     assert_eq!(
-        sale_floor(&sold, InstrumentKind::StockOption, true, &unrecorded),
+        sale_floor(&sold, InstrumentKind::StockOption, &unrecorded),
         None
     );
 }

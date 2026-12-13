@@ -1,6 +1,6 @@
 use super::filters::{SPECIAL_SESSIONS, kept, removed_on};
 use super::lost::lost_dates;
-use super::slippage::{Booked, OnCandles, Percentage, book, sale_floor, trade_kind};
+use super::slippage::{Booked, Percentage, book, sale_floor, trade_kind};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -48,7 +48,6 @@ pub struct Run<'a> {
     pub intraday: bool,
     pub books: Books,
     pub special_days: BTreeSet<Date>,
-    pub on_candles: OnCandles,
     pub floors: SaleFloors,
 }
 
@@ -138,8 +137,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
-            let on_candles = run.on_candles.holds(fill.date);
-            let floor = sale_floor(fill, kind, on_candles, &run.floors);
+            let floor = sale_floor(fill, kind, &run.floors);
             let exchange = run.charged_on(fill);
             let booked = book(fill, percentage, &run.tables, exchange, kind, floor);
             (fill.fill_id, booked)
