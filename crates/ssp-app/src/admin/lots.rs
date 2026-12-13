@@ -12,7 +12,13 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-pub const LOT_KINDS: [&str; 4] = ["index_option", "index_future", "stock_future", "equity"];
+pub const LOT_KINDS: [&str; 5] = [
+    "index_option",
+    "index_future",
+    "stock_future",
+    "stock_option",
+    "equity",
+];
 pub const UNDERLYING_BYTES: usize = 64;
 const KIND: &str = "lot_size";
 
@@ -59,7 +65,7 @@ fn checked<'a>(fields: &'a LotFields, source: &'a str) -> Result<NewLot<'a>, Api
     if !LOT_KINDS.contains(&kind) {
         problems.push(detail(
             "instrument_kind",
-            "index_option, index_future, stock_future or equity",
+            "index_option, index_future, stock_future, stock_option or equity",
         ));
     }
     let lot_size = i32::try_from(fields.lot_size).ok().filter(|lot| *lot >= 1);

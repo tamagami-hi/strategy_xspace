@@ -62,7 +62,7 @@ async fn a_failed_refresh_is_tried_again_after_a_quarter_hour_and_a_success_ends
     after(&app, Duration::minutes(2)).await;
     let (_, status, error) = once_ended(&app, 2).await;
     assert_eq!((status.as_str(), error), ("done", None));
-    assert_eq!(dhan_lots(&app).await, 8);
+    assert_eq!(dhan_lots(&app).await, 9);
     let kinds = reminders(&app).await;
     assert!(!kinds.to_string().contains("lot_refresh_failed"), "{kinds}");
     no_file_left(&app);
@@ -124,7 +124,7 @@ async fn the_admin_asks_for_a_refresh_and_it_is_audited() {
     let (target, status, _) = once_ended(&app, 1).await;
     assert_eq!(status, "done");
     assert_eq!(target, json!({"after_close": "2026-10-31"}));
-    assert_eq!(dhan_lots(&app).await, 8);
+    assert_eq!(dhan_lots(&app).await, 9);
     assert_eq!(audited(&app, "lot_refresh_requested").await.len(), 1);
     app.stop().await;
 }

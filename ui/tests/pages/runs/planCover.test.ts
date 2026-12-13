@@ -46,6 +46,7 @@ describe('a plan against the range and what the strategy trades', () => {
   it('reads the kinds a strategy trades as the engine charges them', () => {
     expect(kindsTraded(spec(NIFTY, 'intraday', ['option', 'option', 'future']))).toEqual(['index_option', 'index_future'])
     expect(kindsTraded(spec(STOCK, 'intraday', ['future', 'equity']))).toEqual(['stock_future', 'equity_intraday'])
+    expect(kindsTraded(spec(STOCK, 'intraday', ['option', 'future']))).toEqual(['stock_option', 'stock_future'])
     expect(kindsTraded(spec(STOCK, 'positional', ['equity']))).toEqual(['equity_delivery', 'equity_intraday'])
   })
 

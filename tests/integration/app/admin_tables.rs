@@ -158,7 +158,7 @@ async fn charge_rates_are_entered_exactly_verified_and_changed_with_their_audit(
     let admin = app.admin().await;
     let seeded = call(&app, &admin, Method::GET, CHARGES, None).await;
     assert_eq!(seeded.status, 200, "{}", seeded.text);
-    assert_eq!(seeded.body["items"].as_array().unwrap().len(), 75);
+    assert_eq!(seeded.body["items"].as_array().unwrap().len(), 94);
     let gst = seeded.body["items"]
         .as_array()
         .unwrap()

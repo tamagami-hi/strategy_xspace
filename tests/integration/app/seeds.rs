@@ -42,7 +42,7 @@ fn lots() -> BTreeSet<String> {
     rows
 }
 
-const CHARGES_ON_BOTH_EXCHANGES: [&str; 25] = [
+const CHARGES_ON_BOTH_EXCHANGES: [&str; 32] = [
     "index_option stt sell premium_turnover 1000000 - 2024-10-01",
     "index_option stt sell premium_turnover 1500000 - 2026-04-01",
     "index_future stt sell turnover 200000 - 2024-10-01",
@@ -68,9 +68,16 @@ const CHARGES_ON_BOTH_EXCHANGES: [&str; 25] = [
     "stock_future gst both charges 180000000 brokerage,exchange_txn,sebi_fee,ipft,clearing 2024-10-01",
     "equity_intraday gst both charges 180000000 brokerage,exchange_txn,sebi_fee,ipft,clearing 2024-10-01",
     "equity_delivery gst both charges 180000000 brokerage,exchange_txn,sebi_fee,ipft,clearing 2024-10-01",
+    "stock_option stt sell premium_turnover 1000000 - 2024-10-01",
+    "stock_option stt sell premium_turnover 1500000 - 2026-04-01",
+    "stock_option stt_on_exercise buy settlement_value 1250000 - 2024-10-01",
+    "stock_option stt_on_exercise buy settlement_value 1500000 - 2026-04-01",
+    "stock_option sebi_fee both premium_turnover 1000 - 2019-04-01",
+    "stock_option stamp_duty buy premium_turnover 30000 - 2020-07-01",
+    "stock_option gst both charges 180000000 brokerage,exchange_txn,sebi_fee,ipft,clearing 2024-10-01",
 ];
 
-const CHARGES_ON_NSE: [&str; 20] = [
+const CHARGES_ON_NSE: [&str; 24] = [
     "index_option exchange_txn both premium_turnover 350300 - 2024-10-01",
     "index_option ipft both premium_turnover 5000 - 2024-10-01",
     "index_option exchange_txn both premium_turnover 355299 - 2026-03-01",
@@ -91,14 +98,19 @@ const CHARGES_ON_NSE: [&str; 20] = [
     "equity_delivery ipft both turnover 1000 - 2024-10-01",
     "equity_delivery exchange_txn both turnover 30699 - 2026-03-01",
     "equity_delivery ipft both turnover 1 - 2026-03-01",
+    "stock_option exchange_txn both premium_turnover 350300 - 2024-10-01",
+    "stock_option ipft both premium_turnover 5000 - 2024-10-01",
+    "stock_option exchange_txn both premium_turnover 355299 - 2026-03-01",
+    "stock_option ipft both premium_turnover 1 - 2026-03-01",
 ];
 
-const CHARGES_ON_BSE: [&str; 5] = [
+const CHARGES_ON_BSE: [&str; 6] = [
     "index_option exchange_txn both premium_turnover 325000 - 2024-10-01",
     "index_future exchange_txn both turnover 0 - 2024-10-01",
     "stock_future exchange_txn both turnover 0 - 2024-10-01",
     "equity_intraday exchange_txn both turnover 37500 - 2022-12-01",
     "equity_delivery exchange_txn both turnover 37500 - 2022-12-01",
+    "stock_option exchange_txn both premium_turnover 50000 - 2024-10-01",
 ];
 
 fn charges() -> BTreeSet<String> {
@@ -149,7 +161,7 @@ async fn the_seed_tables_hold_exactly_the_data_model_rows() {
     assert_eq!(found_charges, charges());
     assert_eq!(
         (found_sessions.len(), found_lots.len(), found_charges.len()),
-        (9, 22, 75)
+        (9, 22, 94)
     );
     database.drop(Some(pool)).await;
 }
@@ -213,7 +225,9 @@ async fn nothing_else_is_seeded() {
             .unwrap();
     assert_eq!(
         versions,
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+        [
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+        ]
     );
     database.drop(Some(pool)).await;
 }
@@ -271,6 +285,38 @@ async fn the_seeds_reproduce_the_reference_worked_example() {
     assert_eq!(
         example_a_charges_e18(&before_the_stt_change) / 1_000_000_000,
         5_877_507_780_000
+    );
+    database.drop(Some(pool)).await;
+}
+
+async fn option_rates(pool: &PgPool, exchange: &str, kind: &str) -> BTreeSet<String> {
+    let rows: Vec<String> = sqlx::query_scalar(
+        "select concat_ws(' ', component, side, basis, rate_ppb::text, effective_from::text)
+         from charge_rates where exchange = $1 and instrument_kind = $2",
+    )
+    .bind(exchange)
+    .bind(kind)
+    .fetch_all(pool)
+    .await
+    .unwrap();
+    rows.into_iter().collect()
+}
+
+#[tokio::test]
+async fn a_stock_option_pays_an_index_option_s_rates_on_nse_and_500_a_crore_on_bse() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let nse_index = option_rates(&pool, "NSE", "index_option").await;
+    assert_eq!(option_rates(&pool, "NSE", "stock_option").await, nse_index);
+    let bse_index = option_rates(&pool, "BSE", "index_option").await;
+    let bse_stock = option_rates(&pool, "BSE", "stock_option").await;
+    let txn = "exchange_txn both premium_turnover";
+    let differs: Vec<&String> = bse_index.symmetric_difference(&bse_stock).collect();
+    assert_eq!(
+        differs,
+        [
+            &format!("{txn} 325000 2024-10-01"),
+            &format!("{txn} 50000 2024-10-01")
+        ]
     );
     database.drop(Some(pool)).await;
 }

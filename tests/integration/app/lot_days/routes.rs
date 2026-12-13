@@ -158,7 +158,7 @@ async fn the_downloads_are_listed_newest_first_with_their_results() {
     for item in items {
         assert_eq!(item["date"], "2026-10-30");
         assert_eq!(item["status"], "done");
-        assert_eq!(item["summary"]["lots"], 8);
+        assert_eq!(item["summary"]["lots"], 9);
         assert!(item["finished_ts"].is_number());
     }
     let paged = get(&app, &admin, &format!("{DOWNLOADS}?limit=1")).await;

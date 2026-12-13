@@ -32,6 +32,8 @@ describe('a cause in words', () => {
       no_plan_row: [{ plan: 'Flat', instrument_kind: 'stock_future', from: null }],
     }
     expect(causeText(once)).toBe('Brokerage unknown on 2 fills on 2026-07-23: Flat has no row for stock futures')
+    const option = { ...once, no_plan_row: [{ plan: 'Flat', instrument_kind: 'stock_option', from: null }] }
+    expect(causeText(option)).toBe('Brokerage unknown on 2 fills on 2026-07-23: Flat has no row for stock options')
   })
 
   it('names a trade with no exit by its entry days and the engine reason in words', () => {

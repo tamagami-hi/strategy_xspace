@@ -34,10 +34,11 @@ pub enum InstrumentKind {
 }
 
 impl InstrumentKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::IndexOption,
         Self::IndexFuture,
         Self::StockFuture,
+        Self::StockOption,
         Self::Equity,
         Self::EquityIntraday,
         Self::EquityDelivery,

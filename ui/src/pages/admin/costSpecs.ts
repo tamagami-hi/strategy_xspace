@@ -5,8 +5,8 @@ import { formatRupees } from '../../format/rupees'
 import { type CostSpec, type Draft, type Field, listOf, listText } from './CostTable'
 
 const EXCHANGES = ['NSE', 'BSE']
-const LOT_KINDS = ['index_option', 'index_future', 'stock_future', 'equity']
-const CHARGE_KINDS = ['index_option', 'index_future', 'stock_future', 'equity_intraday', 'equity_delivery']
+const LOT_KINDS = ['index_option', 'index_future', 'stock_future', 'stock_option', 'equity']
+const CHARGE_KINDS = ['index_option', 'index_future', 'stock_future', 'stock_option', 'equity_intraday', 'equity_delivery']
 const COMPONENTS = ['stt', 'stt_on_exercise', 'exchange_txn', 'sebi_fee', 'stamp_duty', 'ipft', 'clearing', 'gst']
 const LEVIED_ON = [...COMPONENTS, 'brokerage']
 const SIDES = ['buy', 'sell', 'both']

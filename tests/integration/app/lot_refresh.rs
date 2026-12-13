@@ -159,13 +159,14 @@ async fn at_nine_only_the_held_lots_that_differ_are_added_naming_the_file_s_date
             row("SENSEX", "index_option", 20, date!(2027 - 02 - 25)),
             row("RELIANCE", "stock_future", 500, date!(2026 - 11 - 24)),
             row("RELIANCE", "stock_future", 250, date!(2027 - 01 - 26)),
+            row("RELIANCE", "stock_option", 500, date!(2026 - 11 - 24)),
         ]
     );
     let events = audited(&app, "lot_refresh").await;
     assert_eq!(events.len(), 1);
-    assert_eq!(events[0]["added"], 4);
+    assert_eq!(events[0]["added"], 5);
     assert_eq!(events[0]["file_date"], "2026-10-30");
-    assert_eq!(events[0]["lots"], 8);
+    assert_eq!(events[0]["lots"], 9);
     no_file_left(&app);
     app.stop().await;
 }

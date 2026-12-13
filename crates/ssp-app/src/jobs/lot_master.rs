@@ -21,10 +21,11 @@ const COLUMNS: [&str; 7] = [
 const DERIVATIVES: &str = "D";
 const CASH: &str = "E";
 const NSE_EQUITY_SERIES: &str = "EQ";
-const HELD_KINDS: [InstrumentKind; 4] = [
+const HELD_KINDS: [InstrumentKind; 5] = [
     InstrumentKind::IndexOption,
     InstrumentKind::IndexFuture,
     InstrumentKind::StockFuture,
+    InstrumentKind::StockOption,
     InstrumentKind::Equity,
 ];
 
@@ -95,6 +96,7 @@ fn kind_of(instrument: &str, segment: &str) -> Option<InstrumentKind> {
         ("OPTIDX", DERIVATIVES) => Some(InstrumentKind::IndexOption),
         ("FUTIDX", DERIVATIVES) => Some(InstrumentKind::IndexFuture),
         ("FUTSTK", DERIVATIVES) => Some(InstrumentKind::StockFuture),
+        ("OPTSTK", DERIVATIVES) => Some(InstrumentKind::StockOption),
         ("EQUITY", CASH) => Some(InstrumentKind::Equity),
         _ => None,
     }

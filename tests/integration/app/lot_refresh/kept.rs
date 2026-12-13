@@ -37,7 +37,7 @@ async fn the_downloaded_file_is_kept_whole_and_compressed_under_its_date() {
         date!(2026 - 10 - 30),
         "api-scrip-master-detailed.csv".to_string(),
         Some(sha256(FILE.as_bytes())),
-        8,
+        9,
         None,
     );
     assert_eq!(files_of(&app).await, [named]);
@@ -72,6 +72,7 @@ async fn every_underlying_is_recorded_and_only_held_ones_reach_lot_sizes() {
             row("RELIANCE", "stock_future", november, 500),
             row("RELIANCE", "stock_future", Some(date!(2026 - 12 - 29)), 500),
             row("RELIANCE", "stock_future", Some(date!(2027 - 01 - 26)), 250),
+            row("RELIANCE", "stock_option", november, 500),
             row("SENSEX", "index_option", Some(date!(2027 - 02 - 25)), 20),
             row("TCS", "equity", None, 1),
         ]
@@ -96,7 +97,7 @@ async fn a_file_that_cannot_be_kept_still_records_the_day_and_says_so() {
     app.clock.advance(Duration::minutes(1));
     let (_, status, error) = once_ended(&app, 1).await;
     assert_eq!((status.as_str(), error), ("done", None));
-    assert_eq!(dhan_lots(&app).await, 8);
+    assert_eq!(dhan_lots(&app).await, 9);
     assert!(
         !app.data_path()
             .join("lots/dhan/2026-10-30.csv.zst.partial")
@@ -149,7 +150,7 @@ async fn a_second_download_on_the_day_replaces_the_day_s_rows_and_file() {
         .fetch_one(&app.pool)
         .await
         .unwrap();
-    assert_eq!(rows, 8);
+    assert_eq!(rows, 9);
     assert_eq!(files_of(&app).await.len(), 1);
     app.stop().await;
 }

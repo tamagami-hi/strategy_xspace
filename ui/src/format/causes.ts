@@ -24,6 +24,7 @@ const KINDS: Record<string, string> = {
   index_option: 'index options',
   index_future: 'index futures',
   stock_future: 'stock futures',
+  stock_option: 'stock options',
   equity: 'equity',
   equity_intraday: 'intraday equity',
   equity_delivery: 'delivery equity',

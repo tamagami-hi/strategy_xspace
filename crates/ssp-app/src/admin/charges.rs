@@ -16,10 +16,11 @@ use serde_json::{Value, json};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{ChargeBasis, ChargeComponent, ChargeSide};
 
-pub const CHARGE_KINDS: [&str; 5] = [
+pub const CHARGE_KINDS: [&str; 6] = [
     "index_option",
     "index_future",
     "stock_future",
+    "stock_option",
     "equity_intraday",
     "equity_delivery",
 ];
@@ -90,7 +91,7 @@ fn checked<'a>(fields: &'a ChargeFields, source: &'a str) -> Result<NewCharge<'a
     let exchange = named("exchange", exchange, known, "NSE or BSE", &mut problems);
     let kind = fields.instrument_kind.trim();
     let known = CHARGE_KINDS.contains(&kind);
-    let expected = "index_option, index_future, stock_future, equity_intraday or equity_delivery";
+    let expected = "index_option, index_future, stock_future, stock_option, equity_intraday or equity_delivery";
     let kind = named("instrument_kind", kind, known, expected, &mut problems);
     let component = fields.component.trim();
     let known = ChargeComponent::from_name(component).is_some();

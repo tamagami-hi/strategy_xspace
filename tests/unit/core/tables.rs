@@ -286,6 +286,7 @@ fn every_column_value_is_named_as_the_schema_s_checks_name_it() {
             "index_option",
             "index_future",
             "stock_future",
+            "stock_option",
             "equity",
             "equity_intraday",
             "equity_delivery"

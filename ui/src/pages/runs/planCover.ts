@@ -17,7 +17,7 @@ export function kindsTraded(spec: SetupSpec): string[] {
   const intraday = spec.strategy_type.type === 'intraday'
   const kinds = spec.legs.flatMap(({ instrument }) => {
     if (instrument.type === 'option') {
-      return ['index_option']
+      return [stock ? 'stock_option' : 'index_option']
     }
     if (instrument.type === 'future') {
       return [stock ? 'stock_future' : 'index_future']

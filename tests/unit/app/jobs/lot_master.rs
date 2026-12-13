@@ -6,6 +6,7 @@ const HEADER: &str =
 const ONE_OF_EACH: &str = "NSE,D,OPTIDX,NIFTY,NA,65.0,2026-11-24,x\n\
     NSE,D,FUTIDX,NIFTY,NA,65.0,2026-11-24,x\n\
     NSE,D,FUTSTK,TCS,NA,175.0,2026-11-24,x\n\
+    NSE,D,OPTSTK,TCS,NA,175.0,2026-11-24,x\n\
     NSE,E,EQUITY,TCS,EQ,1.0,0001-01-01,x\n";
 
 fn read(rows: &str) -> Result<Master, MasterError> {
@@ -65,6 +66,12 @@ fn each_contract_is_held_once_with_its_whole_lot() {
             date!(2027 - 01 - 26),
             250,
         ),
+        (
+            InstrumentKind::StockOption,
+            "RELIANCE",
+            date!(2026 - 11 - 24),
+            500,
+        ),
     ]
     .map(|(kind, underlying, expiry, lot)| (contract(kind, underlying, expiry), lot));
     assert_eq!(master.contracts, BTreeMap::from(expected));
@@ -100,7 +107,7 @@ fn a_lot_that_is_not_a_whole_number_from_one_refuses_the_file_naming_its_line() 
         let row = format!("NSE,D,FUTSTK,INFY,NA,{bad},2026-11-24,x\n");
         let refused = read(&row).unwrap_err().to_string();
         assert!(
-            refused.contains("line 6") && refused.contains("INFY"),
+            refused.contains("line 7") && refused.contains("INFY"),
             "{refused}"
         );
     }
@@ -112,7 +119,7 @@ fn a_contract_with_an_unreadable_expiry_refuses_the_file() {
         let row = format!("NSE,D,FUTSTK,INFY,NA,300.0,{bad},x\n");
         let refused = read(&row).unwrap_err().to_string();
         assert!(
-            refused.contains("line 6") && refused.contains("expiry"),
+            refused.contains("line 7") && refused.contains("expiry"),
             "{refused}"
         );
     }
@@ -135,7 +142,7 @@ fn a_blank_or_spaced_underlying_refuses_the_file() {
     for bad in ["", "TWO WORDS"] {
         let row = format!("NSE,D,FUTSTK,{bad},NA,300.0,2026-11-24,x\n");
         let refused = read(&row).unwrap_err().to_string();
-        assert!(refused.contains("line 6"), "{refused}");
+        assert!(refused.contains("line 7"), "{refused}");
     }
 }
 
@@ -166,4 +173,22 @@ fn a_stray_byte_in_a_column_nobody_reads_changes_nothing() {
     bytes.pop();
     bytes.extend([0xff, b'\n']);
     assert!(read_master(bytes.as_slice()).is_ok());
+}
+
+#[test]
+fn a_stock_option_is_held_by_its_stock_and_expiry_once_whatever_its_strike() {
+    let rows = "NSE,D,OPTSTK,TCS,NA,175.0,2026-11-24,x\n\
+        BSE,D,OPTSTK,TCS,NA,175.0,2026-11-24,x\n";
+    let master = read(rows).unwrap();
+    let tcs = contract(InstrumentKind::StockOption, "TCS", date!(2026 - 11 - 24));
+    assert_eq!(master.contracts[&tcs], 175);
+    let refused = read("NSE,D,OPTSTK,TCS,NA,350.0,2026-11-24,x\n").unwrap_err();
+    assert!(refused.to_string().contains("stock_option"), "{refused}");
+}
+
+#[test]
+fn a_file_with_no_stock_option_is_refused_naming_the_kind() {
+    let rows = ONE_OF_EACH.replace("NSE,D,OPTSTK,TCS,NA,175.0,2026-11-24,x\n", "");
+    let refused = read_master(format!("{HEADER}\n{rows}").as_bytes()).unwrap_err();
+    assert_eq!(refused, MasterError::NoRows("stock_option"));
 }
