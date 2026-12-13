@@ -9,10 +9,12 @@ use crate::sweeps::SWEEPS;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::backtest::WARM_UP_RESTARTED;
 use ssp_core::registry::candles::register_candles;
 use ssp_core::registry::register::register_archive;
 use ssp_core::registry::writer::RegistryWriter;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DataSource};
+use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::table::read_table;
 use std::path::Path;
 use time::Date;
@@ -92,7 +94,7 @@ async fn refused(app: &TestApp, auth: &Auth, body: Value) -> (u16, Option<String
 }
 
 #[tokio::test]
-async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_no_remembering_expression() {
+async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_a_remembering_expression() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
@@ -115,15 +117,21 @@ async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_no_remembering_e
     let mut spec = put_credit();
     spec["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
     spec["entry"] = json!({ "type": "condition", "expr": "ema(spot, 4) > 0", "max_entries": 1 });
-    let remembering = strategy_of(&app, &admin, spec).await;
-    let (status, found, text) = refused(&app, &admin, hybrid_body(remembering, colour())).await;
-    assert_eq!(
-        (status, found.as_deref()),
-        (422, Some("unconfigured")),
-        "{text}"
-    );
-    assert!(text.contains("remembers earlier samples"), "{text}");
     assert_eq!(builder_jobs(&app).await, 0);
+    let remembering = strategy_of(&app, &admin, spec).await;
+    let posted = post_run(&app, &admin, hybrid_body(remembering, colour())).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let folder = run_folder(app.data_path(), caller_of(&app, "admin").await.id, run);
+    assert_eq!(sources(&folder), walked());
+    let events: Vec<Event> = read_table(&folder.join(EVENTS_FILE)).unwrap();
+    let restarted: Vec<Date> = events
+        .iter()
+        .filter(|event| event.kind == WARM_UP_RESTARTED)
+        .map(|event| event.date)
+        .collect();
+    assert_eq!(restarted, [date!(2026 - 10 - 19)]);
     app.stop().await;
 }
 

@@ -1,4 +1,4 @@
-use super::candle::{Survey, candle_days, survey};
+use super::candle::{Profile, Survey, candle_days, survey, with_earlier};
 use super::input::{LeftOut, RunError, RunInput};
 use super::run_source::RunSource;
 use super::session::{RunDays, run_days, traded_underlying};
@@ -95,10 +95,23 @@ pub(super) fn fallback_why(prefer: Prefer, date: Date, passed_over: Option<&Left
     }
 }
 
+fn restarts(per_second: &BTreeSet<Date>, on_candles: &BTreeSet<Date>) -> Vec<Date> {
+    let mut last = None;
+    let mut starts = Vec::new();
+    for date in per_second.union(on_candles) {
+        let here = on_candles.contains(date);
+        if here && last == Some(false) {
+            starts.push(*date);
+        }
+        last = Some(here);
+    }
+    starts
+}
+
 pub(super) fn hybrid_days(
     input: &RunInput<'_>,
     (document, prefer): (&Document, Prefer),
-    (source, root): (&PathSource, &Path),
+    (source, root, profile): (&PathSource, &Path, Option<Profile<'_>>),
     stop: &AtomicBool,
 ) -> Result<Split, RunError> {
     let fields = input.fields;
@@ -117,9 +130,14 @@ pub(super) fn hybrid_days(
         days: BTreeMap::new(),
         left_out: BTreeMap::new(),
     };
-    let surveyed = survey(source, (&mut walked, input.registry), None, stop)?;
+    let mut surveyed = survey(source, (&mut walked, input.registry), profile, stop)?;
     let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
     let dates: BTreeSet<Date> = seconds.dates.union(&candles.dates).copied().collect();
+    if let Some(profile) = profile {
+        let starts = restarts(&per_second, &on_candles);
+        let rows = std::mem::take(&mut surveyed.minute_rows);
+        surveyed.minute_rows = with_earlier(source, &walked, (rows, &starts), profile, stop)?;
+    }
     let candle_out = |date: &Date| {
         let surveyed = walked.left_out.get(date);
         surveyed.or_else(|| candles.left_out.get(date))

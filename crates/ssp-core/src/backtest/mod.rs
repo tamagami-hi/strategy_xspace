@@ -34,6 +34,7 @@ pub mod run;
 pub mod run_source;
 mod runner;
 pub mod session;
+mod source_switch;
 mod state;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]
@@ -53,6 +54,7 @@ pub use candle_stock::stock_candle_dates;
 pub use hybrid::{HybridRun, Prefer, refused_in_hybrid, run_hybrid};
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
+pub use source_switch::WARM_UP_RESTARTED;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/breakeven.rs"]

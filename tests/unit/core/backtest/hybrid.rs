@@ -135,6 +135,13 @@ impl HybridBench {
     }
 
     fn per_second(&self, document: &Document) -> (TempDir, Result<RunSummary, RunError>) {
+        self.per_second_over(document)
+    }
+
+    pub(super) fn per_second_over(
+        &self,
+        document: &Document,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
         let mut bench = Bench::examples();
         bench.plan = false;
         bench.registry = self.registry.clone();
@@ -142,9 +149,16 @@ impl HybridBench {
     }
 
     fn ohlc(&self, document: &Document) -> (TempDir, Result<RunSummary, RunError>) {
+        self.ohlc_over(document, (MONDAY, FRIDAY))
+    }
+
+    pub(super) fn ohlc_over(
+        &self,
+        document: &Document,
+        (from, to): (Date, Date),
+    ) -> (TempDir, Result<RunSummary, RunError>) {
         let run = self.candles_run();
-        self.candles
-            .run(document, ohlc_fields(MONDAY, FRIDAY), &run)
+        self.candles.run(document, ohlc_fields(from, to), &run)
     }
 }
 
@@ -273,16 +287,6 @@ fn a_position_open_on_the_last_candle_day_carries_into_the_first_per_second_day(
         .map(|trade| (trade.entry_date, trade.exit_reason, trade.exit_price))
         .collect();
     assert_eq!(ended, [(FRIDAY, FillReason::Expiry, None); 2]);
-}
-
-#[test]
-fn a_hybrid_run_refuses_an_expression_that_remembers_earlier_samples() {
-    let document = read_only(&entering_on("ema(spot, 4) > 0"));
-    let refusal = refused_in_hybrid(&document).unwrap();
-    assert!(refusal.contains("remembers earlier samples"), "{refusal}");
-    let bench = HybridBench::new();
-    let (_, result) = bench.run(&document, hybrid_fields(MONDAY, LAST_SECOND_DAY));
-    assert!(matches!(result, Err(RunError::Unsupported(message)) if message == refusal));
 }
 
 #[test]

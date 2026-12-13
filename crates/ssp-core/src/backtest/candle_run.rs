@@ -291,7 +291,7 @@ fn simulate_on_candles(
     Ok((simulated.swap_remove(0), surveyed))
 }
 
-fn minute_reads(document: &Document) -> Vec<(crate::expr::MinuteSeries, usize)> {
+pub(super) fn minute_reads(document: &Document) -> Vec<(crate::expr::MinuteSeries, usize)> {
     let reads: BTreeSet<_> = programs(document)
         .iter()
         .flat_map(Program::minute_reads)

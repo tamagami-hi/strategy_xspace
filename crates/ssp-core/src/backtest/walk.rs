@@ -4,6 +4,7 @@ use super::input::{HeldDay, LeftOut, Progress, RunError, RunInput};
 use super::prior::Past;
 use super::runner::Runner;
 use super::session::RunDays;
+use super::source_switch::SourceSwitch;
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use super::warm::walk;
@@ -12,10 +13,13 @@ use crate::adjust::view::run_settings;
 use crate::calendar::market::Unannualised;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, Opens, unix_second};
+use crate::registry::minutes::MinuteRow;
 use crate::results::events::Event;
 use crate::results::settings::Settings;
-use crate::spec::document::StrategyType;
+use crate::spec::document::{Document, StrategyType};
+use crate::spec::expr_texts::programs;
 use crate::spec::expressions::ExpressionDay;
+use crate::spec::series::{DataMode, RunData};
 use crate::view::warmup::newest_first;
 use crate::view::wave_pricing::WavePricing;
 use serde_json::json;
@@ -44,6 +48,30 @@ pub(super) struct CandleDays {
     pub(super) dates: BTreeSet<Date>,
     pub(super) model: Model,
     pub(super) fallbacks: BTreeMap<Date, String>,
+    pub(super) minute_rows: Vec<MinuteRow>,
+}
+
+fn switches(
+    documents: &[Document],
+    run: RunData,
+    candle: Option<&CandleDays>,
+) -> Result<Vec<Option<SourceSwitch>>, RunError> {
+    let Some(_) = candle else {
+        return Ok(documents.iter().map(|_| None).collect());
+    };
+    let states = expression_states(documents, (DataMode::Ohlc, run.1))?;
+    let switched = documents.iter().zip(states).map(|(document, state)| {
+        Some(SourceSwitch {
+            candles: state.map(|state| {
+                state
+                    .into_inner()
+                    .unwrap_or_else(|poison| poison.into_inner())
+            }),
+            remembers: programs(document).iter().any(|program| program.remembers()),
+            last: None,
+        })
+    });
+    Ok(switched.collect())
 }
 
 fn fallback(date: Date, why: &str) -> Event {
@@ -91,6 +119,11 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
     let archived_dates = Arc::new(archived_dates);
     let fields = &input.fields;
     let states = expression_states(wave.documents, (fields.data_mode, fields.bar_timeframe))?;
+    let mut switched = switches(
+        wave.documents,
+        (fields.data_mode, fields.bar_timeframe),
+        candle.as_ref(),
+    )?;
     let warm_source = warm_sources(input, wave.documents)?;
     let warms = states.iter().flatten().any(|state| {
         let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -135,6 +168,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
                 held.clone()
             }),
+            switch: switched.get_mut(place).and_then(Option::take),
             entries_end: wave.entries_end.get(place).copied().flatten(),
             pricing: pricing.as_ref(),
             ticks: wave.ticks,
@@ -173,6 +207,10 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 }
                 let walked = candle.as_ref().filter(|days| days.dates.contains(date));
                 let today = walked.map_or(model, |days| days.model);
+                let rows: &[MinuteRow] = walked.map_or(wave.minute_rows, |days| &days.minute_rows);
+                for runner in &mut runners {
+                    runner.walk_on(*date, walked.is_some());
+                }
                 let (vix_day, named) = match walked {
                     Some(_) => (
                         VixSource::Own.next_sources(opened.as_ref().ok(), stop)?,
@@ -198,6 +236,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                         let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
                         each(&mut runners, wave.threads, |runner| {
                             runner.model = today;
+                            runner.minute_rows = rows;
                             runner.note_named_vix(&named);
                             runner.open(Arc::clone(&day), vix_day.clone())
                         })?;

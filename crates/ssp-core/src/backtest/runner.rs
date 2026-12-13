@@ -4,6 +4,7 @@ use super::days::{Simulated, annualised_on};
 use super::expressions::{Warm, WarmStart, warm_begin, warm_end, warm_take};
 use super::input::{LeftOut, RunError, RunInput};
 use super::prior::Past;
+use super::source_switch::{SourceSwitch, restarted};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
@@ -47,6 +48,7 @@ pub(super) struct Runner<'a> {
     pub(super) warm: Option<Warm<'a>>,
     pub(super) warmed: bool,
     pub(super) fresh: Option<Expressions>,
+    pub(super) switch: Option<SourceSwitch>,
     pub(super) entries_end: Option<u64>,
     pub(super) pricing: Option<&'a WavePricing>,
     pub(super) ticks: Option<&'a SaleTicks>,
@@ -80,7 +82,8 @@ impl<'a> Runner<'a> {
         let date = out.date;
         self.past.ranges.push(None);
         self.warmed = false;
-        let fresh = self.fresh.clone();
+        let on_candles = self.switch.as_ref().and_then(|switch| switch.last);
+        let fresh = self.fresh_of(on_candles == Some(true));
         self.with_state(|state| *state = fresh.unwrap_or_default());
         if let Some(held) = &mut self.held {
             self.out.events.push(held.gap(date));
@@ -99,6 +102,30 @@ impl<'a> Runner<'a> {
         let dte = dte.and_then(|days| i16::try_from(days).ok());
         self.out.days.push(DailyRow::left_out(date, status, dte));
         self.out.left_out.push(out);
+    }
+
+    fn fresh_of(&self, on_candles: bool) -> Option<Expressions> {
+        match (&self.switch, on_candles) {
+            (Some(switch), true) => switch.candles.clone(),
+            _ => self.fresh.clone(),
+        }
+    }
+
+    pub(super) fn walk_on(&mut self, date: Date, on_candles: bool) {
+        let Some(switch) = self.switch.as_mut() else {
+            return;
+        };
+        let was = switch.last.replace(on_candles);
+        if was == Some(on_candles) {
+            return;
+        }
+        let remembers = switch.remembers;
+        self.warmed = false;
+        let fresh = self.fresh_of(on_candles);
+        self.with_state(|state| *state = fresh.unwrap_or_default());
+        if let (Some(was), true) = (was, remembers) {
+            self.out.events.push(restarted(date, was, on_candles));
+        }
     }
 
     fn is_intraday(&self) -> bool {
@@ -128,8 +155,11 @@ impl<'a> Runner<'a> {
             self.held.take(),
         )?;
         run.note_refused(&self.past.refused_within(&self.window(date)));
+        let on_candles = self.switch.as_ref().and_then(|switch| switch.last) == Some(true);
         let warm = match (self.warmed, self.warm) {
-            (false, Some(warm)) => warm_begin(&mut run, warm.dates, &self.archived_dates),
+            (false, Some(warm)) if !on_candles => {
+                warm_begin(&mut run, warm.dates, &self.archived_dates)
+            }
             _ => None,
         };
         self.warmed = true;

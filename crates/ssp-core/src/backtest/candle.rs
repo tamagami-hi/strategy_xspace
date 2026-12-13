@@ -173,6 +173,29 @@ fn rows_of(source: &PathSource, day: &ChainDay, profile: Profile<'_>) -> Vec<Min
     path_minute_rows(&walked, source.iv(), profile.pricing)
 }
 
+pub(super) fn with_earlier(
+    source: &PathSource,
+    days: &RunDays,
+    (rows, starts): (Vec<MinuteRow>, &[Date]),
+    profile: Profile<'_>,
+    stop: &AtomicBool,
+) -> Result<Vec<MinuteRow>, RunError> {
+    let mut by_day: BTreeMap<Date, Vec<MinuteRow>> = BTreeMap::new();
+    for row in rows {
+        by_day.entry(row.date).or_default().push(row);
+    }
+    for start in starts {
+        let mut earlier: BTreeMap<Date, Vec<MinuteRow>> = BTreeMap::new();
+        for row in earlier_rows(source, days, *start, profile, stop)? {
+            earlier.entry(row.date).or_default().push(row);
+        }
+        for (date, rows) in earlier {
+            by_day.entry(date).or_insert(rows);
+        }
+    }
+    Ok(by_day.into_values().flatten().collect())
+}
+
 fn earlier_rows(
     source: &PathSource,
     days: &RunDays,
