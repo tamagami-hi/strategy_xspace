@@ -59,7 +59,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (215 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (221 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -125,8 +125,11 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 41 | Q204's candle fixture next to an archive day (the cloud writes its day spec and tests; the local session generates the files); Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA (local) | cloud, then local | | | [round-5 answers](../../../engine/reports/2026-12-13/round-5-answers.md) |
 | 42 | Round 6's answers' fixes: H1 with row 36 (ANA-39 restated: the attribution worked once per run and read by its adjustments, a candle day's from the 1MIN files whatever the timeframe), H2 (attribution leaves Another analysis), H4 (an index day's `futures`), H5 (an unregistered day named on the page), H6 (SIM-27 restated: the floor's order, 1 paisa last) | cloud | 36 for H1 | | [round-6 answers](../../../engine/reports/2026-12-13/round-6-answers.md) |
 | 43 | H3: a replay follows a strategy on a candle day by that day's minutes run's rules, labelled as minute data (SIM-28) | cloud | 38 | | [round-6 answers](../../../engine/reports/2026-12-13/round-6-answers.md) |
+| 44 | Round 6's second answers' fixes: J1 (ENG-13: no `stock_option` row in migration 0018; the rows entered after the health gate), J2 (SIM-6 restated: a stock option in the money settles by delivery, STT 0.1% each side), J3 (NSE's imports read stock options), J4 (a stock's VWAP from its EQUITY minutes), J5 (India VIX from its own file whatever the origin), J6 (http-api.md: a hold-out's spend purges nothing) | cloud; the seed step and NSE's STT circular local | 39 | | [round-6 answers 2](../../../engine/reports/2026-12-14/round-6-answers-2.md) |
 
 ## Answers of 2026-12-13
+
+Round 6's second questions, rows 215 to 220, are answered in [round-6 answers 2](../../../engine/reports/2026-12-14/round-6-answers-2.md): the operator's Q215 (ENG-13: the stock-option rows held out of the migration until the health gate passes), the rest from the records; Q216 restates SIM-6. Row 44 above names the work.
 
 Round 6's questions, rows 207 to 214, are answered in [round-6 answers](../../../engine/reports/2026-12-13/round-6-answers.md): the operator's Q207 (ANA-39 restated: attribution on seconds and minutes alike), Q210 (SIM-28: the replay follows a strategy on candles) and Q214 (SIM-20 stands), the rest from the records and beonedge's data; Q213 restates SIM-27. Rows 42 and 43 above name the work.
 
@@ -149,7 +152,7 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None open. A new question goes in your report; the local session gives it the next row, 215.
+None open. A new question goes in your report; the local session gives it the next row, 221.
 
 ## Where things are
 
