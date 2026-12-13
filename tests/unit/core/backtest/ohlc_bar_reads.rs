@@ -76,3 +76,40 @@ fn an_option_bars_volume_runs_on_candles_from_the_minute_volumes_at_1m_and_at_5m
     };
     assert_eq!(entries(volume, five), [ms(time!(09:21:15))]);
 }
+
+fn first_entry(session_start: &str, bar: BarTimeframe) -> Vec<(i64, i64)> {
+    let root = run_week();
+    let mut json = entering_on("spot > 0");
+    json["session"]["start"] = serde_json::json!(session_start);
+    json["timing"]["entry"] = serde_json::json!({ "between": [session_start, "15:00:00"] });
+    let document = read_only(&json);
+    let run = candles(&root, PathOrder::Colour);
+    let fields = RunFields {
+        bar_timeframe: Some(bar),
+        ..ohlc_fields(THURSDAY, THURSDAY)
+    };
+    let (folder, result) = OhlcBench::new().run(&document, fields, &run);
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    fills
+        .iter()
+        .filter(|fill| fill.reason == FillReason::Entry)
+        .map(|fill| (fill.decision_ts, fill.ts))
+        .collect()
+}
+
+#[test]
+fn a_condition_already_true_at_the_first_frame_enters_at_the_next_frame_where_it_still_holds() {
+    assert_eq!(
+        first_entry("09:15:00", BarTimeframe::M1),
+        [(ms(time!(09:15:15)), ms(time!(09:15:30)))]
+    );
+    assert_eq!(
+        first_entry("09:20:00", BarTimeframe::M1),
+        [(ms(time!(09:20:00)), ms(time!(09:20:15)))]
+    );
+    assert_eq!(
+        first_entry("09:15:00", BarTimeframe::M5),
+        [(ms(time!(09:16:15)), ms(time!(09:17:30)))]
+    );
+}
