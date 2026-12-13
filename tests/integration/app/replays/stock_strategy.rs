@@ -209,3 +209,24 @@ async fn a_strategy_of_another_underlying_is_refused_on_a_stock_s_day() {
     }
     stocked.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_stock_option_strategy_is_refused_on_a_stock_s_per_second_day_naming_why() {
+    let stocked = stocked().await;
+    let options = edited(|spec| {
+        spec["underlying"] = json!({"type": "stock", "symbol": STOCK});
+        spec["filters"]["dte"] = Value::Null;
+    });
+    let sold = strategy(&stocked, "the M&M straddle", options).await;
+    let refused = post(&stocked.app, &stocked.owner, attached(sold, STOCK)).await;
+    assert_eq!(refused.status, 422, "{}", refused.text);
+    let detail = &refused.body["error"]["details"][0];
+    assert_eq!(detail["path"], "/legs/0/instrument", "{}", refused.text);
+    assert_eq!(detail["problem"], "E_STOCK_OPTION", "{}", refused.text);
+    let message = detail["message"].as_str().unwrap();
+    assert!(
+        message.starts_with("the archive holds no stock options"),
+        "{message}"
+    );
+    stocked.app.stop().await;
+}

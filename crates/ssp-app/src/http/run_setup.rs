@@ -178,7 +178,7 @@ fn document_of(spec: &Value) -> Result<Document, ApiError> {
         .ok_or_else(|| ApiError::internal("a saved strategy version no longer validates"))
 }
 
-fn issues_of(issues: &[Issue]) -> Vec<Value> {
+pub(crate) fn issues_of(issues: &[Issue]) -> Vec<Value> {
     issues
         .iter()
         .filter(|issue| !issue.is_warning())

@@ -6,7 +6,7 @@ use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
-use crate::http::run_setup::{capital_refused, fill_of};
+use crate::http::run_setup::{capital_refused, fill_of, issues_of};
 use crate::jobs::hold;
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::replay::attached::{Attached, range_of};
@@ -40,12 +40,15 @@ use ssp_core::spec::read_params::defaults;
 use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
+use ssp_core::spec::series::{DataMode, check_run};
 use ssp_core::spec::validate::validate;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use time::Date;
 use uuid::Uuid;
+
+const PER_SECOND_REPLAY: &str = "the strategy cannot run on a per-second replay day as it is";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -87,25 +90,28 @@ fn trades_another(version: i32, trades: &str, asked: &str) -> ApiError {
 
 fn checked(document: &Document, version: i32, watched: &Watched) -> Result<(), ApiError> {
     let trades = name(document);
-    let underlying = match watched {
+    match watched {
         Watched::Stock(symbol) => {
             let is_stock = matches!(document.underlying, Traded::Stock { .. });
-            return match is_stock && trades == symbol {
-                true => Ok(()),
-                false => Err(trades_another(version, trades, symbol)),
-            };
+            if !is_stock || trades != symbol {
+                return Err(trades_another(version, trades, symbol));
+            }
         }
-        Watched::Index(underlying) => underlying,
-    };
-    if trades != underlying.name() {
-        return Err(trades_another(version, trades, underlying.name()));
+        Watched::Index(underlying) if trades != underlying.name() => {
+            return Err(trades_another(version, trades, underlying.name()));
+        }
+        Watched::Index(_) if source_kind(document).is_some() => {
+            return Err(ApiError::unconfigured(
+                "a replay reads an index's chain day, and this strategy trades a matrix source",
+            ));
+        }
+        Watched::Index(_) => {}
     }
-    if source_kind(document).is_some() {
-        return Err(ApiError::unconfigured(
-            "a replay reads an index's chain day, and this strategy trades a matrix source",
-        ));
+    let issues = issues_of(&check_run(document, DataMode::PerSecond, None));
+    match issues.is_empty() {
+        true => Ok(()),
+        false => Err(ApiError::cannot_run(PER_SECOND_REPLAY, issues)),
     }
-    Ok(())
 }
 
 pub(crate) async fn attached_of(
