@@ -5,7 +5,7 @@ use crate::candles::header::{CandleHeader, Instrument};
 use crate::candles::names::{DAY_FILE_SUFFIX, Place, Segment, Timeframe, folder_name};
 use crate::candles::read::{Rows, candle_header, read_candles, read_chain};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
-use crate::registry::key::{Index, Key, is_tradingsymbol};
+use crate::registry::key::{Index, Key, is_stock_option_symbol, is_tradingsymbol};
 use crate::registry::record::{Batch, DayRecord, SegmentRecord};
 use crate::registry::register::Assigner;
 use crate::registry::table::Registry;
@@ -25,7 +25,7 @@ pub const OTHER_EXCHANGE: &str = "the file's exchange is not the one the classif
 pub const OTHER_KIND: &str = "an instrument's kind, expiry, strike or side does not fit its folder";
 pub const OTHER_VIX: &str = "the chain names a VIX other than NSE:INDIAVIX-INDEX";
 pub const NOT_A_TRADINGSYMBOL: &str = "a stock's symbol is not <exchange>:<tradingsymbol>-EQ";
-pub const STOCK_OPTION: &str = "a stock's option has no key in security-id-plan §2";
+pub const STOCK_OPTION: &str = "a stock's option whose tradingsymbol is not capital letters and digits has no key the previous release reads (SID-5, rule 9)";
 pub const VIX_DERIVATIVE: &str = "India VIX has no option or future key";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -35,8 +35,8 @@ pub enum LeftOut {
     #[error("the classifier has no index row for {0}")]
     Unclassified(String),
     #[error(
-        "{0} is not an index the classifier has a row for, and a stock's options have no key \
-         in security-id-plan §2"
+        "{0} is not an index the classifier has a row for, nor a stock an EQUITY file of the \
+         day lists"
     )]
     NoIndexChain(String),
     #[error("{0}")]
@@ -164,11 +164,20 @@ pub(crate) fn candle_keys(
             let key = Key::IndexSpot(index);
             listed_keys(root, place, |header| same_key(header, &key))
         }
-        Segment::Chain => {
-            let index = classified(&folder, place.exchange)?
-                .ok_or_else(|| LeftOut::NoIndexChain(folder.clone()))?;
-            chain_keys(root, place, index)
-        }
+        Segment::Chain => match classified(&folder, place.exchange)? {
+            Some(index) => chain_keys(root, place, Holder::Index(index)),
+            None => {
+                let no_chain = || LeftOut::NoIndexChain(folder.clone());
+                if stock_exchange() != place.exchange {
+                    return Err(no_chain());
+                }
+                let stock = listed_stock(stocks, place.date, &folder).ok_or_else(no_chain)?;
+                if !is_stock_option_symbol(&stock) {
+                    return Err(LeftOut::NoKey(STOCK_OPTION));
+                }
+                chain_keys(root, place, Holder::Stock(stock))
+            }
+        },
         Segment::Equity if stock_exchange() != place.exchange => {
             Err(LeftOut::NoKey(OTHER_EXCHANGE))
         }
@@ -177,15 +186,21 @@ pub(crate) fn candle_keys(
             let holder = match classified(&folder, place.exchange)? {
                 Some(index) => Holder::Index(index),
                 None if stock_exchange() != place.exchange => return Err(unclassified()),
-                None => {
-                    let listed = stocks.listed(place.date);
-                    let stock = listed.iter().find(|stock| folder_name(stock) == folder);
-                    Holder::Stock(stock.ok_or_else(unclassified)?.clone())
-                }
+                None => Holder::Stock(
+                    listed_stock(stocks, place.date, &folder).ok_or_else(unclassified)?,
+                ),
             };
             listed_keys(root, place, |header| derivative_keys(header, &holder))
         }
     }
+}
+
+fn listed_stock(stocks: &mut StockEvidence<'_>, date: Date, folder: &str) -> Option<String> {
+    let listed = stocks.listed(date);
+    listed
+        .iter()
+        .find(|stock| folder_name(stock) == folder)
+        .cloned()
 }
 
 fn classified(folder: &str, exchange: Exchange) -> Result<Option<Index>, LeftOut> {
@@ -209,21 +224,46 @@ fn stock_exchange() -> Exchange {
     exchange_of(UnderlyingKind::Stock, "").expect("the classifier has one rule for every stock")
 }
 
-fn chain_keys(root: &Path, place: &Place, index: Index) -> Result<(Vec<Key>, DayRecord), LeftOut> {
+fn chain_keys(
+    root: &Path,
+    place: &Place,
+    holder: Holder,
+) -> Result<(Vec<Key>, DayRecord), LeftOut> {
     let day = read_chain(root, place).map_err(LeftOut::Refused)?;
     let header = &day.header;
     if header.vix_symbol != VIX_SYMBOL {
         return Err(LeftOut::NoKey(OTHER_VIX));
     }
-    let mut keys = vec![Key::IndexSpot(index), Key::IndiaVix];
-    if let Some(frame) = day.reading.frames.first() {
-        for &strike_paise in &frame.strikes {
-            keys.extend(SIDES.map(|side| Key::IndexOption {
+    let expiry = header.expiry_date;
+    let (spot, option): (Key, Box<dyn Fn(i64, Side) -> Key>) = match holder {
+        Holder::Index(index) => (
+            Key::IndexSpot(index),
+            Box::new(move |strike_paise, side| Key::IndexOption {
                 index,
-                expiry: header.expiry_date,
+                expiry,
                 strike_paise,
                 side,
-            }));
+            }),
+        ),
+        Holder::Stock(symbol) if symbol != header.underlying => {
+            return Err(LeftOut::Unclassified(header.underlying.clone()));
+        }
+        Holder::Stock(symbol) => (
+            Key::Stock {
+                symbol: symbol.clone(),
+            },
+            Box::new(move |strike_paise, side| Key::StockOption {
+                symbol: symbol.clone(),
+                expiry,
+                strike_paise,
+                side,
+            }),
+        ),
+    };
+    let mut keys = vec![spot, Key::IndiaVix];
+    if let Some(frame) = day.reading.frames.first() {
+        for &strike_paise in &frame.strikes {
+            keys.extend(SIDES.map(|side| option(strike_paise, side)));
         }
     }
     let reading = &day.reading;
@@ -320,7 +360,17 @@ fn derivative(item: &Instrument, holder: &Holder) -> Result<Key, LeftOut> {
             symbol: symbol.clone(),
             expiry,
         }),
-        (OPTION_KIND, Some(_), Holder::Stock(_)) => Err(LeftOut::NoKey(STOCK_OPTION)),
+        (OPTION_KIND, Some(_), Holder::Stock(symbol)) if !is_stock_option_symbol(symbol) => {
+            Err(LeftOut::NoKey(STOCK_OPTION))
+        }
+        (OPTION_KIND, Some(side), Holder::Stock(symbol)) if item.strike_paise > 0 => {
+            Ok(Key::StockOption {
+                symbol: symbol.clone(),
+                expiry,
+                strike_paise: item.strike_paise,
+                side,
+            })
+        }
         (OPTION_KIND, Some(side), Holder::Index(index)) if item.strike_paise > 0 => {
             Ok(Key::IndexOption {
                 index: *index,

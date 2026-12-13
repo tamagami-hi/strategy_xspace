@@ -2,7 +2,7 @@ use crate::archive::layout::parse_date;
 use crate::archive::wire::{Wire, WireError};
 use crate::registry::bytes::push_record;
 use crate::registry::error::BadRecord;
-use crate::registry::key::{Key, KeyParts, side_code};
+use crate::registry::key::{Key, KeyParts, SecurityKind, side_code};
 use time::Date;
 
 pub const KEY: u8 = 1;
@@ -115,7 +115,10 @@ impl KeyRecord {
                 .string(&expiry)
                 .i64(key.strike_paise())
                 .u8(side_code(key.side()))
-                .u8(key.kind().code());
+                .u8(key.kind().stored_code());
+            if key.kind() == SecurityKind::StockOption {
+                payload.u8(SecurityKind::StockOption.code());
+            }
         });
     }
 
@@ -129,6 +132,22 @@ impl KeyRecord {
             strike_paise: field(wire.i64(), "strike_paise")?,
             side: field(wire.u8(), "side")?,
             kind: field(wire.u8(), "kind_of_security")?,
+        };
+        if parts.kind == SecurityKind::StockOption.code() {
+            return Err(BadRecord::KeyParts(
+                "a stock option is stored as an index option's kind and a trailing 7",
+            ));
+        }
+        let refined = (wire.remaining() > 0)
+            .then(|| wire.u8().ok())
+            .flatten()
+            .filter(|refined| *refined == SecurityKind::StockOption.code());
+        let parts = match (parts.kind == SecurityKind::IndexOption.code(), refined) {
+            (true, Some(refined)) => KeyParts {
+                kind: refined,
+                ..parts
+            },
+            _ => parts,
         };
         let key = Key::from_parts(&parts)?;
         let spelled = key.spelling();
@@ -251,3 +270,7 @@ fn date_text(date: Option<Date>) -> String {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/record.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/stock_option_record.rs"]
+mod stock_option_tests;

@@ -239,7 +239,7 @@ fn every_kind_of_security_is_spelled_from_its_parts_and_gives_them_back() {
 }
 
 #[test]
-fn the_six_kinds_of_security_have_their_codes_and_names() {
+fn the_seven_kinds_of_security_have_their_codes_and_names() {
     let found: Vec<(u8, &str)> = SecurityKind::ALL
         .into_iter()
         .map(|kind| (kind.code(), kind.name()))
@@ -253,13 +253,14 @@ fn the_six_kinds_of_security_have_their_codes_and_names() {
             (4, "index_future"),
             (5, "stock"),
             (6, "stock_future"),
+            (7, "stock_option"),
         ]
     );
     for kind in SecurityKind::ALL {
         assert_eq!(SecurityKind::from_code(kind.code()), Some(kind));
     }
     assert_eq!(SecurityKind::from_code(0), None);
-    assert_eq!(SecurityKind::from_code(7), None);
+    assert_eq!(SecurityKind::from_code(8), None);
 }
 
 #[test]
@@ -316,4 +317,50 @@ fn parts_that_do_not_fit_their_kind_are_refused() {
             "{found:?}"
         );
     }
+}
+
+#[test]
+fn a_stock_option_is_spelled_like_an_index_option_on_its_stock_and_stored_as_one() {
+    let given = parts(7, "NFO", "RELIANCE", "2026-11-24", 250_000, 1);
+    let key = Key::from_parts(&given).unwrap();
+    assert_eq!(key.spelling(), "OPT:NFO:RELIANCE:2026-11-24:250000:CE");
+    assert_eq!(
+        key,
+        Key::StockOption {
+            symbol: "RELIANCE".to_string(),
+            expiry: date!(2026 - 11 - 24),
+            strike_paise: 250_000,
+            side: Side::Call,
+        }
+    );
+    assert_eq!(key.exchange(), Exchange::Nse);
+    assert_eq!(
+        (key.symbol(), key.strike_paise(), key.side()),
+        ("RELIANCE", 250_000, Some(Side::Call))
+    );
+    assert_eq!(key.kind().stored_code(), SecurityKind::IndexOption.code());
+    assert_eq!(SecurityKind::IndexOption.stored_code(), 3);
+    assert_eq!(Key::parse(&key.spelling()), Some(key));
+    let index = Key::parse("OPT:NFO:NIFTY:2026-11-03:2420000:PE").unwrap();
+    assert_eq!(index.kind(), SecurityKind::IndexOption);
+}
+
+#[test]
+fn a_stock_option_the_previous_release_could_not_read_is_refused() {
+    let cases = [
+        parts(7, "NFO", "M&M", "2026-11-24", 320_000, 1),
+        parts(7, "NFO", "BAJAJ-AUTO", "2026-11-24", 900_000, 2),
+        parts(7, "BFO", "RELIANCE", "2026-11-24", 250_000, 1),
+        parts(7, "NSE", "RELIANCE", "2026-11-24", 250_000, 1),
+        parts(7, "NFO", "RELIANCE", "", 250_000, 1),
+        parts(7, "NFO", "RELIANCE", "2026-11-24", 0, 1),
+        parts(7, "NFO", "RELIANCE", "2026-11-24", 250_000, 0),
+    ];
+    for given in cases {
+        assert_eq!(refused(&given), "key_parts", "{given:?}");
+    }
+    assert!(is_stock_option_symbol("RELIANCE"));
+    assert!(is_stock_option_symbol("M2M"));
+    assert!(!is_stock_option_symbol("M&M"));
+    assert!(!is_stock_option_symbol("BAJAJ-AUTO"));
 }

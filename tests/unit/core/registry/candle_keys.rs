@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::support::fixtures;
 use crate::candles::support::{candle_fixtures, ohlc, place};
+use crate::registry::key::SecurityKind;
 use crate::registry::log::read_log;
 use std::fs;
 use std::path::PathBuf;
@@ -122,13 +123,58 @@ fn a_chain_is_its_spot_the_vix_and_a_call_and_a_put_at_every_strike_of_its_axis(
 }
 
 #[test]
-fn a_stocks_chain_has_no_key_and_is_left_out_without_being_opened() {
+fn a_stocks_chain_is_its_stock_the_vix_and_a_call_and_a_put_at_every_strike_of_its_axis() {
+    let root = sids();
+    let relative = "1MIN/CHAIN/NSE/INFY/2026/2026-10-29.bin.zst";
+    let mut stocks = StockEvidence::new(&root);
+    let (keys, day) = candle_keys(&root, &place(relative), &mut stocks).unwrap();
+    let mut want = vec!["EQ:NSE:INFY".to_string(), "IDX:NSE:INDIAVIX".to_string()];
+    for strike in [145_000, 150_000, 155_000] {
+        for side in ["CE", "PE"] {
+            want.push(format!("OPT:NFO:INFY:2026-11-24:{strike}:{side}"));
+        }
+    }
+    let spelled: Vec<String> = keys.iter().map(Key::spelling).collect();
+    assert_eq!(spelled, want);
+    assert!(
+        keys[2..]
+            .iter()
+            .all(|key| key.kind() == SecurityKind::StockOption)
+    );
+    assert_eq!(day.expiry_date, Some(date!(2026 - 11 - 24)));
+    assert_eq!(day.source, "OHLC/1MIN/CHAIN/NSE/INFY");
+    assert_eq!((day.frames, day.refused, day.duplicates), (3, 0, 0));
+}
+
+#[test]
+fn a_stocks_chain_is_its_only_when_an_equity_header_of_the_day_lists_it() {
+    let relative = "1MIN/CHAIN/NSE/INFY/2026/2026-10-29.bin.zst";
+    let alone = tempfile::tempdir().unwrap();
+    copied(&sids(), relative, alone.path(), relative);
+    let left_out = Err(LeftOut::NoIndexChain("INFY".into()));
+    assert_eq!(keys_in(alone.path(), relative), left_out);
+    assert_eq!(LeftOut::NoIndexChain("INFY".into()).kind(), "unclassified");
+    let bse = "1MIN/CHAIN/BSE/INFY/2026/2026-10-29.bin.zst";
+    assert_eq!(
+        keys_in(&sids(), bse),
+        Err(LeftOut::NoIndexChain("INFY".into()))
+    );
+}
+
+#[test]
+fn a_stocks_chain_whose_options_the_previous_release_could_not_read_is_left_out_unopened() {
     let relative = "1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst";
-    let left_out = Err(LeftOut::NoIndexChain("M_M".into()));
-    assert_eq!(keys_in(&sids(), relative), left_out);
-    let empty = tempfile::tempdir().unwrap();
-    assert_eq!(keys_in(empty.path(), relative), left_out);
-    assert_eq!(LeftOut::NoIndexChain("M_M".into()).kind(), "unclassified");
+    assert_eq!(
+        keys_in(&sids(), relative),
+        Err(LeftOut::NoKey(STOCK_OPTION))
+    );
+    let unreadable = tempfile::tempdir().unwrap();
+    let equity = "1MIN/EQUITY/NSE/2026/2026-10-29.bin.zst";
+    copied(&sids(), equity, unreadable.path(), equity);
+    assert_eq!(
+        keys_in(unreadable.path(), relative),
+        Err(LeftOut::NoKey(STOCK_OPTION))
+    );
 }
 
 #[test]
@@ -189,7 +235,7 @@ fn a_stocks_futures_are_its_only_when_an_equity_header_of_the_day_lists_it() {
 }
 
 #[test]
-fn a_stocks_option_has_no_key_and_its_file_is_left_out_whole() {
+fn a_stock_option_the_previous_release_could_not_read_leaves_its_file_out_whole() {
     let relative = "1MIN/FNO/NSE/M_M/2026/2026-10-29.bin.zst";
     assert_eq!(
         keys_in(&sids(), relative),

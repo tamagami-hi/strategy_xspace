@@ -29,6 +29,9 @@ mod golden_matrix;
 #[path = "../../../../tests/unit/core/registry/golden_sensex.rs"]
 mod golden_sensex;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/golden_stocks.rs"]
+mod golden_stocks;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/handmade.rs"]
 mod handmade;
 #[cfg(test)]

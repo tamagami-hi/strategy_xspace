@@ -70,7 +70,7 @@ fn registered_contracts(app: &TestApp) -> Contracts {
         SecurityKind::IndexFuture => Some(InstrumentKind::IndexFuture),
         SecurityKind::StockFuture => Some(InstrumentKind::StockFuture),
         SecurityKind::Stock => Some(InstrumentKind::Equity),
-        SecurityKind::IndexSpot | SecurityKind::IndiaVix => None,
+        SecurityKind::IndexSpot | SecurityKind::IndiaVix | SecurityKind::StockOption => None,
     };
     registry
         .keys()

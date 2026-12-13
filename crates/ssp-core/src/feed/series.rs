@@ -111,6 +111,12 @@ impl Selector {
                     strike_paise,
                     side,
                     ..
+                }
+                | Key::StockOption {
+                    expiry,
+                    strike_paise,
+                    side,
+                    ..
                 },
                 _,
             ) => Self::Option {

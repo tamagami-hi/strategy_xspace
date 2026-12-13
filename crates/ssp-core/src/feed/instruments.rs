@@ -38,7 +38,10 @@ impl KindFilter {
                     Self::Future,
                     SecurityKind::IndexFuture | SecurityKind::StockFuture
                 )
-                | (Self::Option, SecurityKind::IndexOption)
+                | (
+                    Self::Option,
+                    SecurityKind::IndexOption | SecurityKind::StockOption
+                )
         )
     }
 }

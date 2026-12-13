@@ -14,16 +14,18 @@ pub enum SecurityKind {
     IndexFuture,
     Stock,
     StockFuture,
+    StockOption,
 }
 
 impl SecurityKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::IndexSpot,
         Self::IndiaVix,
         Self::IndexOption,
         Self::IndexFuture,
         Self::Stock,
         Self::StockFuture,
+        Self::StockOption,
     ];
 
     pub fn code(self) -> u8 {
@@ -34,6 +36,14 @@ impl SecurityKind {
             Self::IndexFuture => 4,
             Self::Stock => 5,
             Self::StockFuture => 6,
+            Self::StockOption => 7,
+        }
+    }
+
+    pub fn stored_code(self) -> u8 {
+        match self {
+            Self::StockOption => Self::IndexOption.code(),
+            other => other.code(),
         }
     }
 
@@ -49,6 +59,7 @@ impl SecurityKind {
             Self::IndexFuture => "index_future",
             Self::Stock => "stock",
             Self::StockFuture => "stock_future",
+            Self::StockOption => "stock_option",
         }
     }
 
@@ -57,21 +68,21 @@ impl SecurityKind {
             Self::IndexSpot | Self::IndiaVix | Self::IndexOption | Self::IndexFuture => {
                 UnderlyingKind::Index
             }
-            Self::Stock | Self::StockFuture => UnderlyingKind::Stock,
+            Self::Stock | Self::StockFuture | Self::StockOption => UnderlyingKind::Stock,
         }
     }
 
     fn on_derivatives_segment(self) -> bool {
         matches!(
             self,
-            Self::IndexOption | Self::IndexFuture | Self::StockFuture
+            Self::IndexOption | Self::IndexFuture | Self::StockFuture | Self::StockOption
         )
     }
 
     pub fn prefix(self) -> &'static str {
         match self {
             Self::IndexSpot | Self::IndiaVix => "IDX",
-            Self::IndexOption => "OPT",
+            Self::IndexOption | Self::StockOption => "OPT",
             Self::IndexFuture | Self::StockFuture => "FUT",
             Self::Stock => "EQ",
         }
@@ -114,6 +125,12 @@ pub enum Key {
         symbol: String,
         expiry: Date,
     },
+    StockOption {
+        symbol: String,
+        expiry: Date,
+        strike_paise: i64,
+        side: Side,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +152,7 @@ impl Key {
             Self::IndexFuture { .. } => SecurityKind::IndexFuture,
             Self::Stock { .. } => SecurityKind::Stock,
             Self::StockFuture { .. } => SecurityKind::StockFuture,
+            Self::StockOption { .. } => SecurityKind::StockOption,
         }
     }
 
@@ -144,9 +162,9 @@ impl Key {
             | Self::IndexOption { index, .. }
             | Self::IndexFuture { index, .. } => index.exchange,
             Self::IndiaVix => always_classified(UnderlyingKind::Index, INDIA_VIX),
-            Self::Stock { symbol } | Self::StockFuture { symbol, .. } => {
-                always_classified(UnderlyingKind::Stock, symbol)
-            }
+            Self::Stock { symbol }
+            | Self::StockFuture { symbol, .. }
+            | Self::StockOption { symbol, .. } => always_classified(UnderlyingKind::Stock, symbol),
         }
     }
 
@@ -160,7 +178,9 @@ impl Key {
             | Self::IndexOption { index, .. }
             | Self::IndexFuture { index, .. } => index.underlying.name(),
             Self::IndiaVix => INDIA_VIX,
-            Self::Stock { symbol } | Self::StockFuture { symbol, .. } => symbol,
+            Self::Stock { symbol }
+            | Self::StockFuture { symbol, .. }
+            | Self::StockOption { symbol, .. } => symbol,
         }
     }
 
@@ -168,21 +188,24 @@ impl Key {
         match self {
             Self::IndexOption { expiry, .. }
             | Self::IndexFuture { expiry, .. }
-            | Self::StockFuture { expiry, .. } => Some(*expiry),
+            | Self::StockFuture { expiry, .. }
+            | Self::StockOption { expiry, .. } => Some(*expiry),
             Self::IndexSpot(_) | Self::IndiaVix | Self::Stock { .. } => None,
         }
     }
 
     pub fn strike_paise(&self) -> i64 {
         match self {
-            Self::IndexOption { strike_paise, .. } => *strike_paise,
+            Self::IndexOption { strike_paise, .. } | Self::StockOption { strike_paise, .. } => {
+                *strike_paise
+            }
             _ => 0,
         }
     }
 
     pub fn side(&self) -> Option<Side> {
         match self {
-            Self::IndexOption { side, .. } => Some(*side),
+            Self::IndexOption { side, .. } | Self::StockOption { side, .. } => Some(*side),
             _ => None,
         }
     }
@@ -225,7 +248,8 @@ impl Key {
         let kind = match *prefix {
             "IDX" if *symbol == INDIA_VIX => SecurityKind::IndiaVix,
             "IDX" => SecurityKind::IndexSpot,
-            "OPT" => SecurityKind::IndexOption,
+            "OPT" if classified => SecurityKind::IndexOption,
+            "OPT" => SecurityKind::StockOption,
             "FUT" if classified => SecurityKind::IndexFuture,
             "FUT" => SecurityKind::StockFuture,
             "EQ" => SecurityKind::Stock,
@@ -245,7 +269,7 @@ impl Key {
 
     pub fn from_parts(parts: &KeyParts<'_>) -> Result<Self, BadRecord> {
         let kind = SecurityKind::from_code(parts.kind).ok_or(BadRecord::KeyParts(
-            "the kind of security is none of 1 to 6",
+            "the kind of security is none of 1 to 7",
         ))?;
         let expiry = match parts.expiry {
             "" => None,
@@ -259,10 +283,11 @@ impl Key {
             2 => Some(Side::Put),
             _ => return Err(BadRecord::KeyParts("the side is none of 0, 1 or 2")),
         };
-        if kind == SecurityKind::IndexOption && parts.strike_paise <= 0 {
+        let option = matches!(kind, SecurityKind::IndexOption | SecurityKind::StockOption);
+        if option && parts.strike_paise <= 0 {
             return Err(BadRecord::KeyParts("an option's strike is not above 0"));
         }
-        if kind != SecurityKind::IndexOption && parts.strike_paise != 0 {
+        if !option && parts.strike_paise != 0 {
             return Err(BadRecord::KeyParts("only an option has a strike"));
         }
         let exchange = Exchange::ALL
@@ -326,6 +351,19 @@ impl Key {
                 symbol: tradingsymbol(symbol)?,
                 expiry,
             }),
+            (SecurityKind::StockOption, Some(expiry), Some(side))
+                if is_stock_option_symbol(symbol) =>
+            {
+                Ok(Self::StockOption {
+                    symbol: symbol.to_string(),
+                    expiry,
+                    strike_paise,
+                    side,
+                })
+            }
+            (SecurityKind::StockOption, Some(_), Some(_)) => Err(BadRecord::KeyParts(
+                "a stock option's tradingsymbol is not capital letters and digits, which the previous release reads",
+            )),
             _ => Err(BadRecord::KeyParts(
                 "the expiry or the side does not fit the kind of security",
             )),
@@ -358,6 +396,10 @@ fn code(exchange: Exchange, kind: SecurityKind) -> &'static str {
 
 fn always_classified(kind: UnderlyingKind, name: &str) -> Exchange {
     exchange_of(kind, name).expect("the classifier has a row for India VIX and one for every stock")
+}
+
+pub fn is_stock_option_symbol(symbol: &str) -> bool {
+    Underlying::from_name(symbol).is_some()
 }
 
 pub fn is_tradingsymbol(symbol: &str) -> bool {

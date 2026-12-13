@@ -27462,6 +27462,148 @@
     }
    },
    "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/CHAIN/NSE/INFY/2026/2026-10-29.bin.zst",
+   "bytes": 412,
+   "sha256": "5eefbca526aba505edb00854d771e62da9c7aada369371a5f7995607a1ad6250",
+   "body_bytes": 2761,
+   "body_sha256": "b3031f7586185ba053f5e34ae2510a01e92f8eb3e0b5432f48b784bbddb29b09",
+   "schema": "candle-chain",
+   "version": 1,
+   "header": {
+    "timeframe": "1MIN",
+    "trading_date": "2026-10-29",
+    "exchange": "NSE",
+    "underlying": "INFY",
+    "expiry_date": "2026-11-24",
+    "source": "fyers",
+    "spot_symbol": "NSE:INFY-EQ",
+    "vix_symbol": "NSE:INDIAVIX-INDEX",
+    "atm_strike_paise": 150000,
+    "schema_version": 1
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "spot": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 0,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 450300,
+      "high": 450750,
+      "low": 450000,
+      "close": 450420,
+      "volume": 2700,
+      "oi": 0
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "vix": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 0,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 3753,
+      "high": 4203,
+      "low": 3453,
+      "close": 3873,
+      "volume": 0,
+      "oi": 0
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "calls": {
+     "cells": 9,
+     "flags": {
+      "1": 9,
+      "2": 9,
+      "4": 9,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 72090,
+      "high": 73440,
+      "low": 71190,
+      "close": 72450,
+      "volume": 675,
+      "oi": 45000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    },
+    "puts": {
+     "cells": 9,
+     "flags": {
+      "1": 9,
+      "2": 9,
+      "4": 9,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 17910,
+      "high": 19260,
+      "low": 17010,
+      "close": 18270,
+      "volume": 450,
+      "oi": 36000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
   }
  ],
  "skipped": [

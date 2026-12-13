@@ -57,9 +57,9 @@ fn a_contract_in_the_archive_and_the_candle_files_keeps_its_one_id() {
         assert_eq!(date, date!(2026 - 10 - 29));
         ids.to_vec()
     };
-    assert_eq!(ids("OHLC/1MIN/FUTURES/NSE/M_M"), [270, 282]);
+    assert_eq!(ids("OHLC/1MIN/FUTURES/NSE/M_M"), [270, 289]);
     assert_eq!(ids("STOCKS")[..2], [269, 270]);
-    assert_eq!(registration.source_days, 3);
+    assert_eq!(registration.source_days, 4);
 }
 
 #[test]
@@ -72,18 +72,35 @@ fn a_contract_only_in_the_candle_files_takes_the_next_id_under_its_key() {
         .filter(|(id, _)| *id > 281)
         .map(|(id, key)| (id, key.spelling()))
         .collect();
-    let want = [
-        "FUT:NFO:M&M:2027-02-23",
-        "EQ:NSE:INFY",
-        "OPT:NFO:NIFTY:2026-11-10:2420000:CE",
-        "OPT:NFO:NIFTY:2026-11-10:2420000:PE",
-    ];
-    let want: Vec<(u32, String)> = (282..).zip(want.map(String::from)).collect();
+    let mut want = vec!["EQ:NSE:INFY".to_string()];
+    for strike in [145_000, 150_000, 155_000] {
+        for side in ["CE", "PE"] {
+            want.push(format!("OPT:NFO:INFY:2026-11-24:{strike}:{side}"));
+        }
+    }
+    want.extend(
+        [
+            "FUT:NFO:M&M:2027-02-23",
+            "OPT:NFO:NIFTY:2026-11-10:2420000:CE",
+            "OPT:NFO:NIFTY:2026-11-10:2420000:PE",
+        ]
+        .map(String::from),
+    );
+    let want: Vec<(u32, String)> = (282..).zip(want).collect();
     assert_eq!(added, want);
-    assert_eq!(registration.new_keys, 4);
-    assert_eq!(after.assigned(), 285);
+    assert_eq!(registration.new_keys, 10);
+    assert_eq!(after.assigned(), 291);
     assert_eq!(
-        after.key(282),
+        after.key(283),
+        Some(&Key::StockOption {
+            symbol: "INFY".into(),
+            expiry: date!(2026 - 11 - 24),
+            strike_paise: 145_000,
+            side: crate::archive::chain::columns::Side::Call,
+        })
+    );
+    assert_eq!(
+        after.key(289),
         Some(&Key::StockFuture {
             symbol: "M&M".into(),
             expiry: date!(2027 - 02 - 23),
@@ -99,6 +116,7 @@ fn files_with_no_key_are_left_out_by_source_and_registered_by_no_one() {
     assert_eq!(
         registered,
         [
+            "OHLC/1MIN/CHAIN/NSE/INFY",
             "OHLC/1MIN/FUTURES/NSE/M_M",
             "OHLC/1MIN/EQUITY/NSE",
             "OHLC/1MIN/FNO/NSE/NIFTY",
@@ -109,12 +127,10 @@ fn files_with_no_key_are_left_out_by_source_and_registered_by_no_one() {
         .iter()
         .map(|(source, left)| (source.as_str(), left.reason.as_str(), left.days))
         .collect();
-    let no_chain = "M_M is not an index the classifier has a row for, and a stock's options have \
-                    no key in security-id-plan §2";
     assert_eq!(
         left_out,
         [
-            ("OHLC/1MIN/CHAIN/NSE/M_M", no_chain, 1),
+            ("OHLC/1MIN/CHAIN/NSE/M_M", STOCK_OPTION, 1),
             ("OHLC/1MIN/FNO/NSE/M_M", STOCK_OPTION, 1),
             (
                 "OHLC/1MIN/FUTURES/NSE/NIFTYNXT50",

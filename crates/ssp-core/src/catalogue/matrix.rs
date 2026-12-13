@@ -57,7 +57,7 @@ pub(crate) fn holdings(registry: &Registry, query: &Query) -> Holdings {
                     Key::StockFuture { symbol, .. } => {
                         holdings.stock_futures.entry(symbol.clone()).or_default()
                     }
-                    Key::IndiaVix | Key::IndexOption { .. } => continue,
+                    Key::IndiaVix | Key::IndexOption { .. } | Key::StockOption { .. } => continue,
                 };
                 held_on(held, query, date, key);
             }

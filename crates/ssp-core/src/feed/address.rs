@@ -72,6 +72,12 @@ impl Origin {
                 .ok_or_else(|| FeedError::Internal("India VIX has no chain".to_string()))?,
             Key::IndexFuture { .. } => Self::Matrix(MatrixKind::IndexFno),
             Key::Stock { .. } | Key::StockFuture { .. } => Self::Matrix(MatrixKind::Stocks),
+            Key::StockOption { .. } => {
+                return Err(FeedError::NoData(format!(
+                    "{} is a stock option, which only the candle files hold",
+                    key.spelling()
+                )));
+            }
         };
         let Some(asked) = asked else {
             return Ok(canonical);

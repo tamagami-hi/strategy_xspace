@@ -14,6 +14,10 @@ the matrix fixtures' date, at 1MIN:
 - FUTURES/NSE/NIFTYNXT50: an index future the classifier has no row for and
   no EQUITY header lists, so it is neither an index nor a stock.
 - CHAIN/NSE/M_M: M&M's options, a stock's, with M&M's cash candle as its spot.
+- CHAIN/NSE/INFY: INFY's options of 2026-11-24, a stock whose tradingsymbol is
+  capital letters only, so its options take SID-5's key; its spot is INFY's
+  cash candle with its volume and no open interest, as tools/fyers' chain
+  writer keeps a spot.
 - FNO/NSE/NIFTY: an all-strike file as written before BAR-6, with NIFTY's
   future of 2026-11-24 and its 24,200 call and put of 2026-11-10.
 - FNO/NSE/M_M: M&M's future of 2026-11-24 beside its 3,200 call, a stock's
@@ -39,11 +43,19 @@ FNO_OPTIONS = (
 )
 MM_STRIKES = (310_000, 320_000, 330_000)
 MM_OPTION = ("NSE:M&M26NOV3200CE", "2026-11-24", 320_000, "CE")
+INFY_STRIKES = (145_000, 150_000, 155_000)
 
 
 def cells(days, opening: int, volume: int, oi: int = 0) -> dict:
     return {
         days.stamp(DAY, m): days.priced(days.TRADED, opening + 100 * m, volume, oi)
+        for m in MINUTES
+    }
+
+
+def cash(days, opening: int) -> dict:
+    return {
+        days.stamp(DAY, m): days.priced(days.SPOT, opening + 100 * m, 900)
         for m in MINUTES
     }
 
@@ -64,30 +76,32 @@ def write_futures(out: Path, codec, days, name: str, symbol: str, listed) -> Pat
     return days.write_candles(out, codec, group, days.FUTURES, DAY, table, items)
 
 
-def write_stock_chain(out: Path, codec, days) -> Path:
+def write_stock_chain(
+    out: Path, codec, days, stock: tuple[str, str, dict, tuple[int, ...]]
+) -> Path:
+    name, symbol, spot, strikes = stock
     header = days.ChainHeader(
         days.MINUTE.name,
         DAY.isoformat(),
         "NSE",
-        "M&M",
+        name,
         "2026-11-24",
         days.SOURCE,
-        MM,
+        symbol,
         days.VIX,
-        320_000,
+        strikes[1],
     )
-    spot = cells(days, 320_000, 900)
     vix = days.spot_cells(DAY, MINUTES, 1_250, 1)
     frames = days.chain_frames(
         DAY,
         MINUTES,
-        MM_STRIKES,
+        strikes,
         spot,
         vix,
         lambda m, k: days.priced(days.TRADED, 9_000 - 1_000 * k + 10 * m, 75, 5_000),
         lambda m, k: days.priced(days.TRADED, 1_000 + 1_000 * k - 10 * m, 50, 4_000),
     )
-    group = days.chain_group("NSE", "M&M", MM)
+    group = days.chain_group("NSE", name, symbol)
     path = group.path(out, days.MINUTE, DAY, codec.suffix)
     days.write_bytes(path, days.encode_chain(header, frames, codec))
     return path
@@ -123,7 +137,12 @@ def write_all(out: Path, codec, days) -> list[Path]:
         write_equity(out, codec, days),
         write_futures(out, codec, days, "M&M", MM, MM_FUTURES),
         write_futures(out, codec, days, "NIFTYNXT50", "", (NEXT50_FUTURE,)),
-        write_stock_chain(out, codec, days),
+        write_stock_chain(
+            out, codec, days, ("M&M", MM, cells(days, 320_000, 900), MM_STRIKES)
+        ),
         write_fno(out, codec, days),
         write_stock_fno(out, codec, days),
+        write_stock_chain(
+            out, codec, days, ("INFY", INFY, cash(days, 150_000), INFY_STRIKES)
+        ),
     ]
