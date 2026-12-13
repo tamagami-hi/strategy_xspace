@@ -104,7 +104,7 @@ fn bar_of(timestamp_ms: u64, held: &[&ChainFrame]) -> ChainFrame {
     }
 }
 
-fn merged<'c>(cells: impl Iterator<Item = &'c Cell>) -> Cell {
+pub(crate) fn merged<'c>(cells: impl Iterator<Item = &'c Cell>) -> Cell {
     let held: Vec<&Cell> = cells.filter(|cell| cell.exists()).collect();
     let (Some(first), Some(last)) = (held.first(), held.last()) else {
         return Cell::default();

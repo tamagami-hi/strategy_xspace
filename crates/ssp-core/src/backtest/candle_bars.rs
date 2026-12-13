@@ -1,4 +1,5 @@
 use crate::candles::built::Built;
+use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::results::events::Event;
@@ -19,17 +20,23 @@ pub(super) struct DayBars {
 
 impl DayBars {
     pub(super) fn of(source: &PathSource, day: &ChainDay) -> Option<Self> {
-        let frames = &day.reading.frames;
-        let (first, last) = (frames.first()?, frames.last()?);
-        let grid = source.grid_of(day);
-        let start = last.timestamp_ms / MILLIS;
+        let starts: Vec<u64> = day
+            .reading
+            .frames
+            .iter()
+            .map(|frame| frame.timestamp_ms)
+            .collect();
+        Self::of_starts(source.grid_of(day), &starts, day.built.clone())
+    }
+
+    pub(super) fn of_starts(grid: FrameGrid, starts: &[u64], built: Option<Built>) -> Option<Self> {
+        let (first, last) = (starts.first()?, starts.last()?);
+        let start = last / MILLIS;
         Some(Self {
-            first_ms: first.timestamp_ms,
-            bars: frames.len(),
-            built: day.built.clone(),
-            short: grid
-                .is_short(start)
-                .then(|| (last.timestamp_ms, grid.length(start))),
+            first_ms: *first,
+            bars: starts.len(),
+            built,
+            short: grid.is_short(start).then(|| (*last, grid.length(start))),
         })
     }
 

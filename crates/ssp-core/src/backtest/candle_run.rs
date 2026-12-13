@@ -59,9 +59,6 @@ pub(super) fn refused(
     refuse_mode(input, candles)?;
     let document = checked(input, accepted)?;
     refuse_document(&document, candles, input.fields.bar_timeframe)?;
-    if let Some(refusal) = refused_at_timeframe(&document, input.fields.bar_timeframe) {
-        return Err(unsupported(refusal));
-    }
     backtestable(input, &document)?;
     Ok(document)
 }

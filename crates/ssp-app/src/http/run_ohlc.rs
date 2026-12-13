@@ -118,8 +118,8 @@ pub(crate) fn refused_on_candles(
     if let Some(refusal) = refused_at_timeframe(document, timeframe) {
         return Err(ApiError::unconfigured(refusal));
     }
-    let refused = refused_on_its_underlying(document, timeframe)
-        .or_else(|| refused_on_candle_files(&root, document));
+    let refused =
+        refused_on_its_underlying(document).or_else(|| refused_on_candle_files(&root, document));
     match refused {
         Some(refusal) => Err(ApiError::unconfigured(refusal)),
         None => Ok(()),

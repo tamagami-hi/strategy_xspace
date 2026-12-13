@@ -79,13 +79,11 @@ fn a_bse_stock_s_option_leg_is_refused_naming_src_12_and_its_future_runs() {
 }
 
 #[test]
-fn a_stock_strategy_on_coarser_candles_is_refused_naming_its_timeframe() {
-    let document = on_a_stock("M&M", json!([future()]));
-    let refused = refusal(document, Some(BarTimeframe::M5)).unwrap_err();
-    assert_eq!(
-        refused,
-        "a stock strategy (M&M) on candles reads 1m candles; bar_timeframe 5m builds its bars from an index's chain only"
-    );
+fn a_stock_strategy_on_coarser_candles_is_taken_as_an_index_s_is() {
+    for timeframe in [BarTimeframe::M5, BarTimeframe::M60] {
+        let document = on_a_stock("INFY", json!([future(), equity(), put()]));
+        assert_eq!(refusal(document, Some(timeframe)), Ok(()), "{timeframe:?}");
+    }
 }
 
 #[test]

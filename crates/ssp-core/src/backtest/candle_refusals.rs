@@ -1,4 +1,5 @@
 use super::candle::CandleRun;
+use super::candle_run::refused_at_timeframe;
 use super::input::RunError;
 use crate::candles::names::{Segment, Timeframe, folder_name};
 use crate::exchange::Exchange;
@@ -17,7 +18,7 @@ pub(super) fn refuse_document(
     candles: &CandleRun<'_>,
     timeframe: Option<BarTimeframe>,
 ) -> Result<(), RunError> {
-    let refusal = refused_on_its_underlying(document, timeframe)
+    let refusal = refused_on_its_underlying(document)
         .or_else(|| refused_on_candle_files(candles.root, document));
     if let Some(refusal) = refusal {
         return Err(unsupported(refusal));
@@ -54,15 +55,15 @@ pub(super) fn refuse_document(
                 .to_string(),
         ));
     }
-    Ok(())
+    match refused_at_timeframe(document, timeframe) {
+        Some(refusal) => Err(unsupported(refusal)),
+        None => Ok(()),
+    }
 }
 
-pub fn refused_on_its_underlying(
-    document: &Document,
-    timeframe: Option<BarTimeframe>,
-) -> Option<String> {
+pub fn refused_on_its_underlying(document: &Document) -> Option<String> {
     match &document.underlying {
-        Underlying::Stock { symbol } => refused_stock(document, symbol, timeframe),
+        Underlying::Stock { symbol } => refused_stock(document, symbol),
         Underlying::Index { .. } => document
             .every_leg()
             .any(|leg| !matches!(leg.instrument, Instrument::Option { .. }))
@@ -95,17 +96,7 @@ pub fn refused_on_candle_files(root: &Path, document: &Document) -> Option<Strin
     ))
 }
 
-fn refused_stock(
-    document: &Document,
-    symbol: &str,
-    timeframe: Option<BarTimeframe>,
-) -> Option<String> {
-    if timeframe != Some(BarTimeframe::M1) {
-        let named = timeframe.map_or("none", BarTimeframe::name);
-        return Some(format!(
-            "a stock strategy ({symbol}) on candles reads 1m candles; bar_timeframe {named} builds its bars from an index's chain only"
-        ));
-    }
+fn refused_stock(document: &Document, symbol: &str) -> Option<String> {
     let reads_chain = document
         .every_leg()
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));

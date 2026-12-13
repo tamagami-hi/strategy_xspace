@@ -13,6 +13,7 @@ pub mod path_day;
 pub mod path_source;
 pub mod read;
 pub mod replay_day;
+pub mod stock_bars;
 pub mod stock_matrix;
 pub mod stock_source;
 pub mod stock_traded;

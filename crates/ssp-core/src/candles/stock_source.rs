@@ -1,6 +1,7 @@
 use crate::archive::layout::Underlying;
 use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
+use crate::candles::built::Built;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
@@ -8,12 +9,16 @@ use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::{PathDayError, PathSource, Walked};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles};
 use crate::candles::replay_day::equity_symbol;
+use crate::candles::stock_bars::stock_bars;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
 use crate::candles::stock_traded::StockTraded;
 use crate::clock::sources::SourceDays;
-use crate::clock::{ClockError, Opens, within_budget};
+use crate::clock::{ClockError, Opens, unix_second, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
+use crate::tables::{InstrumentKind, SessionRow, session_for};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 use time::Date;
 
 const EQUITY_KIND: &str = "equity";
@@ -35,6 +40,8 @@ pub struct StockSource {
     needs: StockNeeds,
     chain: Option<PathSource>,
     traded: bool,
+    timeframe: Timeframe,
+    sessions: Arc<[SessionRow]>,
     day_budget_bytes: usize,
 }
 
@@ -55,6 +62,8 @@ impl StockSource {
             needs,
             chain,
             traded: false,
+            timeframe: Timeframe::MINUTE,
+            sessions: Arc::from([]),
             day_budget_bytes: DAY_BUDGET_BYTES,
         })
     }
@@ -68,6 +77,14 @@ impl StockSource {
 
     pub fn with_traded(self, traded: bool) -> Self {
         Self { traded, ..self }
+    }
+
+    pub fn at(self, timeframe: Timeframe) -> Self {
+        Self { timeframe, ..self }
+    }
+
+    pub fn with_sessions(self, sessions: Arc<[SessionRow]>) -> Self {
+        Self { sessions, ..self }
     }
 
     pub fn chain(&self) -> Option<&PathSource> {
@@ -90,7 +107,21 @@ impl StockSource {
     }
 
     pub fn grid(&self) -> FrameGrid {
-        FrameGrid::MINUTE
+        FrameGrid::of(self.timeframe)
+    }
+
+    pub fn grid_on(&self, date: Date) -> FrameGrid {
+        self.grid().closing_at(self.close_on(date))
+    }
+
+    fn close_on(&self, date: Date) -> Option<u64> {
+        let kind = match self.needs {
+            StockNeeds { options: true, .. } => InstrumentKind::StockOption,
+            StockNeeds { futures: true, .. } => InstrumentKind::StockFuture,
+            _ => InstrumentKind::Equity,
+        };
+        let row = session_for(&self.sessions, self.exchange, kind, date)?;
+        Some(unix_second(date, row.close_for(kind, None, date)))
     }
 
     pub fn order(&self) -> PathOrder {
@@ -114,22 +145,53 @@ impl StockSource {
     }
 
     pub fn minutes(&self, date: Date) -> Result<StockMinutes, PathDayError> {
-        let equity = match self.needs.equity {
-            true => Some(self.equity(date)?),
-            false => None,
-        };
-        let (futures, futures_exchange) = match self.needs.futures {
-            true => (self.futures(date)?, Some(self.futures_place(date).exchange)),
-            false => (Vec::new(), None),
-        };
-        Ok(StockMinutes {
-            equity,
-            futures,
-            futures_exchange,
+        Ok(self.files(date)?.0)
+    }
+
+    pub fn bar_day(&self, date: Date) -> Result<(StockMinutes, Option<Built>), PathDayError> {
+        let (minutes, held) = self.files(date)?;
+        Ok(match self.built(date, &minutes, &held) {
+            Some((bars, built)) => (bars, Some(built)),
+            None => (minutes, None),
         })
     }
 
-    fn equity(&self, date: Date) -> Result<Minutes, PathDayError> {
+    fn built(
+        &self,
+        date: Date,
+        minutes: &StockMinutes,
+        held: &BTreeSet<u64>,
+    ) -> Option<(StockMinutes, Built)> {
+        let from = match self.needs.equity {
+            true => self.equity_place(date),
+            false => self.futures_place(date),
+        };
+        let at = (self.timeframe, self.close_on(date));
+        (self.timeframe != Timeframe::MINUTE).then(|| stock_bars(minutes, held, at, from))
+    }
+
+    fn files(&self, date: Date) -> Result<(StockMinutes, BTreeSet<u64>), PathDayError> {
+        let mut held = BTreeSet::new();
+        let equity = match self.needs.equity {
+            true => Some(self.equity(date, &mut held)?),
+            false => None,
+        };
+        let (futures, futures_exchange) = match self.needs.futures {
+            true => (
+                self.futures(date, &mut held)?,
+                Some(self.futures_place(date).exchange),
+            ),
+            false => (Vec::new(), None),
+        };
+        let minutes = StockMinutes {
+            equity,
+            futures,
+            futures_exchange,
+        };
+        Ok((minutes, held))
+    }
+
+    fn equity(&self, date: Date, held: &mut BTreeSet<u64>) -> Result<Minutes, PathDayError> {
         let place = self.equity_place(date);
         let symbol = equity_symbol(self.exchange, &self.symbol);
         let missing = || PathDayError::NoEquity {
@@ -146,10 +208,15 @@ impl StockSource {
             .cell_of(&symbol)
             .filter(|row| day.header.instruments[day.rows[*row]].kind == EQUITY_KIND)
             .ok_or_else(missing)?;
+        held.extend(frames_of(&day));
         Ok(minutes_of(&day, row))
     }
 
-    fn futures(&self, date: Date) -> Result<Vec<(Date, Minutes)>, PathDayError> {
+    fn futures(
+        &self,
+        date: Date,
+        held: &mut BTreeSet<u64>,
+    ) -> Result<Vec<(Date, Minutes)>, PathDayError> {
         let place = self.futures_place(date);
         if !self.root.join(place.relative()).is_file() {
             return Err(PathDayError::NoFutures {
@@ -171,19 +238,20 @@ impl StockSource {
             })
             .collect();
         futures.sort_by_key(|(expiry, _)| *expiry);
+        held.extend(frames_of(&day));
         Ok(futures)
     }
 
     pub fn walk(&self, date: Date, minutes: &StockMinutes) -> SourceDays {
         let walked = Walked {
             iv: None,
-            grid: self.grid(),
+            grid: self.grid_on(date),
         };
         SourceDays::new(date, None, vec![self.matrix(date, minutes)]).with_walked(walked)
     }
 
     fn matrix(&self, date: Date, minutes: &StockMinutes) -> MatrixDay {
-        walked_matrix(date, &self.symbol, minutes, self.order, self.grid())
+        walked_matrix(date, &self.symbol, minutes, self.order, self.grid_on(date))
     }
 
     pub fn read_chain(&self, date: Date) -> Result<Option<ChainDay>, PathDayError> {
@@ -194,29 +262,42 @@ impl StockSource {
     }
 
     fn walked(&self, date: Date) -> Result<SourceDays, PathDayError> {
-        let minutes = match self.needs.equity || self.needs.futures {
-            true => Some(self.minutes(date)?),
+        let read = match self.needs.equity || self.needs.futures {
+            true => Some(self.files(date)?),
             false => None,
         };
-        let matrices = minutes
-            .iter()
+        let built = read
+            .as_ref()
+            .and_then(|(minutes, held)| self.built(date, minutes, held));
+        let walked_bars = built.as_ref().map(|(bars, _)| bars);
+        let matrices = walked_bars
+            .or(read.as_ref().map(|(minutes, _)| minutes))
             .map(|minutes| self.matrix(date, minutes))
+            .into_iter()
             .collect();
         let walked = match (&self.chain, self.read_chain(date)?) {
             (Some(chain), Some(day)) => chain.walk_beside(&day, matrices),
             _ => {
                 let walked = Walked {
                     iv: None,
-                    grid: self.grid(),
+                    grid: self.grid_on(date),
                 };
-                SourceDays::new(date, None, matrices).with_walked(walked)
+                let days = SourceDays::new(date, None, matrices).with_walked(walked);
+                match built {
+                    Some((_, built)) => days.with_built(built),
+                    None => days,
+                }
             }
         };
-        Ok(match minutes.filter(|_| self.traded) {
-            Some(minutes) => walked.with_stock_traded(StockTraded::of(&self.symbol, &minutes)),
+        Ok(match read.filter(|_| self.traded) {
+            Some((minutes, _)) => walked.with_stock_traded(StockTraded::of(&self.symbol, &minutes)),
             None => walked,
         })
     }
+}
+
+fn frames_of(day: &CandleDay) -> impl Iterator<Item = u64> + '_ {
+    day.reading.frames.iter().map(|frame| frame.timestamp_ms)
 }
 
 fn minutes_of(day: &CandleDay, cell: usize) -> Minutes {

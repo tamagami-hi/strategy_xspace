@@ -1,5 +1,6 @@
 use super::candle_fills::{Marks, by_day, candle_of, crossings, floors, frame_of, named};
 use crate::archive::chain::columns::Side;
+use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::{Minutes, StockMinutes};
 use crate::candles::stock_source::StockSource;
@@ -12,6 +13,7 @@ use crate::results::fills::Fill;
 struct Day {
     minutes: Option<StockMinutes>,
     chain: Option<ChainDay>,
+    grid: FrameGrid,
 }
 
 pub(super) fn stock_fill_candles(
@@ -27,9 +29,11 @@ pub(super) fn stock_fill_candles(
         let needs = source.needs();
         let day = Day {
             minutes: (needs.equity || needs.futures)
-                .then(|| source.minutes(date).ok())
-                .flatten(),
+                .then(|| source.bar_day(date).ok())
+                .flatten()
+                .map(|(bars, _)| bars),
             chain: source.read_chain(date).ok().flatten(),
+            grid: source.grid_on(date),
         };
         let marks = (&crossed, &floored);
         found.extend(
@@ -57,7 +61,7 @@ fn candle_of_stock(
         Key::StockFuture { expiry, .. } => held_future(minutes?, *expiry)?,
         _ => return None,
     };
-    let grid = source.grid();
+    let grid = day.grid;
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let start = u64::try_from(minute_start).ok()?;
     let cell = candles.get(&start)?;

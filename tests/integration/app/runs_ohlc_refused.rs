@@ -122,15 +122,13 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     );
     let mut coarse = ohlc_body(stock, colour());
     coarse["bar_timeframe"] = json!("5m");
-    let refused = post_run(&app, &admin, coarse).await;
+    let unheld = post_run(&app, &admin, coarse).await;
     assert_eq!(
-        code(&refused),
-        (422, Some("unconfigured")),
+        code(&unheld),
+        (422, Some("not_backtestable")),
         "{}",
-        refused.text
+        unheld.text
     );
-    let message = refused.body["error"]["message"].as_str().unwrap();
-    assert!(message.contains("reads 1m candles"), "{message}");
     let mut quoted = put_credit();
     quoted["selection_price"] = json!("mid");
     let quoted = strategy_of(&app, &admin, quoted).await;

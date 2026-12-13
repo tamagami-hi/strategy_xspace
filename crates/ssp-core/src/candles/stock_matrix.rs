@@ -30,7 +30,7 @@ pub struct StockMinutes {
 }
 
 impl StockMinutes {
-    fn starts(&self) -> BTreeSet<u64> {
+    pub fn starts(&self) -> BTreeSet<u64> {
         let futures = self.futures.iter().flat_map(|(_, minutes)| minutes.keys());
         self.equity
             .iter()

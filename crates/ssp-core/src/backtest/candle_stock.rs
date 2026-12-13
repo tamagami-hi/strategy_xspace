@@ -1,5 +1,6 @@
 use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
-use super::candle_run::reads_volume;
+use super::candle_bars::DayBars;
+use super::candle_run::{candle_timeframe, reads_volume};
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
 use super::session::RunDays;
@@ -54,17 +55,22 @@ pub(super) fn simulate_stock(
     (progress, stop): (&mut dyn FnMut(&Progress), &AtomicBool),
 ) -> Result<(StockSource, Simulated, Survey), RunError> {
     let traded = reads_volume(document);
+    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
+    let sessions: std::sync::Arc<[_]> = input.tables.sessions.into();
     let source = stock_source(candles.root, symbol, candles.path, document)?
+        .at(timeframe)
+        .with_sessions(sessions.clone())
         .with_traded(traded)
         .with_chain(|chain| {
             chain
-                .with_sessions(input.tables.sessions.into())
+                .at(timeframe)
+                .with_sessions(sessions)
                 .with_iv(candles.iv)
                 .with_minutes(traded)
         });
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
-    let expiries = stock_survey(&source, (&mut days, input.registry), stop)?;
+    let survey = stock_survey(&source, (&mut days, input.registry), stop)?;
     let ticks = sale_ticks(candles, document, &days.run_dates())?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
@@ -86,10 +92,6 @@ pub(super) fn simulate_stock(
         candle: None,
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
-    let survey = Survey {
-        expiries,
-        ..Survey::default()
-    };
     Ok((source, simulated.swap_remove(0), survey))
 }
 
@@ -159,28 +161,39 @@ fn stock_survey(
     source: &StockSource,
     (days, registry): (&mut RunDays, &Registry),
     stop: &AtomicBool,
-) -> Result<BTreeMap<Date, Date>, RunError> {
-    let mut expiries = BTreeMap::new();
+) -> Result<Survey, RunError> {
+    let mut survey = Survey::default();
     for date in days.run_dates() {
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
         }
-        let Ok(minutes) = source.minutes(date) else {
+        let Ok((bars, built)) = source.bar_day(date) else {
             continue;
         };
         let Ok(chain) = source.read_chain(date) else {
             continue;
         };
         if let Some(day) = &chain {
-            expiries.insert(date, day.header.expiry_date);
+            survey.expiries.insert(date, day.header.expiry_date);
         }
         let options = chain.as_ref().map(option_keys(source.symbol()));
-        if let Some(detail) = unregistered(registry, source.symbol(), &minutes, options) {
+        if let Some(detail) = unregistered(registry, source.symbol(), &bars, options) {
             days.left_out
                 .insert(date, LeftOut::unregistered(date, detail));
+            continue;
+        }
+        let day_bars = match (source.chain(), &chain) {
+            (Some(path), Some(day)) => DayBars::of(path, day),
+            _ => {
+                let starts: Vec<u64> = bars.starts().into_iter().collect();
+                DayBars::of_starts(source.grid_on(date), &starts, built)
+            }
+        };
+        if let Some(day_bars) = day_bars {
+            survey.bars.insert(date, day_bars);
         }
     }
-    Ok(expiries)
+    Ok(survey)
 }
 
 fn option_keys(symbol: &str) -> impl Fn(&ChainDay) -> Vec<Key> + '_ {
@@ -239,3 +252,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_volume.rs"]
 mod volume_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_bars.rs"]
+mod bar_tests;
