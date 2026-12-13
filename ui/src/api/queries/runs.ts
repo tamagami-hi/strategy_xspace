@@ -77,6 +77,20 @@ export function useCreateRun() {
   })
 }
 
+export function useCreatePair() {
+  const token = useToken()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (runs: RunBody[]) =>
+      sendJson<{ runs: RunCreated[]; starts_after_ts: number | null }>('POST', '/api/v1/runs/pair', await token(), { runs }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: jobsKey }),
+        client.invalidateQueries({ queryKey: runListKey }),
+      ]),
+  })
+}
+
 export function useJobs() {
   return useQuery({
     queryKey: [...jobsKey, 'all'],

@@ -1,0 +1,141 @@
+import type { Catalogue } from '../../api/types'
+import type { RunCandles, SetupSpec } from '../../api/types/runs'
+import { type Backing, tradedBy, underlyingOf } from './setup'
+
+export type DataChoice = 'seconds' | 'minutes' | 'both'
+export type CandlePath = '' | 'colour' | 'low_first' | 'high_first'
+export type CandleIv = '' | 'fyers' | 'black76' | 'black76_frames'
+
+export interface CandleForm {
+  data: DataChoice
+  barTimeframe: string
+  candlePath: CandlePath
+  candleSlippage: string
+  candleIv: CandleIv
+}
+
+export const EMPTY_CANDLES: CandleForm = {
+  data: 'seconds',
+  barTimeframe: '',
+  candlePath: '',
+  candleSlippage: '',
+  candleIv: '',
+}
+
+export const ONE_MINUTE = '1m'
+export const TIMEFRAMES = [ONE_MINUTE, '3m', '5m', '10m', '15m', '30m', '60m']
+export const CANDLE_PATHS: [Exclude<CandlePath, ''>, string][] = [
+  ['colour', "by each minute's colour: a green one low then high, a red one high then low"],
+  ['low_first', 'low first, every minute'],
+  ['high_first', 'high first, every minute'],
+]
+export const CANDLE_IVS: [Exclude<CandleIv, ''>, string][] = [
+  ['fyers', "FYERS' own IV, at each minute's close"],
+  ['black76', "Black-76 on each minute's close"],
+  ['black76_frames', 'Black-76 at every frame: the open, both extremes and the close'],
+]
+
+export interface DataOffer {
+  seconds: string | null
+  minutes: string | null
+}
+
+const SECONDS_WHY = 'the archive cannot back this range'
+
+export function minutesWhyNot(catalogue: Catalogue | undefined, spec: SetupSpec | undefined) {
+  if (catalogue === undefined || spec === undefined) {
+    return 'the catalogue is being read'
+  }
+  const { kind, name } = underlyingOf(spec)
+  const entry = catalogue.underlyings.find((each) => each.kind === kind && each.name === name)
+  if (entry === undefined || !(entry.sources ?? []).includes('minutes')) {
+    return `no minute candles of ${name} in this range`
+  }
+  const read = entry.minute_instruments ?? []
+  if (read.length === 0) {
+    return `an ohlc run reads none of ${name}'s minute candles yet`
+  }
+  const missing = tradedBy(spec).filter((each) => !read.includes(each))
+  return missing.length === 0 ? null : `an ohlc run reads only the ${read.join(' and ')} of ${name}'s minute candles, not its ${missing.join(' or ')}`
+}
+
+export function dataOffer(catalogue: Catalogue | undefined, spec: SetupSpec | undefined, found: Backing): DataOffer {
+  return {
+    seconds: found.backtestable ? null : SECONDS_WHY,
+    minutes: minutesWhyNot(catalogue, spec),
+  }
+}
+
+export function bothWhyNot(offer: DataOffer) {
+  return offer.seconds === null && offer.minutes === null ? null : 'needs both seconds and minutes'
+}
+
+export function offeredData(offer: DataOffer, withBoth: boolean): DataChoice[] {
+  const offered: DataChoice[] = []
+  if (offer.seconds === null) {
+    offered.push('seconds')
+  }
+  if (offer.minutes === null) {
+    offered.push('minutes')
+  }
+  if (withBoth && bothWhyNot(offer) === null) {
+    offered.push('both')
+  }
+  return offered
+}
+
+export function chosenData(asked: DataChoice | undefined, offer: DataOffer, withBoth: boolean): DataChoice | null {
+  const offered = offeredData(offer, withBoth)
+  return asked !== undefined && offered.includes(asked) ? asked : (offered[0] ?? null)
+}
+
+export function readsSeconds(data: DataChoice | null) {
+  return data === 'seconds' || data === 'both'
+}
+
+export function readsMinutes(data: DataChoice | null) {
+  return data === 'minutes' || data === 'both'
+}
+
+export function timeframesFor(oneMinuteOnly: string | null | undefined) {
+  return oneMinuteOnly ? [ONE_MINUTE] : TIMEFRAMES
+}
+
+export function coarseRefused(oneMinuteOnly: string | null | undefined) {
+  return oneMinuteOnly ? `3m to 60m are not offered: ${oneMinuteOnly}, which a 3m to 60m ohlc run does not walk` : null
+}
+
+export function timeframeOf(form: Pick<CandleForm, 'barTimeframe'>, oneMinuteOnly: string | null | undefined) {
+  return timeframesFor(oneMinuteOnly).includes(form.barTimeframe) ? form.barTimeframe : ''
+}
+
+export function slippageOf(text: string) {
+  const trimmed = text.trim()
+  const paise = Number(trimmed)
+  return /^\d+$/.test(trimmed) && Number.isSafeInteger(paise) && paise <= 4_294_967_295 ? paise : null
+}
+
+export function candleProblems(form: CandleForm, oneMinuteOnly: string | null | undefined) {
+  const problems: string[] = []
+  if (timeframeOf(form, oneMinuteOnly) === '') {
+    problems.push('Choose the bar timeframe')
+  }
+  if (form.candlePath === '') {
+    problems.push('Choose the candle path')
+  }
+  if (slippageOf(form.candleSlippage) === null) {
+    problems.push('The candle slippage is a whole number of paise, 0 or more')
+  }
+  if (form.candleIv === '') {
+    problems.push('Choose the IV form')
+  }
+  return problems
+}
+
+export function candlesOf(form: CandleForm): RunCandles | null {
+  const slippage = slippageOf(form.candleSlippage)
+  if (form.candlePath === '' || form.candleIv === '' || slippage === null) {
+    return null
+  }
+  return { path: form.candlePath, slippage_paise: slippage, iv: form.candleIv }
+}

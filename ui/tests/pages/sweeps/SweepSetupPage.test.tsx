@@ -157,6 +157,33 @@ describe('the sweep form', () => {
     ])
   })
 
+  it('posts a minutes sweep with its candles once each is chosen, and offers no Both', async () => {
+    const minutes = {
+      ...CATALOGUE,
+      underlyings: CATALOGUE.underlyings.map((entry) =>
+        entry.name === 'NIFTY' ? { ...entry, sources: ['seconds', 'minutes'], minute_instruments: ['options'] } : entry,
+      ),
+    }
+    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(minutes) })
+    await ready()
+    expect(screen.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '15m')
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'high_first')
+    await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '0')
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76_frames')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
+    expect(sweepRequests(sent)[0].body).toMatchObject({
+      data_mode: 'ohlc',
+      bar_timeframe: '15m',
+      fill_model: 'next_bar_open',
+      fill_delay_seconds: null,
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames' },
+    })
+  })
+
   it('posts a random sweep with its samples and seed', async () => {
     const { sent } = renderAt(SETUP, routes())
     await screen.findByRole('table', { name: 'The parameters' })

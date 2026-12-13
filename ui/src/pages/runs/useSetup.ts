@@ -11,13 +11,14 @@ import {
   backing,
   benchmarkOf,
   capitalOf,
-  delayOf,
-  fieldsOf,
   needsDteAnswer,
   rangeProblem,
   wholeRange,
   withPlansKnown,
 } from './setup'
+import { chosenData, dataOffer, minutesWhyNot, readsSeconds } from './dataChoice'
+import { runParts } from './runBodies'
+import { runWrong } from './setupSections'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
 const DTE_FALLBACK = 'An equity has no expiry, so this DTE filter cannot apply'
@@ -68,18 +69,22 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const market = useMarketStatus(true)
   const capital = capitalOf(form.capital)
   const benchmark = benchmarkOf(form.benchmark)
+  const offer = dataOffer(asked.data, spec, found)
+  const data = chosenData(form.data, offer, page === 'runs')
+  const oneMinuteOnly = version.data?.one_minute_only
+  const archive = data === null || readsSeconds(data) ? found.reasons : []
+  const minutes = data === null && asked.data ? [minutesWhyNot(asked.data, spec) ?? ''] : []
   const reasons = [
     ...(problem && !everything.isPending ? [problem] : []),
     ...[everything.error, asked.error].flatMap((error) => (error ? [error.message] : [])),
-    ...found.reasons,
+    ...archive,
+    ...minutes.map((why) => `Minutes: ${why}`),
   ]
+  const wrong = runWrong(form, data, oneMinuteOnly)
   const ready =
     problem === null &&
-    found.backtestable &&
-    capital.problem === null &&
-    delayOf(form).problem === null &&
+    !wrong &&
     benchmark.problem === null &&
-    (form.dataMode === 'per_second' || form.barTimeframe !== '') &&
     (dte === null || dte.choice === 'continue')
   return {
     strategy,
@@ -90,13 +95,17 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     benchmark,
     range,
     found,
+    offer,
+    data,
+    oneMinuteOnly,
+    runWrong: wrong,
     reasons: [...new Set(reasons)],
     dte,
     plans: plans.data?.items ?? [],
     plansError: plans.error,
     ready,
     closes: market.data?.work_held && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
-    fields: () => (range ? fieldsOf(form, range, capital.paise) : null),
+    parts: () => (range ? runParts(data, form, { range, capital: capital.paise, oneMinuteOnly }) : []),
     started: () => dropKept(place),
     trouble: strategy.error ?? version.error,
     reading: [everything, asked, plans, market].some(isFirstRead),

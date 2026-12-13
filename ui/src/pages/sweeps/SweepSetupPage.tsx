@@ -20,7 +20,6 @@ import {
   StrategyPicker,
   VersionPicker,
 } from '../runs/SetupParts'
-import { runWrong } from '../runs/setupSections'
 import { setupKey, useSetup } from '../runs/useSetup'
 import { useKept } from '../shell/kept'
 import { PageHeader } from '../shell/PageHeader'
@@ -54,16 +53,16 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   }
   const spec: SetupSpec = setup.spec
   const plan = planOf(spec)
-  const days = usableDays(setup.found.instruments, setup.form.includeUntrusted)
+  const days = setup.data === 'seconds' ? usableDays(setup.found.instruments, setup.form.includeUntrusted) : null
   const embargo = embargoOf(spec.strategy_type)
   const problems = sweepProblems(form, plan, days, embargo)
   const entries = sweepEntries(
-    { reasons: setup.reasons, runWrong: runWrong(setup.form), dte: setup.dte },
+    { reasons: setup.reasons, runWrong: setup.runWrong, dte: setup.dte },
     { form, plan, days, embargo },
   )
   const namePlaceholder = `${strategy.name} sweep, ${setup.range?.from ?? ''} to ${setup.range?.to ?? ''}`
   function start() {
-    const fields = setup.fields()
+    const fields = setup.parts()[0]?.fields
     if (!fields || !strategy || !version) {
       return
     }
@@ -100,7 +99,14 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         </div>
         <div className={layout.form}>
           <RangeSection spec={spec} form={setup.form} onChange={setup.onChange} range={setup.range} found={setup.found} />
-          <RunFields form={setup.form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} covering={{ kinds: kindsTraded(spec), range: setup.range }} />
+          <RunFields
+            form={setup.form}
+            onChange={setup.onChange}
+            plans={setup.plans}
+            namePlaceholder={namePlaceholder}
+            choice={{ offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: false }}
+            covering={{ kinds: kindsTraded(spec), range: setup.range }}
+          />
           <BaseViewSection spec={spec} />
           {setup.dte && <DteSection question={setup.dte} />}
           <ParametersSection plan={plan} />

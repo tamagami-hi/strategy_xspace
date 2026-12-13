@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { isGone } from '../../api/gone'
-import { ACCEPTED_NO_DTE, useCreateRun } from '../../api/queries/runs'
+import { ACCEPTED_NO_DTE, useCreatePair, useCreateRun } from '../../api/queries/runs'
 import { FailedRead } from '../../components/FailedRead'
 import { Gone } from '../../components/Gone'
 import { PendingHeader } from '../../components/PendingHeader'
@@ -20,7 +20,8 @@ import {
   StrategyPicker,
   VersionPicker,
 } from './SetupParts'
-import { runWrong, setupEntries, setupMarks } from './setupSections'
+import { namedPart } from './runBodies'
+import { setupEntries, setupMarks } from './setupSections'
 import { useSetup } from './useSetup'
 
 type Setup = ReturnType<typeof useSetup>
@@ -28,12 +29,13 @@ type Setup = ReturnType<typeof useSetup>
 function indexOf(setup: Setup) {
   const { form } = setup
   const benchmark = { text: form.benchmark, problem: setup.benchmark.problem }
-  return setupEntries(setupMarks({ reasons: setup.reasons, runWrong: runWrong(form), benchmark, dte: setup.dte }))
+  return setupEntries(setupMarks({ reasons: setup.reasons, runWrong: setup.runWrong, benchmark, dte: setup.dte }))
 }
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
   const setup = useSetup(search, 'runs')
   const create = useCreateRun()
+  const pair = useCreatePair()
   const navigate = useNavigate()
   const { spec, form, range, dte } = setup
   const strategy = setup.strategy.data
@@ -53,26 +55,37 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   }
   const namePlaceholder = `${strategy.name}, ${range?.from ?? ''} to ${range?.to ?? ''}`
   function start() {
-    const fields = setup.fields()
-    if (!fields || !strategy || !version) {
+    const parts = setup.parts()
+    if (parts.length === 0 || !strategy || !version) {
       return
     }
     const accepted = dte?.choice === 'continue' ? ACCEPTED_NO_DTE : {}
-    const body = {
+    const name = form.name.trim() || namePlaceholder
+    const bodies = parts.map(({ suffix, fields }) => ({
       strategy_id: strategy.id,
       strategy_version: version.version,
-      name: form.name.trim() || namePlaceholder,
+      name: namedPart(name, suffix),
       ...fields,
       benchmark_sharpe: setup.benchmark.value,
       ...accepted,
+    }))
+    if (bodies.length > 1) {
+      pair.mutate(bodies, {
+        onSuccess: ({ runs }) => {
+          setup.started()
+          void navigate({ to: '/compare', search: { runs: runs.map((run) => run.run_id).join(',') } })
+        },
+      })
+      return
     }
-    create.mutate(body, {
+    create.mutate(bodies[0], {
       onSuccess: () => {
         setup.started()
         void navigate({ to: '/jobs' })
       },
     })
   }
+  const choice = { offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: true }
   return (
     <section className={layout.page} aria-label="Run setup">
       <PageHeader
@@ -97,14 +110,21 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         <div className={layout.form}>
           <RangeSection spec={spec} form={form} onChange={setup.onChange} range={range} found={setup.found} />
           <FailedRead what="The brokerage plans" error={setup.plansError} />
-          <RunFields form={form} onChange={setup.onChange} plans={setup.plans} namePlaceholder={namePlaceholder} covering={{ kinds: kindsTraded(spec), range }} />
+          <RunFields
+            form={form}
+            onChange={setup.onChange}
+            plans={setup.plans}
+            namePlaceholder={namePlaceholder}
+            choice={choice}
+            covering={{ kinds: kindsTraded(spec), range }}
+          />
           <BenchmarkSection form={form} onChange={setup.onChange} />
           <BaseViewSection spec={spec} />
           {dte && <DteSection question={dte} />}
           <Reasons reasons={setup.reasons} />
-          <StartProblems error={create.error} />
+          <StartProblems error={create.error ?? pair.error} />
           <div className={layout.start}>
-            <button type="button" data-variant="primary" onClick={start} disabled={!setup.ready || create.isPending}>
+            <button type="button" data-variant="primary" onClick={start} disabled={!setup.ready || create.isPending || pair.isPending}>
               Start
             </button>
             {setup.closes && <span className={styles.note}>The market is open: the run starts after the close, {setup.closes}</span>}

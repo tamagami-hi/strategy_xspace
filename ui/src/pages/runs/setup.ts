@@ -1,16 +1,15 @@
 import type { Range } from '../../api/queries/strategies'
 import type { Catalogue, InstrumentEntry, PlanRow, SpecialSessions } from '../../api/types'
-import type { DataMode, RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
+import type { RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
 import { paise } from '../../builder/draft'
+import type { CandleForm } from './dataChoice'
 
 const CATALOGUE_ORDER: Traded[] = ['options', 'futures', 'equity']
 const TRADED_BY = { option: 'options', future: 'futures', equity: 'equity' } as const
 
-export interface RunForm {
+export interface RunForm extends CandleForm {
   name: string
   range: Range | null
-  dataMode: DataMode
-  barTimeframe: string
   fillModel: RunFillModel
   fillDelay: string
   capital: string
@@ -23,8 +22,11 @@ export interface RunForm {
 export const EMPTY_FORM: RunForm = {
   name: '',
   range: null,
-  dataMode: 'per_second',
+  data: 'seconds',
   barTimeframe: '',
+  candlePath: '',
+  candleSlippage: '',
+  candleIv: '',
   fillModel: 'next_touch',
   fillDelay: '1',
   capital: '',
@@ -164,8 +166,8 @@ export function fieldsOf(form: RunForm, range: Range, capital: number | null): R
   return {
     date_from: range.from,
     date_to: range.to,
-    data_mode: form.dataMode,
-    bar_timeframe: form.dataMode === 'per_second' ? null : form.barTimeframe,
+    data_mode: 'per_second',
+    bar_timeframe: null,
     fill_model: form.fillModel,
     fill_delay_seconds: delayOf(form).seconds,
     capital_paise: capital,

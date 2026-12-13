@@ -133,7 +133,7 @@ describe('the benchmark', () => {
 })
 
 describe('the run fields sent', () => {
-  it('carry no bar timeframe in per-second mode, and the one chosen in another', () => {
+  it('are the per-second run, whatever bar timeframe the candle fields hold', () => {
     const range = { from: '2026-10-19', to: '2026-10-28' }
     expect(fieldsOf(EMPTY_FORM, range, null)).toEqual({
       date_from: '2026-10-19',
@@ -146,10 +146,10 @@ describe('the run fields sent', () => {
       brokerage_plan_id: null,
       include_untrusted_days: false,
     })
-    const form = { ...EMPTY_FORM, dataMode: 'ohlc' as const, barTimeframe: '5m', plan: '4', includeUntrusted: true }
+    const form = { ...EMPTY_FORM, barTimeframe: '5m', plan: '4', includeUntrusted: true }
     expect(fieldsOf(form, range, 100)).toMatchObject({
-      data_mode: 'ohlc',
-      bar_timeframe: '5m',
+      data_mode: 'per_second',
+      bar_timeframe: null,
       capital_paise: 100,
       brokerage_plan_id: 4,
       include_untrusted_days: true,

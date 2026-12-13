@@ -160,6 +160,8 @@ export interface UnderlyingEntry {
   unregistered_days: string[]
   backtestable: boolean
   reasons: Reason[]
+  sources?: ('seconds' | 'minutes')[]
+  minute_instruments?: InstrumentEntry['instrument'][]
 }
 export interface Catalogue {
   as_of_ts: number

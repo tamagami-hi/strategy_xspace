@@ -181,7 +181,7 @@ describe('run setup', () => {
     expect(screen.queryByText(/the run starts after the close/)).not.toBeInTheDocument()
   })
 
-  it('with the hold on, says during the session that the run starts after the close, and offers only what is built', async () => {
+  it('with the hold on, says during the session that the run starts after the close, and offers only the data the range holds', async () => {
     renderAt(SETUP, {
       ...STRATEGY,
       [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE),
@@ -194,9 +194,8 @@ describe('run setup', () => {
       }),
     })
     expect(await screen.findByText('The market is open: the run starts after the close, 15:40')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'ohlc: no candle data yet' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'hybrid: no candle data yet' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'next_bar_open: no candle data yet' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Minutes: FYERS candles: no minute candles of NIFTY in this range' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Both, side by side: needs both seconds and minutes' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: "next second's bid or ask" })).toBeChecked()
   })
 

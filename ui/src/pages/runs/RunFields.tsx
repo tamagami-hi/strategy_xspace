@@ -1,9 +1,11 @@
 import type { Range } from '../../api/queries/strategies'
 import type { PlanRow } from '../../api/types'
-import type { DataMode, RunFillModel } from '../../api/types/runs'
+import type { RunFillModel } from '../../api/types/runs'
 import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
+import { type ChoiceShown, CandleFields, DataChoiceField } from './DataFields'
+import { readsMinutes, readsSeconds } from './dataChoice'
 import { FillDelayField } from './FillDelayField'
 import { PlanCover } from './PlanCover'
 import { planChoices } from './planCover'
@@ -11,13 +13,6 @@ import { type RunForm, capitalOf, modelChosen } from './setup'
 import { SetupSection } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
 
-const NO_CANDLES = 'no candle data yet'
-const MODES: [DataMode, string][] = [
-  ['per_second', 'per second'],
-  ['ohlc', 'ohlc'],
-  ['hybrid', 'hybrid'],
-]
-const TIMEFRAMES = ['1m', '3m', '5m', '10m', '15m', '30m', '60m', '1d'].map((each) => [each, each] as const)
 const FILL_MODELS: [RunFillModel, string, string][] = [
   [
     'next_touch',
@@ -31,31 +26,13 @@ const FILL_MODELS: [RunFillModel, string, string][] = [
     "Filled at the decision second's last traded price: it ignores the spread.",
   ],
 ]
-const BAR_FILL: RunFillModel = 'next_bar_open'
 
-function DataModes({ form, onChange, candles }: Props) {
-  return (
-    <div role="radiogroup" aria-label="Data mode" className={layout.pills}>
-      {MODES.map(([mode, label]) => {
-        const waits = mode !== 'per_second' && !candles
-        return (
-          <label key={mode}>
-            <input
-              type="radio"
-              name="data_mode"
-              checked={form.dataMode === mode}
-              disabled={waits}
-              onChange={() => onChange({ dataMode: mode })}
-            />
-            {waits ? `${label}: ${NO_CANDLES}` : label}
-          </label>
-        )
-      })}
-    </div>
-  )
+interface Props {
+  form: RunForm
+  onChange: (change: Partial<RunForm>) => void
 }
 
-function FillModels({ form, onChange, candles }: Props) {
+function FillModels({ form, onChange }: Props) {
   return (
     <div role="radiogroup" aria-label="Fill model" className={layout.cards}>
       {FILL_MODELS.map(([model, label, explained]) => (
@@ -73,28 +50,8 @@ function FillModels({ form, onChange, candles }: Props) {
           <p id={`fill-${model}`}>{explained}</p>
         </div>
       ))}
-      <div>
-        <label>
-          <input
-            type="radio"
-            name="fill_model"
-            aria-describedby={`fill-${BAR_FILL}`}
-            checked={form.fillModel === BAR_FILL}
-            disabled={form.dataMode === 'per_second'}
-            onChange={() => onChange({ fillModel: BAR_FILL })}
-          />
-          {candles ? BAR_FILL : `${BAR_FILL}: ${NO_CANDLES}`}
-        </label>
-        <p id={`fill-${BAR_FILL}`}>Filled at the next bar's open, in OHLC mode.</p>
-      </div>
     </div>
   )
-}
-
-interface Props {
-  form: RunForm
-  onChange: (change: Partial<RunForm>) => void
-  candles: boolean
 }
 
 interface Covering {
@@ -107,9 +64,9 @@ export function RunFields({
   onChange,
   plans,
   namePlaceholder,
-  candles = false,
+  choice,
   covering = { kinds: [], range: null },
-}: Omit<Props, 'candles'> & { plans: PlanRow[]; namePlaceholder: string; candles?: boolean; covering?: Covering }) {
+}: Props & { plans: PlanRow[]; namePlaceholder: string; choice: ChoiceShown; covering?: Covering }) {
   const capital = capitalOf(form.capital)
   const choices = planChoices(plans)
   return (
@@ -123,28 +80,18 @@ export function RunFields({
           onChange={(event) => onChange({ name: event.target.value })}
         />
       </label>
-      <div className={layout.field}>
-        <p className={layout.legend} aria-hidden="true">
-          Data mode
-        </p>
-        <DataModes form={form} onChange={onChange} candles={candles} />
-      </div>
-      {form.dataMode !== 'per_second' && (
-        <Choose
-          label="Bar timeframe"
-          value={form.barTimeframe}
-          options={[['', 'choose one'], ...TIMEFRAMES]}
-          onChange={(barTimeframe) => onChange({ barTimeframe })}
-        />
+      <DataChoiceField choice={choice} onChange={onChange} />
+      {readsMinutes(choice.data) && <CandleFields form={form} onChange={onChange} choice={choice} />}
+      {readsSeconds(choice.data) && (
+        <div className={layout.field}>
+          <p className={layout.legend} aria-hidden="true">
+            Fill model
+          </p>
+          <FillModels form={form} onChange={onChange} />
+        </div>
       )}
-      <div className={layout.field}>
-        <p className={layout.legend} aria-hidden="true">
-          Fill model
-        </p>
-        <FillModels form={form} onChange={onChange} candles={candles} />
-      </div>
       <div className={layout.fields}>
-        <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />
+        {readsSeconds(choice.data) && <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />}
         <div className={layout.field}>
           <Text label="Capital, ₹" value={form.capital} onChange={(text) => onChange({ capital: text })} />
           {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}

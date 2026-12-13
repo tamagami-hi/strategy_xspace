@@ -71,7 +71,13 @@ export interface SetupSpec {
 }
 export interface SetupVersion {
   version: number
+  one_minute_only?: string | null
   spec: SetupSpec
+}
+export interface RunCandles {
+  path: string
+  slippage_paise: number
+  iv: string
 }
 export interface RunFieldsBody {
   date_from: string
@@ -84,6 +90,7 @@ export interface RunFieldsBody {
   brokerage_plan_id: number | null
   include_untrusted_days: boolean
   special_sessions?: SpecialSessions
+  candles?: RunCandles
 }
 export interface RunBody extends RunFieldsBody {
   benchmark_sharpe?: number | null
