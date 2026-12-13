@@ -193,3 +193,7 @@ mod prefer_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid_memory.rs"]
 mod memory_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_seam.rs"]
+mod seam_tests;

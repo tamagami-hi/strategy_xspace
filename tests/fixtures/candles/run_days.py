@@ -107,8 +107,12 @@ def option(days, candle, strike: int, k: int, m: int, put: bool) -> list:
 
 
 def write_day(out: Path, codec, days, closes, index: int) -> list[Path]:
-    day = WEEK[index]
-    candles = {m: spot_candle(closes[index], m) for m in range(MINUTES)}
+    return write_on(out, codec, days, closes[index], (WEEK[index], EXPIRIES[index]))
+
+
+def write_on(out: Path, codec, days, close_of, on: tuple[date, str]) -> list[Path]:
+    day, expiry = on
+    candles = {m: spot_candle(close_of, m) for m in range(MINUTES)}
     spot = {
         days.stamp(day, m): days.masked(days.SPOT, [*c, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0])
         for m, c in candles.items()
@@ -125,7 +129,7 @@ def write_day(out: Path, codec, days, closes, index: int) -> list[Path]:
         day.isoformat(),
         "NSE",
         "NIFTY",
-        EXPIRIES[index],
+        expiry,
         days.SOURCE,
         days.NIFTY,
         days.VIX,

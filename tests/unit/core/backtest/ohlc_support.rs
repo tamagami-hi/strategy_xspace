@@ -41,6 +41,10 @@ pub fn run_week() -> PathBuf {
     candle_fixtures().join("RUN")
 }
 
+pub fn hybrid_seam() -> PathBuf {
+    candle_fixtures().join("HYBRID")
+}
+
 pub fn run_week_b() -> PathBuf {
     candle_fixtures().join("RUN_B")
 }

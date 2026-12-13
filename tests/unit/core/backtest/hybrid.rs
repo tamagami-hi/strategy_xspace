@@ -44,8 +44,11 @@ pub(super) struct HybridBench {
 
 impl HybridBench {
     pub(super) fn new() -> Self {
+        Self::over(run_week())
+    }
+
+    pub(super) fn over(root: PathBuf) -> Self {
         let archive = fixtures().join("examples");
-        let root = run_week();
         let folder = tempfile::tempdir().unwrap();
         let mut writer = RegistryWriter::open(folder.path()).unwrap();
         register_archive(&archive, &mut writer).unwrap();

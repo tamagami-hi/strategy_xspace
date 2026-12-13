@@ -119,3 +119,20 @@ def test_the_fixtures_hold_what_the_plan_names():
     assert (wide["frames"], wide["tallies"]["calls"]["cells"]) == (375, 375 * 101)
     reasons = sorted(e["reason"] for e in MANIFEST["skipped"])
     assert reasons == ["misnamed", "misnamed", "partial", "wrong_year"]
+
+
+def test_the_hybrid_seam_is_the_trading_day_before_the_archives_first_day():
+    examples = json.loads((FIXTURES.parent / "examples" / "manifest.json").read_text())
+    first = min(examples["days"], key=lambda day: day["date"])
+    runs = generator().sibling("run_days")
+    strikes = [runs.BASE + runs.STEP * (k - runs.ATM) for k in range(runs.STRIKES)]
+    assert strikes == examples["strikes"]
+    chain = next(e for e in MANIFEST["hybrid_files"] if "/CHAIN/" in e["path"])
+    assert chain["path"] == "HYBRID/1MIN/CHAIN/NSE/NIFTY/2026/2026-10-16.bin.zst"
+    header = chain["header"]
+    assert (header["trading_date"], header["expiry_date"]) == (
+        "2026-10-16",
+        first["expiry_date"],
+    )
+    assert first["date"] == "2026-10-19"
+    assert chain["frames"] == 375
