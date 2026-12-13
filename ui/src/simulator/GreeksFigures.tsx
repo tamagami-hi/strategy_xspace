@@ -1,7 +1,7 @@
 import type { Payoff } from '../api/types/payoff'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/simulator.module.css'
-import { GREEKS, causesText, greekText, totalGreeks } from './greeks'
+import { GREEKS, PER_LOT_SIZE, causesText, greekText, totalGreeks } from './greeks'
 
 export function LotSwitch({ timesLot, onTimesLot }: { timesLot: boolean; onTimesLot: (timesLot: boolean) => void }) {
   return (
@@ -28,6 +28,7 @@ export function GreeksFigures({ payoff, timesLot, onTimesLot }: GreeksFiguresPro
           <strong data-unknown={total === null}>{total === null ? `${UNKNOWN}: ${causesText(payoff.greeks_unknown)}` : greekText(total[name], places)}</strong>
         </div>
       ))}
+      {timesLot ? null : <span className={styles.muted}>Totals {PER_LOT_SIZE}</span>}
       <LotSwitch timesLot={timesLot} onTimesLot={onTimesLot} />
     </div>
   )

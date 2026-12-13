@@ -3,7 +3,7 @@ import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/simulator.module.css'
 import { bookName, sideWord } from './bookNames'
 import { LotSwitch } from './GreeksFigures'
-import { GREEKS, causesText, greekText, legGreeks, totalGreeks } from './greeks'
+import { GREEKS, PER_LOT_SIZE, causesText, greekText, legGreeks, totalGreeks } from './greeks'
 
 const PERCENT = 100
 const NO_IV = 'none: a future'
@@ -65,7 +65,7 @@ export function GreeksTab({ underlying, payoff, timesLot, onTimesLot }: GreeksTa
           <tfoot>
             <tr>
               <th scope="row" data-text>
-                Total
+                {timesLot ? 'Total' : `Total ${PER_LOT_SIZE}`}
               </th>
               <td />
               <Cells greeks={total} unknown={causesText(payoff.greeks_unknown)} />

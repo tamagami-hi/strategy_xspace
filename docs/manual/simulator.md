@@ -86,7 +86,7 @@ A figure that cannot be worked out reads "unknown" and why: no leg placed by the
 
 ## Greeks
 
-The **Greeks** tab lists each included leg with its IV (a future has none) and its delta, gamma, theta and vega, and their total. Delta is per rupee of the forward, gamma per rupee, theta in rupees per calendar day and vega in rupees per volatility point. They are per unit by default, one unit of the underlying whatever the lots held, signed for the side; **Whole position (lots × lot size)** shows them for the whole quantity (UI-19). A future's delta is its quantity. A leg whose IV is unknown shows why across its row, and the total is then unknown too.
+The **Greeks** tab lists each included leg with its IV (a future has none) and its delta, gamma, theta and vega, and their total. Delta is per rupee of the forward, gamma per rupee, theta in rupees per calendar day and vega in rupees per volatility point. They are per unit by default, signed for the side: each leg's row one unit of the underlying whatever the lots held, and the total the whole position over the lot size, "per unit of the lot size", so a leg of 2 lots weighs twice a leg of 1 (Q193); **Whole position (lots × lot size)** shows them for the whole quantity (UI-19). A future's delta is its quantity. A leg whose IV is unknown shows why across its row, and the total is then unknown too.
 
 ## Charts
 

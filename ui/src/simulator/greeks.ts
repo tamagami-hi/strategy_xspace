@@ -37,6 +37,15 @@ function summed(each: readonly Greeks[]): Greeks {
   })
 }
 
+function perLotSize(leg: PayoffLeg): Greeks | null {
+  if (leg.greeks === null) {
+    return null
+  }
+  return leg.quantity === 0 || leg.open_lots === 0 ? leg.greeks : divided(leg.greeks, Math.abs(leg.quantity) / leg.open_lots)
+}
+
+export const PER_LOT_SIZE = 'per unit of the lot size'
+
 export function totalGreeks(payoff: Payoff, whole: boolean): Greeks | null {
   if (payoff.greeks === null) {
     return null
@@ -44,7 +53,7 @@ export function totalGreeks(payoff: Payoff, whole: boolean): Greeks | null {
   if (whole) {
     return payoff.greeks
   }
-  const each = payoff.legs.map((leg) => legGreeks(leg, false))
+  const each = payoff.legs.map(perLotSize)
   return each.every((one) => one !== null) ? summed(each as Greeks[]) : null
 }
 

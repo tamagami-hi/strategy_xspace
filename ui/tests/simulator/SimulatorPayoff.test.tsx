@@ -109,7 +109,7 @@ describe('the simulator Greeks', () => {
     expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })).toHaveTextContent('-32.50')
   })
 
-  it('shows each Greek per unit unticked, whatever the lots held, and for the whole position ticked (UI-19)', async () => {
+  it('shows each leg per unit unticked, whatever the lots held, the total per unit of the lot size, and the whole position ticked (UI-19, Q193)', async () => {
     const one = payoffOf()
     const twice = (greeks: NonNullable<Payoff['legs'][number]['greeks']>) => ({ delta: greeks.delta * 2, gamma: greeks.gamma * 2, theta: greeks.theta * 2, vega: greeks.vega * 2 })
     const legs = one.legs.map((leg) => ({ ...leg, open_lots: 2, quantity: leg.quantity * 2, greeks: twice(leg.greeks!) }))
@@ -120,12 +120,30 @@ describe('the simulator Greeks', () => {
     const total = () => within(table).getByRole('row', { name: /Total/ })
     expect(call()).toHaveTextContent('-0.50')
     expect(call()).toHaveTextContent('7.00')
-    expect(total()).toHaveTextContent('-0.03')
-    expect(total()).toHaveTextContent('13.50')
+    expect(total()).toHaveTextContent('Total per unit of the lot size')
+    expect(total()).toHaveTextContent('-0.06')
+    expect(total()).toHaveTextContent('27.00')
     expect(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' })).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' }))
     expect(call()).toHaveTextContent('-65.00')
+    expect(total()).not.toHaveTextContent('per unit of the lot size')
     expect(total()).toHaveTextContent('-3.90')
     expect(total()).toHaveTextContent('1,755.00')
+  })
+
+  it('weights each leg by its lots, so 2 lots sold against 1 bought read short both ways (Q193)', async () => {
+    const one = payoffOf()
+    const sold = { ...one.legs[0], strike_paise: 2_600_000, open_lots: 2, quantity: -130, greeks: { delta: -52, gamma: -0.026, theta: 910, vega: -2_210 } }
+    const bought = { ...one.legs[0], leg: 2, strike_paise: 2_580_000, side: 'buy' as const, open_lots: 1, quantity: 65, greeks: { delta: 35.75, gamma: 0.013, theta: -455, vega: 1_105 } }
+    await payoffShown({ ...one, legs: [sold, bought], greeks: { delta: -16.25, gamma: -0.013, theta: 455, vega: -1_105 } })
+    await waitFor(() => expect(figure('Delta')).toHaveTextContent('-0.25'))
+    expect(screen.getByText('Totals per unit of the lot size')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Greeks' }))
+    const table = await screen.findByRole('table', { name: 'Greeks by leg' })
+    const total = () => within(table).getByRole('row', { name: /Total/ })
+    expect(total()).toHaveTextContent('-0.25')
+    expect(total()).toHaveTextContent('7.00')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' }))
+    expect(total()).toHaveTextContent('-16.25')
   })
 })
