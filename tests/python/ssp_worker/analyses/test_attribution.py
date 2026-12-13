@@ -7,7 +7,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from builders import daily_view
+from builders import daily_view, day_row, view_of
 from conftest import RESULTS, write_job
 
 from ssp_worker.analyses import ANALYSES, FULL
@@ -249,6 +249,29 @@ def test_a_book_whose_greeks_are_all_unknown_draws_no_figure():
     out = compute(viewed([FIRST], [HELD | blank]), NONE, {})
     assert set(out.figures) == {STACK}
     assert out.tables[BOOK].num_rows == 1
+
+
+def test_each_day_names_its_source_seconds_or_minutes():
+    days = [
+        day_row(FIRST["date"], 100, data_source="store"),
+        day_row(SECOND["date"], 100, data_source="candles"),
+        day_row(UNKNOWN["date"], 100, data_source="candles"),
+    ]
+    view = replace(viewed([FIRST, SECOND, UNKNOWN]), daily=view_of(days).daily)
+    out = compute(view, NONE, {})
+    assert out.tables[DAYS].column("source").to_pylist() == [
+        "seconds",
+        "minutes",
+        "minutes",
+    ]
+    params = out.items["attribution.delta"]["params"]
+    assert params["sources"] == {"seconds": 1, "minutes": 2}
+
+
+def test_a_day_the_view_does_not_list_names_no_source():
+    out = compute(viewed([FIRST]), NONE, {})
+    assert out.tables[DAYS].column("source").to_pylist() == [None]
+    assert "sources" not in out.items["attribution.delta"]["params"]
 
 
 def test_the_tables_are_the_rows_rust_gave():

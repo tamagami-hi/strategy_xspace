@@ -5,6 +5,7 @@ use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
+use crate::exposure::minutes::MinuteBasis;
 use crate::exposure::rows::AttributionRow;
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
@@ -62,6 +63,7 @@ pub fn attribute_in(
             sessions,
             step_seconds: STEP_SECONDS,
         },
+        minutes: MinuteBasis::default(),
     });
     let opened = part.dates();
     let source = stored.sources(archive);
@@ -196,5 +198,6 @@ pub fn hand_view(trades: Vec<Trade>, days: Vec<ViewDay>) -> StoredView {
         days,
         underlying: "NIFTY".to_string(),
         exchange: Exchange::Nse,
+        iv: None,
     }
 }

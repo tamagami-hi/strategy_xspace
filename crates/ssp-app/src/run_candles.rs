@@ -13,7 +13,6 @@ pub const PATH_NAMES: &str = "colour, low_first or high_first";
 pub const SLIPPAGE_WORDS: &str = "a whole number of paise, 0 or more";
 pub const IV_NAMES: &str = "fyers, black76 or black76_frames";
 const PATHS: [PathOrder; 3] = [PathOrder::Colour, PathOrder::LowFirst, PathOrder::HighFirst];
-const IV_FORMS: [IvForm; 3] = [IvForm::Fyers, IvForm::Black76, IvForm::Black76Frames];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunCandles {
@@ -34,7 +33,7 @@ pub fn path_named(name: &str) -> Option<PathOrder> {
 }
 
 pub fn iv_named(name: &str) -> Option<IvForm> {
-    IV_FORMS.into_iter().find(|form| form.name() == name)
+    IvForm::from_name(name)
 }
 
 pub fn slippage_of(value: &Value) -> Option<u32> {

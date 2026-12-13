@@ -1,3 +1,4 @@
+use super::minutes::{MinuteDays, Mixed};
 use super::walk::{DayPart, Stopped, walk};
 use crate::clock::sources::{SourceDays, Sources};
 use crate::clock::{ClockError, Opens};
@@ -23,6 +24,7 @@ pub struct Place<'a> {
     pub output: &'a Path,
     pub sources: Sources,
     pub store: Option<&'a StoreAccess>,
+    pub minutes: Option<MinuteDays>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -82,7 +84,10 @@ pub fn read_market<P: ViewPart>(
     stop: &AtomicBool,
 ) -> Result<(), StepError> {
     let dates = part.dates();
-    let source = source_of(place.sources, place.store);
+    let source = Mixed {
+        seconds: source_of(place.sources, place.store),
+        minutes: place.minutes,
+    };
     walk(source, dates, &mut part, progress, stop)?;
     published(place.view, place.output, |view| part.write(view))
 }

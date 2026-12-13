@@ -270,6 +270,7 @@ async fn start_jobs(
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
         span: span.clone(),
+        candles: candles.clone(),
     });
     let mut handlers = HashMap::from([
         (

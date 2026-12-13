@@ -1,10 +1,12 @@
 use super::attribution::Attributed;
 use super::holding::{Contract, Holding};
+use super::minutes::{MinuteDays, minute_dates};
 use super::rows::{ATTRIBUTION_FILE, BOOK_FILE, RECORD_FILE};
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::backtest::record::{RUN_FILE, RunRecord};
+use crate::candles::iv::IvForm;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::exchange::Exchange;
 use crate::results::ResultsError;
@@ -14,7 +16,7 @@ use crate::results::table::{read_table, write_table};
 use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::ViewDay;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const COLUMNS: [Column; 3] = [
     Column::Price(PriceField::Ltp),
@@ -28,6 +30,7 @@ pub struct StoredView {
     pub days: Vec<ViewDay>,
     pub underlying: String,
     pub exchange: Exchange,
+    pub iv: Option<IvForm>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -48,6 +51,20 @@ impl StoredView {
             days: read_table(&view.join(DAILY_FILE))?,
             underlying: record.underlying,
             exchange,
+            iv: record
+                .candles
+                .and_then(|candles| candles.iv)
+                .and_then(|name| IvForm::from_name(&name)),
+        })
+    }
+
+    pub fn minute_days(&self, root: &Path, iv: Option<IvForm>) -> Option<MinuteDays> {
+        Some(MinuteDays {
+            root: PathBuf::from(root),
+            exchange: self.exchange,
+            underlying: Underlying::from_name(&self.underlying)?,
+            iv,
+            dates: minute_dates(&self.days),
         })
     }
 

@@ -25,6 +25,12 @@ impl IvForm {
         }
     }
 
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Fyers, Self::Black76, Self::Black76Frames]
+            .into_iter()
+            .find(|form| form.name() == name)
+    }
+
     pub fn at_every_frame(self) -> bool {
         self == Self::Black76Frames
     }

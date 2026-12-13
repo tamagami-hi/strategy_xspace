@@ -10,6 +10,7 @@ use crate::walk_forward;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::market_read::{ATTRIBUTION, folder_name};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE};
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::fills::{FILLS_FILE, Fill};
@@ -102,6 +103,8 @@ fn files_under(folder: &Path, under: &str, found: &mut Vec<String>) {
 pub(crate) fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
     let mut found = Vec::new();
     files_under(folder, "", &mut found);
+    let read_after = folder_name(&format!("{ANALYSIS_DIR}/{BASE_VIEW}"), ATTRIBUTION);
+    found.retain(|file| !file.starts_with(&read_after));
     found.sort();
     let read = |file: String| {
         let bytes = fs::read(folder.join(&file)).unwrap();

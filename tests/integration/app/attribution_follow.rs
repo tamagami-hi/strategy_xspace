@@ -1,15 +1,17 @@
 use crate::builder::ended;
 use crate::limits::support::{Ready, adjustment, ready, send};
-use crate::market_read::{ask_for, asked, job_ended};
+use crate::market_read::{ask_for, asked, job_ended, rate};
 use crate::runs::post_run;
 use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
-use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_app::clock::Clock;
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::builder::run_folder;
 use ssp_app::jobs::market_read::ATTRIBUTION;
+use ssp_core::exposure::minutes::NO_IV_FORM;
+use ssp_core::exposure::rows::{ATTRIBUTION_FILE, AttributionRow};
+use ssp_core::results::table::read_table;
 use std::path::Path;
 use uuid::Uuid;
 
@@ -153,30 +155,50 @@ async fn an_attribution_is_asked_for_again_once_the_automatic_one_has_ended() {
     ready.work.app.stop().await;
 }
 
-#[tokio::test]
-async fn a_run_on_candles_alone_reads_no_quotes_so_it_carries_no_attribution() {
+async fn candle_rows(iv: Value) -> Vec<AttributionRow> {
     let app = candle_app(Some(&candle_week())).await;
+    rate(&app, "2026-01-01").await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let posted = post_run(&app, &ann, ohlc_body(strategy, colour())).await;
+    let mut candles = colour();
+    candles["iv"] = iv;
+    let posted = post_run(&app, &ann, ohlc_body(strategy, candles)).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
-    let path = format!("/api/v1/runs/{run}/adjustments");
-    let settings = json!({"settings": {"slippage_pct_ppb": 1_000}});
-    let adjusted = app.call(Method::POST, &path, &ann, Some(settings)).await;
-    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
-    assert!(attributions(&app.pool, run).await.is_empty());
-    let full: i64 = sqlx::query_scalar(
-        "select count(*) from analyses where kind = 'full' and subject_ids = array[$1]",
-    )
-    .bind(run)
-    .fetch_one(&app.pool)
-    .await
-    .unwrap();
-    assert_eq!(full, 2);
+    let found = attributions(&app.pool, run).await;
+    assert_eq!(
+        found.len(),
+        1,
+        "a run on candles alone works out its attribution"
+    );
+    assert_eq!(found[0].adjustment_id, None);
+    assert_eq!(read_ended(&app.pool, &found[0]).await, "done");
+    let view = app.data_path().join(&found[0].output_path).join("view");
+    let rows = read_table(&view.join(ATTRIBUTION_FILE)).unwrap();
     app.stop().await;
+    rows
+}
+
+#[tokio::test]
+async fn a_run_on_candles_alone_reads_its_days_from_the_minute_files() {
+    let rows = candle_rows(json!("black76")).await;
+    let dates: Vec<String> = rows.iter().map(|row| row.date.to_string()).collect();
+    assert_eq!(dates, ["2026-07-29", "2026-07-30"]);
+    for row in &rows {
+        assert_eq!(row.unknown, None, "{row:?}");
+        assert!(row.reads > 0, "{row:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_candle_run_with_no_iv_form_says_so_and_never_no_market_data() {
+    let rows = candle_rows(Value::Null).await;
+    assert!(!rows.is_empty());
+    for row in &rows {
+        assert_eq!(row.unknown.as_deref(), Some(NO_IV_FORM), "{row:?}");
+    }
 }
 
 pub async fn automatic_of(pool: &PgPool, run: Uuid) -> Uuid {

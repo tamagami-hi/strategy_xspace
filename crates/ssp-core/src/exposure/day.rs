@@ -1,6 +1,6 @@
 use super::holding::Holding;
 use super::leg::{Carried, Closed, LegDay};
-use super::read::{closing_value, frame_second, pricing_at, read_contract};
+use super::read::{ReadBasis, closing_value, frame_second, pricing_at, read_contract};
 use super::rows::{BookRow, DAY_END, FILL};
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
@@ -162,7 +162,7 @@ pub fn read_day(
     day: &Arc<SourceDays>,
     held: &[&Holding],
     carried: &mut BTreeMap<u32, Carried>,
-    window: Window,
+    (window, basis): (Window, ReadBasis<'_>),
 ) -> DayRead {
     let date = day.date();
     let mut view = View::new(Arc::clone(day), registry);
@@ -173,13 +173,18 @@ pub fn read_day(
     let mut book = Vec::new();
     for second in read_seconds(held, date, window, market.step_seconds) {
         view.advance(second);
-        let pricing = pricing_at(&view, market.rates, market.sessions);
+        let pricing = pricing_at(&view, market.rates, market.sessions, basis);
         for leg in &mut legs {
             let holding = leg.holding;
             if (first_second(holding, date, window)..=last_second(holding, date, window))
                 .contains(&second)
             {
-                leg.take(read_contract(&view, pricing.as_ref(), &holding.contract));
+                leg.take(read_contract(
+                    &view,
+                    pricing.as_ref(),
+                    &holding.contract,
+                    basis,
+                ));
             }
         }
         for fill in fills_at(&legs, second, date) {

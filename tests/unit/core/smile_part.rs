@@ -52,6 +52,7 @@ fn stepped(
         output: out.path(),
         sources: sources(underlying, archive),
         store: None,
+        minutes: None,
     };
     read_market(part, place, &mut |_, _| {}, &AtomicBool::new(false)).unwrap();
     let written = out.path().join(VIEW_DIR);

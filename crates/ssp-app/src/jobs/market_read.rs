@@ -10,6 +10,7 @@ use sqlx::{PgConnection, PgPool};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::exposure::attribution::{Attribution, Given, STEP_SECONDS};
 use ssp_core::exposure::day::Market;
+use ssp_core::exposure::minutes::MinuteBasis;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
 use ssp_core::margin::rows::MarginRecord;
@@ -40,6 +41,7 @@ pub struct MarketRead {
     pub app_data: PathBuf,
     pub cache: Option<PathBuf>,
     pub span: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
 }
 
 pub enum ReadEnd<'a> {
@@ -57,6 +59,7 @@ struct Request {
     output: PathBuf,
     archive: PathBuf,
     store: Option<StoreAccess>,
+    candles: Option<PathBuf>,
     span: Option<SpanFolder>,
     sessions: Vec<SessionRow>,
     holidays: Vec<HolidayRow>,
@@ -170,6 +173,7 @@ fn read_smile(
         output: &request.output,
         sources: smile::sources(&stored.underlying, &request.archive),
         store: request.store.as_ref(),
+        minutes: None,
     };
     read_market(part, place, progress, stop).map_err(text)
 }
@@ -190,12 +194,18 @@ fn read_attribution(
             sessions: &request.sessions,
             step_seconds: STEP_SECONDS,
         },
+        minutes: MinuteBasis {
+            folder: request.candles.is_some(),
+            iv: stored.iv,
+        },
     });
+    let candles = request.candles.as_deref();
     let place = Place {
         view: &request.view,
         output: &request.output,
         sources: stored.sources(&request.archive),
         store: request.store.as_ref(),
+        minutes: candles.and_then(|root| stored.minute_days(root, stored.iv)),
     };
     read_market(part, place, progress, stop).map_err(text)
 }
@@ -222,6 +232,7 @@ impl MarketRead {
                 limit: LIMIT_BYTES,
                 allow_untrusted: found.include_untrusted_days,
             }),
+            candles: self.candles.clone(),
             span: self
                 .span
                 .as_ref()

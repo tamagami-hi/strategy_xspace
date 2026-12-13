@@ -4,6 +4,7 @@ use serde::Serialize;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::exposure::attribution::{Attributed, Attribution, Given as Read};
 use ssp_core::exposure::day::Market;
+use ssp_core::exposure::minutes::MinuteBasis;
 use ssp_core::exposure::rows::AttributionRow;
 use ssp_core::exposure::step::ViewPart;
 use ssp_core::exposure::stored::StoredView;
@@ -119,6 +120,7 @@ pub fn read_steps(
                     sessions: &rows.sessions,
                     step_seconds: *step,
                 },
+                minutes: MinuteBasis::default(),
             })
         })
         .collect();

@@ -37,6 +37,10 @@ NO_ROWS = "the book held nothing on a kept day"
 NO_GROSS = "the days read have no gross"
 NO_READS = "no read was made"
 NO_PERCENTAGE = "the view sets no slippage percentage"
+SOURCE = "source"
+MINUTES = "minutes"
+SECONDS = "seconds"
+FROM_CANDLES = "candles"
 
 
 def attribution_of(view: View):
@@ -67,6 +71,26 @@ def reasons(rows: list[dict]) -> dict:
         if row["unknown"] is not None:
             found[row["unknown"]] = found.get(row["unknown"], 0) + 1
     return found
+
+
+def source_of(found: str | None) -> str | None:
+    if found is None:
+        return None
+    return MINUTES if found == FROM_CANDLES else SECONDS
+
+
+def sources_of(view: View, rows: list[dict]) -> list:
+    daily = view.daily.select(["date", "data_source"]).to_pylist()
+    by_date = {day["date"]: source_of(day["data_source"]) for day in daily}
+    return [by_date.get(row["date"]) for row in rows]
+
+
+def counted(sources: list) -> dict:
+    found = {}
+    for source in sources:
+        if source is not None:
+            found[source] = found.get(source, 0) + 1
+    return {"sources": found} if found else {}
 
 
 def params_of(record: dict, rows: list[dict]) -> dict:
@@ -165,7 +189,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     attribution = attribution_of(view)
     rows = rows_of(attribution.days)
     checked(rows)
-    params = params_of(attribution.record, rows)
+    sources = sources_of(view, rows)
+    params = params_of(attribution.record, rows) | counted(sources)
     params |= held_reading(view.record["kept_days"], len(rows))
     items = {f"{NAME}.{part}": total_item(rows, part, params) for part in TOTALS}
     items[PCT_SLIPPAGE] = pct_item(view, rows, params)
@@ -173,7 +198,12 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     items[COVERAGE] = coverage_item(rows, params)
     return Output(
         items=items,
-        tables={DAYS: attribution.days, BOOK: attribution.book},
+        tables={
+            DAYS: attribution.days.append_column(
+                SOURCE, pa.array(sources, pa.string())
+            ),
+            BOOK: attribution.book,
+        },
         figures=drawn(
             {STACK: stack_of(rows), BOOK: book_of(rows_of(attribution.book))}
         ),

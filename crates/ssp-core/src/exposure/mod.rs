@@ -2,6 +2,7 @@ pub mod attribution;
 pub mod day;
 pub mod holding;
 pub mod leg;
+pub mod minutes;
 pub mod read;
 pub mod rows;
 pub mod step;
@@ -18,6 +19,9 @@ mod attribution_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/carried.rs"]
 mod carried;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/minutes.rs"]
+mod minutes_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/step.rs"]
 mod step_tests;

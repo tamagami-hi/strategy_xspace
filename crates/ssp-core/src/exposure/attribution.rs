@@ -1,6 +1,11 @@
 use super::day::{Market, Window, read_day, window_of};
 use super::holding::Holding;
 use super::leg::{Carried, Closed, Parts};
+use super::minutes::{
+    MinuteBasis, NO_CANDLE_FOLDER, NO_IV_FORM, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE, listed,
+    minute_dates, not_opened_reason,
+};
+use super::read::ReadBasis;
 use super::rows::{AttributionRecord, AttributionRow, BookRow, CONVENTION, RateRead, TIME_BASIS};
 use super::step::ViewPart;
 use super::stored::write_attribution;
@@ -40,6 +45,7 @@ pub struct Given<'a> {
     pub trades: &'a [Trade],
     pub days: &'a [ViewDay],
     pub market: Market<'a>,
+    pub minutes: MinuteBasis,
 }
 
 pub struct Attribution<'a> {
@@ -51,6 +57,7 @@ pub struct Attribution<'a> {
     book: Vec<BookRow>,
     opening: Vec<Date>,
     registry: Registry,
+    minute_dates: BTreeSet<Date>,
 }
 
 fn rounded(paise: f64) -> Option<i64> {
@@ -132,6 +139,7 @@ fn day_row(day: &ViewDay, closed: &[(u32, Closed)]) -> AttributionRow {
 impl<'a> Attribution<'a> {
     pub fn new(given: Given<'a>) -> Self {
         let holdings = given.trades.iter().filter_map(Holding::of).collect();
+        let minute_dates = minute_dates(given.days);
         let mut attribution = Self {
             given,
             holdings,
@@ -141,6 +149,7 @@ impl<'a> Attribution<'a> {
             book: Vec::new(),
             opening: Vec::new(),
             registry: Registry::default(),
+            minute_dates,
         };
         attribution.plan();
         attribution
@@ -156,9 +165,35 @@ impl<'a> Attribution<'a> {
         !needed || rate_in_force(self.given.market.rates, date).is_some()
     }
 
+    fn holds_option(&self, date: Date) -> bool {
+        let options = self.holdings.iter().filter(|h| h.is_option());
+        options.into_iter().any(|holding| holding.held_on(date))
+    }
+
+    fn unopenable(&self, date: Date) -> Option<&'static str> {
+        let minutes = self.given.minutes;
+        match self.minute_dates.contains(&date) {
+            false => None,
+            true if !minutes.folder => Some(NO_CANDLE_FOLDER),
+            true if minutes.iv.is_none() && self.holds_option(date) => Some(NO_IV_FORM),
+            true => None,
+        }
+    }
+
+    fn unread_reason(&self, date: Date) -> &'static str {
+        match self.minute_dates.contains(&date) {
+            true => self.unopenable(date).unwrap_or(NO_MINUTE_FILE),
+            false => NO_MARKET_DATA,
+        }
+    }
+
     fn wanted(&self, day: &ViewDay) -> bool {
         let date = day.day.date;
-        day.kept && day.day.gross_pnl.is_some() && self.holds(date) && self.has_rate(date)
+        day.kept
+            && day.day.gross_pnl.is_some()
+            && self.holds(date)
+            && self.has_rate(date)
+            && self.unopenable(date).is_none()
     }
 
     fn feeds(&self, day: &ViewDay, next: Option<&&ViewDay>) -> bool {
@@ -166,6 +201,7 @@ impl<'a> Attribution<'a> {
         next.is_some_and(|next| {
             self.wanted(next)
                 && self.has_rate(date)
+                && self.unopenable(date).is_none()
                 && self
                     .holdings
                     .iter()
@@ -187,7 +223,7 @@ impl<'a> Attribution<'a> {
             let why = match (self.has_rate(date), day.day.gross_pnl) {
                 (false, _) => NO_RISK_FREE_RATE,
                 (true, None) => GROSS_UNKNOWN,
-                (true, Some(_)) => NO_MARKET_DATA,
+                (true, Some(_)) => self.unread_reason(date),
             };
             self.rows.insert(date, unknown_row(day, why));
         }
@@ -202,7 +238,22 @@ impl<'a> Attribution<'a> {
         dates.filter(|earlier| *earlier < date).max()
     }
 
+    fn basis<'d>(&self, day: &'d SourceDays) -> ReadBasis<'d> {
+        let minute = self.minute_dates.contains(&day.date());
+        match (minute, self.given.minutes.iv) {
+            (true, Some(form)) => ReadBasis::Minutes {
+                form,
+                iv: day.candle_iv(),
+            },
+            _ => ReadBasis::Quotes,
+        }
+    }
+
     fn readable(&self, day: &SourceDays, held: &[&Holding]) -> Result<Window, &'static str> {
+        let minute = self.minute_dates.contains(&day.date());
+        if minute && !listed(day.chain(), held) {
+            return Err(NOT_IN_CHAIN_FILE);
+        }
         let reads_the_axis = held.iter().any(|holding| holding.is_option());
         if reads_the_axis && day.chain().is_some_and(DayColumns::axis_untrusted) {
             return Err(AXIS_UNTRUSTED);
@@ -278,13 +329,14 @@ impl DayPart for Attribution<'_> {
             self.carried.clear();
         }
         self.carried_from = Some(date);
+        let basis = self.basis(day);
         let read = read_day(
             &self.given.market,
             &self.registry,
             day,
             &held,
             &mut self.carried,
-            window,
+            (window, basis),
         );
         for (trade, closed) in &read.closed {
             let carried_on = self.holdings.iter().find(|h| h.trade == *trade);
@@ -303,5 +355,14 @@ impl DayPart for Attribution<'_> {
 
     fn not_opened(&mut self, date: Date, error: &ClockError) {
         tracing::warn!(%date, %error, "attribution: the day will not open");
+        let minute = self.minute_dates.contains(&date);
+        let Some(viewed) = self.view_day(date).filter(|day| day.kept && minute) else {
+            return;
+        };
+        let planned = self.rows.get(&date).and_then(|row| row.unknown.as_deref());
+        if planned == Some(NO_MINUTE_FILE) {
+            self.rows
+                .insert(date, unknown_row(viewed, not_opened_reason(error)));
+        }
     }
 }

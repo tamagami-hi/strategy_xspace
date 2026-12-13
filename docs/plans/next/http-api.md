@@ -178,7 +178,7 @@ While a hold-out is locked and unspent, every run, sweep and walk-forward of tha
 
 ## 6. Analyses
 
-Every run, sweep, walk-forward and new adjustment gets an analysis automatically (PY-2): its id is in the run's or the adjustment's response, and its outputs are read through the routes below. A run that reads quotes (`per_second` or `hybrid`) and each new adjustment of one also get the view's Greek attribution (ANA-39), and with a SPAN folder its margin (D41), each an analysis of its own listed under the view; asking for one of these while it is unfinished is `409 conflict`. A user may also ask for one: a comparison of runs, or another kind, parameters or seed.
+Every run, sweep, walk-forward and new adjustment gets an analysis automatically (PY-2): its id is in the run's or the adjustment's response, and its outputs are read through the routes below. Every run, and each new adjustment of a run that reads quotes (`per_second` or `hybrid`), also gets the view's Greek attribution (ANA-39), and with a SPAN folder its margin (D41), each an analysis of its own listed under the view; asking for one of these while it is unfinished is `409 conflict`. A user may also ask for one: a comparison of runs, or another kind, parameters or seed.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
