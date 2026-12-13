@@ -34,8 +34,6 @@ const MONEY_OF: Record<string, readonly string[]> = {
   options_rank_buckets: ['mean_net_pnl', 'ci_low', 'ci_high'],
   charts_breakdowns: ['net_pnl', 'mean_net_pnl', 'ci_low', 'ci_high'],
   conditional: ['ci_low', 'ci_high'],
-  regimes_markov_conditional: ['ci_low', 'ci_high'],
-  regimes_hmm_conditional: ['ci_low', 'ci_high'],
   ...Object.fromEntries(
     ['entry_time', 'entry_dte', 'filters', 'triggers', 'exits_stop_sweep', 'exits_target_sweep'].map((table) => [
       table,
