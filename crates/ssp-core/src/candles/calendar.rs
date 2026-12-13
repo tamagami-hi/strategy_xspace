@@ -12,6 +12,7 @@ pub struct CandleDate {
     pub spot: bool,
     pub chain: bool,
     pub vix: bool,
+    pub futures: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -49,6 +50,7 @@ pub fn index_days_at(
     let chains = walk.dates(&at(Segment::Chain, exchange, Some(name)), true);
     let spots = walk.dates(&at(Segment::Index, exchange, Some(name)), true);
     let vixes = walk.dates(&at(Segment::Index, vix_exchange, Some(INDIA_VIX)), false);
+    let futures = walk.dates(&at(Segment::Futures, exchange, Some(name)), false);
     let days = chains
         .union(&spots)
         .map(|date| CandleDate {
@@ -56,6 +58,7 @@ pub fn index_days_at(
             spot: spots.contains(date),
             chain: chains.contains(date),
             vix: vixes.contains(date),
+            futures: futures.contains(date),
         })
         .collect();
     Ok(walk.into_calendar(days))
@@ -66,13 +69,22 @@ pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
     let mut walk = Walk::new(root);
     let equity = walk.dates(&group(Segment::Equity, exchange, None), true);
     let chains = walk.dates(&group(Segment::Chain, exchange, Some(name)), true);
+    let futures: BTreeSet<Date> = Exchange::ALL
+        .into_iter()
+        .flat_map(|held| walk.dates(&group(Segment::Futures, held, Some(name)), true))
+        .collect();
     let days = equity
-        .union(&chains)
+        .iter()
+        .chain(&chains)
+        .chain(&futures)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
         .map(|date| CandleDate {
             date: *date,
             spot: equity.contains(date),
             chain: chains.contains(date),
             vix: false,
+            futures: futures.contains(date),
         })
         .collect();
     Ok(walk.into_calendar(days))
@@ -88,6 +100,7 @@ pub fn equity_days(root: &Path, exchange: Exchange) -> Calendar {
             spot: true,
             chain: false,
             vix: false,
+            futures: false,
         })
         .collect();
     walk.into_calendar(days)

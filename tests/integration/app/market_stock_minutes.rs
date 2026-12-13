@@ -60,8 +60,8 @@ async fn a_stock_s_minute_days_are_the_equity_days_whose_header_lists_it() {
     read_lists(&held).await;
     let mm = stock_days(&held, "M%26M").await;
     let expected = json!([
-        {"date": "2024-03-27", "spot": true, "chain": false},
-        {"date": "2024-03-28", "spot": true, "chain": false},
+        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
     ]);
     assert_eq!(mm["days"], expected, "{mm}");
     assert_eq!(mm["unread_days"], 0);
@@ -81,8 +81,8 @@ async fn a_refused_equity_header_leaves_its_day_unknown_and_names_the_file() {
     read_lists(&held).await;
     let mm = stock_days(&held, "M%26M").await;
     let expected = json!([
-        {"date": "2024-03-27", "spot": null, "chain": false},
-        {"date": "2024-03-28", "spot": true, "chain": false},
+        {"date": "2024-03-27", "spot": null, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
     ]);
     assert_eq!(mm["days"], expected, "{mm}");
     assert_eq!(mm["unreadable"], json!([EQUITY_27]), "{mm}");
@@ -102,9 +102,33 @@ async fn a_stock_s_own_chain_folder_marks_its_chain_days() {
     let mm = stock_days(&held, "M%26M").await;
     assert_eq!(
         mm["days"][1],
-        json!({"date": "2024-03-28", "spot": true, "chain": true})
+        json!({"date": "2024-03-28", "spot": true, "chain": true, "futures": false})
     );
     assert_eq!(mm["days"][0]["chain"], false, "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_s_futures_folders_on_either_exchange_mark_and_add_its_days() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let future = candle_root().join("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    for (exchange, day) in [("NSE", "2024-03-28"), ("BSE", "2024-04-01")] {
+        let folder = copy
+            .path()
+            .join(format!("1MIN/FUTURES/{exchange}/M_M/2024"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::copy(&future, folder.join(format!("{day}.bin.zst"))).unwrap();
+    }
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let mm = stock_days(&held, "M%26M").await;
+    let expected = json!([
+        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "chain": false, "futures": true},
+        {"date": "2024-04-01", "spot": false, "chain": false, "futures": true},
+    ]);
+    assert_eq!(mm["days"], expected, "{mm}");
     held.app.stop().await;
 }
 

@@ -42,13 +42,14 @@ fn read_stock(lists: &StockLists, root: &std::path::Path, name: &str) -> Option<
             _ => {}
         }
         let spot = spot_of(&lists, day.spot, name, day.date);
-        if spot == json!(false) && !day.chain {
+        if spot == json!(false) && !day.chain && !day.futures {
             continue;
         }
         days.push(json!({
             "date": day.date.to_string(),
             "spot": spot,
             "chain": day.chain,
+            "futures": day.futures,
         }));
     }
     Some(StockRead {

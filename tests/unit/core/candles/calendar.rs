@@ -9,25 +9,42 @@ fn day(date: Date, spot: bool, chain: bool, vix: bool) -> CandleDate {
         spot,
         chain,
         vix,
+        futures: false,
+    }
+}
+
+fn with_futures(date: Date, spot: bool, chain: bool) -> CandleDate {
+    CandleDate {
+        futures: true,
+        ..day(date, spot, chain, false)
+    }
+}
+
+fn touch(root: &Path, folder: &str, days: &[&str]) {
+    let year = root.join(folder).join(&days[0][..4]);
+    fs::create_dir_all(&year).unwrap();
+    for day in days {
+        fs::write(year.join(format!("{day}.bin.zst")), b"").unwrap();
     }
 }
 
 #[test]
-fn an_index_lists_its_spot_chain_and_vix_days_from_their_names() {
+fn an_index_lists_its_spot_chain_and_vix_days_from_their_names_and_marks_its_futures() {
+    let futures = |date| CandleDate {
+        futures: true,
+        ..day(date, true, true, true)
+    };
     let nifty = index_days(&ohlc(), "NIFTY").unwrap();
     assert_eq!(
         nifty.days,
         vec![
             day(date!(2018 - 03 - 01), true, false, true),
             day(date!(2018 - 03 - 02), true, false, false),
-            day(date!(2026 - 10 - 29), true, true, true),
+            futures(date!(2026 - 10 - 29)),
         ]
     );
     let sensex = index_days(&ohlc(), "SENSEX").unwrap();
-    assert_eq!(
-        sensex.days,
-        vec![day(date!(2024 - 03 - 28), true, true, true)]
-    );
+    assert_eq!(sensex.days, vec![futures(date!(2024 - 03 - 28))]);
     assert!(sensex.skipped.is_empty() && sensex.unreadable.is_empty());
 }
 
@@ -81,6 +98,46 @@ fn a_stock_s_chain_folder_marks_its_chain_days_and_adds_its_own() {
     let equity_only = equity_days(copy.path(), Exchange::Nse);
     let dates: Vec<Date> = equity_only.days.iter().map(|found| found.date).collect();
     assert_eq!(dates, vec![date!(2024 - 03 - 27), date!(2024 - 03 - 28)]);
+}
+
+#[test]
+fn a_stock_s_futures_folders_on_either_exchange_mark_their_days_and_add_their_own() {
+    let copy = tempfile::tempdir().unwrap();
+    touch(
+        copy.path(),
+        "1MIN/EQUITY/NSE",
+        &["2024-03-27", "2024-03-28"],
+    );
+    touch(
+        copy.path(),
+        "1MIN/FUTURES/NSE/M_M",
+        &["2024-03-28", "2024-04-01"],
+    );
+    touch(
+        copy.path(),
+        "1MIN/FUTURES/BSE/M_M",
+        &["2024-04-01", "2024-04-02"],
+    );
+    touch(copy.path(), "1MIN/FUTURES/BSE/AXISBANK", &["2024-04-03"]);
+    let stock = stock_days(copy.path(), "M&M").unwrap();
+    assert_eq!(
+        stock.days,
+        vec![
+            day(date!(2024 - 03 - 27), true, false, false),
+            with_futures(date!(2024 - 03 - 28), true, false),
+            with_futures(date!(2024 - 04 - 01), false, false),
+            with_futures(date!(2024 - 04 - 02), false, false),
+        ]
+    );
+    let bse_only = stock_days(copy.path(), "AXISBANK").unwrap();
+    assert_eq!(
+        bse_only.days,
+        vec![
+            day(date!(2024 - 03 - 27), true, false, false),
+            day(date!(2024 - 03 - 28), true, false, false),
+            with_futures(date!(2024 - 04 - 03), false, false),
+        ]
+    );
 }
 
 #[test]
