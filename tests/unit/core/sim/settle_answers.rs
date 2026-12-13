@@ -162,8 +162,8 @@ fn rounded(values: &[i64], price: i64) {
             proxy.sum_paise,
             Some(values.iter().copied().map(i128::from).sum())
         );
-        assert_eq!(proxy.captured_seconds, values.len() as u32);
-        assert_eq!(proxy.expected_seconds, 1_800);
+        assert_eq!(proxy.captured, values.len() as u32);
+        assert_eq!(proxy.expected, 1_800);
         assert_eq!(proxy.unknown, None);
     }
 }

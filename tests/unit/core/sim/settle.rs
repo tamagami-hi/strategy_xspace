@@ -36,7 +36,7 @@ fn the_mean_uses_only_known_captured_spots_in_the_half_open_window() {
         assert_eq!(value.sum_paise, Some(7_560_000));
         assert_eq!(value.first_second, start);
         assert_eq!(value.last_second, Some(close - 1));
-        assert_eq!((value.captured_seconds, value.expected_seconds), (3, 1_800));
+        assert_eq!((value.captured, value.expected), (3, 1_800));
         assert_eq!(value.unknown, None);
     }
 }
@@ -60,8 +60,8 @@ fn the_auction_regime_takes_the_last_known_spot_at_or_before_the_close_in_force(
             assert_eq!(value.kind, ProxyKind::LastSpot);
             assert_eq!(value.price_paise, Some(2_530_000));
             assert_eq!(value.last_second, Some(close));
-            assert_eq!(value.captured_seconds, 3);
-            assert_eq!(u64::from(value.expected_seconds), close - open + 1);
+            assert_eq!(value.captured, 3);
+            assert_eq!(u64::from(value.expected), close - open + 1);
         }
     }
 }
@@ -81,7 +81,7 @@ fn a_zero_or_missing_spot_is_skipped_and_never_repaired() {
     let value = value.unwrap();
     assert_eq!(value.price_paise, Some(2_520_000));
     assert_eq!(value.last_second, Some(close - 3));
-    assert_eq!(value.captured_seconds, 1);
+    assert_eq!(value.captured, 1);
     for date in [date!(2026 - 07 - 31), date!(2026 - 08 - 03)] {
         let open = at(date, time!(09:15));
         let close = at(date, time!(15:40));
@@ -89,7 +89,7 @@ fn a_zero_or_missing_spot_is_skipped_and_never_repaired() {
         assert!(value.is_some());
         let value = value.unwrap();
         assert_eq!(value.price_paise, None);
-        assert_eq!(value.captured_seconds, 0);
+        assert_eq!(value.captured, 0);
         assert_eq!(value.unknown, Some("no_settlement_spot"));
     }
 }
@@ -121,7 +121,7 @@ fn a_fractional_paisa_mean_is_rounded_without_losing_its_exact_sum_or_count() {
     let value = value.unwrap();
     assert_eq!(value.price_paise, Some(102));
     assert_eq!(value.sum_paise, Some(203));
-    assert_eq!(value.captured_seconds, 2);
+    assert_eq!(value.captured, 2);
     assert_eq!(value.unknown, None);
 }
 

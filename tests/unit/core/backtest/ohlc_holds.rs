@@ -110,8 +110,11 @@ fn a_positional_run_on_candles_settles_at_expiry_on_the_rounded_proxy() {
         .find(|event| event.kind == "settlement")
         .unwrap();
     let detail: Value = serde_json::from_str(&settlement.detail).unwrap();
-    assert_eq!(detail["sum_paise"], (120 * 2_500_000 + 6_060).to_string());
-    assert_eq!(detail["captured_seconds"], 120);
+    assert_eq!(detail["sum_paise"], (30 * 2_500_000 + 1_515).to_string());
+    assert_eq!(detail["captured_minutes"], 30);
+    assert_eq!(detail["expected_minutes"], 30);
+    assert_eq!(detail["gap_minutes"], 0);
+    assert_eq!(detail.get("captured_seconds"), None);
     assert_eq!(detail["spot_paise"], proxy);
     assert_eq!(detail["cash_paise"], intrinsic);
     assert_eq!(detail["approximate"], true);

@@ -21,7 +21,7 @@ use crate::results::trades::Trade;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
-use crate::sim::settle::spot_proxy;
+use crate::sim::settle::{minute_proxy, spot_proxy};
 use crate::spec::breakout::DayRange;
 use crate::spec::document::Document;
 use crate::spec::expressions::ExpressionDay;
@@ -258,9 +258,15 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             let document = self.strategy.rules_document();
             let (samples, source) =
                 super::matrix::settlement_spots(&self.view, &self.day, document);
-            if let Some(proxy) =
-                spot_proxy(self.day.date(), self.window.open, close, close, samples)
-            {
+            let date = self.day.date();
+            let proxy = match self.day.walked() {
+                Some(walked) => {
+                    let closes = |second| walked.grid.closes(second);
+                    minute_proxy(date, (self.window.open, close, close), samples, closes)
+                }
+                None => spot_proxy(date, self.window.open, close, close, samples),
+            };
+            if let Some(proxy) = proxy {
                 let settled = self.sim.settle_expiry(close, &proxy.from_source(source));
                 let mark = self.sim.mark(&self.view, close);
                 let realised = self

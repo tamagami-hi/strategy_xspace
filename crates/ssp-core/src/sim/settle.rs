@@ -49,6 +49,23 @@ impl ProxySource {
     }
 }
 
+const MINUTES_EXPECTED: u32 = 30;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counted {
+    Seconds,
+    Minutes,
+}
+
+impl Counted {
+    fn names(self) -> [&'static str; 3] {
+        match self {
+            Self::Seconds => ["captured_seconds", "expected_seconds", "gap_seconds"],
+            Self::Minutes => ["captured_minutes", "expected_minutes", "gap_minutes"],
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpotProxy {
     pub date: Date,
@@ -56,8 +73,9 @@ pub struct SpotProxy {
     pub kind: ProxyKind,
     pub first_second: u64,
     pub last_second: Option<u64>,
-    pub captured_seconds: u32,
-    pub expected_seconds: u32,
+    pub captured: u32,
+    pub expected: u32,
+    pub counted: Counted,
     pub sum_paise: Option<i128>,
     pub price_paise: Option<i64>,
     pub unknown: Option<&'static str>,
@@ -81,8 +99,9 @@ impl SpotProxy {
                 close_second
             },
             last_second: None,
-            captured_seconds: 0,
-            expected_seconds: if kind == ProxyKind::Mean30Minutes {
+            captured: 0,
+            counted: Counted::Seconds,
+            expected: if kind == ProxyKind::Mean30Minutes {
                 1_800
             } else {
                 0
@@ -118,13 +137,52 @@ pub fn spot_proxy(
             u32::try_from(close.checked_sub(open)?.checked_add(1)?).ok()?,
         ),
     };
+    let window = samples
+        .into_iter()
+        .filter(|(second, _)| *second >= first && *second < after && *second <= close);
+    let counted = Counted::Seconds;
+    Some(averaged(
+        (date, close, kind),
+        (first, expected, counted),
+        window,
+    ))
+}
+
+pub fn minute_proxy(
+    date: Date,
+    (open, close, now): (u64, u64, u64),
+    frames: impl IntoIterator<Item = (u64, Option<i64>)>,
+    closes: impl Fn(u64) -> bool,
+) -> Option<SpotProxy> {
+    let kind = ProxyKind::on(date);
+    if kind == ProxyKind::LastSpot {
+        return spot_proxy(date, open, close, now, frames);
+    }
+    if now < close {
+        return None;
+    }
+    let first = unix_second(date, time!(15:00));
+    let last = unix_second(date, time!(15:30));
+    let window = frames.into_iter().filter(|(second, _)| {
+        *second > first && *second <= last && *second <= close && closes(*second)
+    });
+    let counted = Counted::Minutes;
+    Some(averaged(
+        (date, close, kind),
+        (first, MINUTES_EXPECTED, counted),
+        window,
+    ))
+}
+
+fn averaged(
+    (date, close, kind): (Date, u64, ProxyKind),
+    (first, expected, counted): (u64, u32, Counted),
+    window: impl Iterator<Item = (u64, Option<i64>)>,
+) -> SpotProxy {
     let mut captured = 0;
     let mut sum = Some(0i128);
     let mut last: Option<(u64, i64)> = None;
-    for (second, price) in samples {
-        if second < first || second >= after || second > close {
-            continue;
-        }
+    for (second, price) in window {
         let Some(price) = price.filter(|price| *price != 0) else {
             continue;
         };
@@ -153,19 +211,20 @@ pub fn spot_proxy(
         }
         (ProxyKind::Mean30Minutes, _, None) => (None, Some("settlement_overflow")),
     };
-    Some(SpotProxy {
+    SpotProxy {
         date,
         close_second: close,
         kind,
         first_second: first,
         last_second: last.map(|(second, _)| second),
-        captured_seconds: captured,
-        expected_seconds: expected,
+        captured,
+        expected,
+        counted,
         sum_paise: sum.filter(|_| captured > 0),
         price_paise: price,
         unknown,
         source: ProxySource::Chain,
-    })
+    }
 }
 
 pub fn intrinsic(option_type: OptionType, strike_paise: i64, spot_paise: i64) -> Option<i64> {
@@ -295,23 +354,25 @@ impl Sim<'_> {
                 re_entry_count: position.re_entry_count,
                 vix: position.vix_entry,
             };
-            self.event(context.close_second, "settlement", Some(&order), json!({
+            let [captured, expected, gap] = proxy.counted.names();
+            let detail = json!({
                 "approximate": true,
                 "proxy": proxy.kind.name(),
                 "source": proxy.source.name(&self.underlying),
                 "window_start_second": proxy.first_second,
                 "spot_paise": proxy.price_paise,
                 "cash_paise": cash,
-                "captured_seconds": proxy.captured_seconds,
-                "expected_seconds": proxy.expected_seconds,
-                "gap_seconds": proxy.expected_seconds.saturating_sub(proxy.captured_seconds),
+                captured: proxy.captured,
+                expected: proxy.expected,
+                gap: proxy.expected.saturating_sub(proxy.captured),
                 "sum_paise": proxy.sum_paise.map(|sum| sum.to_string()),
                 "last_captured_second": proxy.last_second,
                 "age_seconds": proxy.last_second.map(|last| context.close_second.saturating_sub(last)),
                 "unknown": proxy.unknown,
                 "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
                 "exercise_basis": option.map(|_| "intrinsic_value"),
-            }));
+            });
+            self.event(context.close_second, "settlement", Some(&order), detail);
         }
         legs.len()
     }
@@ -320,3 +381,7 @@ impl Sim<'_> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/settle.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/settle_minutes.rs"]
+mod minute_tests;
