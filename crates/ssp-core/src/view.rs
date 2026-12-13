@@ -1,4 +1,5 @@
 pub mod bars;
+mod candle_bars;
 pub mod matrix;
 pub mod series;
 pub mod straddle;

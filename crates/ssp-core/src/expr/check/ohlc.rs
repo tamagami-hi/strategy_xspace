@@ -2,6 +2,7 @@ use super::Checker;
 use crate::expr::ast::Expr;
 use crate::expr::env::DataMode;
 use crate::expr::error::ExprError;
+use crate::expr::program::Timeframe;
 
 const FRAMES_PER_CANDLE: u32 = 4;
 
@@ -53,6 +54,30 @@ impl Checker<'_> {
             return self.refuse(ExprError::for_mode(offset, message));
         }
         Some(())
+    }
+
+    pub(super) fn bar_on_candles(
+        &mut self,
+        offset: usize,
+        text: &str,
+        span: Timeframe,
+    ) -> Option<()> {
+        let run = self.env.candle_seconds;
+        if !self.on_candles() || run == 0 {
+            return Some(());
+        }
+        let bars = format!(
+            "bar(…, \"{text}\") is not a whole number of an ohlc run's {}m bars",
+            run / 60
+        );
+        let message = match span {
+            Timeframe::Day => format!("{bars}: a session's length changes with its close"),
+            Timeframe::Minutes(minutes) if (u32::from(minutes) * 60).is_multiple_of(run) => {
+                return Some(());
+            }
+            Timeframe::Minutes(_) => format!("{bars}, from which it is built"),
+        };
+        self.refuse(ExprError::for_mode(offset, message))
     }
 
     pub(super) fn previous_frame(&self, span: &Expr) -> Option<u32> {

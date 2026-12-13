@@ -4,6 +4,7 @@ use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
+use crate::view::candle_bars::{candle_bars, target_grid};
 use crate::view::straddle::{StraddlePick, straddle_by};
 use crate::view::vwap::{Stamp, minute_stamps, stamp_by};
 use crate::view::{Holds, View};
@@ -140,12 +141,12 @@ impl<'r, D: Holds> View<'r, D> {
         let track = self.tracked.len();
         let date = self.days.date();
         let samples = series.all_samples(&self.days);
-        let bars = day_bars(
-            date,
-            timeframe,
-            unix_second(date, close),
-            samples.iter().copied(),
-        );
+        let close = unix_second(date, close);
+        let on_candles = self.days.walked().zip(target_grid(timeframe, close));
+        let bars = match on_candles {
+            Some((walked, target)) => candle_bars(walked.grid, target, self.days.built(), &samples),
+            None => day_bars(date, timeframe, close, samples.iter().copied()),
+        };
         let stamps = match (&series, self.days.candle_minutes()) {
             (PriceSeries::Option { side, strike_paise }, Some(minutes)) => {
                 minutes.option_stamps(*side, *strike_paise)
@@ -229,3 +230,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/view/series_vwap.rs"]
 mod vwap_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/view/series_candles.rs"]
+mod candle_tests;

@@ -36,16 +36,3 @@ fn a_run_that_reads_no_vwap_keeps_its_basis_as_it_was() {
     let labels = result.unwrap().metrics.labels;
     assert!(!labels.contains(&MINUTE_VWAP.to_string()));
 }
-
-#[test]
-fn a_vwap_of_derived_bars_is_still_refused_on_candles_as_every_bar_read_is() {
-    let root = run_week();
-    let document = read_only(&entering_on(
-        r#"vwap(bar(option("strike:25000", "CE"), "1m")) > 1"#,
-    ));
-    let fields = ohlc_fields(THURSDAY, THURSDAY);
-    let (_folder, result) =
-        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Colour));
-    let refused = result.unwrap_err().to_string();
-    assert!(refused.contains("E_SERIES_FOR_MODE"), "{refused}");
-}

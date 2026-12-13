@@ -58,6 +58,7 @@ pub struct Expressions {
     session_tracks: Vec<(Source, usize)>,
     straddle_vwaps: Vec<StraddleOf>,
     annualises: bool,
+    on_candles: bool,
 }
 
 fn leg_of(slot: FutureSlot) -> Leg {
@@ -147,11 +148,10 @@ pub(super) fn bar_of(bar: &ViewBar) -> Bar {
 }
 
 fn range_of(bar: &ViewBar) -> DayRange {
-    DayRange {
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-    }
+    let ViewBar {
+        high, low, close, ..
+    } = *bar;
+    DayRange { high, low, close }
 }
 
 struct Track<'d> {
@@ -248,6 +248,7 @@ impl Expressions {
             previous_sources,
             straddle_vwaps,
             annualises: compiled.iter().any(|(_, program)| program.annualises()),
+            on_candles: env.data_mode == Some(crate::expr::DataMode::Ohlc),
             ..Self::default()
         };
         for (role, program) in &compiled {
@@ -274,8 +275,8 @@ impl Expressions {
     }
 
     pub fn needs_warm_up(&self) -> bool {
-        !self.previous_sources.is_empty()
-            || self.every().any(|condition| !condition.feeds.is_empty())
+        let feeds = self.every().any(|condition| !condition.feeds.is_empty());
+        !self.on_candles && (feeds || !self.previous_sources.is_empty())
     }
 
     pub fn set_named_vix(&mut self, named: Vec<(String, VixDay)>) {

@@ -12,7 +12,7 @@ use super::write::write_run;
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
-use crate::expr::{ExtraColumn, Program};
+use crate::expr::{ExtraColumn, FeedKind, Program};
 
 use crate::registry::minutes::Pricing;
 use crate::results::candles::CANDLE_FILLS_FILE;
@@ -195,6 +195,13 @@ pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> O
     })
 }
 
+fn reads_candles(program: &Program) -> bool {
+    program
+        .bar_feeds()
+        .iter()
+        .any(|feed| feed.kind == FeedKind::Candle)
+}
+
 fn reads_vwap(document: &Document) -> bool {
     programs(document).iter().any(|program| {
         !program.straddle_vwaps().is_empty()
@@ -303,7 +310,7 @@ fn refuse_document(document: &Document, candles: &CandleRun<'_>) -> Result<(), R
     let compiled = programs(document);
     if compiled
         .iter()
-        .any(|program| !program.previous_days().is_empty() || !program.bar_feeds().is_empty())
+        .any(|program| !program.previous_days().is_empty() || reads_candles(program))
     {
         return Err(unsupported(format!(
             "an earlier day's value on candles {LATER}"
@@ -377,3 +384,7 @@ mod bar_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_holds.rs"]
 mod hold_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_bar_reads.rs"]
+mod bar_read_tests;

@@ -142,22 +142,35 @@ pub const FILL_COLUMNS: [ChainColumn; 7] = [
 ];
 
 pub fn series(document: &Document) -> BTreeSet<Series> {
-    let checks = document
+    check_on_series(document)
+        .chain([Series::Seconds])
+        .chain(expression_series(document))
+        .collect()
+}
+
+fn check_on_series(document: &Document) -> impl Iterator<Item = Series> + '_ {
+    document
         .every_leg()
         .map(|leg| leg.risk.check_on)
         .chain(document.overall_risk.as_ref().map(|risk| risk.check_on))
         .chain(match &document.entry {
             Entry::RangeBreakout(rule) => Some(rule.check_on),
             _ => None,
-        });
-    checks
+        })
         .map(|check| match check {
             CheckOn::Ltp | CheckOn::Touch => Series::Seconds,
             CheckOn::CandleClose { timeframe } => Series::Bars(timeframe),
         })
-        .chain([Series::Seconds])
-        .chain(expression_series(document))
-        .collect()
+}
+
+fn run_series(document: &Document, mode: DataMode) -> BTreeSet<Series> {
+    if mode != DataMode::Ohlc {
+        return series(document);
+    }
+    let read = expression_series(document)
+        .into_iter()
+        .filter(|series| !matches!(series, Series::Bars(_)));
+    check_on_series(document).chain(read).collect()
 }
 
 fn bar_timeframe(timeframe: Timeframe) -> Option<BarTimeframe> {
@@ -221,7 +234,7 @@ pub fn check_run(
         )),
         _ => {}
     }
-    issues.extend(check_series(&series(document), mode));
+    issues.extend(check_series(&run_series(document, mode), mode));
     if mode == DataMode::Ohlc {
         issues.extend(candle_refusals(document, timeframe));
     }

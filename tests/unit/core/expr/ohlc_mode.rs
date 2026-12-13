@@ -192,3 +192,54 @@ fn a_window_of_15_s_or_more_off_the_frames_and_a_brief_duration_elsewhere_are_st
         assert_eq!(reasons, [("E_SERIES_FOR_MODE", FRAME)], "{text}");
     }
 }
+
+fn refused_at(text: &str, candle_seconds: u32) -> Vec<(&'static str, String)> {
+    let env = Env {
+        candle_seconds,
+        ..env(Some(DataMode::Ohlc))
+    };
+    let found = compile(text, &env).err().unwrap_or_default();
+    found
+        .iter()
+        .map(|error| (error.code, error.message.clone()))
+        .collect()
+}
+
+#[test]
+fn a_bar_compiles_on_candles_at_a_whole_number_of_the_runs_bars_and_is_refused_otherwise() {
+    let whole = [
+        (r#"bar(spot, "1m").close > 1"#, 60),
+        (r#"bar(spot, "5m").close > 1"#, 60),
+        (r#"bar(spot, "60m").close > 1"#, 60),
+        (r#"bar(spot, "15m").close > 1"#, 300),
+        (r#"vwap(bar(option("strike:25000", "CE"), "10m")) > 1"#, 300),
+        (r#"bar(spot, "60m").close > 1"#, 3_600),
+    ];
+    for (text, seconds) in whole {
+        assert_eq!(refused_at(text, seconds), [], "{text} at {seconds} s");
+    }
+    assert_eq!(
+        refused_at(r#"bar(spot, "3m").close > 1"#, 300),
+        [(
+            "E_SERIES_FOR_MODE",
+            "bar(…, \"3m\") is not a whole number of an ohlc run's 5m bars, from which it is built"
+                .to_string()
+        )]
+    );
+    assert_eq!(
+        refused_at(r#"bar(spot, "1d").close > 1"#, 60),
+        [(
+            "E_SERIES_FOR_MODE",
+            "bar(…, \"1d\") is not a whole number of an ohlc run's 1m bars: a session's length changes with its close"
+                .to_string()
+        )]
+    );
+    assert_eq!(refused_at(r#"bar(spot, "3m").close > 1"#, 0).len(), 0);
+    assert_eq!(
+        refused_at(r#"bar(option("strike:25000", "CE"), "5m").volume > 1"#, 60),
+        [(
+            "E_SERIES_FOR_MODE",
+            "an ohlc run opens no OI or volume".to_string()
+        )]
+    );
+}

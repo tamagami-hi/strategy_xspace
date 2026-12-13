@@ -95,3 +95,58 @@ fn a_straddle_atm_iv_and_spike_document_passes_an_ohlc_run_whole() {
         []
     );
 }
+
+fn at(document: &Document, timeframe: BarTimeframe) -> Vec<(String, String)> {
+    check_run(document, DataMode::Ohlc, Some(timeframe))
+        .into_iter()
+        .map(|issue| (issue.path, issue.message))
+        .collect()
+}
+
+#[test]
+fn a_bar_at_a_whole_number_of_the_runs_bars_passes_an_ohlc_run_and_another_is_refused_naming_why() {
+    let five = edited(on_condition(
+        r#"bar(spot, "5m").close > 1"#,
+        r#"vwap(bar(option("strike:25000", "CE"), "10m")) > 1"#,
+    ));
+    for timeframe in [BarTimeframe::M1, BarTimeframe::M5] {
+        assert_eq!(at(&five, timeframe), [], "{timeframe:?}");
+    }
+    let refused = |by: &str, run: &str| {
+        format!(
+            "bar(…, \"{by}\") is not a whole number of an ohlc run's {run} bars, from which it is built"
+        )
+    };
+    assert_eq!(
+        at(&five, BarTimeframe::M3),
+        [
+            row("/entry/expr", &format!("at 0: {}", refused("5m", "3m"))),
+            row(
+                "/exit_conditions/0/expr",
+                &format!("at 5: {}", refused("10m", "3m"))
+            ),
+        ]
+    );
+    let daily = edited(on_condition(r#"bar(spot, "1d").close > 1"#, "spot < 1"));
+    assert_eq!(
+        at(&daily, BarTimeframe::M1),
+        [row(
+            "/entry/expr",
+            "at 0: bar(…, \"1d\") is not a whole number of an ohlc run's 1m bars: a session's length changes with its close"
+        )]
+    );
+}
+
+#[test]
+fn a_check_on_a_bars_close_is_still_refused_on_candles() {
+    let document = edited(|doc| {
+        doc["legs"][0]["risk"]["check_on"] = json!({ "type": "candle_close", "timeframe": "5m" })
+    });
+    assert_eq!(
+        at(&document, BarTimeframe::M1),
+        [row(
+            "/data_mode",
+            "bar(…, \"5m\") reads derived bars, which an ohlc run has not"
+        )]
+    );
+}

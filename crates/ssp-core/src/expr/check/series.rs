@@ -213,6 +213,9 @@ impl Checker<'_> {
             "bar" => FeedKind::Derived,
             _ => FeedKind::Candle,
         };
+        if kind == FeedKind::Derived {
+            self.bar_on_candles(offset, &text, span)?;
+        }
         Some(Typed::Bars {
             feed: self.feed(source, span, kind),
             lag: 0,
@@ -343,6 +346,7 @@ impl Checker<'_> {
             _ => return self.refuse_type(offset, format!("a bar has no .{field}")),
         };
         let ty = if part == BarPart::Volume {
+            self.candles_refuse(offset, OnCandles::NoOpenInterest)?;
             if !matches!(self.feeds[feed].source, Source::Straddle(_)) {
                 self.columns.insert(ExtraColumn::Volume);
             }
