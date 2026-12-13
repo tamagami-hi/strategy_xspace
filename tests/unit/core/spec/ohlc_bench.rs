@@ -144,7 +144,7 @@ impl Bench {
             verified: false,
             on_date: None,
         }];
-        let state = Mutex::new(Expressions::of(&document).unwrap().unwrap());
+        let state = Mutex::new(Expressions::of(&document).unwrap().unwrap_or_default());
         Self {
             _root,
             day,

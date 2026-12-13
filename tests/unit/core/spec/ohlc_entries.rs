@@ -1,3 +1,6 @@
+use crate::backtest::support::example;
+use crate::candles::names::Timeframe;
+use crate::candles::path_day::FrameGrid;
 use crate::expr::{Market, MinuteSeries};
 use crate::spec::document::Document;
 use crate::spec::ohlc_bench::{
@@ -53,6 +56,52 @@ fn spike_minute(minutes: &[Minute], judged: Judged, second: u64) -> Option<f64> 
         named_vix: &[],
     };
     market.minute(MinuteSeries::Spot, 0)
+}
+
+fn entry_at_on(minutes: u32, judged: Judged) -> Vec<(u64, String, String)> {
+    let bench = Bench::new(example(), &spot_only(&[[BELOW; 4]; 60]));
+    let grid = FrameGrid::of(Timeframe::of_minutes(minutes).unwrap());
+    let mut strategy = bench.strategy(judged).with_candle_frames(grid);
+    let (mut sim, mut view) = (bench.sim(), bench.view());
+    let frames = bench.seconds.iter().copied();
+    for second in frames.filter(|second| grid.offset(*second).is_multiple_of(grid.point_seconds()))
+    {
+        view.advance(second);
+        sim.fill_pending(&view, second);
+        strategy.step(&mut view, &mut sim, moment(second, None));
+    }
+    let entries = ["entry_delayed", "entry_missed"];
+    strategy
+        .events()
+        .iter()
+        .filter(|event| entries.contains(&event.kind.as_str()))
+        .map(|event| {
+            (
+                event.ts as u64 / 1_000,
+                event.kind.clone(),
+                event.detail.clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn an_entry_at_a_time_fires_at_the_first_frame_after_it_within_one_frame_of_the_run() {
+    let delayed = |second: u64, seconds: u64| {
+        let detail = format!(r#"{{"seconds":{seconds}}}"#);
+        vec![(second, "entry_delayed".to_string(), detail)]
+    };
+    assert_eq!(
+        entry_at_on(15, Judged::EveryFrame),
+        delayed(OPEN + 450, 150)
+    );
+    assert_eq!(entry_at_on(15, Judged::Closes), delayed(OPEN + 900, 600));
+    assert_eq!(entry_at_on(10, Judged::Closes), delayed(OPEN + 600, 300));
+    assert_eq!(
+        entry_at_on(60, Judged::EveryFrame),
+        delayed(OPEN + 900, 600)
+    );
+    assert_eq!(entry_at_on(1, Judged::EveryFrame), []);
 }
 
 fn entries(from: &str, minutes: &[Minute], judged: Judged) -> Vec<u64> {

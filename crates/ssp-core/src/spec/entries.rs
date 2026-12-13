@@ -2,7 +2,7 @@ use super::contracts::Found;
 use super::document::{Action, Entry, MomentumMove, OnUnresolvedLeg};
 use super::levels::{moved, moved_by};
 use super::recheck::{Recheck, Trigger};
-use super::strategy::{ENTRY_AT_MAX_DELAY, EntrySeconds, Moment, Strategy};
+use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::strike::Unresolved::{self, LevelUnknown};
 use super::watch::Watch;
 use crate::adjust::filters::filtered_by;
@@ -55,7 +55,7 @@ impl Strategy<'_> {
                     return;
                 }
                 self.started = true;
-                if t > at + ENTRY_AT_MAX_DELAY {
+                if t > at + self.entry_window() {
                     self.missed();
                     return;
                 }
@@ -86,7 +86,7 @@ impl Strategy<'_> {
 
     pub(super) fn missed(&mut self) {
         let (at, detail) = match self.entry {
-            EntrySeconds::At(at) => (at, json!({ "within_seconds": ENTRY_AT_MAX_DELAY })),
+            EntrySeconds::At(at) => (at, json!({ "within_seconds": self.entry_window() })),
             EntrySeconds::Between(start, end) => (start, json!({ "until_ts": end * 1000 })),
         };
         self.event(at, "entry_missed", None, detail);

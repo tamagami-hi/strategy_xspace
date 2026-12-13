@@ -269,6 +269,17 @@ impl<'a> Strategy<'a> {
         every_frame || self.at_close(second)
     }
 
+    pub(super) fn entry_window(&self) -> u64 {
+        let every_frame = self.candle_iv.is_none_or(IvForm::at_every_frame);
+        self.candle_frames.map_or(ENTRY_AT_MAX_DELAY, |grid| {
+            if every_frame {
+                grid.point_seconds()
+            } else {
+                grid.bar_seconds()
+            }
+        })
+    }
+
     pub(super) fn at_close(&self, second: u64) -> bool {
         self.candle_frames.is_none_or(|grid| grid.closes(second))
     }
