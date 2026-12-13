@@ -9,12 +9,15 @@ use crate::clock::unix_second;
 use crate::results::fills::{Fill, FillReason, Side};
 use crate::spec::series::BarTimeframe;
 use serde_json::json;
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use time::macros::{date, time};
 use time::{Date, Time};
 
 const FIVE_DAY: Date = date!(2026 - 07 - 24);
 const MINUTE_DAY: Date = date!(2026 - 07 - 27);
+const THREE_DAY: Date = date!(2026 - 07 - 28);
+const FIFTEEN_DAY: Date = date!(2026 - 07 - 29);
 
 fn bar_root() -> PathBuf {
     candle_fixtures().join("RUN_5M")
@@ -104,6 +107,58 @@ fn a_day_with_only_one_minute_candles_is_left_out_of_a_five_minute_run_and_named
     );
 }
 
+fn copied(from: &Path, to: &Path) {
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            fs::create_dir_all(&target).unwrap();
+            copied(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
+fn held_only_at(root: &Path, folder: &str, date: Date) {
+    let chain = root.join(folder).join("CHAIN/NSE/NIFTY/2026");
+    fs::create_dir_all(&chain).unwrap();
+    let source = bar_root().join("5MIN/CHAIN/NSE/NIFTY/2026/2026-07-24.bin.zst");
+    fs::copy(source, chain.join(format!("{date}.bin.zst"))).unwrap();
+}
+
+#[test]
+fn a_day_held_only_at_another_timeframe_is_left_out_and_names_the_timeframes_it_holds() {
+    let root = tempfile::tempdir().unwrap();
+    copied(&bar_root(), root.path());
+    held_only_at(root.path(), "3MIN", THREE_DAY);
+    held_only_at(root.path(), "15MIN", FIFTEEN_DAY);
+    let document = read_only(&put_credit());
+    let run = candles(root.path(), PathOrder::Colour);
+    let fields = five(FIVE_DAY, FIFTEEN_DAY);
+    let (_folder, result) = OhlcBench::new().run(&document, fields, &run);
+    let summary = result.unwrap();
+    assert_eq!(summary.days_traded, 1);
+    let left: Vec<(Date, &str)> = summary
+        .left_out
+        .iter()
+        .map(|left| (left.date, left.detail.as_str()))
+        .collect();
+    let only = |date: Date, held: &str| {
+        format!(
+            "no 5MIN candle chain file for NIFTY on {date}, only {held} candles, which are not resampled (Q-116)"
+        )
+    };
+    assert_eq!(
+        left,
+        [
+            (MINUTE_DAY, only(MINUTE_DAY, "1MIN").as_str()),
+            (THREE_DAY, only(THREE_DAY, "3MIN").as_str()),
+            (FIFTEEN_DAY, only(FIFTEEN_DAY, "15MIN").as_str()),
+        ]
+    );
+}
+
 #[test]
 fn a_length_that_is_no_whole_number_of_75_s_frames_is_refused_naming_it() {
     let root = bar_root();
@@ -136,7 +191,7 @@ fn spike_and_vwap_are_refused_on_bars_other_than_one_minute() {
 }
 
 #[test]
-fn a_one_minute_run_over_the_same_root_reads_only_the_one_minute_day() {
+fn a_one_minute_run_over_the_same_root_reads_only_the_one_minute_day_and_names_the_other() {
     let root = bar_root();
     let mut document = put_credit();
     document["overall_risk"] = json!(null);
@@ -144,6 +199,17 @@ fn a_one_minute_run_over_the_same_root_reads_only_the_one_minute_day() {
     let fields = ohlc_fields(FIVE_DAY, MINUTE_DAY);
     let (_folder, result) = OhlcBench::new().run(&read_only(&document), fields, &run);
     let summary = result.unwrap();
-    assert_eq!((summary.days_total, summary.days_traded), (1, 1));
-    assert!(summary.left_out.is_empty());
+    assert_eq!((summary.days_total, summary.days_traded), (2, 1));
+    let left: Vec<(Date, &str)> = summary
+        .left_out
+        .iter()
+        .map(|left| (left.date, left.detail.as_str()))
+        .collect();
+    assert_eq!(
+        left,
+        [(
+            FIVE_DAY,
+            "no 1MIN candle chain file for NIFTY on 2026-07-24, only 5MIN candles, which are not resampled (Q-116)"
+        )]
+    );
 }

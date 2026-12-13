@@ -2,7 +2,7 @@ use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::{index_days, index_days_at};
+use crate::candles::calendar::index_days_at;
 use crate::candles::iv::IvForm;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
@@ -70,20 +70,17 @@ pub(super) fn candle_days(
         .map(|day| day.date)
         .collect();
     let in_range = |date: &Date| from <= *date && *date <= to;
-    let finer: BTreeSet<Date> = match timeframe == Timeframe::MINUTE {
-        true => BTreeSet::new(),
-        false => index_days(root, name)
-            .map_err(unclassified)?
-            .days
-            .iter()
-            .map(|day| day.date)
-            .collect(),
-    };
+    let mut held: BTreeMap<Date, Vec<String>> = BTreeMap::new();
+    for other in Timeframe::every().filter(|other| *other != timeframe) {
+        for day in index_days_at(root, name, other).map_err(unclassified)?.days {
+            held.entry(day.date).or_default().push(other.folder());
+        }
+    }
     let dates: BTreeSet<Date> = calendar
         .days
         .iter()
         .map(|day| day.date)
-        .chain(finer.iter().copied())
+        .chain(held.keys().copied())
         .filter(in_range)
         .collect();
     let folder = timeframe.folder();
@@ -91,11 +88,12 @@ pub(super) fn candle_days(
         .iter()
         .filter(|date| !chain_dates.contains(date))
         .map(|date| {
-            let detail = match finer.contains(date) {
-                true => format!(
-                    "no {folder} candle chain file for {name} on {date}, only finer candles, which are not resampled (Q-116)"
+            let detail = match held.get(date) {
+                Some(folders) => format!(
+                    "no {folder} candle chain file for {name} on {date}, only {} candles, which are not resampled (Q-116)",
+                    folders.join(", ")
                 ),
-                false => format!(
+                None => format!(
                     "no candle chain file for {name} on {date}, which a run with legs reads"
                 ),
             };
