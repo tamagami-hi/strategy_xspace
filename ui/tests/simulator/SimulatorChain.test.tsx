@@ -42,6 +42,28 @@ describe('the simulator option chain', () => {
     await waitFor(() => expect(underlying()).toHaveTextContent('Future 2026-11-24 ₹25,150.00'))
   })
 
+  it('prices a candle day’s near future at the minute close the replay has reached, read from the replay as its chart is', async () => {
+    const minutes = Array.from({ length: 5 }, (_, minute) => (minute + 1) * 60)
+    const answer = { from_ts: T0, after: minutes, value: minutes.map((_, minute) => 2_510_000 + minute * 100), source: 'candles', step_seconds: 60 }
+    const candles = { files: [], refused_frames: {}, no_chain: null, futures: [{ expiry: '2026-11-24', symbol: 'NSE:NIFTY26NOVFUT' }], no_futures: null }
+    const opened = { replay_id: 'r1', grid: { ...GRID, step_seconds: 60 }, chain: { expiry: '2026-11-03', strikes: [] }, source: 'candles', candles }
+    const { send, sent } = await simulate(
+      simRoutes({ 'POST /api/v1/replays': json(opened, 201), 'GET /api/v1/replays/r1/series?of=future&expiry=2026-11-24': json(answer) }),
+    )
+    send(['state', simState(150)])
+    await waitFor(() => expect(underlying()).toHaveTextContent('Future 2026-11-24 ₹25,101.00'))
+    expect(underlying()).not.toHaveTextContent('priced when ordered')
+    expect(sent.filter((each) => each.path.includes('/market/series'))).toEqual([])
+  })
+
+  it('names why a candle day has no future to price', async () => {
+    const why = 'no futures file for this day: 1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst'
+    const candles = { files: [], refused_frames: {}, no_chain: null, futures: [], no_futures: why }
+    const opened = { replay_id: 'r1', grid: { ...GRID, step_seconds: 60 }, chain: { expiry: '2026-11-03', strikes: [] }, source: 'candles', candles }
+    await simulate(simRoutes({ 'POST /api/v1/replays': json(opened, 201) }))
+    await waitFor(() => expect(underlying()).toHaveTextContent(`No future: ${why}`))
+  })
+
   it('says when no future is listed for the day', async () => {
     await simulate()
     await waitFor(() => expect(underlying()).toHaveTextContent('No future is listed for this day'))

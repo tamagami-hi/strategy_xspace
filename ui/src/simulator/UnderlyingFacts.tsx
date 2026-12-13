@@ -1,12 +1,13 @@
 import { useFutures } from '../api/queries/replay'
 import type { OrderAsked } from '../api/types/book'
-import type { Instrument, ReplayState } from '../api/types/replay'
+import type { ReplayState } from '../api/types/replay'
 import { TradeButtons } from '../chain/TradeButtons'
 import { Reserved } from '../components/Reserved'
 import { formatRupees } from '../format/rupees'
 import { istSeconds, istTime } from '../format/time'
 import { known } from '../format/unknown'
 import { reachedBy } from '../replay/charts/daySeries'
+import type { ChartSource } from '../replay/charts/source'
 import { useDaySeries } from '../replay/charts/useDaySeries'
 import { toneOf } from '../replay/tone'
 import type { ReplaySession } from '../replay/useReplaySession'
@@ -15,6 +16,7 @@ import styles from '../styles/simulator.module.css'
 const PAISE_PER_RUPEE = 100
 const MINUTE_MS = 60_000
 const SPOT = { kind: 'spot' } as const
+const NO_FUTURE = 'No future is listed for this day'
 
 function lastAt(series: { ts: readonly number[]; value: readonly (number | null)[] } | undefined, ts: number) {
   if (series === undefined) {
@@ -53,31 +55,17 @@ function Change({ session, spot }: { session: ReplaySession; spot: number | null
   )
 }
 
-function FuturePrice({ session, future, ts }: { session: ReplaySession; future: Instrument; ts: number }) {
-  const read = useDaySeries(session, { kind: 'future', security: future })
+function FuturePrice({ session, source, ts }: { session: ReplaySession; source: ChartSource; ts: number }) {
+  const read = useDaySeries(session, source)
   const price = lastAt(read.data, ts)
   return <Reserved until={read.isPending}>{read.isError ? 'price unknown: its day could not be read' : known(price ?? null, formatRupees)}</Reserved>
 }
 
-function NearFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
-  const futures = useFutures(session.underlying, session.date)
-  const near = futures.data?.find((each) => each.expiry !== null && each.expiry >= session.date)
-  if (futures.isPending) {
-    return <Reserved until>{'Future'}</Reserved>
-  }
-  if (near === undefined || near.expiry === null) {
-    return <span className={styles.muted}>No future is listed for this day</span>
-  }
-  const expiry = near.expiry
+function FutureRow({ expiry, source, session, ts, onOrder }: { expiry: string; source: ChartSource; session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
   return (
     <span className={styles.future}>
       <span>
-        Future {expiry}{' '}
-        {session.source === 'candles' ? (
-          <span className={styles.muted}>priced when ordered</span>
-        ) : (
-          <FuturePrice session={session} future={near} ts={ts} />
-        )}
+        Future {expiry} <FuturePrice session={session} source={source} ts={ts} />
       </span>
       <TradeButtons
         name={`the ${expiry} future`}
@@ -85,6 +73,34 @@ function NearFuture({ session, ts, onOrder }: { session: ReplaySession; ts: numb
       />
     </span>
   )
+}
+
+function nearestOf<T extends { expiry: string | null }>(listed: readonly T[] | undefined, date: string) {
+  return listed?.find((each) => each.expiry !== null && each.expiry >= date)
+}
+
+function CandleFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+  const near = nearestOf(session.candleFutures, session.date)
+  if (near === undefined) {
+    return <span className={styles.muted}>{session.noFutures ? `No future: ${session.noFutures}` : NO_FUTURE}</span>
+  }
+  return <FutureRow expiry={near.expiry} source={{ kind: 'candle_future', expiry: near.expiry }} session={session} ts={ts} onOrder={onOrder} />
+}
+
+function ListedFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+  const futures = useFutures(session.underlying, session.date)
+  const near = nearestOf(futures.data, session.date)
+  if (futures.isPending) {
+    return <Reserved until>{'Future'}</Reserved>
+  }
+  if (near === undefined || near.expiry === null) {
+    return <span className={styles.muted}>{NO_FUTURE}</span>
+  }
+  return <FutureRow expiry={near.expiry} source={{ kind: 'future', security: near }} session={session} ts={ts} onOrder={onOrder} />
+}
+
+function NearFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+  return session.source === 'candles' ? <CandleFuture session={session} ts={ts} onOrder={onOrder} /> : <ListedFuture session={session} ts={ts} onOrder={onOrder} />
 }
 
 export function UnderlyingFacts({ session, state, onOrder }: { session: ReplaySession; state: ReplayState; onOrder: (order: OrderAsked) => void }) {
