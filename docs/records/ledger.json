@@ -10141,6 +10141,30 @@
           ]
         },
         {
+          "id": "15",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "A replay follows a strategy on a candle day (SIM-28, the operator's answer to Q210): the same rules as that day's minutes-only run, labelled as minute data; opened from a run it takes the run's candle settings, from the picker it asks for them with no defaults; WAITS_FOR_OHLC and ON_CANDLES go. Board row 43, H3 of docs/engine/reports/2026-12-13/round-6-answers.md.",
+          "paths": [
+            "crates/ssp-app/src/http/replays/**",
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-core/src/candles/replay_day*",
+            "ui/src/replay/**"
+          ],
+          "cites": [
+            "SIM-28",
+            "SIM-16",
+            "SIM-19",
+            "SIM-20",
+            "UI-17"
+          ],
+          "accept": [
+            "A candle day's replay with a strategy equals that day's minutes-only run: fills, P&L and events",
+            "Every part of the replay page that shows the strategy says the day is minute data"
+          ]
+        },
+        {
           "id": "6 close",
           "track": "-",
           "status": "planned",
@@ -11790,6 +11814,10 @@
     {
       "commit": "0124236",
       "note": "the answers to round 5's questions (rows 175 to 206, the review's G1 to G13) and the board and CLAUDE.md after round 5"
+    },
+    {
+      "commit": "984ec01",
+      "note": "the answers to round 6's questions (rows 207 to 214) and the board's rows 42 and 43"
     }
   ]
 }

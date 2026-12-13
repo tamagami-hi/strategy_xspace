@@ -4150,21 +4150,23 @@
     {
       "id": "ANA-39",
       "group": "engine",
-      "text": "Greek P&L attribution runs with every run: an attribution job queued like queue_margin, built after the board's other rows (Q149).",
+      "text": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (the IV at each read in the run's candles.iv form, sticky-strike as ANA-13), each day naming its source. An adjustment reads its run's attribution kept to its own days, its slippage deduction in the part the Greeks don't explain, and queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208).",
       "since": "2026-12-13",
-      "status": "decided, not built: E6 T5",
+      "status": "decided, not built: E6 T5 (row 36 with H1 of the round-6 answers)",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-13T12:39:44.945Z",
-      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q149's recommendation: build it after the board's rows)",
+      "on": "2026-12-13T18:33:39.469Z",
+      "said": "both the seconds and minutes data should have these, if any strategy is so required for the higher time frames, we will make it later. but i think the 1min timeframe can contribute the results to the higher timeframes, you should look into it.",
       "via": {
-        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
         "track": "main",
-        "agent": "claude-opus-local"
+        "agent": "claude-opus"
       },
-      "confirmed": {
-        "at": "2026-12-13T16:31:34.444Z"
-      }
+      "accept": [
+        "An adjustment's attribution equals the base view's over the adjustment's days and queues no market read",
+        "A minutes-only run and a hybrid run's candle days get attribution from the 1MIN files, named as minutes",
+        "A strike outside the day's chain file is unknown and says why"
+      ]
     },
     {
       "id": "ANA-40",
@@ -4302,20 +4304,17 @@
     {
       "id": "SIM-27",
       "group": "engine",
-      "text": "On candles an option sale floors at its own contract's tick: Dhan's TICK_SIZE where its file lists the contract that day (5 paise for index options and BSE stock options; 1 or 5 paise for NSE stock options, by the underlying's price); on a day before Dhan's files, NSE's rule by the underlying's last known price (1 paisa under ₹250, else 5), flagged in the fill as NSE's rule with its start date not known. Futures and equity have no floor (Q-119, G13).",
+      "text": "On candles an option sale floors at its own contract's tick, in this order: Dhan's TICK_SIZE where that day's file lists the contract (5 paise for index options and BSE stock options; 1 or 5 paise for NSE stock options); else NSE's rule by the stock's last price before the sale, from its equity candles, else its future's (1 paisa under ₹250, else 5), flagged in the fill as NSE's rule with its start date not known; else, where no price of the stock is known at all, 1 paisa, the smallest tick of any NSE stock option, flagged \"tick unknown: floored at 1 paisa\". A sale never goes without a floor (SIM-26). Futures and equity have no floor (Q-119, G13, Q213).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (2d084b8a floors every option at 5 paise); the tick floor by G13",
+      "status": "partly built in round 5 (2d084b8a floors every option at 5 paise); the tick floor by G13, its order's last steps by H6 of the round-6 answers",
       "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T16:40:44.776Z",
-      "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated SIM-27 from Dhan's file on beonedge: 10,499 NSE stock-option contracts tick at 1 paisa)",
+      "on": "2026-12-13T18:33:39.765Z",
+      "said": "Answer all the questions that you can and leave the ones that needs me, so that I can answer them. (and on 2026-12-14: if any question needs me, feel free to ask.)",
       "via": {
-        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
         "track": "main",
-        "agent": "claude-opus-local"
-      },
-      "confirmed": {
-        "at": "2026-12-13T16:41:18.376Z"
+        "agent": "claude-opus"
       }
     },
     {
@@ -4393,6 +4392,27 @@
       "confirmed": {
         "at": "2026-12-13T16:41:19.830Z"
       }
+    },
+    {
+      "id": "SIM-28",
+      "group": "engine",
+      "text": "A replay follows a strategy on a candle day by the same rules as that day's minutes-only run (SIM-19's crossing walk, SIM-20, SIM-25 to SIM-27, SPEC-25's VWAP), so it equals that day's minutes run, and every part of the page that shows the strategy says the day is minute data. Opened from a run it takes the run's candle settings (bar_timeframe, candles.path, candles.slippage_paise, candles.iv); from the picker, the picker asks for them as run setup does, with no defaults (UI-17, rule 7). SIM-16's refusal of a strategy on a candle day in the replay ends (Q210).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E1 T15 (row 43, H3 of the round-6 answers)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T18:33:39.190Z",
+      "said": "Yes, the replay should follow strategies on candle days, using the same rules as that day's minutes-only run, and it should be clearly labelled as minute data.",
+      "via": {
+        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "accept": [
+        "A candle day's replay with a strategy gives the same fills, P&L and events as that day's minutes-only run",
+        "The replay page says the day is minute data wherever it shows the strategy",
+        "The WAITS_FOR_OHLC and ON_CANDLES refusals are gone"
+      ]
     }
   ],
   "replaced": [
@@ -4661,6 +4681,20 @@
       "was": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source; P&L by event day reads it and stays unknown for a day the table does not cover (Q155). Q158: P&L by IV percentile is kept and the rank table dropped.",
       "replaced": "2026-12-13, by ANA-40",
       "why": "Q205 and G8: a stock's results day must not mark every underlying's positions"
+    },
+    {
+      "id": "ANA-39",
+      "group": "engine",
+      "was": "Greek P&L attribution runs with every run: an attribution job queued like queue_margin, built after the board's other rows (Q149).",
+      "replaced": "2026-12-13, by ANA-39",
+      "why": "Round 6's Q207 (the operator: attribution on seconds and minutes alike, the 1-minute data serving higher timeframes) and Q208 (an adjustment reads its run's attribution rather than reading the market again)"
+    },
+    {
+      "id": "SIM-27",
+      "group": "engine",
+      "was": "On candles an option sale floors at its own contract's tick: Dhan's TICK_SIZE where its file lists the contract that day (5 paise for index options and BSE stock options; 1 or 5 paise for NSE stock options, by the underlying's price); on a day before Dhan's files, NSE's rule by the underlying's last known price (1 paisa under ₹250, else 5), flagged in the fill as NSE's rule with its start date not known. Futures and equity have no floor (Q-119, G13).",
+      "replaced": "2026-12-13, by SIM-27",
+      "why": "Round 6's Q213: a stock option with no Dhan row and no price of its stock that day had no floor; the floor's order now ends at 1 paisa, flagged"
     }
   ]
 }
