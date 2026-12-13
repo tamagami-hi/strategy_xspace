@@ -1,11 +1,14 @@
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
 use crate::candles::error::CandleFileError;
-use crate::candles::header::{CandleHeader, Instrument};
+use crate::candles::header::CandleHeader;
 use crate::candles::names::{DAY_FILE_SUFFIX, Place, Segment, Timeframe, folder_name};
 use crate::candles::read::{Rows, candle_header, read_candles, read_chain};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
-use crate::registry::key::{Index, Key, is_stock_option_symbol, is_tradingsymbol};
+use crate::registry::candle_instruments::{
+    Holder, derivative_keys, same_key, stock_keys, tradingsymbol_of,
+};
+use crate::registry::key::{Index, Key, is_stock_option_symbol};
 use crate::registry::record::{Batch, DayRecord, SegmentRecord};
 use crate::registry::register::Assigner;
 use crate::registry::table::Registry;
@@ -15,11 +18,6 @@ use time::Date;
 
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
 const VIX_SYMBOL: &str = "NSE:INDIAVIX-INDEX";
-const EQUITY_SUFFIX: &str = "-EQ";
-const INDEX_KIND: &str = "index";
-const EQUITY_KIND: &str = "equity";
-const FUTURE_KIND: &str = "future";
-const OPTION_KIND: &str = "option";
 pub const OHLC: &str = "OHLC";
 pub const OTHER_EXCHANGE: &str = "the file's exchange is not the one the classifier gives";
 pub const OTHER_KIND: &str = "an instrument's kind, expiry, strike or side does not fit its folder";
@@ -51,11 +49,6 @@ impl LeftOut {
             Self::NoKey(_) => "no_key",
         }
     }
-}
-
-enum Holder {
-    Index(Index),
-    Stock(String),
 }
 
 pub struct StockEvidence<'r> {
@@ -291,112 +284,6 @@ fn listed_keys(
         keys,
         day_record(place, day.header.schema_version, frames, refused),
     ))
-}
-
-fn same_key(header: &CandleHeader, key: &Key) -> Result<Vec<Key>, LeftOut> {
-    header
-        .instruments
-        .iter()
-        .map(|item| match item.kind == INDEX_KIND && plain(item) {
-            true => Ok(key.clone()),
-            false => Err(LeftOut::NoKey(OTHER_KIND)),
-        })
-        .collect()
-}
-
-fn stock_keys(header: &CandleHeader, exchange: Exchange) -> Result<Vec<Key>, LeftOut> {
-    header
-        .instruments
-        .iter()
-        .filter(|item| !other_series(item, exchange))
-        .map(|item| {
-            if item.kind != EQUITY_KIND || !plain(item) {
-                return Err(LeftOut::NoKey(OTHER_KIND));
-            }
-            let symbol =
-                tradingsymbol_of(item, exchange).ok_or(LeftOut::NoKey(NOT_A_TRADINGSYMBOL))?;
-            Ok(Key::Stock { symbol })
-        })
-        .collect()
-}
-
-fn other_series(item: &Instrument, exchange: Exchange) -> bool {
-    let named = item
-        .symbol
-        .strip_prefix(exchange.name())
-        .and_then(|rest| rest.strip_prefix(':'));
-    item.kind == EQUITY_KIND && named.is_some_and(|named| !named.ends_with(EQUITY_SUFFIX))
-}
-
-fn derivative_keys(header: &CandleHeader, holder: &Holder) -> Result<Vec<Key>, LeftOut> {
-    if let Holder::Stock(stock) = holder
-        && *stock != header.name
-    {
-        return Err(LeftOut::Unclassified(header.name.clone()));
-    }
-    header
-        .instruments
-        .iter()
-        .map(|item| derivative(item, holder))
-        .collect()
-}
-
-fn derivative(item: &Instrument, holder: &Holder) -> Result<Key, LeftOut> {
-    let other = || LeftOut::NoKey(OTHER_KIND);
-    let expiry = item.expiry.ok_or_else(other)?;
-    let side = match item.side.as_str() {
-        "CE" => Some(Side::Call),
-        "PE" => Some(Side::Put),
-        "" => None,
-        _ => return Err(other()),
-    };
-    match (item.kind.as_str(), side, holder) {
-        (FUTURE_KIND, None, _) if item.strike_paise != 0 => Err(other()),
-        (FUTURE_KIND, None, Holder::Index(index)) => Ok(Key::IndexFuture {
-            index: *index,
-            expiry,
-        }),
-        (FUTURE_KIND, None, Holder::Stock(symbol)) => Ok(Key::StockFuture {
-            symbol: symbol.clone(),
-            expiry,
-        }),
-        (OPTION_KIND, Some(_), Holder::Stock(symbol)) if !is_stock_option_symbol(symbol) => {
-            Err(LeftOut::NoKey(STOCK_OPTION))
-        }
-        (OPTION_KIND, Some(side), Holder::Stock(symbol)) if item.strike_paise > 0 => {
-            Ok(Key::StockOption {
-                symbol: symbol.clone(),
-                expiry,
-                strike_paise: item.strike_paise,
-                side,
-            })
-        }
-        (OPTION_KIND, Some(side), Holder::Index(index)) if item.strike_paise > 0 => {
-            Ok(Key::IndexOption {
-                index: *index,
-                expiry,
-                strike_paise: item.strike_paise,
-                side,
-            })
-        }
-        _ => Err(other()),
-    }
-}
-
-fn plain(item: &Instrument) -> bool {
-    item.expiry.is_none() && item.strike_paise == 0 && item.side.is_empty()
-}
-
-fn tradingsymbol_of(item: &Instrument, exchange: Exchange) -> Option<String> {
-    if item.kind != EQUITY_KIND {
-        return None;
-    }
-    let named = item
-        .symbol
-        .strip_prefix(exchange.name())?
-        .strip_prefix(':')?;
-    let symbol = named.strip_suffix(EQUITY_SUFFIX)?;
-    is_tradingsymbol(symbol).then(|| symbol.to_string())
 }
 
 fn day_record(place: &Place, schema_version: u32, frames: usize, refused: u64) -> DayRecord {

@@ -1,5 +1,6 @@
 pub mod attributes;
 pub mod bytes;
+pub mod candle_instruments;
 pub mod candle_keys;
 pub mod candles;
 pub mod error;
@@ -11,6 +12,7 @@ pub mod minutes;
 pub mod rebuild;
 pub mod record;
 pub mod register;
+pub mod security_kind;
 pub mod summary;
 pub mod table;
 pub mod withdrawn;
