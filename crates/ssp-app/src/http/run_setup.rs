@@ -289,8 +289,7 @@ pub(crate) async fn prepared_for(
         DataMode::PerSecond => {}
         DataMode::Ohlc => refused_on_candles(state, &document, asked.candles, asked.timeframe)?,
         DataMode::Hybrid => {
-            let candles = (asked.candles, asked.timeframe);
-            refused_in_a_hybrid(state, &document, candles, purpose)?
+            refused_in_a_hybrid(state, &document, (asked.candles, asked.timeframe))?
         }
     }
     let spending = purpose.spending();

@@ -31,13 +31,6 @@ pub(crate) enum Purpose {
 }
 
 impl Purpose {
-    fn hybrid_unbuilt(self) -> Option<&'static str> {
-        match self {
-            Self::Run | Self::Sweep | Self::WalkForward => None,
-            Self::Spend(_) => Some("hold-out"),
-        }
-    }
-
     pub(crate) fn spending(self) -> Option<Uuid> {
         match self {
             Self::Spend(holdout) => Some(holdout),
@@ -182,15 +175,8 @@ pub(crate) async fn candle_catalogue(
 pub(crate) fn refused_in_a_hybrid(
     state: &AppState,
     document: &Document,
-    asked: (Option<RunCandles>, Option<BarTimeframe>),
-    purpose: Purpose,
+    (candles, timeframe): (Option<RunCandles>, Option<BarTimeframe>),
 ) -> Result<(), ApiError> {
-    if let Some(kind) = purpose.hybrid_unbuilt() {
-        return Err(ApiError::unconfigured(format!(
-            "a hybrid {kind} is not built: a hybrid run walks one range on its own (ENG-12), and how a {kind} spends its days across the archive and the candles is not settled"
-        )));
-    }
-    let (candles, timeframe) = asked;
     refused_on_candles(state, document, candles, timeframe)?;
     match refused_in_hybrid(document) {
         Some(refusal) => Err(ApiError::unconfigured(refusal)),

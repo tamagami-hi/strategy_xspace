@@ -47,6 +47,48 @@ async function opened(routes = {}) {
   return { ...rendered, panel: within(panel) }
 }
 
+type Panel = Awaited<ReturnType<typeof opened>>['panel']
+
+function heldBy(sources: string[], backtestable: boolean) {
+  return {
+    ...CATALOGUE,
+    underlyings: CATALOGUE.underlyings.map((entry) =>
+      entry.name === 'NIFTY'
+        ? {
+            ...entry,
+            sources,
+            minute_instruments: ['options'],
+            ...(backtestable ? {} : { backtestable: false, instruments: entry.instruments.map((each) => ({ ...each, backtestable: false })) }),
+          }
+        : entry,
+    ),
+  }
+}
+
+const BOTH_HELD = heldBy(['seconds', 'minutes'], true)
+const MINUTES_HELD = heldBy(['minutes'], false)
+
+function spendRoutes(catalogue: object) {
+  return {
+    [`GET ${STRATEGY}/holdout`]: json(LOCKED),
+    [`GET /api/v1/market/underlyings${HELD}`]: json(catalogue),
+    'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
+    'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+  }
+}
+
+async function chooseCandles(panel: Panel) {
+  await userEvent.selectOptions(panel.getByLabelText('Bar timeframe'), '1m')
+  await userEvent.selectOptions(panel.getByLabelText('Candle path'), 'low_first')
+  await userEvent.type(panel.getByLabelText('Candle slippage, paise'), '10')
+  await userEvent.selectOptions(panel.getByLabelText('IV form'), 'black76')
+}
+
+async function spent(panel: Panel) {
+  await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
+  await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+}
+
 describe('the hold-out', () => {
   it('locks chosen dates only after the warning is confirmed', async () => {
     const { sent, panel } = await opened({ [`POST ${STRATEGY}/holdout`]: json(LOCKED, 201) })
@@ -201,33 +243,67 @@ describe('the hold-out', () => {
     expect(changes(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
   })
 
-  it('spends on minute candles once each candle field is chosen, and offers no Both', async () => {
-    const minutes = {
-      ...CATALOGUE,
-      underlyings: CATALOGUE.underlyings.map((entry) =>
-        entry.name === 'NIFTY' ? { ...entry, sources: ['seconds', 'minutes'], minute_instruments: ['options'] } : entry,
-      ),
-    }
-    const { sent, panel } = await opened({
-      [`GET ${STRATEGY}/holdout`]: json(LOCKED),
-      [`GET /api/v1/market/underlyings${HELD}`]: json(minutes),
-      'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
-      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
-    })
+  it('spends Minutes as a hybrid run, minutes first, where both hold the dates, and offers no Both', async () => {
+    const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
     await userEvent.click(await panel.findByRole('radio', { name: 'Minutes: FYERS candles' }))
     expect(panel.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
-    expect(panel.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
-    expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles.')).toBeInTheDocument()
+    expect(panel.getByText(/Minutes come first/)).toBeInTheDocument()
+    expect(panel.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
+    expect(
+      panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles where they hold a day, and per second on the days only the archive holds.'),
+    ).toBeInTheDocument()
     expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
-    await userEvent.selectOptions(panel.getByLabelText('Bar timeframe'), '1m')
-    await userEvent.selectOptions(panel.getByLabelText('Candle path'), 'low_first')
-    await userEvent.type(panel.getByLabelText('Candle slippage, paise'), '10')
-    await userEvent.selectOptions(panel.getByLabelText('IV form'), 'black76')
-    await userEvent.click(panel.getByRole('button', { name: 'Spend the hold-out' }))
-    await userEvent.click(panel.getByRole('button', { name: 'Yes, spend it' }))
+    await chooseCandles(panel)
+    await spent(panel)
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0].body).toMatchObject({
       strategy_version: 2,
+      data_mode: 'hybrid',
+      bar_timeframe: '1m',
+      fill_model: 'next_touch',
+      fill_delay_seconds: 1,
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', prefer: 'minutes' },
+    })
+  })
+
+  it('spends Seconds per second while its candle fields are empty where both hold the dates', async () => {
+    const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
+    expect(await panel.findByText(/Seconds come first/)).toBeInTheDocument()
+    expect(panel.getByLabelText('Bar timeframe')).toBeInTheDocument()
+    expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, per second.')).toBeInTheDocument()
+    await spent(panel)
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ data_mode: 'per_second', bar_timeframe: null, fill_model: 'next_touch' })
+    expect(changes(sent)[0].body).not.toHaveProperty('candles')
+  })
+
+  it('spends Seconds as a hybrid run, seconds first, once its candle fields are chosen', async () => {
+    const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
+    await panel.findByText(/Seconds come first/)
+    await chooseCandles(panel)
+    expect(
+      panel.getByText('One run over 2026-10-01 to 2026-10-28, per second where the archive holds a day, and on minute candles on the days only they hold.'),
+    ).toBeInTheDocument()
+    await spent(panel)
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({
+      data_mode: 'hybrid',
+      bar_timeframe: '1m',
+      fill_model: 'next_touch',
+      fill_delay_seconds: 1,
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', prefer: 'seconds' },
+    })
+  })
+
+  it('spends on minute candles alone where only the candles hold the dates', async () => {
+    const { sent, panel } = await opened(spendRoutes(MINUTES_HELD))
+    await userEvent.click(await panel.findByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(panel.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
+    expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles.')).toBeInTheDocument()
+    await chooseCandles(panel)
+    await spent(panel)
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({
       data_mode: 'ohlc',
       bar_timeframe: '1m',
       fill_model: 'next_bar_open',

@@ -10,11 +10,21 @@ import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/setup.module.css'
 import { CandleFields, DataChoiceField } from '../runs/DataFields'
-import { type CandleForm, EMPTY_CANDLES, candleProblems, chosenData, dataOffer, readsMinutes } from '../runs/dataChoice'
+import {
+  type CandleForm,
+  type DataChoice,
+  EMPTY_CANDLES,
+  candleProblems,
+  candlesUntouched,
+  chosenData,
+  dataOffer,
+  fillsOther,
+  readsMinutes,
+} from '../runs/dataChoice'
 import { FillDelayField } from '../runs/FillDelayField'
 import { PlanCover } from '../runs/PlanCover'
 import { kindsTraded } from '../runs/planCover'
-import { minutesOf } from '../runs/runBodies'
+import { firstOf, minutesOf } from '../runs/runBodies'
 import { backing, delayOf, modelChosen, specialChosen } from '../runs/setup'
 import { SPECIAL_NOTE, SpecialSessionsField } from '../runs/SpecialSessionsField'
 import { Confirm } from './Confirm'
@@ -61,6 +71,13 @@ function SecondsFill({ fill, onChange }: { fill: Fill; onChange: (fill: Fill) =>
   )
 }
 
+function walkedOn(data: DataChoice | null, fills: boolean, secondsFirst: boolean) {
+  if (data === 'minutes') {
+    return fills ? 'on minute candles where they hold a day, and per second on the days only the archive holds' : 'on minute candles'
+  }
+  return secondsFirst ? 'per second where the archive holds a day, and on minute candles on the days only they hold' : 'per second'
+}
+
 export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
   const spend = useSpendHoldout(detail.id, holdout.holdout_id)
   const plans = usePlanChoices()
@@ -84,9 +101,16 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const found = backing(catalogue.data, legs.data?.spec)
   const offer = dataOffer(catalogue.data, legs.data?.spec, found)
   const oneMinuteOnly = legs.data?.one_minute_only
-  const choice = { offer, data: chosenData(candles.data, offer, false), oneMinuteOnly, withBoth: false }
+  const fills = fillsOther(offer, legs.data?.spec)
+  const choice = { offer, data: chosenData(candles.data, offer, false), oneMinuteOnly, withBoth: false, fills }
   const minutes = readsMinutes(choice.data)
-  const wrong = choice.data === null || (minutes ? candleProblems(candles, oneMinuteOnly).length > 0 : delay.problem !== null)
+  const secondsFirst = fills && choice.data === 'seconds' && !candlesUntouched(candles)
+  const candlesAsked = minutes || secondsFirst
+  const fillAsked = !minutes || fills
+  const wrong =
+    choice.data === null ||
+    (candlesAsked && candleProblems(candles, oneMinuteOnly).length > 0) ||
+    (fillAsked && delay.problem !== null)
   const onCandles = (change: Partial<CandleForm>) => setCandles({ ...candles, ...change })
   const seconds = () => ({
     strategy_version: Number(chosen),
@@ -101,7 +125,9 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
     ...specialChosen(special),
   })
   const spendIt = () => {
-    const run = minutes ? minutesOf(seconds(), candles, oneMinuteOnly) : seconds()
+    const own = seconds()
+    const onCandles = minutesOf(own, candles, oneMinuteOnly)
+    const run = !candlesAsked ? own : onCandles && (fills ? firstOf(own, onCandles, minutes ? 'minutes' : 'seconds') : onCandles)
     if (run !== null) {
       spend.mutate(run, { onSuccess: ({ run_id: id }) => navigate({ to: '/runs/$id', params: { id } }) })
     }
@@ -135,8 +161,8 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
             {reason}
           </p>
         ))}
-      {minutes && <CandleFields form={candles} onChange={onCandles} choice={choice} />}
-      {choice.data === 'seconds' && <SecondsFill fill={fill} onChange={setFill} />}
+      {(minutes || (fills && choice.data === 'seconds')) && <CandleFields form={candles} onChange={onCandles} choice={choice} />}
+      {choice.data !== null && fillAsked && <SecondsFill fill={fill} onChange={setFill} />}
       <label>
         <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
         Include days whose strike axis may be wrong
@@ -145,7 +171,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
         <SpecialSessionsField value={special} onChange={setSpecial} />
       </div>
       <p className={styles.note}>{SPECIAL_NOTE}</p>
-      <p className={styles.note}>{`One run over ${range}, ${minutes ? 'on minute candles' : 'per second'}.`}</p>
+      <p className={styles.note}>{`One run over ${range}, ${walkedOn(choice.data, fills, secondsFirst)}.`}</p>
       <Confirm
         action="Spend the hold-out"
         question={`Spend ${range} on this one run? It cannot be undone.`}

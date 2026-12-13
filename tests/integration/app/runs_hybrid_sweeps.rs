@@ -2,11 +2,12 @@ use crate::app::{Auth, TestApp};
 use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
-use crate::runs_hybrid::{first_body, sources, walked};
-use crate::runs_ohlc::{candle_app, candle_week, colour, strategy_of};
+use crate::runs_hybrid::{FROM, TO, first_body, sources, walked};
+use crate::runs_ohlc::{candle_app, candle_week, colour, put_credit, strategy_of};
 use crate::runs_ohlc_sweeps::{bytes_of, posted, same_trades, swept, trial_at};
 use crate::sweeps::{SWEEPS, grid_body};
 use crate::walk_forward;
+use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::backtest::record::RUN_FILE;
@@ -136,5 +137,52 @@ async fn a_hybrid_walk_forward_spans_both_sources_and_a_window_equals_its_hybrid
         [(date!(2026 - 10 - 19), Some(DataSource::Archive))]
     );
     same_trades(&trial, &alone);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_hybrid_holdout_spend_walks_both_sources_once_and_is_charged_to_the_holdout() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let owner = caller_of(&app, "ann").await.id;
+    let strategy = strategy_of(&app, &ann, put_credit()).await;
+    let lock = format!("/api/v1/strategies/{strategy}/holdout");
+    let range = json!({ "from_date": FROM, "to_date": TO });
+    let locked = app.call(Method::POST, &lock, &ann, Some(range)).await;
+    assert_eq!(locked.status, 201, "{}", locked.text);
+    let holdout = locked.body["holdout_id"].as_str().unwrap();
+    let mut candles = colour();
+    candles["prefer"] = json!("minutes");
+    let spend = json!({
+        "strategy_version": 1, "name": "the last look", "data_mode": "hybrid",
+        "bar_timeframe": "1m", "fill_model": "next_touch", "capital_paise": 50_000_000,
+        "brokerage_plan_id": null, "include_untrusted_days": false, "candles": candles,
+    });
+    let path = format!("/api/v1/holdouts/{holdout}/spend");
+    let reply = app
+        .call(Method::POST, &path, &ann, Some(spend.clone()))
+        .await;
+    assert_eq!(reply.status, 202, "{}", reply.text);
+    let run: Uuid = reply.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let read = app.call(Method::GET, &lock, &ann, None).await;
+    assert_eq!(read.body["spent_run_id"], json!(run), "{}", read.text);
+    let shown = app
+        .call(Method::GET, &format!("/api/v1/runs/{run}"), &ann, None)
+        .await;
+    assert_eq!(shown.body["holdout_spent"], true, "{}", shown.text);
+    assert_eq!(shown.body["data_mode"], "hybrid", "{}", shown.text);
+    assert_eq!(shown.body["candles"]["prefer"], "minutes", "{}", shown.text);
+    assert_eq!(sources(&run_folder(app.data_path(), owner, run)), walked());
+    let ledger: Vec<(String, String)> =
+        sqlx::query_as("select source, data_mode from trial_ledger where run_id = $1")
+            .bind(run)
+            .fetch_all(&app.pool)
+            .await
+            .unwrap();
+    assert_eq!(ledger, [("run".to_string(), "hybrid".to_string())]);
+    let again = app.call(Method::POST, &path, &ann, Some(spend)).await;
+    assert_eq!(again.status, 409, "{}", again.text);
     app.stop().await;
 }
