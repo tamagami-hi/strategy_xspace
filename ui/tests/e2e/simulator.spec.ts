@@ -4,6 +4,7 @@ import { closeTheSessionToday, signedInAsAdmin } from './support'
 test.describe.configure({ mode: 'serial' })
 
 const DAY = '2026-10-28'
+const STEPS_TO_THE_NEXT_PRICES = 3
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 375, height: 812 }
 const RUNS = [
@@ -32,7 +33,7 @@ async function totalMtm(page: Page) {
 }
 
 for (const run of RUNS) {
-  test(`a day is opened, a straddle sold, a minute played and the legs exited, ${run.name}`, async ({ page }) => {
+  test(`a day is opened, a straddle sold, played on to the next prices and the legs exited, ${run.name}`, async ({ page }) => {
     test.setTimeout(120_000)
     await signedInAsAdmin(page)
     await closeTheSessionToday(page)
@@ -54,7 +55,10 @@ for (const run of RUNS) {
     await page.getByRole('button', { name: 'Autoplay' }).click()
     await expect(clock).not.toHaveText(shown)
     await page.getByRole('button', { name: 'Pause' }).click()
-    await page.getByRole('button', { name: 'On one minute' }).click()
+    for (let step = 0; step < STEPS_TO_THE_NEXT_PRICES; step += 1) {
+      await page.getByRole('button', { name: 'On 15 minutes' }).click()
+    }
+    await expect(clock).toHaveText(/^1[01]:/)
     await expect.poll(() => totalMtm(page)).not.toBe(before)
     await page.getByRole('button', { name: 'Exit leg 1' }).click()
     await page.getByRole('button', { name: 'Exit leg 2' }).click()
