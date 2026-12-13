@@ -29,12 +29,21 @@ export interface BookLeg {
   exits: BookExit[]
   realised_paise: number | null
 }
+export interface BookRefused {
+  ts: number
+  instrument: BookInstrument
+  side: BookSide
+  lots: number
+  code: string
+  words: string
+}
 export interface ManualBook {
   ts: number
   legs: BookLeg[]
   realised_paise: number | null
   unrealised_paise: number | null
   total_paise: number | null
+  refused: BookRefused[]
 }
 export interface OrderAsked {
   instrument: { kind: BookKind; expiry: string; strike_paise?: number }

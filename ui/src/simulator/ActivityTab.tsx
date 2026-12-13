@@ -1,7 +1,7 @@
 import type { BookAlert, ManualBook } from '../api/types/book'
 import { istSeconds } from '../format/time'
 import styles from '../styles/simulator.module.css'
-import { activityOf } from './activity'
+import { activityOf, refusedOf } from './activity'
 import { firedText } from './alertWords'
 
 interface ActivityTabProps {
@@ -18,7 +18,7 @@ function firedOf(alerts: readonly BookAlert[], underlying: string) {
 
 export function ActivityTab({ book, alerts, underlying }: ActivityTabProps) {
   const traded = activityOf(book, underlying)
-  const happened = [...traded, ...firedOf(alerts, underlying)].toSorted((first, second) => first.ts - second.ts)
+  const happened = [...traded, ...refusedOf(book, underlying), ...firedOf(alerts, underlying)].toSorted((first, second) => first.ts - second.ts)
   return (
     <div className={styles.tab}>
       {happened.length === 0 ? (

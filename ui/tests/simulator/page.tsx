@@ -45,7 +45,7 @@ export function chainAt(seconds: number, overrides: Partial<Chain> = {}): Chain 
 }
 
 export function emptyBook(seconds: number): ManualBook {
-  return { ts: at(seconds), legs: [], realised_paise: 0, unrealised_paise: 0, total_paise: 0 }
+  return { ts: at(seconds), legs: [], realised_paise: 0, unrealised_paise: 0, total_paise: 0, refused: [] }
 }
 
 export function leg(overrides: Partial<BookLeg> = {}): BookLeg {
@@ -71,7 +71,7 @@ export function leg(overrides: Partial<BookLeg> = {}): BookLeg {
 
 export function bookOf(seconds: number, legs: BookLeg[], figures: Partial<ManualBook> = {}): ManualBook {
   const unrealised = legs.reduce((sum, each) => sum + (each.mtm_paise ?? 0), 0)
-  return { ts: at(seconds), legs, realised_paise: 0, unrealised_paise: unrealised, total_paise: unrealised, ...figures }
+  return { ts: at(seconds), legs, realised_paise: 0, unrealised_paise: unrealised, total_paise: unrealised, refused: [], ...figures }
 }
 
 export function simState(seconds: number, book: ManualBook = emptyBook(seconds), overrides: Partial<ReplayState> = {}): ReplayState {

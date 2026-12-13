@@ -228,7 +228,45 @@ async fn an_option_with_no_price_at_the_second_or_not_in_the_day_is_refused_and_
     let read = book_of(&app, &admin, &id, "").await;
     assert_eq!(read.body["legs"], json!([]), "{}", read.text);
     assert_eq!(read.body["total_paise"], 0, "{}", read.text);
+    let kept = refused_kept(second, strike, held);
+    assert_eq!(read.body["refused"], kept, "{}", read.text);
+    let state = app
+        .call(Method::GET, &format!("{REPLAYS}/{id}"), &admin, None)
+        .await;
+    assert_eq!(state.body["book"]["refused"], kept, "{}", state.text);
     app.stop().await;
+}
+
+fn refused_kept(second: u64, strike: i64, held: i64) -> Value {
+    let (ts, at) = (second * 1_000, clock(second));
+    let rupees = strike / 100;
+    let kept = |instrument: Value, code: &str, words: String| json!({"ts": ts, "instrument": instrument, "side": "buy", "lots": 1, "code": code, "words": words});
+    let option = |kind: &str, expiry: &str, strike: i64| json!({"kind": kind, "expiry": expiry, "strike_paise": strike});
+    json!([
+        kept(
+            option("CE", EXPIRY, strike),
+            "no_price",
+            format!(
+                "the {EXPIRY} {rupees} CE has no price at {at}: its strike is not on that second's frame"
+            ),
+        ),
+        kept(
+            option("PE", "2026-09-08", held),
+            "not_in_day",
+            "the day's chain expires on 2026-09-01, not on 2026-09-08".to_string(),
+        ),
+        kept(
+            option("PE", EXPIRY, 100),
+            "not_in_day",
+            "strike 1 is not on the day's chain".to_string(),
+        ),
+        kept(
+            json!({"kind": "FUT", "expiry": EXPIRY, "strike_paise": null}),
+            "no_future",
+            "the replay's day holds no future: the archive has no INDICES_FnO file for 2026-08-31"
+                .to_string(),
+        ),
+    ])
 }
 
 #[tokio::test]
@@ -309,6 +347,7 @@ async fn a_bare_replay_s_first_state_holds_an_empty_book() {
     let empty = json!({
         "ts": first, "legs": [],
         "realised_paise": 0, "unrealised_paise": 0, "total_paise": 0,
+        "refused": [],
     });
     assert_eq!(read.body, empty);
     let bad = book_of(&app, &admin, &id, "?format=csv").await;

@@ -6,6 +6,7 @@ use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::margin::MarginBook;
 use crate::replay::payoff::HeldLeg;
 use crate::replay::refusal::{NoPrice, Refusal};
+use crate::replay::refused::{RefusedOrder, RefusedOrders};
 use crate::replay::series::held_strike;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
@@ -62,12 +63,17 @@ impl BookAsked {
     pub fn changes(&self) -> bool {
         matches!(self, Self::Place(_) | Self::Import(_))
     }
+
+    pub fn places(&self) -> bool {
+        matches!(self, Self::Place(_))
+    }
 }
 
 pub struct Manual<'r> {
     rows: ManualRows,
     registry: &'r Registry,
     book: ManualBook,
+    refused: RefusedOrders,
 }
 
 fn held(snapshot: &Snapshot<'_>, expiry: Date, strike_paise: i64) -> Result<(), Refusal> {
@@ -133,6 +139,7 @@ impl<'r> Manual<'r> {
             rows,
             registry,
             book: ManualBook::default(),
+            refused: RefusedOrders::default(),
         }
     }
 
@@ -267,7 +274,19 @@ impl<'r> Manual<'r> {
         asked: BookAsked,
     ) -> Result<Value, Refusal> {
         match asked {
-            BookAsked::Place(asked) => self.place(view, second, &asked),
+            BookAsked::Place(asked) => {
+                let placed = self.place(view, second, &asked);
+                if let Err(refusal) = &placed {
+                    self.refused.keep(RefusedOrder {
+                        second,
+                        instrument: asked.instrument,
+                        side: asked.side,
+                        lots: asked.lots,
+                        refusal: refusal.clone(),
+                    });
+                }
+                placed
+            }
             BookAsked::Read => Ok(self.view(view, second)),
             BookAsked::Export => {
                 let rows = &self.rows;
@@ -283,9 +302,11 @@ impl<'r> Manual<'r> {
     }
 
     pub fn view<D: Holds>(&self, view: &View<'_, D>, second: u64) -> Value {
-        book_view(&self.book, second, |instrument| {
+        let mut book = book_view(&self.book, second, |instrument| {
             self.price(view, second, instrument)
-        })
+        });
+        book["refused"] = self.refused.view();
+        book
     }
 
     fn place<D: Holds>(

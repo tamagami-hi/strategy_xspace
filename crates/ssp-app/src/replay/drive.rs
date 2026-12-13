@@ -150,9 +150,9 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
             }
             Ok(Command::Book(asked, reply)) => {
                 used = clock.now();
-                let changes = asked.changes();
+                let (changes, places) = (asked.changes(), asked.places());
                 let answer = session.book(asked);
-                if changes && answer.is_ok() {
+                if changes && (places || answer.is_ok()) {
                     session.publish(used);
                 }
                 if reply.send(answer).is_err() {

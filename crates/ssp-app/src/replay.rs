@@ -23,6 +23,7 @@ pub mod payoff;
 pub mod payoff_market;
 pub mod payoff_view;
 pub mod refusal;
+pub mod refused;
 pub mod series;
 pub mod session;
 pub mod step_day;

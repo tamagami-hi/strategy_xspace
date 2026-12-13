@@ -33,6 +33,15 @@ export function activityOf(book: ManualBook | null, underlying: string): Happene
   return (book?.legs ?? []).flatMap((leg) => ofLeg(leg, underlying)).toSorted((first, second) => first.ts - second.ts)
 }
 
+export function refusedOf(book: ManualBook | null, underlying: string) {
+  return (book?.refused ?? []).map((order, at) => ({
+    key: `refused ${at}`,
+    ts: order.ts,
+    side: undefined,
+    text: `Refused: ${order.side} ${lotsText(order.lots)} of ${bookName(underlying, order.instrument)}: ${order.words}`,
+  }))
+}
+
 export function marksOf(happened: readonly Happened[]): Mark[] {
   return happened.map(({ ts, side, text }) => ({ ts, side, text: `${istSeconds(ts)} ${text}` }))
 }

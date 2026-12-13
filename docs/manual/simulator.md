@@ -109,7 +109,7 @@ The server checks every alert at every second the replay passes, whatever the sp
 
 ## Activity
 
-The **Activity** tab lists, in time order with the second of each, every fill and exit ("Sold 1 lot of NIFTY 25,000 CE 2026-11-03 at ₹101.70", an exit with what it realised) and every alert that fired.
+The **Activity** tab lists, in time order with the second of each, every fill and exit ("Sold 1 lot of NIFTY 25,000 CE 2026-11-03 at ₹101.70", an exit with what it realised), every order refused with the refusal's words ("Refused: buy 2 lots of NIFTY 26,000 CE 2026-11-03: strike 26000 is not on the day's chain") and every alert that fired. A refused order is not marked on the charts.
 
 ## What it does not do
 
