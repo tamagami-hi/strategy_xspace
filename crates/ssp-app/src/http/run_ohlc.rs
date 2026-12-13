@@ -3,7 +3,7 @@ use crate::http::AppState;
 use crate::http::candle_days::{CATALOGUE_UNBUILT, candle_root};
 use crate::http::error::{ApiError, Detail};
 use crate::http::run_setup::backed_by;
-use crate::run_candles::{IV, IV_NAMES, RunCandles};
+use crate::run_candles::{IV, IV_NAMES, PREFER, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::{
     candle_timeframe, refused_at_timeframe, refused_in_hybrid, refused_on_candle_files,
@@ -74,16 +74,30 @@ pub(crate) fn candles_asked(
         ));
         return None;
     }
-    RunCandles::parse(given)
+    let at = |member: &str| format!("{CANDLES}.{member}");
+    let parsed = RunCandles::parse(given)
         .map_err(|refused| {
-            let at = |member: &str| format!("{CANDLES}.{member}");
             problems.extend(
                 refused
                     .iter()
                     .map(|refusal| detail(&at(refusal.member), refusal.problem)),
             );
         })
-        .ok()
+        .ok()?;
+    let misplaced = match (mode, parsed.prefer) {
+        (DataMode::Hybrid, None) => Some(
+            "a hybrid run names the type that comes first on a day both sources hold: seconds or minutes (PRJ-17)",
+        ),
+        (DataMode::Ohlc, Some(_)) => Some("only a hybrid run takes prefer"),
+        _ => None,
+    };
+    match misplaced {
+        Some(problem) => {
+            problems.push(detail(&at(PREFER), problem));
+            None
+        }
+        None => Some(parsed),
+    }
 }
 
 pub(crate) fn refused_on_candles(

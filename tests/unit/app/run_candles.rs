@@ -26,6 +26,7 @@ fn every_path_and_iv_form_parses_by_the_cores_own_name_and_is_stored_as_given() 
                 path,
                 slippage_paise: 50,
                 iv,
+                prefer: None,
             };
             assert_eq!(parsed, want, "{given}");
             assert_eq!(parsed.stored(), given);
@@ -69,6 +70,7 @@ fn the_run_on_candles_carries_the_root_and_every_member() {
         path: PathOrder::HighFirst,
         slippage_paise: 75,
         iv: Some(IvForm::Black76),
+        prefer: None,
     };
     let root = Path::new("/srv/candles");
     let want = CandleRun {
@@ -79,4 +81,19 @@ fn the_run_on_candles_carries_the_root_and_every_member() {
         dhan: None,
     };
     assert_eq!(candles.on(root, None), want);
+}
+
+#[test]
+fn a_hybrid_run_s_first_type_is_kept_and_a_stored_run_without_it_ran_seconds_first() {
+    for prefer in Prefer::ALL {
+        let given =
+            json!({ "path": "colour", "slippage_paise": 0, "iv": null, "prefer": prefer.name() });
+        let parsed = RunCandles::parse(&given).unwrap();
+        assert_eq!((parsed.prefer, parsed.first()), (Some(prefer), prefer));
+        assert_eq!(parsed.stored(), given);
+    }
+    let older = RunCandles::parse(&json!({ "path": "colour", "slippage_paise": 0 })).unwrap();
+    assert_eq!((older.prefer, older.first()), (None, Prefer::Seconds));
+    let unknown = json!({ "path": "colour", "slippage_paise": 0, "prefer": "hybrid" });
+    assert_eq!(members(unknown), [PREFER]);
 }

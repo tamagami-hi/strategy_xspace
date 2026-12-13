@@ -19,6 +19,7 @@ export interface ChoiceShown {
   data: DataChoice | null
   oneMinuteOnly: string | null | undefined
   withBoth: boolean
+  fills?: boolean
 }
 
 interface Props {
@@ -34,7 +35,14 @@ const LABELS: Record<DataChoice, string> = {
   both: 'Both, side by side',
 }
 
-const BOTH_NOTE = 'Both queues a seconds run and a minutes run of this version over this range, and opens them together in Compare.'
+const BOTH_NOTE =
+  'Both queues a seconds run and a minutes run of this version over this range, each on its own data only, and opens them together in Compare, which names the days only one holds.'
+const FIRST_NOTE: Partial<Record<DataChoice, string>> = {
+  seconds: 'Seconds come first: each day runs per second where the archive holds it, and on the candles below on the days only they hold.',
+  minutes: 'Minutes come first: each day runs on the candles where they hold it, and per second, by the fill model below, on the days only the archive holds.',
+}
+export const FALLBACK_NOTE =
+  'The days only the candles hold run on these, at the next bar’s open. Leave every field empty to leave those days out instead; none is chosen for you.'
 
 function whyNot(data: DataChoice, offer: DataOffer) {
   return { seconds: offer.seconds, minutes: offer.minutes, both: bothWhyNot(offer) }[data]
@@ -65,6 +73,7 @@ export function DataChoiceField({ choice, onChange, name = 'data_choice' }: Omit
         })}
       </div>
       {choice.data === 'both' && <p className={styles.note}>{BOTH_NOTE}</p>}
+      {choice.fills && choice.data !== null && FIRST_NOTE[choice.data] && <p className={styles.note}>{FIRST_NOTE[choice.data]}</p>}
     </div>
   )
 }
@@ -100,7 +109,11 @@ export function CandleFields({ form, onChange, choice }: Omit<Props, 'name'>) {
         The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. None is chosen for you.
       </p>
       {slippage && <p className={styles.problem}>The candle slippage is a whole number of paise, 0 or more</p>}
-      <p className={styles.note}>The minutes run fills at the next bar's open (next_bar_open).</p>
+      {form.data === 'seconds' ? (
+        <p className={styles.note}>{FALLBACK_NOTE}</p>
+      ) : (
+        <p className={styles.note}>The minutes run fills at the next bar's open (next_bar_open).</p>
+      )}
     </div>
   )
 }

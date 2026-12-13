@@ -89,6 +89,14 @@ export function chosenData(asked: DataChoice | undefined, offer: DataOffer, with
   return asked !== undefined && offered.includes(asked) ? asked : (offered[0] ?? null)
 }
 
+export function fillsOther(offer: DataOffer, spec: SetupSpec | undefined, runs: boolean) {
+  return runs && spec !== undefined && underlyingOf(spec).kind === 'index' && offer.seconds === null && offer.minutes === null
+}
+
+export function candlesUntouched(form: CandleForm) {
+  return form.barTimeframe === '' && form.candlePath === '' && form.candleSlippage.trim() === '' && form.candleIv === ''
+}
+
 export function readsSeconds(data: DataChoice | null) {
   return data === 'seconds' || data === 'both'
 }

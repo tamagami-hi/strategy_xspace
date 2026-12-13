@@ -1,6 +1,6 @@
 import type { IndexEntry, SectionMark } from '../../components/SectionIndex'
 import { type RunForm, capitalOf, delayOf } from './setup'
-import { type DataChoice, candleProblems, readsMinutes, readsSeconds } from './dataChoice'
+import { type DataChoice, candleProblems, candlesUntouched, readsMinutes, readsSeconds } from './dataChoice'
 import type { DteQuestion } from './useSetup'
 
 export type SetupKey = 'range' | 'run' | 'benchmark' | 'base' | 'dte'
@@ -29,12 +29,13 @@ export function setupEntries(marks: Partial<Record<SetupKey, SectionMark>>): Ind
   return keys.map((key) => ({ id: setupId(key), title: SETUP_TITLES[key], mark: marks[key] }))
 }
 
-export function runWrong(form: RunForm, data: DataChoice | null, oneMinuteOnly: string | null | undefined) {
+export function runWrong(form: RunForm, data: DataChoice | null, oneMinuteOnly: string | null | undefined, fills = false) {
+  const candlesAsked = readsMinutes(data) || (fills && data === 'seconds' && !candlesUntouched(form))
   return (
     data === null ||
     capitalOf(form.capital).problem !== null ||
-    (readsSeconds(data) && delayOf(form).problem !== null) ||
-    (readsMinutes(data) && candleProblems(form, oneMinuteOnly).length > 0)
+    ((readsSeconds(data) || fills) && delayOf(form).problem !== null) ||
+    (candlesAsked && candleProblems(form, oneMinuteOnly).length > 0)
   )
 }
 

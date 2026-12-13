@@ -62,7 +62,9 @@ describe('the run fields', () => {
     expect(screen.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
     expect(screen.getByLabelText('Bar timeframe')).toBeInTheDocument()
     expect(
-      screen.getByText('Both queues a seconds run and a minutes run of this version over this range, and opens them together in Compare.'),
+      screen.getByText(
+        'Both queues a seconds run and a minutes run of this version over this range, each on its own data only, and opens them together in Compare, which names the days only one holds.',
+      ),
     ).toBeInTheDocument()
   })
 

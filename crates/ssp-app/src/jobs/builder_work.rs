@@ -5,9 +5,7 @@ use crate::jobs::builder::Builder;
 use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
-use ssp_core::backtest::{
-    self, Accepted, Extras, HybridRun, Prefer, RunError, RunInput, RunSummary,
-};
+use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
@@ -165,7 +163,7 @@ impl Work {
                 let hybrid = HybridRun {
                     candles: candles.on(root, Some(&self.dhan)),
                     candle_catalogue: &candle_catalogue,
-                    prefer: Prefer::Seconds,
+                    prefer: candles.first(),
                 };
                 backtest::run_hybrid(&input, &hybrid, &extras, progress, stop)
             }

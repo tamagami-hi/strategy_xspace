@@ -48,8 +48,16 @@ const CANDLE_RUN = {
   candles: { path: 'colour', slippage_paise: 25, iv: 'fyers' },
 }
 
+const FIRST = (prefer: string) => ({
+  data_mode: 'hybrid',
+  bar_timeframe: '5m',
+  fill_model: 'next_touch',
+  fill_delay_seconds: 1,
+  candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer },
+})
+
 describe('the data a run reads', () => {
-  it('starts a minutes run only once every candle field is chosen, and sends what was chosen', async () => {
+  it('starts a minutes run only once every candle field is chosen, and sends the minutes first', async () => {
     const { sent, router } = renderAt(SETUP, {
       ...routes(),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
@@ -64,9 +72,30 @@ describe('the data a run reads', () => {
     expect(changes(sent)).toEqual([
       expect.objectContaining({
         path: '/api/v1/runs',
-        body: expect.objectContaining({ name: 'straddle, 2026-10-19 to 2026-10-28', ...CANDLE_RUN }),
+        body: expect.objectContaining({ name: 'straddle, 2026-10-19 to 2026-10-28', ...FIRST('minutes') }),
       }),
     ])
+  })
+
+  it('runs seconds first, with the candles on the days only they hold once their fields are chosen', async () => {
+    const posted = {
+      ...routes(),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+    }
+    const { sent, router } = renderAt(SETUP, posted)
+    expect(await screen.findByRole('radio', { name: 'Seconds: the archive, per second' })).toBeChecked()
+    expect(screen.getByText(/Seconds come first/)).toBeInTheDocument()
+    const start = screen.getByRole('button', { name: 'Start' })
+    expect(start).toBeEnabled()
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'colour')
+    expect(start).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '5m')
+    await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '25')
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'fyers')
+    expect(start).toBeEnabled()
+    await userEvent.click(start)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(changes(sent)).toEqual([expect.objectContaining({ path: '/api/v1/runs', body: expect.objectContaining(FIRST('seconds')) })])
   })
 
   it('offers a strategy that counts minutes 1m alone, in the words the server gives', async () => {

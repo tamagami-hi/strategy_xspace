@@ -85,7 +85,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       },
     })
   }
-  const choice = { offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: true }
+  const choice = { offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: true, fills: setup.fills }
   return (
     <section className={layout.page} aria-label="Run setup">
       <PageHeader

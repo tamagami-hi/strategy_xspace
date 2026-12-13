@@ -81,8 +81,10 @@ export function RunFields({
         />
       </label>
       <DataChoiceField choice={choice} onChange={onChange} />
-      {readsMinutes(choice.data) && <CandleFields form={form} onChange={onChange} choice={choice} />}
-      {readsSeconds(choice.data) && (
+      {(readsMinutes(choice.data) || (choice.fills && choice.data === 'seconds')) && (
+        <CandleFields form={form} onChange={onChange} choice={choice} />
+      )}
+      {(readsSeconds(choice.data) || choice.fills) && (
         <div className={layout.field}>
           <p className={layout.legend} aria-hidden="true">
             Fill model
@@ -91,7 +93,7 @@ export function RunFields({
         </div>
       )}
       <div className={layout.fields}>
-        {readsSeconds(choice.data) && <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />}
+        {(readsSeconds(choice.data) || choice.fills) && <FillDelayField fillModel={form.fillModel} fillDelay={form.fillDelay} onChange={onChange} />}
         <div className={layout.field}>
           <Text label="Capital, ₹" value={form.capital} onChange={(text) => onChange({ capital: text })} />
           {form.capital.trim() === '' && <p className={styles.note}>No capital: P&L-only metrics</p>}

@@ -9,6 +9,7 @@ import {
   chosenData,
   coarseRefused,
   dataOffer,
+  fillsOther,
   minutesWhyNot,
   timeframesFor,
 } from '../../../src/pages/runs/dataChoice'
@@ -117,6 +118,49 @@ describe('the runs sent', () => {
         }),
       },
     ])
+  })
+
+  it('sends the chosen type first, with the other filling the days it lacks, where both hold the range (Q199)', () => {
+    const both = { ...settings, fills: true }
+    expect(runParts('seconds', EMPTY_FORM, both)).toEqual([
+      { suffix: null, fields: expect.objectContaining({ data_mode: 'per_second', bar_timeframe: null }) },
+    ])
+    expect(runParts('seconds', { ...EMPTY_FORM, ...CHOSEN }, both)).toEqual([
+      {
+        suffix: null,
+        fields: expect.objectContaining({
+          data_mode: 'hybrid',
+          bar_timeframe: '5m',
+          fill_model: 'next_touch',
+          fill_delay_seconds: 1,
+          candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer: 'seconds' },
+        }),
+      },
+    ])
+    expect(runParts('seconds', { ...EMPTY_FORM, ...CHOSEN, candleIv: '' }, both)).toEqual([])
+    expect(runParts('minutes', { ...EMPTY_FORM, ...CHOSEN }, both)).toEqual([
+      {
+        suffix: null,
+        fields: expect.objectContaining({
+          data_mode: 'hybrid',
+          bar_timeframe: '5m',
+          fill_model: 'next_touch',
+          fill_delay_seconds: 1,
+          candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer: 'minutes' },
+        }),
+      },
+    ])
+    const pair = runParts('both', { ...EMPTY_FORM, ...CHOSEN }, both)
+    expect(pair.map((part) => part.fields.data_mode)).toEqual(['per_second', 'ohlc'])
+  })
+
+  it('lets the other type fill in only on a run of an index whose range both hold', () => {
+    const both = { seconds: null, minutes: null }
+    expect(fillsOther(both, spec(), true)).toBe(true)
+    expect(fillsOther(both, spec(), false)).toBe(false)
+    expect(fillsOther({ seconds: 'the archive cannot back this range', minutes: null }, spec(), true)).toBe(false)
+    const stock = { ...spec(), underlying: { type: 'stock', symbol: 'RELIANCE' } } as SetupSpec
+    expect(fillsOther(both, stock, true)).toBe(false)
   })
 
   it('sends both over one range, each named by its data, and nothing while a candle field is unchosen', () => {

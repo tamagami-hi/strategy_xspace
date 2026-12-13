@@ -23,6 +23,13 @@ const FROM: &str = "2026-07-29";
 const TO: &str = "2026-10-20";
 
 fn hybrid_body(strategy: Uuid, candles: Value) -> Value {
+    first_body(strategy, candles, "seconds")
+}
+
+fn first_body(strategy: Uuid, mut candles: Value, first: &str) -> Value {
+    if candles.is_object() {
+        candles["prefer"] = json!(first);
+    }
     let mut body = ohlc_body(strategy, candles);
     body["date_from"] = json!(FROM);
     body["date_to"] = json!(TO);
@@ -71,7 +78,7 @@ async fn a_hybrid_run_is_accepted_and_each_day_names_its_source() {
     let echoed: Vec<&Value> = fields.iter().map(|field| &read.body[field]).collect();
     let want = [json!("hybrid"), json!("1m"), json!("next_touch"), json!(1)];
     assert_eq!(echoed, want.iter().collect::<Vec<_>>(), "{}", read.text);
-    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null });
+    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null, "prefer": "seconds" });
     assert_eq!(read.body["candles"], stored);
     let folder = run_folder(app.data_path(), caller_of(&app, "ann").await.id, run);
     assert_eq!(sources(&folder), walked());
@@ -121,6 +128,44 @@ async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_no_remembering_e
 }
 
 #[tokio::test]
+async fn a_hybrid_run_names_the_type_it_takes_first_and_runs_minutes_first() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let strategy = strategy_of(&app, &ann, put_credit()).await;
+    let mut unnamed = hybrid_body(strategy, colour());
+    unnamed["candles"]["prefer"] = Value::Null;
+    let (status, found, text) = refused(&app, &ann, unnamed).await;
+    assert_eq!(
+        (status, found.as_deref()),
+        (400, Some("validation_failed")),
+        "{text}"
+    );
+    assert!(text.contains("\"candles.prefer\""), "{text}");
+    let mut on_candles = colour();
+    on_candles["prefer"] = json!("minutes");
+    let (status, _, text) = refused(&app, &ann, ohlc_body(strategy, on_candles)).await;
+    assert_eq!(status, 400, "{text}");
+    assert!(text.contains("only a hybrid run takes prefer"), "{text}");
+    let posted = post_run(&app, &ann, first_body(strategy, colour(), "minutes")).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let read = app
+        .call(Method::GET, &format!("{RUNS}/{run}"), &ann, None)
+        .await;
+    assert_eq!(
+        read.body["candles"]["prefer"],
+        json!("minutes"),
+        "{}",
+        read.text
+    );
+    let folder = run_folder(app.data_path(), caller_of(&app, "ann").await.id, run);
+    assert_eq!(sources(&folder), walked());
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn a_hybrid_sweep_is_refused_by_name() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
@@ -162,6 +207,7 @@ async fn check_run_walks_a_hybrid_range_over_the_archive_and_the_candles() {
         "--slippage-paise",
         "50",
         "--hybrid",
+        "--minutes-first",
     ];
     let out = files.out();
     let (code, report, stderr) = check_run_with(
@@ -174,5 +220,9 @@ async fn check_run_walks_a_hybrid_range_over_the_archive_and_the_candles() {
     assert_eq!(report["days_total"], json!(5), "{report}");
     assert_eq!(sources(&out.join("run")), walked());
     let labels = report["base"]["metrics"]["labels"].to_string();
-    assert!(labels.contains("Hybrid: 2 days per second"), "{report}");
+    assert!(
+        labels
+            .contains("Hybrid, minutes first (PRJ-17): 3 days on FYERS candles, 2 days per second"),
+        "{report}"
+    );
 }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::run_candles::RunCandles;
+use ssp_core::backtest::Prefer;
 use ssp_core::candles::iv::IvForm;
 use ssp_core::candles::path::PathOrder;
 use time::macros::date;
@@ -177,6 +178,7 @@ fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
             path: PathOrder::LowFirst,
             slippage_paise: 50,
             iv: None,
+            prefer: None,
         },
     };
     assert_eq!(candles_of(with_candles(&given)), Some(want.clone()));
@@ -275,5 +277,29 @@ fn check_run_takes_hybrid_once_and_only_with_a_candle_root() {
         with_candles(&["--hybrid"]),
         Err(UsageError::MissingRunFlag("--candles"))
     );
-    assert!(USAGE.contains("[--hybrid]"));
+    assert!(USAGE.contains("[--hybrid [--minutes-first]]"));
+}
+
+#[test]
+fn check_run_names_the_type_a_hybrid_run_takes_first() {
+    let named = [
+        "--candles",
+        "k",
+        "--path",
+        "colour",
+        "--slippage-paise",
+        "50",
+        "--hybrid",
+    ];
+    let first = |flags: &[&str]| candles_of(with_candles(flags)).map(|on| on.candles.prefer);
+    assert_eq!(first(&named), Some(Some(Prefer::Seconds)));
+    assert_eq!(
+        first(&[&named[..], &["--minutes-first"]].concat()),
+        Some(Some(Prefer::Minutes))
+    );
+    assert_eq!(first(&named[..6]), Some(None));
+    assert_eq!(
+        with_candles(&[&named[..6], &["--minutes-first"]].concat()),
+        Err(UsageError::MissingRunFlag("--hybrid"))
+    );
 }

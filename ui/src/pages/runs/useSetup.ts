@@ -16,7 +16,7 @@ import {
   wholeRange,
   withPlansKnown,
 } from './setup'
-import { chosenData, dataOffer, minutesWhyNot, readsSeconds } from './dataChoice'
+import { chosenData, dataOffer, fillsOther, minutesWhyNot, readsSeconds } from './dataChoice'
 import { runParts } from './runBodies'
 import { runWrong } from './setupSections'
 
@@ -72,6 +72,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const offer = dataOffer(asked.data, spec, found)
   const data = chosenData(form.data, offer, page === 'runs')
   const oneMinuteOnly = version.data?.one_minute_only
+  const fills = fillsOther(offer, spec, page === 'runs')
   const archive = data === null || readsSeconds(data) ? found.reasons : []
   const minutes = data === null && asked.data ? [minutesWhyNot(asked.data, spec) ?? ''] : []
   const reasons = [
@@ -80,7 +81,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     ...archive,
     ...minutes.map((why) => `Minutes: ${why}`),
   ]
-  const wrong = runWrong(form, data, oneMinuteOnly)
+  const wrong = runWrong(form, data, oneMinuteOnly, fills)
   const ready =
     problem === null &&
     !wrong &&
@@ -98,6 +99,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     offer,
     data,
     oneMinuteOnly,
+    fills,
     runWrong: wrong,
     reasons: [...new Set(reasons)],
     dte,
@@ -105,7 +107,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     plansError: plans.error,
     ready,
     closes: market.data?.work_held && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
-    parts: () => (range ? runParts(data, form, { range, capital: capital.paise, oneMinuteOnly }) : []),
+    parts: () => (range ? runParts(data, form, { range, capital: capital.paise, oneMinuteOnly, fills }) : []),
     started: () => dropKept(place),
     trouble: strategy.error ?? version.error,
     reading: [everything, asked, plans, market].some(isFirstRead),

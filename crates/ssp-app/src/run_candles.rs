@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use ssp_core::backtest::CandleRun;
+use ssp_core::backtest::{CandleRun, Prefer};
 use ssp_core::candles::iv::IvForm;
 use ssp_core::candles::path::PathOrder;
 use std::path::Path;
@@ -7,6 +7,8 @@ use std::path::Path;
 pub const PATH: &str = "path";
 pub const SLIPPAGE: &str = "slippage_paise";
 pub const IV: &str = "iv";
+pub const PREFER: &str = "prefer";
+pub const PREFER_NAMES: &str = "seconds or minutes";
 pub const PATH_NAMES: &str = "colour, low_first or high_first";
 pub const SLIPPAGE_WORDS: &str = "a whole number of paise, 0 or more";
 pub const IV_NAMES: &str = "fyers, black76 or black76_frames";
@@ -18,6 +20,7 @@ pub struct RunCandles {
     pub path: PathOrder,
     pub slippage_paise: u32,
     pub iv: Option<IvForm>,
+    pub prefer: Option<Prefer>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,10 +41,10 @@ pub fn slippage_of(value: &Value) -> Option<u32> {
     value.as_u64().and_then(|paise| u32::try_from(paise).ok())
 }
 
-fn iv_of(value: Option<&Value>) -> Option<Option<IvForm>> {
+fn named_or_absent<T>(value: Option<&Value>, named: fn(&str) -> Option<T>) -> Option<Option<T>> {
     match value {
         None | Some(Value::Null) => Some(None),
-        Some(form) => form.as_str().and_then(iv_named).map(Some),
+        Some(given) => given.as_str().and_then(named).map(Some),
     }
 }
 
@@ -49,18 +52,23 @@ impl RunCandles {
     pub fn parse(value: &Value) -> Result<Self, Vec<Refusal>> {
         let path = value.get(PATH).and_then(Value::as_str).and_then(path_named);
         let slippage_paise = value.get(SLIPPAGE).and_then(slippage_of);
-        let iv = iv_of(value.get(IV));
-        if let (Some(path), Some(slippage_paise), Some(iv)) = (path, slippage_paise, iv) {
+        let iv = named_or_absent(value.get(IV), iv_named);
+        let prefer = named_or_absent(value.get(PREFER), Prefer::from_name);
+        if let (Some(path), Some(slippage_paise), Some(iv), Some(prefer)) =
+            (path, slippage_paise, iv, prefer)
+        {
             return Ok(Self {
                 path,
                 slippage_paise,
                 iv,
+                prefer,
             });
         }
         let refused = [
             (path.is_none(), PATH, PATH_NAMES),
             (slippage_paise.is_none(), SLIPPAGE, SLIPPAGE_WORDS),
             (iv.is_none(), IV, IV_NAMES),
+            (prefer.is_none(), PREFER, PREFER_NAMES),
         ];
         Err(refused
             .into_iter()
@@ -70,11 +78,19 @@ impl RunCandles {
     }
 
     pub fn stored(&self) -> Value {
-        json!({
+        let mut stored = json!({
             PATH: self.path.name(),
             SLIPPAGE: self.slippage_paise,
             IV: self.iv.map(IvForm::name),
-        })
+        });
+        if let Some(prefer) = self.prefer {
+            stored[PREFER] = json!(prefer.name());
+        }
+        stored
+    }
+
+    pub fn first(&self) -> Prefer {
+        self.prefer.unwrap_or(Prefer::Seconds)
     }
 
     pub fn on<'a>(&self, root: &'a Path, dhan: Option<&'a Path>) -> CandleRun<'a> {
