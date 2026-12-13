@@ -1,6 +1,7 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
 use ssp_core::adjust::filters::{SPECIAL_SESSIONS, removed_by, without_day_filters};
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
@@ -50,7 +51,7 @@ fn run_of<'a>(attached: &'a Attached, outcome: &DayOutcome) -> Result<Run<'a>, S
             true => BTreeSet::new(),
             false => BTreeSet::from([outcome.row.date]),
         },
-        on_candles: false,
+        on_candles: OnCandles::Never,
     })
 }
 

@@ -1,5 +1,6 @@
 use crate::check_run::Given;
 use crate::check_run_report::Refused;
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::session::traded_underlying;
@@ -43,7 +44,7 @@ pub(crate) fn adjusted(
     rates: &[RateUsed],
     stored: &Files,
     settings: &Settings,
-    on_candles: bool,
+    on_candles: OnCandles,
 ) -> Result<Metrics, Refused> {
     let (_, exchange) = traded_underlying(&given.document).map_err(|error| Refused::of(&error))?;
     let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use ssp_app::db::tables;
 use ssp_app::jobs::builder::run_folder;
 use ssp_app::jobs::charged::run_kind;
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::charges::Tables;
@@ -120,7 +121,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
-        on_candles: false,
+        on_candles: OnCandles::Never,
     };
     let stored = Stored {
         fills: &fills,

@@ -4,6 +4,7 @@ use super::record::RunRecord;
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
+use crate::adjust::slippage::OnCandles;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
@@ -138,7 +139,7 @@ pub(super) fn refuse(input: &RunInput<'_>, accepted: Accepted) -> Result<Documen
     let document = checked(input, accepted)?;
     if fields.data_mode != DataMode::PerSecond {
         return Err(RunError::Unsupported(format!(
-            "an {} run waits on tickvault's candle files (BAR-4)",
+            "an {} run reads candles, which backtest::run does not open (BAR-4)",
             fields.data_mode.name()
         )));
     }
@@ -221,7 +222,11 @@ fn base_view(
         intraday: document.strategy_type == StrategyType::Intraday,
         books: Books::of(document),
         special_days: simulated.special_days.clone(),
-        on_candles: input.fields.data_mode == DataMode::Ohlc,
+        on_candles: match input.fields.data_mode {
+            DataMode::PerSecond => OnCandles::Never,
+            DataMode::Ohlc => OnCandles::Every,
+            DataMode::Hybrid => OnCandles::of_days(&simulated.days),
+        },
     };
     let stored = Stored {
         fills: &simulated.fills,

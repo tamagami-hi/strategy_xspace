@@ -6,6 +6,7 @@ use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
@@ -157,7 +158,7 @@ pub(super) fn computed(
         intraday: context.intraday,
         books: context.books.clone(),
         special_days: record.special_days.iter().flatten().copied().collect(),
-        on_candles: record.candles.is_some(),
+        on_candles: OnCandles::of_run(&record.data_mode, &days),
     };
     let stored = Stored {
         fills: &fills,

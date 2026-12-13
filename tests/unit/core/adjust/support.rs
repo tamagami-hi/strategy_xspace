@@ -1,3 +1,4 @@
+use crate::adjust::slippage::OnCandles;
 use crate::adjust::view::Run;
 use crate::costs::support::tables;
 use crate::exchange::Exchange;
@@ -129,6 +130,6 @@ pub fn run(plan: bool) -> Run<'static> {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
-        on_candles: false,
+        on_candles: OnCandles::Never,
     }
 }

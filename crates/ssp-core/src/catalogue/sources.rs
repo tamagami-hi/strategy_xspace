@@ -64,7 +64,9 @@ fn minutes_only(kind: UnderlyingKind, name: &str) -> UnderlyingEntry {
     let exchange = exchange_of(kind, name);
     let held = match kind {
         UnderlyingKind::Index => "its option chain, which a replay and an ohlc run read",
-        UnderlyingKind::Stock => "its cash minutes in the EQUITY files, which a replay and an ohlc run read",
+        UnderlyingKind::Stock => {
+            "its cash minutes in the EQUITY files, which a replay and an ohlc run read"
+        }
     };
     let message = format!("the archive holds no day of {name}; FYERS's minute candles hold {held}");
     UnderlyingEntry {

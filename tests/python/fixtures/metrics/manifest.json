@@ -13,7 +13,7 @@
     "crates/ssp-core/src/metrics/on_capital.rs": "c664b51fc406e8fe8d3b616751639d8330c77b44ac55dbeb43f081cf42a39d20",
     "crates/ssp-core/src/metrics/positions.rs": "2af68f2016b2b0d2401af838051be6f83e624b5627bba57bc8b0f0fb33c07a22",
     "crates/ssp-core/src/metrics/report.rs": "58f44728996c8d569cd365e4786606aed565ab4fd041cc784f849e407049334f",
-    "crates/ssp-core/src/metrics/slippage.rs": "3f87f033f2bad9ec133fe52f5d9fea10f2dfac59995e41f3b4b8024604765677",
+    "crates/ssp-core/src/metrics/slippage.rs": "059942d6f1262bbfc6d05aee6c035acf2b2e6a6bb64b2609771f9a08af340151",
     "crates/ssp-core/src/metrics/slippage_rows.rs": "93520b0f799152659f2fe92563242224f3ac99a74e9452e6bddd710eb6710419",
     "crates/ssp-core/src/metrics/slippage_split.rs": "2e07938604dd4b4d01edb05ac9335a505d480ee93b4afe7914e07cd7b137089b",
     "crates/ssp-core/src/metrics/stats/annual.rs": "36431828c3f8cb450f104ee4cee6accd61a579a29a0d2db10807eda95afd0ec8",

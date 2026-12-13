@@ -107,6 +107,7 @@ pub fn simulate_wave(
             .fill_model
             .per_second(input.fields.fill_delay_seconds)?,
         days,
+        candle: None,
     };
     walk_wave(input, wave, feed, progress, stop)
 }

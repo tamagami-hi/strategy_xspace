@@ -24,7 +24,7 @@ fn viewed(on_candles: bool) -> Adjusted {
         &stored,
         &settings,
         &Run {
-            on_candles,
+            on_candles: OnCandles::of(on_candles),
             ..run(true)
         },
     )
@@ -44,4 +44,23 @@ fn a_candle_run_s_view_never_takes_an_option_sale_below_5_paise() {
         per_second.trades[0].pct_slippage,
         Some(sale as i128 * i128::from(NEARLY_ALL) * 65)
     );
+}
+
+#[test]
+fn a_hybrid_run_floors_a_sale_on_its_candle_days_alone() {
+    use crate::adjust::slippage::OnCandles;
+    use crate::results::daily::{DailyRow, DataSource, DayStatus};
+    let first = date!(2026 - 07 - 31);
+    let then = date!(2026 - 10 - 19);
+    let mut walked = DailyRow::left_out(first, DayStatus::Traded, None);
+    walked.data_source = Some(DataSource::Candles);
+    let mut archived = DailyRow::left_out(then, DayStatus::Traded, None);
+    archived.data_source = Some(DataSource::Archive);
+    let days = [walked, archived];
+    let hybrid = OnCandles::of_run("hybrid", &days);
+    assert_eq!(hybrid, OnCandles::Days([first].into()));
+    assert!(hybrid.holds(first));
+    assert!(!hybrid.holds(then));
+    assert_eq!(OnCandles::of_run("ohlc", &[]), OnCandles::Every);
+    assert_eq!(OnCandles::of_run("per_second", &days), OnCandles::Never);
 }

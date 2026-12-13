@@ -1,3 +1,4 @@
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::costs::charges::Tables;
@@ -193,7 +194,7 @@ fn adjusted(
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
-        on_candles: false,
+        on_candles: OnCandles::Never,
     };
     adjust(
         &Stored {

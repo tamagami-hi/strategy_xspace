@@ -7,7 +7,7 @@ use crate::http::results::{opened, table};
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
-use ssp_core::adjust::slippage::Percentage;
+use ssp_core::adjust::slippage::{OnCandles, Percentage};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::slippage::{SlippageInput, slippage_analysis};
 use ssp_core::results::daily::DAILY_FILE;
@@ -46,7 +46,7 @@ pub async fn slippage(
         trades: &trades,
         kept: &kept,
         percentage,
-        on_candles: run.candles.is_some(),
+        on_candles: &OnCandles::of_run(&run.data_mode, days.iter().map(|viewed| &viewed.day)),
     });
     Ok(Json(json!({ "view": opened.name(), "slippage": analysis })))
 }

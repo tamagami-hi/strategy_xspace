@@ -14,7 +14,7 @@ fn bought_back_at_6_paise(on_candles: bool) -> SlippageAnalysis {
             ppb: 500_000_000,
             scope: SlippageScope::EveryFill,
         }),
-        on_candles,
+        on_candles: &OnCandles::of(on_candles),
     })
 }
 

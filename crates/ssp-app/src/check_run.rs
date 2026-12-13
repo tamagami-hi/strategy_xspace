@@ -8,6 +8,7 @@ use crate::cli::{RunArgs, USAGE};
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::jobs::transcode::LIMIT_BYTES;
 use crate::register::peak_rss_kib;
+use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::backtest::input::{
     AdminRows as RunTables, DAY_BUDGET_BYTES, FillModel, Progress, RunFields,
@@ -194,7 +195,7 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
             rates,
             &stored,
             settings,
-            args.candles.is_some(),
+            OnCandles::of_run(fields_of(args).data_mode.name(), &stored.days),
         )?;
         report.timing.adjust_ms = Some(millis(adjusting.elapsed()));
         report.adjustment = Some(Adjustment {

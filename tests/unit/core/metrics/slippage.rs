@@ -138,7 +138,7 @@ fn analysed(fills: &[Fill], percentage: Option<Percentage>) -> SlippageAnalysis 
         trades: &trades(),
         kept: &kept,
         percentage,
-        on_candles: false,
+        on_candles: &OnCandles::Never,
     })
 }
 

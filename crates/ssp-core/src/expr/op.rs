@@ -230,6 +230,27 @@ impl Op {
         matches!(self, Self::Vwap(_))
     }
 
+    pub(super) fn remembers(&self) -> bool {
+        matches!(
+            self,
+            Self::Crosses(_)
+                | Self::Lag(_)
+                | Self::Lookback(..)
+                | Self::Memory(..)
+                | Self::Indicator(..)
+                | Self::BarIndicator(_)
+                | Self::BarField(_)
+                | Self::Vwap(_)
+                | Self::StraddleVwap(_)
+                | Self::OpeningRange(..)
+                | Self::RealisedVol(..)
+                | Self::Spike(..)
+                | Self::Pivot(..)
+                | Self::OiChange(..)
+                | Self::IvRank(_)
+        )
+    }
+
     pub(super) fn inputs(&self) -> Vec<usize> {
         match self {
             Self::Negate(input)

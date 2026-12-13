@@ -127,7 +127,7 @@ fn a_run_refuses_the_series_its_mode_has_not() {
         Vec::<String>::new()
     );
     assert_eq!(run_codes(candles, DataMode::Ohlc), ["E_SERIES_FOR_MODE"]);
-    assert_eq!(run_codes(candles, DataMode::Hybrid), Vec::<String>::new());
+    assert_eq!(run_codes(candles, DataMode::Hybrid), ["E_SERIES_FOR_MODE"]);
 }
 
 #[test]

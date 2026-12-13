@@ -237,7 +237,11 @@ pub fn check_run(
     issues.extend(check_series(&run_series(document, mode), mode));
     match mode {
         DataMode::Ohlc => issues.extend(candle_refusals(document, timeframe)),
-        DataMode::PerSecond | DataMode::Hybrid => issues.extend(stock_options(document)),
+        DataMode::PerSecond => issues.extend(stock_options(document)),
+        DataMode::Hybrid => {
+            issues.extend(stock_options(document));
+            issues.extend(candle_refusals(document, timeframe));
+        }
     }
     issues
 }

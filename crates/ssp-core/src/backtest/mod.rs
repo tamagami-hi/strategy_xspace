@@ -11,6 +11,8 @@ mod day_reads;
 pub mod days;
 pub mod expressions;
 mod finish;
+pub mod hybrid;
+mod hybrid_days;
 pub mod input;
 pub mod level_book;
 mod level_defs;
@@ -43,6 +45,7 @@ pub use candle::CandleRun;
 pub use candle_refusals::{refused_on_candle_files, refused_on_its_underlying};
 pub use candle_run::{candle_timeframe, one_minute_reason, refused_at_timeframe, run_on_candles};
 pub use candle_stock::stock_candle_dates;
+pub use hybrid::{HybridRun, refused_in_hybrid, run_hybrid};
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
 

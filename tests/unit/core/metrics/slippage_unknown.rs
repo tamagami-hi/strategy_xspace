@@ -7,7 +7,7 @@ fn with_trades(trades: &[ViewTrade]) -> SlippageAnalysis {
         trades,
         kept: &kept,
         percentage: every_fill(),
-        on_candles: false,
+        on_candles: &OnCandles::Never,
     })
 }
 

@@ -1,10 +1,55 @@
 use crate::costs::charges::{Charged, Tables, Trade, charge};
 use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
+use crate::results::daily::{DailyRow, DataSource};
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
 use crate::sim::fill::option_sale_floor;
+use crate::spec::series::DataMode;
 use crate::tables::InstrumentKind;
+use std::collections::BTreeSet;
+use time::Date;
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum OnCandles {
+    #[default]
+    Never,
+    Every,
+    Days(BTreeSet<Date>),
+}
+
+impl OnCandles {
+    pub fn of(every: bool) -> Self {
+        match every {
+            true => Self::Every,
+            false => Self::Never,
+        }
+    }
+
+    pub fn of_days<'a>(days: impl IntoIterator<Item = &'a DailyRow>) -> Self {
+        let walked = days
+            .into_iter()
+            .filter(|day| day.data_source == Some(DataSource::Candles))
+            .map(|day| day.date);
+        Self::Days(walked.collect())
+    }
+
+    pub fn of_run<'a>(data_mode: &str, days: impl IntoIterator<Item = &'a DailyRow>) -> Self {
+        match DataMode::from_name(data_mode) {
+            Some(DataMode::Ohlc) => Self::Every,
+            Some(DataMode::Hybrid) => Self::of_days(days),
+            Some(DataMode::PerSecond) | None => Self::Never,
+        }
+    }
+
+    pub fn holds(&self, date: Date) -> bool {
+        match self {
+            Self::Never => false,
+            Self::Every => true,
+            Self::Days(days) => days.contains(&date),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Percentage {

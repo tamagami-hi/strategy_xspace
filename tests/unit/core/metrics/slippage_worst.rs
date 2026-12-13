@@ -58,7 +58,7 @@ fn a_worst_fill_is_named_as_its_trade_traded_it_a_future_or_shares_without_an_op
         trades: &future,
         kept: &kept,
         percentage: None,
-        on_candles: false,
+        on_candles: &OnCandles::Never,
     });
     let kinds: Vec<_> = analysis
         .worst

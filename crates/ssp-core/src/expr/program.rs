@@ -114,6 +114,10 @@ impl Program {
         spiked || self.slots.iter().any(|slot| matches!(slot.op, Op::AtmIv))
     }
 
+    pub fn remembers(&self) -> bool {
+        self.slots.iter().any(|slot| slot.op.remembers())
+    }
+
     pub fn annualises(&self) -> bool {
         self.slots
             .iter()

@@ -4,6 +4,7 @@ use super::candle_fills::fill_candles;
 use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
+use super::hybrid::hybrid_label;
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
 use super::run::{applied, backtestable, checked, labelled_view, record};
@@ -26,7 +27,6 @@ use crate::tables::RiskFreeRateRow;
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 
-const LATER: &str = "waits on C1's later tasks";
 const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
 
 pub fn run_on_candles(
@@ -43,10 +43,10 @@ pub fn run_on_candles(
 
 pub(super) struct CandleRan {
     pub(super) document: Document,
-    applied: Document,
-    source: Walker,
+    pub(super) applied: Document,
+    pub(super) source: Walker,
     pub(super) simulated: Simulated,
-    survey: Survey,
+    pub(super) survey: Survey,
 }
 
 pub(super) fn refused(
@@ -131,6 +131,9 @@ pub(super) fn finished(
     if reads_vwap(&applied) {
         base.metrics.labels.push(MINUTE_VWAP.to_string());
     }
+    if input.fields.data_mode == DataMode::Hybrid {
+        base.metrics.labels.push(hybrid_label(&simulated.days));
+    }
     base.metrics.trades_dropped = dropped;
     let record = RunRecord {
         candles: Some(CandlesRecord {
@@ -168,7 +171,7 @@ pub(super) fn finished(
     })
 }
 
-fn path_source(
+pub(super) fn path_source(
     input: &RunInput<'_>,
     document: &Document,
     candles: &CandleRun<'_>,
@@ -264,6 +267,7 @@ fn simulate_on_candles(
         named: Vec::new(),
         model: fields.fill_model.on_candles(candles.slippage_paise)?,
         days,
+        candle: None,
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
     Ok((simulated.swap_remove(0), surveyed))
@@ -281,7 +285,7 @@ fn refuse_mode(input: &RunInput<'_>, candles: &CandleRun<'_>) -> Result<(), RunE
     let fields = &input.fields;
     if fields.data_mode != DataMode::Ohlc {
         return Err(unsupported(format!(
-            "a {} run reads no candle walk; it {LATER}",
+            "a {} run is not walked on candles alone: run_on_candles walks an ohlc run",
             fields.data_mode.name()
         )));
     }

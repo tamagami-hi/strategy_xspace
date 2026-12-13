@@ -17,11 +17,13 @@ use crate::spec::document::StrategyType;
 use crate::spec::expressions::ExpressionDay;
 use crate::view::warmup::newest_first;
 use crate::view::wave_pricing::WavePricing;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::sim::fill::Model;
+use time::Date;
 
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
@@ -30,6 +32,13 @@ pub(super) struct Feed<S: Opens<Day = SourceDays>> {
     pub(super) clock: Clock<S>,
     pub(super) vix: VixSource,
     pub(super) named: Vec<(String, VixSource)>,
+    pub(super) model: Model,
+    pub(super) candle: Option<CandleDays>,
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct CandleDays {
+    pub(super) dates: BTreeSet<Date>,
     pub(super) model: Model,
 }
 
@@ -56,6 +65,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         mut vix,
         named: mut named_vix,
         model,
+        candle,
     } = feed;
     let special_sessions = input.fields.special_sessions;
     let settings: Vec<Settings> = wave
@@ -139,14 +149,25 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 if stop.load(Ordering::Relaxed) {
                     return Err(RunError::Stopped);
                 }
-                let vix_day = vix.next_sources(opened.as_ref().ok(), stop)?;
-                let named = named_vix
-                    .iter_mut()
-                    .map(|(name, source)| {
-                        let day = source.next_sources(opened.as_ref().ok(), stop)?;
-                        Ok((name.clone(), day))
-                    })
-                    .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;
+                let walked = candle.as_ref().filter(|days| days.dates.contains(date));
+                let today = walked.map_or(model, |days| days.model);
+                let (vix_day, named) = match walked {
+                    Some(_) => (
+                        VixSource::Own.next_sources(opened.as_ref().ok(), stop)?,
+                        Vec::new(),
+                    ),
+                    None => {
+                        let vix_day = vix.next_sources(opened.as_ref().ok(), stop)?;
+                        let named = named_vix
+                            .iter_mut()
+                            .map(|(name, source)| {
+                                let day = source.next_sources(opened.as_ref().ok(), stop)?;
+                                Ok((name.clone(), day))
+                            })
+                            .collect::<Result<Vec<(String, VixDay)>, RunError>>()?;
+                        (vix_day, named)
+                    }
+                };
                 if let Ok(day) = &opened {
                     largest = HeldDay::larger(largest, *date, day.heap_bytes());
                 }
@@ -154,6 +175,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                     Ok(day) => {
                         let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
                         each(&mut runners, wave.threads, |runner| {
+                            runner.model = today;
                             runner.note_named_vix(&named);
                             runner.open(Arc::clone(&day), vix_day.clone())
                         })?;

@@ -73,6 +73,7 @@ pub(super) fn simulate_stock(
         named: Vec::new(),
         model: input.fields.fill_model.on_candles(candles.slippage_paise)?,
         days,
+        candle: None,
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
     let survey = Survey {
