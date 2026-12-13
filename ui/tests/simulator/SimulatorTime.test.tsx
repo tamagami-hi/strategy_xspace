@@ -100,9 +100,30 @@ describe('the simulator time bar', () => {
     await waitFor(() => expect(sent.filter((each) => each.method === 'POST' && each.path === '/api/v1/replays')).toHaveLength(2))
   })
 
-  it('opens the day picked in the date picker', async () => {
+  it('opens the day picked in the date picker at the same time of day (Q121)', async () => {
     const { sent } = await simulate(simRoutes({ 'POST /api/v1/replays': openedFor }), simState(STARTED_AT))
     await userEvent.selectOptions(within(timeBar()).getByLabelText('Date'), '2026-10-28')
     await waitFor(() => expect(sent.filter((each) => each.path === '/api/v1/replays' && each.method === 'POST')).toHaveLength(2))
+    await waitFor(() => expect(lastSeek(sent)).toEqual({ action: 'seek', ts: at(STARTED_AT) - DAY_MS }))
+  })
+
+  it('opens the day after at the same time of day (Q121)', async () => {
+    const path = '/simulator?date=2026-10-28&underlying=NIFTY'
+    const { sent } = await simulate(simRoutes({ 'POST /api/v1/replays': openedFor }), simState(STARTED_AT, undefined, { ts: at(STARTED_AT) - DAY_MS }), path)
+    await userEvent.click(within(timeBar()).getByRole('button', { name: 'On one day' }))
+    await waitFor(() =>
+      expect(sent.filter((each) => each.method === 'POST' && each.path === '/api/v1/replays').map((each) => each.body)).toEqual([
+        { date: '2026-10-28', underlying: 'NIFTY' },
+        { date: '2026-10-29', underlying: 'NIFTY' },
+      ]),
+    )
+    await waitFor(() => expect(lastSeek(sent)).toEqual({ action: 'seek', ts: at(STARTED_AT) }))
+  })
+
+  it('asks before the date picker’s day takes the book with it (Q121)', async () => {
+    const { sent } = await simulate(simRoutes({ 'POST /api/v1/replays': openedFor }), simState(STARTED_AT, bookOf(STARTED_AT, [leg()])))
+    await userEvent.selectOptions(within(timeBar()).getByLabelText('Date'), '2026-10-28')
+    expect(await screen.findByRole('alertdialog', { name: 'Open 2026-10-28?' })).toBeInTheDocument()
+    expect(sent.filter((each) => each.method === 'POST' && each.path === '/api/v1/replays')).toHaveLength(1)
   })
 })
