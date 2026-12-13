@@ -8,11 +8,12 @@ import { PlanCover } from '../pages/runs/PlanCover'
 import { planChoices } from '../pages/runs/planCover'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
+import { CandleFields } from '../pages/runs/DataFields'
+import type { CandleForm } from '../pages/runs/dataChoice'
 import { DelayField } from './DelayField'
-import { type StrategyChoice, tradesIt } from './useStrategyChoice'
+import { type StrategyChoice, runOnCandles, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
-export const ON_CANDLES = 'A strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (Q-94).'
 const FILL_MODELS: [FillModel, string][] = [
   ['next_touch', "next second's bid or ask"],
   ['same_touch', "the same second's bid or ask, optimistic"],
@@ -35,7 +36,8 @@ function attachesText({ run, covering }: StrategyChoice) {
   if (!strategy) {
     return 'Reading the run…'
   }
-  const attaches = `Attaches the run's strategy: ${strategy.name}, version ${strategy.version}`
+  const bars = runOnCandles(run.data) ? `, on its ${run.data?.bar_timeframe ?? 'minute'} minute bars` : ''
+  const attaches = `Attaches the run's strategy: ${strategy.name}, version ${strategy.version}${bars}`
   return covering.name === null ? attaches : `${attaches}, with its brokerage plan, ${covering.name}`
 }
 
@@ -67,24 +69,16 @@ function heldText({ statusKnown, closes }: StrategyChoice) {
     : 'The market status is not known yet, so no strategy can be attached.'
 }
 
-function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range | null }) {
-  const { picked, onPicked, versions, latest, covering } = choice
-  const badCapital = typeof paise(picked.capital) === 'string'
+const ON_MINUTES = { offer: { seconds: null, minutes: null }, data: 'minutes' as const, oneMinuteOnly: null, withBoth: false }
+
+function Fills({ choice, candles }: { choice: StrategyChoice; candles: boolean }) {
+  const { picked, onPicked } = choice
+  if (candles) {
+    const onChange = (change: Partial<CandleForm>) => onPicked({ ...picked, candles: { ...picked.candles, ...change } })
+    return <CandleFields form={picked.candles} onChange={onChange} choice={ON_MINUTES} />
+  }
   return (
-    <div className={styles.settings}>
-      <label>
-        Version
-        <select
-          value={picked.version ?? latest ?? ''}
-          onChange={(event) => onPicked({ ...picked, version: Number(event.target.value) })}
-        >
-          {versions.map(({ version }) => (
-            <option key={version} value={version}>
-              version {version}
-            </option>
-          ))}
-        </select>
-      </label>
+    <>
       <label>
         Fills at
         <select
@@ -103,6 +97,29 @@ function PickedDetails({ choice, range }: { choice: StrategyChoice; range: Range
         fillDelay={picked.fillDelay}
         onChange={(change) => onPicked({ ...picked, ...change })}
       />
+    </>
+  )
+}
+
+function PickedDetails({ choice, range, candles }: { choice: StrategyChoice; range: Range | null; candles: boolean }) {
+  const { picked, onPicked, versions, latest, covering } = choice
+  const badCapital = typeof paise(picked.capital) === 'string'
+  return (
+    <div className={styles.settings}>
+      <label>
+        Version
+        <select
+          value={picked.version ?? latest ?? ''}
+          onChange={(event) => onPicked({ ...picked, version: Number(event.target.value) })}
+        >
+          {versions.map(({ version }) => (
+            <option key={version} value={version}>
+              version {version}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Fills choice={choice} candles={candles} />
       <label>
         Capital, ₹
         <input
@@ -135,12 +152,10 @@ export function StrategySelect({
   choice,
   fromRun,
   underlying,
-  candles = false,
 }: {
   choice: StrategyChoice
   fromRun: boolean
   underlying: string
-  candles?: boolean
 }) {
   const { strategies, picked, onPicked, held } = choice
   if (fromRun) {
@@ -150,8 +165,8 @@ export function StrategySelect({
     <label>
       Strategy
       <select
-        value={candles ? '' : picked.strategy}
-        disabled={held || candles}
+        value={picked.strategy}
+        disabled={held}
         onChange={(event) => onPicked({ ...picked, strategy: event.target.value, version: null })}
       >
         <option value="">none, only watch the day</option>
@@ -179,15 +194,12 @@ export function StrategySettings({
   const { strategies, picked, held } = choice
   const rows = strategies.data?.items ?? []
   const range = date === '' ? null : { from: date, to: date }
-  if (candles) {
-    return <p className={styles.note}>{ON_CANDLES}</p>
-  }
   if (fromRun) {
     return <RunNote choice={choice} range={range} />
   }
   return (
     <>
-      {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} />}
+      {picked.strategy !== '' && !held && <PickedDetails choice={choice} range={range} candles={candles} />}
       {!held && rows.some((each) => !tradesIt(each.underlyings, underlying)) && (
         <p className={styles.note}>A strategy that does not trade {underlying} cannot be attached to this day.</p>
       )}

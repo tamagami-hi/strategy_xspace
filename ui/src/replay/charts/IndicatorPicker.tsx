@@ -15,6 +15,7 @@ interface PickerProps {
   onChosen: (chosen: IndicatorKey[]) => void
   lines?: readonly LineChoice[]
   linesOn?: readonly string[]
+  minutes?: string | null
   onLines?: (on: string[]) => void
   ladderFactor?: number
   onLadderFactor?: (factor: number) => void
@@ -49,7 +50,7 @@ function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean
   return on ? [...chosen.filter((each) => each !== key), key] : chosen.filter((each) => each !== key)
 }
 
-export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINES, linesOn = NONE_ON, onLines = () => {}, ladderFactor = LADDER_FACTOR, onLadderFactor = () => {} }: PickerProps) {
+export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINES, linesOn = NONE_ON, onLines = () => {}, minutes = null, ladderFactor = LADDER_FACTOR, onLadderFactor = () => {} }: PickerProps) {
   const { open, setOpen, held } = useOpenMenu()
   const theme = useChartTheme()
   const shown = chosen.filter((key) => unavailable[key] === undefined).length + linesTicked(lines, linesOn)
@@ -78,7 +79,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINE
           })}
           {unavailable.vwap && <p className={styles.indicatorNote}>{unavailable.vwap}</p>}
           <LadderFactor factor={ladderFactor} onFactor={onLadderFactor} />
-          <LineChoices choices={lines} on={linesOn} onChange={onLines} />
+          <LineChoices choices={lines} on={linesOn} onChange={onLines} minutes={minutes} />
         </div>
       )}
     </div>

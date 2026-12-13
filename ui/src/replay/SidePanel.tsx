@@ -25,24 +25,33 @@ interface SidePanelProps {
   replay: string
   attached: boolean
   plan: string | null
+  minutes: string | null
   reached: Reached
   instruments: InstrumentsOf
   onShow: (security: number) => void
   onSeek: (ts: number) => void
 }
 
-function Card({ label, title, children }: { label: string; title: ReactNode; children: ReactNode }) {
+interface CardProps {
+  label: string
+  title: ReactNode
+  minutes: string | null
+  children: ReactNode
+}
+
+function Card({ label, title, minutes, children }: CardProps) {
   return (
     <section className={panel.card} aria-label={label}>
       <header className={panel.head}>
         <h2>{title}</h2>
       </header>
+      {minutes && <p className={panel.minutes}>{minutes}</p>}
       {children}
     </section>
   )
 }
 
-function Positions({ replay, plan, reached, instruments, onShow }: Omit<SidePanelProps, 'attached' | 'onSeek'>) {
+function Positions({ replay, plan, reached, instruments, onShow }: Omit<SidePanelProps, 'attached' | 'onSeek' | 'minutes'>) {
   const { state, position, fills, closed, levels } = reached
   const margin = useReplayMargin(replay, position, fills.length)
   return (
@@ -64,10 +73,10 @@ function Positions({ replay, plan, reached, instruments, onShow }: Omit<SidePane
 }
 
 export function SidePanel(props: SidePanelProps) {
-  const { attached, reached, instruments, onSeek } = props
+  const { attached, minutes, reached, instruments, onSeek } = props
   return (
     <aside className={panel.side} aria-label="The strategy">
-      <Card label="Positions and P&L" title="Positions and P&L">
+      <Card label="Positions and P&L" title="Positions and P&L" minutes={minutes}>
         {attached ? (
           <Positions {...props} />
         ) : (
@@ -76,7 +85,7 @@ export function SidePanel(props: SidePanelProps) {
           </div>
         )}
       </Card>
-      <Card label="The strategy's events" title="Events">
+      <Card label="The strategy's events" title="Events" minutes={minutes}>
         <Timeline
           fills={reached.fills}
           events={reached.events}

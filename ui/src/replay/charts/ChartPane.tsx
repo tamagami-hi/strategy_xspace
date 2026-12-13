@@ -29,6 +29,7 @@ import { IndicatorPicker } from './IndicatorPicker'
 import { usePaneIndicators } from './usePaneIndicators'
 import { PaneButtons, Timeframe } from './PaneTools'
 import { grownBy, legendVwapOf, readingOf } from './paneReading'
+import { minuteDataOf } from '../minuteData'
 
 const SECOND_MS = 1000
 
@@ -240,6 +241,7 @@ export function ChartPane({
           lines={lines.choices}
           linesOn={lines.on}
           onLines={(strategyLines) => onLook({ ...look, strategyLines })}
+          minutes={minuteDataOf(session)}
         />
         {strategy && <StrategyLayers layers={layers} onLayers={(next) => onLook({ ...look, layers: next })} />}
         <PaneButtons

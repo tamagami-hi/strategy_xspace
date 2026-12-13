@@ -1,7 +1,8 @@
 import type { SpecialSessions } from './adjustments'
-import type { ErrorEnvelope, FillModel, Metric, MetricKey, RunDetail } from '../types'
+import type { ErrorEnvelope, Metric, MetricKey, RunDetail } from '../types'
 import type { BookAlert, ManualBook } from './book'
 import type { Unknowns } from './unknowns'
+import type { DataMode, RunCandles, RunFillModel } from './runs'
 
 export type Gap = [number, number]
 export type ReplaySpeed = 1 | 2 | 5 | 10 | 30 | 60
@@ -17,12 +18,14 @@ export interface ReplayGrid {
 export interface ReplayStrategy {
   strategy_id: string
   strategy_version: number
-  fill_model: FillModel
+  fill_model: RunFillModel
   fill_delay_seconds: number | null
   capital_paise: number | null
   brokerage_plan_id?: number
   include_untrusted_days?: boolean
   special_sessions?: SpecialSessions
+  bar_timeframe?: string
+  candles?: RunCandles
 }
 export interface NewReplay {
   date: string
@@ -185,7 +188,10 @@ export interface SeriesReply {
   gaps: Gap[]
 }
 export interface RunToAttach extends RunDetail {
-  fill_model: FillModel
+  data_mode?: DataMode
+  bar_timeframe?: string | null
+  candles?: RunCandles | null
+  fill_model: RunFillModel
   fill_delay_seconds: number
   capital_paise: number | null
   brokerage_plan_id?: number | null

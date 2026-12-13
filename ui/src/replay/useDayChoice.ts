@@ -43,10 +43,10 @@ export interface DayChoice {
   onSource: (source: DaySource) => void
 }
 
-export function useDayChoice(entry: UnderlyingEntry | undefined, first: string, candlesToo: boolean): DayChoice {
+export function useDayChoice(entry: UnderlyingEntry | undefined, first: string, candlesToo: boolean, archiveToo = true): DayChoice {
   const [date, setDate] = useState(first)
   const [asked, setAsked] = useState<DaySource | null>(null)
-  const archive = useMarketDays(daysOf(entry))
+  const archive = useMarketDays(archiveToo ? daysOf(entry) : null)
   const candleRead = useCandleDays(candlesToo ? candleDaysOf(entry) : null)
   const quiet = hasNoCandleData(candleRead.error)
   const candles = quiet ? [] : (candleRead.data?.days ?? [])

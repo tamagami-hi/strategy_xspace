@@ -7,6 +7,7 @@ import { ChainPanel } from './ChainPanel'
 import { ChartGrid } from './charts/ChartGrid'
 import { type LayoutName, type PaneLook, remember, remembered } from './charts/layouts'
 import { watchingText } from './DayBar'
+import { minuteDataOf } from './minuteData'
 import { DayEnd } from './DayEnd'
 import { Clock, Either, LayoutPicker } from './Strip'
 import { Transport } from './Transport'
@@ -162,6 +163,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
             replay={id}
             attached={attached !== null}
             plan={plan}
+            minutes={minuteDataOf(session)}
             reached={{ state, position, fills, events, crossed, closed, levels }}
             instruments={instruments}
             onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}

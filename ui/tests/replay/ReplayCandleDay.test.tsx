@@ -5,6 +5,7 @@ import { type Route, type Sent, changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { GRID } from './fixtures'
 import { resetCharts } from './lightweightCharts'
+import { MINUTE_DATA } from '../../src/replay/minuteData'
 import { CATALOGUE, DAY, OPTIONS, PICKING, futuresPath, pickTheStraddle, pressWatch, replayRoutes } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
@@ -111,21 +112,60 @@ describe('candle days in the picker', () => {
     expect(opened(sent)[0].body).toEqual({ date: SPOT_ONLY, underlying: 'NIFTY', source: 'candles' })
   })
 
-  it("turns the strategy picker off on candles in the server's words, and attaches none", async () => {
+  it('asks a strategy on candles for the candle settings as run setup does, none chosen, and sends them', async () => {
     const { sent } = renderAt(
       `/replay?date=${DAY}&underlying=NIFTY`,
       candleRoutes({ ...PICKING, 'POST /api/v1/replays': json(OPENED, 201) }),
     )
     await chooseDay(DAY)
+    await userEvent.selectOptions(screen.getByLabelText('Data'), 'candles')
     await pickTheStraddle()
     expect(screen.getByLabelText('Strategy')).toBeEnabled()
-    await userEvent.selectOptions(screen.getByLabelText('Data'), 'candles')
-    expect(screen.getByLabelText('Strategy')).toBeDisabled()
-    expect(screen.getByText(/cannot run on a candle day yet: it needs the OHLC data mode/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Fills at')).not.toBeInTheDocument()
+    expect(screen.getByText("The minutes run fills at the next bar's open (next_bar_open).")).toBeInTheDocument()
+    for (const label of ['Bar timeframe', 'Candle path', 'IV form']) {
+      expect(screen.getByLabelText(label)).toHaveValue('')
+    }
+    expect(screen.getByLabelText('Candle slippage, paise')).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '5m')
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'colour')
+    await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '50')
+    expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'fyers')
     await pressWatch()
     await screen.findByRole('timer', { name: 'Replay clock' })
-    expect(opened(sent)[0].body).toEqual({ date: DAY, underlying: 'NIFTY', source: 'candles' })
+    expect(opened(sent)[0].body).toEqual({
+      date: DAY,
+      underlying: 'NIFTY',
+      source: 'candles',
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 3,
+        fill_model: 'next_bar_open',
+        fill_delay_seconds: 0,
+        capital_paise: null,
+        bar_timeframe: '5m',
+        candles: { path: 'colour', slippage_paise: 50, iv: 'fyers' },
+      },
+    })
+    expect(screen.getByText(/minute candles, with straddle, version 3, on 5m minute bars, excl\. brokerage$/)).toBeInTheDocument()
+  })
+
+  it("says on the panel's positions and events that a strategy on candles follows minute data", async () => {
+    renderAt(`/replay?date=${DAY}&underlying=NIFTY`, candleRoutes({ ...PICKING, 'POST /api/v1/replays': json(OPENED, 201) }))
+    await chooseDay(DAY)
+    await userEvent.selectOptions(screen.getByLabelText('Data'), 'candles')
+    await pickTheStraddle()
+    await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '1m')
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'low_first')
+    await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '0')
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76')
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    const said = MINUTE_DATA('1m')
+    expect(within(screen.getByRole('region', { name: 'Positions and P&L' })).getByText(said)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: "The strategy's events" })).getByText(said)).toBeInTheDocument()
   })
 
   it('lists a stock\'s candle days beside its STOCKS days', async () => {
@@ -175,6 +215,55 @@ describe('candle days in the picker', () => {
     expect(sent.filter((each) => each.path.startsWith('/api/v1/market/candle-days'))).toEqual([])
     expect(dayTexts()).toContain(DAY)
     expect(screen.queryByLabelText('Data')).not.toBeInTheDocument()
+  })
+
+  it("opens an ohlc run's day from its candles with the run's settings, reading its candle days, not the archive's", async () => {
+    const run = {
+      id: 'run1',
+      name: 'straddle on minutes',
+      strategy: { id: 's1', name: 'straddle', version: 2 },
+      date_from: OLD,
+      date_to: OLD,
+      data_mode: 'ohlc',
+      bar_timeframe: '5m',
+      fill_model: 'next_bar_open',
+      fill_delay_seconds: 0,
+      capital_paise: 50_000_000,
+      include_untrusted_days: false,
+      special_sessions: 'include',
+      candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers' },
+      status: 'done',
+      current_adjustment_id: null,
+      days_done: 1,
+      days_total: 1,
+      shared_by: null,
+      error: null,
+      job: null,
+    }
+    const { sent } = renderAt(
+      `/replay?date=${OLD}&underlying=NIFTY&run=run1`,
+      candleRoutes({ ...PICKING, 'GET /api/v1/runs/run1': json(run), 'POST /api/v1/replays': json(OPENED, 201) }),
+    )
+    await screen.findByText(/Attaches the run's strategy: straddle, version 2, on its 5m minute bars/)
+    await screen.findByRole('option', { name: new RegExp(`^${OLD}`) })
+    expect(sent.filter((each) => each.path.startsWith('/api/v1/market/days'))).toEqual([])
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(opened(sent)[0].body).toEqual({
+      date: OLD,
+      underlying: 'NIFTY',
+      source: 'candles',
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 2,
+        fill_model: 'next_bar_open',
+        fill_delay_seconds: 0,
+        capital_paise: 50_000_000,
+        include_untrusted_days: false,
+        bar_timeframe: '5m',
+        candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers' },
+      },
+    })
   })
 
   it('says why a name has no candle days, as the server gives it', async () => {

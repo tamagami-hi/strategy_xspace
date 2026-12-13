@@ -7,6 +7,7 @@ interface LineChoicesProps {
   choices: readonly LineChoice[]
   on: readonly string[]
   onChange: (on: string[]) => void
+  minutes?: string | null
 }
 
 function toggled(on: readonly string[], choice: LineChoice, ticked: boolean) {
@@ -18,7 +19,7 @@ export function linesTicked(choices: readonly LineChoice[], on: readonly string[
   return choices.filter((choice) => isTicked(choice, on)).length
 }
 
-export function LineChoices({ choices, on, onChange }: LineChoicesProps) {
+export function LineChoices({ choices, on, onChange, minutes = null }: LineChoicesProps) {
   const theme = useChartTheme()
   if (choices.length === 0) {
     return null
@@ -26,6 +27,7 @@ export function LineChoices({ choices, on, onChange }: LineChoicesProps) {
   return (
     <div role="group" aria-label="Strategy lines" className={styles.lineChoices}>
       <p className={styles.indicatorNote}>Strategy lines</p>
+      {minutes && <p className={styles.indicatorNote}>{minutes}</p>}
       {choices.map((choice) => (
         <label key={choice.id} title={choice.title}>
           <input type="checkbox" checked={isTicked(choice, on)} onChange={(event) => onChange(toggled(on, choice, event.target.checked))} />

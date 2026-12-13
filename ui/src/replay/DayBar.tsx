@@ -8,7 +8,7 @@ import { StrategySelect, StrategySettings } from './StrategyPicker'
 import { UnderlyingOptions, canReplay } from './UnderlyingOptions'
 import { useDayChoice } from './useDayChoice'
 import type { OpenAsked, ReplaySession } from './useReplaySession'
-import { type Attachment, useStrategyChoice } from './useStrategyChoice'
+import { type Attachment, runOnCandles, useStrategyChoice } from './useStrategyChoice'
 
 export interface ReplaySearch {
   date?: string
@@ -17,14 +17,15 @@ export interface ReplaySearch {
 }
 
 function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment): NewReplay {
-  if (candles) {
-    return { date, underlying, source: 'candles' }
-  }
-  return { date, underlying, ...(strategy ? { strategy } : {}) }
+  return { date, underlying, ...(candles ? { source: 'candles' } : {}), ...(strategy ? { strategy } : {}) }
 }
 
-export function watchingText({ date, underlying, attached, plan, source }: ReplaySession) {
-  const strategy = attached === null ? 'without a strategy' : `with ${attached}`
+function barsText(source: ReplaySession['source'], bar: string | null | undefined) {
+  return source === 'candles' ? `, on ${bar ? `${bar} ` : ''}minute bars` : ''
+}
+
+export function watchingText({ date, underlying, attached, plan, source, bar }: ReplaySession) {
+  const strategy = attached === null ? 'without a strategy' : `with ${attached}${barsText(source, bar)}`
   const brokerage = attached === null ? '' : `, ${plan === null ? 'excl. brokerage' : `brokerage by ${plan}`}`
   const candles = source === 'candles' ? 'minute candles, ' : ''
   return `Watching ${date}, ${underlying}, ${candles}${strategy}${brokerage}`
@@ -53,16 +54,20 @@ export function DayBar({
   const entry = offered?.find((each) => each.name === underlying)
   const stock = entry?.kind === 'stock'
   const fromRun = search.run !== undefined
-  const day = useDayChoice(entry, search.date ?? session?.date ?? '', !fromRun)
+  const choice = useStrategyChoice(search.run, underlying)
+  const run = choice.run.data
+  const onMinutes = runOnCandles(run)
+  const reads = { candles: !fromRun || onMinutes, archive: !fromRun || (run !== undefined && !onMinutes) }
+  const day = useDayChoice(entry, search.date ?? session?.date ?? '', reads.candles, reads.archive)
   const { date, source } = day
   const candles = source === 'candles'
-  const choice = useStrategyChoice(search.run, underlying)
-  const { name, ready } = choice.attachment
+  const attachment = choice.attachmentOn(candles)
+  const { name, ready } = attachment
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (entry) {
-      const plan = candles || choice.attachment.strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
-      onOpen({ replay: asked(date, underlying, candles, choice.attachment), attached: candles ? null : name, plan })
+      const plan = attachment.strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
+      onOpen({ replay: asked(date, underlying, candles, attachment), attached: name, plan })
     }
   }
   return (
@@ -82,8 +87,8 @@ export function DayBar({
           </label>
           <DaySelect choice={day} />
           <SourceSelect choice={day} />
-          <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} candles={candles} />
-          <button type="submit" data-variant="primary" disabled={source === null || (!candles && !ready) || busy}>
+          <StrategySelect choice={choice} fromRun={fromRun} underlying={underlying} />
+          <button type="submit" data-variant="primary" disabled={source === null || !ready || busy}>
             Watch the day
           </button>
         </div>

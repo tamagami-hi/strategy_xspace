@@ -7,6 +7,7 @@ import type { FillModel } from '../api/types'
 import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
 import { istTime } from '../format/time'
+import { type CandleForm, EMPTY_CANDLES, candleProblems, candlesOf, timeframeOf } from '../pages/runs/dataChoice'
 import { kindsTraded } from '../pages/runs/planCover'
 import { delayOf, specialChosen } from '../pages/runs/setup'
 
@@ -17,6 +18,7 @@ export interface Picked {
   fillDelay: string
   capital: string
   plan: string
+  candles: CandleForm
 }
 
 export interface Attachment {
@@ -32,6 +34,7 @@ const NOTHING_PICKED: Picked = {
   fillDelay: '1',
   capital: '',
   plan: '',
+  candles: { ...EMPTY_CANDLES, data: 'minutes' },
 }
 export const NOTHING_ATTACHED: Attachment = { strategy: null, name: null, ready: true }
 
@@ -46,6 +49,18 @@ function planOf(plan: string) {
 function runPlan(run: RunToAttach | undefined) {
   const plan = run?.brokerage_plan_id
   return plan === null || plan === undefined ? '' : String(plan)
+}
+
+export function runOnCandles(run: RunToAttach | undefined) {
+  return run?.data_mode === 'ohlc'
+}
+
+function runCandles(run: RunToAttach) {
+  if (!runOnCandles(run) || !run.candles || !run.bar_timeframe) {
+    return {}
+  }
+  const { path, slippage_paise: slippage, iv } = run.candles
+  return { bar_timeframe: run.bar_timeframe, candles: { path, slippage_paise: slippage, iv } }
 }
 
 function runAttachment(run: RunToAttach | undefined): Attachment {
@@ -63,28 +78,42 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
       ...planOf(runPlan(run)),
       include_untrusted_days: run.include_untrusted_days,
       ...specialChosen(run.special_sessions ?? 'include'),
+      ...runCandles(run),
     },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,
   }
 }
 
-function pickedAttachment(picked: Picked, name: string | undefined, latest: number | undefined): Attachment {
+type Fills = Pick<ReplayStrategy, 'fill_model' | 'fill_delay_seconds' | 'bar_timeframe' | 'candles'>
+
+function fillsOf(picked: Picked, candles: boolean): Fills | null {
+  if (!candles) {
+    const delay = delayOf(picked)
+    return delay.problem === null ? { fill_model: picked.fillModel, fill_delay_seconds: delay.seconds } : null
+  }
+  const settings = candlesOf(picked.candles)
+  if (settings === null || candleProblems(picked.candles, null).length > 0) {
+    return null
+  }
+  return { fill_model: 'next_bar_open', fill_delay_seconds: 0, bar_timeframe: timeframeOf(picked.candles, null), candles: settings }
+}
+
+function pickedAttachment(picked: Picked, name: string | undefined, latest: number | undefined, candles: boolean): Attachment {
   if (picked.strategy === '') {
     return NOTHING_ATTACHED
   }
   const version = picked.version ?? latest
   const capital = paise(picked.capital)
-  const delay = delayOf(picked)
-  if (version === undefined || typeof capital === 'string' || delay.problem !== null) {
+  const fills = fillsOf(picked, candles)
+  if (version === undefined || typeof capital === 'string' || fills === null) {
     return { strategy: null, name: null, ready: false }
   }
   return {
     strategy: {
       strategy_id: picked.strategy,
       strategy_version: version,
-      fill_model: picked.fillModel,
-      fill_delay_seconds: delay.seconds,
+      ...fills,
       capital_paise: capital,
       ...planOf(picked.plan),
     },
@@ -126,11 +155,11 @@ export function useStrategyChoice(runId: string | undefined, underlying: string)
   const { strategies, detail, versions, latest, picked, onPicked } = usePicked(underlying)
   const covering = usePlanCovering(runId, run.data, picked, latest)
   const held = market.data?.work_held !== false
-  const attached = () => {
+  const attachmentOn = (candles: boolean) => {
     if (held) {
       return NOTHING_ATTACHED
     }
-    return runId ? runAttachment(run.data) : pickedAttachment(picked, detail.data?.name, latest)
+    return runId ? runAttachment(run.data) : pickedAttachment(picked, detail.data?.name, latest, candles)
   }
   return {
     held,
@@ -143,7 +172,7 @@ export function useStrategyChoice(runId: string | undefined, underlying: string)
     versions,
     latest: latest ?? null,
     covering,
-    attachment: attached(),
+    attachmentOn,
   }
 }
 

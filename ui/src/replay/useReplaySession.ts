@@ -21,6 +21,7 @@ export interface ReplaySession {
   attached: string | null
   plan: string | null
   source?: DaySource
+  bar?: string | null
   noChain?: string | null
   candleFutures?: readonly CandleFuture[]
   noFutures?: string | null
@@ -73,7 +74,8 @@ export function useReplaySession() {
       const opened = await opening.mutateAsync(asked)
       const { date, underlying } = asked
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
-      const session = opened.source === 'candles' ? { ...kept, source: opened.source, ...candleParts(opened.candles) } : kept
+      const bar = asked.strategy?.bar_timeframe ?? null
+      const session = opened.source === 'candles' ? { ...kept, source: opened.source, bar, ...candleParts(opened.candles) } : kept
       replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
     } catch (error) {
       setProblem(error as Error)

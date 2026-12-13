@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LevelDef, ReplayLevels } from '../../../src/api/types/replay'
+import { LineChoices } from '../../../src/replay/charts/LineChoices'
 import { remembered } from '../../../src/replay/charts/layouts'
+import { MINUTE_DATA } from '../../../src/replay/minuteData'
 import { SPOT, drawn, pane, watchedWithTheStraddle } from '../chartPage'
 import { at, state } from '../fixtures'
 import { chartOf, resetCharts } from '../lightweightCharts'
@@ -133,5 +135,20 @@ describe('one ladder read by two sides of one strategy', () => {
     await waitFor(() => expect(chartOf(SPOT).line('3 min')?.data().length).toBeGreaterThan(0))
     expect(chartOf(SPOT).line(`trailing line ${LADDER}`)).toBeUndefined()
     expect(pane('1').getByRole('button', { name: 'Indicators 1' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('the strategy lines of a candle day', () => {
+  const CHOICE = { id: 'a', label: 'Entry: spot', title: 'Entry: spot', keys: ['entry:0'], slot: 0, formerIds: [] }
+
+  it('say under their heading that the strategy follows minute data', () => {
+    render(<LineChoices choices={[CHOICE]} on={[]} onChange={() => {}} minutes={MINUTE_DATA('5m')} />)
+    const group = within(screen.getByRole('group', { name: 'Strategy lines' }))
+    expect(group.getByText(MINUTE_DATA('5m'))).toBeInTheDocument()
+  })
+
+  it('say nothing of minutes on a day of seconds', () => {
+    render(<LineChoices choices={[CHOICE]} on={[]} onChange={() => {}} />)
+    expect(screen.queryByText(/Minute data/)).not.toBeInTheDocument()
   })
 })
