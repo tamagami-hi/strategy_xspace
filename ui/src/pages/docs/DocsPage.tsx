@@ -12,7 +12,7 @@ import { renderManual } from './renderManual'
 
 const RENDERED = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
 const ALL_TEXT = allText(MANUALS.map((manual, index) => ({ ...manual, title: RENDERED[index].title })))
-const COVERS = 'Five manuals: getting started, writing a strategy, the expression language, sweeps and validation, the option simulator'
+const COVERS = 'Five manuals: getting started, strategies, expressions, sweeps and validation, the simulator'
 
 function inPageTarget(event: MouseEvent<HTMLElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
