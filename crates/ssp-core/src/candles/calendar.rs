@@ -70,14 +70,14 @@ pub fn chain_days_at(
     timeframe: Timeframe,
 ) -> Result<BTreeMap<Date, Timeframe>, Unclassified> {
     let mut read_from = BTreeMap::new();
-    if timeframe != Timeframe::MINUTE {
-        for day in index_days(root, name)?.days.iter().filter(|day| day.chain) {
-            read_from.insert(day.date, Timeframe::MINUTE);
-        }
-    }
     for day in index_days_at(root, name, timeframe)?.days.iter() {
         if day.chain {
             read_from.insert(day.date, timeframe);
+        }
+    }
+    if timeframe != Timeframe::MINUTE {
+        for day in index_days(root, name)?.days.iter().filter(|day| day.chain) {
+            read_from.insert(day.date, Timeframe::MINUTE);
         }
     }
     Ok(read_from)

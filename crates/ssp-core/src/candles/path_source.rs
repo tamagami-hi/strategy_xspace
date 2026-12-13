@@ -201,13 +201,16 @@ impl PathSource {
     }
 
     pub fn read(&self, date: Date) -> Result<ChainDay, PathDayError> {
-        match self.read_at(self.timeframe, date) {
-            Err(PathDayError::NoChain { .. }) if self.timeframe != Timeframe::MINUTE => {
-                let minutes = self.read_at(Timeframe::MINUTE, date)?;
+        if self.timeframe == Timeframe::MINUTE {
+            return self.read_at(Timeframe::MINUTE, date);
+        }
+        match self.read_at(Timeframe::MINUTE, date) {
+            Ok(minutes) => {
                 let close = self.close_of(&minutes);
                 Ok(built_bars(&minutes, self.timeframe, close))
             }
-            read => read,
+            Err(PathDayError::NoChain { .. }) => self.read_at(self.timeframe, date),
+            Err(error) => Err(error),
         }
     }
 

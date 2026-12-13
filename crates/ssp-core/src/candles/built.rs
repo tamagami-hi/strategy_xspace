@@ -18,6 +18,7 @@ pub struct PartialBar {
 pub struct Built {
     pub from: Place,
     pub partial: Vec<PartialBar>,
+    pub minute_spots: Vec<(u64, Option<i64>)>,
 }
 
 impl Built {
@@ -28,7 +29,8 @@ impl Built {
     }
 
     pub fn heap_bytes(&self) -> usize {
-        self.partial.capacity() * size_of::<PartialBar>()
+        self.minute_spots.capacity() * size_of::<(u64, Option<i64>)>()
+            + self.partial.capacity() * size_of::<PartialBar>()
             + self
                 .partial
                 .iter()
@@ -40,11 +42,13 @@ impl Built {
 pub fn built_bars(minutes: &ChainDay, timeframe: Timeframe, close: Option<u64>) -> ChainDay {
     let grid = FrameGrid::of(timeframe).closing_at(close);
     let mut bars: BTreeMap<u64, Vec<&ChainFrame>> = BTreeMap::new();
+    let mut minute_spots = Vec::new();
     for frame in &minutes.reading.frames {
         let second = frame.timestamp_ms / MILLIS;
         if close.is_some_and(|close| second >= close) {
             continue;
         }
+        minute_spots.push((second + MINUTE, frame.spot.close()));
         bars.entry(grid.bar_start(second)).or_default().push(frame);
     }
     let mut partial = Vec::new();
@@ -77,6 +81,7 @@ pub fn built_bars(minutes: &ChainDay, timeframe: Timeframe, close: Option<u64>) 
         built: Some(Built {
             from: minutes.place.clone(),
             partial,
+            minute_spots,
         }),
     }
 }

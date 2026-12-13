@@ -30,7 +30,13 @@ fn closes(second: u64) -> bool {
 fn on_candles_the_proxy_is_the_mean_of_the_30_minute_closes_from_15_00_to_15_30() {
     let close = unix_second(DAY, time!(15:30));
     let open = unix_second(DAY, time!(09:15));
-    let proxy = minute_proxy(DAY, (open, close, close), minute_frames(None), closes).unwrap();
+    let proxy = minute_proxy(
+        DAY,
+        (open, close, close),
+        minute_frames(None),
+        (closes, Counted::Minutes),
+    )
+    .unwrap();
     assert_eq!(proxy.kind, ProxyKind::Mean30Minutes);
     assert_eq!(proxy.counted, Counted::Minutes);
     assert_eq!((proxy.captured, proxy.expected), (30, 30));
@@ -45,7 +51,13 @@ fn a_missing_minute_is_counted_out_of_30_and_the_mean_is_of_the_rest() {
     let close = unix_second(DAY, time!(15:30));
     let open = unix_second(DAY, time!(09:15));
     let without = minute_frames(Some(31));
-    let proxy = minute_proxy(DAY, (open, close, close), without, closes).unwrap();
+    let proxy = minute_proxy(
+        DAY,
+        (open, close, close),
+        without,
+        (closes, Counted::Minutes),
+    )
+    .unwrap();
     assert_eq!((proxy.captured, proxy.expected), (29, 30));
     assert_eq!(proxy.sum_paise, Some(29 * 2_500_000 + 1_400));
     assert_eq!(proxy.price_paise, Some(2_500_048));
@@ -57,7 +69,35 @@ fn on_a_last_spot_day_candles_settle_as_frames_do() {
     let close = unix_second(date, time!(15:40));
     let open = unix_second(date, time!(09:15));
     let frames = [(close - 15, Some(2_500_100)), (close, Some(2_500_200))];
-    let proxy = minute_proxy(date, (open, close, close), frames, closes).unwrap();
+    let proxy = minute_proxy(
+        date,
+        (open, close, close),
+        frames,
+        (closes, Counted::Minutes),
+    )
+    .unwrap();
     assert_eq!(proxy, spot_proxy(date, open, close, close, frames).unwrap());
     assert_eq!(proxy.counted, Counted::Seconds);
+}
+
+#[test]
+fn where_no_1min_file_holds_the_day_a_coarse_run_settles_on_its_bars_closes_counted_as_bars() {
+    let close = unix_second(DAY, time!(15:30));
+    let open = unix_second(DAY, time!(09:15));
+    let five = |second: u64| second.is_multiple_of(300);
+    let proxy = minute_proxy(
+        DAY,
+        (open, close, close),
+        minute_frames(None),
+        (five, Counted::Bars),
+    )
+    .unwrap();
+    assert_eq!(proxy.counted, Counted::Bars);
+    assert_eq!((proxy.captured, proxy.expected), (6, 6));
+    assert_eq!(proxy.sum_paise, Some(6 * 2_500_000 + 300));
+    assert_eq!(proxy.price_paise, Some(2_500_050));
+    assert_eq!(
+        Counted::Bars.names(),
+        ["captured_bars", "expected_bars", "gap_bars"]
+    );
 }

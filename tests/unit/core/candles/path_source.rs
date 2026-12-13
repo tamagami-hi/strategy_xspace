@@ -224,3 +224,39 @@ fn a_short_last_bar_is_walked_inside_the_session() {
     assert!(grid.closes(at(time::macros::time!(15:30))));
     assert!(opened.built().is_some());
 }
+
+#[test]
+fn a_day_held_both_at_its_timeframe_and_at_1min_builds_its_bars_from_1min_and_never_opens_the_coarse_file()
+ {
+    let root = tempfile::tempdir().unwrap();
+    let day = date!(2026 - 07 - 27);
+    for segment in ["CHAIN", "INDEX"] {
+        let relative = format!("1MIN/{segment}/NSE/NIFTY/2026/{day}.bin.zst");
+        let copy = root.path().join(&relative);
+        fs::create_dir_all(copy.parent().unwrap()).unwrap();
+        fs::copy(candle_fixtures().join("RUN_5M").join(&relative), &copy).unwrap();
+    }
+    let coarse = root
+        .path()
+        .join(format!("5MIN/CHAIN/NSE/NIFTY/2026/{day}.bin.zst"));
+    fs::create_dir_all(coarse.parent().unwrap()).unwrap();
+    let elsewhere = "RUN_5M/5MIN/CHAIN/NSE/NIFTY/2026/2026-07-24.bin.zst";
+    fs::copy(candle_fixtures().join(elsewhere), &coarse).unwrap();
+    let both = source(root.path().to_path_buf())
+        .at(Timeframe::of_minutes(5).unwrap())
+        .with_sessions(crate::backtest::support::sessions().into());
+    let read = both.read(day).unwrap();
+    let from = read.built.as_ref().unwrap();
+    assert_eq!(
+        from.from.relative(),
+        PathBuf::from(format!("1MIN/CHAIN/NSE/NIFTY/2026/{day}.bin.zst"))
+    );
+    assert_eq!(read.reading.frames.len(), 75);
+    let listed = crate::candles::calendar::chain_days_at(
+        root.path(),
+        "NIFTY",
+        Timeframe::of_minutes(5).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(listed.get(&day), Some(&Timeframe::MINUTE));
+}

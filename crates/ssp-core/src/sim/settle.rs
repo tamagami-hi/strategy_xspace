@@ -55,6 +55,7 @@ const MINUTES_EXPECTED: u32 = 30;
 pub enum Counted {
     Seconds,
     Minutes,
+    Bars,
 }
 
 impl Counted {
@@ -62,6 +63,7 @@ impl Counted {
         match self {
             Self::Seconds => ["captured_seconds", "expected_seconds", "gap_seconds"],
             Self::Minutes => ["captured_minutes", "expected_minutes", "gap_minutes"],
+            Self::Bars => ["captured_bars", "expected_bars", "gap_bars"],
         }
     }
 }
@@ -152,7 +154,7 @@ pub fn minute_proxy(
     date: Date,
     (open, close, now): (u64, u64, u64),
     frames: impl IntoIterator<Item = (u64, Option<i64>)>,
-    closes: impl Fn(u64) -> bool,
+    (closes, counted): (impl Fn(u64) -> bool, Counted),
 ) -> Option<SpotProxy> {
     let kind = ProxyKind::on(date);
     if kind == ProxyKind::LastSpot {
@@ -163,13 +165,17 @@ pub fn minute_proxy(
     }
     let first = unix_second(date, time!(15:00));
     let last = unix_second(date, time!(15:30));
-    let window = frames.into_iter().filter(|(second, _)| {
-        *second > first && *second <= last && *second <= close && closes(*second)
-    });
-    let counted = Counted::Minutes;
+    let held = |second: &u64| *second > first && *second <= last && *second <= close;
+    let expected = match counted {
+        Counted::Bars => (first..=last).filter(held).filter(|s| closes(*s)).count() as u32,
+        _ => MINUTES_EXPECTED,
+    };
+    let window = frames
+        .into_iter()
+        .filter(|(second, _)| held(second) && closes(*second));
     Some(averaged(
         (date, close, kind),
-        (first, MINUTES_EXPECTED, counted),
+        (first, expected, counted),
         window,
     ))
 }
@@ -355,7 +361,7 @@ impl Sim<'_> {
                 vix: position.vix_entry,
             };
             let [captured, expected, gap] = proxy.counted.names();
-            let detail = json!({
+            let mut detail = json!({
                 "approximate": true,
                 "proxy": proxy.kind.name(),
                 "source": proxy.source.name(&self.underlying),
@@ -372,6 +378,9 @@ impl Sim<'_> {
                 "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
                 "exercise_basis": option.map(|_| "intrinsic_value"),
             });
+            if proxy.counted == Counted::Bars {
+                detail["from_bar_closes"] = json!(true);
+            }
             self.event(context.close_second, "settlement", Some(&order), detail);
         }
         legs.len()

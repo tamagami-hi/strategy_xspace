@@ -310,3 +310,19 @@ fn a_mean_settlement_reports_its_missing_seconds_and_never_fills_at_option_ltp()
 
 #[path = "settle_answers.rs"]
 mod answers;
+
+#[test]
+fn a_settlement_on_bar_closes_counts_bars_and_says_it_took_them() {
+    let date = date!(2026 - 07 - 31);
+    let (mut sim, _, open, close) = expiry_book(date, Side::Buy);
+    let five = |second: u64| second.is_multiple_of(300);
+    let samples = [(close - 300, Some(2_520_000)), (close, Some(2_520_000))];
+    let proxy = minute_proxy(date, (open, close, close), samples, (five, Counted::Bars));
+    assert_eq!(sim.settle_expiry(close, &proxy.unwrap()), 1);
+    let detail = settlement_detail(&sim.close_day());
+    assert_eq!(detail["captured_bars"], 2);
+    assert_eq!(detail["expected_bars"], 6);
+    assert_eq!(detail["gap_bars"], 4);
+    assert_eq!(detail["from_bar_closes"], true);
+    assert_eq!(detail["approximate"], true);
+}

@@ -9,6 +9,7 @@ use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason, Side};
 use crate::results::table::read_table;
 use crate::spec::document::Document;
+use crate::spec::series::BarTimeframe;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use time::macros::{date, time};
@@ -118,6 +119,29 @@ fn a_positional_run_on_candles_settles_at_expiry_on_the_rounded_proxy() {
     assert_eq!(detail["spot_paise"], proxy);
     assert_eq!(detail["cash_paise"], intrinsic);
     assert_eq!(detail["approximate"], true);
+}
+
+#[test]
+fn a_five_minute_run_settles_on_the_30_minute_closes_of_the_1min_file_that_holds_the_day() {
+    let root = held_week();
+    let run = candles(&root, PathOrder::Colour);
+    let fields = crate::backtest::input::RunFields {
+        bar_timeframe: Some(BarTimeframe::M5),
+        ..ohlc_fields(MONDAY, TUESDAY)
+    };
+    let (folder, result) = OhlcBench::new().run(&to_expiry(), fields, &run);
+    result.unwrap();
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let settlement = events
+        .iter()
+        .find(|event| event.kind == "settlement")
+        .unwrap();
+    let detail: Value = serde_json::from_str(&settlement.detail).unwrap();
+    assert_eq!(detail["sum_paise"], (30 * 2_500_000 + 1_515).to_string());
+    assert_eq!(detail["captured_minutes"], 30);
+    assert_eq!(detail["expected_minutes"], 30);
+    assert_eq!(detail["spot_paise"], 2_500_000 + 51);
+    assert_eq!(detail.get("from_bar_closes"), None);
 }
 
 #[test]

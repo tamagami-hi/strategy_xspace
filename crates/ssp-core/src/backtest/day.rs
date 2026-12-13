@@ -4,6 +4,7 @@ pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
+use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::Walked;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
@@ -21,7 +22,7 @@ use crate::results::trades::Trade;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
-use crate::sim::settle::{minute_proxy, spot_proxy};
+use crate::sim::settle::{Counted, ProxySource, minute_proxy, spot_proxy};
 use crate::spec::breakout::DayRange;
 use crate::spec::document::Document;
 use crate::spec::expressions::ExpressionDay;
@@ -259,12 +260,23 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             let (samples, source) =
                 super::matrix::settlement_spots(&self.view, &self.day, document);
             let date = self.day.date();
-            let proxy = match self.day.walked() {
-                Some(walked) => {
-                    let closes = |second| walked.grid.closes(second);
-                    minute_proxy(date, (self.window.open, close, close), samples, closes)
+            let times = (self.window.open, close, close);
+            let proxy = match (self.day.walked(), self.day.built(), source) {
+                (Some(_), Some(built), ProxySource::Chain) => {
+                    let minutes = built.minute_spots.iter().copied();
+                    let closes = |second| FrameGrid::MINUTE.closes(second);
+                    minute_proxy(date, times, minutes, (closes, Counted::Minutes))
                 }
-                None => spot_proxy(date, self.window.open, close, close, samples),
+                (Some(walked), _, _) => {
+                    let closes = |second| walked.grid.closes(second);
+                    let counted = match walked.grid.bar_seconds() > FrameGrid::MINUTE.bar_seconds()
+                    {
+                        true => Counted::Bars,
+                        false => Counted::Minutes,
+                    };
+                    minute_proxy(date, times, samples, (closes, counted))
+                }
+                (None, _, _) => spot_proxy(date, self.window.open, close, close, samples),
             };
             if let Some(proxy) = proxy {
                 let settled = self.sim.settle_expiry(close, &proxy.from_source(source));
