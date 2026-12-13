@@ -1,4 +1,4 @@
-import { type IndicatorKey, isIndicator } from './indicatorLines'
+import { type IndicatorKey, isIndicator, isLadderFactor } from './indicatorLines'
 
 export const WIDTHS = [
   [1, '1s'],
@@ -37,6 +37,7 @@ export interface PaneLook {
   indicators?: IndicatorKey[]
   layers?: Layers
   strategyLines?: string[]
+  ladderFactor?: number
 }
 
 export interface Remembered {
@@ -66,7 +67,8 @@ function isLook(value: unknown): value is PaneLook {
   const fit = look?.fit === undefined || typeof look.fit === 'boolean'
   const layers = look?.layers === undefined || (typeof look.layers === 'object' && look.layers !== null)
   const lists = isListOf(look?.indicators, isIndicator) && isListOf(look?.strategyLines, (id) => typeof id === 'string')
-  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit && layers && lists
+  const factor = look?.ladderFactor === undefined || isLadderFactor(look.ladderFactor)
+  return WIDTHS.some(([width]) => width === look?.width) && (look?.style === 'candles' || look?.style === 'line') && fit && layers && lists && factor
 }
 
 function keptLook(look: PaneLook): PaneLook {

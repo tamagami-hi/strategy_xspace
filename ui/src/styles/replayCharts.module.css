@@ -135,6 +135,9 @@
   height: 0.1875rem;
   border-radius: var(--radius-item);
 }
+.ladderFactor input {
+  width: 5rem;
+}
 .indicatorNote {
   margin: 0;
   color: var(--color-muted);

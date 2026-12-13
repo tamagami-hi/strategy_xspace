@@ -69,7 +69,7 @@ describe('the Fibonacci ladder on a price chart (UI-15)', () => {
     expect(valuesOf('Ladder EMA 13').every((value) => value === undefined)).toBe(true)
   })
 
-  it('is off until turned on, in every chart of the replay, and says it is drawn at ×1.00', async () => {
+  it('is off until turned on, in every chart of the replay, its factor field showing ×1.00 in use (UI-18)', async () => {
     const watching = await watched()
     watching.send(['state', state(300)])
     await drawn(SPOT)
@@ -78,12 +78,33 @@ describe('the Fibonacci ladder on a price chart (UI-15)', () => {
       await waitFor(() => expect(pane(name).getByRole('button', { name: /^Indicators/ })).toBeInTheDocument())
       const menu = await open(name)
       expect(menu.getByRole('checkbox', { name: LADDER })).not.toBeChecked()
-      expect(menu.getByText(/drawn at ×1\.00/)).toBeInTheDocument()
+      expect(menu.getByRole('spinbutton', { name: 'Ladder line ×' })).toHaveValue(1)
+      expect(menu.queryByText(/drawn at ×1\.00/)).not.toBeInTheDocument()
       await userEvent.click(pane(name).getByRole('button', { name: /^Indicators/ }))
     }
     for (const title of [...LADDER_TITLES, LADDER]) {
       expect(chartOf(SPOT).line(title)).toBeUndefined()
     }
+  })
+
+  it('draws the ladder line at the factor entered on the chart, keeps it with the chart, and labels no value on the price axis (UI-18, Q130)', async () => {
+    const watching = await watched({ [`GET ${seriesPath('spot')}`]: json(dayOf(PRICES)) })
+    watching.send(['state', state(SECONDS)])
+    await drawn(SPOT)
+    const menu = await open()
+    await userEvent.click(menu.getByRole('checkbox', { name: LADDER }))
+    await waitFor(() => expect(valuesOf(EMA_8)).toHaveLength(SECONDS / 60))
+    const worked = eightBarsByHand(closesOfBars(60)).slice(0, 12)
+    expectWorked(valuesOf(LADDER).slice(0, 12), worked)
+    const field = menu.getByRole('spinbutton', { name: 'Ladder line ×' })
+    await userEvent.clear(field)
+    await userEvent.type(field, '1.02')
+    await waitFor(() => expectWorked(valuesOf(LADDER).slice(0, 12), worked.map((value) => (value === null ? null : value * 1.02))))
+    expectWorked(valuesOf(EMA_8), eightBarsByHand(closesOfBars(60)))
+    expect(chartOf(SPOT).line(LADDER)?.options.lastValueVisible).toBe(false)
+    const kept = JSON.parse(localStorage.getItem('strategyspace.replay.charts') ?? '{}') as { looks: { ladderFactor?: number }[] }
+    expect(kept.looks[0].ladderFactor).toBe(1.02)
+    expect(field).toHaveValue(1.02)
   })
 
   it("is offered on the simulator's chart through the same menu, off until turned on", async () => {

@@ -191,6 +191,7 @@ export function ChartPane({
     series: seriesData,
     candles,
     chosen: look.indicators,
+    ladderFactor: look.ladderFactor,
     drawn: key,
     width,
     position,
@@ -234,6 +235,8 @@ export function ChartPane({
           chosen={look.indicators ?? []}
           unavailable={unavailable}
           onChosen={(indicators) => onLook({ ...look, indicators })}
+          ladderFactor={look.ladderFactor}
+          onLadderFactor={(ladderFactor) => onLook({ ...look, ladderFactor })}
           lines={lines.choices}
           linesOn={lines.on}
           onLines={(strategyLines) => onLook({ ...look, strategyLines })}

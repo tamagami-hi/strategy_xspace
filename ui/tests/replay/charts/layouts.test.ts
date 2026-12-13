@@ -73,6 +73,14 @@ describe('the layouts', () => {
     expect(kept({ layout: 'one', looks: [{ width: 60, style: 'candles', fit: 'yes' }] }).looks).toEqual([{ width: 60, style: 'candles' }])
   })
 
+  it('keep the ladder factor with its look, and drop a look whose factor is no number above 0 (UI-18)', () => {
+    const raised = { width: 60, style: 'candles', indicators: ['ladder'], ladderFactor: 1.02 }
+    expect(kept({ layout: 'one', looks: [raised] }).looks).toEqual([raised])
+    for (const ladderFactor of [0, -1, '1.02', null]) {
+      expect(kept({ layout: 'one', looks: [{ ...raised, ladderFactor }] }).looks).toEqual([{ width: 60, style: 'candles' }])
+    }
+  })
+
   it('keep the indicators chosen with a look, and drop a look naming one there is not', () => {
     const chosen = { width: 300, style: 'candles', indicators: ['ema9', 'rsi'] }
     expect(kept({ layout: 'one', looks: [chosen] }).looks).toEqual([chosen])

@@ -3,7 +3,7 @@ import { barVwap } from './barVwap'
 import type { ReplaySession } from '../useReplaySession'
 import type { Candle, LineAt } from './candles'
 import type { DaySeries } from './daySeries'
-import { type IndicatorKey, VWAP_TITLE, closesOf, createIndicatorBook, servedOf, stampedOf } from './indicatorLines'
+import { type IndicatorKey, LADDER_FACTOR, VWAP_TITLE, closesOf, createIndicatorBook, servedOf, stampedOf } from './indicatorLines'
 import { createMinuteTally, sessionOpen } from './minuteVwap'
 import type { PaneChart } from './paneChart'
 import type { ChartSource } from './source'
@@ -36,6 +36,7 @@ interface PaneIndicators {
   series: DaySeries | undefined
   candles: readonly Candle[]
   chosen: readonly IndicatorKey[] | undefined
+  ladderFactor?: number
   drawn: string
   width: number
   position: number
@@ -91,7 +92,7 @@ export function vwapUnavailable(source: ChartSource, series: DaySeries | undefin
   return source.kind === 'ce' || source.kind === 'pe' ? NOT_NAMED : NO_VOLUME
 }
 
-export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, drawn, width, position }: PaneIndicators) {
+export function usePaneIndicators({ chart, session, source, series, candles, chosen = NONE, ladderFactor = LADDER_FACTOR, drawn, width, position }: PaneIndicators) {
   const straddle = straddleOf(source)
   const candleDay = candleDayOf(session)
   const fromMinutes = candleDay !== undefined
@@ -110,8 +111,8 @@ export function usePaneIndicators({ chart, session, source, series, candles, cho
     const stamped = volumes && series ? stampedOf(candles, tally.current.read(series, volumes, open, position), volumes, width, position) : null
     const straddleLine = wantsVwap && straddle !== null && served.data ? servedOf(candles, served.data, width, position) : null
     const barLine = wantsVwap && fromMinutes && straddle === null && series ? servedOf(candles, barVwap(series), width, position) : null
-    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), vwap: straddleLine ?? barLine ?? stamped, waiting: wantsVwap && reason === null })
-  }, [candles, series, position, chosen, wantsVwap, reason, traded, straddle, volume.data, served.data, open, width, fromMinutes])
+    return book.current.read(chosen, { closes: closesOf(candles, series, width, position), vwap: straddleLine ?? barLine ?? stamped, waiting: wantsVwap && reason === null }, ladderFactor)
+  }, [candles, series, position, chosen, ladderFactor, wantsVwap, reason, traded, straddle, volume.data, served.data, open, width, fromMinutes])
 
   useEffect(() => {
     const made = chart.current

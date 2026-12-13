@@ -18,9 +18,16 @@ function day(unknown: readonly number[] = []): DaySeries {
   }
 }
 
-function ladderOf(series: DaySeries) {
-  const read = createIndicatorBook().read(['ladder'], { closes: closesOf([], series, 1, ORIGIN + COUNT * SECOND), vwap: null })
+function sourcesOf(series: DaySeries) {
+  return { closes: closesOf([], series, 1, ORIGIN + COUNT * SECOND), vwap: null }
+}
+
+function valuesOf(read: ReturnType<ReturnType<typeof createIndicatorBook>['read']>) {
   return Object.fromEntries(read.lines.map((line) => [line.title, line.points.map((point) => point.value)]))
+}
+
+function ladderOf(series: DaySeries) {
+  return valuesOf(createIndicatorBook().read(['ladder'], sourcesOf(series)))
 }
 
 function longestKnown(series: DaySeries, at: number) {
@@ -59,5 +66,21 @@ describe('the Fibonacci ladder indicator', () => {
     }
     expect(ladder[UNKNOWN + 8]).toBe(ema(series.value, 8)[UNKNOWN + 8])
     expect(ladder[UNKNOWN + 21]).toBe(ema(series.value, 21)[UNKNOWN + 21])
+  })
+
+  it('draws the ladder line at the factor set, ×1.00 until one is, the EMAs as they are, and again from the start when the factor changes (UI-18)', () => {
+    const series = day()
+    const book = createIndicatorBook()
+    const plain = book.read(['ladder'], sourcesOf(series))
+    const raised = book.read(['ladder'], sourcesOf(series), 1.02)
+    expect(raised.restarted).toBe(true)
+    expect(raised.generation).toBe(plain.generation + 1)
+    const lines = valuesOf(raised)
+    RUNGS.forEach((length) => expect(lines[ladderEmaTitle(length)]).toEqual(ema(series.value, length)))
+    lines[LADDER_TITLE].forEach((value, at) => {
+      const known = longestKnown(series, at)
+      expect(value, `bar ${at}`).toBe(known === null ? null : known * 1.02)
+    })
+    expect(book.read(['ladder'], sourcesOf(series), 1.02).restarted).toBe(false)
   })
 })

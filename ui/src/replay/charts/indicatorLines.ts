@@ -19,7 +19,8 @@ export const SLOTS: Record<IndicatorKey, number> = { ema9: 1, ema21: 2, vwap: 3,
 export const VWAP_TITLE = 'VWAP'
 export const LADDER_TITLE = 'Fibonacci ladder'
 export const LADDER_LENGTHS = [8, 13, 21, 34, 55, 89] as const
-export const LADDER_NOTE = 'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 bars of this timeframe, and a line on the longest one known, drawn at ×1.00 with no exit offset.'
+export const LADDER_NOTE = 'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 bars of this timeframe, and a line on the longest one known, times the factor set below.'
+export const LADDER_FACTOR = 1
 const LADDER_EMA = 'Ladder EMA '
 
 const SHORT = 9
@@ -61,6 +62,10 @@ export function ladderEmaTitle(length: number) {
 
 export function isLadderEma(title: string) {
   return title.startsWith(LADDER_EMA)
+}
+
+export function isLadderFactor(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
 
 export function isIndicator(value: unknown): value is IndicatorKey {
@@ -127,7 +132,7 @@ function vwapLine(): Line {
   }
 }
 
-const LINES: Record<IndicatorKey, () => Line> = {
+const LINES: Record<IndicatorKey, (factor: number) => Line> = {
   ema9: () => closesLine(['EMA 9'], 0, emaStepper(SHORT), single),
   ema21: () => closesLine(['EMA 21'], 0, emaStepper(LONG), single),
   vwap: vwapLine,
@@ -138,22 +143,27 @@ const LINES: Record<IndicatorKey, () => Line> = {
       band?.lower ?? null,
     ]),
   rsi: () => closesLine(['RSI 14'], 1, rsiStepper(RSI_LENGTH), single),
-  ladder: () =>
-    closesLine([...LADDER_LENGTHS.map(ladderEmaTitle), LADDER_TITLE], 0, ladderStepper(LADDER_LENGTHS), (values) => values ?? LADDER_UNKNOWN),
+  ladder: (factor) =>
+    closesLine([...LADDER_LENGTHS.map(ladderEmaTitle), LADDER_TITLE], 0, ladderStepper(LADDER_LENGTHS, factor), (values) => values ?? LADDER_UNKNOWN),
 }
 
 export function createIndicatorBook() {
   let held = new Map<IndicatorKey, Line>()
   let generation = 0
+  let ladderAt = LADDER_FACTOR
 
-  function read(chosen: readonly IndicatorKey[], sources: Sources) {
+  function read(chosen: readonly IndicatorKey[], sources: Sources, ladderFactor = LADDER_FACTOR) {
     const kept = new Map<IndicatorKey, Line>()
     let restarted = false
+    if (ladderFactor !== ladderAt) {
+      held.delete('ladder')
+      ladderAt = ladderFactor
+    }
     const lines = INDICATORS.flatMap(([key]): IndicatorLine[] => {
       if (!chosen.includes(key)) {
         return []
       }
-      const line = held.get(key) ?? LINES[key]()
+      const line = held.get(key) ?? LINES[key](ladderFactor)
       kept.set(key, line)
       const advanced = line.advance(sources)
       if (advanced === null) {
