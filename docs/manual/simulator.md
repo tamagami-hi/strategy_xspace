@@ -70,7 +70,7 @@ The include switch is for the payoff and the Greeks only: a leg left out still c
 The **Payoff** tab works out the included legs at the second shown:
 
 - **Margin in use:** SPAN, exposure and premium, from the exchange's SPAN files for the day, as the replay works out a strategy's margin. With nothing held it says so; where the files cannot give a figure it says why.
-- **Total MTM**, **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
+- **Total MTM**, the whole book's, every leg included or not, and the included legs' **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
 - **Delta, Gamma, Theta and Vega**, with **Whole position (lots × lot size)**.
 - **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the included legs' MTM now, realised and open, as a marker (none while one of them has no price), over the spot ±8%.
 
