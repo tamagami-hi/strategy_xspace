@@ -12,7 +12,14 @@ import { useKept } from '../shell/kept'
 
 const EVENTS = '/api/v1/admin/market-events'
 const KINDS = ['budget', 'policy', 'election', 'results', 'other']
-const BLANK: NewEvent = { date: '', kind: KINDS[0], description: '', source: '' }
+const EVERY = 'every underlying'
+const BLANK = { date: '', kind: KINDS[0], description: '', source: '', underlying: '' }
+
+function entered(draft: typeof BLANK): NewEvent {
+  const underlying = draft.underlying.trim()
+  const input = { date: draft.date, kind: draft.kind, description: draft.description.trim(), source: draft.source.trim() }
+  return underlying === '' ? input : { ...input, underlying }
+}
 
 export function AdminEventsPage() {
   const pages = usePages<EventRow>(eventsKey, `${EVENTS}?limit=100`)
@@ -22,8 +29,9 @@ export function AdminEventsPage() {
   const [draft, setDraft] = useKept('admin:events:draft', BLANK)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const input = { ...draft, description: draft.description.trim(), source: draft.source.trim() }
-    ask(`Enter the ${input.kind} event on ${input.date}, ${input.description}.`, () =>
+    const input = entered(draft)
+    const named = input.underlying === undefined ? '' : ` for ${input.underlying}`
+    ask(`Enter the ${input.kind} event on ${input.date}${named}, ${input.description}.`, () =>
       add.mutate(input, { onSuccess: () => setDraft(BLANK) }),
     )
   }
@@ -31,6 +39,7 @@ export function AdminEventsPage() {
     { key: 'date', header: 'Date', rem: 7.5, cell: (row) => row.date },
     { key: 'kind', header: 'Kind', rem: 7, cell: (row) => row.kind },
     { key: 'description', header: 'Description', rem: 18, text: 'wrap', cell: (row) => row.description },
+    { key: 'underlying', header: 'Underlying', rem: 9, cell: (row) => row.underlying ?? EVERY },
     { key: 'source', header: 'Source', rem: 10, text: 'wrap', cell: (row) => row.source },
     { key: 'by', header: 'Entered by', rem: 8, cell: (row) => row.entered_by.username },
     {
@@ -83,6 +92,10 @@ export function AdminEventsPage() {
           <label>
             Source
             <input required value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })} />
+          </label>
+          <label>
+            Underlying (blank for {EVERY})
+            <input value={draft.underlying} onChange={(event) => setDraft({ ...draft, underlying: event.target.value })} />
           </label>
         </Fields>
         <Submit>

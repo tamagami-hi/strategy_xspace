@@ -1,6 +1,6 @@
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -144,11 +144,19 @@ class Margin:
 class EventDays:
     kinds: dict
     spans: tuple
+    by_underlying: dict = field(default_factory=dict)
 
-    def kinds_on(self, day: date) -> tuple[str, ...] | None:
-        listed = self.kinds.get(day)
-        if listed:
-            return listed
+    def kinds_on(
+        self, day: date, underlyings: frozenset | None
+    ) -> tuple[str, ...] | None:
+        own = self.by_underlying.get(day, {})
+        if underlyings is None and own:
+            return None
+        found = set(self.kinds.get(day, ()))
+        for name in underlyings or ():
+            found.update(own.get(name, ()))
+        if found:
+            return tuple(sorted(found))
         if any(first <= day <= last for first, last in self.spans):
             return ()
         return None

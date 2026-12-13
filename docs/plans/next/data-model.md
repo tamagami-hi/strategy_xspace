@@ -254,9 +254,10 @@ special_sessions id bigserial, date date, exchange text ('NSE','BSE'), segment t
                  -- the admin; a table of its own, since the previous release reads every market_sessions row as in force
                  -- from its date; its ids are a sequence of their own, named apart in run.json's rows.special_sessions
 market_events    id bigserial, date date, kind text check (kind in ('budget','policy','election','results','other')),
-                 description text, source text, entered_by uuid, entered_at timestamptz
-                 unique (date, kind, description)
-                 -- the event calendar analytics-plan §3 breaks results down by; entered by the admin, never seeded
+                 description text, source text, entered_by uuid, entered_at timestamptz, underlying text null
+                 unique nulls not distinct (date, kind, description, underlying)
+                 -- the event calendar analytics-plan §3 breaks results down by; entered by the admin, never seeded;
+                 -- underlying (migration 0017, G8): the one underlying an event is about, null for every underlying
 market_event_spans id bigserial, first_day date, last_day date, source text, entered_by uuid, entered_at timestamptz
                  check (first_day <= last_day), unique (first_day, last_day)
                  -- ANA-40 (migration 0015): a span the admin says market_events lists in full; P&L by event day reads a

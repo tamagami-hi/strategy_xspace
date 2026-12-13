@@ -135,6 +135,7 @@ export interface EventRow {
   kind: string
   description: string
   source: string
+  underlying: string | null
   entered_by: UserName
   entered_ts: number
 }
@@ -143,6 +144,7 @@ export interface NewEvent {
   kind: string
   description: string
   source: string
+  underlying?: string
 }
 export interface EventSpanRow {
   id: number

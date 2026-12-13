@@ -282,3 +282,52 @@ async fn event_entry_and_removal_roll_back_if_the_audit_cannot_be_written() {
     assert!(audit(&app, "market_event_removed").await.is_empty());
     app.stop().await;
 }
+
+#[tokio::test]
+async fn an_event_names_its_underlying_or_none_for_every_underlying() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    let every = app
+        .call(
+            Method::POST,
+            EVENTS,
+            &admin,
+            Some(fixture("budget", "Union budget")),
+        )
+        .await;
+    assert_eq!(every.status, 201, "{}", every.text);
+    assert_eq!(every.body["underlying"], Value::Null);
+    let mut tcs = fixture("results", "Q2 results");
+    tcs["underlying"] = json!("tcs");
+    let entered = app
+        .call(Method::POST, EVENTS, &admin, Some(tcs.clone()))
+        .await;
+    assert_eq!(entered.status, 201, "{}", entered.text);
+    assert_eq!(entered.body["underlying"], "TCS");
+    let mut infy = tcs.clone();
+    infy["underlying"] = json!("INFY");
+    let second = app.call(Method::POST, EVENTS, &admin, Some(infy)).await;
+    assert_eq!(second.status, 201, "{}", second.text);
+    let again = app.call(Method::POST, EVENTS, &admin, Some(tcs)).await;
+    assert_eq!(code(&again), (409, Some("conflict")), "{}", again.text);
+    let mut bad = fixture("results", "Q2 results");
+    bad["underlying"] = json!("NIFTY 50");
+    let refused = app.call(Method::POST, EVENTS, &admin, Some(bad)).await;
+    assert_eq!(code(&refused), (400, Some("validation_failed")));
+    assert_eq!(refused.body["error"]["details"][0]["path"], "underlying");
+    let stored: Vec<Option<String>> =
+        sqlx::query_scalar("select underlying from market_events order by id")
+            .fetch_all(&app.pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, [None, Some("TCS".into()), Some("INFY".into())]);
+    let listed = app.call(Method::GET, EVENTS, &admin, None).await;
+    let names: Vec<&Value> = listed.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| &item["underlying"])
+        .collect();
+    assert_eq!(names, [&json!("INFY"), &json!("TCS"), &Value::Null]);
+    app.stop().await;
+}

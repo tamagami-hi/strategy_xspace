@@ -1,4 +1,5 @@
 use crate::admin::costs::{conflict, record};
+use crate::admin::lots::valid_underlying;
 use crate::admin::rates::{date_of, refused, text_of};
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::Admin;
@@ -21,6 +22,8 @@ pub struct EventFields {
     pub kind: String,
     pub description: String,
     pub source: String,
+    #[serde(default)]
+    pub underlying: Option<String>,
 }
 
 fn checked(fields: EventFields) -> Result<NewEvent, ApiError> {
@@ -38,12 +41,20 @@ fn checked(fields: EventFields) -> Result<NewEvent, ApiError> {
     if source.contains('\0') {
         problems.push(detail("source", "must contain no NUL character"));
     }
+    let underlying = fields.underlying.as_deref().map(str::trim);
+    if underlying.is_some_and(|name| !valid_underlying(name) || name.contains('\0')) {
+        problems.push(detail(
+            "underlying",
+            "absent for every underlying, or 1 to 64 characters with no space or colon",
+        ));
+    }
     match date {
         Some(date) if problems.is_empty() => Ok(NewEvent {
             date,
             kind: kind.to_string(),
             description: description.to_string(),
             source: source.to_string(),
+            underlying: underlying.map(str::to_uppercase),
         }),
         _ => Err(refused(problems)),
     }
@@ -52,7 +63,7 @@ fn checked(fields: EventFields) -> Result<NewEvent, ApiError> {
 fn view(row: EventRow) -> Value {
     json!({
         "id": row.id, "date": row.date.to_string(), "kind": row.kind,
-        "description": row.description, "source": row.source,
+        "description": row.description, "source": row.source, "underlying": row.underlying,
         "entered_by": { "id": row.entered_by, "username": row.entered_by_username },
         "entered_ts": unix_ms(row.entered_at),
     })
@@ -85,7 +96,8 @@ pub async fn add(
         .await
         .map_err(|error| {
             conflict(error, || {
-                format!("{} {} {}", row.date, row.kind, row.description)
+                let named = row.underlying.as_deref().unwrap_or("every underlying");
+                format!("{} {} {} for {named}", row.date, row.kind, row.description)
             })
         })?;
     let id = inserted.id;

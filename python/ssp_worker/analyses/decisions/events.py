@@ -2,7 +2,7 @@ import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions.drawn import drawn, mean_bars
-from ssp_worker.analyses.decisions.held import Book, book_of
+from ssp_worker.analyses.decisions.held import Book, Held, book_of
 from ssp_worker.analyses.decisions.stats import grouped, table
 from ssp_worker.inputs import View
 from ssp_worker.report import item
@@ -15,12 +15,13 @@ DAYS = ("event", "none")
 METHODS = {
     EVENT_DAY: (
         "positions by whether the admin's event calendar lists an event on their "
-        "entry day; a day no event lists reads as none only inside a span the "
-        "calendar lists in full"
+        "entry day for every underlying or for their own; a day no event lists "
+        "reads as none only inside a span the calendar lists in full"
     ),
     KIND: (
         "positions by each kind of event the admin's calendar lists on their entry "
-        "day; a position on a day of two kinds counts in each"
+        "day for every underlying or for their own; a position on a day of two "
+        "kinds counts in each"
     ),
 }
 BREAKDOWNS = {EVENT_DAY: "event_day", KIND: "kind"}
@@ -59,12 +60,17 @@ def params_of(missing: int, book: Book) -> dict:
     return {"unknown": UNCOVERED.format(missing, len(book.held), book.counted)}
 
 
+def underlyings(row: Held) -> frozenset | None:
+    names = frozenset(leg["underlying"] for leg in row.legs or ())
+    return None if not names or None in names else names
+
+
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     book = book_of(view)
     if view.events is None:
         return unknown(book)
     held, nets = list(book.held), book.nets
-    found = [view.events.kinds_on(row.entry_date) for row in held]
+    found = [view.events.kinds_on(row.entry_date, underlyings(row)) for row in held]
     days = [
         None if kinds is None else ("event" if kinds else "none") for kinds in found
     ]

@@ -36,13 +36,54 @@ def rows_of(output, breakdown):
     ]
 
 
+NIFTY = frozenset({"NIFTY"})
+
+
 def test_the_job_s_calendar_reads_as_each_day_s_kinds_and_the_spans():
     found = read_events(LISTED, positions_view([])).events
-    assert found.kinds_on(BUDGET) == ("budget", "results")
-    assert found.kinds_on(QUIET) == ()
-    assert found.kinds_on(OUTSIDE) is None
+    assert found.kinds_on(BUDGET, NIFTY) == ("budget", "results")
+    assert found.kinds_on(QUIET, NIFTY) == ()
+    assert found.kinds_on(OUTSIDE, NIFTY) is None
     listed_only = EventDays({OUTSIDE: ("election",)}, ())
-    assert listed_only.kinds_on(OUTSIDE) == ("election",)
+    assert listed_only.kinds_on(OUTSIDE, NIFTY) == ("election",)
+
+
+STOCKS = {
+    "days": [
+        {"date": BUDGET.isoformat(), "kind": "budget", "underlying": None},
+        {"date": POLICY.isoformat(), "kind": "results", "underlying": "TCS"},
+        {"date": QUIET.isoformat(), "kind": "results", "underlying": "INFY"},
+    ],
+    "spans": [{"first_day": "2026-02-01", "last_day": "2026-02-28"}],
+}
+
+
+def test_an_event_with_an_underlying_marks_only_that_underlying_s_positions():
+    found = read_events(STOCKS, positions_view([])).events
+    assert found.kinds_on(BUDGET, NIFTY) == ("budget",)
+    assert found.kinds_on(BUDGET, frozenset({"TCS"})) == ("budget",)
+    assert found.kinds_on(POLICY, NIFTY) == ()
+    assert found.kinds_on(POLICY, frozenset({"TCS"})) == ("results",)
+    assert found.kinds_on(POLICY, frozenset({"TCS", "INFY"})) == ("results",)
+    assert found.kinds_on(QUIET, frozenset({"TCS"})) == ()
+    assert found.kinds_on(OUTSIDE, frozenset({"TCS"})) is None
+
+
+def test_a_position_whose_underlying_is_not_known_is_unknown_on_a_stock_s_day():
+    found = read_events(STOCKS, positions_view([])).events
+    assert found.kinds_on(POLICY, None) is None
+    assert found.kinds_on(BUDGET, None) == ("budget",)
+    assert found.kinds_on(date(2026, 2, 9), None) == ()
+
+
+def test_one_stock_s_results_day_leaves_an_index_position_on_it_a_none_day():
+    held = [
+        straddle(POLICY, 1, 400),
+        straddle(POLICY, 2, -100, underlying="TCS"),
+    ]
+    output = events.compute(view_with(held, STOCKS), NONE, {})
+    assert rows_of(output, "event_day") == [("event", 1, -100.0), ("none", 1, 400.0)]
+    assert rows_of(output, "kind") == [("results", 1, -100.0)]
 
 
 def test_no_calendar_in_the_job_leaves_the_view_without_one():
@@ -138,14 +179,14 @@ class Connection:
         self.asked.append(query)
         if "market_event_spans" in query:
             return Rows([(date(2026, 2, 1), date(2026, 2, 28))])
-        return Rows([(BUDGET, "budget"), (POLICY, "policy")])
+        return Rows([(BUDGET, "budget", None), (POLICY, "results", "TCS")])
 
 
 def test_the_supervisor_lists_the_admin_s_events_and_spans_for_the_job():
     assert event_rows(Connection()) == {
         "days": [
-            {"date": "2026-02-02", "kind": "budget"},
-            {"date": "2026-02-06", "kind": "policy"},
+            {"date": "2026-02-02", "kind": "budget", "underlying": None},
+            {"date": "2026-02-06", "kind": "results", "underlying": "TCS"},
         ],
         "spans": [{"first_day": "2026-02-01", "last_day": "2026-02-28"}],
     }

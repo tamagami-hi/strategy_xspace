@@ -8,6 +8,7 @@ fn fields(kind: &str) -> EventFields {
         kind: kind.into(),
         description: " fixture's event & annotation ".into(),
         source: " supplied fixture ".into(),
+        underlying: None,
     }
 }
 
@@ -31,6 +32,7 @@ fn date_kind_and_both_required_text_fields_are_validated_together() {
         kind: "holiday".into(),
         description: " \t ".into(),
         source: "\0".into(),
+        underlying: Some("NIFTY 50".into()),
     };
     let result = checked(entry);
     assert!(result.is_err());
@@ -47,7 +49,8 @@ fn date_kind_and_both_required_text_fields_are_validated_together() {
             json!("date"),
             json!("kind"),
             json!("description"),
-            json!("source")
+            json!("source"),
+            json!("underlying")
         ]
     );
 }
@@ -77,5 +80,23 @@ fn empty_and_nul_text_and_non_iso_dates_never_reach_postgres() {
         let error = result.unwrap_err();
         assert_eq!(error.details.len(), 1);
         assert_eq!(error.details[0]["path"], "date");
+    }
+}
+
+#[test]
+fn an_underlying_is_optional_trimmed_and_named_in_capitals() {
+    assert_eq!(checked(fields("budget")).unwrap().underlying, None);
+    let mut entry = fields("results");
+    entry.underlying = Some(" tcs ".into());
+    assert_eq!(checked(entry).unwrap().underlying.as_deref(), Some("TCS"));
+    let mut entry = fields("results");
+    entry.underlying = Some("M&M".into());
+    assert_eq!(checked(entry).unwrap().underlying.as_deref(), Some("M&M"));
+    for bad in ["", "  ", "NIFTY 50", "OPT:NFO", "A\0B"] {
+        let mut entry = fields("results");
+        entry.underlying = Some(bad.into());
+        let error = checked(entry).unwrap_err();
+        assert_eq!(error.details.len(), 1, "{bad:?}");
+        assert_eq!(error.details[0]["path"], "underlying", "{bad:?}");
     }
 }

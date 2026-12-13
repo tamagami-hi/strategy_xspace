@@ -13,6 +13,7 @@ pub struct NewEvent {
     pub kind: String,
     pub description: String,
     pub source: String,
+    pub underlying: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -22,13 +23,14 @@ pub struct EventRow {
     pub kind: String,
     pub description: String,
     pub source: String,
+    pub underlying: Option<String>,
     pub entered_by: Uuid,
     pub entered_by_username: String,
     pub entered_at: OffsetDateTime,
 }
 
-const EVENTS: &str = "select e.id, e.date, e.kind, e.description, e.source, e.entered_by, \
-    u.username as entered_by_username, e.entered_at from market_events e \
+const EVENTS: &str = "select e.id, e.date, e.kind, e.description, e.source, e.underlying, \
+    e.entered_by, u.username as entered_by_username, e.entered_at from market_events e \
     join users u on u.id = e.entered_by";
 
 pub async fn list(pool: &PgPool, page: &KeyPage) -> sqlx::Result<Page<EventRow>> {
@@ -53,13 +55,14 @@ pub async fn insert(
     now: OffsetDateTime,
 ) -> Result<EventRow, RowError> {
     let id: i64 = sqlx::query_scalar(
-        "insert into market_events (date, kind, description, source, entered_by, entered_at) \
-         values ($1, $2, $3, $4, $5, $6) returning id",
+        "insert into market_events (date, kind, description, source, underlying, entered_by, \
+         entered_at) values ($1, $2, $3, $4, $5, $6, $7) returning id",
     )
     .bind(row.date)
     .bind(&row.kind)
     .bind(&row.description)
     .bind(&row.source)
+    .bind(&row.underlying)
     .bind(actor)
     .bind(now)
     .fetch_one(&mut *connection)
@@ -79,7 +82,7 @@ pub async fn insert(
 pub async fn remove(connection: &mut PgConnection, id: i64) -> sqlx::Result<Option<EventRow>> {
     sqlx::query_as(
         "with gone as (delete from market_events where id = $1 returning *) \
-         select e.id, e.date, e.kind, e.description, e.source, e.entered_by, \
+         select e.id, e.date, e.kind, e.description, e.source, e.underlying, e.entered_by, \
          u.username as entered_by_username, e.entered_at from gone e \
          join users u on u.id = e.entered_by",
     )

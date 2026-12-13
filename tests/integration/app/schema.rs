@@ -199,7 +199,7 @@ const DATA_MODEL: [(&str, &str); 28] = [
         "market_events",
         concat!(
             "id int8, date date, kind text, description text, source text, ",
-            "entered_by uuid, entered_at timestamptz",
+            "entered_by uuid, entered_at timestamptz, underlying text",
         ),
     ),
     (

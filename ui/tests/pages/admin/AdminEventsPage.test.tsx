@@ -6,12 +6,13 @@ import { changes, confirmChange, json } from './serve'
 
 const EVENTS = '/api/v1/admin/market-events'
 const LIST = `GET ${EVENTS}?limit=100`
-const event = (id: number, description: string) => ({
+const event = (id: number, description: string, underlying: string | null = null) => ({
   id,
   date: '2027-02-01',
   kind: 'budget',
   description,
   source: 'Lok Sabha notice',
+  underlying,
   entered_by: { id: 'u1', username: 'admin' },
   entered_ts: 0,
 })
@@ -60,6 +61,37 @@ describe('AdminEventsPage', () => {
       body: { date: '2027-02-05', kind: 'policy', description: 'Policy day', source: 'RBI calendar' },
     })
     await waitFor(() => expect(screen.getByLabelText('Description')).toHaveValue(''))
+  })
+
+  it('names each event’s underlying, or every underlying', async () => {
+    renderAt('/admin/events', { ...noSpans, [LIST]: page([event(4, 'Union budget'), event(5, 'Q3 results', 'TCS')]) })
+    const budget = (await screen.findByRole('cell', { name: 'Union budget' })).closest('tr') as HTMLElement
+    expect(within(budget).getByText('every underlying')).toBeInTheDocument()
+    const results = screen.getByRole('cell', { name: 'Q3 results' }).closest('tr') as HTMLElement
+    expect(within(results).getByText('TCS')).toBeInTheDocument()
+  })
+
+  it('enters an event for one underlying after naming it', async () => {
+    const { sent } = renderAt('/admin/events', {
+      ...noSpans,
+      [LIST]: page([]),
+      [`POST ${EVENTS}`]: json(event(6, 'Q3 results', 'TCS'), 201),
+    })
+    fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '2027-01-09' } })
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'results')
+    await userEvent.type(screen.getByLabelText('Description'), 'Q3 results')
+    await userEvent.type(screen.getByLabelText('Source'), 'NSE corporate announcements')
+    await userEvent.type(screen.getByLabelText('Underlying (blank for every underlying)'), ' TCS ')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter the event' }))
+    await confirmChange('Enter the results event on 2027-01-09 for TCS, Q3 results')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({
+      date: '2027-01-09',
+      kind: 'results',
+      description: 'Q3 results',
+      source: 'NSE corporate announcements',
+      underlying: 'TCS',
+    })
   })
 
   it('shows the refusal of an event already entered', async () => {

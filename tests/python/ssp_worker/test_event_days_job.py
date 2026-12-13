@@ -37,8 +37,8 @@ def test_the_admin_s_calendar_reaches_the_job_and_splits_its_positions(
     job = json.loads((queued.folder / "job.json").read_text())
     assert job.get("events") == {
         "days": [
-            {"date": "2026-10-13", "kind": "policy"},
-            {"date": "2026-10-13", "kind": "results"},
+            {"date": "2026-10-13", "kind": "policy", "underlying": None},
+            {"date": "2026-10-13", "kind": "results", "underlying": None},
         ],
         "spans": [{"first_day": "2026-10-12", "last_day": "2026-10-16"}],
     }
