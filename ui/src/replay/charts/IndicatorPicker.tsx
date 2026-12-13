@@ -1,6 +1,6 @@
-import { useChartTheme } from '../../charts/chartTheme'
+import { type ChartTheme, useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
-import { INDICATORS, type IndicatorKey, LADDER_NOTE, SLOTS } from './indicatorLines'
+import { INDICATORS, type IndicatorKey, LADDER_NOTE, LADDER_TITLE, SLOTS, ladderShade } from './indicatorLines'
 import { LineChoices, linesTicked } from './LineChoices'
 import type { LineChoice } from './strategyLines'
 import { useOpenMenu } from './useOpenMenu'
@@ -15,6 +15,11 @@ interface PickerProps {
   lines?: readonly LineChoice[]
   linesOn?: readonly string[]
   onLines?: (on: string[]) => void
+}
+
+function swatchOf(key: IndicatorKey, theme: ChartTheme) {
+  const ladder = key === 'ladder' ? ladderShade(LADDER_TITLE, theme.sequential) : null
+  return ladder ?? theme.series[SLOTS[key] % theme.series.length]
 }
 
 function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean) {
@@ -43,7 +48,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINE
                   disabled={reason !== undefined}
                   onChange={(event) => onChosen(toggled(chosen, key, event.target.checked))}
                 />
-                <span className={styles.swatch} style={{ background: theme.series[SLOTS[key] % theme.series.length] }} aria-hidden="true" />
+                <span className={styles.swatch} style={{ background: swatchOf(key, theme) }} aria-hidden="true" />
                 {label}
               </label>
             )

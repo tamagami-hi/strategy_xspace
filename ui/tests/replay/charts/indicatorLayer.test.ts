@@ -57,15 +57,17 @@ describe("a chart's indicator layer", () => {
     expect(series?.data()).toHaveLength(12)
   })
 
-  it("draws the ladder's EMAs dotted and its line solid and wider, in its palette colour in either theme", () => {
+  it("grades the ladder's lines in one hue, the 8-bar EMA lightest and the 89-bar strongest, the EMAs dotted and the ladder solid and wider, in either theme (UI-20)", () => {
     const { chart, drawn } = layer(THEME)
-    drawn.draw([lineOf('Ladder EMA 8', 6, 0), lineOf('Ladder EMA 89', 6, 0), lineOf('Fibonacci ladder', 6, 0)], true)
+    const emas = [8, 13, 21, 34, 55, 89].map((length) => `Ladder EMA ${length}`)
+    const titles = [...emas, 'Fibonacci ladder']
+    drawn.draw(titles.map((title) => lineOf(title, 6, 0)), true)
     const option = (title: string, name: string) => chart.line(title)?.options[name]
-    expect(['Ladder EMA 8', 'Ladder EMA 89', 'Fibonacci ladder'].map((title) => option(title, 'lineStyle'))).toEqual([1, 1, 0])
+    expect(titles.map((title) => option(title, 'lineStyle'))).toEqual([1, 1, 1, 1, 1, 1, 0])
     expect(['Ladder EMA 8', 'Fibonacci ladder'].map((title) => option(title, 'lineWidth'))).toEqual([1, 2])
-    expect(option('Fibonacci ladder', 'color')).toBe(THEME.series[6])
+    const graded = (theme: typeof THEME) => [...theme.sequential.slice(1), theme.sequential[6]]
+    expect(titles.map((title) => option(title, 'color'))).toEqual(graded(THEME))
     drawn.setTheme(OTHER_THEME)
-    expect(chart.line('Fibonacci ladder')?.applyOptions).toHaveBeenCalledWith({ color: OTHER_THEME.series[6] })
-    expect(chart.line('Ladder EMA 8')?.applyOptions).toHaveBeenCalledWith({ color: OTHER_THEME.series[6] })
+    titles.forEach((title, at) => expect(chart.line(title)?.applyOptions).toHaveBeenCalledWith({ color: graded(OTHER_THEME)[at] }))
   })
 })

@@ -2,7 +2,7 @@ import { type IChartApi, type IPriceLine, type ISeriesApi, LineSeries, LineStyle
 import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
 import type { LineAt } from './candles'
-import { type IndicatorLine, LADDER_TITLE, VWAP_TITLE, isLadderEma } from './indicatorLines'
+import { type IndicatorLine, LADDER_TITLE, VWAP_TITLE, isLadderEma, ladderShade } from './indicatorLines'
 
 const OVERSOLD = 30
 const OVERBOUGHT = 70
@@ -35,10 +35,14 @@ function styleOf(title: string) {
   return title.startsWith('BB ') && !title.endsWith('mid') ? LineStyle.Dashed : LineStyle.Solid
 }
 
+function colourOf(title: string, slot: number, theme: ChartTheme) {
+  return ladderShade(title, theme.sequential) ?? theme.series[slot % theme.series.length]
+}
+
 function lineOptions(line: IndicatorLine, theme: ChartTheme) {
   return {
     title: line.title,
-    color: theme.series[line.slot % theme.series.length],
+    color: colourOf(line.title, line.slot, theme),
     lineWidth: (line.title === LADDER_TITLE ? LADDER_WIDTH : LINE_WIDTH) as 1 | 2,
     lineStyle: styleOf(line.title),
     lastValueVisible: line.pane === 1 || line.title === VWAP_TITLE,
@@ -90,8 +94,8 @@ export function createIndicatorLayer(chart: IChartApi, box: HTMLElement, theme: 
 
   function setTheme(next: ChartTheme) {
     colours = next
-    for (const [, each] of held) {
-      each.series.applyOptions({ color: next.series[each.slot % next.series.length] })
+    for (const [title, each] of held) {
+      each.series.applyOptions({ color: colourOf(title, each.slot, next) })
       each.levels.forEach((level) => level.applyOptions({ color: next.muted }))
     }
   }
