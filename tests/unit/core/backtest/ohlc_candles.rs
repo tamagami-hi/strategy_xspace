@@ -1,12 +1,17 @@
+use super::fill_candles;
+use crate::archive::layout::Underlying;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::ohlc_support::{
     OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::{Bench, example, fields, files_in, read_only};
+use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
+use crate::candles::path_source::PathSource;
 use crate::clock::unix_second;
 use crate::costs::ticks::TickSource;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills, CandlePoint, FillCandle, FillFrame};
+use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::floors::{FillFloor, SaleFloors};
@@ -229,4 +234,38 @@ fn a_per_second_run_writes_no_candle_fills() {
     );
     result.unwrap();
     assert!(!files_in(folder.path()).contains(&CANDLE_FILLS_FILE.to_string()));
+}
+
+#[test]
+fn only_the_fills_of_a_day_run_on_candles_are_given_a_candle() {
+    let root = run_week();
+    let bench = OhlcBench::new();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::HighFirst));
+    result.unwrap();
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let mut days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    for day in days.iter_mut().filter(|day| day.date == THURSDAY) {
+        day.data_source = Some(DataSource::Archive);
+    }
+    let source = PathSource::new(
+        root.clone(),
+        Underlying::from_name("NIFTY").unwrap(),
+        PathOrder::HighFirst,
+    )
+    .unwrap()
+    .at(Timeframe::MINUTE)
+    .with_sessions(bench.sessions.clone().into());
+    let given = fill_candles(&source, &bench.registry, (&fills, &days), &events);
+    let on_candles: Vec<u32> = fills
+        .iter()
+        .filter(|fill| fill.date == WEDNESDAY)
+        .map(|fill| fill.fill_id)
+        .collect();
+    let candled: Vec<u32> = given.fills.iter().map(|candle| candle.fill_id).collect();
+    assert!(fills.iter().any(|fill| fill.date == THURSDAY));
+    assert!(!on_candles.is_empty());
+    assert_eq!(candled, on_candles);
 }

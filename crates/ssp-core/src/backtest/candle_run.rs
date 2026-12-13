@@ -158,9 +158,12 @@ pub(super) fn finished(
     let carried = instruments(&simulated, input.registry);
     write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
     let filled = match &source {
-        Walker::Index(source) => {
-            fill_candles(source, input.registry, &simulated.fills, &simulated.events)
-        }
+        Walker::Index(source) => fill_candles(
+            source,
+            input.registry,
+            (&simulated.fills, &simulated.days),
+            &simulated.events,
+        ),
         Walker::Stock(source) => {
             stock_fill_candles(source, input.registry, &simulated.fills, &simulated.events)
         }

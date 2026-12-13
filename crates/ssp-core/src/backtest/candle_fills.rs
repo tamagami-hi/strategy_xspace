@@ -7,6 +7,7 @@ use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::registry::table::Registry;
 use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
+use crate::results::daily::{DailyRow, DataSource};
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,13 +27,21 @@ pub(super) type Marks<'a> = (&'a BTreeMap<Decided, (i64, f64)>, &'a BTreeSet<u32
 pub(super) fn fill_candles(
     source: &PathSource,
     registry: &Registry,
-    fills: &[Fill],
+    (fills, days): (&[Fill], &[DailyRow]),
     events: &[Event],
 ) -> CandleFills {
     let crossed = crossings(events);
     let floored = floors(events);
+    let on_candles: BTreeSet<Date> = days
+        .iter()
+        .filter(|day| day.data_source == Some(DataSource::Candles))
+        .map(|day| day.date)
+        .collect();
     let mut found = Vec::new();
     for (date, day_fills) in by_day(fills) {
+        if !on_candles.contains(&date) {
+            continue;
+        }
         let Ok(day) = source.read(date) else {
             continue;
         };
