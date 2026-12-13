@@ -81,7 +81,7 @@ elm      = Σ futures |q| × F × rate  +  Σ short options |q| × S × rate    
 - It has no expiry-day split, so on expiry day it is wrong for any book holding the expiring contract beside another expiry.
 - It hard-codes ELM rates and an index list (rule 7), and reads a missing number as 0 (rule 5).
 - It skips a spread method it does not know, silently.
-- The worker's child reads only the view Rust wrote (B6), so the read belongs in Rust anyway, and the arithmetic is small: `algorithm.py` is 6 KB.
+- The worker's child reads only the view Rust wrote and the few files its `job.json` names (B6; since Q154 a run's `equity.parquet`), never a market file, so the read belongs in Rust anyway, and the arithmetic is small: `algorithm.py` is 6 KB.
 
 So it stays out of the product, and is the independent side of the tests (§10). `quick-xml` and `flate2` are new crates, the builder's choice.
 
