@@ -10446,7 +10446,7 @@
           "deferred": [
             {
               "what": "the day's change says since 09:15 (Q122), a candle day's future priced from its minute file (Q123), refused orders in Activity (Q127)",
-              "to": "E3:10 the simulator's answers and fixes"
+              "to": "E3:11 the simulator's answers"
             }
           ],
           "landedAt": "2026-12-13T12:41:19.969Z"
@@ -10475,7 +10475,7 @@
           "deferred": [
             {
               "what": "the MTM marker of the included legs (F10), the Greeks' basis (UI-19)",
-              "to": "E3:10 the simulator's answers and fixes"
+              "to": "E3:11 the simulator's answers"
             }
           ],
           "landedAt": "2026-12-13T12:41:20.279Z"
@@ -10505,7 +10505,7 @@
           "deferred": [
             {
               "what": "an alert's direction chosen by the user (PRJ-18), the day's quotes read once per session",
-              "to": "E3:10 the simulator's answers and fixes"
+              "to": "E3:11 the simulator's answers"
             }
           ],
           "landedAt": "2026-12-13T12:41:20.607Z"
@@ -10574,11 +10574,29 @@
         {
           "id": "10 the simulator's answers and fixes",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "answers.md: the fixes F8 (POP names its basis), F9 (risk/reward the right way up), F10 (the MTM marker of the included legs); PRJ-18 (an alert's direction chosen), UI-18 (the ladder's factor), UI-19 (the Greeks' basis), UI-20 (the ladder graded); Q121 to Q130 (the day change says since 09:15, a candle day's future priced from its minute file, refused orders listed in Activity). Tests first.",
+          "status": "landed",
+          "commit": "03b9361",
+          "also": [
+            "2effde6",
+            "3c8f2a4"
+          ],
+          "brief": "The review's payoff fixes, answers.md F8 (POP names its basis), F9 (risk/reward as max loss over max profit), F10 (the MTM marker of the included legs). The rest of the answers moved to T11.",
           "cites": [
             "PRJ-15",
+            "PRJ-18",
+            "UI-18",
+            "UI-19",
+            "UI-20"
+          ],
+          "landedAt": "2026-12-13T14:27:31.263Z"
+        },
+        {
+          "id": "11 the simulator's answers",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "answers.md: PRJ-18 (an alert's direction chosen), UI-18 (the ladder's factor on the chart), UI-19 (the Greeks per unit or the whole position), UI-20 (the ladder graded); Q121 to Q130 (the day change says since 09:15, a candle day's future priced from its minute file, refused orders in Activity, the day's quotes read once per session). Tests first.",
+          "cites": [
             "PRJ-18",
             "UI-18",
             "UI-19",
@@ -10791,14 +10809,25 @@
         {
           "id": "8 the review's market fixes",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2aa224a",
+          "also": [
+            "11809aa",
+            "145cdbd",
+            "1924c66",
+            "76e22c3",
+            "83cad21",
+            "c505dc4",
+            "d788675",
+            "de8ce35"
+          ],
           "brief": "answers.md F1 to F7: EQUITY files with BE/SM/ST symbols no longer dropped whole (F1), a stock's FUTURES folder read (F2), an entry at a time on 10m to 60m frames (F3), every day left out named (F4), the candle day's memory budget enforced (F5), the minute straddle rule written once (F6), minutes-only underlyings offered in the picker and calendar (F7). Tests first.",
           "cites": [
             "SRC-13",
             "SID-4",
             "SPEC-25"
-          ]
+          ],
+          "landedAt": "2026-12-13T14:27:30.833Z"
         },
         {
           "id": "4 close",
@@ -10848,7 +10877,7 @@
           "deferred": [
             {
               "what": "the ladder's factor set on the chart (UI-18) and its graded colours (UI-20)",
-              "to": "E3:10 the simulator's answers and fixes"
+              "to": "E3:11 the simulator's answers"
             }
           ],
           "landedAt": "2026-12-13T12:41:37.410Z"
@@ -10983,9 +11012,16 @@
         {
           "id": "4 the answers and the review's fixes",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "answers.md Q137 to Q158 (drop hmmlearn and ruptures; conditioning in the regimes kind; metrics.json in the job folder; intervals clustered by day; charges labelled as run; equity.parquet for the child; P&L by IV percentile kept, the rank table dropped) and F11 to F17; ANA-40's admin table of event days with P&L by event day.",
+          "status": "landed",
+          "commit": "1d0addf",
+          "also": [
+            "2afb132",
+            "3e74fd8",
+            "56b311d",
+            "cd7d14d",
+            "ee1b164"
+          ],
+          "brief": "The review's worker fixes, answers.md F11 (positions by IV less realised), F12 (the copies dropped), F13 (units), F14 (the IV at entry), F15 (one leg matcher), F16 (stale table entries). The answers Q137 to Q158 and ANA-40 moved to T7.",
           "covers": [
             "E6-answers"
           ],
@@ -10994,7 +11030,8 @@
           ],
           "accept": [
             "every row Q137 to Q158 and F11 to F17 built as answers.md says, tests first"
-          ]
+          ],
+          "landedAt": "2026-12-13T14:27:31.607Z"
         },
         {
           "id": "5 attribution in every run",
@@ -11010,6 +11047,19 @@
           ],
           "accept": [
             "a new run's result shows theta against gamma without asking"
+          ]
+        },
+        {
+          "id": "7 the worker's answers",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "answers.md Q137 to Q158: drop hmmlearn and ruptures; conditioning in the regimes kind; metrics.json in the job folder; intervals clustered by day; charges labelled as run; equity.parquet for the child; P&L by IV percentile kept, the rank table dropped; and ANA-40's admin table of event days with P&L by event day. Tests first.",
+          "covers": [
+            "E6-answers"
+          ],
+          "cites": [
+            "ANA-40"
           ]
         },
         {
@@ -11514,6 +11564,18 @@
     {
       "commit": "1e09682",
       "note": "CLAUDE.md's ledger block after round 3, written by views_claude"
+    },
+    {
+      "commit": "b204504",
+      "note": "round 4, the review's F18: the two files over 400 lines split (icons.tsx, test_walk_forward.py)"
+    },
+    {
+      "commit": "8e68664",
+      "note": "round 4 local docs fix: http-api says minute_days are the index's spot or chain days, not VIX's"
+    },
+    {
+      "commit": "3ee2871",
+      "note": "the board and CLAUDE.md after round 4: round 4's row, E3 T11 and E6 T7 for the answers, the ledger block"
     }
   ]
 }
