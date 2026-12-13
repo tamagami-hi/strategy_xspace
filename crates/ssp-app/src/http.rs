@@ -16,6 +16,7 @@ pub mod extract;
 mod fill_candles;
 pub mod filters;
 pub mod given;
+mod health;
 pub mod holdouts;
 pub mod jobs;
 pub mod limits;
@@ -54,18 +55,14 @@ use crate::auth::login;
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
-use crate::jobs::transcode;
 use crate::replay::Replays;
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::DefaultBodyLimit;
 use axum::routing::{any, delete, get, patch, post, put};
-use axum::{Json, Router, middleware};
-use serde_json::{Value, json};
+use axum::{Router, middleware};
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
-const DB_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 pub const BODY_LIMIT: usize = 1024 * 1024;
 
 #[derive(Clone)]
@@ -123,6 +120,14 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/admin/market-events/{id}",
             delete(admin::events::remove),
+        )
+        .route(
+            "/api/v1/admin/market-event-spans",
+            get(admin::event_spans::list).post(admin::event_spans::add),
+        )
+        .route(
+            "/api/v1/admin/market-event-spans/{id}",
+            delete(admin::event_spans::remove),
         )
         .route("/api/v1/admin/market", get(admin::market::overview))
         .route(
@@ -357,44 +362,13 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             require_access,
         ));
     Router::new()
-        .route("/health", get(health))
+        .route("/health", get(health::health))
         .merge(api)
         .with_state(state)
 }
 
 async fn not_found() -> ApiError {
     ApiError::not_found()
-}
-
-async fn store_days(cache: Option<PathBuf>) -> Option<usize> {
-    let cache = cache?;
-    let days = tokio::task::spawn_blocking(move || transcode::days_of(&cache)).await;
-    days.ok()?.ok().map(|days| days.len())
-}
-
-async fn health(State(state): State<AppState>) -> Json<Value> {
-    let status = if state.configured {
-        "ok"
-    } else {
-        "unconfigured"
-    };
-    let db = match &state.db {
-        None => "unconfigured",
-        Some(pool) => {
-            let check = sqlx::query("select 1").execute(pool);
-            match tokio::time::timeout(DB_CHECK_TIMEOUT, check).await {
-                Ok(Ok(_)) => "ok",
-                Ok(Err(_)) | Err(_) => "unreachable",
-            }
-        }
-    };
-    Json(json!({
-        "status": status,
-        "version": env!("CARGO_PKG_VERSION"),
-        "db": db,
-        "archive_days": state.catalogues.archive_days(),
-        "store_days": store_days(state.cache_dir.clone()).await,
-    }))
 }
 
 #[cfg(test)]

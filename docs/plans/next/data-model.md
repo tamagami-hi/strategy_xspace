@@ -6,7 +6,7 @@
 
 | Lives in | What | Why |
 | --- | --- | --- |
-| **Postgres** (`ssp-postgres`, database `strategy_space`) | accounts, sessions, audit, shares, notifications, strategies and their versions, runs (trial runs among them), adjustments, jobs, sweeps, hold-outs, the trial ledger, analyses' metadata, lot sizes, charges, brokerage plans, sessions, holidays, market events, the risk-free rate, settings | small, relational, transactional; queried by owner and status; the job queue needs row locks; dumped before every deploy |
+| **Postgres** (`ssp-postgres`, database `strategy_space`) | accounts, sessions, audit, shares, notifications, strategies and their versions, runs (trial runs among them), adjustments, jobs, sweeps, hold-outs, the trial ledger, analyses' metadata, lot sizes, charges, brokerage plans, sessions, holidays, market events and the spans they list in full, the risk-free rate, settings | small, relational, transactional; queried by owner and status; the job queue needs row locks; dumped before every deploy |
 | **Parquet files** under `/app/data` | fills, trades, daily P&L, equity curves, events, adjusted daily series, trial return series, the per-day market table, analysis tables | large, columnar, append-once, read by Rust (`parquet`/`arrow` crates) and Python (pyarrow, polars) without a copy through the database |
 | **JSON files** under `/app/data` | per-run and per-adjustment `metrics.json`, analysis figures (Plotly specs) and reports | read whole by the dashboard; a summary of each is copied into its Postgres row for listing and sorting |
 | **The registry** under `/app/data/registry/` | security ids | durable, append-only, shared ([security-id-plan](../../market_data/next/security-id-plan.md) §3) |
@@ -256,6 +256,10 @@ market_events    id bigserial, date date, kind text check (kind in ('budget','po
                  description text, source text, entered_by uuid, entered_at timestamptz
                  unique (date, kind, description)
                  -- the event calendar analytics-plan §3 breaks results down by; entered by the admin, never seeded
+market_event_spans id bigserial, first_day date, last_day date, source text, entered_by uuid, entered_at timestamptz
+                 check (first_day <= last_day), unique (first_day, last_day)
+                 -- ANA-40 (migration 0015): a span the admin says market_events lists in full; P&L by event day reads a
+                 -- day with no event as no event only inside a span, and unknown elsewhere (rule 7); never seeded
 settings         key text primary key, value jsonb, updated_by uuid, updated_at
                  -- 'cache_budget_gib', 'max_jobs_per_user', 'max_builder_jobs', 'max_analysis_jobs',
                  -- 'max_replays_per_user', 'max_trials_per_sweep', 'max_queued_jobs_per_user', 'default_user_quota_bytes',

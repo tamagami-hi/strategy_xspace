@@ -198,20 +198,23 @@ async fn nothing_else_is_seeded() {
     .await
     .unwrap();
     assert_eq!(counts, (0, 0, 0, 0, 0, 0));
-    let lots: (i64, i64, i64) = sqlx::query_as(
+    let lots: (i64, i64, i64, i64) = sqlx::query_as(
         "select (select count(*) from lot_files), (select count(*) from lot_days),
-                (select count(*) from special_sessions)",
+                (select count(*) from special_sessions), (select count(*) from market_event_spans)",
     )
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert_eq!(lots, (0, 0, 0));
+    assert_eq!(lots, (0, 0, 0, 0));
     let versions: Vec<i64> =
         sqlx::query_scalar("select version from _sqlx_migrations where success order by version")
             .fetch_all(&pool)
             .await
             .unwrap();
-    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    assert_eq!(
+        versions,
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    );
     database.drop(Some(pool)).await;
 }
 

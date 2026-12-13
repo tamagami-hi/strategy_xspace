@@ -144,6 +144,19 @@ export interface NewEvent {
   description: string
   source: string
 }
+export interface EventSpanRow {
+  id: number
+  first_day: string
+  last_day: string
+  source: string
+  entered_by: { username: string }
+  entered_ts: number
+}
+export interface NewEventSpan {
+  first_day: string
+  last_day: string
+  source: string
+}
 export interface SettingRow {
   key: string
   value: number | boolean | null

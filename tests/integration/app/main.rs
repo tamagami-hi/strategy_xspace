@@ -28,6 +28,7 @@ mod adjustments;
 mod adjustments_lost;
 mod admin_accounts;
 mod admin_audit;
+mod admin_event_spans;
 mod admin_events;
 mod admin_forms;
 mod admin_import;

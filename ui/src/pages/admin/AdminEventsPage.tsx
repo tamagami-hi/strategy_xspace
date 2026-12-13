@@ -5,6 +5,7 @@ import { type Column, VirtualTable } from '../../components/VirtualTable'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { More } from './More'
+import { EventSpans } from './EventSpans'
 import { Fields, Panel, Submit } from './Panel'
 import { Problems } from './Problems'
 import { useKept } from '../shell/kept'
@@ -50,6 +51,7 @@ export function AdminEventsPage() {
   return (
     <section className={styles.page} aria-label="Market events">
       <p className={styles.lead}>The calendar the analytics break results down by.</p>
+      <EventSpans />
       <form className={styles.form} onSubmit={submit} aria-label="Enter an event">
         <h2>Enter an event</h2>
         <Fields>
