@@ -16,6 +16,7 @@ import numpy as np
 from ssp_worker.analyses import ANALYSES, Seeded
 from ssp_worker.attribution_inputs import read_attributed
 from ssp_worker.compare_inputs import CompareView, read_compare
+from ssp_worker.equity_inputs import read_equity
 from ssp_worker.inputs import (
     INPUT_REFUSED,
     MEMORY_EXCEEDED,
@@ -80,6 +81,7 @@ def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
     if job["scope"]["subject_kind"] == "compare":
         return read_compare(job.get("compare"))
     view = read_positions(folder, read_attributed(folder, job.get("market")))
+    view = read_equity(job.get("equity"), view)
     return read_margin(folder, read_smile(folder, view))
 
 

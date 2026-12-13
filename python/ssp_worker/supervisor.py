@@ -258,6 +258,9 @@ class Supervisor:
             if sweep is None:
                 self.fail(claimed, now, "the job's sweep no longer exists", folder)
                 return
+        equity = None
+        if row["subject_kind"] == "run":
+            equity = jobs.equity_of(row["owner_id"], row["subject_ids"][0], self.data)
         record = job_record(
             claimed,
             row,
@@ -267,6 +270,7 @@ class Supervisor:
             strategy.ruin_level,
             sweep,
             compare,
+            equity,
         )
         write_json(folder / "job.json", record)
         if not jobs.mark_running(self.connection, claimed, self.worker):

@@ -43,7 +43,7 @@ export const DECISION_ITEMS: Record<string, string> = {
   'exits.mae_share': 'Worst open P&L over the credit, median',
   'exits.mfe_share': 'Best open P&L over the credit, median',
   'exits.premium_captured': 'Premium kept, mean share of the credit',
-  'exits.mtm_path': 'Open P&L minute by minute from the entry',
+  'exits.mtm_path': 'Positions with a minute path of their open P&L',
   'triggers.re_entries': 'Legs entered again',
   'triggers.re_entry_net_pnl': 'Net P&L per re-entered leg, mean',
   'cost_sensitivity.net_pnl_at_0pct': 'Net P&L at 0% slippage, charges as run',
@@ -88,6 +88,10 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   ],
   exits_mae: ['Worst open P&L over the credit', "How far each position went against it, as a share of its credit."],
   exits_premium_captured: ['Premium kept', 'The gross P&L of each position as a share of the credit it took.'],
+  exits_mtm_path: [
+    'Mean open P&L by minute from the entry',
+    'The open P&L of the positions each minute after their entry, gross and as executed, with a 95% interval; a position open beside another is left out.',
+  ],
   triggers_exit_reason: ['By exit rule', 'The mean net P&L per leg after costs of each rule that closed it.'],
   triggers_re_entry: ['By re-entry', 'The mean net P&L per leg after costs of the first entry and each re-entry.'],
   cost_sensitivity: [

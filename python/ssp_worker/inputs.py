@@ -151,6 +151,7 @@ class View:
     smile: Smile | None = None
     margin: Margin | None = None
     positions: pa.Table | None = None
+    equity: pa.Table | None = None
     closed: frozenset | None = None
     hours: tuple | None = None
 

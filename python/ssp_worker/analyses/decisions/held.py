@@ -15,6 +15,7 @@ def number(value, scale: float = 1.0) -> float:
 class Held:
     position: int
     entry_ts: int
+    exit_ts: int | None
     entry_date: date
     dte: float
     net: float
@@ -62,6 +63,7 @@ def held_of(row: dict, legs) -> Held:
     return Held(
         position=row.get("position", row.get("trade_id")),
         entry_ts=row["entry_ts"],
+        exit_ts=row["exit_ts"],
         entry_date=row["entry_date"],
         dte=number(row["dte"]),
         net=number(row["net_pnl"], NANO_PER_PAISA),

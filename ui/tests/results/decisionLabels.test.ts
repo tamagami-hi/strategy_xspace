@@ -41,6 +41,7 @@ const FIGURES: [name: string, group: string][] = [
   ['exits_target_sweep', 'Stops, targets and premium'],
   ['exits_mae', 'Stops, targets and premium'],
   ['exits_premium_captured', 'Stops, targets and premium'],
+  ['exits_mtm_path', 'Stops, targets and premium'],
   ['triggers_exit_reason', 'Triggers and costs'],
   ['triggers_re_entry', 'Triggers and costs'],
   ['cost_sensitivity', 'Triggers and costs'],
@@ -88,6 +89,12 @@ describe("the decision analyses' numbers and figures", () => {
     expect(levels.filter((key) => !itemLabel(key).endsWith(', charges as run'))).toEqual([])
     expect(figureTitle('cost_sensitivity')).toContain('charges as run')
     expect(tableTitle('cost_sensitivity')).toContain('charges as run')
+  })
+
+  it('names the minute path, its table and how many positions it reads', () => {
+    expect(itemLabel('exits.mtm_path')).toBe('Positions with a minute path of their open P&L')
+    expect(tableTitle('exits_mtm_path')).toBe('Mean open P&L by minute from the entry')
+    expect(figureLine('exits_mtm_path')).toContain('as executed')
   })
 
   it('titles each window of the plateau map by its window', () => {

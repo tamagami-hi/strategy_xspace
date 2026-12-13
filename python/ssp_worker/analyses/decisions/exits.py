@@ -6,6 +6,7 @@ import pyarrow as pa
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions.drawn import drawn
 from ssp_worker.analyses.decisions.exits_drawn import histogram, sweep_figure
+from ssp_worker.analyses.decisions.exits_path import path_parts
 from ssp_worker.analyses.decisions.held import Book, Held, book_of
 from ssp_worker.analyses.decisions.stats import summary
 from ssp_worker.inputs import View
@@ -20,6 +21,8 @@ PATH = f"{NAME}.mtm_path"
 SHARES = f"{NAME}_shares"
 STOPS = f"{NAME}_stop_sweep"
 TARGETS = f"{NAME}_target_sweep"
+PATH_TABLE = f"{NAME}_mtm_path"
+PATH_FIGURE = PATH_TABLE
 STOP_FIGURE = STOPS
 TARGET_FIGURE = TARGETS
 MAE_FIGURE = f"{NAME}_mae"
@@ -31,12 +34,6 @@ SHARE_METHOD = "median over the positions of {} as a share of the position's cre
 CAPTURED_METHOD = (
     "mean over the positions of the gross P&L as a share of the credit taken, "
     "Student 95% interval with the positions clustered by entry day"
-)
-PATH_METHOD = "mean open P&L of the positions, minute by minute from their entry"
-NO_PATH = (
-    "the view's files hold no position's minute-by-minute open P&L: only its worst "
-    "and best (MAE, MFE); the run's equity.parquet sits outside the view, which is "
-    "all the worker reads"
 )
 NO_SWEPT = "no position has both a credit and an MAE"
 NO_CREDIT = "no position took a net credit"
@@ -178,7 +175,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     stops = swept(held, STOP_LEVELS, True)
     targets = swept(held, TARGET_LEVELS, False)
     n = len(book.held)
+    path, path_table, path_figure = path_parts(view, book)
     figures = {
+        PATH_FIGURE: path_figure,
         STOP_FIGURE: sweep_figure(stops, "A stop at a share of the credit"),
         TARGET_FIGURE: sweep_figure(targets, "A target at a share of the credit"),
         MAE_FIGURE: histogram(
@@ -199,7 +198,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             CAPTURED: captured_item(
                 found["captured_share"], captured_days(held), n, params
             ),
-            PATH: item(None, n, "paise", PATH_METHOD, {"reason": NO_PATH}),
+            PATH: path,
         },
         tables={
             SHARES: pa.Table.from_pylist(
@@ -207,6 +206,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
                 schema=pa.schema(list(SHARE_COLUMNS)),
             ),
             STOPS: pa.Table.from_pylist(stops, schema=pa.schema(list(SWEEP_COLUMNS))),
+            PATH_TABLE: path_table,
             TARGETS: pa.Table.from_pylist(
                 targets, schema=pa.schema(list(SWEEP_COLUMNS))
             ),
@@ -218,7 +218,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
 ANALYSIS = Analysis(
     NAME,
     (MAE, MFE, CAPTURED, PATH),
-    (SHARES, STOPS, TARGETS),
-    (STOP_FIGURE, TARGET_FIGURE, MAE_FIGURE, CAPTURED_FIGURE),
+    (SHARES, STOPS, TARGETS, PATH_TABLE),
+    (STOP_FIGURE, TARGET_FIGURE, MAE_FIGURE, CAPTURED_FIGURE, PATH_FIGURE),
     compute,
 )

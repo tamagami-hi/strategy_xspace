@@ -102,3 +102,12 @@ def test_the_only_file_it_reads_beyond_its_folder_is_the_market_table_job_json_l
     write_job(folder, market={"name": "NIFTY", "path": str(table), "closed": []})
     opened = audited(folder)
     assert outside_of(opened, folder) == [str(table.resolve())]
+
+
+def test_beside_it_the_child_reads_the_run_s_equity_job_json_lists(folder, tmp_path):
+    equity = tmp_path / "runs" / "run" / "equity.parquet"
+    equity.parent.mkdir(parents=True)
+    shutil.copy(RESULTS / "run" / "equity.parquet", equity)
+    write_job(folder, analyses=("exits",), equity=str(equity))
+    opened = audited(folder)
+    assert outside_of(opened, folder) == [str(equity.resolve())]

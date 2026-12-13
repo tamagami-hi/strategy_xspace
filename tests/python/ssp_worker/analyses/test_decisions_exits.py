@@ -79,12 +79,6 @@ def test_the_premium_captured_is_the_gross_over_the_credit_with_an_interval():
     assert found["n"] == 3
 
 
-def test_the_minute_path_is_unknown_and_says_why():
-    found = exits.compute(held_view(), NONE, {}).items[exits.PATH]
-    assert found["value"] is None
-    assert "equity.parquet" in found["params"]["reason"]
-
-
 def test_a_position_without_a_credit_or_an_mae_is_left_out_and_counted():
     legs, entry = straddle(DAYS[0], 1, 1_000, mae=None)
     bought = [leg | {"side": 1} for leg in straddle(DAYS[1], 2, 500)[0]]
@@ -101,7 +95,8 @@ def test_a_position_without_a_credit_or_an_mae_is_left_out_and_counted():
 
 def test_the_figures_draw_the_sweeps_against_the_run_as_it_was():
     figures = exits.compute(held_view(), NONE, {}).figures
-    assert sorted(figures) == sorted(exits.ANALYSIS.figures)
+    drawn = [name for name in exits.ANALYSIS.figures if name != exits.PATH_FIGURE]
+    assert sorted(figures) == sorted(drawn)
     spec = figure_spec(figures[exits.STOP_FIGURE])
     assert spec["data"][0]["x"][0] == pytest.approx(10.0)
 

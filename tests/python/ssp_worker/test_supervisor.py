@@ -37,6 +37,7 @@ COMPLETE = {
         "entry_dte",
         "entry_dte_difference",
         "entry_time",
+        "exits_mtm_path",
         "exits_shares",
         "exits_stop_sweep",
         "exits_target_sweep",
