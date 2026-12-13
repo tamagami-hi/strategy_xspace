@@ -124,7 +124,7 @@ DTE counts calendar days to the chain's expiry, 0 on expiry day, so a DTE that f
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","15:00:00"]}` | **`at`:** decided at that second, or at the first captured second within 60 s after it (`entry_delayed`); with none, the day records `entry_missed`. **`between`:** decided at the first captured second in the range at which the entry's rule holds; the end is the last second a first entry may be decided. A waiting entry (a condition, a leg's momentum, overall momentum, a breakout) needs `between` (`E_ENTRY_WINDOW`) |
+| `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","15:00:00"]}` | **`at`:** decided at that second, or at the first captured second within 60 s after it (`entry_delayed`), on candles within one frame of the run (a quarter of its bar, or a whole bar where entries are judged only at closes); with none, the day records `entry_missed`. **`between`:** decided at the first captured second in the range at which the entry's rule holds; the end is the last second a first entry may be decided. A waiting entry (a condition, a leg's momentum, overall momentum, a breakout) needs `between` (`E_ENTRY_WINDOW`) |
 | `exit_time` | a time, or `null` | intraday: required, every open leg exits at the first captured second at or after it, and no entry or re-entry is decided from then on. A holding strategy: `null` |
 | `no_reentry_after` | a time, or `null` | stops re-entries and lazy legs; `null` lets them run to `exit_time` |
 
