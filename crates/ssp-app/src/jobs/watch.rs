@@ -1,3 +1,4 @@
+use crate::jobs::candle_watch::CandleWatch;
 use crate::jobs::runner::ARCHIVE_POLL;
 use time::{Date, OffsetDateTime};
 
@@ -7,6 +8,7 @@ pub struct Watch {
     date: Option<Date>,
     files: usize,
     rates_date: Option<Date>,
+    pub candles: CandleWatch,
 }
 
 impl Watch {

@@ -30,6 +30,7 @@ fn late_runner(harness: &Harness) -> (Runner, Arc<FirstReadASecondEarly>) {
         data: None,
         span_configured: false,
         rates: None,
+        candles: None,
     };
     (runner, clock)
 }

@@ -6,7 +6,7 @@ use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
 use crate::jobs::watch::Watch;
-use crate::jobs::{analysis, hold, lot_refresh, rate_import};
+use crate::jobs::{analysis, candle_watch, hold, lot_refresh, rate_import};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use sqlx::postgres::PgListener;
@@ -58,6 +58,7 @@ pub struct Runner {
     pub data: Option<PathBuf>,
     pub span_configured: bool,
     pub rates: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
 }
 
 struct AbortOnDrop(JoinHandle<Outcome>);
@@ -168,6 +169,9 @@ impl Runner {
         }
         if let Some(rates) = &self.rates {
             rate_import::after_close(&self.pool, rates, &hold, watch, now).await?;
+        }
+        if let Some(root) = &self.candles {
+            candle_watch::after_change(&self.pool, root, &mut watch.candles, now).await?;
         }
         if hold.holds_work() {
             return Ok(());

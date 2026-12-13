@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from tools.fyers.backfill import Backfill
@@ -27,6 +27,7 @@ from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, r
 STAGES = (1, 2, 3, 4, 5)
 FINEST_STAGES = (1, 2, 3, 4)
 RUN_DATE = "run.json"
+CHANGED = "candles.changed.json"
 TIMEFRAMES = tuple(step.name for step in STEPS)
 COARSER = 5
 
@@ -225,6 +226,17 @@ def do_frames(options, world: World) -> int:
         world.write,
     )
     world.write(f"{written} day files written under {out / step.name}")
+    if written:
+        changed = {
+            "by": "frames",
+            "written_at": world.now().astimezone(UTC).isoformat(),
+            "step": step.name,
+            "stages": list(chosen),
+            "from": options.start.isoformat(),
+            "to": options.end.isoformat(),
+            "files": written,
+        }
+        write_json(out / CHANGED, changed)
     return 0
 
 
