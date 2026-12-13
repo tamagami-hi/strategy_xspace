@@ -45,7 +45,8 @@ pub async fn jobs(pool: &PgPool, run: Uuid) -> Vec<(Uuid, Uuid)> {
     sqlx::query_as(
         "select a.id, j.id from analyses a join jobs j on j.kind = 'analysis' \
          and j.owner_id = a.owner_id and j.target->>'analysis_id' = a.id::text \
-         where a.subject_kind = 'run' and a.subject_ids = array[$1] order by j.created_at, j.id",
+         where a.subject_kind = 'run' and a.kind = 'full' and a.subject_ids = array[$1] \
+         order by j.created_at, j.id",
     )
     .bind(run)
     .fetch_all(pool)

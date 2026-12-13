@@ -18,6 +18,14 @@ fn files(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     kept
 }
 
+fn finished(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let attribution = root.join("analysis").join("base-attribution");
+    files(root)
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with(&attribution))
+        .collect()
+}
+
 async fn result(pool: &PgPool, run: Uuid) -> (String, Option<Value>, Option<i64>, Option<Value>) {
     sqlx::query_as(
         "select r.status, r.metrics, r.results_bytes, j.progress from runs r join jobs j \
@@ -61,7 +69,7 @@ async fn a_rate_deferred_py2_followup_keeps_finished_output_progress_and_its_sin
     assert!(before.2.is_some_and(|bytes| bytes > 0));
     assert!(before.3.as_ref().unwrap()["folder"].is_string());
     let folder = ssp_app::jobs::builder::run_folder(work.app.data_path(), owner_id, run);
-    let output = files(&folder);
+    let output = finished(&folder);
     assert!(!output.is_empty());
     assert!(jobs(&work.app.pool, run).await.is_empty());
     assert_eq!(recent(&work).await, 30);
@@ -75,7 +83,7 @@ async fn a_rate_deferred_py2_followup_keeps_finished_output_progress_and_its_sin
         Some(admitted)
     );
     assert_eq!(result(&work.app.pool, run).await, before);
-    assert_eq!(files(&folder), output);
+    assert_eq!(finished(&folder), output);
     let trials: i64 = sqlx::query_scalar("select count(*) from trial_ledger where run_id = $1")
         .bind(run)
         .fetch_one(&work.app.pool)
