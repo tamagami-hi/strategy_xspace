@@ -44,12 +44,11 @@ fn a_stock_s_future_equity_and_option_legs_on_one_minute_candles_are_taken() {
 }
 
 #[test]
-fn a_stock_option_held_past_its_day_is_refused_naming_its_delivery() {
+fn a_stock_option_held_past_its_day_is_taken_as_an_index_option_is() {
     let mut document = on_a_stock("INFY", json!([put()]));
     document["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:20:00" });
     document["timing"]["exit_time"] = Value::Null;
-    let refused = refusal(document, Some(BarTimeframe::M1)).unwrap_err();
-    assert!(refused.contains("settles by delivery"), "{refused}");
+    assert_eq!(refusal(document, Some(BarTimeframe::M1)), Ok(()));
 }
 
 #[test]

@@ -95,6 +95,16 @@ pub fn run_slipping(
     fields: RunFields,
     slippage_paise: u32,
 ) -> (TempDir, Result<RunSummary, RunError>) {
+    let document = on_a_stock(symbol, legs);
+    run_document(bench, (symbol, document), fields, slippage_paise)
+}
+
+pub fn run_document(
+    bench: &OhlcBench,
+    (symbol, document): (&str, Value),
+    fields: RunFields,
+    slippage_paise: u32,
+) -> (TempDir, Result<RunSummary, RunError>) {
     let root = sids();
     let candles = CandleRun {
         slippage_paise,
@@ -113,7 +123,7 @@ pub fn run_slipping(
         include_untrusted_days: false,
     };
     let catalogue = stock_candle_catalogue(&inputs, symbol, &query, 0);
-    let document = read_only(&on_a_stock(symbol, legs));
+    let document = read_only(&document);
     bench.run_with_catalogue(&document, fields, &candles, &catalogue)
 }
 

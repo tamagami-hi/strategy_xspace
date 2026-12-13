@@ -1,8 +1,9 @@
 use crate::backtest::input::RunError;
 use crate::backtest::ohlc_stock_support::{
-    DAY, ENTRY_MS, EXIT_MS, equity, fills_of, future, option, run, run_slipping, sids, stock_bench,
+    DAY, ENTRY_MS, EXIT_MS, equity, fills_of, future, option, run, run_document, run_slipping,
+    sids, stock_bench,
 };
-use crate::backtest::ohlc_support::{candles, ohlc_fields, on_a_stock};
+use crate::backtest::ohlc_support::{SLIPPAGE, candles, ohlc_fields, on_a_stock};
 use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW, INSTRUMENTS_FILE, Instruments};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
@@ -17,7 +18,7 @@ use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
 use crate::results::view::{VIEW_DIR, ViewDay};
 use crate::tables::{ChargeRow, InstrumentKind};
-use serde_json::json;
+use serde_json::{Value, json};
 use time::macros::date;
 
 #[test]
@@ -262,4 +263,20 @@ fn a_stock_s_candle_entry_names_every_instrument_its_minutes_hold_in_the_range()
         .collect();
     assert!(held.contains(&"options"), "{held:?}");
     assert_eq!(entry.minute_instruments, held);
+}
+
+#[test]
+fn a_stock_option_held_overnight_on_candles_carries_past_its_day_s_close() {
+    let bench = stock_bench();
+    let mut document = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
+    document["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:20:00" });
+    document["timing"]["exit_time"] = Value::Null;
+    document["timing"]["no_reentry_after"] = Value::Null;
+    let fields = ohlc_fields(DAY, DAY);
+    let (folder, result) = run_document(&bench, ("INFY", document), fields, SLIPPAGE);
+    assert_eq!(result.unwrap().days_traded, 1);
+    assert_eq!(
+        fills_of(&folder),
+        [(0, Side::Sell, ENTRY_MS, 1_990 - 50, 400)]
+    );
 }

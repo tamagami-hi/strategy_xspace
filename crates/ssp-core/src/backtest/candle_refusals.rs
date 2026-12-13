@@ -5,7 +5,7 @@ use crate::exchange::Exchange;
 use crate::expr::{ExtraColumn, FeedKind, Program};
 use crate::registry::key::Key;
 use crate::spec::breakout::range_days;
-use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
+use crate::spec::document::{Document, Instrument, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::BarTimeframe;
 use std::path::Path;
@@ -100,14 +100,6 @@ fn refused_stock(
     symbol: &str,
     timeframe: Option<BarTimeframe>,
 ) -> Option<String> {
-    let options = document
-        .every_leg()
-        .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));
-    if options && document.strategy_type != StrategyType::Intraday {
-        return Some(format!(
-            "a stock option ({symbol}) held past its day may meet its expiry, which settles by delivery and the simulator does not model; a stock's option legs on candles run intraday"
-        ));
-    }
     if timeframe != Some(BarTimeframe::M1) {
         let named = timeframe.map_or("none", BarTimeframe::name);
         return Some(format!(
