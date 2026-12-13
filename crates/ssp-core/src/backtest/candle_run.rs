@@ -1,5 +1,5 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
-use super::candle_bars::{bar_labels, with_bar_events};
+use super::candle_bars::{DayBars, bar_labels, with_bar_events};
 use super::candle_fills::fill_candles;
 use super::candle_fills_stock::stock_fill_candles;
 use super::candle_refusals::refuse_document;
@@ -25,10 +25,13 @@ use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::{BarTimeframe, DataMode};
-use crate::tables::RiskFreeRateRow;
-use std::collections::BTreeSet;
+use crate::tables::{RiskFreeRateRow, SessionRow};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
+use time::Date;
 
+pub(super) const ONE_FRAME: &str =
+    "next_bar_open takes no fill delay but 0: the next frame is its delay";
 const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
 
 pub fn run_on_candles(
@@ -118,18 +121,12 @@ pub(super) fn finished(
         mut simulated,
         survey,
     } = ran;
-    let minutes = source.grid().bar_seconds() / 60;
-    with_bar_events(&mut simulated.events, minutes, &survey.bars);
+    let bar_seconds = source.grid().bar_seconds();
+    with_bar_events(&mut simulated.events, bar_seconds / 60, &survey.bars);
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     base.metrics
         .labels
-        .push(label(candles, source.grid().bar_seconds()));
-    base.metrics
-        .labels
-        .extend(bar_labels(minutes, &survey.bars));
-    if reads_vwap(&applied) {
-        base.metrics.labels.push(MINUTE_VWAP.to_string());
-    }
+        .extend(candle_labels(candles, &applied, bar_seconds, &survey.bars));
     if let Some(prefer) = hybrid {
         base.metrics
             .labels
@@ -184,18 +181,46 @@ pub(super) fn finished(
     })
 }
 
+pub(super) fn candle_labels(
+    candles: &CandleRun<'_>,
+    applied: &Document,
+    bar_seconds: u64,
+    bars: &BTreeMap<Date, DayBars>,
+) -> Vec<String> {
+    let mut labels = vec![label(candles, bar_seconds)];
+    labels.extend(bar_labels(bar_seconds / 60, bars));
+    if reads_vwap(applied) {
+        labels.push(MINUTE_VWAP.to_string());
+    }
+    labels
+}
+
 pub(super) fn path_source(
     input: &RunInput<'_>,
     document: &Document,
     candles: &CandleRun<'_>,
 ) -> Result<PathSource, RunError> {
-    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
+    path_source_on(
+        document,
+        candles,
+        input.fields.bar_timeframe,
+        input.tables.sessions,
+    )
+}
+
+pub(super) fn path_source_on(
+    document: &Document,
+    candles: &CandleRun<'_>,
+    bar: Option<BarTimeframe>,
+    sessions: &[SessionRow],
+) -> Result<PathSource, RunError> {
+    let timeframe = candle_timeframe(bar)?;
     let underlying = traded_underlying(document)?.0;
     let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
         .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
     Ok(source
         .at(timeframe)
-        .with_sessions(input.tables.sessions.into())
+        .with_sessions(sessions.into())
         .with_iv(candles.iv)
         .with_minutes(reads_volume(document)))
 }
@@ -316,9 +341,7 @@ fn refuse_mode(input: &RunInput<'_>, candles: &CandleRun<'_>) -> Result<(), RunE
     }
     candle_timeframe(fields.bar_timeframe)?;
     if fields.fill_delay_seconds.is_some_and(|delay| delay != 0) {
-        return Err(unsupported(
-            "next_bar_open takes no fill delay but 0: the next frame is its delay".to_string(),
-        ));
+        return Err(unsupported(ONE_FRAME.to_string()));
     }
     fields.fill_model.on_candles(candles.slippage_paise)?;
     Ok(())

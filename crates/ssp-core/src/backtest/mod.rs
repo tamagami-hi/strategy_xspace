@@ -3,6 +3,7 @@ mod candle_bars;
 mod candle_fills;
 mod candle_fills_stock;
 mod candle_refusals;
+pub mod candle_replay;
 mod candle_run;
 mod candle_stock;
 pub mod candle_trials;

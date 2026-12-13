@@ -1,0 +1,111 @@
+use super::candle::{CandleRun, Profile, candle_days, sale_ticks, survey};
+use super::candle_bars::with_bar_events;
+use super::candle_refusals::refuse_document;
+use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads, path_source_on};
+use super::input::{FillModel, LeftOut, RunError};
+use super::session::RunDays;
+use crate::clock::Opens;
+use crate::clock::sources::SourceDays;
+use crate::costs::ticks::SaleTicks;
+use crate::registry::minutes::{MinuteRow, Pricing};
+use crate::registry::table::Registry;
+use crate::results::events::Event;
+use crate::sim::fill::Model;
+use crate::spec::document::{Document, Underlying};
+use crate::spec::series::BarTimeframe;
+use crate::tables::{RiskFreeRateRow, SessionRow};
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use time::Date;
+
+const STOCK_LATER: &str = "a stock strategy does not follow a candle day in the replay yet: only an index strategy does (SIM-28)";
+
+#[derive(Debug, Clone, Copy)]
+pub struct MinuteAsk<'a> {
+    pub document: &'a Document,
+    pub candles: CandleRun<'a>,
+    pub bar: Option<BarTimeframe>,
+    pub fill: (FillModel, Option<u64>),
+    pub sessions: &'a [SessionRow],
+    pub risk_free_rates: &'a [RiskFreeRateRow],
+    pub registry: &'a Registry,
+    pub date: Date,
+}
+
+#[derive(Debug)]
+pub struct MinuteDay {
+    pub day: Arc<SourceDays>,
+    pub model: Model,
+    pub ticks: Option<SaleTicks>,
+    pub minute_rows: Vec<MinuteRow>,
+    pub archived_dates: BTreeSet<Date>,
+    pub labels: Vec<String>,
+    pub events: Vec<Event>,
+}
+
+fn kept(days: &mut RunDays, date: Date) -> Result<(), RunError> {
+    if let Some(out) = days.left_out.remove(&date) {
+        return Err(RunError::Unsupported(out.detail));
+    }
+    match days.dates.contains(&date) {
+        true => Ok(()),
+        false => Err(RunError::Unsupported(format!("no candle day on {date}"))),
+    }
+}
+
+pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, RunError> {
+    let (document, candles) = (ask.document, &ask.candles);
+    let (fill, delay) = ask.fill;
+    candle_timeframe(ask.bar)?;
+    if delay.is_some_and(|delay| delay != 0) {
+        return Err(RunError::Unsupported(ONE_FRAME.to_string()));
+    }
+    let model = fill.on_candles(candles.slippage_paise)?;
+    if matches!(document.underlying, Underlying::Stock { .. }) {
+        return Err(RunError::Unsupported(STOCK_LATER.to_string()));
+    }
+    refuse_document(document, candles, ask.bar)?;
+    let source = path_source_on(document, candles, ask.bar, ask.sessions)?;
+    let date = ask.date;
+    let mut days = candle_days(
+        candles.root,
+        source.underlying(),
+        source.timeframe(),
+        (date, date),
+    )?;
+    let reads = minute_reads(document);
+    let profile = (!reads.is_empty()).then_some(Profile {
+        reads: &reads,
+        pricing: Pricing {
+            rates: ask.risk_free_rates,
+            sessions: ask.sessions,
+        },
+    });
+    let surveyed = survey(&source, (&mut days, ask.registry), profile, stop)?;
+    kept(&mut days, date)?;
+    let ticks = sale_ticks(candles, document, &[date])?;
+    let day = match source.open(date) {
+        Ok(day) => day,
+        Err(error) => {
+            let out = LeftOut::of_failed_open(date, error)?;
+            return Err(RunError::Unsupported(out.detail));
+        }
+    };
+    let bar_seconds = source.grid().bar_seconds();
+    let mut events = Vec::new();
+    with_bar_events(&mut events, bar_seconds / 60, &surveyed.bars);
+    Ok(MinuteDay {
+        day: Arc::new(day),
+        model,
+        ticks,
+        minute_rows: surveyed.minute_rows,
+        archived_dates: days.archived_dates,
+        labels: candle_labels(candles, document, bar_seconds, &surveyed.bars),
+        events,
+    })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_replay.rs"]
+mod tests;
