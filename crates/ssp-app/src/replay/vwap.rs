@@ -10,6 +10,15 @@ pub enum VwapAsked {
     AtmStraddle,
 }
 
+impl VwapAsked {
+    pub fn straddle(self) -> StraddleOf {
+        match self {
+            Self::Straddle { strike } => StraddleOf::Strike(strike),
+            Self::AtmStraddle => StraddleOf::Atm,
+        }
+    }
+}
+
 pub fn vwap_asked(
     day: &DayColumns,
     of: &str,
@@ -28,10 +37,7 @@ pub fn vwap_view(day: &DayColumns, asked: VwapAsked) -> Value {
     if day.is_empty() {
         return json!({ "from_ts": null, "after": [], "value": [] });
     }
-    let of = match asked {
-        VwapAsked::Straddle { strike } => StraddleOf::Strike(strike),
-        VwapAsked::AtmStraddle => StraddleOf::Atm,
-    };
+    let of = asked.straddle();
     let first = day.second(0);
     let after: Vec<u64> = (0..day.len())
         .map(|frame| day.second(frame) - first)

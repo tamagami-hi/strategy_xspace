@@ -6,11 +6,12 @@ use crate::replay::vwap::{VwapAsked, vwap_asked};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::iv::close_iv;
+use ssp_core::candles::minutes::{Traded, straddle_bar};
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::registry::minutes::Pricing;
 use ssp_core::registry::table::Registry;
 use ssp_core::view::vwap::{Bar, bar_stamps, stamp_by};
-use ssp_core::view::{Snapshot, View, nearest_strike};
+use ssp_core::view::{Snapshot, View};
 
 const MINUTES: &str = "minutes";
 const HUNDREDTHS_OF_A_PERCENT: f64 = 10_000.0;
@@ -51,43 +52,14 @@ fn framed(day: &CandleReplayDay, mut answer: Value) -> Value {
     sourced(answer, day)
 }
 
-fn strike_at(day: &CandleReplayDay, frame: usize, asked: VwapAsked) -> Option<i64> {
-    match asked {
-        VwapAsked::Straddle { strike } => Some(strike),
-        VwapAsked::AtmStraddle => {
-            let strikes = day.strikes();
-            nearest_strike(strikes, day.spot(frame).close()?).map(|position| strikes[position])
-        }
-    }
-}
-
 fn bar_at(day: &CandleReplayDay, frame: usize, asked: VwapAsked) -> Bar {
-    let end = day.second(frame);
-    let position =
-        strike_at(day, frame, asked).and_then(|strike| day.strikes().binary_search(&strike).ok());
-    let legs = position.and_then(|position| {
-        Some((
-            day.leg(frame, Side::Call, position)?,
-            day.leg(frame, Side::Put, position)?,
-        ))
-    });
-    let Some((call, put)) = legs else {
-        return Bar {
-            end,
-            price: None,
-            weight: 0,
-        };
-    };
-    let price = call.close().zip(put.close()).map(|(call, put)| call + put);
-    let weight = call
-        .volume()
-        .zip(put.volume())
-        .map(|(call, put)| call.min(put));
-    Bar {
-        end,
-        price,
-        weight: weight.unwrap_or_default(),
-    }
+    straddle_bar(
+        day.second(frame),
+        day.strikes(),
+        day.spot(frame).close(),
+        asked.straddle(),
+        |side, position| day.leg(frame, side, position).map(|cell| Traded::of(&cell)),
+    )
 }
 
 pub fn candle_vwap_view(day: &CandleReplayDay, asked: VwapAsked) -> Value {

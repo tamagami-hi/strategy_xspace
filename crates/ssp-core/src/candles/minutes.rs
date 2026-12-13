@@ -6,17 +6,43 @@ use crate::view::straddle_vwap::StraddleOf;
 use crate::view::vwap::{Bar, Stamp, bar_stamps};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Traded {
-    close: Option<i64>,
-    volume: Option<u64>,
+pub struct Traded {
+    pub close: Option<i64>,
+    pub volume: Option<u64>,
 }
 
 impl Traded {
-    fn of(cell: &Cell) -> Self {
+    pub fn of(cell: &Cell) -> Self {
         Self {
             close: cell.close(),
             volume: cell.volume(),
         }
+    }
+}
+
+pub fn straddle_bar(
+    end: u64,
+    strikes: &[i64],
+    spot: Option<i64>,
+    of: StraddleOf,
+    leg: impl Fn(Side, usize) -> Option<Traded>,
+) -> Bar {
+    let position = match of {
+        StraddleOf::Strike(strike) => strikes.binary_search(&strike).ok(),
+        StraddleOf::Atm => spot.and_then(|spot| nearest_strike(strikes, spot)),
+    };
+    let legs =
+        position.and_then(|position| Some((leg(Side::Call, position)?, leg(Side::Put, position)?)));
+    let (price, weight) = legs.map_or((None, None), |(call, put)| {
+        (
+            call.close.zip(put.close).map(|(call, put)| call + put),
+            call.volume.zip(put.volume).map(|(call, put)| call.min(put)),
+        )
+    });
+    Bar {
+        end,
+        price,
+        weight: weight.unwrap_or_default(),
     }
 }
 
@@ -58,57 +84,49 @@ impl CandleMinutes {
             + (self.calls.len() + self.puts.len()) * size_of::<Traded>()
     }
 
-    fn traded(&self, minute: usize, side: Side, strike: i64) -> Option<Traded> {
-        let position = self.strikes.binary_search(&strike).ok()?;
-        let cells = match side {
+    fn cells(&self, side: Side) -> &[Traded] {
+        match side {
             Side::Call => &self.calls,
             Side::Put => &self.puts,
-        };
-        cells.get(minute * self.strikes.len() + position).copied()
-    }
-
-    fn strike_at(&self, minute: usize, of: StraddleOf) -> Option<i64> {
-        match of {
-            StraddleOf::Strike(strike) => Some(strike),
-            StraddleOf::Atm => {
-                let spot = self.spots[minute]?;
-                nearest_strike(&self.strikes, spot).map(|position| self.strikes[position])
-            }
         }
     }
 
-    fn bars(&self, bar: impl Fn(usize) -> (Option<i64>, Option<u64>)) -> Vec<Stamp> {
-        bar_stamps(self.closes.iter().enumerate().map(|(minute, end)| {
-            let (price, weight) = bar(minute);
-            Bar {
-                end: *end,
-                price,
-                weight: weight.unwrap_or_default(),
-            }
-        }))
+    fn traded(&self, minute: usize, side: Side, position: usize) -> Option<Traded> {
+        self.cells(side)
+            .get(minute * self.strikes.len() + position)
+            .copied()
+    }
+
+    fn stamps(&self, bar: impl Fn(usize, u64) -> Bar) -> Vec<Stamp> {
+        bar_stamps(
+            self.closes
+                .iter()
+                .enumerate()
+                .map(|(minute, end)| bar(minute, *end)),
+        )
     }
 
     pub fn option_stamps(&self, side: Side, strike: i64) -> Vec<Stamp> {
-        self.bars(|minute| {
-            self.traded(minute, side, strike)
-                .map_or((None, None), |leg| (leg.close, leg.volume))
+        let position = self.strikes.binary_search(&strike).ok();
+        self.stamps(|minute, end| {
+            let leg = position.and_then(|position| self.traded(minute, side, position));
+            Bar {
+                end,
+                price: leg.and_then(|leg| leg.close),
+                weight: leg.and_then(|leg| leg.volume).unwrap_or_default(),
+            }
         })
     }
 
     pub fn straddle_stamps(&self, of: StraddleOf) -> Vec<Stamp> {
-        self.bars(|minute| {
-            let legs = self.strike_at(minute, of).and_then(|strike| {
-                Some((
-                    self.traded(minute, Side::Call, strike)?,
-                    self.traded(minute, Side::Put, strike)?,
-                ))
-            });
-            let Some((call, put)) = legs else {
-                return (None, None);
-            };
-            let price = call.close.zip(put.close).map(|(call, put)| call + put);
-            let weight = call.volume.zip(put.volume).map(|(call, put)| call.min(put));
-            (price, weight)
+        self.stamps(|minute, end| {
+            straddle_bar(
+                end,
+                &self.strikes,
+                self.spots[minute],
+                of,
+                |side, position| self.traded(minute, side, position),
+            )
         })
     }
 }

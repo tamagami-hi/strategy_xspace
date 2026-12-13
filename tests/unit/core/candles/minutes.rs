@@ -166,3 +166,37 @@ fn without_the_minutes_a_candle_day_has_no_vwap_since_its_path_carries_no_volume
         None
     );
 }
+
+fn traded(close: i64, volume: Option<u64>) -> Option<Traded> {
+    Some(Traded {
+        close: Some(close),
+        volume,
+    })
+}
+
+fn listed_legs(side: Side, position: usize) -> Option<Traded> {
+    match (side, position) {
+        (Side::Call, 1) => traded(5_000, Some(7)),
+        (Side::Put, 1) => traded(4_000, Some(3)),
+        (Side::Call, 2) => traded(2_000, None),
+        (Side::Put, 2) => traded(9_000, Some(5)),
+        (Side::Put, 0) => traded(1_000, Some(4)),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_straddle_minute_sums_both_closes_at_its_strike_and_weighs_by_the_smaller_volume() {
+    let strikes = [100, 200, 300];
+    let bar = |spot, of| straddle_bar(60, &strikes, spot, of, listed_legs);
+    let priced = |price, weight| Bar {
+        end: 60,
+        price,
+        weight,
+    };
+    assert_eq!(bar(Some(190), StraddleOf::Atm), priced(Some(9_000), 3));
+    assert_eq!(bar(None, StraddleOf::Atm), priced(None, 0));
+    assert_eq!(bar(None, StraddleOf::Strike(300)), priced(Some(11_000), 0));
+    assert_eq!(bar(Some(200), StraddleOf::Strike(100)), priced(None, 0));
+    assert_eq!(bar(Some(200), StraddleOf::Strike(150)), priced(None, 0));
+}
