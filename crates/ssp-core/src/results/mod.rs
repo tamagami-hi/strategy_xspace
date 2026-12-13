@@ -1,5 +1,6 @@
 pub mod candles;
 pub mod daily;
+pub mod entry_iv;
 pub mod equity;
 pub mod events;
 pub mod fills;

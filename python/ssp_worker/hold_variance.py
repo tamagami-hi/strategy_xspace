@@ -10,17 +10,16 @@ from ssp_worker.series import Market, Trades, market_of, trades_of
 
 MS_PER_YEAR = 365 * 86_400_000
 MS_PER_SECOND = 1000
-ENTRY = "entry"
 NO_EXIT = "it has no exit"
 NO_TIME = "it was held no time"
 NO_ROW = "the market table holds no row for {}"
 NO_HOURS = "the job lists no session hours"
 HOURS_DIFFER = "no one session is in force on {}: the exchanges' sessions differ"
 NO_IV = "the ATM IV at its entry second on {} is unknown"
-NO_ENTRY_READ = "no smile was read: the ATM IV at its entry second is unknown"
-NOT_FIRST_ENTRY = (
-    "the smile reads the ATM IV at the day's first entry only, and {}'s was another"
+NO_ENTRY_READ = (
+    "the run keeps no ATM IV at its entries: it was made before they were kept"
 )
+NO_ENTRY_KEPT = "the run kept no ATM IV at its entry second on {}"
 NO_REALISED = "the realised variance of {} is unknown"
 NO_GAP = "the spot's move over the night after {} is unknown"
 
@@ -98,14 +97,10 @@ def realised_over(
 
 
 def entry_ivs(view: View) -> dict[int, float | None] | None:
-    if view.smile is None:
+    if view.entry_iv is None:
         return None
-    rows = view.smile.rows.to_pylist()
-    return {
-        row["ts"] // MS_PER_SECOND: row["iv_atm"]
-        for row in rows
-        if row["moment"] == ENTRY and row["ts"] is not None
-    }
+    rows = view.entry_iv.to_pylist()
+    return {row["ts"] // MS_PER_SECOND: row["atm_iv"] for row in rows}
 
 
 def entry_iv(ivs: dict | None, entry: float, day: date) -> tuple[float, str | None]:
@@ -113,7 +108,7 @@ def entry_iv(ivs: dict | None, entry: float, day: date) -> tuple[float, str | No
         return np.nan, NO_ENTRY_READ
     second = int(entry) // MS_PER_SECOND
     if second not in ivs:
-        return np.nan, NOT_FIRST_ENTRY.format(day.isoformat())
+        return np.nan, NO_ENTRY_KEPT.format(day.isoformat())
     iv = ivs[second]
     if iv is None or np.isnan(iv):
         return np.nan, NO_IV.format(day.isoformat())

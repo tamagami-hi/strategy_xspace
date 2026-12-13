@@ -178,7 +178,7 @@ def test_iv_less_realised_needs_twenty_earlier_holds_known():
 
 def test_a_hold_whose_iv_less_realised_is_unknown_falls_in_no_bucket_saying_why():
     view = spread_view(0.90)
-    view = replace(view, smile=None)
+    view = replace(view, entry_iv=None)
     found, counted = spread_rows(view)
     assert found == []
     assert counted["params"]["unknown"] == {NO_ENTRY_READ: EARLIER + 1}

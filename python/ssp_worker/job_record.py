@@ -4,6 +4,7 @@ from pathlib import Path
 from ssp_worker import jobs
 from ssp_worker.analyses import (
     COMPARE_KINDS,
+    READS_ENTRY_IV,
     READS_EQUITY,
     RUN_KINDS,
     SWEEP_KINDS,
@@ -48,13 +49,17 @@ def job_record(
     ruin_level: float | dict | None,
     sweep: dict | None = None,
     compare: dict | None = None,
-    equity: str | None = None,
+    inputs: dict | None = None,
     events: dict | None = None,
 ) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     analyses = analyses_of(row, sweep)
-    if not set(READS_EQUITY) & set(analyses):
-        equity = None
+    read = {"equity": READS_EQUITY, "entry_iv": READS_ENTRY_IV}
+    inputs = {
+        key: path
+        for key, path in (inputs or {}).items()
+        if set(read[key]) & set(analyses)
+    }
     if row["subject_kind"] == "run":
         view = row["adjustment_id"]
         scope["run_id"] = str(row["subject_ids"][0])
@@ -74,5 +79,5 @@ def job_record(
         "ruin_level": ruin_level,
         "limits": limits.for_child(),
     }
-    extra = {"sweep": sweep, "compare": compare, "equity": equity, "events": events}
+    extra = {"sweep": sweep, "compare": compare, "events": events} | inputs
     return found | {key: value for key, value in extra.items() if value is not None}

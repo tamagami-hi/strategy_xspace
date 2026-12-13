@@ -4,20 +4,27 @@ from datetime import date, datetime, time
 
 import numpy as np
 import pytest
-from builders import day_row, market_row, trade_row, view_of, with_entry_ivs
+from builders import (
+    day_row,
+    market_row,
+    trade_row,
+    view_of,
+    with_entry_ivs,
+    with_smile_entries,
+)
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import PREMIUM_HOLD, SPREAD_HOLD, compute
 from ssp_worker.hold_variance import (
     HOURS_DIFFER,
     MS_PER_YEAR,
+    NO_ENTRY_KEPT,
     NO_ENTRY_READ,
     NO_GAP,
     NO_HOURS,
     NO_IV,
     NO_REALISED,
     NO_ROW,
-    NOT_FIRST_ENTRY,
     holds_of,
 )
 from ssp_worker.market_hours import IST, Session
@@ -185,19 +192,45 @@ def test_the_implied_side_is_the_iv_at_the_entry_second_not_at_the_open():
     assert found.implied == pytest.approx(IV**2 * 3 * 3_600_000 / MS_PER_YEAR)
 
 
-def test_a_view_with_no_smile_read_leaves_the_entry_iv_unknown():
+def test_a_run_made_before_ana_41_leaves_the_entry_iv_unknown():
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])
-    view = replace(held(at(MONDAY, 12), at(MONDAY, 15), rows, days), smile=None)
+    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
+    view = replace(view, entry_iv=None)
     assert holds_of(view)[0].reason == NO_ENTRY_READ
 
 
-def test_an_entry_after_the_day_s_first_has_no_iv_read_at_its_second():
+def test_the_smile_s_atm_iv_is_never_taken_for_the_entry_s():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])
+    entry = at(MONDAY, 12)
+    view = replace(held(entry, at(MONDAY, 15), rows, days), entry_iv=None)
+    view = with_smile_entries(view, [(MONDAY, entry, IV)])
+    (found,) = holds_of(view)
+    assert found.reason == NO_ENTRY_READ
+    assert np.isnan(found.iv)
+
+
+def test_each_position_reads_the_iv_kept_at_its_own_entry_second():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])
+    entries = (at(MONDAY, 9, 15), at(MONDAY, 12))
+    trades = [
+        trade_row(MONDAY, 100, trade_id=1, entry_ts=entries[0], holding_seconds=3600),
+        trade_row(MONDAY, 100, trade_id=2, entry_ts=entries[1], holding_seconds=3600),
+    ]
+    view = view_of([day_row(day, 0) for day in days], trades, rows)
+    kept = [(MONDAY, entries[0], 2 * IV), (MONDAY, entries[1], IV)]
+    view = with_entry_ivs(replace(view, hours=HOURS), kept)
+    assert [hold.iv for hold in holds_of(view)] == [2 * IV, IV]
+
+
+def test_an_entry_second_the_run_kept_no_iv_for_is_unknown():
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])
     view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
     view = with_entry_ivs(view, [(MONDAY, at(MONDAY, 9, 20), IV)])
-    assert holds_of(view)[0].reason == NOT_FIRST_ENTRY.format(MONDAY.isoformat())
+    assert holds_of(view)[0].reason == NO_ENTRY_KEPT.format(MONDAY.isoformat())
 
 
 def test_a_missing_exit_day_row_leaves_the_hold_unknown_not_its_variance_short():

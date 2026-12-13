@@ -174,6 +174,7 @@ impl<'a> Runner<'a> {
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.floors.extend(outcome.floors);
+        self.out.entry_ivs.extend(outcome.entry_ivs);
         self.out.trades.extend(outcome.trades);
         Ok(())
     }

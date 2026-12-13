@@ -316,6 +316,12 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
   users/<user_id>/
     runs/<run_id>/
       fills.parquet  trades.parquet  daily.parquet  equity.parquet  path.parquet  events.parquet   as executed
+      entry_iv.parquet                        each opening fill's ATM IV at its entry second (ANA-41, Q178): fill_id u32, ts i64,
+                                              atm_iv f64 (null where unknown: no rate in force, no quote, a candle minute's
+                                              open under black76 or fyers), the mean of the ATM call's and put's IVs as the
+                                              expression atm_iv reads them; a file of its own so the previous release reads
+                                              every other file as before (rule 9); a run or a trial made before has none,
+                                              and a hold's implied side then reads unknown
       metrics.json                            the base view's metrics (analytics-plan §2)
       run.json                                the run's full configuration (benchmark_sharpe only when set), the cost, brokerage and risk_free_rates rows used
                                               (their ids and values), the days left out and why, the code's hash;
@@ -425,7 +431,7 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 
 **`events.parquet`**, the decision log: `ts`, `date`, `kind` (`condition_true`, `order`, `skip_filter`, `re_entry_armed`, `gap`, `warning`, …), `leg` u16 null, `security_id` u32 null, `detail` (JSON string). It is what the trade list's "why" column reads, and it is capped (`SSP_MAX_EVENTS_PER_RUN`, a target of 1 million rows) with a final `events_truncated` event when cut.
 
-**A trial run's files** are a run's but `equity` and `events` (`fills`, `trades`, `daily`, `path`, `run.json`, `metrics.json` and the base view), so an adjustment applies to a trial exactly as to a run, charged from the sweep's `charged.json`, and the two routes that read those files answer `404` for a trial. A walk-forward's trial also holds `trades_dropped` in its `metrics.json` ([analytics-plan](../../engine/next/analytics-plan.md) §2). The sweep's `summary.parquet` holds one row per finished trial, `parameters` and `metrics` as the `runs` row holds them, and a copy sits in `analysis/base/view/` for the worker; the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
+**A trial run's files** are a run's but `equity`, `events` and `entry_iv` (`fills`, `trades`, `daily`, `path`, `run.json`, `metrics.json` and the base view), so an adjustment applies to a trial exactly as to a run, charged from the sweep's `charged.json`, and the two routes that read those files answer `404` for a trial. A walk-forward's trial also holds `trades_dropped` in its `metrics.json` ([analytics-plan](../../engine/next/analytics-plan.md) §2). The sweep's `summary.parquet` holds one row per finished trial, `parameters` and `metrics` as the `runs` row holds them, and a copy sits in `analysis/base/view/` for the worker; the ledger points at each trial's `daily.parquet`, enough for the deflated Sharpe ratio and the probability of backtest overfitting ([analytics-plan](../../engine/next/analytics-plan.md)).
 
 **`validation.json`** (`ssp_schema` 1; [http-api](http-api.md) §5 gives its fields) holds a sweep's or walk-forward's R-sweep figures, one scope for a sweep and one per window. A later release adds keys and keeps these, so the previous one reads it. **`view/cscv.parquet`**, or `cscv.<window>.parquet` for a walk-forward's window, is one row per CSCV combination in `sweep::groups`' order: `in_sample`, `out_of_sample` (`f64`, the chosen trial's Sharpe ratio on each half) and `logit` (`f64`, λ); a table per scope so a job holds one scope's rows at a time. The file is written empty when PBO is unknown, so a re-run leaves nothing stale; a reader keys on `pbo.unknown`, never on the file. **`view/cpcv.parquet`**, or `cpcv.<window>.parquet`, sits beside it: one row per out-of-sample path, `path` (`i32`, from 0) and `sharpe` (`f64`, at the data's frequency), empty when `cpcv_paths` is unknown.
 

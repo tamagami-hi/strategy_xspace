@@ -101,6 +101,7 @@ impl Sim<'_> {
             events: self.events,
             totals: self.totals,
             floors: self.floors,
+            entry_ivs: self.entry_ivs,
         }
     }
 

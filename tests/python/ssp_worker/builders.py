@@ -8,6 +8,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from ssp_worker.entry_iv_inputs import ENTRY_IV
 from ssp_worker.inputs import (
     MARKET,
     SUMMARY,
@@ -126,6 +127,14 @@ def view_of(rows, trades=(), market=None, name="NIFTY", **record):
 
 
 def with_entry_ivs(view, entries):
+    rows = [
+        {"fill_id": place + 1, "ts": ts, "atm_iv": iv}
+        for place, (_, ts, iv) in enumerate(entries)
+    ]
+    return replace(view, entry_iv=table_of(rows, ENTRY_IV))
+
+
+def with_smile_entries(view, entries):
     rows = [
         {"date": day, "moment": "entry", "ts": ts, "iv_atm": iv}
         for day, ts, iv in entries

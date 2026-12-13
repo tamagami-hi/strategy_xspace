@@ -16,6 +16,7 @@ RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
 BASE_VIEW = Path("analysis") / "base" / "view"
 EQUITY_FILE = "equity.parquet"
+ENTRY_IV_FILE = "entry_iv.parquet"
 NEWEST_MIGRATION = 16
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
@@ -82,9 +83,11 @@ def strategy_of(connection, run: uuid.UUID) -> Strategy:
     return Strategy(underlying, resolved_ruin_level(level, declared, chosen))
 
 
-def equity_of(owner: uuid.UUID, run: uuid.UUID, data: Path) -> str | None:
-    path = data / "users" / str(owner) / "runs" / str(run) / EQUITY_FILE
-    return str(path) if path.is_file() else None
+def run_inputs(owner: uuid.UUID, run: uuid.UUID, data: Path) -> dict:
+    folder = data / "users" / str(owner) / "runs" / str(run)
+    named = {"equity": EQUITY_FILE, "entry_iv": ENTRY_IV_FILE}
+    paths = {key: folder / name for key, name in named.items()}
+    return {key: str(path) for key, path in paths.items() if path.is_file()}
 
 
 def compare_of(owner: uuid.UUID, runs: list[uuid.UUID], data: Path) -> dict:

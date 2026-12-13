@@ -4,6 +4,7 @@ use crate::adjust::view::Adjusted;
 use crate::metrics::report::METRICS_FILE;
 use crate::results::ResultsError;
 use crate::results::daily::DAILY_FILE;
+use crate::results::entry_iv::ENTRY_IV_FILE;
 use crate::results::equity::EQUITY_FILE;
 use crate::results::events::EVENTS_FILE;
 use crate::results::fills::FILLS_FILE;
@@ -55,6 +56,7 @@ pub fn write_run(
     write_table(&folder.join(EQUITY_FILE), &simulated.equity)?;
     write_table(&folder.join(PATH_FILE), &simulated.path)?;
     write_table(&folder.join(EVENTS_FILE), &simulated.events)?;
+    write_table(&folder.join(ENTRY_IV_FILE), &simulated.entry_ivs)?;
     write_json(&folder.join(RUN_FILE), record)?;
     write_json(&folder.join(METRICS_FILE), &base.metrics)?;
     write_base_view(folder, base)

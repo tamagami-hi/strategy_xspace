@@ -2,6 +2,7 @@ use crate::archive::support::fixtures;
 use crate::backtest::support::{Bench, example, fields, files_in};
 use crate::metrics::report::METRICS_FILE;
 use crate::metrics::support::without_psr_benchmark;
+use crate::results::entry_iv::ENTRY_IV_FILE;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde_json::{Map, Value};
 use std::fs;
@@ -42,8 +43,8 @@ fn every_file_of_example_a_s_run_keeps_the_bytes_it_had_before_the_attribution()
         fields(date!(2026 - 10 - 26), date!(2026 - 10 - 28)),
     );
     summary.unwrap();
-    assert_eq!(
-        sha256_of(folder.path()),
-        *kept["files"].as_object().unwrap()
-    );
+    let mut found = sha256_of(folder.path());
+    let added = found.remove(ENTRY_IV_FILE);
+    assert!(added.is_some(), "ANA-41 adds {ENTRY_IV_FILE}");
+    assert_eq!(found, *kept["files"].as_object().unwrap());
 }

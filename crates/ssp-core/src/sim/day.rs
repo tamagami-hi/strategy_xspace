@@ -1,3 +1,4 @@
+use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::floors::FillFloor;
@@ -50,6 +51,7 @@ pub struct Day {
     pub events: Vec<Event>,
     pub totals: DayTotals,
     pub floors: BTreeMap<u32, FillFloor>,
+    pub entry_ivs: Vec<EntryIv>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

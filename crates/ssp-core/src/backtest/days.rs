@@ -9,6 +9,7 @@ use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::results::daily::DailyRow;
+use crate::results::entry_iv::EntryIv;
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
@@ -37,6 +38,7 @@ pub struct Simulated {
     pub largest_day: Option<HeldDay>,
     pub special_days: BTreeSet<Date>,
     pub floors: BTreeMap<u32, FillFloor>,
+    pub entry_ivs: Vec<EntryIv>,
 }
 
 #[derive(Debug, Clone, Copy)]

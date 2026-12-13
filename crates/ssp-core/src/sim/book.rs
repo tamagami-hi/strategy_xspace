@@ -7,6 +7,7 @@ use super::record::Position;
 use super::seen::Unseen;
 use crate::costs::day::DayCharges;
 use crate::costs::ticks::{SaleFloor, SaleTicks};
+use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
 use crate::results::fills::{Fill, FillReason, Side};
 use crate::results::floors::FillFloor;
@@ -35,6 +36,7 @@ pub struct Sim<'a> {
     pub(super) between: Option<Between>,
     pub(super) ticks: Option<&'a SaleTicks>,
     pub(super) floors: BTreeMap<u32, FillFloor>,
+    pub(super) entry_ivs: Vec<EntryIv>,
 }
 
 impl<'a> Sim<'a> {
@@ -57,11 +59,16 @@ impl<'a> Sim<'a> {
             between: None,
             ticks: None,
             floors: BTreeMap::new(),
+            entry_ivs: Vec::new(),
         }
     }
 
     pub fn with_ticks(self, ticks: Option<&'a SaleTicks>) -> Self {
         Self { ticks, ..self }
+    }
+
+    pub fn note_entry_iv(&mut self, entry: EntryIv) {
+        self.entry_ivs.push(entry);
     }
 
     fn floor_of(&self, quotes: &impl Quotes, now: u64, order: &Order) -> Option<SaleFloor> {

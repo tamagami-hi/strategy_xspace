@@ -10,6 +10,7 @@ mod carry;
 pub mod day;
 mod day_reads;
 pub mod days;
+mod entry_iv;
 pub mod expressions;
 mod finish;
 pub mod hybrid;

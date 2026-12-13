@@ -837,6 +837,18 @@
       "weekday": "wed"
     }
   ],
+  "run/entry_iv.parquet": [
+    {
+      "atm_iv": 0.1234,
+      "fill_id": 1,
+      "ts": 1791776701000
+    },
+    {
+      "atm_iv": null,
+      "fill_id": 4,
+      "ts": 1791776704000
+    }
+  ],
   "run/equity.parquet": [
     {
       "date": "2026-10-12",

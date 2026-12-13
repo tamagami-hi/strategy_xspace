@@ -259,9 +259,9 @@ class Supervisor:
             if sweep is None:
                 self.fail(claimed, now, "the job's sweep no longer exists", folder)
                 return
-        equity, events = None, None
+        inputs, events = {}, None
         if row["subject_kind"] == "run":
-            equity = jobs.equity_of(row["owner_id"], row["subject_ids"][0], self.data)
+            inputs = jobs.run_inputs(row["owner_id"], row["subject_ids"][0], self.data)
             events = event_rows(self.connection)
         record = job_record(
             claimed,
@@ -272,7 +272,7 @@ class Supervisor:
             strategy.ruin_level,
             sweep,
             compare,
-            equity,
+            inputs,
             events,
         )
         write_json(folder / "job.json", record)

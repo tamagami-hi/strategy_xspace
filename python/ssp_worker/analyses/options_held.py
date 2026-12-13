@@ -29,8 +29,8 @@ HOLD_BASIS = (
     "next open"
 )
 PREMIUM_METHOD = (
-    "per position, the ATM IV at its entry second (the smile's IV at the forward) "
-    "squared over the hold, "
+    "per position, the ATM IV the run kept at its entry second (the mean of the "
+    "ATM call's and put's IVs) squared over the hold, "
     "less the variance realised over the same hold; the run's figure is their sum "
     "over the years held: ex post, for evaluation only"
 )

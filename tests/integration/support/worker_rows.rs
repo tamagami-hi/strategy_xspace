@@ -1,5 +1,6 @@
 use ssp_core::registry::market::MarketRow;
 use ssp_core::results::daily::{DailyRow, DataSource, DayStatus};
+use ssp_core::results::entry_iv::EntryIv;
 use ssp_core::results::equity::EquityPoint;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
@@ -73,6 +74,21 @@ pub fn fills() -> Vec<Fill> {
         fill(1, FillReason::Entry, Side::Sell, true),
         fill(2, FillReason::StopLoss, Side::Buy, false),
         fill(3, FillReason::Expiry, Side::Buy, true),
+    ]
+}
+
+pub fn entry_ivs() -> Vec<EntryIv> {
+    vec![
+        EntryIv {
+            fill_id: 1,
+            ts: OPEN_MS + 1_000,
+            atm_iv: Some(0.1234),
+        },
+        EntryIv {
+            fill_id: 4,
+            ts: OPEN_MS + 4_000,
+            atm_iv: None,
+        },
     ]
 }
 

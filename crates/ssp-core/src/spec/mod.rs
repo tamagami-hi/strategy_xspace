@@ -10,6 +10,7 @@ mod crossing_walk;
 pub mod decimal;
 pub mod document;
 mod entries;
+mod entry_iv;
 pub mod expr_texts;
 pub mod expressions;
 mod guard;

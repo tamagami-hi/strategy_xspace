@@ -181,6 +181,12 @@ fn write_fixtures(root: &Path) {
     table(
         root,
         &mut values,
+        "run/entry_iv.parquet",
+        &worker_rows::entry_ivs(),
+    );
+    table(
+        root,
+        &mut values,
         "run/events.parquet",
         &worker_rows::events(),
     );
@@ -229,7 +235,7 @@ fn the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today() {
     let mut files = Vec::new();
     files_under(fresh.path(), fresh.path(), &mut files);
     files.sort();
-    assert_eq!(files.len(), 24, "{files:?}");
+    assert_eq!(files.len(), 25, "{files:?}");
     if std::env::var_os(REWRITE).is_some() {
         for file in &files {
             let target = committed().join(file);

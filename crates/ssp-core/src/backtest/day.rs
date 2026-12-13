@@ -14,6 +14,7 @@ use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
 use crate::results::daily::DailyRow;
+use crate::results::entry_iv::EntryIv;
 use crate::results::equity::{EquityCurve, EquityPoint};
 use crate::results::events::Event;
 use crate::results::fills::{Fill, Side};
@@ -93,6 +94,7 @@ pub struct DayOutcome {
     pub unknown_charges: BTreeSet<String>,
     pub day_range: DayRange,
     pub floors: BTreeMap<u32, FillFloor>,
+    pub entry_ivs: Vec<EntryIv>,
 }
 
 #[derive(Debug)]
@@ -253,6 +255,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 ..before
             };
             self.strategy.step(&mut self.view, &mut self.sim, now);
+            self.note_entry_ivs(fills_before, now);
             self.keep_levels(t, &mark);
         }
         if self.sim.holds_expiring() && second >= self.window.close && !self.expiry_closed {
