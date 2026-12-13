@@ -252,7 +252,7 @@ An archive day's answer carries none of these fields, and a page reads a missing
 - `422 unconfigured` "no candle data" when `SSP_CANDLES_DIR` is unset;
 - `422 unconfigured` for any `strategy`: "a strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (SIM-16)", the words `candle_open.rs` sends and the page shows (Q-94 first asked it);
 - `400` on `source` for any other value;
-- `404` for a name the catalogue does not list (SRC-13), an index day with neither a CHAIN nor an INDEX file, a stock day with no EQUITY file, or one whose EQUITY header lacks the stock;
+- `404` for a name the catalogue does not list (SRC-13), an index day with neither a CHAIN nor an INDEX file, or a stock day with neither its row in the day's EQUITY file nor a futures file. A stock day with futures and no EQUITY row opens on its futures, its spot unknown; a stock's futures are read from its classified exchange's `FUTURES/` folder, else from the other exchange's (row 160);
 - a file refused whole (§3 of the plan) answers as an archive file that fails to decode does, `500 internal`, its log line naming the file and the refusal. `ssp-app check candles` lists such files.
 
 **The clock** stays in seconds. Each frame is stamped at its candle's close, start + 60 s, so the state at second *t* holds only the candles closed by *t* (rule 6): at 09:15:59 none, at 09:16:00 the 09:15 one. Between two closes the state is the earlier candle's.

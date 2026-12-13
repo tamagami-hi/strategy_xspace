@@ -100,6 +100,14 @@ impl CandleFutures {
         self.seconds[frame]
     }
 
+    pub fn len(&self) -> usize {
+        self.seconds.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.seconds.is_empty()
+    }
+
     fn future(&self, expiry: Date) -> Option<&CandleFuture> {
         self.futures.iter().find(|future| future.expiry == expiry)
     }

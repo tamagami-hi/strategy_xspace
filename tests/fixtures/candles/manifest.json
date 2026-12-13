@@ -27604,6 +27604,70 @@
     }
    },
    "tickvault": null
+  },
+  {
+   "path": "SIDS/1MIN/FUTURES/BSE/INFY/2026/2026-10-29.bin.zst",
+   "bytes": 219,
+   "sha256": "10f54d51f6ec19f508aded1dd333103440699c7631983a0818e230bcca2f46a3",
+   "body_bytes": 815,
+   "body_sha256": "27a964895dea1a847a1e4e332170b264d20e1b0303df5bb1156493d7358f2000",
+   "schema": "candles",
+   "version": 2,
+   "header": {
+    "timeframe": "1MIN",
+    "period": "2026-10-29",
+    "segment": "FUTURES",
+    "exchange": "BSE",
+    "name": "INFY",
+    "source": "fyers",
+    "instruments": [
+     {
+      "symbol": "BSE:INFY26NOVFUT",
+      "kind": "future",
+      "expiry": "2026-11-26",
+      "strike_paise": 0,
+      "side": ""
+     }
+    ],
+    "schema_version": 2
+   },
+   "frames": 3,
+   "stamps": [
+    1793245500000,
+    1793245560000,
+    1793245620000
+   ],
+   "tallies": {
+    "instruments": {
+     "cells": 3,
+     "flags": {
+      "1": 3,
+      "2": 3,
+      "4": 3,
+      "8": 0,
+      "16": 0,
+      "32": 0,
+      "64": 0,
+      "128": 0
+     },
+     "sums": {
+      "open": 963300,
+      "high": 963750,
+      "low": 963000,
+      "close": 963420,
+      "volume": 900,
+      "oi": 120000
+     },
+     "greeks": {
+      "iv": 0.0,
+      "delta": 0.0,
+      "gamma": 0.0,
+      "theta": 0.0,
+      "vega": 0.0
+     }
+    }
+   },
+   "tickvault": null
   }
  ],
  "skipped": [

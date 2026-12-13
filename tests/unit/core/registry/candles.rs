@@ -133,6 +133,11 @@ fn files_with_no_key_are_left_out_by_source_and_registered_by_no_one() {
             ("OHLC/1MIN/CHAIN/NSE/M_M", STOCK_OPTION, 1),
             ("OHLC/1MIN/FNO/NSE/M_M", STOCK_OPTION, 1),
             (
+                "OHLC/1MIN/FUTURES/BSE/INFY",
+                "the classifier has no index row for INFY",
+                1
+            ),
+            (
                 "OHLC/1MIN/FUTURES/NSE/NIFTYNXT50",
                 "the classifier has no index row for NIFTYNXT50",
                 1

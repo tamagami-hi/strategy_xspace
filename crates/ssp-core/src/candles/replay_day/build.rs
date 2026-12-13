@@ -1,4 +1,4 @@
-use super::futures::read_futures;
+use super::futures::{NoCandleFutures, read_futures};
 use super::{CandleDayError, CandleReplayDay, SIDES, merged, price_of};
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, Side};
@@ -127,11 +127,12 @@ pub(super) fn spot_day(
         merged(&mut refused_frames, &day.reading.refused);
     }
     let kind = MatrixKind::IndexFno;
+    let closes = closes_of(&place, &stamps);
     let matrix = spot_matrix(
         kind,
         &place,
         &rows,
-        &stamps,
+        &closes,
         columns,
         fields,
         &refused_frames,
@@ -184,11 +185,12 @@ pub(super) fn stock_day(
     let stamps: Vec<u64> = traded.iter().map(|(stamp, _)| *stamp).collect();
     let rows = [(name, spot.as_slice())];
     let kind = MatrixKind::Stocks;
+    let closes = closes_of(&place, &stamps);
     let matrix = spot_matrix(
         kind,
         &place,
         &rows,
-        &stamps,
+        &closes,
         columns,
         fields,
         &day.reading.refused,
@@ -211,6 +213,56 @@ pub(super) fn stock_day(
     })
 }
 
+pub(super) fn futures_day(
+    root: &Path,
+    place: Place,
+    name: &str,
+    symbol: &str,
+    columns: &[Column],
+    fields: &[PriceField],
+) -> Result<CandleReplayDay, CandleDayError> {
+    let mut refused_frames = BTreeMap::new();
+    let futures =
+        read_futures(root, place.clone(), &mut refused_frames).map_err(
+            |missing| match missing {
+                NoCandleFutures::Refused { file, error } => CandleDayError::Refused { file, error },
+                NoCandleFutures::NoFile { .. } => CandleDayError::Missing {
+                    name: name.to_string(),
+                    date: place.date,
+                },
+            },
+        )?;
+    let closes: Vec<u64> = (0..futures.len())
+        .map(|at| futures.second(at) * MILLIS)
+        .collect();
+    let spot = vec![Cell::default(); closes.len()];
+    let rows = [(name, spot.as_slice())];
+    let kind = MatrixKind::Stocks;
+    let matrix = spot_matrix(
+        kind,
+        &place,
+        &rows,
+        &closes,
+        columns,
+        fields,
+        &refused_frames,
+    );
+    Ok(CandleReplayDay {
+        timeframe: place.timeframe,
+        days: Arc::new(SourceDays::new(place.date, None, vec![matrix])),
+        spot,
+        vix: Vec::new(),
+        legs: Vec::new(),
+        width: 0,
+        expiry: None,
+        spot_symbol: symbol.to_string(),
+        vix_symbol: None,
+        refused: refused_frames,
+        futures: Ok(futures),
+        files: Vec::new(),
+    })
+}
+
 fn refused(place: &Place) -> impl Fn(CandleFileError) -> CandleDayError + '_ {
     move |error| CandleDayError::Refused {
         file: place.relative().display().to_string(),
@@ -220,6 +272,10 @@ fn refused(place: &Place) -> impl Fn(CandleFileError) -> CandleDayError + '_ {
 
 fn close_ms(place: &Place, start_ms: u64) -> u64 {
     place.timeframe.close_second(start_ms) * MILLIS
+}
+
+fn closes_of(place: &Place, stamps: &[u64]) -> Vec<u64> {
+    stamps.iter().map(|stamp| close_ms(place, *stamp)).collect()
 }
 
 fn cells_at(day: &CandleDay, stamps: &[u64]) -> Vec<Cell> {
@@ -239,7 +295,7 @@ fn spot_matrix(
     kind: MatrixKind,
     place: &Place,
     rows: &[(&str, &[Cell])],
-    stamps: &[u64],
+    closes: &[u64],
     columns: &[Column],
     fields: &[PriceField],
     refused: &BTreeMap<CandleRefusal, u64>,
@@ -251,7 +307,7 @@ fn spot_matrix(
         refused_frames: refused.values().sum(),
     };
     let symbols: Vec<String> = rows.iter().map(|(name, _)| name.to_string()).collect();
-    let frames = stamps.iter().map(|stamp| (close_ms(place, *stamp), 0));
+    let frames = closes.iter().map(|close| (*close, 0));
     let listed = vec![SPOT_ONLY; rows.len()];
     let mut assembly = MatrixAssembly::new(identity, &symbols, columns, frames, &listed);
     assembly.allocate();

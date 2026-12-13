@@ -85,15 +85,30 @@ impl CandleReplayDay {
         let fields = candle_fields(columns)?;
         let exchange = classified(UnderlyingKind::Stock, name)?;
         let place = day_place(Segment::Equity, exchange, None, date);
-        if !root.join(place.relative()).is_file() {
-            return Err(CandleDayError::Missing {
+        let symbol = equity_symbol(exchange, name);
+        let futures = stock_futures(root, exchange, name, date);
+        let held = root.join(futures.relative()).is_file();
+        let day = match root.join(place.relative()).is_file() {
+            true => build::stock_day(
+                root,
+                place,
+                name,
+                &symbol,
+                columns,
+                &fields,
+                futures.clone(),
+            ),
+            false => Err(CandleDayError::Missing {
                 name: name.to_string(),
                 date,
-            });
+            }),
+        };
+        match day {
+            Err(CandleDayError::Missing { .. } | CandleDayError::NotListed { .. }) if held => {
+                build::futures_day(root, futures, name, &symbol, columns, &fields)
+            }
+            day => day,
         }
-        let symbol = equity_symbol(exchange, name);
-        let futures = day_place(Segment::Futures, exchange, Some(name), date);
-        build::stock_day(root, place, name, &symbol, columns, &fields, futures)
     }
 
     pub fn files(&self) -> Vec<PathBuf> {
@@ -191,6 +206,15 @@ impl CandleReplayDay {
 
 pub fn equity_symbol(exchange: Exchange, name: &str) -> String {
     format!("{}:{name}-EQ", exchange.name())
+}
+
+fn stock_futures(root: &Path, exchange: Exchange, name: &str, date: Date) -> Place {
+    let first = day_place(Segment::Futures, exchange, Some(name), date);
+    let others = Exchange::ALL.into_iter().filter(|other| *other != exchange);
+    std::iter::once(first.clone())
+        .chain(others.map(|other| day_place(Segment::Futures, other, Some(name), date)))
+        .find(|place| root.join(place.relative()).is_file())
+        .unwrap_or(first)
 }
 
 fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, CandleDayError> {

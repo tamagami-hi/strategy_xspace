@@ -11,6 +11,8 @@ the matrix fixtures' date, at 1MIN:
 - FUTURES/NSE/M_M: M&M's futures of 2026-11-24, which the matrix fixture's
   STOCKS day holds too, and of 2027-02-23, which only this file holds. M&M is
   a stock because the day's EQUITY header lists it.
+- FUTURES/BSE/INFY: INFY's future of 2026-11-26 on BSE, a stock's futures
+  in BSE's folder on a day NSE's folder holds none of INFY's.
 - FUTURES/NSE/NIFTYNXT50: an index future the classifier has no row for and
   no EQUITY header lists, so it is neither an index nor a stock.
 - CHAIN/NSE/M_M: M&M's options, a stock's, with M&M's cash candle as its spot.
@@ -36,6 +38,7 @@ INFY = "NSE:INFY-EQ"
 OTHER_SERIES = ("NSE:SUZLON-BE", "NSE:ACCENTMIC-SM", "NSE:SRM-ST")
 MM_FUTURES = (("NSE:M&M26NOVFUT", "2026-11-24"), ("NSE:M&M27FEBFUT", "2027-02-23"))
 NEXT50_FUTURE = ("NSE:NIFTYNXT5026NOVFUT", "2026-11-24")
+INFY_BSE_FUTURE = ("BSE:INFY26NOVFUT", "2026-11-26")
 FNO_FUTURE = ("NSE:NIFTY26NOVFUT", "2026-11-24")
 FNO_OPTIONS = (
     ("NSE:NIFTY26N1024200CE", "2026-11-10", 2_420_000, "CE"),
@@ -69,8 +72,10 @@ def write_equity(out: Path, codec, days) -> Path:
     return days.write_candles(out, codec, days.EQUITY, "EQUITY", DAY, table, items)
 
 
-def write_futures(out: Path, codec, days, name: str, symbol: str, listed) -> Path:
-    group = days.chain_group("NSE", name, symbol)
+def write_futures(
+    out: Path, codec, days, name: str, symbol: str, listed, exchange: str = "NSE"
+) -> Path:
+    group = days.chain_group(exchange, name, symbol)
     items = tuple(days.Instrument(s, "future", e, 0, "") for s, e in listed)
     table = {s: cells(days, 321_000 + 500 * k, 300, 40_000) for k, (s, _) in enumerate(listed)}
     return days.write_candles(out, codec, group, days.FUTURES, DAY, table, items)
@@ -145,4 +150,5 @@ def write_all(out: Path, codec, days) -> list[Path]:
         write_stock_chain(
             out, codec, days, ("INFY", INFY, cash(days, 150_000), INFY_STRIKES)
         ),
+        write_futures(out, codec, days, "INFY", "", (INFY_BSE_FUTURE,), "BSE"),
     ]

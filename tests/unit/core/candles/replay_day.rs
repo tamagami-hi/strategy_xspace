@@ -3,7 +3,7 @@ use super::*;
 use crate::archive::chain::columns::QuantityField;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
-use crate::candles::support::ohlc;
+use crate::candles::support::{candle_fixtures, ohlc};
 use crate::clock::replay::Replay;
 use crate::clock::unix_second;
 use crate::registry::table::Registry;
@@ -159,6 +159,59 @@ fn a_stock_day_is_its_equity_row_alone() {
         symbol: "NSE:ABSENT-EQ".to_string(),
     };
     assert_eq!(absent.unwrap_err(), not_listed);
+}
+
+fn sids_on(name: &str) -> Result<CandleReplayDay, CandleDayError> {
+    let root = candle_fixtures().join("SIDS");
+    CandleReplayDay::open_stock(&root, name, date!(2026 - 10 - 29), &[LTP])
+}
+
+#[test]
+fn a_stock_day_reads_bse_futures_when_nse_holds_none_of_its_futures() {
+    let day = sids_on("INFY").unwrap();
+    assert_eq!(day.spot_symbol(), "NSE:INFY-EQ");
+    let futures = day.futures().unwrap();
+    let file = "1MIN/FUTURES/BSE/INFY/2026/2026-10-29.bin.zst";
+    assert_eq!(futures.file(), PathBuf::from(file));
+    assert_eq!(futures.expiries(), vec![date!(2026 - 11 - 26)]);
+    assert_eq!(
+        futures.symbol(date!(2026 - 11 - 26)),
+        Some("BSE:INFY26NOVFUT")
+    );
+    let mm = sids_on("M&M").unwrap();
+    let nse = "1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst";
+    assert_eq!(mm.futures().unwrap().file(), PathBuf::from(nse));
+}
+
+#[test]
+fn a_stock_day_with_futures_and_no_equity_row_is_its_futures_with_the_spot_unknown() {
+    let day = sids_on("NIFTYNXT50").unwrap();
+    let futures = day.futures().unwrap();
+    let file = "1MIN/FUTURES/NSE/NIFTYNXT50/2026/2026-10-29.bin.zst";
+    assert_eq!(day.files(), vec![PathBuf::from(file)]);
+    assert_eq!(day.len(), 3);
+    assert_eq!(day.spot_symbol(), "NSE:NIFTYNXT50-EQ");
+    let seconds: Vec<u64> = (0..3).map(|frame| futures.second(frame)).collect();
+    assert_eq!(day.seconds(), seconds);
+    assert_eq!(day.spot(0).close(), None);
+    let days = day.days();
+    let matrix = days.matrix(MatrixKind::Stocks).unwrap();
+    assert_eq!(matrix.symbols(), &["NIFTYNXT50".to_string()]);
+    assert_eq!(matrix.price(0, 0, Leg::Spot, PriceField::Ltp), None);
+    assert!(futures.close(0, date!(2026 - 11 - 24)).is_some());
+    let copy = tempfile::tempdir().unwrap();
+    let held = copy.path().join(file);
+    std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+    std::fs::copy(candle_fixtures().join("SIDS").join(file), &held).unwrap();
+    let on = date!(2026 - 10 - 29);
+    let alone = CandleReplayDay::open_stock(copy.path(), "NIFTYNXT50", on, &[LTP]).unwrap();
+    assert_eq!((alone.len(), alone.files().len()), (3, 1));
+    let none = CandleReplayDay::open_stock(copy.path(), "INFY", on, &[LTP]).unwrap_err();
+    let missing = CandleDayError::Missing {
+        name: "INFY".to_string(),
+        date: on,
+    };
+    assert_eq!(none, missing);
 }
 
 #[test]
