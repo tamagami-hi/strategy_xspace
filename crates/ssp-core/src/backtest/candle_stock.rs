@@ -17,7 +17,6 @@ use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::Clock;
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
-use crate::results::daily::DayStatus;
 use crate::spec::document::{Document, Instrument};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -166,8 +165,8 @@ fn stock_survey(
         }
         let options = chain.as_ref().map(option_keys(source.symbol()));
         if let Some(detail) = unregistered(registry, source.symbol(), &minutes, options) {
-            let left = LeftOut::new(date, DayStatus::NoData, detail);
-            days.left_out.insert(date, left);
+            days.left_out
+                .insert(date, LeftOut::unregistered(date, detail));
         }
     }
     Ok(expiries)

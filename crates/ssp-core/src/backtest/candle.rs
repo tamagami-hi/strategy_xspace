@@ -129,8 +129,8 @@ pub(super) fn survey(
             continue;
         };
         if let Some(detail) = unregistered(registry, source.underlying(), &day)? {
-            let left = LeftOut::new(date, DayStatus::NoData, detail);
-            days.left_out.insert(date, left);
+            days.left_out
+                .insert(date, LeftOut::unregistered(date, detail));
             continue;
         }
         survey.expiries.insert(date, day.header.expiry_date);

@@ -234,7 +234,9 @@ fn a_stock_future_with_no_registered_id_leaves_its_day_out_naming_the_contract()
         .iter()
         .map(|left| (left.date, left.status.as_str()))
         .collect();
-    assert_eq!(left, [(DAY, DayStatus::NoData.name())]);
+    assert_eq!(left, [(DAY, "unregistered")]);
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    assert_eq!(days[0].status, DayStatus::NoData);
     let detail = &summary.left_out[0].detail;
     assert!(
         detail.contains("FUT:BFO:INFY:2026-11-26") && detail.contains("SID-7"),

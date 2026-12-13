@@ -165,12 +165,22 @@ pub struct LeftOut {
     pub detail: String,
 }
 
+pub const UNREGISTERED: &str = "unregistered";
+
 impl LeftOut {
     pub fn new(date: Date, status: DayStatus, detail: impl Into<String>) -> Self {
         Self {
             date,
             status: status.name().to_string(),
             detail: detail.into(),
+        }
+    }
+
+    pub fn unregistered(date: Date, detail: String) -> Self {
+        Self {
+            date,
+            status: UNREGISTERED.to_string(),
+            detail,
         }
     }
 

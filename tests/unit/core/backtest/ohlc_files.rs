@@ -10,7 +10,7 @@ use crate::candles::support::path_week;
 use crate::registry::key::{Index, Key};
 use crate::registry::record::{KeyRecord, Record};
 use crate::registry::table::Registry;
-use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
+use crate::results::daily::{DAILY_FILE, DailyRow, DataSource, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill};
 use crate::results::json::read_json;
 use crate::results::table::read_table;
@@ -100,6 +100,12 @@ fn a_candle_day_whose_contracts_have_no_registry_id_is_left_out_naming_why() {
         .collect();
     let dates: Vec<time::Date> = details.iter().map(|(date, _)| *date).collect();
     assert_eq!(dates, [WEDNESDAY, THURSDAY]);
+    for left in &summary.left_out {
+        assert_eq!(left.status, "unregistered", "{}", left.date);
+    }
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    let stored: Vec<_> = days.iter().map(|day| day.status).collect();
+    assert_eq!(stored, [DayStatus::NoData, DayStatus::NoData]);
     for (_, detail) in &details {
         assert!(
             detail.starts_with("the registry has no id for "),
