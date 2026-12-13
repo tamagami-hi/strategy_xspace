@@ -1,8 +1,9 @@
 # Answers to the open questions of 2026-12-13
 
 The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`), from the local session with the operator on 2026-12-13.
-- **The operator's own answers:** rows 160 and 161, Q-117, and the instruction to answer round 4's Q121 to Q158 as drafted.
+- **The operator's own answers:** rows 160 and 161, and Q-117.
 - **The local session's answers:** every other row. The operator asked it to settle what it could from the records.
+- **Waiting for the operator:** seven rows need the operator's own answer: Q125, Q128, Q136, Q149, Q155, Q158 and 171. They are in the last section, with the choices and a recommendation. Until they are answered, each keeps what is built.
 - **Recording:** the new decision ids below go into tally when round 3 lands.
 - **Build order:** the cloud builds the remaining plan from this file. The fixes at the end come first.
 
@@ -64,9 +65,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
   - If the log passes about 50 MiB, the feed re-reads only the appended tail.
   - Fix F1 first.
 - **170: B (SID-6).**
-- **171: accept.**
-  - The report names why the rebuild check stops.
-  - The feed's first and last dates can be wrong after a rollback past this release. Name that in the rollback notes of `docs/manual/containers-and-deployment.md`.
+- **171: waits for the operator** (last section).
 - **172: B (SID-7).**
 - **173: A** (SRC-13; no new rule). Fixed by F7.
 - **174: A, before the live deploy, as UI-17.**
@@ -78,19 +77,19 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
   - Every option on NSE and BSE has the same 5-paise minimum.
 - **Q-159: B (SPEC-26).** PRJ-17 lets any strategy run on minutes. SPEC-25's `vwap()` needs a bar series, which is refused on candles today: `vwap(bar(option(…),"1m"))` is refused at run creation.
 
-## Round 4's Q121 to Q158 (`round-4-questions.md`), as drafted (the operator)
+## Round 4's Q121 to Q158 (`round-4-questions.md`)
 
 ### The simulator page
 - **Q121: yes.**
 - **Q122: yes,** but the figure says "since 09:15", not a bare "change". Later, the previous session's last spot where the archive holds that day.
 - **Q123: no.** Since E4 T6 a candle replay reads the day's `1MIN/FUTURES` file and charts it. So the chain's future row shows the minute close at the replay's second, as the chart does. `UnderlyingFacts.tsx:66` still says "priced when ordered".
 - **Q124: yes,** one tab per expiry the day holds.
-- **Q125:** unticked, Greeks per unit; ticked, the position's (lots × lot size).
+- **Q125: waits for the operator.**
 - **Q126: yes.**
 - **Q127:** list refused orders too, with the refusal's words and second.
 
 ### The Fibonacci ladder
-- **Q128:** graded: one hue, darkest for the 89-bar EMA and lightest for the 8. EMAs dotted, the ladder solid.
+- **Q128: waits for the operator.**
 - **Q129:** the ×1.00 note gives way to UI-18's factor field, which shows the factor in use.
 - **Q130:** no axis label; D32's steady axis wins.
 
@@ -100,7 +99,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q133: yes.**
 - **Q134: no refusal.** `tools/ci/local.sh` runs on the operator's machine, not on beonedge, and PRJ-6 lets work run during the session.
 - **Q135: yes.**
-- **Q136:** REL-2 becomes: CI runs on a push to `main` and on pull requests, each job only for what changed; DEP-9's local run stays the gate. Tally records it with round 3.
+- **Q136: waits for the operator.**
 
 ### The analyses dropped
 - **Q137: yes.** Drop `hmmlearn` and `ruptures` from `pyproject.toml` and `uv.lock`. Keep `statsmodels` for CUSUM.
@@ -117,7 +116,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q146: yes.**
 - **Q147: yes.**
 - **Q148: no.** Cluster the intervals by day, by resampling whole days or one figure per day. The review's point was that losing days cluster.
-- **Q149: yes, after the board's rows.** An `attribution` job queued like `queue_margin`, so every run carries it.
+- **Q149: waits for the operator.**
 
 ### The analyses added
 - **Q150: yes.**
@@ -125,10 +124,10 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q152: yes.**
 - **Q153:** keep the view's charges, labelled "charges as run".
 - **Q154: yes.** The child may read the run's `equity.parquet`, checked against data-model §3's columns.
-- **Q155:** unknown until there is a source (rule 7). An event-day table is the operator's to ask for.
+- **Q155: waits for the operator.** Until then P&L by event day stays unknown (rule 7).
 - **Q156: yes.**
 - **Q157: yes.**
-- **Q158:** keep P&L by IV percentile and drop the rank table.
+- **Q158: waits for the operator.** Both tables stay until then.
 
 ## Fixes the local review of round 3 found (build these first)
 
@@ -172,3 +171,45 @@ Two read-only reviews of `c99fe38..6d8526d` found them. Each was checked in the 
 ### Rules
 - **F18.** Files over 400 lines: `ui/src/components/icons.tsx` (405) and `tests/python/ssp_worker/analyses/test_walk_forward.py` (493).
 - **F19.** `ui/tests/e2e/charts.spec.ts:46` and `traces.spec.ts:27` still wait for "MAE against MFE", which 3c9967c4 renamed. The local session fixes this in round 3 if CI fails on it.
+
+## Waiting for the operator
+
+Each row keeps what is built until the operator answers it here.
+
+- **171. A rollback past this release.**
+  - **What happens:** the previous release reads the registry log, but its rebuild check stops at the first candle batch. It reports `reproduced: false`, and `ssp-app check register` exits refused, until the newer release is back. Its feed's first and last dates can also be wrong, since it counts the candle dates.
+  - **A:** accept it, named in the rollback notes of `docs/manual/containers-and-deployment.md`.
+  - **B:** register candle ids on live only from a later release, once a rollback past this one is no longer expected.
+  - **Recommended:** A. A rollback past this release is unlikely, and the report says why the check stops.
+- **Q125. The simulator's Greeks.**
+  - **Built:** per lot, unless the lot-size switch is ticked.
+  - **A:** as built.
+  - **B:** unticked, per unit; ticked, the whole position (lots × lot size).
+  - **Recommended:** B. A per-unit figure and a whole-position figure are the two readings a trader checks; per lot is neither.
+- **Q128. The ladder's colours.**
+  - **Built:** all seven lines share one colour, the EMAs dotted and the ladder solid.
+  - **A:** as built.
+  - **B:** graded in one hue: darkest for the 89-bar EMA, lightest for the 8.
+  - **Recommended:** B, so the lines can be told apart without a legend.
+- **Q136. REL-2's record.** REL-2 still says CI runs on every push. Since `24f548b9`, CI runs on a push to `main` and on pull requests, each job only for what changed.
+  - **A:** REL-2 becomes that, with DEP-9's local run still the gate.
+  - **B:** CI runs on every push again (revert the trigger change).
+  - **Recommended:** A. GitHub's minutes ran out, and DEP-9 already makes the local run the gate.
+- **Q149. Greek attribution in every run.**
+  - **Built:** attribution runs only when asked for. Running it in every run needs an `attribution` job in `ssp-app`, queued like `queue_margin`.
+  - **A:** build it after the board's rows, before or after the live deploy as the operator says.
+  - **B:** build it now, before the live deploy.
+  - **C:** keep it asked-for.
+  - **Recommended:** A. The review calls theta against gamma the core of this edge, but nothing on the board waits for it.
+- **Q155. Where event days come from.**
+  - **Built:** no file marks event days, so P&L by event day reads unknown.
+  - **A:** leave it unknown.
+  - **B:** an admin table of event days (budget, RBI policy, results days, elections), filled by the admin, each row naming its source.
+  - **C:** a list kept in the repository.
+  - **Recommended:** B if P&L by event day is wanted, else A.
+- **Q158. IV percentile against volatility rank.**
+  - **Built:** both tables, which overlap.
+  - **A:** keep both.
+  - **B:** keep P&L by IV percentile and drop the rank table.
+  - **C:** keep the rank table and drop the percentile.
+  - **Recommended:** B. The review asked for the percentile table.
