@@ -24,7 +24,7 @@ interface Traced {
 }
 
 const TRACES: Traced[] = [
-  { type: 'scatter', where: 'run', tab: 'Performance', chart: 'MAE against MFE' },
+  { type: 'scatter', where: 'run', tab: 'Performance', chart: 'MAE and MFE, % of credit' },
   { type: 'bar', where: 'run', tab: 'Breakdowns', chart: 'Net P&L by DTE' },
   { type: 'histogram', where: 'run', tab: 'Performance', chart: 'Return histogram' },
   { type: 'heatmap', where: 'run', tab: 'Performance', chart: 'Calendar of daily P&L' },

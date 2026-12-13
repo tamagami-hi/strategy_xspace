@@ -81,7 +81,7 @@ test('a run reads its breakdowns and its analysis, drawn by a real worker', asyn
   await page.getByRole('tab', { name: 'Statistics' }).click()
   const analysis = page.getByRole('region', { name: 'Statistics' })
   await expect(analysis.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
-  await expect(analysis.getByRole('img', { name: 'Permutation test' })).toBeVisible()
+  await expect(analysis.getByRole('img', { name: 'Net P&L, bootstrapped' })).toBeVisible()
   await expect(analysis.getByRole('alert')).toHaveCount(0)
   await analysis.getByRole('link', { name: 'Open this analysis' }).click()
   await expect(page.getByRole('heading', { name: /^Analysis:/ })).toBeVisible()

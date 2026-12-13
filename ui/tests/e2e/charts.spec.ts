@@ -43,7 +43,7 @@ test('every chart of a run sits once in the tab and section whose numbers it sho
     await expect(card.getByRole('heading', { name: chart })).toBeVisible()
   }
   await drawnIn(page, 'Returns', 'Monthly P&L')
-  await drawnIn(page, 'Trade statistics', 'MAE against MFE')
+  await drawnIn(page, 'Trade statistics', 'MAE and MFE, % of credit')
   await expect(
     page.getByRole('region', { name: 'Costs' }).getByRole('region', { name: 'From gross to net' }),
   ).toBeVisible()

@@ -201,7 +201,7 @@ export async function shownAnalysis(page: Page, kind: string, section: string) {
   await expect(row).toBeAttached()
   const id = (await row.getAttribute('value')) ?? ''
   await listed.selectOption(id)
-  const numbers = analysis.getByRole('table', { name: `${section} in numbers` })
+  const numbers = analysis.getByRole('table', { name: `${section} in numbers`, exact: true })
   await expect(numbers).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
   await expect(analysis.getByRole('alert')).toHaveCount(0)
   return { analysis, numbers, id }

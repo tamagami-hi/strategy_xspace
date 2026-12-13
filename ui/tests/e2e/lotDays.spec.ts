@@ -46,6 +46,6 @@ test("Lots by day shows NSE's stored day, the coverage, and downloads Dhan's fil
   await expect(coverage.getByRole('row').filter({ hasText: today })).toContainText('4 lots')
   await page.getByRole('button', { name: 'Latest day' }).click()
   const fromDhan = page.getByRole('table', { name: `Lots on ${today}` })
-  await expect(fromDhan.getByRole('row').filter({ hasText: '2027-01-26' })).toHaveCount(2)
+  await expect(fromDhan.getByRole('row').filter({ hasText: '2027-01-26' })).toHaveCount(3)
   await expect(fromDhan).toContainText('Dhan')
 })
