@@ -3,6 +3,7 @@ use crate::limits::support::{Ready, adjustment, ready, send};
 use crate::market_read::{ask_for, asked, job_ended, rate};
 use crate::runs::post_run;
 use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
+use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_app::clock::Clock;
@@ -94,9 +95,19 @@ async fn a_finished_run_works_out_its_base_view_s_attribution_with_no_request() 
     ready.work.app.stop().await;
 }
 
+async fn reads_of(pool: &PgPool, owner: Uuid) -> i64 {
+    sqlx::query_scalar("select count(*) from jobs where kind = 'market_read' and owner_id = $1")
+        .bind(owner)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
 #[tokio::test]
-async fn a_new_adjustment_works_out_its_own_view_s_attribution() {
+async fn an_adjustment_queues_no_attribution_and_no_market_read() {
     let ready = ready().await;
+    let pool = &ready.work.app.pool;
+    let before = reads_of(pool, ready.work.owner_id).await;
     let applied = send(adjustment(&ready, &ready.work.owner, 1)).await;
     assert_eq!(applied.status, 201, "{}", applied.text);
     let made: Uuid = applied.body["adjustment_id"]
@@ -104,18 +115,33 @@ async fn a_new_adjustment_works_out_its_own_view_s_attribution() {
         .unwrap()
         .parse()
         .unwrap();
-    let pool = &ready.work.app.pool;
     let found = attributions(pool, ready.run).await;
     let views: Vec<Option<Uuid>> = found.iter().map(|each| each.adjustment_id).collect();
-    assert_eq!(views, [None, Some(made)]);
-    let folder = run_folder(Path::new(""), ready.work.owner_id, ready.run);
-    let expected = folder.join(format!("analysis/{made}-attribution"));
-    assert_eq!(found[1].output_path, expected.to_string_lossy());
-    assert_eq!(read_ended(pool, &found[1]).await, "done");
-    let again = send(adjustment(&ready, &ready.work.owner, 1)).await;
-    assert_eq!(again.status, 200, "{}", again.text);
-    assert_eq!(attributions(pool, ready.run).await.len(), 2);
+    assert_eq!(views, [None], "the run's one attribution, of its base view");
+    assert_eq!(reads_of(pool, ready.work.owner_id).await, before);
+    let folder = run_folder(ready.work.app.data_path(), ready.work.owner_id, ready.run);
+    let own = folder.join(format!("analysis/{made}-attribution"));
+    assert!(!own.exists(), "{own:?}");
+    let asked = ask_for_view(&ready, made).await;
+    assert_eq!(asked.status, 400, "{}", asked.text);
+    assert!(asked.text.contains("adjustment_id"), "{}", asked.text);
+    assert_eq!(attributions(pool, ready.run).await.len(), 1);
+    assert_eq!(reads_of(pool, ready.work.owner_id).await, before);
     ready.work.app.stop().await;
+}
+
+async fn ask_for_view(ready: &Ready, adjustment: Uuid) -> crate::app::Reply {
+    let body = json!({
+        "subject_kind": "run",
+        "subject_ids": [ready.run],
+        "adjustment_id": adjustment,
+        "kind": ATTRIBUTION,
+        "parameters": {},
+    });
+    let work = &ready.work;
+    work.app
+        .call(Method::POST, "/api/v1/analyses", &work.owner, Some(body))
+        .await
 }
 
 #[tokio::test]

@@ -19,7 +19,6 @@ use ssp_core::margin::walk::{self as margin, margin_days};
 use ssp_core::results::view::VIEW_DIR;
 use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
-use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use std::path::{Path, PathBuf};
@@ -68,10 +67,6 @@ struct Request {
 
 pub fn reads_market(kind: &str) -> bool {
     READS_MARKET.contains(&kind)
-}
-
-pub fn reads_quotes(data_mode: &str) -> bool {
-    DataMode::from_name(data_mode) != Some(DataMode::Ohlc)
 }
 
 pub fn folder_name(view: &str, kind: &str) -> String {

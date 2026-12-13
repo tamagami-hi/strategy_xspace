@@ -78,10 +78,7 @@ async fn an_adjustment_whose_margin_cannot_be_registered_is_still_made_with_its_
         .parse()
         .unwrap();
     let pool = &ready.work.app.pool;
-    assert_eq!(
-        kinds_of(pool, ready.run, Some(made)).await,
-        ["attribution", "full"]
-    );
+    assert_eq!(kinds_of(pool, ready.run, Some(made)).await, ["full"]);
     assert_ne!(applied.body["analysis_id"], Value::Null, "{}", applied.text);
     ready.work.app.stop().await;
 }

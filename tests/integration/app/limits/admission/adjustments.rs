@@ -4,13 +4,13 @@ use super::*;
 async fn repeated_adjustments_reuse_their_trial_job_and_bytes_at_full_rate_queue_and_quota() {
     let ready = quiet().await;
     let work = &ready.work;
-    for index in 1..=15 {
+    for index in 1..=30 {
         let reply = send(adjustment(&ready, &work.owner, index)).await;
         assert_eq!(reply.status, 201, "{}", reply.text);
         work.app.clock.advance(Duration::milliseconds(100));
     }
     error(
-        &send(adjustment(&ready, &work.owner, 16)).await,
+        &send(adjustment(&ready, &work.owner, 31)).await,
         429,
         "rate_limited",
     );
@@ -22,15 +22,15 @@ async fn repeated_adjustments_reuse_their_trial_job_and_bytes_at_full_rate_queue
         .app
         .login("ann", "ann's own password", "ann@example.com")
         .await;
-    for index in [1, 15, 1] {
+    for index in [1, 30, 1] {
         let reply = send(adjustment(&ready, &second, index)).await;
         assert_eq!(reply.status, 200, "{}", reply.text);
         assert_eq!(reply.body["trial_recorded"], false);
-        assert_eq!(reply.body["metrics"]["family_trials"], 16);
+        assert_eq!(reply.body["metrics"]["family_trials"], 31);
     }
     assert_eq!(counts(work).await, before);
     assert_eq!(bytes(work).await, stored_bytes);
-    assert_eq!(views(&ready).len(), 17);
+    assert_eq!(views(&ready).len(), 32);
     ready.work.app.stop().await;
 }
 
@@ -87,7 +87,7 @@ async fn concurrent_adjustments_check_updated_storage_before_accepting_more_work
         .sum();
     assert!(written > 0);
     assert_eq!(bytes(work).await, initial + i64::try_from(written).unwrap());
-    assert_eq!(counts(work).await, (1, 6, 1, 2));
+    assert_eq!(counts(work).await, (1, 5, 1, 2));
     ready.work.app.stop().await;
 }
 

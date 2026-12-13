@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { useAnalysis, useReport } from '../api/queries/analyses'
-import type { RunAnalysis } from '../api/types'
+import { useAnalysis, useReport, useTable } from '../api/queries/analyses'
+import type { DayRow, RunAnalysis } from '../api/types'
 import type { AnalysisItem, AnalysisReport } from '../api/types/analyses'
 import { Card } from '../components/Card'
 import { ReadFailure } from '../components/ReadFailure'
@@ -12,6 +12,7 @@ import { ReadBody, type ReadView } from './ReadGroup'
 import { TileGrid, type TileView } from './Tiles'
 import { ChartCard } from './WorkerChart'
 import { FigureBody } from './AnalysisView'
+import { KEPT_PARTS, KEPT_SHARES, keptItems, keptRows } from './keptAttribution'
 
 const ATTRIBUTION = 'attribution'
 const PARTS = ['delta', 'gamma', 'theta', 'vega', 'execution', 'residual', 'unread']
@@ -19,12 +20,15 @@ const SHARES = ['residual_share', 'coverage']
 const FIGURES = ['attribution_stack', 'attribution_book']
 const RUPEES = '₹'
 const NOT_IN_REPORT = 'not in this report'
+const DAYS_TABLE = 'attribution_days'
 const ABOUT =
   "The view's gross P&L split into delta, gamma, theta, vega, execution and a residual, from the market read again " +
-  'at each fill and every 300 seconds while a position was held. Every run on per-second data works it out after it ends.'
+  'at each fill and every 300 seconds while a position was held: a per-second day from the archive, a candle day from ' +
+  "the 1-minute files. Every run works it out once, on its base view, after it ends; an adjustment keeps it to its own days."
 
 export interface AttributionView extends ReadView {
   attribution: RunAnalysis | null
+  days: DayRow[] | undefined
 }
 
 function toneOf(item: AnalysisItem): TileView['tone'] {
@@ -37,7 +41,7 @@ function toneOf(item: AnalysisItem): TileView['tone'] {
   return item.value > 0 ? 'gain' : item.value < 0 ? 'loss' : undefined
 }
 
-function tileOf(name: string, report: AnalysisReport): TileView {
+function tileOf(name: string, report: Pick<AnalysisReport, 'items'>): TileView {
   const key = `${ATTRIBUTION}.${name}`
   const label = itemLabel(key)
   const item = report.items[key]
@@ -70,17 +74,43 @@ function AttributionTiles({ id }: { id: string }) {
         </div>
       )}
       <p className={styles.note}>
-        <Link to="/analyses/$id" params={{ id }}>
-          Open the attribution
-        </Link>{' '}
-        for its tables, day by day and read by read.
+        <OpenLink id={id} /> for its tables, day by day and read by read.
+      </p>
+    </>
+  )
+}
+
+function OpenLink({ id }: { id: string }) {
+  return (
+    <Link to="/analyses/$id" params={{ id }}>
+      Open the attribution
+    </Link>
+  )
+}
+
+function KeptTiles({ id, days }: { id: string; days: DayRow[] | undefined }) {
+  const table = useTable(id, DAYS_TABLE)
+  if (table.data === undefined || days === undefined) {
+    return table.error ? <ReadFailure what="The attribution" query={table} /> : <p className={styles.note}>Reading the attribution…</p>
+  }
+  const report = { items: keptItems(table.data.rows, days) }
+  const kept = counted(keptRows(table.data.rows, days).length, 'days')
+  return (
+    <>
+      <TileGrid label="The gross by Greek" views={KEPT_PARTS.map((name) => tileOf(name, report))} />
+      <TileGrid label="How much was read" views={KEPT_SHARES.map((name) => tileOf(name, report))} />
+      <p className={styles.note}>
+        The run's attribution, worked out once on its base view and kept to this view's {kept} that held a position; its
+        slippage percentage and charges stay below the gross. <OpenLink id={id} /> for the base view's tables and charts.
       </p>
     </>
   )
 }
 
 export function AttributionGroup(view: AttributionView) {
-  const read = { view, kind: ATTRIBUTION, what: ATTRIBUTION, shown: (id: string) => <AttributionTiles id={id} /> }
+  const kept = view.adjustment !== null
+  const shown = (id: string) => (kept ? <KeptTiles id={id} days={view.days} /> : <AttributionTiles id={id} />)
+  const read = { view: { ...view, adjustment: null }, kind: ATTRIBUTION, what: ATTRIBUTION, shown }
   return (
     <Card title="Greek attribution" description={ABOUT}>
       <ReadBody read={read} row={view.attribution} />

@@ -182,7 +182,7 @@ holdouts      id, owner_id, strategy_id, from_date date, to_date date,   -- VAL-
               unique (strategy_id) where spent_at is null           -- one locked hold-out per strategy at a time
 analyses      id, owner_id, subject_kind text check (subject_kind in ('run','sweep','compare')), subject_ids uuid[],
               adjustment_id uuid null,               -- the adjustment of a run it analyses; null = the base view
-              kind text,                             -- 'full' after every run (PY-2); 'attribution' after every run (ANA-39); 'validation', 'monte_carlo', 'regimes', 'smile', 'margin' on request
+              kind text,                             -- 'full' after every run (PY-2); 'attribution' for every run's base view (ANA-39); 'validation', 'monte_carlo', 'regimes', 'smile', 'margin' on request
               automatic bool,                        -- queued by a run, sweep, walk-forward or adjustment; false when a user asked
               parameters jsonb,
               seed numeric(20,0),                    -- an unsigned 64-bit seed (analytics-worker §4): derived from the run's
@@ -366,7 +366,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)
         manifest.json                         inputs and their hashes, seeds, library versions, wall times
-      analysis/<adjustment_id|base>-attribution/   laid out as a view's, after every run (ANA-39) or asked for (ANA-11): report.json, tables/, figures/, manifest.json
+      analysis/<adjustment_id|base>-attribution/   laid out as a view's, the base view's after every run (ANA-39) or asked for (ANA-11): report.json, tables/, figures/, manifest.json
         view/                                 while its job runs: a copy of the view's three files, beside attribution.parquet, book.parquet
                                               and attribution.json; gone once the job is done (ANA-12)
       analysis/<adjustment_id|base>-smile/    laid out as a view's, asked for (ANA-11): report.json, tables/, figures/, manifest.json

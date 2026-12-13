@@ -56,6 +56,9 @@ pub struct TableQuery {
     format: Option<String>,
 }
 
+const ONCE_PER_RUN: &str =
+    "absent: an attribution is worked out once per run, on its base view, and every view reads it";
+
 pub(super) fn refused(path: &str, problem: &str) -> ApiError {
     ApiError::validation("the analysis is refused", vec![detail(path, problem)])
 }
@@ -239,6 +242,9 @@ fn checked_body(body: &AnalysisBody) -> Result<(), ApiError> {
     };
     if !kinds.contains(&body.kind.as_str()) {
         return Err(refused("kind", &kinds.join(", ")));
+    }
+    if body.kind == ATTRIBUTION && body.adjustment_id.is_some() {
+        return Err(refused("adjustment_id", ONCE_PER_RUN));
     }
     Ok(())
 }

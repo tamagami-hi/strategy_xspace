@@ -223,7 +223,8 @@ export function RunView({ state }: { state: RunViewState }) {
             attribution={{
               run: detail.id,
               adjustment: charts.adjustment,
-              attribution: attributionOf(analysesOf(detail, charts.adjustment, applied)),
+              attribution: attributionOf(analysesOf(detail, null, applied)),
+              days,
               canRequest: owner,
               starts: charts.starts,
             }}

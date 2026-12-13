@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { DETAIL } from './fixtures'
+import { DAY, DETAIL } from './fixtures'
 import { drawn, resetCharts } from './plotting'
-import { RUN, runRoutes } from './serveRun'
+import { RUN, runRoutes, viewRoutes } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -123,5 +123,74 @@ describe("the performance tab's Greek attribution", () => {
     await screen.findByRole('tab', { name: 'Overview' })
     await screen.findByRole('region', { name: 'Equity' })
     expect(sent.filter((each) => each.path.startsWith(ATTRIBUTION))).toEqual([])
+  })
+})
+
+const KEPT_ROW = {
+  gross_pnl: 10_000,
+  delta: 6_000,
+  gamma: -1_000,
+  theta: 3_000,
+  vega: 1_000,
+  execution: 500,
+  residual: 500,
+  unread: 0,
+  pct_slippage: null,
+  charges: 300,
+  net_pnl: 9_700,
+  reads: 9,
+  reads_unknown: 1,
+  longest_step_seconds: 300,
+  risk_free_rate_id: 7,
+  unknown: null,
+  source: 'seconds',
+}
+const DAYS_TABLE = {
+  name: 'attribution_days',
+  rows: [
+    { ...KEPT_ROW, date: '2026-10-19' },
+    { ...KEPT_ROW, date: '2026-10-20', delta: 90_000, gross_pnl: 94_000 },
+    { ...KEPT_ROW, date: '2026-10-21', source: 'minutes' },
+  ],
+}
+const ADJUSTED_DAYS = [
+  { ...DAY, date: '2026-10-19' },
+  { ...DAY, date: '2026-10-20', kept: false, removed_by: 'dte' },
+  { ...DAY, date: '2026-10-21' },
+]
+
+describe("an adjustment's Greek attribution", () => {
+  beforeEach(resetCharts)
+
+  it("keeps the run's one attribution to the adjustment's own days and asks for nothing more", async () => {
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS }),
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json(DAYS_TABLE),
+    }
+    const { sent, group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
+    const found = await group()
+    expect(await tileOf(found, 'Delta P&L')).toContain('₹120.00')
+    expect(await tileOf(found, 'Theta P&L')).toContain('₹60.00')
+    expect(await tileOf(found, 'Residual as a share of gross')).toContain('5%')
+    expect(within(found).getByText(/kept to this view's 2 days/)).toBeInTheDocument()
+    expect(within(found).getByRole('link', { name: 'Open the attribution' })).toHaveAttribute('href', '/analyses/g1')
+    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+    expect(sent.filter((each) => each.method === 'POST')).toEqual([])
+    expect(sent.some((each) => each.path === `${ATTRIBUTION}/report`)).toBe(false)
+  })
+
+  it("offers the run's attribution, never one of the adjustment's own, when the run has none", async () => {
+    const asked = { analysis_id: 'g2', job_id: 'j2', starts_after_ts: null }
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      'POST /api/v1/analyses': json(asked, 202),
+    }
+    const { sent, group } = opened(adjusted, [], { current_adjustment_id: 'a1' })
+    const found = await group()
+    await userEvent.click(within(found).getByRole('button', { name: 'Work out the attribution' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
   })
 })
