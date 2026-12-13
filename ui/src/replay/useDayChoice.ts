@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { minutesOnly } from '../api/catalogue'
 import { useCandleDays, useMarketDays } from '../api/queries/market'
 import type { UnderlyingEntry } from '../api/types'
 import type { DaySource, MarketDay } from '../api/types/replay'
 import { type PickerDay, candleNoteOf, hasNoCandleData, mergedDays, sourcesOf } from './pickerDays'
 
 function daysOf(entry: UnderlyingEntry | undefined) {
-  if (entry === undefined) {
+  if (entry === undefined || minutesOnly(entry)) {
     return null
   }
   return entry.kind === 'stock' ? 'stocks' : `index:${entry.name}`

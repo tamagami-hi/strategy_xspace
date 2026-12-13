@@ -32,8 +32,8 @@ export function useCandleDays(source: string | null) {
   })
 }
 
-export function useIndexDays(underlying: string) {
-  return useMarketDays(`index${NAMED}${underlying}`)
+export function useIndexDays(underlying: string | null) {
+  return useMarketDays(underlying === null ? null : `index${NAMED}${underlying}`)
 }
 
 export function useChain(underlying: string, date: string, time: string) {

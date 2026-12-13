@@ -2,13 +2,14 @@ import { FailedRead } from '../../components/FailedRead'
 import type { Reread } from '../../components/ReadAgain'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/calendar.module.css'
+import type { ChainName } from './calendarDays'
 
 interface Retryable extends Reread {
   refetch: () => Promise<unknown>
 }
 
 interface PickerProps {
-  names: readonly string[]
+  names: readonly ChainName[]
   value: string | null
   placeholder: string
   onChange: (name: string) => void
@@ -22,9 +23,9 @@ export function UnderlyingPicker({ names, value, placeholder, onChange }: Picker
         {names.length === 0 ? (
           <option value="">{placeholder}</option>
         ) : (
-          names.map((name) => (
+          names.map(({ name, label }) => (
             <option key={name} value={name}>
-              {name}
+              {label}
             </option>
           ))
         )}

@@ -1,4 +1,4 @@
-import { hasOptionChain } from '../../api/catalogue'
+import { hasOptionChain, minutesOnly, underlyingLabel } from '../../api/catalogue'
 import type { Catalogue } from '../../api/types'
 import type { MarketDay, MarketDays } from '../../api/types/market'
 
@@ -36,11 +36,18 @@ const STATE_WORDS: Record<DayState, string> = {
   outside: 'outside the archive',
 }
 
-export function chainNames(catalogue: Catalogue | undefined): string[] {
+export interface ChainName {
+  name: string
+  label: string
+  minutesOnly: boolean
+}
+
+export function chainNames(catalogue: Catalogue | undefined): ChainName[] {
   const names = (catalogue?.underlyings ?? [])
-    .filter(hasOptionChain)
-    .map(({ name }) => name)
-  return [...names.filter((name) => name === FIRST_UNDERLYING), ...names.filter((name) => name !== FIRST_UNDERLYING)]
+    .filter((entry) => hasOptionChain(entry) || (entry.kind === 'index' && minutesOnly(entry)))
+    .map((entry) => ({ name: entry.name, label: underlyingLabel(entry), minutesOnly: minutesOnly(entry) }))
+  const first = ({ name }: ChainName) => name === FIRST_UNDERLYING
+  return [...names.filter(first), ...names.filter((each) => !first(each))]
 }
 
 export function minutesOf(read: MarketDays): string[] {

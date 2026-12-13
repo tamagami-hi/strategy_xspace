@@ -1,11 +1,10 @@
 import { type FormEvent, useState } from 'react'
-import { hasOptionChain } from '../api/catalogue'
 import { useUnderlyings } from '../api/queries/strategies'
 import type { UnderlyingEntry } from '../api/types'
 import type { NewReplay } from '../api/types/replay'
 import { Problems } from '../pages/admin/Problems'
-import { canReplay } from '../replay/DayBar'
 import { CandleNote, DaySelect, NoChainNote, SourceSelect } from '../replay/DayChoice'
+import { UnderlyingOptions, canReplay } from '../replay/UnderlyingOptions'
 import { useDayChoice } from '../replay/useDayChoice'
 import type { OpenAsked, ReplaySession } from '../replay/useReplaySession'
 import replay from '../styles/replay.module.css'
@@ -14,21 +13,6 @@ import styles from '../styles/simulator.module.css'
 export interface SimulatorSearch {
   date?: string
   underlying?: string
-}
-
-function Group({ label, entries }: { label: string; entries: readonly UnderlyingEntry[] }) {
-  if (entries.length === 0) {
-    return null
-  }
-  return (
-    <optgroup label={label}>
-      {entries.map((each) => (
-        <option key={each.name} value={each.name}>
-          {each.name}
-        </option>
-      ))}
-    </optgroup>
-  )
 }
 
 export function opening(date: string, underlying: string, candles: boolean): OpenAsked {
@@ -70,9 +54,7 @@ function OpenForm({ search, kept, busy, open, onOpen, offered }: OpenProps & { o
         <label>
           Underlying
           <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
-            <option value="">choose one</option>
-            <Group label="Indices, with their option chains" entries={offered.filter(hasOptionChain)} />
-            <Group label="F&O stocks" entries={offered.filter((each) => !hasOptionChain(each))} />
+            <UnderlyingOptions offered={offered} />
           </select>
         </label>
         <DaySelect choice={day} />

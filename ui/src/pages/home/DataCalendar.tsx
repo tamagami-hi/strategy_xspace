@@ -11,6 +11,7 @@ import { CalendarLegend } from './CalendarLegend'
 import {
   type ArchiveDays,
   type CalendarDay,
+  type ChainName,
   type DayState,
   MINUTES_GLYPH,
   SECONDS_GLYPH,
@@ -99,12 +100,12 @@ function Steps({ month, first, newest, onMonth }: { month: string; first: string
 }
 
 function ShownMonth({
-  underlying,
+  shown: { name: underlying },
   asked,
   picker,
   onMonth,
 }: {
-  underlying: string
+  shown: ChainName
   asked: string | null
   picker: ReactNode
   onMonth: (month: string) => void
@@ -149,7 +150,8 @@ export function DataCalendar() {
   const catalogue = useUnderlyings()
   const names = chainNames(catalogue.data)
   const [asked, setAsked] = useState<Asked>({ underlying: null, month: null })
-  const underlying = asked.underlying !== null && names.includes(asked.underlying) ? asked.underlying : (names[0] ?? null)
+  const shown = names.find(({ name }) => name === asked.underlying) ?? names.at(0) ?? null
+  const underlying = shown?.name ?? null
   const picker = (
     <UnderlyingPicker
       names={names}
@@ -162,7 +164,7 @@ export function DataCalendar() {
     <Card title="Data calendar" description={DESCRIPTION}>
       <div className={styles.body}>
         <div className={styles.shown}>
-          {underlying === null ? (
+          {shown === null ? (
             <>
               <div className={styles.controls}>{picker}</div>
               <ReadOrRetry what="The archive's catalogue" retry="Read the catalogue again" query={catalogue} />
@@ -170,10 +172,10 @@ export function DataCalendar() {
             </>
           ) : (
             <ShownMonth
-              underlying={underlying}
+              shown={shown}
               asked={asked.month}
               picker={picker}
-              onMonth={(month) => setAsked({ underlying, month })}
+              onMonth={(month) => setAsked({ underlying: shown.name, month })}
             />
           )}
         </div>

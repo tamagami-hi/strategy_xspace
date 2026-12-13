@@ -1,12 +1,11 @@
 import { type FormEvent, useState } from 'react'
-import { hasOptionChain } from '../api/catalogue'
 import { useUnderlyings } from '../api/queries/strategies'
-import type { UnderlyingEntry } from '../api/types'
 import type { NewReplay } from '../api/types/replay'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/replay.module.css'
 import { CandleNote, DaySelect, NoChainNote, SourceSelect } from './DayChoice'
 import { StrategySelect, StrategySettings } from './StrategyPicker'
+import { UnderlyingOptions, canReplay } from './UnderlyingOptions'
 import { useDayChoice } from './useDayChoice'
 import type { OpenAsked, ReplaySession } from './useReplaySession'
 import { type Attachment, useStrategyChoice } from './useStrategyChoice'
@@ -15,25 +14,6 @@ export interface ReplaySearch {
   date?: string
   underlying?: string
   run?: string
-}
-
-export function canReplay(entry: UnderlyingEntry) {
-  return hasOptionChain(entry) || (entry.kind === 'stock' && entry.instruments.some((each) => each.instrument === 'equity'))
-}
-
-function Group({ label, entries }: { label: string; entries: readonly UnderlyingEntry[] | undefined }) {
-  if (!entries || entries.length === 0) {
-    return null
-  }
-  return (
-    <optgroup label={label}>
-      {entries.map((each) => (
-        <option key={each.name} value={each.name}>
-          {each.name}
-        </option>
-      ))}
-    </optgroup>
-  )
 }
 
 function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment): NewReplay {
@@ -97,9 +77,7 @@ export function DayBar({
           <label>
             Underlying
             <select value={entry ? underlying : ''} onChange={(event) => setUnderlying(event.target.value)}>
-              <option value="">choose one</option>
-              <Group label="Indices, with their option chains" entries={offered?.filter(hasOptionChain)} />
-              <Group label="F&O stocks" entries={offered?.filter((each) => !hasOptionChain(each))} />
+              <UnderlyingOptions offered={offered} />
             </select>
           </label>
           <DaySelect choice={day} />
