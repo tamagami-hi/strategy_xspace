@@ -416,6 +416,6 @@ fn a_sale_s_percentage_stops_at_its_recorded_tick_not_always_5_paise() {
     let unrecorded = SaleFloors::default();
     assert_eq!(
         sale_floor(&sold, InstrumentKind::StockOption, &unrecorded),
-        None
+        Some(1)
     );
 }

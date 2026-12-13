@@ -336,10 +336,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them
       sale_floors.json                        an ohlc or hybrid run's floor for each option sale (SIM-27, G13): per fill_id,
-                                              {tick_paise, source}: dhan (Dhan's TICK_SIZE for the contract that day) or
-                                              nse_rule (NSE's rule, its start date not known); a view's slippage % stops
-                                              there (SIM-26); a run without it, a per-second run or one written before,
-                                              floors an index option's sale at 5 paise and no stock option's
+                                              {tick_paise, source}: dhan (Dhan's TICK_SIZE for the contract that day),
+                                              nse_rule (NSE's rule, its start date not known) or unknown (no price of
+                                              the stock known at all: 1 paisa, Q213); a view's slippage % stops
+                                              there (SIM-26); a sale it does not name, of a per-second run or one written
+                                              before, floors at 5 paise for an index option and 1 paisa for a stock option
       candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read
@@ -347,7 +348,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               between {from, fraction}, the frame before and how far along; a sale
                                               floored at its contract's tick (SIM-23, SIM-27) adds floored: true, absent
                                               otherwise, read from its event sale_floored {fill_id, unfloored_paise,
-                                              tick_paise, tick_source, tick_note when NSE's rule}; none for a
+                                              tick_paise, tick_source, tick_note when not Dhan's}; none for a
                                               settlement or a fill left at the close; no
                                               other run has one, so a per-second run's files keep their bytes;
                                               an ohlc run's events.parquet adds one candle_bars event a day whose bars

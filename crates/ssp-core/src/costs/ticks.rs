@@ -1,3 +1,4 @@
+use crate::candles::stock_price::StockPrices;
 use crate::exchange::Exchange;
 use crate::results::trades::OptionType;
 use crate::sim::quote::Instrument;
@@ -33,6 +34,7 @@ const OPTIONS: [&str; 2] = ["OPTIDX", "OPTSTK"];
 pub enum TickSource {
     Dhan,
     NseRule,
+    Unknown,
 }
 
 impl TickSource {
@@ -40,6 +42,7 @@ impl TickSource {
         match self {
             Self::Dhan => "dhan",
             Self::NseRule => "nse_rule",
+            Self::Unknown => "unknown",
         }
     }
 
@@ -47,6 +50,7 @@ impl TickSource {
         match self {
             Self::Dhan => None,
             Self::NseRule => Some("NSE's rule, its start date not known"),
+            Self::Unknown => Some("tick unknown: floored at 1 paisa"),
         }
     }
 }
@@ -62,6 +66,7 @@ type Listed = (OptionType, i64, Date);
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SaleTicks {
     days: BTreeMap<Date, HashMap<Listed, i64>>,
+    prices: Option<StockPrices>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -192,7 +197,16 @@ fn read_day(
 impl SaleTicks {
     pub const EMPTY: Self = Self {
         days: BTreeMap::new(),
+        prices: None,
     };
+
+    pub fn with_prices(self, prices: Option<StockPrices>) -> Self {
+        Self { prices, ..self }
+    }
+
+    pub fn price_of(&self, date: Date, second: u64, spot: Option<i64>) -> Option<i64> {
+        spot.or_else(|| self.prices.as_ref()?.last_before(date, second))
+    }
 
     pub fn read(
         folder: &Path,
@@ -206,7 +220,7 @@ impl SaleTicks {
                 days.insert(*date, held);
             }
         }
-        Ok(Self { days })
+        Ok(Self { days, prices: None })
     }
 
     pub fn floor(
@@ -227,11 +241,17 @@ impl SaleTicks {
                 source: TickSource::Dhan,
             });
         }
-        let tick_paise = nse_rule(instrument.kind(), exchange, underlying_paise)?;
-        Some(SaleFloor {
-            tick_paise,
-            source: TickSource::NseRule,
-        })
+        let floor = match nse_rule(instrument.kind(), exchange, underlying_paise) {
+            Some(tick_paise) => SaleFloor {
+                tick_paise,
+                source: TickSource::NseRule,
+            },
+            None => SaleFloor {
+                tick_paise: NSE_FINE_TICK_PAISE,
+                source: TickSource::Unknown,
+            },
+        };
+        Some(floor)
     }
 }
 

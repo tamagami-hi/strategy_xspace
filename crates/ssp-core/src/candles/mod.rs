@@ -15,6 +15,7 @@ pub mod read;
 pub mod replay_day;
 pub mod stock_bars;
 pub mod stock_matrix;
+pub mod stock_price;
 pub mod stock_source;
 pub mod stock_traded;
 pub mod stock_vix;

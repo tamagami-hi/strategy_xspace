@@ -77,12 +77,8 @@ impl<'a> Sim<'a> {
         }
         let context = &self.context;
         let ticks = self.ticks.unwrap_or(&NO_TICKS);
-        ticks.floor(
-            context.date,
-            &order.instrument,
-            context.exchange,
-            quotes.spot(now),
-        )
+        let price = ticks.price_of(context.date, now, quotes.spot(now));
+        ticks.floor(context.date, &order.instrument, context.exchange, price)
     }
 
     pub fn is_open(&self, leg: u16) -> bool {

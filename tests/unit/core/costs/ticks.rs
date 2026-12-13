@@ -1,4 +1,5 @@
 use super::*;
+use crate::candles::stock_price::StockPrices;
 use crate::sim::quote::Instrument;
 use std::io::Write;
 use time::macros::date;
@@ -87,7 +88,11 @@ fn before_dhan_files_nse_rule_takes_the_underlyings_last_known_price() {
     let stock = stock_option(80_000, OptionType::Ce);
     assert_eq!(floor(&stock, Exchange::Nse, Some(24_999)), ruled(1));
     assert_eq!(floor(&stock, Exchange::Nse, Some(25_000)), ruled(5));
-    assert_eq!(floor(&stock, Exchange::Nse, None), None);
+    let unknown = Some(SaleFloor {
+        tick_paise: 1,
+        source: TickSource::Unknown,
+    });
+    assert_eq!(floor(&stock, Exchange::Nse, None), unknown);
     assert_eq!(floor(&stock, Exchange::Bse, Some(24_999)), ruled(5));
     let index = Instrument::option(72, OptionType::Pe, 2_500_000, EXPIRY);
     assert_eq!(floor(&index, Exchange::Nse, None), ruled(5));
@@ -97,6 +102,23 @@ fn before_dhan_files_nse_rule_takes_the_underlyings_last_known_price() {
         Some("NSE's rule, its start date not known")
     );
     assert_eq!(TickSource::Dhan.note(), None);
+    assert_eq!(
+        TickSource::Unknown.note(),
+        Some("tick unknown: floored at 1 paisa")
+    );
+    assert_eq!(TickSource::Unknown.name(), "unknown");
+}
+
+#[test]
+fn the_sale_s_price_is_the_spot_else_the_stock_s_last_earlier_price() {
+    let root = crate::candles::support::candle_fixtures().join("SIDS");
+    let ticks = SaleTicks::default().with_prices(StockPrices::of(&root, "M&M"));
+    let day = date!(2026 - 10 - 29);
+    let first_close = 1_793_245_560;
+    assert_eq!(ticks.price_of(day, first_close, Some(800)), Some(800));
+    assert_eq!(ticks.price_of(day, first_close, None), Some(320_040));
+    assert_eq!(ticks.price_of(day, first_close - 1, None), None);
+    assert_eq!(SaleTicks::default().price_of(day, first_close, None), None);
 }
 
 #[test]

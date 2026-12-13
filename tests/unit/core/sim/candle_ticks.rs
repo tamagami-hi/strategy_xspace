@@ -1,4 +1,5 @@
 use super::*;
+use crate::candles::stock_price::StockPrices;
 use crate::costs::ticks::{SaleTicks, TickSource, kept_name};
 use crate::exchange::Exchange;
 use crate::results::floors::FillFloor;
@@ -21,13 +22,23 @@ fn kept_idea(tick: &str) -> tempfile::TempDir {
 }
 
 fn idea_sold_at_30(spot: Option<i64>, ticks: Option<&SaleTicks>) -> Day {
+    sold_at_30(IDEA_CE, context().date, spot, ticks)
+}
+
+fn sold_at_30(
+    option: Instrument,
+    date: time::Date,
+    spot: Option<i64>,
+    ticks: Option<&SaleTicks>,
+) -> Day {
     let mut script = Script::default();
-    candle(&mut script, IDEA_CE.clone(), 0, [40, 40, 30, 30]);
-    candle(&mut script, IDEA_CE.clone(), 1, [30; 4]);
+    candle(&mut script, option.clone(), 0, [40, 40, 30, 30]);
+    candle(&mut script, option.clone(), 1, [30; 4]);
     if let Some(spot) = spot {
         script.spot_at(OPEN, spot);
     }
     let mut context = context();
+    context.date = date;
     context.model = Model::Candle { slippage_paise: X };
     context.close_second = frame(9, 4);
     let mut sim = Sim::new(context, "IDEA", 1, 1).with_ticks(ticks);
@@ -36,7 +47,7 @@ fn idea_sold_at_30(spot: Option<i64>, ticks: Option<&SaleTicks>) -> Day {
     sim.decide(
         &script,
         close,
-        order(IDEA_CE.clone(), 0, Side::Sell, FillReason::Entry),
+        order(option, 0, Side::Sell, FillReason::Entry),
     )
     .unwrap();
     walk(&mut sim, &mut script, close, frame(1, 2));
@@ -92,4 +103,53 @@ fn dhan_s_tick_for_the_contract_on_its_day_wins_over_nse_rule() {
         (1.into(), "dhan".into())
     );
     assert!(detail.get("tick_note").is_none());
+}
+
+fn m_and_m_prices() -> SaleTicks {
+    let root = crate::candles::support::candle_fixtures().join("SIDS");
+    SaleTicks::default().with_prices(StockPrices::of(&root, "M&M"))
+}
+
+#[test]
+fn with_no_spot_at_the_decision_an_nse_stock_option_takes_the_stock_s_last_earlier_price() {
+    let ticks = m_and_m_prices();
+    let after = date!(2026 - 10 - 30);
+    let day = sold_at_30(IDEA_CE, after, None, Some(&ticks));
+    assert_eq!(prices(&day), [(Side::Sell, 5), (Side::Buy, 30 + X as i64)]);
+    let detail = said(&day);
+    assert_eq!(
+        (detail["tick_paise"].clone(), detail["tick_source"].clone()),
+        (5.into(), "nse_rule".into())
+    );
+    assert_eq!(
+        day.floors[&day.fills[0].fill_id].source,
+        TickSource::NseRule
+    );
+    let index = sold_at_30(CE, after, None, Some(&ticks));
+    assert_eq!(said(&index)["tick_paise"], 5);
+}
+
+#[test]
+fn with_no_price_of_the_stock_known_at_all_the_sale_floors_at_1_paisa_flagged() {
+    for ticks in [None, Some(SaleTicks::default())] {
+        let day = idea_sold_at_30(None, ticks.as_ref());
+        assert_eq!(prices(&day), [(Side::Sell, 1), (Side::Buy, 30 + X as i64)]);
+        let fill_id = day.fills[0].fill_id;
+        let expected = serde_json::json!({
+            "fill_id": fill_id,
+            "unfloored_paise": 30 - 50,
+            "tick_paise": 1,
+            "tick_source": "unknown",
+            "tick_note": "tick unknown: floored at 1 paisa",
+        });
+        assert_eq!(said(&day), expected);
+        let floor = FillFloor {
+            tick_paise: 1,
+            source: TickSource::Unknown,
+        };
+        assert_eq!(day.floors.get(&fill_id), Some(&floor));
+    }
+    let index = sold_at_30(CE, context().date, None, None);
+    assert_eq!(said(&index)["tick_paise"], 5);
+    assert_eq!(said(&index)["tick_source"], "nse_rule");
 }

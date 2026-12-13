@@ -1,7 +1,7 @@
 use super::ResultsError;
 use super::fills::{Fill, Side};
 use super::json::read_json;
-use crate::costs::ticks::{OPTION_TICK_PAISE, TickSource};
+use crate::costs::ticks::{NSE_FINE_TICK_PAISE, OPTION_TICK_PAISE, TickSource};
 use crate::tables::InstrumentKind;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -37,7 +37,8 @@ impl SaleFloors {
         }
         match self.floors.get(&fill.fill_id) {
             Some(floor) => Some(floor.tick_paise),
-            None => (kind == InstrumentKind::IndexOption).then_some(OPTION_TICK_PAISE),
+            None if kind == InstrumentKind::IndexOption => Some(OPTION_TICK_PAISE),
+            None => Some(NSE_FINE_TICK_PAISE),
         }
     }
 

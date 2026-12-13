@@ -54,7 +54,7 @@ fn a_recorded_tick_floors_its_sale_and_an_unrecorded_index_option_sale_floors_at
     );
     assert_eq!(
         floors.floor(&sold(8, 30), InstrumentKind::StockOption),
-        None
+        Some(1)
     );
     assert_eq!(
         floors.floor(&sold(7, 30), InstrumentKind::StockFuture),
