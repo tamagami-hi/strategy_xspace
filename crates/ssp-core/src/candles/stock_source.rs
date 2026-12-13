@@ -9,6 +9,7 @@ use crate::candles::path_source::{PathDayError, PathSource, Walked};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles};
 use crate::candles::replay_day::equity_symbol;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
+use crate::candles::stock_traded::StockTraded;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
@@ -33,6 +34,7 @@ pub struct StockSource {
     order: PathOrder,
     needs: StockNeeds,
     chain: Option<PathSource>,
+    traded: bool,
     day_budget_bytes: usize,
 }
 
@@ -52,6 +54,7 @@ impl StockSource {
             order,
             needs,
             chain,
+            traded: false,
             day_budget_bytes: DAY_BUDGET_BYTES,
         })
     }
@@ -61,6 +64,10 @@ impl StockSource {
             chain: self.chain.map(configured),
             ..self
         }
+    }
+
+    pub fn with_traded(self, traded: bool) -> Self {
+        Self { traded, ..self }
     }
 
     pub fn chain(&self) -> Option<&PathSource> {
@@ -187,20 +194,28 @@ impl StockSource {
     }
 
     fn walked(&self, date: Date) -> Result<SourceDays, PathDayError> {
-        let matrices = match self.needs.equity || self.needs.futures {
-            true => vec![self.matrix(date, &self.minutes(date)?)],
-            false => Vec::new(),
+        let minutes = match self.needs.equity || self.needs.futures {
+            true => Some(self.minutes(date)?),
+            false => None,
         };
-        match (&self.chain, self.read_chain(date)?) {
-            (Some(chain), Some(day)) => Ok(chain.walk_beside(&day, matrices)),
+        let matrices = minutes
+            .iter()
+            .map(|minutes| self.matrix(date, minutes))
+            .collect();
+        let walked = match (&self.chain, self.read_chain(date)?) {
+            (Some(chain), Some(day)) => chain.walk_beside(&day, matrices),
             _ => {
                 let walked = Walked {
                     iv: None,
                     grid: self.grid(),
                 };
-                Ok(SourceDays::new(date, None, matrices).with_walked(walked))
+                SourceDays::new(date, None, matrices).with_walked(walked)
             }
-        }
+        };
+        Ok(match minutes.filter(|_| self.traded) {
+            Some(minutes) => walked.with_stock_traded(StockTraded::of(&self.symbol, &minutes)),
+            None => walked,
+        })
     }
 }
 

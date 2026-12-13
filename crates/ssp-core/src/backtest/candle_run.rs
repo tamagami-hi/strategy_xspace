@@ -233,7 +233,7 @@ pub(super) fn reads_vwap(document: &Document) -> bool {
     programs(document).iter().any(Program::weighs_volume)
 }
 
-fn reads_volume(document: &Document) -> bool {
+pub(super) fn reads_volume(document: &Document) -> bool {
     programs(document).iter().any(|program| {
         program.weighs_volume() || program.extra_columns().contains(&ExtraColumn::Volume)
     })

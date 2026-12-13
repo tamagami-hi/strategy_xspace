@@ -16,6 +16,7 @@ use crate::candles::built::Built;
 use crate::candles::iv::{CandleIv, SeenIv};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
+use crate::candles::stock_traded::StockTraded;
 use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
@@ -43,6 +44,10 @@ pub trait Holds {
     }
 
     fn candle_minutes(&self) -> Option<&CandleMinutes> {
+        None
+    }
+
+    fn stock_traded(&self) -> Option<&StockTraded> {
         None
     }
 
@@ -92,6 +97,10 @@ impl Holds for Arc<SourceDays> {
 
     fn candle_minutes(&self) -> Option<&CandleMinutes> {
         SourceDays::candle_minutes(self)
+    }
+
+    fn stock_traded(&self) -> Option<&StockTraded> {
+        SourceDays::stock_traded(self)
     }
 
     fn walked(&self) -> Option<Walked> {

@@ -2,6 +2,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
+use crate::candles::stock_traded::StockLeg;
 use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
 use crate::view::candle_bars::{candle_bars, target_grid};
@@ -119,15 +120,55 @@ fn matrix_samples(
                 second: day.second(frame),
                 ltp: selected.and_then(|(row, leg)| day.price(frame, row, leg, PriceField::Ltp)),
                 volume: selected.and_then(|(row, leg)| {
-                    if kind == MatrixKind::IndexFno && leg == Leg::Spot {
-                        None
-                    } else {
-                        day.quantity(frame, row, leg, QuantityField::Volume)
-                    }
+                    let traded =
+                        day.holds(VOLUME) && !(kind == MatrixKind::IndexFno && leg == Leg::Spot);
+                    traded
+                        .then(|| day.quantity(frame, row, leg, QuantityField::Volume))
+                        .flatten()
                 }),
             }
         })
         .collect()
+}
+
+fn stock_leg(series: &PriceSeries) -> Option<(&str, StockLeg)> {
+    match series {
+        PriceSeries::Matrix {
+            kind: MatrixKind::Stocks,
+            symbol,
+            leg,
+        } => Some((symbol, StockLeg::Leg(*leg))),
+        PriceSeries::MatrixFuture {
+            kind: MatrixKind::Stocks,
+            symbol,
+            expiry,
+        } => Some((symbol, StockLeg::Expiry(*expiry))),
+        _ => None,
+    }
+}
+
+fn candle_volumes(series: &PriceSeries, days: &impl Holds) -> Option<Vec<(u64, Option<u64>)>> {
+    match series {
+        PriceSeries::Option { side, strike_paise } => {
+            Some(days.candle_minutes()?.option_volumes(*side, *strike_paise))
+        }
+        _ => {
+            let (symbol, pick) = stock_leg(series)?;
+            days.stock_traded()?.volumes(symbol, pick)
+        }
+    }
+}
+
+fn candle_stamps(series: &PriceSeries, days: &impl Holds) -> Option<Vec<Stamp>> {
+    match series {
+        PriceSeries::Option { side, strike_paise } => {
+            Some(days.candle_minutes()?.option_stamps(*side, *strike_paise))
+        }
+        _ => {
+            let (symbol, pick) = stock_leg(series)?;
+            days.stock_traded()?.stamps(symbol, pick)
+        }
+    }
 }
 
 impl<'r, D: Holds> View<'r, D> {
@@ -143,12 +184,7 @@ impl<'r, D: Holds> View<'r, D> {
         let samples = series.all_samples(&self.days);
         let close = unix_second(date, close);
         let on_candles = self.days.walked().zip(target_grid(timeframe, close));
-        let volumes = match (&series, self.days.candle_minutes()) {
-            (PriceSeries::Option { side, strike_paise }, Some(minutes)) => {
-                Some(minutes.option_volumes(*side, *strike_paise))
-            }
-            _ => None,
-        };
+        let volumes = candle_volumes(&series, &self.days);
         let bars = match on_candles {
             Some((walked, target)) => {
                 let read = (self.days.built(), volumes.as_deref());
@@ -156,12 +192,8 @@ impl<'r, D: Holds> View<'r, D> {
             }
             None => day_bars(date, timeframe, close, samples.iter().copied()),
         };
-        let stamps = match (&series, self.days.candle_minutes()) {
-            (PriceSeries::Option { side, strike_paise }, Some(minutes)) => {
-                minutes.option_stamps(*side, *strike_paise)
-            }
-            _ => minute_stamps(unix_second(date, BAR_ORIGIN), &samples),
-        };
+        let stamps = candle_stamps(&series, &self.days)
+            .unwrap_or_else(|| minute_stamps(unix_second(date, BAR_ORIGIN), &samples));
         self.tracked.push(TrackedBars {
             series,
             timeframe,

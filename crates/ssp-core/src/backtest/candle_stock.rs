@@ -1,5 +1,5 @@
 use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
-use super::candle_run::reads_vwap;
+use super::candle_run::reads_volume;
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
 use super::session::RunDays;
@@ -53,12 +53,15 @@ pub(super) fn simulate_stock(
     extras: &Extras<'_>,
     (progress, stop): (&mut dyn FnMut(&Progress), &AtomicBool),
 ) -> Result<(StockSource, Simulated, Survey), RunError> {
-    let source = stock_source(candles.root, symbol, candles.path, document)?.with_chain(|chain| {
-        chain
-            .with_sessions(input.tables.sessions.into())
-            .with_iv(candles.iv)
-            .with_minutes(reads_vwap(document))
-    });
+    let traded = reads_volume(document);
+    let source = stock_source(candles.root, symbol, candles.path, document)?
+        .with_traded(traded)
+        .with_chain(|chain| {
+            chain
+                .with_sessions(input.tables.sessions.into())
+                .with_iv(candles.iv)
+                .with_minutes(traded)
+        });
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let expiries = stock_survey(&source, (&mut days, input.registry), stop)?;
@@ -232,3 +235,7 @@ fn unregistered(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stocks.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_volume.rs"]
+mod volume_tests;

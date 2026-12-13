@@ -2,7 +2,7 @@ use super::candle::CandleRun;
 use super::input::RunError;
 use crate::candles::names::{Segment, Timeframe, folder_name};
 use crate::exchange::Exchange;
-use crate::expr::{ExtraColumn, FeedKind, Program};
+use crate::expr::{FeedKind, Program};
 use crate::registry::key::Key;
 use crate::spec::breakout::range_days;
 use crate::spec::document::{Document, Instrument, Underlying};
@@ -113,13 +113,12 @@ fn refused_stock(
         return None;
     }
     let compiled = programs(document);
-    let vwap = compiled.iter().any(|program| {
-        !program.straddle_vwaps().is_empty()
-            || program.extra_columns().contains(&ExtraColumn::Volume)
-    });
-    if vwap {
+    if compiled
+        .iter()
+        .any(|program| !program.straddle_vwaps().is_empty())
+    {
         return Some(format!(
-            "a VWAP on a stock strategy ({symbol}) on candles {LATER}"
+            "a straddle VWAP is worked from an option chain's candles, which a stock strategy ({symbol}) on its equity and futures does not read"
         ));
     }
     let reads_vix = document.filters.vix.is_some()

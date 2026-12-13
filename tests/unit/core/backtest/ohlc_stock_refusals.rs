@@ -100,14 +100,30 @@ fn a_stock_strategy_reading_india_vix_is_refused_naming_why() {
 }
 
 #[test]
-fn a_stock_strategy_reading_a_vwap_is_refused_naming_why() {
+fn a_stock_strategy_reading_its_own_vwap_or_a_bar_s_volume_is_taken() {
+    for condition in [
+        r#"spot > vwap(bar(spot, "1m"))"#,
+        r#"bar(spot, "1m").volume > 0"#,
+    ] {
+        let mut document = on_a_stock("M&M", json!([equity(), future()]));
+        document["exit_conditions"] = json!([{ "exit": "all", "expr": condition }]);
+        assert_eq!(
+            refusal(document, Some(BarTimeframe::M1)),
+            Ok(()),
+            "{condition}"
+        );
+    }
+}
+
+#[test]
+fn a_straddle_vwap_on_a_stock_strategy_with_no_option_leg_is_refused_naming_why() {
     let mut document = on_a_stock("M&M", json!([equity()]));
     document["exit_conditions"] =
         json!([{ "exit": "all", "expr": "spot > straddle_vwap(\"atm\")" }]);
     let refused = refusal(document, Some(BarTimeframe::M1)).unwrap_err();
     assert_eq!(
         refused,
-        "a VWAP on a stock strategy (M&M) on candles waits on C1's later tasks"
+        "a straddle VWAP is worked from an option chain's candles, which a stock strategy (M&M) on its equity and futures does not read"
     );
 }
 

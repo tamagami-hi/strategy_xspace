@@ -9,6 +9,7 @@ use crate::candles::built::Built;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
+use crate::candles::stock_traded::StockTraded;
 use crate::clock::{ClockError, Opens, within_budget};
 use std::path::PathBuf;
 use time::Date;
@@ -42,6 +43,7 @@ pub struct SourceDays {
     from_store: bool,
     candle_iv: Option<CandleIv>,
     candle_minutes: Option<CandleMinutes>,
+    stock_traded: Option<StockTraded>,
     walked: Option<Walked>,
     built: Option<Built>,
 }
@@ -55,6 +57,7 @@ impl SourceDays {
             from_store: false,
             candle_iv: None,
             candle_minutes: None,
+            stock_traded: None,
             walked: None,
             built: None,
         }
@@ -84,6 +87,17 @@ impl SourceDays {
 
     pub fn candle_minutes(&self) -> Option<&CandleMinutes> {
         self.candle_minutes.as_ref()
+    }
+
+    pub fn with_stock_traded(self, traded: StockTraded) -> Self {
+        Self {
+            stock_traded: Some(traded),
+            ..self
+        }
+    }
+
+    pub fn stock_traded(&self) -> Option<&StockTraded> {
+        self.stock_traded.as_ref()
     }
 
     pub fn with_walked(self, walked: Walked) -> Self {
@@ -140,6 +154,10 @@ impl SourceDays {
                 .candle_minutes
                 .as_ref()
                 .map_or(0, CandleMinutes::heap_bytes)
+            + self
+                .stock_traded
+                .as_ref()
+                .map_or(0, StockTraded::heap_bytes)
             + self.built.as_ref().map_or(0, Built::heap_bytes)
     }
 }
@@ -179,6 +197,7 @@ impl Opens for Sources {
             from_store: false,
             candle_iv: None,
             candle_minutes: None,
+            stock_traded: None,
             walked: None,
             built: None,
         })
