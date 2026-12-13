@@ -14,7 +14,7 @@ import { useReplayMargin } from '../replay/useReplayMargin'
 import styles from '../styles/simulator.module.css'
 import { GreeksFigures } from './GreeksFigures'
 import { payoffFigure } from './payoffFigure'
-import { type BookPayoff, fillsOf } from './useBookPayoff'
+import { type BookPayoff, fillsOf, includedMtm } from './useBookPayoff'
 
 const PERCENT = 100
 const UNPRICED = 'a leg’s price is unknown at this second'
@@ -88,7 +88,8 @@ interface ShownProps {
 function Shown({ payoff, book, spot, timesLot, onTimesLot }: ShownProps) {
   const theme = useChartTheme()
   const total = book.total_paise
-  const figure = useMemo(() => payoffFigure(payoff, spot, total, theme), [payoff, spot, total, theme])
+  const mtm = includedMtm(book.legs, payoff)
+  const figure = useMemo(() => payoffFigure(payoff, spot, mtm, theme), [payoff, spot, mtm, theme])
   return (
     <>
       <div className={styles.figures}>

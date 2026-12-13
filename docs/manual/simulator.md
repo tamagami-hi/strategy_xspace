@@ -72,7 +72,7 @@ The **Payoff** tab works out the included legs at the second shown:
 - **Margin in use:** SPAN, exposure and premium, from the exchange's SPAN files for the day, as the replay works out a strategy's margin. With nothing held it says so; where the files cannot give a figure it says why.
 - **Total MTM**, **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
 - **Delta, Gamma, Theta and Vega**, with **Multiply by the lot size**.
-- **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the MTM now as a marker, over the spot ±8%.
+- **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the included legs' MTM now, realised and open, as a marker (none while one of them has no price), over the spot ±8%.
 
 How the figures are made:
 
