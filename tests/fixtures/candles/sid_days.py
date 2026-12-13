@@ -6,7 +6,8 @@ where its `frames` would write it. SIDS/ holds 2026-10-29, the archive's and
 the matrix fixtures' date, at 1MIN:
 
 - EQUITY/NSE: M&M, which the matrix fixture's STOCKS day holds too, and INFY,
-  which only this file holds.
+  which only this file holds, with a BE, an SM and an ST symbol between them,
+  series that are no stock's key, as the real EQUITY headers list them.
 - FUTURES/NSE/M_M: M&M's futures of 2026-11-24, which the matrix fixture's
   STOCKS day holds too, and of 2027-02-23, which only this file holds. M&M is
   a stock because the day's EQUITY header lists it.
@@ -28,6 +29,7 @@ DAY = date(2026, 10, 29)
 MINUTES = (0, 1, 2)
 MM = "NSE:M&M-EQ"
 INFY = "NSE:INFY-EQ"
+OTHER_SERIES = ("NSE:SUZLON-BE", "NSE:ACCENTMIC-SM", "NSE:SRM-ST")
 MM_FUTURES = (("NSE:M&M26NOVFUT", "2026-11-24"), ("NSE:M&M27FEBFUT", "2027-02-23"))
 NEXT50_FUTURE = ("NSE:NIFTYNXT5026NOVFUT", "2026-11-24")
 FNO_FUTURE = ("NSE:NIFTY26NOVFUT", "2026-11-24")
@@ -47,8 +49,11 @@ def cells(days, opening: int, volume: int, oi: int = 0) -> dict:
 
 
 def write_equity(out: Path, codec, days) -> Path:
-    items = tuple(days.Instrument(s, "equity", "", 0, "") for s in (MM, INFY))
+    listed = (MM, *OTHER_SERIES[:1], INFY, *OTHER_SERIES[1:])
+    items = tuple(days.Instrument(s, "equity", "", 0, "") for s in listed)
     table = {MM: cells(days, 320_000, 900), INFY: cells(days, 150_000, 700)}
+    for at, symbol in enumerate(OTHER_SERIES):
+        table[symbol] = cells(days, 5_000 + 1_000 * at, 100)
     return days.write_candles(out, codec, days.EQUITY, "EQUITY", DAY, table, items)
 
 

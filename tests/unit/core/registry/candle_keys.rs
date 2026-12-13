@@ -213,6 +213,20 @@ fn an_equity_file_lists_its_stocks_in_its_headers_order() {
 }
 
 #[test]
+fn an_equity_files_be_sm_and_st_symbols_are_skipped_by_name_and_its_eq_stocks_kept() {
+    let relative = "1MIN/EQUITY/NSE/2026/2026-10-29.bin.zst";
+    let header = candle_header(&sids(), &place(relative)).unwrap();
+    let series: Vec<&str> = header
+        .instruments
+        .iter()
+        .filter_map(|item| item.symbol.rsplit_once('-').map(|(_, series)| series))
+        .collect();
+    assert_eq!(series, ["EQ", "BE", "EQ", "SM", "ST"]);
+    let kept = ["EQ:NSE:M&M", "EQ:NSE:INFY"].map(String::from).to_vec();
+    assert_eq!(keys_in(&sids(), relative), Ok(kept));
+}
+
+#[test]
 fn a_file_at_the_other_exchanges_folder_or_a_vix_derivative_has_no_key() {
     let empty = tempfile::tempdir().unwrap();
     for (relative, reason) in [

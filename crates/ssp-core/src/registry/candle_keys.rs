@@ -268,6 +268,7 @@ fn stock_keys(header: &CandleHeader, exchange: Exchange) -> Result<Vec<Key>, Lef
     header
         .instruments
         .iter()
+        .filter(|item| !other_series(item, exchange))
         .map(|item| {
             if item.kind != EQUITY_KIND || !plain(item) {
                 return Err(LeftOut::NoKey(OTHER_KIND));
@@ -277,6 +278,14 @@ fn stock_keys(header: &CandleHeader, exchange: Exchange) -> Result<Vec<Key>, Lef
             Ok(Key::Stock { symbol })
         })
         .collect()
+}
+
+fn other_series(item: &Instrument, exchange: Exchange) -> bool {
+    let named = item
+        .symbol
+        .strip_prefix(exchange.name())
+        .and_then(|rest| rest.strip_prefix(':'));
+    item.kind == EQUITY_KIND && named.is_some_and(|named| !named.ends_with(EQUITY_SUFFIX))
 }
 
 fn derivative_keys(header: &CandleHeader, holder: &Holder) -> Result<Vec<Key>, LeftOut> {

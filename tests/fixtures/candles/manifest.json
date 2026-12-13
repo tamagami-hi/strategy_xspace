@@ -26947,10 +26947,10 @@
  "sid_files": [
   {
    "path": "SIDS/1MIN/EQUITY/NSE/2026/2026-10-29.bin.zst",
-   "bytes": 241,
-   "sha256": "d565753602e75186bd07b40bcedb2c5f1ef047694ce6df508a4a02de1f9fd4d8",
-   "body_bytes": 1118,
-   "body_sha256": "1a1d3cb43de19ffae12cfd16e8e9572953172290a7dfbb7ba8199aaf8f4684a1",
+   "bytes": 358,
+   "sha256": "ee3fae26e5e7e6e916605ec1e187c6ad7aebfcd955ff032a82cb7118e57775b8",
+   "body_bytes": 2096,
+   "body_sha256": "d958fa4ba7a08845b45f090eb18d26cab2677da7e128178c47b29f802ff65d9c",
    "schema": "candles",
    "version": 2,
    "header": {
@@ -26969,7 +26969,28 @@
       "side": ""
      },
      {
+      "symbol": "NSE:SUZLON-BE",
+      "kind": "equity",
+      "expiry": "",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
       "symbol": "NSE:INFY-EQ",
+      "kind": "equity",
+      "expiry": "",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:ACCENTMIC-SM",
+      "kind": "equity",
+      "expiry": "",
+      "strike_paise": 0,
+      "side": ""
+     },
+     {
+      "symbol": "NSE:SRM-ST",
       "kind": "equity",
       "expiry": "",
       "strike_paise": 0,
@@ -26986,11 +27007,11 @@
    ],
    "tallies": {
     "instruments": {
-     "cells": 6,
+     "cells": 15,
      "flags": {
-      "1": 6,
-      "2": 6,
-      "4": 6,
+      "1": 15,
+      "2": 15,
+      "4": 15,
       "8": 0,
       "16": 0,
       "32": 0,
@@ -26998,11 +27019,11 @@
       "128": 0
      },
      "sums": {
-      "open": 1410600,
-      "high": 1411500,
-      "low": 1410000,
-      "close": 1410840,
-      "volume": 4800,
+      "open": 1465500,
+      "high": 1467750,
+      "low": 1464000,
+      "close": 1466100,
+      "volume": 5700,
       "oi": 0
      },
      "greeks": {
