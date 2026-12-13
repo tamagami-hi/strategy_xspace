@@ -77,7 +77,8 @@ The **Payoff** tab works out the included legs at the second shown:
 How the figures are made:
 
 - **At expiry:** each included leg's value at the horizon, less its entry, times its quantity, plus what its exits have realised. The horizon is the nearest expiry among the included legs; a future that expires later is carried to it at the repo rate.
-- **Max profit, Max loss and Breakevens** are exact, from the payoff's corners and its slope beyond the last strike. A side with no cap reads **Unlimited**, and Risk/reward then says it needs both a bounded profit and a bounded loss.
+- **Max profit, Max loss and Breakevens** are exact, from the payoff's corners and its slope beyond the last strike. A side with no cap reads **Unlimited**.
+- **Risk/reward** is the size of the max loss over the max profit: 2.00 risks ₹2 for each ₹1 the book can make. It is unknown, and says why, when either side is unlimited or unknown, or the book has no profit or no loss at expiry.
 - **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens; the figure names this basis under it, in the server's words.
 - **Today (T+0) and the Greeks** are Black-76 at each option's own IV at the second: on a day of seconds from the chain's bid and ask, on a candle day FYERS' IV for the minute, at the repo rate in force, with time run to the expiry's close.
 

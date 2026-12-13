@@ -41,6 +41,17 @@ describe('the simulator payoff', () => {
     expect(screen.getByRole('img', { name: 'Payoff at expiry and today' })).toBeInTheDocument()
   })
 
+  it('shows risk/reward as the max loss over the max profit', async () => {
+    await payoffShown(payoffOf({ max_loss_paise: -2_605_200, max_loss_unbounded: false, risk_reward: 0.5 }))
+    await waitFor(() => expect(figure('Risk/reward')).toHaveTextContent('2.00'))
+    expect(figure('Risk/reward')).not.toHaveTextContent('0.50')
+  })
+
+  it('says why risk/reward is unknown when a side has no loss', async () => {
+    await payoffShown(payoffOf({ max_loss_paise: 0, max_loss_unbounded: false, risk_reward: null }))
+    await waitFor(() => expect(figure('Risk/reward')).toHaveTextContent('unknown: it needs both a profit and a loss'))
+  })
+
   it('names each unknown with the server’s words and never makes a figure up', async () => {
     const unknown = payoffOf({
       greeks: null,
@@ -52,11 +63,13 @@ describe('the simulator payoff', () => {
       breakevens_paise: null,
       pop: null,
       pop_unknown: { code: 'other_expiry', words: 'the chain at the second has no ATM IV for the horizon’s expiry' },
+      risk_reward: null,
       unknown: { code: 'no_chain', words: 'no chain file holds the day' },
     })
     await payoffShown(unknown)
     await waitFor(() => expect(figure('Max profit')).toHaveTextContent('unknown: no chain file holds the day'))
     expect(figure('Breakevens')).toHaveTextContent('unknown: no chain file holds the day')
+    expect(figure('Risk/reward')).toHaveTextContent('unknown: no chain file holds the day')
     expect(figure('POP')).toHaveTextContent('unknown: the chain at the second has no ATM IV for the horizon’s expiry')
     expect(figure('Delta')).toHaveTextContent('unknown: leg 2: the put has no quote at the second')
   })

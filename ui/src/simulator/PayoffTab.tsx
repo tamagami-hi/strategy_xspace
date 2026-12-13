@@ -63,13 +63,14 @@ function breakevens(payoff: Payoff) {
 }
 
 function ratio(payoff: Payoff) {
-  if (payoff.risk_reward !== null) {
-    return payoff.risk_reward.toFixed(2)
+  const { max_profit_paise: profit, max_loss_paise: loss } = payoff
+  if (payoff.max_profit_unbounded === true || payoff.max_loss_unbounded === true) {
+    return why(payoff, UNBOUNDED_RATIO)
   }
-  if (payoff.unknown !== null) {
+  if (profit === null || loss === null) {
     return why(payoff)
   }
-  return why(payoff, payoff.max_profit_unbounded || payoff.max_loss_unbounded ? UNBOUNDED_RATIO : NO_RATIO)
+  return profit > 0 && loss < 0 ? (Math.abs(loss) / profit).toFixed(2) : why(payoff, NO_RATIO)
 }
 
 function chance(payoff: Payoff) {
