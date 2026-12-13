@@ -1,6 +1,6 @@
 use crate::replay::ended::{Ended, ended_of, unended_pnl};
 use crate::replay::margin::MarginBook;
-use crate::replay::step_day::{StepDay, Warm};
+use crate::replay::step_day::{CandleStep, StepDay, Warm};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::backtest::RunError;
@@ -57,6 +57,7 @@ pub struct Attached {
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,
     pub labels: Vec<String>,
+    pub candle: Option<CandleStep>,
 }
 
 pub struct Stepper<'a, D = Arc<DayColumns>> {
@@ -143,6 +144,14 @@ fn event(event: &Event) -> Value {
     })
 }
 
+fn seeded(attached: &Attached) -> Vec<Value> {
+    let events = attached
+        .candle
+        .as_ref()
+        .map(|candle| candle.events.as_slice());
+    events.unwrap_or_default().iter().map(event).collect()
+}
+
 fn closed(trade: &Trade) -> Value {
     json!({
         "leg": trade.leg,
@@ -174,6 +183,9 @@ pub fn range_of<D: StepDay>(
 }
 
 fn vix_for<D: StepDay>(attached: &Attached, day: &D) -> VixDay {
+    if let Some(candle) = &attached.candle {
+        return candle.vix();
+    }
     match &attached.vix {
         Some(vix) => VixDay::of(Some(Arc::clone(vix))),
         None => day.own_vix(),
@@ -205,7 +217,10 @@ fn setup_of<'a>(
         minute_rows: &attached.minute_rows,
         entries_end: None,
         pricing: None,
-        ticks: None,
+        ticks: attached
+            .candle
+            .as_ref()
+            .and_then(|candle| candle.ticks.as_ref()),
     }
 }
 
@@ -223,7 +238,10 @@ fn fresh_expressions(attached: &Attached) -> Result<Option<ExpressionDay<'_>>, S
     let Some(state) = &attached.expressions else {
         return Ok(None);
     };
-    let fresh = Expressions::of(&attached.document)?;
+    let fresh = match &attached.candle {
+        Some(candle) => candle.expressions(&attached.document)?,
+        None => Expressions::of(&attached.document)?,
+    };
     let mut fresh = fresh.ok_or("the strategy's expressions are gone")?;
     fresh.set_named_vix(attached.named_vix.clone());
     *state.lock().unwrap_or_else(PoisonError::into_inner) = fresh;
@@ -259,7 +277,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
             ended: None,
             traded: Vec::new(),
             fills: Vec::new(),
-            events: Vec::new(),
+            events: seeded(attached),
             sent: Sent::default(),
             stop: AtomicBool::new(false),
             last_levels: None,
@@ -272,10 +290,10 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.ended = None;
         self.traded.clear();
         self.fills.clear();
-        self.events.clear();
+        self.events = seeded(self.attached);
         self.step_to(second)?;
         self.fills.clear();
-        self.events.clear();
+        self.events = seeded(self.attached);
         Ok(())
     }
 

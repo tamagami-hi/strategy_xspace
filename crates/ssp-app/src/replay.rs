@@ -1,6 +1,7 @@
 pub mod alert_market;
 pub mod alerts;
 pub mod attach;
+pub mod attach_candles;
 pub mod attach_stock;
 pub mod attached;
 pub mod book;

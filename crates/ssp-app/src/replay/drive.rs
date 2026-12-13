@@ -16,6 +16,7 @@ use std::time::Duration as Wait;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
+const NO_MINUTES: &str = "a candle day's strategy needs its minutes run's day (SIM-28)";
 const POLL: Wait = Wait::from_millis(10);
 const IDLE_AFTER: Duration = Duration::minutes(30);
 fn held_at(attached: &Attached, switched_on: bool, now: OffsetDateTime) -> Held {
@@ -122,8 +123,15 @@ pub fn run(thread: Thread) {
             };
             let priced = Priced::of_candles(&candles);
             let hand = manual.map(|manual| (manual, View::new(candles.days(), &registry)));
+            let stepped = attached
+                .as_ref()
+                .map(|attached| match &attached.candle {
+                    Some(candle) => Stepper::open(attached, &registry, Arc::clone(&candle.day)),
+                    None => Err(NO_MINUTES.to_string()),
+                })
+                .transpose();
             drive(
-                Session::started(replay, priced, Ok(None), hand, outlets, now),
+                Session::started(replay, priced, stepped, hand, outlets, now),
                 driver,
             );
         }

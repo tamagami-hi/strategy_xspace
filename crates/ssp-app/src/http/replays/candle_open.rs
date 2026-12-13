@@ -4,6 +4,9 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
 use crate::http::error::ApiError;
+use crate::http::replays::registered::registry_read;
+use crate::replay::attach::{AttachBody, attached_of};
+use crate::replay::attach_candles::{Walked, minute_attached, minutes_asked};
 use crate::replay::candle_future::futures_listed;
 use crate::replay::day::{ReplayDay, Watched};
 use axum::Json;
@@ -22,7 +25,6 @@ const ARCHIVE: &str = "archive";
 const CANDLES: &str = "candles";
 const SOURCES: &str = "archive or candles";
 const NO_CHAIN: &str = "no chain file for this day";
-const WAITS_FOR_OHLC: &str = "a strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (SIM-16)";
 const LAST_PRICES: [Column; 1] = [Column::Price(PriceField::Ltp)];
 
 pub(super) fn candles_asked(source: Option<&str>) -> Result<bool, ApiError> {
@@ -86,6 +88,19 @@ async fn candle_day(
     Ok(((watched, day, None, Registry::default()), candles))
 }
 
+async fn minutes_followed(
+    state: &AppState,
+    signed: &SignedIn,
+    (asked, walked): (&AttachBody, Walked),
+    (watched, day, _, _): Watching,
+    date: Date,
+) -> Result<Watching, ApiError> {
+    let attached = attached_of(state, signed, asked, (&watched, &walked), date).await?;
+    let registry = registry_read(state)?;
+    let attached = minute_attached(state, attached, walked, date, registry.clone()).await?;
+    Ok((watched, day, Some(attached), registry))
+}
+
 pub(super) async fn open_candles(
     state: &AppState,
     signed: &SignedIn,
@@ -93,9 +108,7 @@ pub(super) async fn open_candles(
     date: Date,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let root = candle_root(state)?;
-    if body.strategy.is_some() {
-        return Err(ApiError::unconfigured(WAITS_FOR_OHLC));
-    }
+    let walked = body.strategy.as_ref().map(minutes_asked).transpose()?;
     let most = most_replays(state).await?;
     let kinds = listed_kinds(state, &body.underlying)?;
     let index = Underlying::from_name(&body.underlying).filter(|_| kinds.contains(&INDEX));
@@ -111,6 +124,12 @@ pub(super) async fn open_candles(
             candle_day(watched, DAY_BUDGET_BYTES, read).await?
         }
         None => return Err(ApiError::not_found()),
+    };
+    let watching = match (&body.strategy, walked) {
+        (Some(asked), Some(walked)) => {
+            minutes_followed(state, signed, (asked, walked), watching, date).await?
+        }
+        _ => watching,
     };
     let mut answer = session_opened(state, signed, most, watching).await?;
     answer["source"] = json!(CANDLES);

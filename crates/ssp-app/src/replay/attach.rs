@@ -9,6 +9,7 @@ use crate::http::replays::day_refused;
 use crate::http::run_setup::{capital_refused, fill_of, issues_of};
 use crate::jobs::hold;
 use crate::jobs::market::{market_rows, minute_rows};
+use crate::replay::attach_candles::Walked;
 use crate::replay::attached::{Attached, range_of};
 use crate::replay::day::Watched;
 use crate::replay::open_day;
@@ -19,7 +20,6 @@ use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
-use ssp_core::backtest::input::FillModel;
 use ssp_core::backtest::matrix::{name, source_kind};
 use ssp_core::backtest::prior::{Past, WindowDay};
 use ssp_core::backtest::run::{applied, run_labels};
@@ -35,12 +35,11 @@ use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{prior_dates, prior_range};
 use ssp_core::spec::document::{Document, Underlying as Traded};
 use ssp_core::spec::expr_texts::programs;
-use ssp_core::spec::expressions::Expressions;
 use ssp_core::spec::read_params::defaults;
 use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
-use ssp_core::spec::series::{DataMode, check_run};
+use ssp_core::spec::series::{DataMode, RunData, check_run};
 use ssp_core::spec::validate::validate;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -49,6 +48,7 @@ use time::Date;
 use uuid::Uuid;
 
 const PER_SECOND_REPLAY: &str = "the strategy cannot run on a per-second replay day as it is";
+const MINUTE_REPLAY: &str = "the strategy cannot run on a candle day as its minutes run would not";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -65,6 +65,10 @@ pub struct AttachBody {
     pub include_untrusted_days: bool,
     #[serde(default)]
     pub special_sessions: SpecialSessions,
+    #[serde(default)]
+    pub bar_timeframe: Option<String>,
+    #[serde(default)]
+    pub candles: Option<serde_json::Value>,
 }
 
 fn refused(path: &str, problem: &str) -> ApiError {
@@ -88,7 +92,11 @@ fn trades_another(version: i32, trades: &str, asked: &str) -> ApiError {
     )
 }
 
-fn checked(document: &Document, version: i32, watched: &Watched) -> Result<(), ApiError> {
+fn checked(
+    document: &Document,
+    (version, run): (i32, RunData),
+    watched: &Watched,
+) -> Result<(), ApiError> {
     let trades = name(document);
     match watched {
         Watched::Stock(symbol) => {
@@ -107,10 +115,14 @@ fn checked(document: &Document, version: i32, watched: &Watched) -> Result<(), A
         }
         Watched::Index(_) => {}
     }
-    let issues = issues_of(&check_run(document, DataMode::PerSecond, None));
+    let issues = issues_of(&check_run(document, run.0, run.1));
+    let words = match run.0 {
+        DataMode::PerSecond => PER_SECOND_REPLAY,
+        _ => MINUTE_REPLAY,
+    };
     match issues.is_empty() {
         true => Ok(()),
-        false => Err(ApiError::cannot_run(PER_SECOND_REPLAY, issues)),
+        false => Err(ApiError::cannot_run(words, issues)),
     }
 }
 
@@ -118,7 +130,7 @@ pub(crate) async fn attached_of(
     state: &AppState,
     signed: &SignedIn,
     asked: &AttachBody,
-    watched: &Watched,
+    (watched, walked): (&Watched, &Walked),
     date: Date,
 ) -> Result<Attached, ApiError> {
     let pool = state.pool()?;
@@ -143,9 +155,9 @@ pub(crate) async fn attached_of(
         ApiError::validation("the strategy cannot be attached", vec![problem])
     })?;
     let delay = fill.delay_seconds.map(|seconds| seconds.unsigned_abs());
-    let model = FillModel::from_name(fill.model)
-        .and_then(|model| model.per_second(delay).ok())
-        .ok_or_else(|| refused("fill_model", "next_touch, same_touch or ltp"))?;
+    let model = walked.model(fill.model, delay).map_err(|problem| {
+        ApiError::validation("the strategy cannot be attached", vec![problem])
+    })?;
     if let Some((path, problem)) = capital_refused(asked.capital_paise) {
         return Err(refused(path, problem));
     }
@@ -165,9 +177,9 @@ pub(crate) async fn attached_of(
     let sessions_per_year = exchange(&document)
         .map_err(|_| Unannualised::Unclassified)
         .and_then(|exchange| sessions_before(date, exchange, &holidays));
-    checked(&document, asked.strategy_version, watched)?;
+    checked(&document, (asked.strategy_version, walked.run()), watched)?;
     let traded = Underlying::from_name(name(&document));
-    let expressions = Expressions::of(&document).map_err(ApiError::internal)?;
+    let expressions = walked.expressions(&document).map_err(ApiError::internal)?;
     let settings = run_settings(&document, asked.special_sessions);
     Ok(Attached {
         document,
@@ -204,6 +216,7 @@ pub(crate) async fn attached_of(
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
         labels: run_labels(model.latency() == 0, &saved),
+        candle: None,
     })
 }
 

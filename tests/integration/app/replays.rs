@@ -25,6 +25,7 @@ pub mod candles;
 mod candles_lines;
 mod candles_series;
 mod candles_stock;
+mod candles_strategy;
 mod chain;
 mod closed;
 mod day_end;

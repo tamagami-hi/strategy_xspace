@@ -16,7 +16,6 @@ use time::{Date, OffsetDateTime};
 
 const MINUTE_MS: u64 = 60_000;
 const NO_CHAIN: &str = "no chain file for this day";
-const WAITS_FOR_OHLC: &str = "a strategy cannot run on a candle day yet: it needs the OHLC data mode (ENG-3), which waits for C1 (SIM-16)";
 const IN_THE_SESSION: OffsetDateTime = datetime!(2026-11-02 10:00:00 +05:30);
 
 pub fn day_of(name: &str, date: Date) -> CandleReplayDay {
@@ -225,7 +224,7 @@ async fn a_spot_only_day_opens_with_its_spot_and_vix_and_says_it_has_no_chain() 
 }
 
 #[tokio::test]
-async fn a_candle_day_takes_no_strategy_and_no_other_source() {
+async fn a_candle_day_asks_its_strategy_for_candle_settings_and_takes_no_other_source() {
     let held = candle_app(Some(&candle_root())).await;
     let strategy = json!({
         "strategy_id": "01a18e00-0000-7000-8000-000000000002",
@@ -238,9 +237,17 @@ async fn a_candle_day_takes_no_strategy_and_no_other_source() {
         .app
         .call(Method::POST, REPLAYS, &held.ann, Some(body))
         .await;
-    assert_eq!(reply.status, 422, "{}", reply.text);
-    assert_eq!(reply.body["error"]["code"], "unconfigured");
-    assert_eq!(reply.body["error"]["message"], WAITS_FOR_OHLC);
+    assert_eq!(reply.status, 400, "{}", reply.text);
+    let paths: Vec<&Value> = reply.body["error"]["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|detail| &detail["path"])
+        .collect();
+    assert_eq!(
+        paths,
+        ["bar_timeframe", "candles.path", "candles.slippage_paise"]
+    );
     let body = json!({"date": "2024-03-28", "underlying": "SENSEX", "source": "seconds"});
     let reply = held
         .app

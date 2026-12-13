@@ -12,6 +12,7 @@ use crate::replay::attach::{
     AttachBody, Opening, archived_dates, attached_of, columns_of, named_vix_of, prior_of, trusted,
     vix_of, warm_of, with_past,
 };
+use crate::replay::attach_candles::seconds_only;
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
 use crate::replay::day::{ReplayDay, Watched};
@@ -89,8 +90,8 @@ async fn index_day(
     let sources = state.sources.clone().ok_or_else(unconfigured)?;
     let attached = match &body.strategy {
         Some(asked) => {
-            let watched = Watched::Index(underlying);
-            Some(attached_of(state, signed, asked, &watched, date).await?)
+            let (watched, walked) = (Watched::Index(underlying), seconds_only(asked)?);
+            Some(attached_of(state, signed, asked, (&watched, &walked), date).await?)
         }
         None => None,
     };
@@ -125,7 +126,10 @@ async fn stock_day(
     let sources = state.sources.clone().ok_or_else(unconfigured)?;
     let watched = Watched::Stock(body.underlying.clone());
     let attached = match &body.strategy {
-        Some(asked) => Some(attached_of(state, signed, asked, &watched, date).await?),
+        Some(asked) => {
+            let walked = seconds_only(asked)?;
+            Some(attached_of(state, signed, asked, (&watched, &walked), date).await?)
+        }
         None => None,
     };
     let listed = matrix_day_files(&sources.archive, MatrixKind::Stocks, date);
