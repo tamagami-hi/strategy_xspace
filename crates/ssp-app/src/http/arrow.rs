@@ -41,7 +41,7 @@ pub enum Cell {
 
 pub type Column = (&'static str, Cell);
 
-pub const DAY_COLUMNS: [Column; 26] = [
+pub const DAY_COLUMNS: [Column; 27] = [
     ("date", Cell::Text),
     ("status", Cell::Text),
     ("trades", Cell::Whole),
@@ -68,6 +68,7 @@ pub const DAY_COLUMNS: [Column; 26] = [
     ("removed_by", Cell::Text),
     ("pct_slippage_paise", Cell::Whole),
     ("unknown", Cell::Object),
+    ("left_out", Cell::Object),
 ];
 
 pub const POINT_COLUMNS: [Column; 6] = [
@@ -98,7 +99,7 @@ impl Cell {
             Self::Flag => Arc::new(cells.map(Value::as_bool).collect::<BooleanArray>()),
             Self::Object => Arc::new(
                 cells
-                    .map(|cell| Some(cell.to_string()))
+                    .map(|cell| (!cell.is_null()).then(|| cell.to_string()))
                     .collect::<StringArray>(),
             ),
         }

@@ -4,6 +4,7 @@ use crate::http::error::ApiError;
 use crate::http::results::{Opened, table};
 use crate::jobs::charged::run_kind;
 use serde_json::{Value, json};
+use ssp_core::backtest::input::LeftOut;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
@@ -14,6 +15,8 @@ use ssp_core::results::json::read_json;
 use ssp_core::results::trades::TRADES_FILE;
 use ssp_core::results::view::{ViewDay, ViewTrade};
 use ssp_core::tables::{BrokeragePlanRow, InstrumentKind};
+use std::collections::BTreeMap;
+use time::Date;
 
 struct Seen {
     name: String,
@@ -27,6 +30,24 @@ pub(crate) fn fills_of(opened: &Opened) -> Result<Vec<Fill>, ApiError> {
 
 pub(crate) fn marked(mut row: Value, parts: Vec<&'static str>) -> Value {
     row["unknown"] = json!(parts);
+    row
+}
+
+pub(crate) fn left_out_of(opened: &Opened) -> Result<BTreeMap<Date, LeftOut>, ApiError> {
+    let path = opened.folder.join(RUN_FILE);
+    if !path.exists() {
+        return Ok(BTreeMap::new());
+    }
+    let record: RunRecord = read_json(&path).map_err(ApiError::internal)?;
+    let named = record.left_out.into_iter().map(|out| (out.date, out));
+    Ok(named.collect())
+}
+
+pub(crate) fn with_left_out(mut row: Value, out: Option<&LeftOut>) -> Value {
+    row["left_out"] = out.map_or(
+        Value::Null,
+        |out| json!({ "status": out.status, "detail": out.detail }),
+    );
     row
 }
 

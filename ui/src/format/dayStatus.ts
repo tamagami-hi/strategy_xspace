@@ -18,8 +18,14 @@ export function isLost(day: { status: string; first_entry_ts?: number | null }) 
   return day.status === 'no_data' && (day.first_entry_ts ?? null) !== null
 }
 
-export function dayStatusText(day: { status: string; first_entry_ts?: number | null }) {
-  return isLost(day) ? 'data lost' : statusText(day.status)
+interface ShownDay {
+  status: string
+  first_entry_ts?: number | null
+  left_out?: { status: string; detail: string } | null
+}
+
+export function dayStatusText(day: ShownDay) {
+  return isLost(day) ? 'data lost' : statusText(day.left_out?.status ?? day.status)
 }
 
 export function statusText(status: string) {

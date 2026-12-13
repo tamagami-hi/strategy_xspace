@@ -135,6 +135,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
             "spot_open_paise": 2_455_000, "spot_close_paise": 2_456_000, "gaps": 0,
             "data_source": "archive", "kept": true, "removed_by": null,
             "pct_slippage_paise": first.pct_slippage, "unknown": COMPONENTS,
+            "left_out": null,
         })
     );
     let trades = get(&done, owner, "trades").await;

@@ -334,6 +334,7 @@ export interface DayRow {
   kept: boolean
   removed_by: string | null
   unknown?: string[]
+  left_out?: { status: string; detail: string } | null
 }
 export interface TradeRow {
   trade_id: number

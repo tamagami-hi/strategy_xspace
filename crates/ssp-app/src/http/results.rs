@@ -13,7 +13,7 @@ use crate::http::filters::{
 };
 use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
 use crate::http::rows;
-use crate::http::unknowns::{fills_of, marked, unknowns_of};
+use crate::http::unknowns::{fills_of, left_out_of, marked, unknowns_of, with_left_out};
 use crate::jobs::builder::run_folder;
 use axum::Json;
 use axum::extract::State;
@@ -167,13 +167,17 @@ pub async fn daily(
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
     let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
+    let left_out = left_out_of(&opened)?;
     let kept: Vec<Value> = days
         .iter()
         .filter(|viewed| {
             let day = &viewed.day;
             filter.holds(day.date, day.dte_nearest, day.weekday)
         })
-        .map(|viewed| marked(rows::day(viewed), parts.day(&viewed.day)))
+        .map(|viewed| {
+            let row = marked(rows::day(viewed), parts.day(&viewed.day));
+            with_left_out(row, left_out.get(&viewed.day.date))
+        })
         .collect();
     match format {
         Format::Json => Ok(Json(json!({ "view": opened.name(), "days": kept })).into_response()),
