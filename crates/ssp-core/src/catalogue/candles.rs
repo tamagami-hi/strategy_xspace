@@ -1,5 +1,5 @@
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::index_days_at;
+use crate::candles::calendar::chain_days_at;
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::chain_place_at;
 use crate::candles::read::chain_header;
@@ -49,12 +49,10 @@ fn candle_entry(
 ) -> UnderlyingEntry {
     let name = underlying.name();
     let exchange = exchange_of(UnderlyingKind::Index, name);
-    let chain_days: Vec<Date> = index_days_at(inputs.root, name, inputs.timeframe)
-        .map(|calendar| calendar.days)
+    let chain_days: Vec<(Date, Timeframe)> = chain_days_at(inputs.root, name, inputs.timeframe)
         .unwrap_or_default()
         .into_iter()
-        .filter(|day| day.chain && query.holds(day.date))
-        .map(|day| day.date)
+        .filter(|(date, _)| query.holds(*date))
         .collect();
     let reasons = match exchange {
         None => vec![unclassified(name, Some(OPTIONS))],
@@ -64,8 +62,8 @@ fn candle_entry(
         instrument: OPTIONS,
         source: format!("{}/{CHAIN_FOLDER}/{name}", inputs.timeframe.folder()),
         canonical: None,
-        first_date: chain_days.first().map(Date::to_string),
-        last_date: chain_days.last().map(Date::to_string),
+        first_date: chain_days.first().map(|(date, _)| date.to_string()),
+        last_date: chain_days.last().map(|(date, _)| date.to_string()),
         days: chain_days.len() as u64,
         trusted_days: None,
         backtestable: Some(reasons.is_empty()),
@@ -92,10 +90,10 @@ fn option_reasons(
     inputs: &CandleInputs<'_>,
     (underlying, exchange): (Underlying, Exchange),
     query: &Query,
-    chain_days: &[Date],
+    chain_days: &[(Date, Timeframe)],
 ) -> Vec<Reason> {
     let name = underlying.name();
-    let Some(first) = chain_days.first().copied() else {
+    let Some(first) = chain_days.first().map(|(date, _)| *date) else {
         return vec![no_days(OPTIONS, name, query.from, query.to)];
     };
     let kind = InstrumentKind::IndexOption;
@@ -104,8 +102,8 @@ fn option_reasons(
         OPTIONS,
         name,
         kind,
-        chain_days.iter().filter_map(|date| {
-            let place = chain_place_at(inputs.timeframe, exchange, underlying, *date);
+        chain_days.iter().filter_map(|(date, folder)| {
+            let place = chain_place_at(*folder, exchange, underlying, *date);
             chain_header(inputs.root, &place)
                 .ok()
                 .map(|header| header.expiry_date)

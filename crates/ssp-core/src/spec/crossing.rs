@@ -20,7 +20,7 @@ impl Strategy<'_> {
             return None;
         }
         let level = level? as f64 / ONE as f64;
-        let from = second.checked_sub(grid.point_seconds())?;
+        let from = second.checked_sub(grid.point_seconds_at(second))?;
         let before = Quotes::at(view, instrument, from)?.ltp? as f64;
         let now = Quotes::at(view, instrument, second)?.ltp? as f64;
         Between::crossing(from, before - level, now - level)
@@ -58,7 +58,7 @@ impl Strategy<'_> {
             return None;
         }
         let level = level? as f64 / ONE as f64;
-        let from = now.second.checked_sub(grid.point_seconds())?;
+        let from = now.second.checked_sub(grid.point_seconds_at(now.second))?;
         let earlier = Moment {
             second: from,
             ..now

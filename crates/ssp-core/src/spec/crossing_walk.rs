@@ -113,7 +113,7 @@ pub(super) fn became_true(
     before: &Sampled,
     now: &Sampled,
 ) -> Option<Between> {
-    let consecutive = before.second + grid.point_seconds() == now.second;
+    let consecutive = before.second + grid.point_seconds_at(now.second) == now.second;
     let opens = grid.opens(now.second);
     let rose = before.whole == Some(false) && now.whole == Some(true);
     if !consecutive || opens || !rose || parts.len() != now.parts.len() {

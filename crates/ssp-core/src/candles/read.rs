@@ -1,6 +1,7 @@
 use crate::archive::chain::header::ist_date;
 use crate::archive::framing::{Framer, Step};
 use crate::archive::source;
+use crate::candles::built::Built;
 use crate::candles::chain::{ChainFrame, decode_chain};
 use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::{CandleFrame, decode_candles};
@@ -56,6 +57,7 @@ pub struct ChainDay {
     pub place: Place,
     pub header: ChainHeader,
     pub reading: Reading<ChainFrame>,
+    pub built: Option<Built>,
 }
 
 impl ChainDay {
@@ -117,6 +119,7 @@ pub fn read_chain(root: &Path, place: &Place) -> Result<ChainDay, CandleFileErro
         place: place.clone(),
         header,
         reading,
+        built: None,
     })
 }
 

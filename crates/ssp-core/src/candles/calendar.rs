@@ -64,6 +64,25 @@ pub fn index_days_at(
     Ok(walk.into_calendar(days))
 }
 
+pub fn chain_days_at(
+    root: &Path,
+    name: &str,
+    timeframe: Timeframe,
+) -> Result<BTreeMap<Date, Timeframe>, Unclassified> {
+    let mut read_from = BTreeMap::new();
+    if timeframe != Timeframe::MINUTE {
+        for day in index_days(root, name)?.days.iter().filter(|day| day.chain) {
+            read_from.insert(day.date, Timeframe::MINUTE);
+        }
+    }
+    for day in index_days_at(root, name, timeframe)?.days.iter() {
+        if day.chain {
+            read_from.insert(day.date, timeframe);
+        }
+    }
+    Ok(read_from)
+}
+
 pub fn stock_days(root: &Path, name: &str) -> Result<Calendar, Unclassified> {
     let exchange = classified(UnderlyingKind::Stock, name)?;
     let mut walk = Walk::new(root);

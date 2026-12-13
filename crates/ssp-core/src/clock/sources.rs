@@ -5,6 +5,7 @@ use crate::archive::chain::plan::files_of_day;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::candles::built::Built;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
@@ -42,6 +43,7 @@ pub struct SourceDays {
     candle_iv: Option<CandleIv>,
     candle_minutes: Option<CandleMinutes>,
     walked: Option<Walked>,
+    built: Option<Built>,
 }
 
 impl SourceDays {
@@ -54,6 +56,7 @@ impl SourceDays {
             candle_iv: None,
             candle_minutes: None,
             walked: None,
+            built: None,
         }
     }
 
@@ -94,6 +97,17 @@ impl SourceDays {
         self.walked
     }
 
+    pub fn with_built(self, built: Built) -> Self {
+        Self {
+            built: Some(built),
+            ..self
+        }
+    }
+
+    pub fn built(&self) -> Option<&Built> {
+        self.built.as_ref()
+    }
+
     pub fn is_from_store(&self) -> bool {
         self.from_store
     }
@@ -126,6 +140,7 @@ impl SourceDays {
                 .candle_minutes
                 .as_ref()
                 .map_or(0, CandleMinutes::heap_bytes)
+            + self.built.as_ref().map_or(0, Built::heap_bytes)
     }
 }
 
@@ -165,6 +180,7 @@ impl Opens for Sources {
             candle_iv: None,
             candle_minutes: None,
             walked: None,
+            built: None,
         })
     }
 }

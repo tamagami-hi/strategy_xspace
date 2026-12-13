@@ -118,3 +118,42 @@ fn an_index_with_no_exchange_is_unclassified() {
     assert_eq!(codes(&found), [("unclassified", None)]);
     assert_eq!(found.reasons[0].code, "unclassified");
 }
+
+#[test]
+fn a_coarse_timeframe_counts_the_days_held_only_at_one_minute_whose_bars_are_built() {
+    let root = candle_fixtures().join("RUN_5M");
+    let (lots, sessions, charges) = (lot_sizes(), sessions(), seeded_charges().to_vec());
+    let at = |minutes: u32| CandleInputs {
+        root: &root,
+        timeframe: Timeframe::of_minutes(minutes).unwrap(),
+        lot_sizes: &lots,
+        charges: &charges,
+        sessions: &sessions,
+    };
+    let query = Query {
+        from: Some(date!(2026 - 07 - 24)),
+        to: Some(date!(2026 - 07 - 27)),
+        include_untrusted_days: false,
+    };
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    let days = |minutes: u32| {
+        let found = candle_catalogue(&at(minutes), nifty, &query, 0);
+        let options = &found.underlyings[0].instruments[0];
+        assert_eq!(options.backtestable, Some(true), "{:?}", options.reasons);
+        (
+            options.days,
+            options.first_date.clone(),
+            options.last_date.clone(),
+        )
+    };
+    let both = (2, Some("2026-07-24".into()), Some("2026-07-27".into()));
+    assert_eq!(days(5), both);
+    assert_eq!(
+        days(60),
+        (1, Some("2026-07-27".into()), Some("2026-07-27".into()))
+    );
+    assert_eq!(
+        days(1),
+        (1, Some("2026-07-27".into()), Some("2026-07-27".into()))
+    );
+}

@@ -1,19 +1,22 @@
 use crate::archive::layout::Underlying;
 use crate::backtest::input::DAY_BUDGET_BYTES;
+use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
-use crate::candles::path_day::{FrameGrid, off_grid, path_columns};
+use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
 use crate::candles::read::{ChainDay, read_chain};
 use crate::clock::sources::SourceDays;
-use crate::clock::{ClockError, Opens, within_budget};
+use crate::clock::{ClockError, Opens, unix_second, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
+use crate::tables::{InstrumentKind, SessionRow, session_for};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
+use std::sync::Arc;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -57,6 +60,7 @@ pub struct PathSource {
     iv: Option<IvForm>,
     minutes: bool,
     day_budget_bytes: usize,
+    sessions: Arc<[SessionRow]>,
 }
 
 impl PathSource {
@@ -78,6 +82,7 @@ impl PathSource {
             iv: None,
             minutes: false,
             day_budget_bytes: DAY_BUDGET_BYTES,
+            sessions: Arc::from([]),
         })
     }
 
@@ -96,6 +101,10 @@ impl PathSource {
         }
     }
 
+    pub fn with_sessions(self, sessions: Arc<[SessionRow]>) -> Self {
+        Self { sessions, ..self }
+    }
+
     pub fn day_budget_bytes(&self) -> usize {
         self.day_budget_bytes
     }
@@ -112,6 +121,17 @@ impl PathSource {
         FrameGrid::of(self.timeframe)
     }
 
+    pub fn grid_of(&self, day: &ChainDay) -> FrameGrid {
+        self.grid().closing_at(self.close_of(day))
+    }
+
+    fn close_of(&self, day: &ChainDay) -> Option<u64> {
+        let (date, kind) = (day.place.date, InstrumentKind::IndexOption);
+        let row = session_for(&self.sessions, self.exchange, kind, date)?;
+        let close = row.close_for(kind, Some(day.header.expiry_date), date);
+        Some(unix_second(date, close))
+    }
+
     pub fn underlying(&self) -> Underlying {
         self.underlying
     }
@@ -125,8 +145,13 @@ impl PathSource {
     }
 
     pub fn walk(&self, day: &ChainDay) -> SourceDays {
-        let columns = path_columns(day, self.underlying, self.order);
+        let grid = self.grid_of(day);
+        let columns = walked_columns(day, self.underlying, self.order, grid);
         let walked = SourceDays::new(day.place.date, Some(columns), Vec::new());
+        let walked = match &day.built {
+            Some(built) => walked.with_built(built.clone()),
+            None => walked,
+        };
         let walked = match self.iv {
             Some(IvForm::Fyers) => walked.with_candle_iv(CandleIv::of(day)),
             _ => walked,
@@ -135,10 +160,7 @@ impl PathSource {
             true => walked.with_candle_minutes(CandleMinutes::of(day)),
             false => walked,
         };
-        walked.with_walked(Walked {
-            iv: self.iv,
-            grid: self.grid(),
-        })
+        walked.with_walked(Walked { iv: self.iv, grid })
     }
 
     pub fn place(&self, date: Date) -> Place {
@@ -146,7 +168,18 @@ impl PathSource {
     }
 
     pub fn read(&self, date: Date) -> Result<ChainDay, PathDayError> {
-        let place = self.place(date);
+        match self.read_at(self.timeframe, date) {
+            Err(PathDayError::NoChain { .. }) if self.timeframe != Timeframe::MINUTE => {
+                let minutes = self.read_at(Timeframe::MINUTE, date)?;
+                let close = self.close_of(&minutes);
+                Ok(built_bars(&minutes, self.timeframe, close))
+            }
+            read => read,
+        }
+    }
+
+    fn read_at(&self, timeframe: Timeframe, date: Date) -> Result<ChainDay, PathDayError> {
+        let place = chain_place_at(timeframe, self.exchange, self.underlying, date);
         let relative = place.relative();
         let listed = fs::metadata(self.root.join(&relative));
         if matches!(&listed, Err(error) if error.kind() == ErrorKind::NotFound) {
@@ -161,7 +194,7 @@ impl PathSource {
             error,
         })?;
         if off_grid(&day) {
-            let minutes = self.timeframe.minutes();
+            let minutes = timeframe.minutes();
             return Err(PathDayError::OffGrid { file, minutes });
         }
         Ok(day)

@@ -327,7 +327,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               floored at 5 paise (SIM-23) adds floored: true, absent otherwise, read
                                               from its event sale_floored {fill_id, unfloored_paise}; none for a
                                               settlement or a fill left at the close; no
-                                              other run has one, so a per-second run's files keep their bytes
+                                              other run has one, so a per-second run's files keep their bytes;
+                                              an ohlc run's events.parquet adds one candle_bars event a day whose bars
+                                              were built from 1MIN candles or whose last bar is short (BAR-8):
+                                              {timeframe, derived, from, bars, partial [{start_ms, missing_minutes}],
+                                              short {start_ms, seconds} or null}
       analysis/<adjustment_id|base>/          one per view: the base view, then each adjustment (PY-2)
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet  positions.parquet   (positions from D63; a view from before has none

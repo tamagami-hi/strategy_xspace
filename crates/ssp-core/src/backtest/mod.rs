@@ -1,4 +1,5 @@
 pub mod candle;
+mod candle_bars;
 mod candle_fills;
 mod candle_run;
 pub mod candle_trials;

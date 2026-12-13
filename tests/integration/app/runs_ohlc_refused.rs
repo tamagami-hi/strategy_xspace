@@ -99,6 +99,8 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     assert!(message.contains("one file per instrument"), "{message}");
     let mut five = ohlc_body(strategy, colour());
     five["bar_timeframe"] = json!("5m");
+    five["date_from"] = json!("2026-06-01");
+    five["date_to"] = json!("2026-06-05");
     let refused = post_run(&app, &admin, five).await;
     assert_eq!(
         code(&refused),

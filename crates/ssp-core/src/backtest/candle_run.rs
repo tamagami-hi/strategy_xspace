@@ -1,4 +1,5 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
+use super::candle_bars::{bar_labels, with_bar_events};
 use super::candle_fills::fill_candles;
 use super::days::{Simulated, Wave};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
@@ -71,11 +72,7 @@ pub(super) fn simulated(
     stop: &AtomicBool,
 ) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
-    let source = path_source(
-        &applied,
-        candles,
-        candle_timeframe(input.fields.bar_timeframe)?,
-    )?;
+    let source = path_source(input, &applied, candles)?;
     let run = Walking {
         source: &source,
         candles,
@@ -105,10 +102,15 @@ pub(super) fn finished(
         mut simulated,
         survey,
     } = ran;
+    let minutes = source.grid().bar_seconds() / 60;
+    with_bar_events(&mut simulated.events, minutes, &survey.bars);
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;
     base.metrics
         .labels
         .push(label(candles, source.grid().bar_seconds()));
+    base.metrics
+        .labels
+        .extend(bar_labels(minutes, &survey.bars));
     if reads_vwap(&applied) {
         base.metrics.labels.push(MINUTE_VWAP.to_string());
     }
@@ -150,15 +152,17 @@ pub(super) fn finished(
 }
 
 fn path_source(
+    input: &RunInput<'_>,
     document: &Document,
     candles: &CandleRun<'_>,
-    timeframe: Timeframe,
 ) -> Result<PathSource, RunError> {
+    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
     let underlying = traded_underlying(document)?.0;
     let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
         .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
     Ok(source
         .at(timeframe)
+        .with_sessions(input.tables.sessions.into())
         .with_iv(candles.iv)
         .with_minutes(reads_vwap(document)))
 }

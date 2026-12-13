@@ -11,6 +11,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
+use crate::candles::built::Built;
 use crate::candles::iv::{CandleIv, SeenIv};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
@@ -45,6 +46,10 @@ pub trait Holds {
     }
 
     fn walked(&self) -> Option<Walked> {
+        None
+    }
+
+    fn built(&self) -> Option<&Built> {
         None
     }
 }
@@ -90,6 +95,10 @@ impl Holds for Arc<SourceDays> {
 
     fn walked(&self) -> Option<Walked> {
         SourceDays::walked(self)
+    }
+
+    fn built(&self) -> Option<&Built> {
+        SourceDays::built(self)
     }
 }
 

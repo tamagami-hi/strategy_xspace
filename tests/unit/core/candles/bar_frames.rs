@@ -86,3 +86,29 @@ fn a_bar_timeframe_names_its_folder_and_a_day_names_none() {
     expected.push(None);
     assert_eq!(folders, expected);
 }
+
+#[test]
+fn a_bar_cut_by_the_close_is_short_and_spreads_its_four_frames_inside_the_session() {
+    let at = |clock| unix_second(MINUTE_DAY, clock);
+    let regular = minutes(60);
+    let sixty = regular.closing_at(Some(at(time!(15:30))));
+    assert_eq!((sixty.bar_seconds(), sixty.point_seconds()), (3_600, 900));
+    assert_eq!(sixty.length(at(time!(15:15))), 900);
+    assert_eq!(sixty.length(at(time!(14:15))), 3_600);
+    assert!(sixty.is_short(at(time!(15:15))) && !sixty.is_short(at(time!(14:15))));
+    let stamps: Vec<u64> = sixty.stamps(at(time!(15:15)) * 1_000).collect();
+    let quarter = [
+        time!(15:18:45),
+        time!(15:22:30),
+        time!(15:26:15),
+        time!(15:30),
+    ];
+    assert_eq!(stamps, quarter.map(|clock| at(clock) * 1_000));
+    assert_eq!(sixty.point_seconds_at(at(time!(15:30))), 225);
+    assert_eq!(sixty.point_seconds_at(at(time!(15:15))), 900);
+    assert!(sixty.opens(at(time!(15:18:45))) && sixty.closes(at(time!(15:30))));
+    assert!(!sixty.closes(at(time!(16:15))) && !sixty.opens(at(time!(15:30))));
+    assert!(sixty.closes(at(time!(15:15))) && sixty.opens(at(time!(14:30))));
+    assert!(regular.opens(at(time!(15:30))) && regular.closes(at(time!(16:15))));
+    assert_eq!(regular.closing_at(None), regular);
+}

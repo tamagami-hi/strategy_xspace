@@ -1,8 +1,9 @@
+use super::candle_bars::DayBars;
 use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::index_days_at;
+use crate::candles::calendar::{chain_days_at, index_days_at};
 use crate::candles::iv::IvForm;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
@@ -36,6 +37,7 @@ pub(super) struct Survey {
     pub(super) registry: Registry,
     pub(super) expiries: BTreeMap<Date, Date>,
     pub(super) minute_rows: Vec<MinuteRow>,
+    pub(super) bars: BTreeMap<Date, DayBars>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -47,9 +49,17 @@ pub(super) struct Profile<'a> {
 pub(super) fn uncovered(days: &impl Holds, window: DayWindow) -> Option<i32> {
     let grid = days.walked()?.grid;
     let chain = days.chain()?;
-    let covered = chain.first_from(window.end + 1) - chain.first_from(window.start + 1);
-    let seconds = window.end.saturating_sub(window.start);
-    let missing = seconds.saturating_sub(grid.point_seconds() * covered as u64);
+    let (from, to) = (window.start, window.end);
+    let covered: u64 = (chain.first_from(from + 1)..chain.first_from(to + 1))
+        .map(|frame| grid.point_seconds_at(chain.second(frame)))
+        .sum();
+    let unheld: u64 = days.built().map_or(0, |built| {
+        built
+            .missing_minutes()
+            .map(|minute| (minute + 60).min(to).saturating_sub(minute.max(from)))
+            .sum()
+    });
+    let missing = to.saturating_sub(from).saturating_sub(covered) + unheld;
     Some(i32::try_from(missing).unwrap_or(i32::MAX))
 }
 
@@ -62,35 +72,31 @@ pub(super) fn candle_days(
     let unclassified =
         |error: crate::candles::calendar::Unclassified| RunError::Unsupported(error.to_string());
     let name = underlying.name();
-    let calendar = index_days_at(root, name, timeframe).map_err(unclassified)?;
-    let chain_dates: BTreeSet<Date> = calendar
-        .days
-        .iter()
-        .filter(|day| day.chain)
-        .map(|day| day.date)
-        .collect();
+    let read_from = chain_days_at(root, name, timeframe).map_err(unclassified)?;
+    let chain_dates: BTreeSet<Date> = read_from.keys().copied().collect();
     let in_range = |date: &Date| from <= *date && *date <= to;
     let mut held: BTreeMap<Date, Vec<String>> = BTreeMap::new();
-    for other in Timeframe::every().filter(|other| *other != timeframe) {
+    let mut listed: BTreeSet<Date> = BTreeSet::new();
+    for other in Timeframe::every() {
         for day in index_days_at(root, name, other).map_err(unclassified)?.days {
-            held.entry(day.date).or_default().push(other.folder());
+            listed.insert(day.date);
+            if other != timeframe && other != Timeframe::MINUTE {
+                held.entry(day.date).or_default().push(other.folder());
+            }
         }
     }
-    let dates: BTreeSet<Date> = calendar
-        .days
-        .iter()
-        .map(|day| day.date)
-        .chain(held.keys().copied())
-        .filter(in_range)
-        .collect();
-    let folder = timeframe.folder();
+    let dates: BTreeSet<Date> = listed.into_iter().filter(in_range).collect();
+    let lacking = match timeframe == Timeframe::MINUTE {
+        true => Timeframe::MINUTE.folder(),
+        false => format!("{} or {}", timeframe.folder(), Timeframe::MINUTE.folder()),
+    };
     let left_out = dates
         .iter()
         .filter(|date| !chain_dates.contains(date))
         .map(|date| {
             let detail = match held.get(date) {
                 Some(folders) => format!(
-                    "no {folder} candle chain file for {name} on {date}, only {} candles, which are not resampled (Q-116)",
+                    "no {lacking} candle chain file for {name} on {date}, only {} candles; a run's bars are built from 1MIN candles alone (BAR-8)",
                     folders.join(", ")
                 ),
                 None => format!(
@@ -124,6 +130,9 @@ pub(super) fn survey(
             continue;
         };
         survey.expiries.insert(date, day.header.expiry_date);
+        if let Some(bars) = DayBars::of(source, &day) {
+            survey.bars.insert(date, bars);
+        }
         assign(&mut survey.registry, source.underlying(), &day)?;
         if let Some(profile) = profile {
             walked_rows.extend(rows_of(source, &day, profile));

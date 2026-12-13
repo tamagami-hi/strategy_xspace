@@ -99,7 +99,7 @@ fn candle_of(
     fill: &Fill,
     (crossed, floored): Marks<'_>,
 ) -> Option<FillCandle> {
-    let grid = source.grid();
+    let grid = source.grid_of(day);
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let Key::IndexOption {
         strike_paise, side, ..
@@ -135,18 +135,14 @@ fn candle_of(
 }
 
 fn frame_of(grid: FrameGrid, ts: i64) -> Option<(i64, usize)> {
-    let second = ts.checked_div(MILLIS)?;
-    let step = i64::try_from(grid.point_seconds()).ok()?;
-    let offset = i64::try_from(grid.offset(u64::try_from(second).ok()?)).ok()?;
-    if ts % MILLIS != 0 || offset % step != 0 {
+    let second = u64::try_from(ts.checked_div(MILLIS)?).ok()?;
+    let start = grid.start_of(second);
+    let (step, into) = (grid.point_seconds_at(second), second - start);
+    if ts % MILLIS != 0 || step == 0 || into == 0 || !into.is_multiple_of(step) {
         return None;
     }
-    let point = match offset {
-        0 => POINTS - 1,
-        _ => usize::try_from(offset / step).ok()? - 1,
-    };
-    let start = second - step * (point as i64 + 1);
-    Some((start * MILLIS, point))
+    let point = usize::try_from(into / step).ok()? - 1;
+    Some((i64::try_from(start).ok()? * MILLIS, point))
 }
 
 fn cell_of(frame: &ChainFrame, strike_paise: i64, side: Side) -> Option<&Cell> {

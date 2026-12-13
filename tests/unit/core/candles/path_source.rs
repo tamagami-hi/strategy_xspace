@@ -2,6 +2,7 @@ use super::*;
 use crate::backtest::input::LeftOut;
 use crate::candles::calendar::index_days;
 use crate::candles::error::CandleFileError;
+use crate::candles::names::Timeframe;
 use crate::candles::support::{OVERLAP_CHAIN, candle_fixtures, path_week};
 use crate::clock::Clock;
 use crate::results::daily::DayStatus;
@@ -174,4 +175,52 @@ fn a_candle_day_over_the_day_budget_refuses_the_run_naming_it() {
             bytes - 1
         )
     );
+}
+
+fn bar_source(minutes: u32) -> PathSource {
+    source(candle_fixtures().join("RUN_5M"))
+        .at(Timeframe::of_minutes(minutes).unwrap())
+        .with_sessions(crate::backtest::support::sessions().into())
+}
+
+#[test]
+fn a_coarse_day_with_its_own_file_reads_it_and_one_with_only_minutes_is_built_from_them() {
+    let own = bar_source(5).read(date!(2026 - 07 - 24)).unwrap();
+    assert!(own.built.is_none());
+    assert_eq!(
+        own.place.relative(),
+        PathBuf::from("5MIN/CHAIN/NSE/NIFTY/2026/2026-07-24.bin.zst")
+    );
+    let built = bar_source(5).read(date!(2026 - 07 - 27)).unwrap();
+    let from = built.built.as_ref().unwrap();
+    assert_eq!(
+        from.from.relative(),
+        PathBuf::from("1MIN/CHAIN/NSE/NIFTY/2026/2026-07-27.bin.zst")
+    );
+    assert_eq!(built.place.timeframe, Timeframe::of_minutes(5).unwrap());
+    assert_eq!(built.reading.frames.len(), 75);
+    let error = bar_source(5).read(date!(2026 - 07 - 25)).unwrap_err();
+    assert!(matches!(error, PathDayError::NoChain { .. }));
+}
+
+#[test]
+fn a_short_last_bar_is_walked_inside_the_session() {
+    let day = date!(2026 - 07 - 27);
+    let opened = bar_source(60).open(day).unwrap();
+    let chain = opened.chain().unwrap();
+    assert_eq!(chain.len(), 4 * 7);
+    let at = |clock| crate::clock::unix_second(day, clock);
+    let last: Vec<u64> = (24..28).map(|frame| chain.second(frame)).collect();
+    assert_eq!(
+        last,
+        [
+            at(time::macros::time!(15:18:45)),
+            at(time::macros::time!(15:22:30)),
+            at(time::macros::time!(15:26:15)),
+            at(time::macros::time!(15:30)),
+        ]
+    );
+    let grid = opened.walked().unwrap().grid;
+    assert!(grid.closes(at(time::macros::time!(15:30))));
+    assert!(opened.built().is_some());
 }
