@@ -106,6 +106,12 @@ fn refused_stock(
             "a stock strategy ({symbol}) on candles reads 1m candles; bar_timeframe {named} builds its bars from an index's chain only"
         ));
     }
+    let reads_chain = document
+        .every_leg()
+        .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));
+    if reads_chain {
+        return None;
+    }
     let compiled = programs(document);
     let vwap = compiled.iter().any(|program| {
         !program.straddle_vwaps().is_empty()

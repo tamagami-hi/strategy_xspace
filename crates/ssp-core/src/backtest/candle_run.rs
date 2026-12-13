@@ -219,7 +219,7 @@ pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> O
         .map(|reason| format!("{reason}, which a {named} ohlc run does not walk"))
 }
 
-fn reads_vwap(document: &Document) -> bool {
+pub(super) fn reads_vwap(document: &Document) -> bool {
     programs(document).iter().any(|program| {
         !program.straddle_vwaps().is_empty()
             || program.extra_columns().contains(&ExtraColumn::Volume)

@@ -56,6 +56,13 @@ impl StockSource {
         })
     }
 
+    pub fn with_chain(self, configured: impl FnOnce(PathSource) -> PathSource) -> Self {
+        Self {
+            chain: self.chain.map(configured),
+            ..self
+        }
+    }
+
     pub fn chain(&self) -> Option<&PathSource> {
         self.chain.as_ref()
     }

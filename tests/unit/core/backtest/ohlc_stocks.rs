@@ -280,3 +280,41 @@ fn a_stock_option_held_overnight_on_candles_carries_past_its_day_s_close() {
         [(0, Side::Sell, ENTRY_MS, 1_990 - 50, 400)]
     );
 }
+
+fn reading(change: impl FnOnce(&mut Value)) -> u32 {
+    let mut document = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
+    change(&mut document);
+    let fields = ohlc_fields(DAY, DAY);
+    let (_folder, result) = run_document(&stock_bench(), ("INFY", document), fields, SLIPPAGE);
+    result.unwrap().days_traded
+}
+
+#[test]
+fn a_stock_option_strategy_enters_on_its_chain_s_straddle_vwap() {
+    let entering = |condition: &str| {
+        reading(|document| {
+            document["timing"]["entry"] = json!({ "between": ["09:15:00", "09:16:45"] });
+            document["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
+        })
+    };
+    assert_eq!(
+        entering(r#"straddle("atm") > 0.5 * straddle_vwap("atm")"#),
+        1
+    );
+    assert_eq!(entering(r#"straddle("atm") > 2 * straddle_vwap("atm")"#), 0);
+}
+
+#[test]
+fn a_stock_option_strategy_reads_india_vix_from_its_chain_file() {
+    let mut document = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
+    document["filters"]["vix"] = json!({ "op": "above", "value_x100": 1_100, "at": "entry" });
+    let fields = ohlc_fields(DAY, DAY);
+    let (folder, result) = run_document(&stock_bench(), ("INFY", document), fields, SLIPPAGE);
+    assert_eq!(result.unwrap().days_traded, 1);
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    let vix: Vec<_> = days
+        .iter()
+        .map(|day| (day.vix_open, day.vix_entry, day.vix_close))
+        .collect();
+    assert_eq!(vix, [(Some(1_250), Some(1_290), Some(1_292))]);
+}
