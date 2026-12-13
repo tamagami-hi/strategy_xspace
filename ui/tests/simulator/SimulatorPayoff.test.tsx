@@ -27,6 +27,7 @@ describe('the simulator payoff', () => {
     expect(figure('Total MTM')).toHaveTextContent('₹1,001.00')
     expect(figure('Max loss')).toHaveTextContent('Unlimited')
     expect(figure('POP')).toHaveTextContent('46.4%')
+    expect(within(figure('POP')).getByText('pop words')).toBeInTheDocument()
     expect(figure('Risk/reward')).toHaveTextContent('unknown: the profit or the loss is unlimited')
     expect(figure('Breakevens')).toHaveTextContent('₹24,799.60 · ₹25,200.40')
     expect(await screen.findByRole('group', { name: 'Margin in use' })).toHaveTextContent('₹2,24,500.00')

@@ -78,7 +78,7 @@ How the figures are made:
 
 - **At expiry:** each included leg's value at the horizon, less its entry, times its quantity, plus what its exits have realised. The horizon is the nearest expiry among the included legs; a future that expires later is carried to it at the repo rate.
 - **Max profit, Max loss and Breakevens** are exact, from the payoff's corners and its slope beyond the last strike. A side with no cap reads **Unlimited**, and Risk/reward then says it needs both a bounded profit and a bounded loss.
-- **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens.
+- **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens; the figure names this basis under it, in the server's words.
 - **Today (T+0) and the Greeks** are Black-76 at each option's own IV at the second: on a day of seconds from the chain's bid and ask, on a candle day FYERS' IV for the minute, at the repo rate in force, with time run to the expiry's close.
 
 A figure that cannot be worked out reads "unknown" and why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown is left out and named.

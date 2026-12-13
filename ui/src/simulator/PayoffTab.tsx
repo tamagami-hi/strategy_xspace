@@ -24,13 +24,21 @@ const NO_FIGURE = 'the server gave no figure'
 export const NOTHING_PLACED = 'No leg placed yet: buy or sell on the Option Chain.'
 export const NOTHING_INCLUDED = 'No leg is included in the payoff: tick one on Positions.'
 
-function Figure({ label, text, tone }: { label: string; text: string; tone?: string }) {
+interface FigureProps {
+  label: string
+  text: string
+  tone?: string
+  basis?: string
+}
+
+function Figure({ label, text, tone, basis }: FigureProps) {
   return (
     <div role="group" aria-label={label} className={styles.figure}>
       <span className={styles.label}>{label}</span>
       <strong data-tone={tone} data-unknown={text.startsWith(UNKNOWN)}>
         {text}
       </strong>
+      {basis !== undefined && <small className={styles.muted}>{basis}</small>}
     </div>
   )
 }
@@ -86,7 +94,7 @@ function Shown({ payoff, book, spot, timesLot, onTimesLot }: ShownProps) {
         <Figure label="Total MTM" text={total === null ? `${UNKNOWN}: ${UNPRICED}` : formatRupees(total)} tone={toneOf(total)} />
         <Figure label="Max profit" text={extreme(payoff, payoff.max_profit_paise, payoff.max_profit_unbounded)} />
         <Figure label="Max loss" text={extreme(payoff, payoff.max_loss_paise, payoff.max_loss_unbounded)} />
-        <Figure label="POP" text={chance(payoff)} />
+        <Figure label="POP" text={chance(payoff)} basis={payoff.basis.pop} />
         <Figure label="Risk/reward" text={ratio(payoff)} />
         <Figure label="Breakevens" text={breakevens(payoff)} />
       </div>
