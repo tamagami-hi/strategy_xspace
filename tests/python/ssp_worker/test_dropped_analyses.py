@@ -20,3 +20,7 @@ def test_a_sweep_s_snooping_keeps_spa_and_the_confidence_set_alone():
 
 def test_a_run_s_validation_is_the_bootstrap_and_the_monte_carlo():
     assert RUN_KINDS["validation"] == ("bootstrap", "montecarlo")
+
+
+def test_a_run_s_regimes_holds_the_volatility_thirds_beside_the_labels_and_breaks():
+    assert RUN_KINDS["regimes"] == ("conditioning", "conditional", "breaks")

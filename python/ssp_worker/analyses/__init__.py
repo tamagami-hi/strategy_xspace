@@ -68,7 +68,7 @@ RUN_KINDS = {
     "full": FULL,
     "validation": (bootstrap.NAME, montecarlo.NAME),
     "monte_carlo": (montecarlo.NAME,),
-    "regimes": (conditional.NAME, breaks.NAME),
+    "regimes": (conditioning.NAME, conditional.NAME, breaks.NAME),
     "margin": (margin.NAME, tail.NAME),
 }
 SWEEP_KINDS = {
