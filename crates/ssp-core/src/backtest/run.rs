@@ -1,6 +1,6 @@
 use super::days::{Simulated, simulate};
 use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
-use super::record::RunRecord;
+use super::record::{RunRecord, fills_elsewhere};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
@@ -202,6 +202,7 @@ fn base_view(
     let exchange = exchange(document)?;
     let run = Run {
         exchange,
+        charged_elsewhere: fills_elsewhere(&simulated.fills, input.registry, exchange),
         kind: super::matrix::kind(document)?,
         tables: Tables {
             charges: input.tables.charges,

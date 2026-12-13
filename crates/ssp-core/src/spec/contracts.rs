@@ -64,6 +64,7 @@ impl Strategy<'_> {
             MatrixKind::Stocks => Contract::StockFuture {
                 symbol: symbol.clone(),
                 expiry,
+                exchange: snapshot.futures_exchange(symbol),
             },
         };
         Ok((

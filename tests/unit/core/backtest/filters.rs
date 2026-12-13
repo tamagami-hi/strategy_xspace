@@ -25,6 +25,7 @@ const LAST: Date = date!(2026 - 10 - 28);
 fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
     let run = Run {
         exchange: Exchange::Nse,
+        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: Tables {
             charges: seeded_charges(),

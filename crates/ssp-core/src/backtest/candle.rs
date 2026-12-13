@@ -10,6 +10,7 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::expr::MinuteSeries;
+use crate::registry::candle_keys::left_out_by_registration;
 use crate::registry::key::{Index, Key};
 use crate::registry::minutes::{
     MinuteRow, Pricing, earlier_days, path_minute_rows, session_minutes,
@@ -220,12 +221,22 @@ pub(super) fn missing_ids(registry: &Registry, keys: &[Key]) -> Option<String> {
         .iter()
         .filter(|key| registry.id(key).is_none())
         .collect();
-    missing.first().map(|first| {
-        format!(
-            "the registry has no id for {} of the day's {} contracts, {} first, and a run names its fills by the registry's ids (SID-7); registry_check registers the candle files",
-            missing.len(),
-            keys.len(),
-            first.spelling()
-        )
-    })
+    let first = missing.first()?;
+    let unregistrable = missing
+        .iter()
+        .find_map(|key| left_out_by_registration(key).map(|why| (key, why)));
+    let then = match unregistrable {
+        Some((key, why)) => format!("registry_check leaves {} out: {why}", key.spelling()),
+        None => "registry_check registers the candle files".to_string(),
+    };
+    Some(format!(
+        "the registry has no id for {} of the day's {} contracts, {} first, and a run names its fills by the registry's ids (SID-7); {then}",
+        missing.len(),
+        keys.len(),
+        first.spelling()
+    ))
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/candle_ids.rs"]
+mod tests;

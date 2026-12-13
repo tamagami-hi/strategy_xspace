@@ -8,6 +8,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::backtest::record::Instruments;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
@@ -143,8 +144,12 @@ pub(super) fn computed(
         .plan
         .as_ref()
         .map(|(name, rows)| Plan { name, rows });
+    let carried = Instruments::read(folder)?;
     let run = Run {
         exchange,
+        charged_elsewhere: carried
+            .map(|carried| carried.charged_elsewhere(exchange))
+            .unwrap_or_default(),
         kind: context.kind,
         tables: Tables {
             charges: &context.charges,

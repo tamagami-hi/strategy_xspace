@@ -197,13 +197,12 @@ impl<'r> Manual<'r> {
                 strike_paise,
                 side,
             },
-            Contract::Future => match self.tape().ok()?.kind() {
-                MatrixKind::IndexFno => Key::IndexFuture {
+            Contract::Future => match self.tape().ok()? {
+                tape if tape.kind() == MatrixKind::Stocks => {
+                    tape.stock_future(self.rows.underlying.clone(), expiry)
+                }
+                _ => Key::IndexFuture {
                     index: self.index()?,
-                    expiry,
-                },
-                MatrixKind::Stocks => Key::StockFuture {
-                    symbol: self.rows.underlying.clone(),
                     expiry,
                 },
             },

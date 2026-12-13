@@ -115,6 +115,7 @@ pub fn plan_matrix_day(
         rows,
         price_cells: Vec::new(),
         quantity_cells: Vec::new(),
+        futures_exchange: None,
     };
     Ok(MatrixPlan {
         files,

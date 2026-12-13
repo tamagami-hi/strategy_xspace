@@ -41,6 +41,7 @@ fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour()
                 [(NEXT_MS, candle(300, 310, 290, 305))].into(),
             ),
         ],
+        futures_exchange: None,
     };
     let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::Colour, FrameGrid::MINUTE);
     let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
@@ -98,6 +99,7 @@ fn a_day_without_its_equity_walks_by_the_nearest_future_and_knows_no_spot() {
             date!(2026 - 11 - 24),
             [(START_MS, candle(200, 240, 180, 190))].into(),
         )],
+        futures_exchange: None,
     };
     let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::Colour, FrameGrid::MINUTE);
     assert_eq!(prices(&day, Leg::Spot), [None, None, None, None]);

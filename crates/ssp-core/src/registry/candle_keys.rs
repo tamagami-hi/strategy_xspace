@@ -24,6 +24,7 @@ pub const OTHER_KIND: &str = "an instrument's kind, expiry, strike or side does 
 pub const OTHER_VIX: &str = "the chain names a VIX other than NSE:INDIAVIX-INDEX";
 pub const NOT_A_TRADINGSYMBOL: &str = "a stock's symbol is not <exchange>:<tradingsymbol>-EQ";
 pub const STOCK_OPTION: &str = "a stock's option whose tradingsymbol is not capital letters and digits has no key the previous release reads (SID-5, rule 9)";
+pub const BSE_STOCK_FUTURE: &str = "a stock's future on BSE whose tradingsymbol is not capital letters and digits has no key the previous release reads (G2, rule 9)";
 pub const VIX_DERIVATIVE: &str = "India VIX has no option or future key";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -93,6 +94,16 @@ fn read_stocks(root: &Path, date: Date) -> BTreeSet<String> {
         }
     }
     stocks
+}
+
+pub fn left_out_by_registration(key: &Key) -> Option<&'static str> {
+    match key {
+        Key::StockFuture {
+            symbol, exchange, ..
+        } if !Key::stock_future_stored(symbol, *exchange) => Some(BSE_STOCK_FUTURE),
+        Key::StockOption { symbol, .. } if !is_stock_option_symbol(symbol) => Some(STOCK_OPTION),
+        _ => None,
+    }
 }
 
 pub fn candle_source(place: &Place) -> String {
@@ -168,7 +179,7 @@ pub(crate) fn candle_keys(
                 if !is_stock_option_symbol(&stock) {
                     return Err(LeftOut::NoKey(STOCK_OPTION));
                 }
-                chain_keys(root, place, Holder::Stock(stock))
+                chain_keys(root, place, Holder::Stock(stock, place.exchange))
             }
         },
         Segment::Equity if stock_exchange() != place.exchange => {
@@ -178,9 +189,12 @@ pub(crate) fn candle_keys(
         Segment::Futures | Segment::Fno => {
             let holder = match classified(&folder, place.exchange)? {
                 Some(index) => Holder::Index(index),
-                None if stock_exchange() != place.exchange => return Err(unclassified()),
+                None if place.segment == Segment::Fno && stock_exchange() != place.exchange => {
+                    return Err(unclassified());
+                }
                 None => Holder::Stock(
                     listed_stock(stocks, place.date, &folder).ok_or_else(unclassified)?,
+                    place.exchange,
                 ),
             };
             listed_keys(root, place, |header| derivative_keys(header, &holder))
@@ -238,10 +252,10 @@ fn chain_keys(
                 side,
             }),
         ),
-        Holder::Stock(symbol) if symbol != header.underlying => {
+        Holder::Stock(symbol, _) if symbol != header.underlying => {
             return Err(LeftOut::Unclassified(header.underlying.clone()));
         }
-        Holder::Stock(symbol) => (
+        Holder::Stock(symbol, _) => (
             Key::Stock {
                 symbol: symbol.clone(),
             },

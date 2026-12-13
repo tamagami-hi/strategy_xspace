@@ -69,6 +69,14 @@ fn a_bse_stock_s_option_leg_is_refused_naming_src_12_and_its_future_runs() {
     assert_eq!(refused_on_candle_files(root.path(), &future), None);
     let sids = candle_fixtures().join("SIDS");
     assert_eq!(refused_on_candle_files(&sids, &options), None);
+    let mm = candle_fixtures().join("SIDS/1MIN/FUTURES/BSE/INFY");
+    std::os::unix::fs::symlink(mm, futures.join("M_M")).unwrap();
+    let options = read_only(&on_a_stock("M&M", json!([put()])));
+    let refused = refused_on_candle_files(root.path(), &options).unwrap();
+    assert!(
+        refused.ends_with("its option legs cannot run, nor can its futures, whose BSE key the previous release could not read (G2)"),
+        "{refused}"
+    );
 }
 
 #[test]

@@ -1,6 +1,8 @@
 use super::*;
 use crate::archive::support::fixtures;
 use crate::candles::support::{candle_fixtures, ohlc, place};
+use crate::exchange::Exchange;
+use crate::registry::candle_instruments::{Holder, derivative_keys};
 use crate::registry::key::SecurityKind;
 use crate::registry::log::read_log;
 use std::fs;
@@ -232,6 +234,31 @@ fn a_stocks_futures_are_its_only_when_an_equity_header_of_the_day_lists_it() {
     );
     copied(&root, equity, alone.path(), equity);
     assert_eq!(keys_in(alone.path(), futures).unwrap().len(), 2);
+}
+
+#[test]
+fn a_stocks_futures_in_bses_folder_are_keyed_by_bse_when_an_equity_header_lists_it() {
+    let root = sids();
+    let futures = "1MIN/FUTURES/BSE/INFY/2026/2026-10-29.bin.zst";
+    assert_eq!(
+        keys_in(&root, futures).unwrap(),
+        ["FUT:BFO:INFY:2026-11-26"]
+    );
+    let alone = tempfile::tempdir().unwrap();
+    copied(&root, futures, alone.path(), futures);
+    assert_eq!(
+        keys_in(alone.path(), futures),
+        Err(LeftOut::Unclassified("INFY".into()))
+    );
+}
+
+#[test]
+fn a_bse_stock_future_the_previous_release_could_not_read_has_no_key() {
+    let mm = "1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst";
+    let header = crate::candles::read::candle_header(&sids(), &place(mm)).unwrap();
+    let on = |exchange| derivative_keys(&header, &Holder::Stock("M&M".into(), exchange));
+    assert_eq!(on(Exchange::Nse).unwrap().len(), 2);
+    assert_eq!(on(Exchange::Bse), Err(LeftOut::NoKey(BSE_STOCK_FUTURE)));
 }
 
 #[test]

@@ -59,7 +59,7 @@ fn a_contract_in_the_archive_and_the_candle_files_keeps_its_one_id() {
     };
     assert_eq!(ids("OHLC/1MIN/FUTURES/NSE/M_M"), [270, 289]);
     assert_eq!(ids("STOCKS")[..2], [269, 270]);
-    assert_eq!(registration.source_days, 4);
+    assert_eq!(registration.source_days, 5);
 }
 
 #[test]
@@ -81,6 +81,7 @@ fn a_contract_only_in_the_candle_files_takes_the_next_id_under_its_key() {
     want.extend(
         [
             "FUT:NFO:M&M:2027-02-23",
+            "FUT:BFO:INFY:2026-11-26",
             "OPT:NFO:NIFTY:2026-11-10:2420000:CE",
             "OPT:NFO:NIFTY:2026-11-10:2420000:PE",
         ]
@@ -88,8 +89,8 @@ fn a_contract_only_in_the_candle_files_takes_the_next_id_under_its_key() {
     );
     let want: Vec<(u32, String)> = (282..).zip(want).collect();
     assert_eq!(added, want);
-    assert_eq!(registration.new_keys, 10);
-    assert_eq!(after.assigned(), 291);
+    assert_eq!(registration.new_keys, 11);
+    assert_eq!(after.assigned(), 292);
     assert_eq!(
         after.key(283),
         Some(&Key::StockOption {
@@ -100,10 +101,19 @@ fn a_contract_only_in_the_candle_files_takes_the_next_id_under_its_key() {
         })
     );
     assert_eq!(
+        after.key(290),
+        Some(&Key::StockFuture {
+            symbol: "INFY".into(),
+            expiry: date!(2026 - 11 - 26),
+            exchange: crate::exchange::Exchange::Bse,
+        })
+    );
+    assert_eq!(
         after.key(289),
         Some(&Key::StockFuture {
             symbol: "M&M".into(),
             expiry: date!(2027 - 02 - 23),
+            exchange: crate::exchange::Exchange::Nse,
         })
     );
 }
@@ -118,6 +128,7 @@ fn files_with_no_key_are_left_out_by_source_and_registered_by_no_one() {
         [
             "OHLC/1MIN/CHAIN/NSE/INFY",
             "OHLC/1MIN/FUTURES/NSE/M_M",
+            "OHLC/1MIN/FUTURES/BSE/INFY",
             "OHLC/1MIN/EQUITY/NSE",
             "OHLC/1MIN/FNO/NSE/NIFTY",
         ]
@@ -132,11 +143,6 @@ fn files_with_no_key_are_left_out_by_source_and_registered_by_no_one() {
         [
             ("OHLC/1MIN/CHAIN/NSE/M_M", STOCK_OPTION, 1),
             ("OHLC/1MIN/FNO/NSE/M_M", STOCK_OPTION, 1),
-            (
-                "OHLC/1MIN/FUTURES/BSE/INFY",
-                "the classifier has no index row for INFY",
-                1
-            ),
             (
                 "OHLC/1MIN/FUTURES/NSE/NIFTYNXT50",
                 "the classifier has no index row for NIFTYNXT50",

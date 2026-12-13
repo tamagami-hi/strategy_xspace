@@ -108,6 +108,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         .collect();
     let run = Run {
         exchange: Exchange::from_name(&record.exchange).unwrap(),
+        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: Tables {
             charges: &charges,

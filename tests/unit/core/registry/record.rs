@@ -137,6 +137,7 @@ fn each_kind_of_record_round_trips() {
             key: Key::StockFuture {
                 symbol: "BAJAJ-AUTO".to_string(),
                 expiry: date!(2026 - 11 - 24),
+                exchange: crate::exchange::Exchange::Nse,
             },
         }),
         Record::Key(KeyRecord {

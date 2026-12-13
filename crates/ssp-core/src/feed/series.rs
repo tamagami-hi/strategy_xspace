@@ -136,7 +136,7 @@ impl Selector {
                 symbol: symbol.clone(),
                 expiry: None,
             },
-            (Key::StockFuture { symbol, expiry }, _) => Self::Leg {
+            (Key::StockFuture { symbol, expiry, .. }, _) => Self::Leg {
                 symbol: symbol.clone(),
                 expiry: Some(*expiry),
             },

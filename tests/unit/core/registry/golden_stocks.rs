@@ -15,6 +15,8 @@ const CANDLE_BYTES: usize = 61_684;
 const CANDLE_IDS: u32 = 485;
 const CANDLE_DAYS: usize = 21;
 const STOCK_OPTION: u8 = 7;
+const STOCK_FUTURE: u8 = 6;
+const INDEX_FUTURE: u8 = 4;
 
 fn golden() -> Vec<u8> {
     fs::read(fixtures().join("registry/registry.v1.stocks.log")).unwrap()
@@ -44,6 +46,7 @@ fn added_keys() -> Vec<String> {
     keys.extend(
         [
             "FUT:NFO:M&M:2027-02-23",
+            "FUT:BFO:INFY:2026-11-26",
             "OPT:NFO:NIFTY:2026-11-10:2420000:CE",
             "OPT:NFO:NIFTY:2026-11-10:2420000:PE",
         ]
@@ -65,12 +68,20 @@ fn copy_tree(from: &Path, into: &Path) {
     }
 }
 
+fn refinement(body: &[u8]) -> Option<u8> {
+    match body {
+        [.., 3, STOCK_OPTION] => Some(STOCK_OPTION),
+        [.., INDEX_FUTURE, STOCK_FUTURE] => Some(STOCK_FUTURE),
+        _ => None,
+    }
+}
+
 fn as_the_previous_release_reads(bytes: &[u8]) -> Vec<u8> {
     let mut out = bytes[..16].to_vec();
     for record in walk(bytes) {
         let body = &bytes[record.offset + 4..record.end - 4];
-        let stock_option = record.kind == 1 && body.last() == Some(&STOCK_OPTION);
-        match stock_option {
+        let refined = record.kind == 1 && refinement(body).is_some();
+        match refined {
             true => out.extend(framed(&body[..body.len() - 1])),
             false => out.extend_from_slice(&bytes[record.offset..record.end]),
         }
@@ -91,8 +102,8 @@ fn the_stock_golden_holds_the_candle_golden_then_the_sids_day_with_infys_options
     want.extend(added_keys());
     let keys: Vec<String> = read.registry.keys().map(|(_, k)| k.spelling()).collect();
     assert_eq!(keys, want);
-    assert_eq!(read.records.day, CANDLE_DAYS as u64 + 4);
-    let sources: Vec<&str> = read.batches[read.batches.len() - 4..]
+    assert_eq!(read.records.day, CANDLE_DAYS as u64 + 5);
+    let sources: Vec<&str> = read.batches[read.batches.len() - 5..]
         .iter()
         .map(|batch| batch.day.source.as_str())
         .collect();
@@ -101,6 +112,7 @@ fn the_stock_golden_holds_the_candle_golden_then_the_sids_day_with_infys_options
         [
             "OHLC/1MIN/CHAIN/NSE/INFY",
             "OHLC/1MIN/FUTURES/NSE/M_M",
+            "OHLC/1MIN/FUTURES/BSE/INFY",
             "OHLC/1MIN/EQUITY/NSE",
             "OHLC/1MIN/FNO/NSE/NIFTY",
         ]
@@ -132,7 +144,7 @@ fn appending_the_sids_day_reproduces_it_and_the_rebuild_over_both_candle_roots_a
     drop(writer);
     assert_eq!(
         (appended.dates, appended.source_days, appended.new_keys),
-        (1, 4, added_keys().len() as u64)
+        (1, 5, added_keys().len() as u64)
     );
     assert_eq!(log_file(copy.path()), bytes);
     let both = tempfile::tempdir().unwrap();
@@ -145,31 +157,31 @@ fn appending_the_sids_day_reproduces_it_and_the_rebuild_over_both_candle_roots_a
         (rebuild.difference, rebuild.source_days, rebuild.keys),
         (
             None,
-            CANDLE_DAYS as u64 + 4,
+            CANDLE_DAYS as u64 + 5,
             (CANDLE_IDS as usize + added_keys().len()) as u64
         )
     );
 }
 
 #[test]
-fn the_previous_release_reads_every_record_and_a_stock_option_as_an_index_option() {
+fn the_previous_release_reads_every_record_a_stock_option_and_a_bse_future_as_an_index_s() {
     let bytes = golden();
     let records = walk(&bytes);
     assert_eq!(records.last().unwrap().end, bytes.len());
-    let mut refined = 0;
+    let mut refined = Vec::new();
     for record in records.iter().filter(|record| record.kind == 1) {
-        let last = bytes[record.end - 5];
-        let stored = match last == STOCK_OPTION {
-            true => {
-                refined += 1;
-                bytes[record.end - 6]
+        let body = &bytes[record.offset + 4..record.end - 4];
+        let stored = match refinement(body) {
+            Some(marker) => {
+                refined.push(marker);
+                body[body.len() - 2]
             }
-            false => last,
+            None => body[body.len() - 1],
         };
         assert!((1..=6).contains(&stored), "{}", record.offset);
-        assert!(last != STOCK_OPTION || stored == 3, "{}", record.offset);
     }
-    assert_eq!(refined, 6);
+    let options = refined.iter().filter(|m| **m == STOCK_OPTION).count();
+    assert_eq!((options, refined.len()), (6, 7));
     let seen = as_the_previous_release_reads(&bytes);
     let read = read_log(&seen);
     assert_eq!(
@@ -184,6 +196,9 @@ fn the_previous_release_reads_every_record_and_a_stock_option_as_an_index_option
             assert_eq!(key.kind(), SecurityKind::IndexOption, "{id}");
             assert!(is_stock_option_symbol(key.symbol()), "{id}");
         }
+        if ours.off_its_stocks_exchange() {
+            assert_eq!(key.kind(), SecurityKind::IndexFuture, "{id}");
+        }
     }
 }
 
@@ -195,7 +210,7 @@ fn a_torn_stock_batch_goes_back_to_the_candle_golden_and_registers_again() {
         .filter(|record| record.offset >= CANDLE_BYTES && record.kind == 2)
         .map(|record| record.end)
         .collect();
-    assert_eq!(ends.len(), 4);
+    assert_eq!(ends.len(), 5);
     for cut in [CANDLE_BYTES + 9, ends[0] - 1, ends[1] + 7, bytes.len() - 1] {
         let folder = folder_with(&bytes[..cut]);
         let mut writer = RegistryWriter::open(folder.path()).unwrap();

@@ -3,6 +3,7 @@ use super::input::RunError;
 use crate::candles::names::{Segment, Timeframe, folder_name};
 use crate::exchange::Exchange;
 use crate::expr::{ExtraColumn, FeedKind, Program};
+use crate::registry::key::Key;
 use crate::spec::breakout::range_days;
 use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
 use crate::spec::expr_texts::programs;
@@ -85,8 +86,12 @@ pub fn refused_on_candle_files(root: &Path, document: &Document) -> Option<Strin
     let on_bse = folder(Segment::Futures, Exchange::Bse).is_dir()
         && !folder(Segment::Futures, Exchange::Nse).is_dir()
         && !folder(Segment::Chain, Exchange::Nse).is_dir();
+    let futures = match Key::stock_future_stored(symbol, Exchange::Bse) {
+        true => "its futures can",
+        false => "nor can its futures, whose BSE key the previous release could not read (G2)",
+    };
     (options && on_bse).then(|| format!(
-        "{symbol}'s futures and options trade on BSE, and FYERS' candles hold no option chain of a BSE stock (SRC-12): its option legs cannot run, its futures can"
+        "{symbol}'s futures and options trade on BSE, and FYERS' candles hold no option chain of a BSE stock (SRC-12): its option legs cannot run, {futures}"
     ))
 }
 

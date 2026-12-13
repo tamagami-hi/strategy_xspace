@@ -42,6 +42,7 @@ pub enum Key {
     StockFuture {
         symbol: String,
         expiry: Date,
+        exchange: Exchange,
     },
     StockOption {
         symbol: String,
@@ -80,9 +81,10 @@ impl Key {
             | Self::IndexOption { index, .. }
             | Self::IndexFuture { index, .. } => index.exchange,
             Self::IndiaVix => always_classified(UnderlyingKind::Index, INDIA_VIX),
-            Self::Stock { symbol }
-            | Self::StockFuture { symbol, .. }
-            | Self::StockOption { symbol, .. } => always_classified(UnderlyingKind::Stock, symbol),
+            Self::StockFuture { exchange, .. } => *exchange,
+            Self::Stock { symbol } | Self::StockOption { symbol, .. } => {
+                always_classified(UnderlyingKind::Stock, symbol)
+            }
         }
     }
 
@@ -214,7 +216,11 @@ impl Key {
             .ok_or(BadRecord::KeyParts(
                 "the exchange is not one its kind of security is spelled with",
             ))?;
-        if exchange_of(kind.underlying_kind(), parts.symbol).is_some_and(|row| row != exchange) {
+        let own_exchange =
+            kind == SecurityKind::StockFuture && Self::stock_future_stored(parts.symbol, exchange);
+        if !own_exchange
+            && exchange_of(kind.underlying_kind(), parts.symbol).is_some_and(|row| row != exchange)
+        {
             return Err(BadRecord::KeyParts(
                 "the exchange is not the one the classifier gives its underlying",
             ));
@@ -268,6 +274,7 @@ impl Key {
             (SecurityKind::StockFuture, Some(expiry), None) => Ok(Self::StockFuture {
                 symbol: tradingsymbol(symbol)?,
                 expiry,
+                exchange,
             }),
             (SecurityKind::StockOption, Some(expiry), Some(side))
                 if is_stock_option_symbol(symbol) =>
@@ -285,6 +292,42 @@ impl Key {
             _ => Err(BadRecord::KeyParts(
                 "the expiry or the side does not fit the kind of security",
             )),
+        }
+    }
+}
+
+impl Key {
+    pub fn stocks_exchange(symbol: &str) -> Exchange {
+        always_classified(UnderlyingKind::Stock, symbol)
+    }
+
+    pub fn stock_future(symbol: String, expiry: Date) -> Self {
+        let exchange = Self::stocks_exchange(&symbol);
+        Self::StockFuture {
+            symbol,
+            expiry,
+            exchange,
+        }
+    }
+
+    pub fn off_its_stocks_exchange(&self) -> bool {
+        match self {
+            Self::StockFuture {
+                symbol, exchange, ..
+            } => exchange_of(UnderlyingKind::Stock, symbol) != Some(*exchange),
+            _ => false,
+        }
+    }
+
+    pub fn stock_future_stored(symbol: &str, exchange: Exchange) -> bool {
+        exchange_of(UnderlyingKind::Stock, symbol) == Some(exchange)
+            || is_stock_option_symbol(symbol)
+    }
+
+    pub fn stored_code(&self) -> u8 {
+        match self.off_its_stocks_exchange() {
+            true => SecurityKind::IndexFuture.code(),
+            false => self.kind().stored_code(),
         }
     }
 }

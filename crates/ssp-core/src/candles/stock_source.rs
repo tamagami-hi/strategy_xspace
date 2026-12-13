@@ -100,11 +100,15 @@ impl StockSource {
             true => Some(self.equity(date)?),
             false => None,
         };
-        let futures = match self.needs.futures {
-            true => self.futures(date)?,
-            false => Vec::new(),
+        let (futures, futures_exchange) = match self.needs.futures {
+            true => (self.futures(date)?, Some(self.futures_place(date).exchange)),
+            false => (Vec::new(), None),
         };
-        Ok(StockMinutes { equity, futures })
+        Ok(StockMinutes {
+            equity,
+            futures,
+            futures_exchange,
+        })
     }
 
     fn equity(&self, date: Date) -> Result<Minutes, PathDayError> {

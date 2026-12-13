@@ -364,7 +364,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.fills.extend(fills);
         self.events.extend(events);
         self.traded = outcome.trades.clone();
-        let ended = ended_of(self.attached, &outcome)?;
+        let ended = ended_of(self.attached, self.registry, &outcome)?;
         let end = ended.end.clone();
         self.ended = Some(ended);
         Ok(end)

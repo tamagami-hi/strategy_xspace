@@ -139,6 +139,7 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
         Contract::StockFuture {
             symbol: "M&M".into(),
             expiry: date!(2026 - 11 - 24),
+            exchange: crate::exchange::Exchange::Nse,
         },
         Contract::EquityIntraday {
             symbol: "M&M".into(),

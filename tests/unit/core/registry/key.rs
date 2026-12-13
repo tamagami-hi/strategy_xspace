@@ -129,6 +129,7 @@ fn every_kind_of_key_is_spelled_from_the_classifier_s_row() {
     let stock_future = Key::StockFuture {
         symbol: "M&M".to_string(),
         expiry: date!(2026 - 11 - 24),
+        exchange: crate::exchange::Exchange::Nse,
     };
     assert_eq!(stock.spelling(), "EQ:NSE:M&M");
     assert_eq!(stock_future.spelling(), "FUT:NFO:M&M:2026-11-24");

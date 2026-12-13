@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side as ChainSide};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
+use crate::exchange::Exchange;
 use crate::results::fills::Side;
 use crate::results::trades::OptionType;
 use crate::tables::InstrumentKind;
@@ -28,6 +29,7 @@ pub enum Contract {
     StockFuture {
         symbol: String,
         expiry: Date,
+        exchange: Exchange,
     },
     StockOption {
         option_type: OptionType,
@@ -110,6 +112,13 @@ impl Instrument {
             contract => contract,
         };
         Self { contract, ..self }
+    }
+
+    pub fn charged_on(&self, run: Exchange) -> Exchange {
+        match self.contract {
+            Contract::StockFuture { exchange, .. } => exchange,
+            _ => run,
+        }
     }
 
     pub fn kind(&self) -> InstrumentKind {

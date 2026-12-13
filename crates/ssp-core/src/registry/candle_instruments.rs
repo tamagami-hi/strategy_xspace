@@ -1,7 +1,9 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::header::{CandleHeader, Instrument};
 use crate::exchange::Exchange;
-use crate::registry::candle_keys::{LeftOut, NOT_A_TRADINGSYMBOL, OTHER_KIND, STOCK_OPTION};
+use crate::registry::candle_keys::{
+    BSE_STOCK_FUTURE, LeftOut, NOT_A_TRADINGSYMBOL, OTHER_KIND, STOCK_OPTION,
+};
 use crate::registry::key::{Index, Key, is_stock_option_symbol, is_tradingsymbol};
 
 const EQUITY_SUFFIX: &str = "-EQ";
@@ -12,7 +14,7 @@ const OPTION_KIND: &str = "option";
 
 pub(crate) enum Holder {
     Index(Index),
-    Stock(String),
+    Stock(String, Exchange),
 }
 
 pub(crate) fn same_key(header: &CandleHeader, key: &Key) -> Result<Vec<Key>, LeftOut> {
@@ -51,7 +53,7 @@ fn other_series(item: &Instrument, exchange: Exchange) -> bool {
 }
 
 pub(crate) fn derivative_keys(header: &CandleHeader, holder: &Holder) -> Result<Vec<Key>, LeftOut> {
-    if let Holder::Stock(stock) = holder
+    if let Holder::Stock(stock, _) = holder
         && *stock != header.name
     {
         return Err(LeftOut::Unclassified(header.name.clone()));
@@ -78,14 +80,20 @@ fn derivative(item: &Instrument, holder: &Holder) -> Result<Key, LeftOut> {
             index: *index,
             expiry,
         }),
-        (FUTURE_KIND, None, Holder::Stock(symbol)) => Ok(Key::StockFuture {
+        (FUTURE_KIND, None, Holder::Stock(symbol, exchange))
+            if !Key::stock_future_stored(symbol, *exchange) =>
+        {
+            Err(LeftOut::NoKey(BSE_STOCK_FUTURE))
+        }
+        (FUTURE_KIND, None, Holder::Stock(symbol, exchange)) => Ok(Key::StockFuture {
             symbol: symbol.clone(),
             expiry,
+            exchange: *exchange,
         }),
-        (OPTION_KIND, Some(_), Holder::Stock(symbol)) if !is_stock_option_symbol(symbol) => {
+        (OPTION_KIND, Some(_), Holder::Stock(symbol, _)) if !is_stock_option_symbol(symbol) => {
             Err(LeftOut::NoKey(STOCK_OPTION))
         }
-        (OPTION_KIND, Some(side), Holder::Stock(symbol)) if item.strike_paise > 0 => {
+        (OPTION_KIND, Some(side), Holder::Stock(symbol, _)) if item.strike_paise > 0 => {
             Ok(Key::StockOption {
                 symbol: symbol.clone(),
                 expiry,

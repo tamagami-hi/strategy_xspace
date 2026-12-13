@@ -2,6 +2,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
+use crate::exchange::Exchange;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
 use time::Date;
@@ -26,6 +27,12 @@ impl<'v> MatrixSnapshot<'v> {
 
     pub fn kind(&self) -> MatrixKind {
         self.day.kind()
+    }
+
+    pub fn futures_exchange(&self, symbol: &str) -> Exchange {
+        self.day
+            .futures_exchange()
+            .unwrap_or_else(|| Key::stocks_exchange(symbol))
     }
 
     pub fn timestamp_ms(&self) -> u64 {
@@ -89,9 +96,14 @@ impl<'v> MatrixSnapshot<'v> {
             }
             MatrixKind::Stocks => {
                 let symbol = symbol.clone();
-                match expiry {
-                    None => Key::Stock { symbol },
-                    Some(expiry) => Key::StockFuture { symbol, expiry },
+                match (expiry, self.day.futures_exchange()) {
+                    (None, _) => Key::Stock { symbol },
+                    (Some(expiry), Some(exchange)) => Key::StockFuture {
+                        symbol,
+                        expiry,
+                        exchange,
+                    },
+                    (Some(expiry), None) => Key::stock_future(symbol, expiry),
                 }
             }
         };

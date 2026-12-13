@@ -60,6 +60,7 @@ fn future(ids: &Registry, symbol: &str, expiry: Date, stock: bool) -> Instrument
             Contract::StockFuture {
                 symbol: symbol.into(),
                 expiry,
+                exchange: crate::exchange::Exchange::Nse,
             }
         } else {
             Contract::IndexFuture {
@@ -182,6 +183,7 @@ fn matrix_contracts_never_borrow_another_id_symbol_expiry_or_source() {
             contract: Contract::StockFuture {
                 symbol: "NIFTY".into(),
                 expiry: date!(2026 - 11 - 24),
+                exchange: crate::exchange::Exchange::Nse,
             },
             ..good
         },

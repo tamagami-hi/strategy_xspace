@@ -23,13 +23,16 @@ impl Sim<'_> {
         if !self.entry_waits(&self.open[index]) {
             return;
         }
+        let exchange = self.open[index]
+            .instrument
+            .charged_on(self.context.exchange);
         let entry = &self.open[index].entry;
         let fill_id = entry.fill_id;
         let charged = charge(
             &self.context.tables,
             &Trade {
                 date: entry.date,
-                exchange: self.context.exchange,
+                exchange,
                 kind,
                 side: entry.side,
                 price_nano: i128::from(entry.fill_price) * NANO,
@@ -40,7 +43,7 @@ impl Sim<'_> {
         if let Some(fill) = self.fills.iter_mut().find(|fill| fill.fill_id == fill_id) {
             fill.charges = charged.components;
         }
-        self.book_charge(kind, Some(&charged), "unfilled_at_close");
+        self.book_charge((exchange, kind), Some(&charged), "unfilled_at_close");
     }
 
     pub(super) fn book_held_entries(&mut self) {

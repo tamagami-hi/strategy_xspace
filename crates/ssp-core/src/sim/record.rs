@@ -60,7 +60,7 @@ pub fn fill_row(
             &context.tables,
             &Charge {
                 date: context.date,
-                exchange: context.exchange,
+                exchange: order.instrument.charged_on(context.exchange),
                 kind: order.instrument.kind(),
                 side: order.side,
                 price_nano: i128::from(filled.price) * NANO,

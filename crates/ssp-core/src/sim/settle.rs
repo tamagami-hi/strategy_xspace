@@ -304,7 +304,7 @@ impl Sim<'_> {
                     &context.tables,
                     &Settlement {
                         date: context.date,
-                        exchange: context.exchange,
+                        exchange: instrument.charged_on(context.exchange),
                         kind,
                         holder: position.side,
                         cash_paise,
@@ -313,7 +313,7 @@ impl Sim<'_> {
                 )
             });
             self.book_charge(
-                kind,
+                (instrument.charged_on(context.exchange), kind),
                 charged.as_ref(),
                 proxy.unknown.unwrap_or("settlement_overflow"),
             );

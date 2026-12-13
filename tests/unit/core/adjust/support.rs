@@ -117,6 +117,7 @@ pub fn gap(date: Date) -> DailyRow {
 pub fn run(plan: bool) -> Run<'static> {
     Run {
         exchange: Exchange::Nse,
+        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: tables(plan),
         unverified_rates: false,

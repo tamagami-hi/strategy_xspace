@@ -168,7 +168,7 @@ fn row_keys(kind: MatrixKind, row: &MatrixRow, file: &str) -> Result<RowKeys, Ma
             })];
             keys.extend(row.futures.iter().map(|future| {
                 let (symbol, expiry) = (symbol.clone(), future.expiry);
-                future_of(Key::StockFuture { symbol, expiry }, future)
+                future_of(Key::stock_future(symbol, expiry), future)
             }));
             Ok(RowKeys::Keys(keys))
         }

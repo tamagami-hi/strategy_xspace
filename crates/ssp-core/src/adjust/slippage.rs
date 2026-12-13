@@ -1,3 +1,4 @@
+use super::view::Run;
 use crate::costs::charges::{Charged, Tables, Trade, charge};
 use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
@@ -119,6 +120,13 @@ pub struct Booked {
     pub kind: InstrumentKind,
     pub pct_nano: Option<i128>,
     pub charged: Option<Charged>,
+}
+
+impl Run<'_> {
+    pub(crate) fn charged_on(&self, fill: &Fill) -> Exchange {
+        let elsewhere = self.charged_elsewhere.get(&fill.security_id);
+        elsewhere.copied().unwrap_or(self.exchange)
+    }
 }
 
 pub fn trade_kind(

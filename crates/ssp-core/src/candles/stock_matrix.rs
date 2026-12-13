@@ -7,6 +7,7 @@ use crate::archive::matrix::header::MAX_FUTURES;
 use crate::candles::frame::Cell;
 use crate::candles::path::{POINTS, PathOrder, price_at};
 use crate::candles::path_day::FrameGrid;
+use crate::exchange::Exchange;
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
@@ -25,6 +26,7 @@ pub type Minutes = BTreeMap<u64, Cell>;
 pub struct StockMinutes {
     pub equity: Option<Minutes>,
     pub futures: Vec<(Date, Minutes)>,
+    pub futures_exchange: Option<Exchange>,
 }
 
 impl StockMinutes {
@@ -90,7 +92,11 @@ pub fn walked_matrix(
             }
         }
     }
-    assembly.finish()
+    let day = assembly.finish();
+    match minutes.futures_exchange {
+        Some(exchange) => day.with_futures_exchange(exchange),
+        None => day,
+    }
 }
 
 #[cfg(test)]

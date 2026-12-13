@@ -104,7 +104,9 @@ impl<'a> Sim<'a> {
             );
             sim.next_trade += 1;
             sim.book_trade(trade);
-            sim.book_charge(position.instrument.kind(), None, "no_expiry_session");
+            let instrument = &position.instrument;
+            let charged_on = (instrument.charged_on(context.exchange), instrument.kind());
+            sim.book_charge(charged_on, None, "no_expiry_session");
             sim.events.push(Event {
                 ts: (unix_second(context.date, time!(00:00)) * 1000) as i64,
                 date: context.date,

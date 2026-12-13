@@ -204,14 +204,16 @@ fn unregistered(
     let equity = minutes.equity.as_ref().map(|_| Key::Stock {
         symbol: symbol.clone(),
     });
-    let futures = minutes
-        .futures
-        .iter()
-        .take(MAX_FUTURES)
-        .map(|(expiry, _)| Key::StockFuture {
-            symbol: symbol.clone(),
-            expiry: *expiry,
-        });
+    let futures = minutes.futures.iter().take(MAX_FUTURES).map(|(expiry, _)| {
+        match minutes.futures_exchange {
+            Some(exchange) => Key::StockFuture {
+                symbol: symbol.clone(),
+                expiry: *expiry,
+                exchange,
+            },
+            None => Key::stock_future(symbol.clone(), *expiry),
+        }
+    });
     let keys: Vec<Key> = equity
         .into_iter()
         .chain(futures)

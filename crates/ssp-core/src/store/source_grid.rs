@@ -173,10 +173,7 @@ fn matrix_key(
 ) -> Result<Key, GridError> {
     match kind {
         MatrixKind::Stocks => Ok(match expiry {
-            Some(expiry) => Key::StockFuture {
-                symbol: symbol.to_string(),
-                expiry,
-            },
+            Some(expiry) => Key::stock_future(symbol.to_string(), expiry),
             None => Key::Stock {
                 symbol: symbol.to_string(),
             },

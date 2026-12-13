@@ -115,9 +115,12 @@ impl KeyRecord {
                 .string(&expiry)
                 .i64(key.strike_paise())
                 .u8(side_code(key.side()))
-                .u8(key.kind().stored_code());
+                .u8(key.stored_code());
             if key.kind() == SecurityKind::StockOption {
                 payload.u8(SecurityKind::StockOption.code());
+            }
+            if key.off_its_stocks_exchange() {
+                payload.u8(SecurityKind::StockFuture.code());
             }
         });
     }
@@ -138,18 +141,25 @@ impl KeyRecord {
                 "a stock option is stored as an index option's kind and a trailing 7",
             ));
         }
-        let refined = (wire.remaining() > 0)
-            .then(|| wire.u8().ok())
-            .flatten()
-            .filter(|refined| *refined == SecurityKind::StockOption.code());
-        let parts = match (parts.kind == SecurityKind::IndexOption.code(), refined) {
-            (true, Some(refined)) => KeyParts {
-                kind: refined,
-                ..parts
-            },
-            _ => parts,
+        let stored_kind = parts.kind;
+        let refined = (wire.remaining() > 0).then(|| wire.u8().ok()).flatten();
+        let refines = |stored: SecurityKind, into: SecurityKind| {
+            parts.kind == stored.code() && refined == Some(into.code())
         };
+        let kind = if refines(SecurityKind::IndexOption, SecurityKind::StockOption) {
+            SecurityKind::StockOption.code()
+        } else if refines(SecurityKind::IndexFuture, SecurityKind::StockFuture) {
+            SecurityKind::StockFuture.code()
+        } else {
+            parts.kind
+        };
+        let parts = KeyParts { kind, ..parts };
         let key = Key::from_parts(&parts)?;
+        if key.off_its_stocks_exchange() && stored_kind != SecurityKind::IndexFuture.code() {
+            return Err(BadRecord::KeyParts(
+                "a stock future off its stock's exchange is stored as an index future's kind and a trailing 6",
+            ));
+        }
         let spelled = key.spelling();
         if spelled != stored {
             return Err(BadRecord::Spelling {
@@ -274,3 +284,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/registry/stock_option_record.rs"]
 mod stock_option_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/registry/bse_stock_future_record.rs"]
+mod bse_stock_future_tests;

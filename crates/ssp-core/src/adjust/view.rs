@@ -36,6 +36,7 @@ pub struct Stored<'a> {
 #[derive(Debug, Clone)]
 pub struct Run<'a> {
     pub exchange: Exchange,
+    pub charged_elsewhere: BTreeMap<u32, Exchange>,
     pub kind: InstrumentKind,
     pub tables: Tables<'a>,
     pub unverified_rates: bool,
@@ -136,10 +137,9 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
             let floor = sale_floor(fill, kind, run.on_candles.holds(fill.date));
-            (
-                fill.fill_id,
-                book(fill, percentage, &run.tables, run.exchange, kind, floor),
-            )
+            let exchange = run.charged_on(fill);
+            let booked = book(fill, percentage, &run.tables, exchange, kind, floor);
+            (fill.fill_id, booked)
         })
         .collect();
     let days: Vec<ViewDay> = stored
@@ -273,8 +273,8 @@ fn view_day(
     for fill in fills.iter().filter(|fill| fill.date == day.date) {
         let booked = &booked[&fill.fill_id];
         match &booked.charged {
-            Some(charged) => charges.add(run.exchange, booked.kind, charged),
-            None => charges.add_unknown(run.exchange, booked.kind),
+            Some(charged) => charges.add(run.charged_on(fill), booked.kind, charged),
+            None => charges.add_unknown(run.charged_on(fill), booked.kind),
         }
         pct = sum([pct, booked.pct_nano]);
     }

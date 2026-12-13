@@ -178,6 +178,7 @@ fn adjusted(
 ) -> Adjusted {
     let run = Run {
         exchange: Exchange::Nse,
+        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: Tables {
             charges,

@@ -5,6 +5,7 @@ use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
 use super::seen::Unseen;
 use crate::costs::charges::Charged;
+use crate::exchange::Exchange;
 use crate::results::trades::Trade;
 use crate::tables::InstrumentKind;
 use serde_json::json;
@@ -51,6 +52,7 @@ impl Sim<'_> {
             waiting.order.instrument = waiting.order.instrument.intraday();
         }
         let kind = waiting.order.instrument.kind();
+        let exchange = waiting.order.instrument.charged_on(self.context.exchange);
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
         if let Some(moved) = filled.floored_from {
@@ -58,7 +60,7 @@ impl Sim<'_> {
             self.event(filled.second, "sale_floored", Some(&waiting.order), detail);
         }
         if !waiting.opens || kind != InstrumentKind::EquityDelivery {
-            self.book_charge(kind, charged.as_ref(), "unfilled_at_close");
+            self.book_charge((exchange, kind), charged.as_ref(), "unfilled_at_close");
         }
         if waiting.seen_waits {
             self.unseen.push(Unseen {
@@ -110,12 +112,12 @@ impl Sim<'_> {
 
     pub(super) fn book_charge(
         &mut self,
-        kind: InstrumentKind,
+        (exchange, kind): (Exchange, InstrumentKind),
         charged: Option<&Charged>,
         unknown: &'static str,
     ) {
         if let Some(charged) = charged {
-            self.charges.add(self.context.exchange, kind, charged);
+            self.charges.add(exchange, kind, charged);
             self.totals
                 .unknown_charges
                 .extend(charged.unknown.iter().copied());
@@ -123,7 +125,7 @@ impl Sim<'_> {
             self.totals.charge_rows.extend(charged.rows.iter().copied());
             self.totals.brokerage_rows.extend(charged.brokerage_row);
         } else {
-            self.charges.add_unknown(self.context.exchange, kind);
+            self.charges.add_unknown(exchange, kind);
             self.totals.unknown_charges.insert(unknown);
         }
     }

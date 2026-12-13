@@ -4,6 +4,7 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::{LEGS, Leg};
 use crate::archive::matrix::header::MAX_FUTURES;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::exchange::Exchange;
 use std::mem::size_of;
 use std::path::Path;
 use time::Date;
@@ -33,6 +34,7 @@ pub struct MatrixDay {
     pub(super) rows: Vec<RowLegs>,
     pub(super) price_cells: Vec<i64>,
     pub(super) quantity_cells: Vec<u64>,
+    pub(super) futures_exchange: Option<Exchange>,
 }
 
 impl MatrixDay {
@@ -48,6 +50,17 @@ impl MatrixDay {
 
     pub fn kind(&self) -> MatrixKind {
         self.kind
+    }
+
+    pub fn futures_exchange(&self) -> Option<Exchange> {
+        self.futures_exchange
+    }
+
+    pub fn with_futures_exchange(self, exchange: Exchange) -> Self {
+        Self {
+            futures_exchange: Some(exchange),
+            ..self
+        }
     }
 
     pub fn date(&self) -> Date {

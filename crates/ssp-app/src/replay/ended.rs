@@ -5,11 +5,13 @@ use ssp_core::adjust::slippage::OnCandles;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
+use ssp_core::backtest::record::fills_elsewhere;
 use ssp_core::backtest::run::base_view_settings;
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
+use ssp_core::registry::table::Registry;
 use ssp_core::results::daily::DailyRow;
 use ssp_core::results::settings::{Settings, SpecialSessions, VixAt};
 use ssp_core::results::view::RateUsed;
@@ -26,15 +28,21 @@ fn text(error: impl ToString) -> String {
     error.to_string()
 }
 
-fn run_of<'a>(attached: &'a Attached, outcome: &DayOutcome) -> Result<Run<'a>, String> {
+fn run_of<'a>(
+    attached: &'a Attached,
+    registry: &Registry,
+    outcome: &DayOutcome,
+) -> Result<Run<'a>, String> {
     let document = &attached.document;
+    let exchange = exchange(document).map_err(text)?;
     let rate = |row: &RiskFreeRateRow| RateUsed {
         id: row.id,
         effective_from: row.effective_from,
         rate_ppb: row.rate_ppb,
     };
     Ok(Run {
-        exchange: exchange(document).map_err(text)?,
+        exchange,
+        charged_elsewhere: fills_elsewhere(&outcome.fills, registry, exchange),
         kind: kind(document).map_err(text)?,
         tables: Tables {
             charges: &attached.charges,
@@ -150,9 +158,13 @@ fn viewed(
     Ok((metrics, unknown))
 }
 
-pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, String> {
+pub fn ended_of(
+    attached: &Attached,
+    registry: &Registry,
+    outcome: &DayOutcome,
+) -> Result<Ended, String> {
     let document = &attached.document;
-    let run = run_of(attached, outcome)?;
+    let run = run_of(attached, registry, outcome)?;
     let stored = Stored {
         fills: &outcome.fills,
         trades: &outcome.trades,

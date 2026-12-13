@@ -167,6 +167,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
     assert_eq!(out.trades[1].option_type, None);
     let run = Run {
         exchange: Exchange::Nse,
+        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexFuture,
         tables: Tables {
             charges: &bench.charges,

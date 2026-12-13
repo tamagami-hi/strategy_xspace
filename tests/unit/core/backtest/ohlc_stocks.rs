@@ -1,6 +1,7 @@
 use crate::backtest::candle::CandleRun;
 use crate::backtest::input::{RunError, RunFields, RunSummary};
 use crate::backtest::ohlc_support::{OhlcBench, SLIPPAGE, candles, leg, ohlc_fields, on_a_stock};
+use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW, INSTRUMENTS_FILE, Instruments};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
@@ -8,10 +9,12 @@ use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::exchange::Exchange;
 use crate::registry::candles::register_candles;
+use crate::registry::key::Key;
 use crate::registry::writer::RegistryWriter;
-use crate::results::daily::DayStatus;
+use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
+use crate::results::view::{VIEW_DIR, ViewDay};
 use crate::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
     SessionRow,
@@ -166,8 +169,63 @@ fn a_stock_s_future_and_equity_fill_at_the_next_frame_of_their_own_candles() {
 }
 
 #[test]
+fn a_stock_s_future_on_bse_fills_under_its_bse_key_and_pays_bse_s_charges() {
+    let mut bench = stock_bench();
+    bench.charges.push(ChargeRow {
+        id: 960,
+        exchange: Exchange::Bse,
+        rate_ppb: 0,
+        ..bench.charges[1].clone()
+    });
+    let (folder, result) = run(&bench, "INFY", json!([future()]), ohlc_fields(DAY, DAY));
+    assert_eq!(result.unwrap().days_traded, 1);
+    let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
+    let key = Key::StockFuture {
+        symbol: "INFY".into(),
+        expiry: date!(2026 - 11 - 26),
+        exchange: Exchange::Bse,
+    };
+    let id = bench.registry.id(&key).unwrap();
+    let seen: Vec<_> = fills
+        .iter()
+        .map(|fill| (fill.security_id, fill.fill_price, fill.quantity))
+        .collect();
+    assert_eq!(seen, [(id, 321_100 + 50, 400), (id, 321_200 - 50, 400)]);
+    for fill in &fills {
+        assert_eq!(fill.charges.exchange_txn, Some(0), "{}", fill.fill_id);
+    }
+    let base = folder
+        .path()
+        .join(ANALYSIS_DIR)
+        .join(BASE_VIEW)
+        .join(VIEW_DIR);
+    let viewed: Vec<ViewDay> = read_table(&base.join(DAILY_FILE)).unwrap();
+    let run: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    assert_eq!(viewed[0].day.charges, run[0].charges);
+    assert!(run[0].charges.is_some());
+    let text = std::fs::read(folder.path().join(INSTRUMENTS_FILE)).unwrap();
+    let carried: Instruments = serde_json::from_slice(&text).unwrap();
+    let elsewhere = carried.charged_elsewhere(Exchange::Nse);
+    assert_eq!(
+        elsewhere.into_iter().collect::<Vec<_>>(),
+        [(id, Exchange::Bse)]
+    );
+}
+
+#[test]
 fn a_stock_future_with_no_registered_id_leaves_its_day_out_naming_the_contract() {
-    let bench = stock_bench();
+    let mut bench = stock_bench();
+    let without = tempfile::tempdir().unwrap();
+    let mut writer = RegistryWriter::open(without.path()).unwrap();
+    let registered = tempfile::tempdir().unwrap();
+    for folder in ["CHAIN", "EQUITY", "FNO"] {
+        copy_tree(
+            &sids().join("1MIN").join(folder),
+            &registered.path().join("1MIN").join(folder),
+        );
+    }
+    register_candles(registered.path(), &mut writer).unwrap();
+    bench.registry = writer.registry().clone();
     let (folder, result) = run(&bench, "INFY", json!([future()]), ohlc_fields(DAY, DAY));
     let summary = result.unwrap();
     assert_eq!(summary.days_traded, 0);
@@ -179,11 +237,23 @@ fn a_stock_future_with_no_registered_id_leaves_its_day_out_naming_the_contract()
     assert_eq!(left, [(DAY, DayStatus::NoData.name())]);
     let detail = &summary.left_out[0].detail;
     assert!(
-        detail.contains("FUT:NFO:INFY:2026-11-26") && detail.contains("SID-7"),
+        detail.contains("FUT:BFO:INFY:2026-11-26") && detail.contains("SID-7"),
         "{detail}"
     );
     let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
     assert!(fills.is_empty());
+}
+
+fn copy_tree(from: &std::path::Path, into: &std::path::Path) {
+    std::fs::create_dir_all(into).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = into.join(entry.file_name());
+        match entry.file_type().unwrap().is_dir() {
+            true => copy_tree(&entry.path(), &target),
+            false => drop(std::fs::copy(entry.path(), target).unwrap()),
+        }
+    }
 }
 
 fn option(id: &str, side: &str, action: &str) -> Value {

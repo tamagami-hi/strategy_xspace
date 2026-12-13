@@ -65,7 +65,7 @@ pub(super) fn series_of(instrument: &Instrument) -> PriceSeries {
             symbol: symbol.clone(),
             expiry: *expiry,
         },
-        Contract::StockFuture { symbol, expiry } => PriceSeries::MatrixFuture {
+        Contract::StockFuture { symbol, expiry, .. } => PriceSeries::MatrixFuture {
             kind: MatrixKind::Stocks,
             symbol: symbol.clone(),
             expiry: *expiry,

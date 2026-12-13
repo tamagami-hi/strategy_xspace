@@ -1,10 +1,14 @@
 use super::days::Simulated;
 use super::input::{LeftOut, RowsUsed};
+use crate::exchange::Exchange;
+use crate::registry::key::Key;
 use crate::registry::table::Registry;
+use crate::results::fills::Fill;
 use crate::results::settings::{SpecialSessions, iso_date, optional_dates};
 use crate::results::view::StrategyVersion;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use time::Date;
 
 pub const RUN_FILE: &str = "run.json";
@@ -68,6 +72,45 @@ pub struct InstrumentRecord {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Instruments {
     pub instruments: Vec<InstrumentRecord>,
+}
+
+impl Instruments {
+    pub fn read(folder: &Path) -> Result<Option<Self>, String> {
+        let path = folder.join(INSTRUMENTS_FILE);
+        if !path.exists() {
+            return Ok(None);
+        }
+        let text = std::fs::read(&path).map_err(|error| error.to_string())?;
+        serde_json::from_slice(&text).map_err(|error| error.to_string())
+    }
+
+    pub fn charged_elsewhere(&self, run: Exchange) -> BTreeMap<u32, Exchange> {
+        let keys = self.instruments.iter();
+        elsewhere(
+            keys.filter_map(|item| Some((item.id, Key::parse(&item.key)?))),
+            run,
+        )
+    }
+}
+
+pub fn fills_elsewhere(
+    fills: &[Fill],
+    registry: &Registry,
+    run: Exchange,
+) -> BTreeMap<u32, Exchange> {
+    let keys = fills.iter().map(|fill| fill.security_id);
+    elsewhere(
+        keys.filter_map(|id| Some((id, registry.key(id)?.clone()))),
+        run,
+    )
+}
+
+fn elsewhere(keys: impl Iterator<Item = (u32, Key)>, run: Exchange) -> BTreeMap<u32, Exchange> {
+    keys.filter_map(|(id, key)| match key {
+        Key::StockFuture { exchange, .. } if exchange != run => Some((id, exchange)),
+        _ => None,
+    })
+    .collect()
 }
 
 pub(super) fn instruments(simulated: &Simulated, registry: &Registry) -> Instruments {
