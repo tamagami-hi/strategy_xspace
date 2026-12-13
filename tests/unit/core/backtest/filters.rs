@@ -43,6 +43,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         books: Books::one(),
         special_days: Default::default(),
         on_candles: OnCandles::Never,
+        floors: crate::results::floors::SaleFloors::default(),
     };
     let stored = Stored {
         fills: &simulated.fills,

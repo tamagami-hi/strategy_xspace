@@ -7,6 +7,7 @@ pub(crate) use crate::jobs::builder_tables::Tables;
 use crate::jobs::builder_tables::summary_of;
 use crate::jobs::builder_work::{OnArchive, Source, Work};
 pub(crate) use crate::jobs::fields::fields_of;
+use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
@@ -132,6 +133,7 @@ impl Builder {
             archive: self.archive.clone(),
             accepted: accepted_of(&job.target.0),
             folder: partial.path().to_path_buf(),
+            dhan: self.app_data.join(KEPT_FOLDER),
         };
         let mut task = tokio::task::spawn_blocking(move || {
             let mut report = |step: &Progress| {

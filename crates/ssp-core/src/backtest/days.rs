@@ -5,18 +5,20 @@ use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
 use crate::clock::Clock;
+use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::results::daily::DailyRow;
 use crate::results::equity::EquityPoint;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
+use crate::results::floors::FillFloor;
 use crate::results::path::Stretch;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use crate::spec::document::Document;
 use crate::tables::RiskFreeRateRow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
 use time::Date;
 
@@ -34,6 +36,7 @@ pub struct Simulated {
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
     pub special_days: BTreeSet<Date>,
+    pub floors: BTreeMap<u32, FillFloor>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -46,6 +49,7 @@ pub struct Wave<'a> {
     pub threads: usize,
     pub keep_equity: bool,
     pub entries_end: &'a [Option<u64>],
+    pub ticks: Option<&'a SaleTicks>,
 }
 
 pub fn simulate(
@@ -65,6 +69,7 @@ pub fn simulate(
         threads: 1,
         keep_equity: true,
         entries_end: &[],
+        ticks: None,
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))

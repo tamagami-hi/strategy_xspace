@@ -1,6 +1,7 @@
 use crate::db::runs::RunRow;
 use crate::jobs::builder::{Builder, Tables};
 use crate::jobs::builder_work::{OnCandles, Source, candle_catalogue_of};
+use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::candle_trials::run_trials_on_candles;
 use ssp_core::backtest::input::RunFields;
@@ -19,6 +20,7 @@ pub(crate) struct TrialSource {
     pub(crate) registry: Registry,
     pub(crate) store: Option<StoreAccess>,
     candles: Option<(PathBuf, RunCandles)>,
+    dhan: PathBuf,
 }
 
 pub(crate) struct Waved<'a> {
@@ -53,6 +55,7 @@ impl Builder {
                 registry: *registry,
                 store: None,
                 candles: Some((root, candles)),
+                dhan: self.app_data.join(KEPT_FOLDER),
             });
         }
         let query = Query {
@@ -71,6 +74,7 @@ impl Builder {
                 .ok_or("the registry is not read")?,
             store: self.store_of(fields),
             candles: None,
+            dhan: self.app_data.join(KEPT_FOLDER),
         })
     }
 }
@@ -91,7 +95,7 @@ impl TrialSource {
         } = waved;
         match &self.candles {
             Some((root, candles)) => {
-                let on = candles.on(root);
+                let on = candles.on(root, Some(&self.dhan));
                 run_trials_on_candles(input, &on, extras, trials, progress, done, stop)
             }
             None => run_trials(input, extras, trials, threads, progress, done, stop),

@@ -6,10 +6,15 @@ use super::quote::Quotes;
 use super::record::Position;
 use super::seen::Unseen;
 use crate::costs::day::DayCharges;
+use crate::costs::ticks::{SaleFloor, SaleTicks};
 use crate::results::events::Event;
-use crate::results::fills::{Fill, FillReason};
+use crate::results::fills::{Fill, FillReason, Side};
+use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
 use serde_json::json;
+use std::collections::BTreeMap;
+
+static NO_TICKS: SaleTicks = SaleTicks::EMPTY;
 
 #[derive(Debug)]
 pub struct Sim<'a> {
@@ -28,6 +33,8 @@ pub struct Sim<'a> {
     pub(super) next_trade: u32,
     pub(super) unseen: Vec<Unseen>,
     pub(super) between: Option<Between>,
+    pub(super) ticks: Option<&'a SaleTicks>,
+    pub(super) floors: BTreeMap<u32, FillFloor>,
 }
 
 impl<'a> Sim<'a> {
@@ -48,7 +55,27 @@ impl<'a> Sim<'a> {
             next_trade: first_trade,
             unseen: Vec::new(),
             between: None,
+            ticks: None,
+            floors: BTreeMap::new(),
         }
+    }
+
+    pub fn with_ticks(self, ticks: Option<&'a SaleTicks>) -> Self {
+        Self { ticks, ..self }
+    }
+
+    fn floor_of(&self, quotes: &impl Quotes, now: u64, order: &Order) -> Option<SaleFloor> {
+        if order.side != Side::Sell {
+            return None;
+        }
+        let context = &self.context;
+        let ticks = self.ticks.unwrap_or(&NO_TICKS);
+        ticks.floor(
+            context.date,
+            &order.instrument,
+            context.exchange,
+            quotes.spot(now),
+        )
     }
 
     pub fn is_open(&self, leg: u16) -> bool {
@@ -153,6 +180,7 @@ impl<'a> Sim<'a> {
             Some(_) => false,
         };
         let quote = quotes.at(&order.instrument, now);
+        let floor = self.floor_of(quotes, now, &order);
         let moved = self
             .between
             .and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
@@ -168,6 +196,7 @@ impl<'a> Sim<'a> {
             last_touch: None,
             due: None,
             crossed: moved.is_some(),
+            floor,
         };
         let model = self.context.model;
         let mut crossed = None;

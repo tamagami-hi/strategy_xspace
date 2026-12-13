@@ -82,30 +82,17 @@ fn a_per_second_sale_under_5_paise_fills_where_its_model_prices_it() {
 }
 
 #[test]
-fn on_candles_every_option_sale_floors_at_5_paise_and_no_future_or_equity_sale_does() {
+fn on_candles_a_sale_floors_at_its_contract_s_tick_or_its_own_lower_price_and_no_touch_model_floors()
+ {
     let candle = Model::Candle { slippage_paise: 50 };
-    let floored: Vec<InstrumentKind> = InstrumentKind::ALL
-        .into_iter()
-        .filter(|kind| candle.sale_floor(Side::Sell, *kind, Some(30)).is_some())
-        .collect();
-    assert_eq!(floored, [InstrumentKind::IndexOption]);
-    for kind in InstrumentKind::ALL {
-        assert_eq!(candle.sale_floor(Side::Buy, kind, Some(30)), None);
-        assert_eq!(Model::Ltp.sale_floor(Side::Sell, kind, Some(30)), None);
+    assert_eq!(candle.sale_floor(Some(5), Some(30)), Some(5));
+    assert_eq!(candle.sale_floor(Some(1), Some(30)), Some(1));
+    assert_eq!(candle.sale_floor(Some(5), Some(3)), Some(3));
+    assert_eq!(candle.sale_floor(None, Some(30)), None);
+    assert_eq!(candle.sale_floor(Some(5), None), None);
+    for model in [Model::Ltp, Model::SAME_TOUCH, Model::NEXT_TOUCH] {
+        assert_eq!(model.sale_floor(Some(5), Some(30)), None);
     }
-    assert_eq!(
-        candle.sale_floor(Side::Sell, InstrumentKind::IndexOption, Some(30)),
-        Some(OPTION_MINIMUM_PAISE)
-    );
-    assert_eq!(
-        candle.sale_floor(Side::Sell, InstrumentKind::IndexOption, Some(3)),
-        Some(3)
-    );
-    assert!(
-        InstrumentKind::ALL
-            .into_iter()
-            .all(|kind| kind.is_option() == (kind == InstrumentKind::IndexOption))
-    );
 }
 
 #[test]

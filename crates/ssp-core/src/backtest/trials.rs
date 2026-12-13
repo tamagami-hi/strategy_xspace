@@ -100,6 +100,7 @@ pub fn run_trials(
             threads,
             keep_equity: false,
             entries_end: &[],
+            ticks: None,
         };
         let mut days = (0, 0);
         let mut report = |day: &Progress| {

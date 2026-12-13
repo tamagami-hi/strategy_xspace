@@ -112,7 +112,7 @@ pub(crate) fn walked(
     let Some(on) = &args.candles else {
         return run_with(input, extras, progress, stop);
     };
-    let candles = on.candles.on(&on.root);
+    let candles = on.candles.on(&on.root, None);
     match &catalogues.minutes {
         None => run_on_candles(input, &candles, extras, progress, stop),
         Some(candle_catalogue) => {

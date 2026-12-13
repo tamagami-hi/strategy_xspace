@@ -100,6 +100,7 @@ impl Sim<'_> {
             trades: self.trades,
             events: self.events,
             totals: self.totals,
+            floors: self.floors,
         }
     }
 

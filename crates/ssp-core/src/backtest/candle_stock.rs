@@ -1,4 +1,4 @@
-use super::candle::{CandleRun, Survey, missing_ids};
+use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
 use super::candle_run::reads_vwap;
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
@@ -62,6 +62,7 @@ pub(super) fn simulate_stock(
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let expiries = stock_survey(&source, (&mut days, input.registry), stop)?;
+    let ticks = sale_ticks(candles, document, &days.run_dates())?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,
@@ -71,6 +72,7 @@ pub(super) fn simulate_stock(
         threads: 1,
         keep_equity: true,
         entries_end: std::slice::from_ref(&entries_end),
+        ticks: ticks.as_ref(),
     };
     let feed = Feed {
         clock: Clock::new(source.clone(), days.run_dates()),

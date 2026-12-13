@@ -9,6 +9,7 @@ use crate::candles::path_source::Walked;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
 use crate::costs::lots::{Lot, lot_size};
+use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::registry::table::Registry;
@@ -16,6 +17,7 @@ use crate::results::daily::DailyRow;
 use crate::results::equity::{EquityCurve, EquityPoint};
 use crate::results::events::Event;
 use crate::results::fills::{Fill, Side};
+use crate::results::floors::FillFloor;
 use crate::results::path::Stretch;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
@@ -30,7 +32,7 @@ use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::RiskFreeRateRow;
 use crate::view::wave_pricing::WavePricing;
 use crate::view::{Holds, View};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -49,6 +51,7 @@ pub struct DaySetup<'a> {
     pub minute_rows: &'a [MinuteRow],
     pub entries_end: Option<u64>,
     pub pricing: Option<&'a WavePricing>,
+    pub ticks: Option<&'a SaleTicks>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +92,7 @@ pub struct DayOutcome {
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,
     pub day_range: DayRange,
+    pub floors: BTreeMap<u32, FillFloor>,
 }
 
 #[derive(Debug)]
@@ -186,7 +190,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         strategy.open_expressions(&mut view);
         Ok(Self {
             view,
-            sim: Sim::new(context, underlying, start.first_fill, start.first_trade),
+            sim: Sim::new(context, underlying, start.first_fill, start.first_trade)
+                .with_ticks(setup.ticks),
             strategy,
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),

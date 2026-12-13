@@ -122,6 +122,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             }),
             entries_end: wave.entries_end.get(place).copied().flatten(),
             pricing: pricing.as_ref(),
+            ticks: wave.ticks,
             model,
             today: None,
         })

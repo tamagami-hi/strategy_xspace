@@ -4,8 +4,8 @@ use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::daily::{DailyRow, DataSource};
 use crate::results::fills::{Fill, Side};
+use crate::results::floors::SaleFloors;
 use crate::results::settings::SlippageScope;
-use crate::sim::fill::option_sale_floor;
 use crate::spec::series::DataMode;
 use crate::tables::InstrumentKind;
 use std::collections::BTreeSet;
@@ -73,10 +73,13 @@ pub fn pct_cost_nano(fill: &Fill, percentage: Percentage) -> i128 {
     floored_cost_nano(fill, percentage, None)
 }
 
-pub fn sale_floor(fill: &Fill, kind: InstrumentKind, on_candles: bool) -> Option<i64> {
-    on_candles
-        .then(|| option_sale_floor(fill.side, kind, Some(fill.fill_price)))
-        .flatten()
+pub fn sale_floor(
+    fill: &Fill,
+    kind: InstrumentKind,
+    on_candles: bool,
+    floors: &SaleFloors,
+) -> Option<i64> {
+    on_candles.then(|| floors.floor(fill, kind)).flatten()
 }
 
 pub fn floored_cost_nano(fill: &Fill, percentage: Percentage, floor: Option<i64>) -> i128 {

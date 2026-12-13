@@ -15,6 +15,7 @@ fn bought_back_at_6_paise(on_candles: bool) -> SlippageAnalysis {
             scope: SlippageScope::EveryFill,
         }),
         on_candles: &OnCandles::of(on_candles),
+        floors: &crate::results::floors::SaleFloors::default(),
     })
 }
 

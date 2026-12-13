@@ -20,6 +20,7 @@ use ssp_core::metrics::report::{
 use ssp_core::results::ResultsError;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::path::{PATH_FILE, Stretch};
@@ -137,6 +138,7 @@ pub(super) fn computed(
     let trades: Vec<Trade> = read_table(&folder.join(TRADES_FILE)).map_err(|e| text(&e))?;
     let days: Vec<DailyRow> = read_table(&folder.join(DAILY_FILE)).map_err(|e| text(&e))?;
     let path = stored_path(folder).map_err(|e| text(&e))?;
+    let floors = SaleFloors::read(folder).map_err(|e| text(&e))?;
     let record = &context.record;
     let exchange = Exchange::from_name(&record.exchange)
         .ok_or_else(|| format!("the run's exchange {} is not known", record.exchange))?;
@@ -164,6 +166,7 @@ pub(super) fn computed(
         books: context.books.clone(),
         special_days: record.special_days.iter().flatten().copied().collect(),
         on_candles: OnCandles::of_run(&record.data_mode, &days),
+        floors,
     };
     let stored = Stored {
         fills: &fills,

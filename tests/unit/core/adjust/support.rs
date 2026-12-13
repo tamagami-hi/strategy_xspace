@@ -132,5 +132,6 @@ pub fn run(plan: bool) -> Run<'static> {
         books: Books::one(),
         special_days: Default::default(),
         on_candles: OnCandles::Never,
+        floors: crate::results::floors::SaleFloors::default(),
     }
 }

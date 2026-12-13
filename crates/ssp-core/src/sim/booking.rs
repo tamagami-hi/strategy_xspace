@@ -6,6 +6,7 @@ use super::record::{Filled, Position, fill_row, trade_row};
 use super::seen::Unseen;
 use crate::costs::charges::Charged;
 use crate::exchange::Exchange;
+use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
 use crate::tables::InstrumentKind;
 use serde_json::json;
@@ -55,8 +56,23 @@ impl Sim<'_> {
         let exchange = waiting.order.instrument.charged_on(self.context.exchange);
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
-        if let Some(moved) = filled.floored_from {
-            let detail = json!({ "fill_id": fill.fill_id, "unfloored_paise": moved });
+        if let Some(floor) = waiting.floor {
+            let recorded = FillFloor {
+                tick_paise: floor.tick_paise,
+                source: floor.source,
+            };
+            self.floors.insert(fill.fill_id, recorded);
+        }
+        if let (Some(moved), Some(floor)) = (filled.floored_from, waiting.floor) {
+            let mut detail = json!({
+                "fill_id": fill.fill_id,
+                "unfloored_paise": moved,
+                "tick_paise": floor.tick_paise,
+                "tick_source": floor.source.name(),
+            });
+            if let Some(note) = floor.source.note() {
+                detail["tick_note"] = json!(note);
+            }
             self.event(filled.second, "sale_floored", Some(&waiting.order), detail);
         }
         if !waiting.opens || kind != InstrumentKind::EquityDelivery {

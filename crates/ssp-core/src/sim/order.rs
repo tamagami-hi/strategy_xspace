@@ -4,6 +4,7 @@ use super::quote::{Instrument, Quote};
 use super::record::Filled;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
+use crate::costs::ticks::SaleFloor;
 use crate::exchange::Exchange;
 use crate::results::fills::{DecisionPrices, FillReason, Side};
 use time::Date;
@@ -71,6 +72,7 @@ pub struct Pending {
     pub last_touch: Option<Filled>,
     pub due: Option<u64>,
     pub crossed: bool,
+    pub floor: Option<SaleFloor>,
 }
 
 impl Pending {

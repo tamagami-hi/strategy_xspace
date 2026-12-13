@@ -196,6 +196,7 @@ fn adjusted(
         books: Books::one(),
         special_days: Default::default(),
         on_candles: OnCandles::Never,
+        floors: ssp_core::results::floors::SaleFloors::default(),
     };
     adjust(
         &Stored {

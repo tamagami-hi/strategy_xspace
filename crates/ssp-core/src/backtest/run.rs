@@ -14,6 +14,7 @@ use crate::metrics::report::{DTE_NOT_APPLIED, OPTIMISTIC_FILLS};
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::events::Event;
+use crate::results::floors::SaleFloors;
 use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::RateUsed;
 use crate::spec::document::{Document, StrategyType};
@@ -227,6 +228,9 @@ fn base_view(
             DataMode::PerSecond => OnCandles::Never,
             DataMode::Ohlc => OnCandles::Every,
             DataMode::Hybrid => OnCandles::of_days(&simulated.days),
+        },
+        floors: SaleFloors {
+            floors: simulated.floors.clone(),
         },
     };
     let stored = Stored {

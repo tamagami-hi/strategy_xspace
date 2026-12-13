@@ -298,7 +298,13 @@ fn prices(day: &Day) -> Vec<(Side, i64)> {
 fn a_candle_sale_its_slippage_would_take_under_5_paise_fills_at_5_paise_and_says_so() {
     let day = sold_and_bought_back_at(30);
     assert_eq!(prices(&day), [(Side::Sell, 5), (Side::Buy, 30 + X as i64)]);
-    let said = serde_json::json!({ "fill_id": day.fills[0].fill_id, "unfloored_paise": 30 - 50 });
+    let said = serde_json::json!({
+        "fill_id": day.fills[0].fill_id,
+        "unfloored_paise": 30 - 50,
+        "tick_paise": 5,
+        "tick_source": "nse_rule",
+        "tick_note": "NSE's rule, its start date not known",
+    });
     assert_eq!(floors(&day), [(Some(0), said)]);
 }
 
@@ -314,6 +320,9 @@ fn a_candle_sale_at_or_above_5_paise_after_its_slippage_is_unchanged() {
         assert_eq!(floors(&day), []);
     }
 }
+
+#[path = "candle_ticks.rs"]
+mod ticks;
 
 #[path = "candle_identity.rs"]
 mod identity;

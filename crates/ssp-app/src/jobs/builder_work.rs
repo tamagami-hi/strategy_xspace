@@ -52,6 +52,7 @@ pub(crate) struct Work {
     pub(crate) archive: PathBuf,
     pub(crate) accepted: Accepted,
     pub(crate) folder: PathBuf,
+    pub(crate) dhan: PathBuf,
 }
 
 impl Builder {
@@ -145,9 +146,13 @@ impl Work {
         };
         match &self.source {
             Source::Archive(_) => backtest::run_with(&input, &extras, progress, stop),
-            Source::Candles { root, candles, .. } => {
-                backtest::run_on_candles(&input, &candles.on(root), &extras, progress, stop)
-            }
+            Source::Candles { root, candles, .. } => backtest::run_on_candles(
+                &input,
+                &candles.on(root, Some(&self.dhan)),
+                &extras,
+                progress,
+                stop,
+            ),
             Source::Hybrid {
                 root,
                 candles,
@@ -156,7 +161,7 @@ impl Work {
             } => {
                 let candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
                 let hybrid = HybridRun {
-                    candles: candles.on(root),
+                    candles: candles.on(root, Some(&self.dhan)),
                     candle_catalogue: &candle_catalogue,
                 };
                 backtest::run_hybrid(&input, &hybrid, &extras, progress, stop)

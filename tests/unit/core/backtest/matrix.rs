@@ -200,6 +200,7 @@ fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() 
         minute_rows: &[],
         entries_end: None,
         pricing: None,
+        ticks: None,
     };
     let mut day = DayRun::open(
         &setup,

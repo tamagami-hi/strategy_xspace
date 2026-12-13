@@ -160,6 +160,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 unverified_rates,
                 unknown_charges,
                 day_range: outcome.day_range,
+                floors: result.floors,
             },
             held,
         ))

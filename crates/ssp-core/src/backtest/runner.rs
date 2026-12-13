@@ -8,6 +8,7 @@ use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::SourceDays;
+use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
 use crate::results::daily::{DailyRow, DayStatus};
@@ -48,6 +49,7 @@ pub(super) struct Runner<'a> {
     pub(super) fresh: Option<Expressions>,
     pub(super) entries_end: Option<u64>,
     pub(super) pricing: Option<&'a WavePricing>,
+    pub(super) ticks: Option<&'a SaleTicks>,
     pub(super) model: Model,
     pub(super) today: Option<Today<'a>>,
 }
@@ -171,6 +173,7 @@ impl<'a> Runner<'a> {
         self.out.days.push(outcome.row);
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
+        self.out.floors.extend(outcome.floors);
         self.out.trades.extend(outcome.trades);
         Ok(())
     }
@@ -195,6 +198,7 @@ impl<'a> Runner<'a> {
             minute_rows: self.minute_rows,
             entries_end: self.entries_end,
             pricing: self.pricing,
+            ticks: self.ticks,
         })
     }
 }

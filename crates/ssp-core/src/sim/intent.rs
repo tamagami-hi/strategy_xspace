@@ -1,5 +1,5 @@
 use super::fill::Model;
-use super::order::{Order, Pending};
+use super::order::Pending;
 use super::quote::Quote;
 use super::record::Filled;
 use crate::results::fills::Side;
@@ -41,9 +41,10 @@ pub fn crossed(on: TriggerOn, side: Side, quote: &Quote, trigger: i64) -> bool {
     })
 }
 
-fn priced_at(model: Model, quote: &Quote, order: &Order, now: u64) -> Option<Filled> {
-    let (moved, displayed) = model.price(quote, order.side)?;
-    let floor = model.sale_floor(order.side, order.instrument.kind(), quote.ltp);
+fn priced_at(model: Model, quote: &Quote, pending: &Pending, now: u64) -> Option<Filled> {
+    let (moved, displayed) = model.price(quote, pending.order.side)?;
+    let tick = pending.floor.map(|floor| floor.tick_paise);
+    let floor = model.sale_floor(tick, quote.ltp);
     let floor = floor.filter(|floor| moved < *floor);
     Some(Filled {
         second: now,
@@ -74,7 +75,7 @@ pub fn evaluate(
             touch: model.price(&quote, side).map(|(price, _)| price),
         });
     }
-    let priced = priced_at(model, &quote, &pending.order, now);
+    let priced = priced_at(model, &quote, pending, now);
     if now < pending.ready() + pending.latency(model) {
         if now > pending.ready() && !matches!(pending.intent, Intent::Limit { .. }) {
             pending.last_touch = priced.or(pending.last_touch);

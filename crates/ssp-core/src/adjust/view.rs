@@ -14,6 +14,7 @@ use crate::metrics::report::{Metrics, NO_SPECIAL_SESSION, ViewBasis, ViewFacts, 
 use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
+use crate::results::floors::SaleFloors;
 use crate::results::path::Stretch;
 use crate::results::positions::Position;
 use crate::results::settings::{Settings, SpecialSessions};
@@ -48,6 +49,7 @@ pub struct Run<'a> {
     pub books: Books,
     pub special_days: BTreeSet<Date>,
     pub on_candles: OnCandles,
+    pub floors: SaleFloors,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -136,7 +138,8 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
-            let floor = sale_floor(fill, kind, run.on_candles.holds(fill.date));
+            let on_candles = run.on_candles.holds(fill.date);
+            let floor = sale_floor(fill, kind, on_candles, &run.floors);
             let exchange = run.charged_on(fill);
             let booked = book(fill, percentage, &run.tables, exchange, kind, floor);
             (fill.fill_id, booked)

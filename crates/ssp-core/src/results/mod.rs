@@ -3,6 +3,7 @@ pub mod daily;
 pub mod equity;
 pub mod events;
 pub mod fills;
+pub mod floors;
 pub mod folder;
 pub mod json;
 pub mod path;

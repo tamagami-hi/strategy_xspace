@@ -5,9 +5,11 @@ use crate::backtest::ohlc_support::{
 use crate::backtest::support::{Bench, example, fields, files_in, read_only};
 use crate::candles::path::PathOrder;
 use crate::clock::unix_second;
+use crate::costs::ticks::TickSource;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills, CandlePoint, FillCandle, FillFrame};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
+use crate::results::floors::{FillFloor, SaleFloors};
 use crate::results::json::read_json;
 use crate::results::table::read_table;
 use time::macros::{date, time};
@@ -187,13 +189,28 @@ fn a_candle_sale_floored_at_5_paise_is_marked_on_its_candle_and_in_the_events() 
         .map(|fill| (fill.fill_id, fill.leg))
         .collect();
     assert_eq!(at_the_floor, [(4, 1), (8, 1)]);
-    let said: Vec<(Option<u16>, String)> = events
+    let said: Vec<(Option<u16>, serde_json::Value)> = events
         .iter()
         .filter(|event| event.kind == "sale_floored")
-        .map(|event| (event.leg, event.detail.clone()))
+        .map(|event| (event.leg, serde_json::from_str(&event.detail).unwrap()))
         .collect();
-    let detail = |fill: u32| format!("{{\"fill_id\":{fill},\"unfloored_paise\":-400}}");
+    let detail = |fill: u32| {
+        serde_json::json!({
+            "fill_id": fill,
+            "unfloored_paise": -400,
+            "tick_paise": 5,
+            "tick_source": "nse_rule",
+            "tick_note": "NSE's rule, its start date not known",
+        })
+    };
     assert_eq!(said, [(Some(1), detail(4)), (Some(1), detail(8))]);
+    let recorded = SaleFloors::read(folder.path()).unwrap();
+    let floor = FillFloor {
+        tick_paise: 5,
+        source: TickSource::NseRule,
+    };
+    assert_eq!(recorded.floors.get(&4), Some(&floor));
+    assert_eq!(recorded.floors.get(&8), Some(&floor));
     let marked: Vec<u32> = stored
         .fills
         .iter()

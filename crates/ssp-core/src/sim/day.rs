@@ -1,7 +1,8 @@
 use crate::results::events::Event;
 use crate::results::fills::Fill;
+use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayTotals {
@@ -48,6 +49,7 @@ pub struct Day {
     pub trades: Vec<Trade>,
     pub events: Vec<Event>,
     pub totals: DayTotals,
+    pub floors: BTreeMap<u32, FillFloor>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

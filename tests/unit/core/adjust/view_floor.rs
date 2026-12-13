@@ -25,6 +25,7 @@ fn viewed(on_candles: bool) -> Adjusted {
         &settings,
         &Run {
             on_candles: OnCandles::of(on_candles),
+            floors: crate::results::floors::SaleFloors::default(),
             ..run(true)
         },
     )

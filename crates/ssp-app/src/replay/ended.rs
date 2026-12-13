@@ -13,6 +13,7 @@ use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::daily::DailyRow;
+use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::settings::{Settings, SpecialSessions, VixAt};
 use ssp_core::results::view::RateUsed;
 use ssp_core::spec::document::StrategyType;
@@ -60,6 +61,9 @@ fn run_of<'a>(
             false => BTreeSet::from([outcome.row.date]),
         },
         on_candles: OnCandles::Never,
+        floors: SaleFloors {
+            floors: outcome.floors.clone(),
+        },
     })
 }
 

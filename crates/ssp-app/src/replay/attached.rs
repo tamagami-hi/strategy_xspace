@@ -205,6 +205,7 @@ fn setup_of<'a>(
         minute_rows: &attached.minute_rows,
         entries_end: None,
         pricing: None,
+        ticks: None,
     }
 }
 

@@ -179,6 +179,7 @@ impl Quote {
 pub trait Quotes {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote>;
     fn latest(&self, instrument: &Instrument) -> Option<Quote>;
+    fn spot(&self, second: u64) -> Option<i64>;
 }
 
 fn chain_side(option_type: OptionType) -> ChainSide {
@@ -235,6 +236,10 @@ impl<D: Holds> Quotes for View<'_, D> {
             return matrix_quote(&self.matrix_latest(kind)?, instrument, symbol);
         }
         quote_of(&View::latest(self)?, instrument)
+    }
+
+    fn spot(&self, second: u64) -> Option<i64> {
+        View::at(self, second)?.spot()
     }
 }
 

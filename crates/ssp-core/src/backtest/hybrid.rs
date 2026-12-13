@@ -1,4 +1,4 @@
-use super::candle::CandleRun;
+use super::candle::{CandleRun, sale_ticks};
 use super::candle_refusals::refuse_document;
 use super::candle_run::{CandleRan, candle_timeframe, finished, path_source, refused_at_timeframe};
 use super::candle_stock::Walker;
@@ -57,6 +57,7 @@ pub fn run_hybrid(
         .filter(|date| !split.on_candles.contains(date))
         .copied()
         .collect();
+    let ticks = sale_ticks(candles, &applied, &run_dates)?;
     let documents = std::slice::from_ref(&applied);
     let origin = applied
         .filters
@@ -98,6 +99,7 @@ pub fn run_hybrid(
         threads: 1,
         keep_equity: true,
         entries_end: &[],
+        ticks: ticks.as_ref(),
     };
     let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
     let ran = CandleRan {

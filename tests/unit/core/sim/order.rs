@@ -45,6 +45,7 @@ fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
         last_touch: None,
         due: None,
         crossed: false,
+        floor: None,
     };
     assert_eq!(decision_touch(&pending), Some(10_150));
     pending.order.side = Side::Buy;

@@ -68,6 +68,7 @@ fn analysed_at(delay_seconds: u64) -> (Day, SlippageAnalysis) {
         kept: &kept,
         percentage: None,
         on_candles: &OnCandles::Never,
+        floors: &crate::results::floors::SaleFloors::default(),
     });
     (day, analysis)
 }

@@ -20,6 +20,7 @@ pub const PE: Instrument = Instrument::option(73, OptionType::Pe, 2_500_000, dat
 #[derive(Debug, Default)]
 pub struct Script {
     quotes: BTreeMap<(u32, u64), Quote>,
+    spots: BTreeMap<u64, i64>,
     now: Cell<u64>,
 }
 
@@ -48,6 +49,10 @@ impl Script {
         }
     }
 
+    pub fn spot_at(&mut self, second: u64, paise: i64) {
+        self.spots.insert(second, paise);
+    }
+
     pub fn at_now(&self, second: u64) {
         self.now.set(second);
     }
@@ -65,6 +70,13 @@ impl Quotes for Script {
             .range((instrument.security_id, 0)..=(instrument.security_id, self.now.get()))
             .next_back()
             .map(|(_, quote)| *quote)
+    }
+
+    fn spot(&self, second: u64) -> Option<i64> {
+        self.spots
+            .range(..=second)
+            .next_back()
+            .map(|(_, paise)| *paise)
     }
 }
 

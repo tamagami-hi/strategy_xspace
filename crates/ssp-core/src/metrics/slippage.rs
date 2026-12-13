@@ -8,6 +8,7 @@ use crate::adjust::slippage::{OnCandles, Percentage, floored_cost_nano, in_scope
 use crate::archive::chain::header::IST;
 use crate::costs::units::{NANO, ceil_div};
 use crate::results::fills::{Fill, Side};
+use crate::results::floors::SaleFloors;
 use crate::results::settings::iso_date;
 use crate::results::trades::{OptionType, Trade};
 use crate::results::view::ViewTrade;
@@ -27,6 +28,7 @@ pub struct SlippageInput<'a> {
     pub kept: &'a BTreeSet<Date>,
     pub percentage: Option<Percentage>,
     pub on_candles: &'a OnCandles,
+    pub floors: &'a SaleFloors,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -298,11 +300,9 @@ fn option_floors(input: &SlippageInput<'_>) -> BTreeMap<u32, i64> {
         .iter()
         .filter(|fill| options.contains(&fill.fill_id))
         .filter_map(|fill| {
-            let floor = sale_floor(
-                fill,
-                InstrumentKind::IndexOption,
-                input.on_candles.holds(fill.date),
-            )?;
+            let on_candles = input.on_candles.holds(fill.date);
+            let kind = InstrumentKind::IndexOption;
+            let floor = sale_floor(fill, kind, on_candles, input.floors)?;
             Some((fill.fill_id, floor))
         })
         .collect()

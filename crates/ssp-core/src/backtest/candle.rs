@@ -9,6 +9,7 @@ use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
+use crate::costs::ticks::SaleTicks;
 use crate::expr::MinuteSeries;
 use crate::registry::candle_keys::left_out_by_registration;
 use crate::registry::key::{Index, Key};
@@ -17,6 +18,7 @@ use crate::registry::minutes::{
 };
 use crate::registry::table::Registry;
 use crate::results::daily::DayStatus;
+use crate::spec::document::Document;
 use crate::view::Holds;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -30,6 +32,24 @@ pub struct CandleRun<'a> {
     pub path: PathOrder,
     pub slippage_paise: u32,
     pub iv: Option<IvForm>,
+    pub dhan: Option<&'a Path>,
+}
+
+pub(super) fn sale_ticks(
+    candles: &CandleRun<'_>,
+    document: &Document,
+    dates: &[Date],
+) -> Result<Option<SaleTicks>, RunError> {
+    let Some(folder) = candles
+        .dhan
+        .filter(|_| super::matrix::trades_options(document))
+    else {
+        return Ok(None);
+    };
+    let exchange = super::session::exchange(document)?;
+    SaleTicks::read(folder, dates, exchange, super::matrix::name(document))
+        .map(Some)
+        .map_err(|error| RunError::Unsupported(format!("Dhan's tick sizes: {error}")))
 }
 
 #[derive(Debug, Default)]

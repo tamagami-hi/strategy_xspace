@@ -77,12 +77,13 @@ impl RunCandles {
         })
     }
 
-    pub fn on<'a>(&self, root: &'a Path) -> CandleRun<'a> {
+    pub fn on<'a>(&self, root: &'a Path, dhan: Option<&'a Path>) -> CandleRun<'a> {
         CandleRun {
             root,
             path: self.path,
             slippage_paise: self.slippage_paise,
             iv: self.iv,
+            dhan,
         }
     }
 }

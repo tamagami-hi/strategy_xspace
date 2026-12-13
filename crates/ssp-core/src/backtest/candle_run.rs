@@ -1,4 +1,4 @@
-use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
+use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
 use super::candle_bars::{bar_labels, with_bar_events};
 use super::candle_fills::fill_candles;
 use super::candle_fills_stock::stock_fill_candles;
@@ -20,6 +20,7 @@ use crate::expr::{ExtraColumn, Program};
 
 use crate::registry::minutes::Pricing;
 use crate::results::candles::CANDLE_FILLS_FILE;
+use crate::results::floors::{SALE_FLOORS_FILE, SaleFloors};
 use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
@@ -163,6 +164,10 @@ pub(super) fn finished(
         }
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
+    let floors = SaleFloors {
+        floors: simulated.floors.clone(),
+    };
+    write_json(&input.folder.join(SALE_FLOORS_FILE), &floors)?;
     Ok(RunSummary {
         days_total: record.days_total,
         days_traded: record.days_traded,
@@ -257,6 +262,7 @@ fn simulate_on_candles(
         },
     });
     let surveyed = survey(source, (&mut days, input.registry), profile, stop)?;
+    let ticks = sale_ticks(candles, document, &days.run_dates())?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,
@@ -266,6 +272,7 @@ fn simulate_on_candles(
         threads: 1,
         keep_equity: true,
         entries_end: std::slice::from_ref(&run.entries_end),
+        ticks: ticks.as_ref(),
     };
     let feed = Feed {
         clock: Clock::new(source.clone(), days.run_dates()),

@@ -10,6 +10,7 @@ use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::{Metrics, UNVERIFIED_RATES};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::read_table;
@@ -25,6 +26,7 @@ pub(crate) struct Files {
     pub(crate) days: Vec<DailyRow>,
     pub(crate) path: Vec<Stretch>,
     pub(crate) instruments: Option<Instruments>,
+    pub(crate) floors: SaleFloors,
 }
 
 impl Files {
@@ -38,6 +40,7 @@ impl Files {
             path: read_table(&folder.join(PATH_FILE)).map_err(refused)?,
             instruments: Instruments::read(folder)
                 .map_err(|error| Refused::other("results", error))?,
+            floors: SaleFloors::read(folder).map_err(refused)?,
         })
     }
 }
@@ -73,6 +76,7 @@ pub(crate) fn adjusted(
         books: Books::of(&given.document),
         special_days: BTreeSet::new(),
         on_candles,
+        floors: stored.floors.clone(),
     };
     let stored = Stored {
         fills: &stored.fills,

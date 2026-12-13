@@ -76,6 +76,7 @@ fn the_run_on_candles_carries_the_root_and_every_member() {
         path: PathOrder::HighFirst,
         slippage_paise: 75,
         iv: Some(IvForm::Black76),
+        dhan: None,
     };
-    assert_eq!(candles.on(root), want);
+    assert_eq!(candles.on(root, None), want);
 }

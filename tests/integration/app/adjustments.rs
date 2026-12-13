@@ -123,6 +123,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         books: Books::one(),
         special_days: Default::default(),
         on_candles: OnCandles::Never,
+        floors: ssp_core::results::floors::SaleFloors::default(),
     };
     let stored = Stored {
         fills: &fills,
