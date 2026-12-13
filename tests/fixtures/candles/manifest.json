@@ -23953,7 +23953,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 75,
+    "first": 1784864700000,
+    "last": 1784886900000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_5M/5MIN/INDEX/NSE/NIFTY/2026/2026-07-24.bin.zst",
@@ -24089,7 +24094,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 75,
+    "first": 1784864700000,
+    "last": 1784886900000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_5M/1MIN/CHAIN/NSE/NIFTY/2026/2026-07-27.bin.zst",
@@ -24603,7 +24613,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785123900000,
+    "last": 1785146340000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_5M/1MIN/INDEX/NSE/NIFTY/2026/2026-07-27.bin.zst",
@@ -25039,7 +25054,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785123900000,
+    "last": 1785146340000,
+    "truncated": false
+   }
   }
  ],
  "run_hold_files": [
@@ -25555,7 +25575,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785123900000,
+    "last": 1785146340000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_HOLD/1MIN/INDEX/NSE/NIFTY/2026/2026-07-27.bin.zst",
@@ -25991,7 +26016,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785123900000,
+    "last": 1785146340000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_HOLD/1MIN/CHAIN/NSE/NIFTY/2026/2026-07-28.bin.zst",
@@ -26505,7 +26535,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785210300000,
+    "last": 1785232740000,
+    "truncated": false
+   }
   },
   {
    "path": "RUN_HOLD/1MIN/INDEX/NSE/NIFTY/2026/2026-07-28.bin.zst",
@@ -26941,7 +26976,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 375,
+    "first": 1785210300000,
+    "last": 1785232740000,
+    "truncated": false
+   }
   }
  ],
  "sid_files": [
@@ -27035,7 +27075,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst",
@@ -27106,7 +27151,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/FUTURES/NSE/NIFTYNXT50/2026/2026-10-29.bin.zst",
@@ -27170,7 +27220,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst",
@@ -27312,7 +27367,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/FNO/NSE/NIFTY/2026/2026-10-29.bin.zst",
@@ -27390,7 +27450,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/FNO/NSE/M_M/2026/2026-10-29.bin.zst",
@@ -27461,12 +27526,17 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/CHAIN/NSE/INFY/2026/2026-10-29.bin.zst",
-   "bytes": 412,
-   "sha256": "5eefbca526aba505edb00854d771e62da9c7aada369371a5f7995607a1ad6250",
+   "bytes": 409,
+   "sha256": "8368bc1c62720af8946b8fd5b60a52ff9caef3f1cf738ea73775f728de31cbc3",
    "body_bytes": 2761,
    "body_sha256": "b3031f7586185ba053f5e34ae2510a01e92f8eb3e0b5432f48b784bbddb29b09",
    "schema": "candle-chain",
@@ -27603,12 +27673,17 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   },
   {
    "path": "SIDS/1MIN/FUTURES/BSE/INFY/2026/2026-10-29.bin.zst",
-   "bytes": 219,
-   "sha256": "10f54d51f6ec19f508aded1dd333103440699c7631983a0818e230bcca2f46a3",
+   "bytes": 220,
+   "sha256": "1de3a4e5c27cf1df4e6c974f45070ffcba77b253e844ee563a24b46c1c8d1dac",
    "body_bytes": 815,
    "body_sha256": "27a964895dea1a847a1e4e332170b264d20e1b0303df5bb1156493d7358f2000",
    "schema": "candles",
@@ -27667,7 +27742,12 @@
      }
     }
    },
-   "tickvault": null
+   "tickvault": {
+    "frames": 3,
+    "first": 1793245500000,
+    "last": 1793245620000,
+    "truncated": false
+   }
   }
  ],
  "skipped": [
