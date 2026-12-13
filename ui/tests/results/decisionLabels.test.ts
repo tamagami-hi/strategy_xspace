@@ -76,6 +76,11 @@ describe("the decision analyses' numbers and figures", () => {
     )
   })
 
+  it('reads IV less realised in quarters of its percentile, as the IV percentile is', () => {
+    expect(figureLine('filters_iv_minus_realised')).toContain('in quarters of its percentile')
+    expect(figureLine('filters_iv_minus_realised')).not.toContain('thirds')
+  })
+
   it('titles each window of the plateau map by its window', () => {
     expect(figureTitle('walk_forward_plateau_3')).toBe('The objective over the grid in sample, window 3')
     expect(figureLine('walk_forward_plateau_3')).not.toBeNull()

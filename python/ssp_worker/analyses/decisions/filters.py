@@ -21,7 +21,6 @@ MIN_SESSIONS = 20
 QUARTERS = ("0-25", "25-50", "50-75", "75-100")
 GAPS = ("small", "mid", "large")
 SHAPES = ("range", "mixed", "trend")
-SPREADS = ("low", "mid", "high")
 METHODS = {
     IV: (
         "positions by the percentile of the day's opening ATM IV among the closing "
@@ -37,9 +36,10 @@ METHODS = {
         "sessions', at least 20"
     ),
     SPREAD: (
-        "positions by the third of each one's ATM IV at its entry second less the "
-        "volatility realised over its hold, on the IV's calendar basis, among up "
-        "to 120 earlier positions' that had ended by its entry, at least 20"
+        "positions by the quarter of the percentile of each one's ATM IV at its "
+        "entry second less the volatility realised over its hold, on the IV's "
+        "calendar basis, among up to 120 earlier positions' that had ended by its "
+        "entry, at least 20"
     ),
 }
 BREAKDOWNS = {
@@ -48,7 +48,7 @@ BREAKDOWNS = {
     SHAPE: "day_shape",
     SPREAD: "iv_minus_realised",
 }
-ORDERS = {IV: QUARTERS, GAP: GAPS, SHAPE: SHAPES, SPREAD: SPREADS}
+ORDERS = {IV: QUARTERS, GAP: GAPS, SHAPE: SHAPES, SPREAD: QUARTERS}
 TITLES = {
     IV: ("Net P&L per position by IV percentile at the open", "ATM IV percentile"),
     GAP: ("Net P&L per position by the size of the opening gap", "opening gap"),
@@ -92,13 +92,15 @@ def earlier(values: np.ndarray, place: int) -> list:
     return [float(value) for value in window if not math.isnan(value)]
 
 
-def iv_label(market: Market, place: int) -> str | None:
-    history = earlier(market.iv_close, place)
-    today = float(market.iv_open[place])
-    if len(history) < MIN_SESSIONS or math.isnan(today):
+def quarter(value: float, history: list) -> str | None:
+    if len(history) < MIN_SESSIONS or math.isnan(value):
         return None
-    share = sum(1 for value in history if value <= today) / len(history)
+    share = sum(1 for found in history if found <= value) / len(history)
     return percentile_bucket(share)
+
+
+def iv_label(market: Market, place: int) -> str | None:
+    return quarter(float(market.iv_open[place]), earlier(market.iv_close, place))
 
 
 def shape_ratio(spot_open: float, spot_close: float, variance: float) -> float:
@@ -142,7 +144,7 @@ def spread_labels(view: View) -> tuple[list, dict]:
     labels = []
     for hold, value in zip(holds, spreads):
         history = [found for exit_ts, found in ended if exit_ts <= hold.entry_ts]
-        labels.append(tercile(value, history[-WARM_UP_SESSIONS:], SPREADS))
+        labels.append(quarter(value, history[-WARM_UP_SESSIONS:]))
     return labels, causes(holds)
 
 

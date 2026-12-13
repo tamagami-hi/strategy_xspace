@@ -8,7 +8,7 @@ from decision_views import positions_view, straddle
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.decisions import filters
-from ssp_worker.analyses.decisions.filters import percentile_bucket, tercile
+from ssp_worker.analyses.decisions.filters import percentile_bucket, quarter, tercile
 from ssp_worker.hold_variance import NO_ENTRY_READ
 from ssp_worker.market_hours import Session
 
@@ -49,6 +49,16 @@ def test_a_percentile_falls_in_its_quarter():
     assert percentile_bucket(0.25) == "25-50"
     assert percentile_bucket(0.74) == "50-75"
     assert percentile_bucket(1.0) == "75-100"
+
+
+def test_a_quarter_ranks_against_at_least_twenty_earlier_values():
+    history = [float(value) for value in range(1, 21)]
+    assert quarter(0.5, history) == "0-25"
+    assert quarter(5.0, history) == "25-50"
+    assert quarter(14.0, history) == "50-75"
+    assert quarter(20.0, history) == "75-100"
+    assert quarter(5.0, history[:19]) is None
+    assert quarter(math.nan, history) is None
 
 
 def entry_days(market):
@@ -152,12 +162,12 @@ def spread_rows(view):
 
 def test_iv_less_realised_ranks_each_hold_against_the_holds_ended_before_its_entry():
     found, counted = spread_rows(spread_view(0.90))
-    assert [(row["bucket"], row["positions"]) for row in found] == [("high", 1)]
+    assert [(row["bucket"], row["positions"]) for row in found] == [("75-100", 1)]
     assert found[0]["mean_net_pnl"] == 100.0 * (EARLIER + 1)
     assert (counted["value"], counted["n"]) == (1, EARLIER + 1)
     assert "exit" in counted["params"]["reading"]
     low, _ = spread_rows(spread_view(0.05))
-    assert [row["bucket"] for row in low] == ["low"]
+    assert [row["bucket"] for row in low] == ["0-25"]
 
 
 def test_iv_less_realised_needs_twenty_earlier_holds_known():

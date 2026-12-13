@@ -76,7 +76,7 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   ],
   filters_iv_minus_realised: [
     'By IV less realised',
-    "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in thirds; known only at the position's exit.",
+    "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in quarters of its percentile among the earlier holds; known only at the position's exit.",
   ],
   exits_stop_sweep: [
     'A stop at each share of the credit',
