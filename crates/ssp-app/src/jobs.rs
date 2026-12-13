@@ -19,6 +19,7 @@ pub mod queue;
 pub mod rate_import;
 pub mod registry;
 pub mod runner;
+mod settle;
 pub mod storage;
 pub mod sweep;
 pub mod sweep_end;
