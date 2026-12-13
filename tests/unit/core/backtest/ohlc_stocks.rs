@@ -1,10 +1,11 @@
-use crate::backtest::candle::CandleRun;
-use crate::backtest::input::{RunError, RunFields, RunSummary};
-use crate::backtest::ohlc_support::{OhlcBench, SLIPPAGE, candles, leg, ohlc_fields, on_a_stock};
+use crate::backtest::input::RunError;
+use crate::backtest::ohlc_stock_support::{
+    DAY, ENTRY_MS, EXIT_MS, equity, fills_of, future, option, run, run_slipping, sids, stock_bench,
+};
+use crate::backtest::ohlc_support::{candles, ohlc_fields, on_a_stock};
 use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW, INSTRUMENTS_FILE, Instruments};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
-use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::exchange::Exchange;
@@ -15,135 +16,9 @@ use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
 use crate::results::view::{VIEW_DIR, ViewDay};
-use crate::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
-    SessionRow,
-};
-use serde_json::{Value, json};
-use std::path::PathBuf;
-use tempfile::TempDir;
-use time::macros::{date, time};
-
-const DAY: time::Date = date!(2026 - 10 - 29);
-
-fn sids() -> PathBuf {
-    candle_fixtures().join("SIDS")
-}
-
-fn stock_bench() -> OhlcBench {
-    let mut bench = OhlcBench::new();
-    let folder = tempfile::tempdir().unwrap();
-    let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    register_candles(&sids(), &mut writer).unwrap();
-    bench.registry = writer.registry().clone();
-    bench.sessions.push(SessionRow {
-        id: 801,
-        exchange: Exchange::Nse,
-        segment: Segment::Cm,
-        open: time!(09:15),
-        close: time!(15:30),
-        expiring_index_close: None,
-        effective_from: date!(2024 - 10 - 01),
-        verified: true,
-        on_date: None,
-    });
-    for (id, symbol, kind, lot_size) in [
-        (901, "M&M", InstrumentKind::StockFuture, 200),
-        (902, "M&M", InstrumentKind::Equity, 1),
-        (903, "INFY", InstrumentKind::StockFuture, 400),
-        (904, "INFY", InstrumentKind::StockOption, 400),
-    ] {
-        bench.lot_sizes.push(LotSizeRow {
-            id,
-            underlying: symbol.into(),
-            instrument_kind: kind,
-            lot_size,
-            first_expiry: date!(2026 - 10 - 01),
-            verified: true,
-        });
-    }
-    for (id, kind) in [
-        (950, InstrumentKind::StockOption),
-        (951, InstrumentKind::StockFuture),
-        (952, InstrumentKind::EquityIntraday),
-        (953, InstrumentKind::EquityDelivery),
-    ] {
-        bench.charges.push(ChargeRow {
-            id,
-            exchange: Exchange::Nse,
-            instrument_kind: kind,
-            component: ChargeComponent::ExchangeTxn,
-            side: ChargeSide::Both,
-            basis: ChargeBasis::Turnover,
-            rate_ppb: 1_000_000,
-            applies_to: None,
-            effective_from: date!(2024 - 10 - 01),
-            verified: true,
-        });
-    }
-    bench
-}
-
-fn run(
-    bench: &OhlcBench,
-    symbol: &str,
-    legs: Value,
-    fields: RunFields,
-) -> (TempDir, Result<RunSummary, RunError>) {
-    run_slipping(bench, (symbol, legs), fields, SLIPPAGE)
-}
-
-fn run_slipping(
-    bench: &OhlcBench,
-    (symbol, legs): (&str, Value),
-    fields: RunFields,
-    slippage_paise: u32,
-) -> (TempDir, Result<RunSummary, RunError>) {
-    let root = sids();
-    let candles = CandleRun {
-        slippage_paise,
-        ..candles(&root, PathOrder::Colour)
-    };
-    let inputs = CandleInputs {
-        root: &root,
-        timeframe: crate::candles::names::Timeframe::MINUTE,
-        lot_sizes: &bench.lot_sizes,
-        charges: &bench.charges,
-        sessions: &bench.sessions,
-    };
-    let query = Query {
-        from: Some(fields.date_from),
-        to: Some(fields.date_to),
-        include_untrusted_days: false,
-    };
-    let catalogue = stock_candle_catalogue(&inputs, symbol, &query, 0);
-    let document = read_only(&on_a_stock(symbol, legs));
-    bench.run_with_catalogue(&document, fields, &candles, &catalogue)
-}
-
-fn future() -> Value {
-    leg(
-        "fut",
-        json!({ "type": "future", "slot": "current" }),
-        "buy",
-        Value::Null,
-    )
-}
-
-fn equity() -> Value {
-    leg("eq", json!({ "type": "equity" }), "buy", Value::Null)
-}
-
-fn fills_of(folder: &TempDir) -> Vec<(u16, Side, i64, i64, i64)> {
-    let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
-    fills
-        .iter()
-        .map(|fill| (fill.leg, fill.side, fill.ts, fill.fill_price, fill.quantity))
-        .collect()
-}
-
-const ENTRY_MS: i64 = 1_793_245_500_000 + 75_000;
-const EXIT_MS: i64 = ENTRY_MS + 60_000;
+use crate::tables::{ChargeRow, InstrumentKind};
+use serde_json::json;
+use time::macros::date;
 
 #[test]
 fn a_stock_s_future_and_equity_fill_at_the_next_frame_of_their_own_candles() {
@@ -256,16 +131,6 @@ fn copy_tree(from: &std::path::Path, into: &std::path::Path) {
             false => drop(std::fs::copy(entry.path(), target).unwrap()),
         }
     }
-}
-
-fn option(id: &str, side: &str, action: &str) -> Value {
-    let strike = json!({ "type": "strike_type", "selection": "ATM" });
-    leg(
-        id,
-        json!({ "type": "option", "side": side }),
-        action,
-        strike,
-    )
 }
 
 #[test]

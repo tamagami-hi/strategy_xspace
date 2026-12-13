@@ -79,6 +79,10 @@ impl StockSource {
         FrameGrid::MINUTE
     }
 
+    pub fn order(&self) -> PathOrder {
+        self.order
+    }
+
     pub fn equity_place(&self, date: Date) -> Place {
         place(Segment::Equity, self.exchange, None, date)
     }

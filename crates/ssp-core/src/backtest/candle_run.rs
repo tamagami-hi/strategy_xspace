@@ -1,6 +1,7 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
 use super::candle_bars::{bar_labels, with_bar_events};
 use super::candle_fills::fill_candles;
+use super::candle_fills_stock::stock_fill_candles;
 use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
@@ -18,7 +19,7 @@ use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
 
 use crate::registry::minutes::Pricing;
-use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
+use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
@@ -157,7 +158,9 @@ pub(super) fn finished(
         Walker::Index(source) => {
             fill_candles(source, input.registry, &simulated.fills, &simulated.events)
         }
-        Walker::Stock(_) => CandleFills::default(),
+        Walker::Stock(source) => {
+            stock_fill_candles(source, input.registry, &simulated.fills, &simulated.events)
+        }
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {

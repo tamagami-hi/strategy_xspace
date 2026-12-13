@@ -1,6 +1,7 @@
 pub mod candle;
 mod candle_bars;
 mod candle_fills;
+mod candle_fills_stock;
 mod candle_refusals;
 mod candle_run;
 mod candle_stock;
@@ -19,6 +20,9 @@ mod level_defs;
 mod level_parts;
 mod level_reads;
 pub mod matrix;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_support.rs"]
+pub(crate) mod ohlc_stock_support;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_support.rs"]
 pub(crate) mod ohlc_support;

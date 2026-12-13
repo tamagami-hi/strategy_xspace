@@ -40,7 +40,7 @@ impl StockMinutes {
             .collect()
     }
 
-    fn guide(&self, start: u64) -> Cell {
+    pub fn guide(&self, start: u64) -> Cell {
         let held = |minutes: &Minutes| minutes.get(&start).copied().filter(Cell::exists);
         let equity = self.equity.as_ref().and_then(held);
         let nearest = || self.futures.iter().find_map(|(_, minutes)| held(minutes));

@@ -1,0 +1,78 @@
+use super::candle_fills::{Marks, by_day, candle_of, crossings, floors, frame_of, named};
+use crate::archive::chain::columns::Side;
+use crate::candles::read::ChainDay;
+use crate::candles::stock_matrix::{Minutes, StockMinutes};
+use crate::candles::stock_source::StockSource;
+use crate::registry::key::Key;
+use crate::registry::table::Registry;
+use crate::results::candles::{CandleFills, FillCandle};
+use crate::results::events::Event;
+use crate::results::fills::Fill;
+
+struct Day {
+    minutes: Option<StockMinutes>,
+    chain: Option<ChainDay>,
+}
+
+pub(super) fn stock_fill_candles(
+    source: &StockSource,
+    registry: &Registry,
+    fills: &[Fill],
+    events: &[Event],
+) -> CandleFills {
+    let crossed = crossings(events);
+    let floored = floors(events);
+    let mut found = Vec::new();
+    for (date, day_fills) in by_day(fills) {
+        let needs = source.needs();
+        let day = Day {
+            minutes: (needs.equity || needs.futures)
+                .then(|| source.minutes(date).ok())
+                .flatten(),
+            chain: source.read_chain(date).ok().flatten(),
+        };
+        let marks = (&crossed, &floored);
+        found.extend(
+            day_fills
+                .into_iter()
+                .filter_map(|fill| candle_of_stock(source, registry, &day, fill, marks)),
+        );
+    }
+    CandleFills { fills: found }
+}
+
+fn candle_of_stock(
+    source: &StockSource,
+    registry: &Registry,
+    day: &Day,
+    fill: &Fill,
+    marks: Marks<'_>,
+) -> Option<FillCandle> {
+    let minutes = day.minutes.as_ref();
+    let candles = match registry.key(fill.security_id)? {
+        Key::StockOption { .. } => {
+            return candle_of(source.chain()?, registry, day.chain.as_ref()?, fill, marks);
+        }
+        Key::Stock { .. } => minutes?.equity.as_ref()?,
+        Key::StockFuture { expiry, .. } => held_future(minutes?, *expiry)?,
+        _ => return None,
+    };
+    let grid = source.grid();
+    let (minute_start, point) = frame_of(grid, fill.ts)?;
+    let start = u64::try_from(minute_start).ok()?;
+    let cell = candles.get(&start)?;
+    let used = source.order().walk(&minutes?.guide(start))[point]?.for_side(Side::Call);
+    named(grid, fill, (minute_start, point), (cell, used), marks)
+}
+
+fn held_future(minutes: &StockMinutes, expiry: time::Date) -> Option<&Minutes> {
+    minutes
+        .futures
+        .iter()
+        .find(|(held, _)| *held == expiry)
+        .map(|(_, candles)| candles)
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_candles.rs"]
+mod tests;

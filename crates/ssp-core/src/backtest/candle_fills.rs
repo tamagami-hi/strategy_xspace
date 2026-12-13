@@ -5,7 +5,6 @@ use crate::candles::path::{POINTS, Point};
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
-use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
 use crate::results::events::Event;
@@ -21,8 +20,8 @@ const FRAMES: [FillFrame; POINTS] = [
     FillFrame::Close,
 ];
 
-type Decided = (u16, u32, i64);
-type Marks<'a> = (&'a BTreeMap<Decided, (i64, f64)>, &'a BTreeSet<u32>);
+pub(super) type Decided = (u16, u32, i64);
+pub(super) type Marks<'a> = (&'a BTreeMap<Decided, (i64, f64)>, &'a BTreeSet<u32>);
 
 pub(super) fn fill_candles(
     source: &PathSource,
@@ -32,14 +31,8 @@ pub(super) fn fill_candles(
 ) -> CandleFills {
     let crossed = crossings(events);
     let floored = floors(events);
-    let mut by_day: BTreeMap<Date, Vec<&Fill>> = BTreeMap::new();
-    for fill in fills {
-        if !fill.unfilled_at_close && !fill.is_settlement() {
-            by_day.entry(fill.date).or_default().push(fill);
-        }
-    }
     let mut found = Vec::new();
-    for (date, day_fills) in by_day {
+    for (date, day_fills) in by_day(fills) {
         let Ok(day) = source.read(date) else {
             continue;
         };
@@ -53,7 +46,17 @@ pub(super) fn fill_candles(
     CandleFills { fills: found }
 }
 
-fn floors(events: &[Event]) -> BTreeSet<u32> {
+pub(super) fn by_day(fills: &[Fill]) -> BTreeMap<Date, Vec<&Fill>> {
+    let mut by_day: BTreeMap<Date, Vec<&Fill>> = BTreeMap::new();
+    for fill in fills {
+        if !fill.unfilled_at_close && !fill.is_settlement() {
+            by_day.entry(fill.date).or_default().push(fill);
+        }
+    }
+    by_day
+}
+
+pub(super) fn floors(events: &[Event]) -> BTreeSet<u32> {
     events
         .iter()
         .filter(|event| event.kind == "sale_floored")
@@ -64,7 +67,7 @@ fn floors(events: &[Event]) -> BTreeSet<u32> {
         .collect()
 }
 
-fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
+pub(super) fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
     events
         .iter()
         .filter(|event| event.kind == "order")
@@ -92,7 +95,7 @@ fn between_of(
     })
 }
 
-fn candle_of(
+pub(super) fn candle_of(
     source: &PathSource,
     registry: &Registry,
     day: &ChainDay,
@@ -101,12 +104,8 @@ fn candle_of(
 ) -> Option<FillCandle> {
     let grid = source.grid_of(day);
     let (minute_start, point) = frame_of(grid, fill.ts)?;
-    let Key::IndexOption {
-        strike_paise, side, ..
-    } = registry.key(fill.security_id)?
-    else {
-        return None;
-    };
+    let key = registry.key(fill.security_id)?;
+    let (strike_paise, side) = (key.strike_paise(), key.side()?);
     let frames = &day.reading.frames;
     let at = frames
         .binary_search_by_key(&u64::try_from(minute_start).ok()?, |frame| {
@@ -114,8 +113,24 @@ fn candle_of(
         })
         .ok()?;
     let frame = &frames[at];
-    let cell = cell_of(frame, *strike_paise, *side)?;
-    let used = source.order().walk(&frame.spot)[point]?.for_side(*side);
+    let cell = cell_of(frame, strike_paise, side)?;
+    let used = source.order().walk(&frame.spot)[point]?.for_side(side);
+    named(
+        grid,
+        fill,
+        (minute_start, point),
+        (cell, used),
+        (crossed, floored),
+    )
+}
+
+pub(super) fn named(
+    grid: FrameGrid,
+    fill: &Fill,
+    (minute_start, point): (i64, usize),
+    (cell, used): (&Cell, Point),
+    (crossed, floored): Marks<'_>,
+) -> Option<FillCandle> {
     let frame_name = match FRAMES[point] {
         FillFrame::Open if fill.decision_ts < fill.ts => FillFrame::NextOpen,
         named => named,
@@ -134,7 +149,7 @@ fn candle_of(
     })
 }
 
-fn frame_of(grid: FrameGrid, ts: i64) -> Option<(i64, usize)> {
+pub(super) fn frame_of(grid: FrameGrid, ts: i64) -> Option<(i64, usize)> {
     let second = u64::try_from(ts.checked_div(MILLIS)?).ok()?;
     let start = grid.start_of(second);
     let (step, into) = (grid.point_seconds_at(second), second - start);
