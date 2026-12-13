@@ -31,7 +31,7 @@ ADJUSTMENTS = (
     "shows under its exit reason, and an adjustment the strategy makes is read there"
 )
 NONE_RE_ENTERED = "no leg was re-entered"
-PER_LEG = "₹ per leg, mean with its 95% interval"
+PER_LEG = "₹ per leg, mean with its 95% interval clustered by day"
 
 
 def re_entry_label(count) -> str | None:

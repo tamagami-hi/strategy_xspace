@@ -166,7 +166,7 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
                 if changes && answer.is_ok() {
                     session.publish(used);
                 }
-                if reply.send(answer).is_err() {
+                if reply.send((answer, session.quotes_held())).is_err() {
                     tracing::debug!("replay {id}: the alerts' caller left");
                 }
             }

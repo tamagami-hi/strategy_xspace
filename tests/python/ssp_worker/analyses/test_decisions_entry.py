@@ -118,6 +118,9 @@ def test_the_figures_draw_each_bucket_s_mean_with_its_interval():
     assert bar["type"] == "bar"
     assert list(bar["x"]) == ["09:20", "09:45"]
     assert sorted(figures) == [entry.DTE_FIGURE, entry.TIME_FIGURE]
+    assert spec["layout"]["yaxis"]["title"]["text"] == (
+        "₹ per position, mean with its 95% interval clustered by day"
+    )
 
 
 def test_an_empty_view_has_no_bucket_and_says_so():

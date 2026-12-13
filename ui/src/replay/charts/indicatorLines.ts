@@ -49,9 +49,6 @@ interface Line {
 }
 
 export function ladderShade(title: string, shades: readonly string[]): string | null {
-  if (title === LADDER_TITLE) {
-    return shades.at(-1) ?? null
-  }
   const at = LADDER_LENGTHS.findIndex((length) => title === ladderEmaTitle(length))
   return at < 0 ? null : (shades[shades.length - LADDER_LENGTHS.length + at] ?? null)
 }

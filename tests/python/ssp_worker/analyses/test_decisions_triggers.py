@@ -6,6 +6,7 @@ from builders import day_row, trade_row, view_of
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.decisions import triggers
+from ssp_worker.report import figure_spec
 
 NONE = Seeded("1", np.random.default_rng(1))
 DAYS = [date(2026, 10, 12), date(2026, 10, 13)]
@@ -78,6 +79,10 @@ def test_an_unknown_leg_leaves_the_earnings_unknown():
 
 def test_the_figures_draw_both_breakdowns():
     view = legs_view([(100, {"exit_reason": "target", "re_entry_count": 1})])
-    assert sorted(triggers.compute(view, NONE, {}).figures) == sorted(
-        triggers.ANALYSIS.figures
-    )
+    figures = triggers.compute(view, NONE, {}).figures
+    assert sorted(figures) == sorted(triggers.ANALYSIS.figures)
+    axes = {
+        figure_spec(figure)["layout"]["yaxis"]["title"]["text"]
+        for figure in figures.values()
+    }
+    assert axes == {"₹ per leg, mean with its 95% interval clustered by day"}

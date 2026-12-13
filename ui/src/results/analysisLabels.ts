@@ -260,7 +260,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
     'By time of entry, mean',
     'The mean net P&L per position by the time of entry, in 15-minute buckets, with its 95% interval.',
   ],
-  charts_leg_mean: ['By leg, mean', 'The mean net P&L per leg by leg, with its 95% interval.'],
+  charts_leg_mean: ['By leg, mean', 'The mean net P&L per leg by leg, with its 95% interval clustered by day.'],
   ...DECISION_FIGURES,
 }
 

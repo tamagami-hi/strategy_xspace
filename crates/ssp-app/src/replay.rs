@@ -87,7 +87,11 @@ pub enum Command {
     Margin(oneshot::Sender<Result<Booked, String>>),
     Book(BookAsked, oneshot::Sender<Result<Value, Refusal>>),
     Payoff(u64, oneshot::Sender<Result<PayoffBook, Refusal>>),
-    Alerts(AlertAsked, Quotes, oneshot::Sender<Result<Value, Refusal>>),
+    Alerts(
+        AlertAsked,
+        Quotes,
+        oneshot::Sender<(Result<Value, Refusal>, bool)>,
+    ),
     Close,
 }
 
@@ -178,11 +182,10 @@ impl Handle {
         quotes: Quotes,
     ) -> Result<Result<Value, Refusal>, ControlError> {
         let (reply, answer) = oneshot::channel();
-        let carried = quotes.is_some();
         let sent = self.commands.send(Command::Alerts(asked, quotes, reply));
         sent.map_err(|_| ControlError::Closed)?;
-        let answer = answer.await.map_err(|_| ControlError::Closed)?;
-        if carried {
+        let (answer, kept) = answer.await.map_err(|_| ControlError::Closed)?;
+        if kept {
             self.quotes_kept.store(true, Ordering::Release);
         }
         Ok(answer)
@@ -363,3 +366,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/app/replay/first_state.rs"]
 mod first_state;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/replay/alert_quotes.rs"]
+mod alert_quotes;

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { type ChartTheme, useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
-import { INDICATORS, type IndicatorKey, LADDER_FACTOR, LADDER_NOTE, LADDER_TITLE, SLOTS, isLadderFactor, ladderShade } from './indicatorLines'
+import { INDICATORS, type IndicatorKey, LADDER_FACTOR, LADDER_NOTE, SLOTS, isLadderFactor } from './indicatorLines'
 import { LineChoices, linesTicked } from './LineChoices'
 import type { LineChoice } from './strategyLines'
 import { useOpenMenu } from './useOpenMenu'
@@ -42,8 +42,7 @@ function LadderFactor({ factor, onFactor }: { factor: number; onFactor: (factor:
 }
 
 function swatchOf(key: IndicatorKey, theme: ChartTheme) {
-  const ladder = key === 'ladder' ? ladderShade(LADDER_TITLE, theme.sequential) : null
-  return ladder ?? theme.series[SLOTS[key] % theme.series.length]
+  return theme.series[SLOTS[key] % theme.series.length]
 }
 
 function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean) {

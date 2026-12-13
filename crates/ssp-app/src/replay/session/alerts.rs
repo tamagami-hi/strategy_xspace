@@ -27,6 +27,10 @@ impl<D: StepDay> Session<'_, D> {
         }
     }
 
+    pub(in crate::replay) fn quotes_held(&self) -> bool {
+        self.quotes.is_some()
+    }
+
     pub(super) fn alerts_held(&self) -> Value {
         match self.manual {
             Some(_) => alerts_view(&self.alerts),

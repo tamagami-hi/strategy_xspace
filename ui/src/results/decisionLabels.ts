@@ -64,9 +64,9 @@ export const DECISION_ITEMS: Record<string, string> = {
 export const DECISION_FIGURES: Record<string, readonly [title: string, line: string]> = {
   entry_time: [
     'By time of entry, per position',
-    'The mean net P&L per position of each five-minute entry bucket, with its 95% interval.',
+    'The mean net P&L per position of each five-minute entry bucket, with its 95% interval clustered by day.',
   ],
-  entry_dte: ['By days to expiry, per position', 'The mean net P&L per position at each DTE, with its 95% interval.'],
+  entry_dte: ['By days to expiry, per position', 'The mean net P&L per position at each DTE, with its 95% interval clustered by day.'],
   filters_iv_percentile: [
     'By opening IV percentile',
     "The mean net P&L per position by where the day's opening ATM IV stood against the closes before it.",

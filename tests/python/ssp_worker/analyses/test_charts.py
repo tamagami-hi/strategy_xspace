@@ -185,6 +185,13 @@ def test_a_bar_is_the_mean_with_its_interval_and_says_what_it_rests_on():
     assert trace["error_y"]["arrayminus"][1] is None
 
 
+def test_the_mean_bars_title_says_its_interval_is_clustered_by_day():
+    spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_leg_mean"])
+    assert spec["layout"]["title"]["text"] == (
+        "Mean net P&L per leg by leg, with its 95% interval clustered by day"
+    )
+
+
 def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
     spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_dte_weekday"])
     trace = spec["data"][0]

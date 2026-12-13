@@ -3,7 +3,7 @@ import plotly.graph_objects as go
 from ssp_worker.figures.diagnostics import labelled, plain_layout
 from ssp_worker.series import PAISE_PER_RUPEE, rupees
 
-UNIT = "₹ per position, mean with its 95% interval"
+UNIT = "₹ per position, mean with its 95% interval clustered by day"
 
 
 def gap(row: dict, end: str):
