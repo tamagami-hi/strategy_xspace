@@ -42,6 +42,7 @@ NEEDS_NO_NET = {
     "filters.iv_percentile",
     "filters.gap_size",
     "filters.day_shape",
+    "filters.iv_minus_realised",
     "exits.mae_share",
     "exits.mfe_share",
     "exits.premium_captured",

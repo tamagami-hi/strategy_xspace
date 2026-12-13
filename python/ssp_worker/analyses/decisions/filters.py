@@ -7,18 +7,21 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions.drawn import drawn, mean_bars
 from ssp_worker.analyses.decisions.held import Book, book_of
 from ssp_worker.analyses.decisions.stats import grouped, table
+from ssp_worker.hold_variance import causes, holds_of, spread_of
 from ssp_worker.inputs import View
 from ssp_worker.report import item
 from ssp_worker.series import NEEDS_MARKET, WARM_UP_SESSIONS, Market, market_of
 
 NAME = "filters"
 IV = f"{NAME}.iv_percentile"
+SPREAD = f"{NAME}.iv_minus_realised"
 GAP = f"{NAME}.gap_size"
 SHAPE = f"{NAME}.day_shape"
 MIN_SESSIONS = 20
 QUARTERS = ("0-25", "25-50", "50-75", "75-100")
 GAPS = ("small", "mid", "large")
 SHAPES = ("range", "mixed", "trend")
+SPREADS = ("low", "mid", "high")
 METHODS = {
     IV: (
         "positions by the percentile of the day's opening ATM IV among the closing "
@@ -33,17 +36,31 @@ METHODS = {
         "|ln(close / open)| / sqrt(realised_var_1s), among up to 120 earlier "
         "sessions', at least 20"
     ),
+    SPREAD: (
+        "positions by the third of each one's ATM IV at its entry second less the "
+        "volatility realised over its hold, on the IV's calendar basis, among up "
+        "to 120 earlier positions' that had ended by its entry, at least 20"
+    ),
 }
-BREAKDOWNS = {IV: "iv_percentile", GAP: "gap_size", SHAPE: "day_shape"}
-ORDERS = {IV: QUARTERS, GAP: GAPS, SHAPE: SHAPES}
+BREAKDOWNS = {
+    IV: "iv_percentile",
+    GAP: "gap_size",
+    SHAPE: "day_shape",
+    SPREAD: "iv_minus_realised",
+}
+ORDERS = {IV: QUARTERS, GAP: GAPS, SHAPE: SHAPES, SPREAD: SPREADS}
 TITLES = {
     IV: ("Net P&L per position by IV percentile at the open", "ATM IV percentile"),
     GAP: ("Net P&L per position by the size of the opening gap", "opening gap"),
     SHAPE: ("Net P&L per position by the shape of the day", "the day's shape"),
+    SPREAD: (
+        "Net P&L per position by its IV less the volatility realised over its hold",
+        "IV less realised",
+    ),
 }
-LEFT_OUT = (
-    "the corrected IV less realised bucket is left out until the variance premium "
-    "is computed on one basis and horizon"
+AT_THE_EXIT = (
+    "a position's IV less realised is known only at its exit: it describes the "
+    "hold and cannot filter an entry"
 )
 AT_THE_CLOSE = (
     "the day's shape is known only at the close: it describes the day and cannot "
@@ -114,6 +131,21 @@ def labels_by_day(market: Market) -> dict:
     return labelled
 
 
+def spread_labels(view: View) -> tuple[list, dict]:
+    holds = holds_of(view)
+    spreads = [spread_of(hold) for hold in holds]
+    ended = sorted(
+        (hold.exit_ts, value)
+        for hold, value in zip(holds, spreads)
+        if not math.isnan(value)
+    )
+    labels = []
+    for hold, value in zip(holds, spreads):
+        history = [found for exit_ts, found in ended if exit_ts <= hold.entry_ts]
+        labels.append(tercile(value, history[-WARM_UP_SESSIONS:], SPREADS))
+    return labels, causes(holds)
+
+
 def unknown(book: Book) -> Output:
     n = len(book.held)
     return Output(
@@ -126,8 +158,6 @@ def unknown(book: Book) -> Output:
 
 def params_of(key: str, market: Market) -> dict:
     params = {"warm_up_sessions": market.warm_up}
-    if key == IV:
-        params |= {"left_out": LEFT_OUT}
     if key == SHAPE:
         params |= {"reading": AT_THE_CLOSE}
     if key != IV:
@@ -135,22 +165,32 @@ def params_of(key: str, market: Market) -> dict:
     return params
 
 
+def labels_of(view: View, market: Market, held: list) -> tuple[dict, dict]:
+    labelled = labels_by_day(market)
+    spreads, unread = spread_labels(view)
+    found = {
+        key: [labelled.get(row.entry_date, {}).get(key) for row in held]
+        for key in (IV, GAP, SHAPE)
+    }
+    params = {key: params_of(key, market) for key in (IV, GAP, SHAPE)}
+    params[SPREAD] = {"reading": AT_THE_EXIT, "unknown": unread}
+    return found | {SPREAD: spreads}, params
+
+
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     book = book_of(view)
     market = market_of(view)
     if market is None:
         return unknown(book)
-    labelled = labels_by_day(market)
     held, nets = list(book.held), book.nets
+    labelled, params = labels_of(view, market, held)
     rows, items, figures = [], {}, {}
     for key, breakdown in BREAKDOWNS.items():
-        labels = [labelled.get(row.entry_date, {}).get(key) for row in held]
+        labels = labelled[key]
         found = grouped({"breakdown": breakdown}, labels, held, nets, ORDERS[key])
         rows += found
         placed = sum(1 for label in labels if label is not None)
-        items[key] = item(
-            placed, len(held), "positions", METHODS[key], params_of(key, market)
-        )
+        items[key] = item(placed, len(held), "positions", METHODS[key], params[key])
         title, axis = TITLES[key]
         figures[f"{NAME}_{breakdown}"] = mean_bars({None: found}, title, axis)
     keys = (("breakdown", pa.string()), ("bucket", pa.string()))

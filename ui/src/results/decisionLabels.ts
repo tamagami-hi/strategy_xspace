@@ -6,7 +6,8 @@ export const DECISION_GROUPS = [
   },
   {
     name: 'Filters and day types',
-    about: 'P&L per position by the opening IV percentile, the opening gap and the shape of the day.',
+    about:
+      'P&L per position by the opening IV percentile, the opening gap, the shape of the day and the IV less the volatility realised over the hold.',
     analyses: ['filters'],
   },
   {
@@ -38,6 +39,7 @@ export const DECISION_ITEMS: Record<string, string> = {
   'filters.iv_percentile': 'Positions by opening IV percentile',
   'filters.gap_size': 'Positions by opening gap',
   'filters.day_shape': 'Positions by shape of the day',
+  'filters.iv_minus_realised': 'Positions by IV less realised over the hold',
   'exits.mae_share': 'Worst open P&L over the credit, median',
   'exits.mfe_share': 'Best open P&L over the credit, median',
   'exits.premium_captured': 'Premium kept, mean share of the credit',
@@ -71,6 +73,10 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   filters_day_shape: [
     'By shape of the day',
     "The mean net P&L per position on range, mixed and trend days; the shape is known only at the day's close.",
+  ],
+  filters_iv_minus_realised: [
+    'By IV less realised',
+    "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in thirds; known only at the position's exit.",
   ],
   exits_stop_sweep: [
     'A stop at each share of the credit',

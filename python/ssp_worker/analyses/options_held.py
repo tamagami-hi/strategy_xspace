@@ -9,6 +9,7 @@ from ssp_worker.hold_variance import (
     holds_of,
     iv_less_realised,
     premium,
+    spread_of,
 )
 from ssp_worker.inputs import View
 from ssp_worker.report import item
@@ -70,9 +71,7 @@ def row_of(place: int, hold: Hold) -> dict:
         "implied_variance": figure_or_none(hold.implied),
         "realised_variance": figure_or_none(hold.realised),
         "premium": (hold.implied - hold.realised) / years if measured else None,
-        "iv_minus_realised": float(hold.iv - np.sqrt(hold.realised / years))
-        if measured
-        else None,
+        "iv_minus_realised": spread_of(hold) if measured else None,
         "unknown": hold.reason,
     }
 

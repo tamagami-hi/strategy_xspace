@@ -148,6 +148,12 @@ def holds_of(view: View) -> list[Hold]:
     ]
 
 
+def spread_of(hold: Hold) -> float:
+    if hold.reason is not None:
+        return np.nan
+    return float(hold.iv - np.sqrt(hold.realised / hold.years))
+
+
 def known(holds: list[Hold]) -> list[Hold]:
     return [hold for hold in holds if hold.reason is None]
 
@@ -165,9 +171,7 @@ def iv_less_realised(holds: list[Hold]) -> float | None:
     if not found:
         return None
     years = sum(hold.years for hold in found)
-    gaps = (
-        hold.years * (hold.iv - np.sqrt(hold.realised / hold.years)) for hold in found
-    )
+    gaps = (hold.years * spread_of(hold) for hold in found)
     return float(sum(gaps) / years)
 
 

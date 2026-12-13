@@ -7,6 +7,7 @@ export const BREAKDOWN_CHARTS = [
   'filters_iv_percentile',
   'filters_gap_size',
   'filters_day_shape',
+  'filters_iv_minus_realised',
   'triggers_exit_reason',
   'triggers_re_entry',
 ]
