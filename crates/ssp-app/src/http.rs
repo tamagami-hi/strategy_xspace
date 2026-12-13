@@ -31,6 +31,7 @@ pub mod results;
 pub mod rows;
 pub mod run_delete;
 pub mod run_ohlc;
+pub mod run_pair;
 pub mod run_setup;
 pub mod runs;
 pub mod shares;
@@ -172,6 +173,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/runs/{id}/breakdown", get(breakdown::breakdown))
         .route("/api/v1/runs/{id}/slippage", get(slippage::slippage))
         .route("/api/v1/runs/compare", post(compare::compare))
+        .route("/api/v1/runs/pair", post(run_pair::create))
         .route("/api/v1/brokerage-plans", get(plans::choices))
         .route(
             "/api/v1/strategies/{id}/holdout",

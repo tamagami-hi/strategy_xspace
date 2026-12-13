@@ -144,10 +144,11 @@ async fn the_catalogue_names_each_stock_the_equity_headers_list() {
     assert_eq!(tcs["reasons"][0]["code"], "minutes_only");
     assert_eq!(
         tcs["reasons"][0]["message"],
-        "the archive holds no day of TCS; FYERS's minute candles hold its cash minutes in the EQUITY files, which a replay reads"
+        "the archive holds no day of TCS; FYERS's minute candles hold its cash minutes in the EQUITY files, which a replay and an ohlc run read"
     );
     let mm = entry(&catalogue, "stock", "M&M").unwrap();
     assert_eq!(mm["sources"], json!(["seconds", "minutes"]), "{mm}");
+    assert_eq!(mm["minute_instruments"], json!(["equity"]), "{mm}");
     let zydus = entry(&catalogue, "stock", "ZYDUSLIFE").unwrap();
     assert_eq!(zydus["sources"], json!(["seconds"]), "{zydus}");
     assert_eq!(catalogue["equity_days_unread"], 0, "{catalogue}");

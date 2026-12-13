@@ -70,6 +70,7 @@ fn a_chain_week_with_its_rows_is_backtestable_on_its_chain_days() {
         (found.exchange, found.derivatives_segment),
         (Some("NSE"), Some("NFO"))
     );
+    assert_eq!(found.minute_instruments, ["options"]);
 }
 
 #[test]

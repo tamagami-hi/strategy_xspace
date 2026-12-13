@@ -5,6 +5,8 @@ pub const SECONDS: &str = "seconds";
 pub const MINUTES: &str = "minutes";
 const INDEX: &str = "index";
 const STOCK: &str = "stock";
+const OPTIONS: &str = "options";
+const EQUITY: &str = "equity";
 
 pub(crate) fn mark_seconds(entry: &mut UnderlyingEntry) {
     if entry.instruments.iter().any(|found| found.days > 0) {
@@ -34,6 +36,13 @@ fn kind_name(kind: UnderlyingKind) -> &'static str {
     }
 }
 
+fn run_reads(kind: UnderlyingKind) -> Vec<&'static str> {
+    match kind {
+        UnderlyingKind::Index => vec![OPTIONS],
+        UnderlyingKind::Stock => vec![EQUITY],
+    }
+}
+
 fn mark_minutes(catalogue: &mut Catalogue, kind: UnderlyingKind, names: &[String]) {
     for name in names {
         let listed = catalogue
@@ -41,7 +50,10 @@ fn mark_minutes(catalogue: &mut Catalogue, kind: UnderlyingKind, names: &[String
             .iter_mut()
             .find(|entry| entry.kind == kind_name(kind) && entry.name == *name);
         match listed {
-            Some(entry) => entry.sources.push(MINUTES),
+            Some(entry) => {
+                entry.sources.push(MINUTES);
+                entry.minute_instruments = run_reads(kind);
+            }
             None => catalogue.underlyings.push(minutes_only(kind, name)),
         }
     }
@@ -52,7 +64,7 @@ fn minutes_only(kind: UnderlyingKind, name: &str) -> UnderlyingEntry {
     let exchange = exchange_of(kind, name);
     let held = match kind {
         UnderlyingKind::Index => "its option chain, which a replay and an ohlc run read",
-        UnderlyingKind::Stock => "its cash minutes in the EQUITY files, which a replay reads",
+        UnderlyingKind::Stock => "its cash minutes in the EQUITY files, which a replay and an ohlc run read",
     };
     let message = format!("the archive holds no day of {name}; FYERS's minute candles hold {held}");
     UnderlyingEntry {
@@ -66,5 +78,6 @@ fn minutes_only(kind: UnderlyingKind, name: &str) -> UnderlyingEntry {
         backtestable: false,
         reasons: vec![Reason::new("minutes_only", None, message)],
         sources: vec![MINUTES],
+        minute_instruments: run_reads(kind),
     }
 }

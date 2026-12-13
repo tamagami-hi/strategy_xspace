@@ -9,7 +9,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::jobs;
-use crate::http::run_setup::{NewRunBody, new_run, prepared, still_clear};
+use crate::http::run_setup::{NewRunBody, Prepared, new_run, prepared, still_clear};
 use crate::jobs::builder::DTE_FILTER_NOT_APPLIED;
 use crate::jobs::hold;
 use crate::jobs::queue::{self, Kind};
@@ -18,6 +18,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use ssp_core::backtest::input::FillModel;
 use uuid::Uuid;
 
@@ -38,30 +39,42 @@ pub async fn create(
     let pool = state.pool()?;
     let caller = Caller::of(&signed);
     let prepared = prepared(&state, &caller, &body).await?;
-    let run = new_run(&body, &prepared, caller.id);
     let mut transaction = pool.begin().await?;
-    let now = crate::http::limits::admission::admit(&mut transaction, &state, &signed).await?;
-    still_clear(&mut transaction, &run).await?;
-    let run_id = runs::insert(&mut transaction, &run, now).await?;
+    let mut queued = queued(&mut transaction, (&state, &signed), &body, &prepared).await?;
+    transaction.commit().await?;
+    queued["starts_after_ts"] = starts_after(&state).await?;
+    Ok((StatusCode::ACCEPTED, Json(queued)))
+}
+
+pub(crate) async fn queued(
+    transaction: &mut PgConnection,
+    (state, signed): (&AppState, &SignedIn),
+    body: &NewRunBody,
+    prepared: &Prepared,
+) -> Result<Value, ApiError> {
+    let owner = signed.user.id;
+    let run = new_run(body, prepared, owner);
+    let now = crate::http::limits::admission::admit(transaction, state, signed).await?;
+    still_clear(transaction, &run).await?;
+    let run_id = runs::insert(transaction, &run, now).await?;
     let mut target = json!({ "run_id": run_id });
     if prepared.not_applied {
         target[DTE_FILTER_NOT_APPLIED] = json!(true);
     }
-    let owner = Some(caller.id);
-    let job = queue::enqueue(&mut transaction, owner, Kind::BuilderRun, &target, now).await?;
-    let position = queue::ahead_of(&mut transaction, job.id).await?;
-    transaction.commit().await?;
-    let hold = hold::current(pool, now).await.map_err(ApiError::internal)?;
-    let starts_after = hold.starts_after().map(unix_ms);
-    Ok((
-        StatusCode::ACCEPTED,
-        Json(json!({
-            "run_id": run_id,
-            "job_id": job.id,
-            "position_in_queue": position,
-            "starts_after_ts": starts_after,
-        })),
-    ))
+    let job = queue::enqueue(transaction, Some(owner), Kind::BuilderRun, &target, now).await?;
+    let position = queue::ahead_of(transaction, job.id).await?;
+    Ok(json!({
+        "run_id": run_id,
+        "job_id": job.id,
+        "position_in_queue": position,
+    }))
+}
+
+pub(crate) async fn starts_after(state: &AppState) -> Result<Value, ApiError> {
+    let hold = hold::current(state.pool()?, state.clock.now())
+        .await
+        .map_err(ApiError::internal)?;
+    Ok(json!(hold.starts_after().map(unix_ms)))
 }
 
 fn fill_delay_of(row: &RunRow) -> u32 {

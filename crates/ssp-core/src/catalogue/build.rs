@@ -140,6 +140,7 @@ fn index_entry(
         instruments,
         reasons: level,
         sources: Vec::new(),
+        minute_instruments: Vec::new(),
     }
 }
 
@@ -159,6 +160,7 @@ fn india_vix(nifty: Underlying, days: &[&IndexDay]) -> UnderlyingEntry {
         backtestable: false,
         reasons: vec![Reason::new("no_tradable_instrument", None, message)],
         sources: Vec::new(),
+        minute_instruments: Vec::new(),
     }
 }
 

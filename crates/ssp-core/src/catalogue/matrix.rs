@@ -130,6 +130,7 @@ pub(crate) fn stock_entry(
         unregistered_days: Vec::new(),
         reasons: Vec::new(),
         sources: Vec::new(),
+        minute_instruments: Vec::new(),
     }
 }
 

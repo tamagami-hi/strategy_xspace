@@ -66,6 +66,11 @@ pub(crate) fn candle_stock_entry(
             equity_reasons(&rows, query, symbol, exchange, &equity),
         ),
     ];
+    let minute_instruments = instruments
+        .iter()
+        .filter(|found| found.first_date.is_some())
+        .map(|found| found.instrument)
+        .collect();
     UnderlyingEntry {
         name: symbol.to_string(),
         kind: STOCK,
@@ -79,6 +84,7 @@ pub(crate) fn candle_stock_entry(
         unregistered_days: Vec::new(),
         reasons: Vec::new(),
         sources: vec![MINUTES],
+        minute_instruments,
     }
 }
 

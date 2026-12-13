@@ -1,8 +1,10 @@
+use crate::app::Auth;
 use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
-use crate::runs_ohlc::{candle_app, colour, ohlc_body, put_credit, strategy_of};
-use serde_json::json;
+use crate::runs_ohlc::{candle_app, code, colour, ohlc_body, put_credit, strategy_of};
+use reqwest::Method;
+use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::table::read_table;
@@ -52,5 +54,40 @@ async fn a_five_minute_run_reads_the_5min_folder_and_builds_a_minute_only_days_b
     let fills: Vec<Fill> = read_table(&folder.join(FILLS_FILE)).unwrap();
     assert_eq!(fills.len(), 4);
     assert!(fills.iter().take(2).all(|fill| fill.ts == MONDAY_0921_15));
+    app.stop().await;
+}
+
+async fn one_minute_only(app: &crate::app::TestApp, auth: &Auth, strategy: Uuid) -> Value {
+    let path = format!("/api/v1/strategies/{strategy}/versions/1");
+    let read = app.call(Method::GET, &path, auth, None).await;
+    assert_eq!(read.status, 200, "{}", read.text);
+    read.body["one_minute_only"].clone()
+}
+
+#[tokio::test]
+async fn a_version_that_counts_minutes_names_why_its_run_takes_1m_alone() {
+    let app = candle_app(Some(&bar_days())).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let mut spiked = put_credit();
+    spiked["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
+    let condition = "spike(\"spot\", 5m, 2, 5m).up >= 1";
+    spiked["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
+    let spiked = strategy_of(&app, &ann, spiked).await;
+    let plain = strategy_of(&app, &ann, put_credit()).await;
+    let reason = "spike() counts one-minute candles";
+    assert_eq!(one_minute_only(&app, &ann, spiked).await, json!(reason));
+    assert_eq!(one_minute_only(&app, &ann, plain).await, Value::Null);
+    let mut body = ohlc_body(spiked, colour());
+    body["bar_timeframe"] = json!("5m");
+    let refused = post_run(&app, &ann, body).await;
+    assert_eq!(
+        code(&refused),
+        (422, Some("unconfigured")),
+        "{}",
+        refused.text
+    );
+    let words = format!("{reason}, which a 5m ohlc run does not walk");
+    assert_eq!(refused.body["error"]["message"], json!(words));
     app.stop().await;
 }

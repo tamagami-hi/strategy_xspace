@@ -34,6 +34,34 @@ fn series_of(days: &[ViewDay]) -> Series {
         .collect()
 }
 
+fn held_of(days: &[ViewDay]) -> BTreeSet<Date> {
+    let held = [DayStatus::Traded, DayStatus::NoTrade, DayStatus::Filtered];
+    days.iter()
+        .filter(|day| held.contains(&day.day.status))
+        .map(|day| day.day.date)
+        .collect()
+}
+
+fn only_in(ids: &[Uuid], held: &[BTreeSet<Date>]) -> BTreeMap<String, Vec<String>> {
+    let alone = |at: usize| {
+        let others = |date: &&Date| {
+            !held
+                .iter()
+                .enumerate()
+                .any(|(other, days)| other != at && days.contains(date))
+        };
+        held[at]
+            .iter()
+            .filter(others)
+            .map(Date::to_string)
+            .collect()
+    };
+    ids.iter()
+        .enumerate()
+        .map(|(at, id)| (id.to_string(), alone(at)))
+        .collect()
+}
+
 fn filtered_of(days: &[ViewDay]) -> Vec<String> {
     days.iter()
         .filter(|day| !day.kept && day.day.status == DayStatus::Filtered)
@@ -94,7 +122,7 @@ pub async fn compare(
             vec![problem],
         ));
     }
-    let (mut listed, mut series) = (Vec::new(), Vec::new());
+    let (mut listed, mut series, mut held) = (Vec::new(), Vec::new(), Vec::new());
     let mut filtered = BTreeMap::new();
     for id in &body.run_ids {
         let asked = body.adjustments.get(id).map(Uuid::to_string);
@@ -105,6 +133,7 @@ pub async fn compare(
         let unknown = unknowns_of(&state, &opened, &metrics).await?;
         let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
         series.push(series_of(&days));
+        held.push(held_of(&days));
         filtered.insert(id.to_string(), filtered_of(&days));
         listed.push(json!({
             "run_id": id,
@@ -130,6 +159,7 @@ pub async fn compare(
         "dates": dates,
         "daily": daily,
         "filtered": filtered,
+        "only_in": only_in(&body.run_ids, &held),
         "correlations": correlations(&body.run_ids, &series),
     })))
 }

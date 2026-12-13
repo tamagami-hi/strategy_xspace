@@ -298,3 +298,31 @@ fn a_stock_option_run_reads_an_indicator_on_its_chain_s_spot() {
     let (_folder, result) = bench.run_with_catalogue(&document, fields, &candles, &catalogue);
     assert_eq!(result.unwrap().days_traded, 1);
 }
+
+#[test]
+fn a_stock_s_candle_entry_names_every_instrument_its_minutes_hold_in_the_range() {
+    let bench = stock_bench();
+    let root = sids();
+    let inputs = CandleInputs {
+        root: &root,
+        timeframe: crate::candles::names::Timeframe::MINUTE,
+        lot_sizes: &bench.lot_sizes,
+        charges: &bench.charges,
+        sessions: &bench.sessions,
+    };
+    let query = Query {
+        from: Some(DAY),
+        to: Some(DAY),
+        include_untrusted_days: false,
+    };
+    let catalogue = stock_candle_catalogue(&inputs, "INFY", &query, 0);
+    let entry = &catalogue.underlyings[0];
+    let held: Vec<&str> = entry
+        .instruments
+        .iter()
+        .filter(|found| found.first_date.is_some())
+        .map(|found| found.instrument)
+        .collect();
+    assert!(held.contains(&"options"), "{held:?}");
+    assert_eq!(entry.minute_instruments, held);
+}

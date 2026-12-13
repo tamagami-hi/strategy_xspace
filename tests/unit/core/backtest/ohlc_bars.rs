@@ -1,4 +1,5 @@
 use crate::backtest::candle::uncovered;
+use crate::backtest::candle_run::{one_minute_reason, refused_at_timeframe};
 use crate::backtest::input::{RunError, RunFields};
 use crate::backtest::ohlc_support::{
     LOT, OhlcBench, candles, entering_on, exiting_on, ohlc_fields, put_credit,
@@ -326,6 +327,27 @@ fn spike_and_vwap_are_refused_on_bars_other_than_one_minute() {
     assert!(
         unsupported(result.unwrap_err()).starts_with("a VWAP is worked from one-minute candles")
     );
+}
+
+#[test]
+fn a_document_that_counts_minutes_names_why_it_runs_on_one_minute_bars_alone() {
+    let spiked = read_only(&entering_on("spike(\"spot\", 5m, 2, 5m).up >= 1"));
+    let weighed = exiting_on("straddle(\"atm\") > straddle_vwap(\"atm\")");
+    let plain = exiting_on("spot > ema(spot, 90m)");
+    let reasons = [&spiked, &weighed, &plain].map(one_minute_reason);
+    assert_eq!(
+        reasons,
+        [
+            Some("spike() counts one-minute candles"),
+            Some("a VWAP is worked from one-minute candles"),
+            None
+        ]
+    );
+    assert_eq!(
+        refused_at_timeframe(&spiked, Some(BarTimeframe::M15)).unwrap(),
+        "spike() counts one-minute candles, which a 15m ohlc run does not walk"
+    );
+    assert_eq!(refused_at_timeframe(&spiked, Some(BarTimeframe::M1)), None);
 }
 
 #[test]

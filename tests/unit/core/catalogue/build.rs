@@ -205,7 +205,7 @@ fn with_every_row_present_each_classified_chain_is_backtestable_and_india_vix_is
             "backtestable": false,
             "reasons": [{"code": "no_tradable_instrument", "instrument": null,
                          "message": "INDIAVIX has no option, future or equity in the archive"}],
-            "sources": ["seconds"]
+            "sources": ["seconds"], "minute_instruments": []
         })
     );
 }
@@ -229,7 +229,7 @@ fn an_unclassified_index_is_listed_with_its_days_and_the_reason_unclassified() {
             "untrusted_days": [], "unregistered_days": ["2026-10-28", "2026-10-29"],
             "backtestable": false,
             "reasons": [{"code": "unclassified", "instrument": null, "message": message}],
-            "sources": ["seconds"]
+            "sources": ["seconds"], "minute_instruments": []
         })
     );
 }

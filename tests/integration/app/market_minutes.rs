@@ -59,6 +59,8 @@ async fn the_catalogue_names_each_underlying_s_sources() {
         json!(["seconds", "minutes"])
     );
     assert_eq!(entry(&catalogue, "INDIAVIX")["sources"], json!(["seconds"]));
+    let read = ["NIFTY", "INDIAVIX"].map(|name| &entry(&catalogue, name)["minute_instruments"]);
+    assert_eq!(read, [&json!(["options"]), &json!([])], "{catalogue}");
     let ranged = format!("{UNDERLYINGS}?from=2026-10-01&to=2026-10-31");
     let ranged = get(&held.app, &held.ann, &ranged).await.body;
     assert_eq!(
@@ -78,6 +80,7 @@ async fn an_underlying_only_the_candle_files_hold_is_listed_and_opens() {
     assert_eq!(sensex["kind"], "index");
     assert_eq!(sensex["exchange"], "BSE");
     assert_eq!(sensex["instruments"], json!([]));
+    assert_eq!(sensex["minute_instruments"], json!(["options"]), "{sensex}");
     assert_eq!(sensex["backtestable"], false);
     assert_eq!(sensex["reasons"][0]["code"], "minutes_only", "{sensex}");
     assert_eq!(
@@ -130,6 +133,7 @@ async fn without_a_candle_folder_every_source_is_seconds() {
     let catalogue = get(&held.app, &held.ann, UNDERLYINGS).await.body;
     assert_eq!(entry(&catalogue, "NIFTY")["sources"], json!(["seconds"]));
     assert_eq!(entry(&catalogue, "SENSEX")["sources"], json!(["seconds"]));
+    assert_eq!(entry(&catalogue, "NIFTY")["minute_instruments"], json!([]));
     let seconds = "/api/v1/market/days?source=index:NIFTY";
     let seconds = get(&held.app, &held.ann, seconds).await.body;
     assert_eq!(day(&seconds, "2026-10-29")["minutes"], false, "{seconds}");

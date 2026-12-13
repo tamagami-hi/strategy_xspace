@@ -27,6 +27,7 @@ pub struct UnderlyingEntry {
     pub backtestable: bool,
     pub reasons: Vec<Reason>,
     pub sources: Vec<&'static str>,
+    pub minute_instruments: Vec<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

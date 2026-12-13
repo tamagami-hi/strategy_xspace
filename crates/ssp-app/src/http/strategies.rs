@@ -13,6 +13,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::backtest::one_minute_reason;
 use ssp_core::catalogue::build::Query;
 use ssp_core::spec::issue::Issue;
 use ssp_core::spec::read_params::defaults;
@@ -215,8 +216,10 @@ pub async fn read_version(
     let row = strategies::version(state.pool()?, id, version)
         .await?
         .ok_or_else(ApiError::not_found)?;
+    let document = validate(&row.spec.0.to_string()).document;
     Ok(Json(json!({
         "version": row.version,
+        "one_minute_only": document.as_ref().and_then(one_minute_reason),
         "spec": row.spec.0,
         "schema_version": row.schema_version,
         "created_ts": unix_ms(row.created_at),

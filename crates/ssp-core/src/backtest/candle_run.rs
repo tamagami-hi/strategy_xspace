@@ -193,23 +193,24 @@ pub fn candle_timeframe(bar: Option<BarTimeframe>) -> Result<Timeframe, RunError
     })
 }
 
-pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> Option<String> {
-    if bar == Some(BarTimeframe::M1) {
-        return None;
-    }
-    let named = bar.map_or("none", BarTimeframe::name);
+pub fn one_minute_reason(document: &Document) -> Option<&'static str> {
     let compiled = programs(document);
     if compiled
         .iter()
         .any(|program| !program.minute_reads().is_empty())
     {
-        return Some(format!(
-            "spike() counts one-minute candles, which a {named} ohlc run does not walk"
-        ));
+        return Some("spike() counts one-minute candles");
     }
-    reads_vwap(document).then(|| {
-        format!("a VWAP is worked from one-minute candles, which a {named} ohlc run does not walk")
-    })
+    reads_vwap(document).then_some("a VWAP is worked from one-minute candles")
+}
+
+pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> Option<String> {
+    if bar == Some(BarTimeframe::M1) {
+        return None;
+    }
+    let named = bar.map_or("none", BarTimeframe::name);
+    one_minute_reason(document)
+        .map(|reason| format!("{reason}, which a {named} ohlc run does not walk"))
 }
 
 fn reads_vwap(document: &Document) -> bool {
