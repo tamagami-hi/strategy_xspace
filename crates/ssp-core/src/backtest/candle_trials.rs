@@ -59,7 +59,7 @@ pub fn run_trials_on_candles(
         }
         let kept = ran.simulated.trades.len();
         let dropped = extras.embargo.map(|_| entered.saturating_sub(kept));
-        let summary = finished(&one, candles, extras.risk_free_rates, ran, dropped)?;
+        let summary = finished(&one, candles, extras.risk_free_rates, ran, (dropped, None))?;
         done(index, &summary);
         progress(&TrialProgress {
             trials_done: index + 1,

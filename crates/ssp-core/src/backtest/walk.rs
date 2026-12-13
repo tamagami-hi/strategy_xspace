@@ -11,21 +11,24 @@ use super::window::warm_windows;
 use crate::adjust::view::run_settings;
 use crate::calendar::market::Unannualised;
 use crate::clock::sources::SourceDays;
-use crate::clock::{Clock, Opens};
+use crate::clock::{Clock, Opens, unix_second};
+use crate::results::events::Event;
 use crate::results::settings::Settings;
 use crate::spec::document::StrategyType;
 use crate::spec::expressions::ExpressionDay;
 use crate::view::warmup::newest_first;
 use crate::view::wave_pricing::WavePricing;
-use std::collections::BTreeSet;
+use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::sim::fill::Model;
-use time::Date;
+use time::{Date, Time};
 
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
+pub const SOURCE_FALLBACK: &str = "source_fallback";
 
 pub(super) struct Feed<S: Opens<Day = SourceDays>> {
     pub(super) days: RunDays,
@@ -40,6 +43,18 @@ pub(super) struct Feed<S: Opens<Day = SourceDays>> {
 pub(super) struct CandleDays {
     pub(super) dates: BTreeSet<Date>,
     pub(super) model: Model,
+    pub(super) fallbacks: BTreeMap<Date, String>,
+}
+
+fn fallback(date: Date, why: &str) -> Event {
+    Event {
+        ts: (unix_second(date, Time::MIDNIGHT) * 1000) as i64,
+        date,
+        kind: SOURCE_FALLBACK.to_string(),
+        leg: None,
+        security_id: None,
+        detail: json!({ "why": why }).to_string(),
+    }
 }
 
 pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
@@ -144,6 +159,12 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 }
             }
             None => {
+                let why = candle.as_ref().and_then(|days| days.fallbacks.get(date));
+                if let Some(why) = why {
+                    for runner in &mut runners {
+                        runner.out.events.push(fallback(*date, why));
+                    }
+                }
                 let (_, opened) = clock
                     .next_day_or_stop(stop)
                     .ok_or_else(|| RunError::Archive(format!("the clock has no day {date}")))?;

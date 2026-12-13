@@ -1,5 +1,5 @@
 use super::candle::{Survey, candle_days, survey};
-use super::input::{RunError, RunInput};
+use super::input::{LeftOut, RunError, RunInput};
 use super::run_source::RunSource;
 use super::session::{RunDays, run_days, traded_underlying};
 use crate::candles::path_source::PathSource;
@@ -10,6 +10,27 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use time::Date;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Prefer {
+    Seconds,
+    Minutes,
+}
+
+impl Prefer {
+    pub const ALL: [Self; 2] = [Self::Seconds, Self::Minutes];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Seconds => "seconds",
+            Self::Minutes => "minutes",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|prefer| prefer.name() == name)
+    }
+}
 
 #[derive(Debug)]
 pub(super) struct HybridSource {
@@ -34,11 +55,49 @@ pub(super) struct Split {
     pub(super) days: RunDays,
     pub(super) on_candles: BTreeSet<Date>,
     pub(super) survey: Survey,
+    pub(super) fallbacks: BTreeMap<Date, String>,
+}
+
+pub(super) fn candle_candidates(
+    prefer: Prefer,
+    per_second: &BTreeSet<Date>,
+    held: Vec<Date>,
+) -> BTreeSet<Date> {
+    match prefer {
+        Prefer::Seconds => held
+            .into_iter()
+            .filter(|date| !per_second.contains(date))
+            .collect(),
+        Prefer::Minutes => held.into_iter().collect(),
+    }
+}
+
+pub(super) fn fallback_why(prefer: Prefer, date: Date, passed_over: Option<&LeftOut>) -> String {
+    let first = match prefer {
+        Prefer::Seconds => "PRJ-17: seconds first",
+        Prefer::Minutes => "PRJ-17: minutes first",
+    };
+    match (prefer, passed_over) {
+        (Prefer::Seconds, None) => {
+            format!("the archive holds no day {date}, so it runs on FYERS candles ({first})")
+        }
+        (Prefer::Seconds, Some(out)) => format!(
+            "the archive's day {date} is left out ({}: {}), so it runs on FYERS candles ({first})",
+            out.status, out.detail
+        ),
+        (Prefer::Minutes, None) => format!(
+            "FYERS's candles hold no day {date}, so it runs per second from the archive ({first})"
+        ),
+        (Prefer::Minutes, Some(out)) => format!(
+            "FYERS's candle day {date} is left out ({}: {}), so it runs per second from the archive ({first})",
+            out.status, out.detail
+        ),
+    }
 }
 
 pub(super) fn hybrid_days(
     input: &RunInput<'_>,
-    document: &Document,
+    (document, prefer): (&Document, Prefer),
     (source, root): (&PathSource, &Path),
     stop: &AtomicBool,
 ) -> Result<Split, RunError> {
@@ -54,34 +113,47 @@ pub(super) fn hybrid_days(
     let per_second: BTreeSet<Date> = seconds.run_dates().into_iter().collect();
     let mut walked = RunDays {
         archived_dates: candles.archived_dates.clone(),
-        dates: candles
-            .run_dates()
-            .into_iter()
-            .filter(|date| !per_second.contains(date))
-            .collect(),
+        dates: candle_candidates(prefer, &per_second, candles.run_dates()),
         days: BTreeMap::new(),
         left_out: BTreeMap::new(),
     };
     let surveyed = survey(source, (&mut walked, input.registry), None, stop)?;
     let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
     let dates: BTreeSet<Date> = seconds.dates.union(&candles.dates).copied().collect();
+    let candle_out = |date: &Date| {
+        let surveyed = walked.left_out.get(date);
+        surveyed.or_else(|| candles.left_out.get(date))
+    };
+    let mut fallbacks = BTreeMap::new();
     let mut left_out = BTreeMap::new();
     for date in &dates {
-        if per_second.contains(date) || on_candles.contains(date) {
+        let on_seconds = per_second.contains(date) && !on_candles.contains(date);
+        let fell_back = match prefer {
+            Prefer::Seconds => on_candles
+                .contains(date)
+                .then(|| seconds.left_out.get(date)),
+            Prefer::Minutes => on_seconds.then(|| candle_out(date)),
+        };
+        if let Some(passed_over) = fell_back {
+            fallbacks.insert(*date, fallback_why(prefer, *date, passed_over));
+        }
+        if on_seconds || on_candles.contains(date) {
             continue;
         }
         let archived = seconds
             .left_out
             .get(date)
             .filter(|_| seconds.days.contains_key(date));
-        let out = walked
-            .left_out
-            .remove(date)
-            .or_else(|| archived.cloned())
-            .or_else(|| candles.left_out.get(date).cloned())
-            .or_else(|| seconds.left_out.get(date).cloned());
-        if let Some(out) = out {
-            left_out.insert(*date, out);
+        let out = match prefer {
+            Prefer::Seconds => walked
+                .left_out
+                .get(date)
+                .or(archived)
+                .or_else(|| candles.left_out.get(date)),
+            Prefer::Minutes => candle_out(date).or(archived),
+        };
+        if let Some(out) = out.or_else(|| seconds.left_out.get(date)) {
+            left_out.insert(*date, out.clone());
         }
     }
     seconds.archived_dates.extend(candles.archived_dates);
@@ -94,5 +166,10 @@ pub(super) fn hybrid_days(
         },
         on_candles,
         survey: surveyed,
+        fallbacks,
     })
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_days.rs"]
+mod tests;

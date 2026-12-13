@@ -5,7 +5,7 @@ use super::candle_fills_stock::stock_fill_candles;
 use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
-use super::hybrid::hybrid_label;
+use super::hybrid::{Prefer, hybrid_label};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
 use super::run::{applied, backtestable, checked, labelled_view, record};
@@ -40,7 +40,7 @@ pub fn run_on_candles(
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, candles, extras.accepted)?;
     let ran = simulated(input, (document, None), candles, extras, progress, stop)?;
-    finished(input, candles, extras.risk_free_rates, ran, None)
+    finished(input, candles, extras.risk_free_rates, ran, (None, None))
 }
 
 pub(super) struct CandleRan {
@@ -112,7 +112,7 @@ pub(super) fn finished(
     candles: &CandleRun<'_>,
     rates: &[RiskFreeRateRow],
     ran: CandleRan,
-    dropped: Option<usize>,
+    (dropped, hybrid): (Option<usize>, Option<Prefer>),
 ) -> Result<RunSummary, RunError> {
     let CandleRan {
         document,
@@ -133,8 +133,10 @@ pub(super) fn finished(
     if reads_vwap(&applied) {
         base.metrics.labels.push(MINUTE_VWAP.to_string());
     }
-    if input.fields.data_mode == DataMode::Hybrid {
-        base.metrics.labels.push(hybrid_label(&simulated.days));
+    if let Some(prefer) = hybrid {
+        base.metrics
+            .labels
+            .push(hybrid_label(&simulated.days, prefer));
     }
     base.metrics.trades_dropped = dropped;
     let record = RunRecord {

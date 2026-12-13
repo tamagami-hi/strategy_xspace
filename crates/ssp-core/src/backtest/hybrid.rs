@@ -4,6 +4,7 @@ use super::candle_run::{CandleRan, candle_timeframe, finished, path_source, refu
 use super::candle_stock::Walker;
 use super::days::Wave;
 use super::expressions::named_sources;
+pub use super::hybrid_days::Prefer;
 use super::hybrid_days::{HybridSource, hybrid_days};
 use super::input::{Accepted, Extras, FillModel, Progress, RunError, RunInput, RunSummary};
 use super::run::{applied, backtestable, checked};
@@ -25,6 +26,7 @@ const REMEMBERS: &str = "a hybrid run walks each second of an archive day and fo
 pub struct HybridRun<'a> {
     pub candles: CandleRun<'a>,
     pub candle_catalogue: &'a Catalogue,
+    pub prefer: Prefer,
 }
 
 pub fn refused_in_hybrid(document: &Document) -> Option<String> {
@@ -50,7 +52,12 @@ pub fn run_hybrid(
     let applied = applied(&document);
     let candles = &hybrid.candles;
     let source = path_source(input, &applied, candles)?;
-    let split = hybrid_days(input, &applied, (&source, candles.root), stop)?;
+    let split = hybrid_days(
+        input,
+        (&applied, hybrid.prefer),
+        (&source, candles.root),
+        stop,
+    )?;
     let run_dates = split.days.run_dates();
     let seconds: Vec<Date> = run_dates
         .iter()
@@ -87,6 +94,7 @@ pub fn run_hybrid(
         candle: Some(CandleDays {
             dates: split.on_candles,
             model: FillModel::NextBarOpen.on_candles(candles.slippage_paise)?,
+            fallbacks: split.fallbacks,
         }),
         days: split.days,
     };
@@ -109,7 +117,13 @@ pub fn run_hybrid(
         simulated,
         survey: split.survey,
     };
-    finished(input, candles, extras.risk_free_rates, ran, None)
+    finished(
+        input,
+        candles,
+        extras.risk_free_rates,
+        ran,
+        (None, Some(hybrid.prefer)),
+    )
 }
 
 fn refused(
@@ -144,19 +158,28 @@ fn refused(
     Ok(document)
 }
 
-pub(super) fn hybrid_label(days: &[DailyRow]) -> String {
+pub(super) fn hybrid_label(days: &[DailyRow], prefer: Prefer) -> String {
     let count = |source: DataSource| {
         days.iter()
             .filter(|day| day.data_source == Some(source))
             .count()
     };
     let seconds = count(DataSource::Archive) + count(DataSource::Store);
-    format!(
-        "Hybrid: {seconds} days per second from the archive, {} days on FYERS candles where the archive holds no day (ENG-12); each day names its source",
-        count(DataSource::Candles)
-    )
+    let minutes = count(DataSource::Candles);
+    match prefer {
+        Prefer::Seconds => format!(
+            "Hybrid: {seconds} days per second from the archive, {minutes} days on FYERS candles where the archive holds no day (ENG-12); each day names its source"
+        ),
+        Prefer::Minutes => format!(
+            "Hybrid, minutes first (PRJ-17): {minutes} days on FYERS candles, {seconds} days per second from the archive where the candles hold no day (ENG-12); each day names its source"
+        ),
+    }
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_prefer.rs"]
+mod prefer_tests;

@@ -6,7 +6,7 @@ use crate::cli_run::CandleArgs;
 use ssp_core::archive::layout::INDICES;
 use ssp_core::backtest::input::{FillModel, Progress, RunFields};
 use ssp_core::backtest::{
-    Extras, HybridRun, RunError, RunInput, RunSummary, run_hybrid, run_on_candles, run_with,
+    Extras, HybridRun, Prefer, RunError, RunInput, RunSummary, run_hybrid, run_on_candles, run_with,
 };
 use ssp_core::calendar::days::index_days;
 use ssp_core::candles::names::Timeframe;
@@ -119,6 +119,7 @@ pub(crate) fn walked(
             let hybrid = HybridRun {
                 candles,
                 candle_catalogue,
+                prefer: Prefer::Seconds,
             };
             run_hybrid(input, &hybrid, extras, progress, stop)
         }

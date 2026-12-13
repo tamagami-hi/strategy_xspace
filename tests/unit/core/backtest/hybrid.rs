@@ -1,6 +1,6 @@
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;
-use crate::backtest::hybrid::{HybridRun, refused_in_hybrid, run_hybrid};
+use crate::backtest::hybrid::{HybridRun, Prefer, refused_in_hybrid, run_hybrid};
 use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
@@ -31,10 +31,10 @@ use tempfile::TempDir;
 use time::Date;
 use time::macros::date;
 
-const FIRST_SECOND_DAY: Date = date!(2026 - 10 - 19);
-const LAST_SECOND_DAY: Date = date!(2026 - 10 - 28);
+pub(super) const FIRST_SECOND_DAY: Date = date!(2026 - 10 - 19);
+pub(super) const LAST_SECOND_DAY: Date = date!(2026 - 10 - 28);
 
-struct HybridBench {
+pub(super) struct HybridBench {
     candles: OhlcBench,
     archive: PathBuf,
     root: PathBuf,
@@ -43,7 +43,7 @@ struct HybridBench {
 }
 
 impl HybridBench {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let archive = fixtures().join("examples");
         let root = run_week();
         let folder = tempfile::tempdir().unwrap();
@@ -81,10 +81,19 @@ impl HybridBench {
         build_catalogue(&inputs, &query, 0)
     }
 
-    fn run(
+    pub(super) fn run(
         &self,
         document: &Document,
         fields: RunFields,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
+        self.run_first(document, fields, Prefer::Seconds)
+    }
+
+    pub(super) fn run_first(
+        &self,
+        document: &Document,
+        fields: RunFields,
+        prefer: Prefer,
     ) -> (TempDir, Result<RunSummary, RunError>) {
         let seconds = self.seconds_catalogue(&fields);
         let on_candles = self.candles.catalogue(&self.root, &fields);
@@ -110,6 +119,7 @@ impl HybridBench {
         let hybrid = HybridRun {
             candles: self.candles_run(),
             candle_catalogue: &on_candles,
+            prefer,
         };
         let extras = Extras {
             risk_free_rates: &bench.rates,
@@ -138,7 +148,7 @@ impl HybridBench {
     }
 }
 
-fn hybrid_fields(from: Date, to: Date) -> RunFields {
+pub(super) fn hybrid_fields(from: Date, to: Date) -> RunFields {
     RunFields {
         data_mode: DataMode::Hybrid,
         bar_timeframe: Some(BarTimeframe::M1),
@@ -147,11 +157,11 @@ fn hybrid_fields(from: Date, to: Date) -> RunFields {
     }
 }
 
-fn days_of(folder: &Path) -> Vec<DailyRow> {
+pub(super) fn days_of(folder: &Path) -> Vec<DailyRow> {
     read_table(&folder.join(DAILY_FILE)).unwrap()
 }
 
-fn fills_of(folder: &Path) -> Vec<Fill> {
+pub(super) fn fills_of(folder: &Path) -> Vec<Fill> {
     read_table::<Fill>(&folder.join(FILLS_FILE))
         .unwrap()
         .into_iter()
