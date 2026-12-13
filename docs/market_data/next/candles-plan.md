@@ -180,7 +180,7 @@ Nothing is repaired. Each refusal names the file, and a frame's its stamp or its
 - **`chain_header`** (`candles::read`): a day's header record alone, for the catalogue's chain expiries and lots without decoding the frames.
 - **FYERS IV** (`candles::iv`): each minute's IV by strike and side, unknown where its flag is off, for an `ohlc` run's `atm_iv` in the `fyers` form.
 - **Minute rows from a path day** (`registry::minutes::minute_rows`): spike's per-minute table worked from the candle files for the run alone, each minute's close, never stored and never mixed with the archive's.
-- **An `ohlc` run numbers its own instruments** and writes them as `instruments.json` ([data-model](../../plans/next/data-model.md) §3); the registry's ids for candle instruments (SID-4) are not yet read by it.
+- **An `ohlc` run names its instruments by the registry's ids** (SID-7, SID-4) and writes them as `instruments.json` ([data-model](../../plans/next/data-model.md) §3); a day whose contracts have no id is left out, naming why. Runs written before SID-7 keep their own ids.
 
 **C1's later part, E1 (2026-12-11 and 12), adds to it:**
 - **Every run kind on candles** (E1 T1): a sweep's trials, a walk-forward's windows and a hold-out's spend open their days through the same path source as a single `ohlc` run (`backtest::candle_trials`).

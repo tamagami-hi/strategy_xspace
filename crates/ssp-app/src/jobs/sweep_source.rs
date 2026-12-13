@@ -41,6 +41,7 @@ impl Builder {
             root,
             candles,
             as_of_ts,
+            registry,
         }) = self.on_candles(run, fields)?
         {
             let on = OnCandles {
@@ -49,7 +50,7 @@ impl Builder {
             };
             return Ok(TrialSource {
                 catalogue: candle_catalogue_of(tables, fields, document, on)?,
-                registry: Registry::default(),
+                registry: *registry,
                 store: None,
                 candles: Some((root, candles)),
             });

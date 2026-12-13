@@ -29,26 +29,28 @@ fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
+fn put(strike_paise: i64) -> Key {
+    Key::IndexOption {
+        index: Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap(),
+        expiry: date!(2026 - 08 - 04),
+        strike_paise,
+        side: ChainSide::Put,
+    }
+}
+
 fn other_ids() -> Registry {
-    let index = Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap();
     let mut registry = Registry::default();
     for (id, strike_paise) in [(1, 2_500_000), (2, 2_480_000)] {
-        let key = Key::IndexOption {
-            index,
-            expiry: date!(2026 - 08 - 04),
-            strike_paise,
-            side: ChainSide::Put,
-        };
+        let key = put(strike_paise);
         registry.apply(&Record::Key(KeyRecord { id, key })).unwrap();
     }
     registry
 }
 
 #[test]
-fn fills_carry_the_runs_own_ids_and_instruments_json_spells_each() {
+fn fills_carry_the_registrys_ids_and_instruments_json_spells_each() {
     let root = run_week();
-    let mut bench = OhlcBench::new();
-    bench.registry = other_ids();
+    let bench = OhlcBench::new();
     let stored = bench.archive.join("registry.v1.log");
     fs::write(&stored, b"a stored registry the run must not touch").unwrap();
     let before = fs::read(&stored).unwrap();
@@ -57,37 +59,67 @@ fn fills_carry_the_runs_own_ids_and_instruments_json_spells_each() {
     let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let (short, long) = (
+        bench.registry.id(&put(2_500_000)).unwrap(),
+        bench.registry.id(&put(2_480_000)).unwrap(),
+    );
     let ids: Vec<(u16, u32)> = fills
         .iter()
         .map(|fill| (fill.leg, fill.security_id))
         .collect();
-    assert_eq!(
-        ids,
-        [
-            (0, 12),
-            (1, 4),
-            (0, 12),
-            (1, 4),
-            (0, 12),
-            (1, 4),
-            (0, 12),
-            (1, 4)
-        ]
-    );
+    assert_eq!(ids, [(0, short), (1, long)].repeat(4));
     let spelled: Instruments = read_json(&folder.path().join(INSTRUMENTS_FILE)).unwrap();
     let spelled: Vec<(u32, String)> = spelled
         .instruments
         .into_iter()
         .map(|instrument| (instrument.id, instrument.key))
         .collect();
-    assert_eq!(
-        spelled,
-        [
-            (4, "OPT:NFO:NIFTY:2026-08-04:2480000:PE".to_string()),
-            (12, "OPT:NFO:NIFTY:2026-08-04:2500000:PE".to_string()),
-        ]
-    );
+    let mut expected = vec![
+        (long, "OPT:NFO:NIFTY:2026-08-04:2480000:PE".to_string()),
+        (short, "OPT:NFO:NIFTY:2026-08-04:2500000:PE".to_string()),
+    ];
+    expected.sort();
+    assert_eq!(spelled, expected);
     assert_eq!(fs::read(&stored).unwrap(), before);
+}
+
+#[test]
+fn a_candle_day_whose_contracts_have_no_registry_id_is_left_out_naming_why() {
+    let root = run_week();
+    let mut bench = OhlcBench::new();
+    bench.registry = other_ids();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let summary = result.unwrap();
+    assert_eq!(summary.days_traded, 0);
+    let details: Vec<(time::Date, String)> = summary
+        .left_out
+        .iter()
+        .map(|left| (left.date, left.detail.clone()))
+        .collect();
+    let dates: Vec<time::Date> = details.iter().map(|(date, _)| *date).collect();
+    assert_eq!(dates, [WEDNESDAY, THURSDAY]);
+    for (_, detail) in &details {
+        assert!(
+            detail.starts_with("the registry has no id for "),
+            "{detail}"
+        );
+        assert!(detail.contains("(SID-7)"), "{detail}");
+    }
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    assert!(fills.is_empty());
+}
+
+#[test]
+fn an_old_ohlc_runs_instruments_json_with_its_own_ids_still_reads() {
+    let old = r#"{"ssp_schema":1,"instruments":[{"id":4,"key":"OPT:NFO:NIFTY:2026-08-04:2480000:PE"},{"id":12,"key":"OPT:NFO:NIFTY:2026-08-04:2500000:PE"}]}"#;
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join(INSTRUMENTS_FILE);
+    fs::write(&file, old).unwrap();
+    let read: Instruments = read_json(&file).unwrap();
+    let ids: Vec<u32> = read.instruments.iter().map(|i| i.id).collect();
+    assert_eq!(ids, [4, 12]);
 }
 
 #[test]

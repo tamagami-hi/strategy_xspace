@@ -14,7 +14,6 @@ use crate::registry::key::{Index, Key};
 use crate::registry::minutes::{
     MinuteRow, Pricing, earlier_days, path_minute_rows, session_minutes,
 };
-use crate::registry::record::{KeyRecord, Record};
 use crate::registry::table::Registry;
 use crate::results::daily::DayStatus;
 use crate::view::Holds;
@@ -34,7 +33,6 @@ pub struct CandleRun<'a> {
 
 #[derive(Debug, Default)]
 pub(super) struct Survey {
-    pub(super) registry: Registry,
     pub(super) expiries: BTreeMap<Date, Date>,
     pub(super) minute_rows: Vec<MinuteRow>,
     pub(super) bars: BTreeMap<Date, DayBars>,
@@ -116,7 +114,7 @@ pub(super) fn candle_days(
 
 pub(super) fn survey(
     source: &PathSource,
-    days: &RunDays,
+    (days, registry): (&mut RunDays, &Registry),
     profile: Option<Profile<'_>>,
     stop: &AtomicBool,
 ) -> Result<Survey, RunError> {
@@ -129,11 +127,15 @@ pub(super) fn survey(
         let Ok(day) = source.read(date) else {
             continue;
         };
+        if let Some(detail) = unregistered(registry, source.underlying(), &day)? {
+            let left = LeftOut::new(date, DayStatus::NoData, detail);
+            days.left_out.insert(date, left);
+            continue;
+        }
         survey.expiries.insert(date, day.header.expiry_date);
         if let Some(bars) = DayBars::of(source, &day) {
             survey.bars.insert(date, bars);
         }
-        assign(&mut survey.registry, source.underlying(), &day)?;
         if let Some(profile) = profile {
             walked_rows.extend(rows_of(source, &day, profile));
         }
@@ -186,30 +188,40 @@ fn earlier_rows(
     Ok(found.into_iter().rev().flatten().collect())
 }
 
-fn assign(registry: &mut Registry, underlying: Underlying, day: &ChainDay) -> Result<(), RunError> {
+fn unregistered(
+    registry: &Registry,
+    underlying: Underlying,
+    day: &ChainDay,
+) -> Result<Option<String>, RunError> {
     let index = Index::classified(underlying)
         .ok_or_else(|| RunError::Unsupported(format!("{} is unclassified", underlying.name())))?;
     let strikes = day
         .reading
         .frames
         .first()
-        .map(|frame| frame.strikes.as_slice());
-    for strike_paise in strikes.unwrap_or_default() {
-        for side in [Side::Call, Side::Put] {
-            let key = Key::IndexOption {
+        .map(|frame| frame.strikes.as_slice())
+        .unwrap_or_default();
+    let keys: Vec<Key> = strikes
+        .iter()
+        .flat_map(|strike_paise| {
+            [Side::Call, Side::Put].map(|side| Key::IndexOption {
                 index,
                 expiry: day.header.expiry_date,
                 strike_paise: *strike_paise,
                 side,
-            };
-            if registry.id(&key).is_none() {
-                let id = registry.assigned() + 1;
-                let record = Record::Key(KeyRecord { id, key });
-                registry
-                    .apply(&record)
-                    .map_err(|error| RunError::Unsupported(error.to_string()))?;
-            }
-        }
-    }
-    Ok(())
+            })
+        })
+        .collect();
+    let missing: Vec<&Key> = keys
+        .iter()
+        .filter(|key| registry.id(key).is_none())
+        .collect();
+    Ok(missing.first().map(|first| {
+        format!(
+            "the registry has no id for {} of the day's {} contracts, {} first, and a run names its fills by the registry's ids (SID-7); registry_check registers the candle files",
+            missing.len(),
+            keys.len(),
+            first.spelling()
+        )
+    }))
 }

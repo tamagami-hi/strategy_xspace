@@ -131,14 +131,9 @@ pub(super) fn finished(
         ..record(input, &document, &simulated)?
     };
     write_run(input.folder, &simulated, &record, &base)?;
-    let carried = instruments(&simulated, &survey.registry);
+    let carried = instruments(&simulated, input.registry);
     write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
-    let filled = fill_candles(
-        &source,
-        &survey.registry,
-        &simulated.fills,
-        &simulated.events,
-    );
+    let filled = fill_candles(&source, input.registry, &simulated.fills, &simulated.events);
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {
         days_total: record.days_total,
@@ -227,7 +222,7 @@ fn simulate_on_candles(
     let underlying = source.underlying();
     let fields = input.fields;
     let range = (fields.date_from, fields.date_to);
-    let days = candle_days(candles.root, underlying, source.timeframe(), range)?;
+    let mut days = candle_days(candles.root, underlying, source.timeframe(), range)?;
     let reads = minute_reads(document);
     let profile = (!reads.is_empty()).then_some(Profile {
         reads: &reads,
@@ -236,11 +231,7 @@ fn simulate_on_candles(
             sessions: input.tables.sessions,
         },
     });
-    let surveyed = survey(source, &days, profile, stop)?;
-    let own = RunInput {
-        registry: &surveyed.registry,
-        ..*input
-    };
+    let surveyed = survey(source, (&mut days, input.registry), profile, stop)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,
@@ -258,7 +249,7 @@ fn simulate_on_candles(
         model: fields.fill_model.on_candles(candles.slippage_paise)?,
         days,
     };
-    let mut simulated = walk_wave(&own, &wave, feed, progress, stop)?;
+    let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
     Ok((simulated.swap_remove(0), surveyed))
 }
 

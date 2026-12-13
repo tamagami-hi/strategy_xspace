@@ -317,8 +317,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               special_sessions only when leave_out, special_days and
                                               rows.special_sessions only when a special session was used (SIM-15);
                                               candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1)
-      instruments.json                        an ohlc run's own registry (C1, until Q-95): each security id its fills carry,
-                                              dense from 1, with its key as security-id-plan §2 spells it; no other run has one
+      instruments.json                        an ohlc run's instruments: each security id its fills carry, with its key as
+                                              security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
+                                              stored registry's; a run written before numbers its own, dense from 1, and keeps them
       candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read

@@ -13,7 +13,9 @@ use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, candle_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::costs::support::seeded_charges;
+use crate::registry::candles::register_candles;
 use crate::registry::table::Registry;
+use crate::registry::writer::RegistryWriter;
 use crate::results::fills::{FILLS_FILE, Fill};
 use crate::results::settings::SpecialSessions;
 use crate::results::table::read_table;
@@ -22,6 +24,7 @@ use crate::spec::series::{BarTimeframe, DataMode};
 use crate::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use tempfile::TempDir;
 use time::Date;
@@ -49,6 +52,23 @@ pub fn candles(root: &Path, path: PathOrder) -> CandleRun<'_> {
         slippage_paise: SLIPPAGE,
         iv: None,
     }
+}
+
+pub const REGISTERED_ROOTS: [&str; 7] = [
+    "OHLC", "PATH", "RUN", "RUN_B", "RUN_CAS", "RUN_5M", "RUN_HOLD",
+];
+
+pub fn candle_ids() -> Registry {
+    static IDS: OnceLock<Registry> = OnceLock::new();
+    IDS.get_or_init(|| {
+        let folder = tempfile::tempdir().unwrap();
+        let mut writer = RegistryWriter::open(folder.path()).unwrap();
+        for root in REGISTERED_ROOTS {
+            register_candles(&candle_fixtures().join(root), &mut writer).unwrap();
+        }
+        writer.registry().clone()
+    })
+    .clone()
 }
 
 pub fn ohlc_fields(from: Date, to: Date) -> RunFields {
@@ -83,7 +103,7 @@ impl OhlcBench {
         Self {
             archive: archive.path().to_path_buf(),
             _archive: archive,
-            registry: Registry::default(),
+            registry: candle_ids(),
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),

@@ -33,6 +33,7 @@ pub(crate) enum Source {
         root: PathBuf,
         candles: RunCandles,
         as_of_ts: u64,
+        registry: Box<Registry>,
     },
 }
 
@@ -65,10 +66,15 @@ impl Builder {
             let members: Vec<&str> = refused.iter().map(|refusal| refusal.member).collect();
             format!("the run's candles are refused at {}", members.join(", "))
         })?;
+        let registry = self
+            .catalogues
+            .registry()
+            .ok_or("the registry is not read")?;
         Ok(Some(Source::Candles {
             root,
             candles,
             as_of_ts: unix_ms(self.clock.now()).max(0) as u64,
+            registry: Box::new(registry),
         }))
     }
 }
@@ -87,13 +93,17 @@ impl Work {
             minute_rows: &tables.minute_rows,
             ..Extras::default()
         };
-        let unread = Registry::default();
         let candle_catalogue;
         let (catalogue, registry, store) = match &self.source {
             Source::Archive(on) => (&on.catalogue, &on.registry, on.store.as_ref()),
-            Source::Candles { root, as_of_ts, .. } => {
+            Source::Candles {
+                root,
+                as_of_ts,
+                registry,
+                ..
+            } => {
                 candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
-                (&candle_catalogue, &unread, None)
+                (&candle_catalogue, &**registry, None)
             }
         };
         let input = RunInput {

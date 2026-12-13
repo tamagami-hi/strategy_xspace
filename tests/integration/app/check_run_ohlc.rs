@@ -2,6 +2,8 @@ use crate::check_run::{DUMP, Files, check_run_with};
 use crate::db::TestDatabase;
 use crate::runs_ohlc::{THURSDAY, WEDNESDAY, candle_week, put_credit};
 use serde_json::{Value, json};
+use ssp_core::registry::candles::register_candles;
+use ssp_core::registry::writer::RegistryWriter;
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::table::read_table;
 
@@ -13,10 +15,23 @@ async fn seeded_rows() -> Value {
 }
 
 fn on_candles(files: &Files, rows: &Value, range: (&str, &str)) -> (Option<i32>, Value, String) {
+    on_candles_with(files, rows, range, true)
+}
+
+fn on_candles_with(
+    files: &Files,
+    rows: &Value,
+    range: (&str, &str),
+    registered: bool,
+) -> (Option<i32>, Value, String) {
     let admin = files.write("admin-rows.json", rows);
     let strategy = files.write("put-credit.json", &put_credit());
     let registry = files.out().join("registry");
     std::fs::create_dir_all(&registry).unwrap();
+    if registered {
+        let mut writer = RegistryWriter::open(&registry).unwrap();
+        register_candles(&candle_week(), &mut writer).unwrap();
+    }
     let root = candle_week().display().to_string();
     let flags = [
         "--candles",
@@ -64,4 +79,24 @@ async fn check_run_on_candles_refuses_a_range_with_no_chain_day() {
     assert_eq!(report["refused"]["code"], "not_backtestable");
     assert_eq!(report["refused"]["reasons"][0]["code"], "no_days");
     assert!(!files.out().join("run").exists());
+}
+
+#[tokio::test]
+async fn check_run_on_candles_leaves_out_days_the_registry_has_no_ids_for() {
+    let rows = seeded_rows().await;
+    let files = Files::new();
+    let (code, report, stderr) = on_candles_with(&files, &rows, (WEDNESDAY, THURSDAY), false);
+    assert_eq!(code, Some(0), "{stderr} {report}");
+    assert_eq!(report["days_traded"], json!(0), "{report}");
+    let details: Vec<&str> = report["left_out"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|left| left["detail"].as_str().unwrap())
+        .collect();
+    assert_eq!(details.len(), 2, "{report}");
+    assert!(
+        details.iter().all(|detail| detail.contains("(SID-7)")),
+        "{report}"
+    );
 }
