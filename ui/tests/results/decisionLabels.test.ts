@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { figureLine, figureTitle, groupOfFigure, groupOfItem, itemLabel, itemPlace } from '../../src/results/analysisLabels'
 import { methodText, valueText } from '../../src/results/analysisValues'
+import { tableTitle } from '../../src/results/tableLabels'
 import { BREAKDOWN_CHARTS, SECTION_CHARTS, placedInTabs } from '../../src/results/decisionCharts'
 
 const ITEMS: [key: string, group: string][] = [
@@ -79,6 +80,14 @@ describe("the decision analyses' numbers and figures", () => {
   it('reads IV less realised in quarters of its percentile, as the IV percentile is', () => {
     expect(figureLine('filters_iv_minus_realised')).toContain('in quarters of its percentile')
     expect(figureLine('filters_iv_minus_realised')).not.toContain('thirds')
+  })
+
+  it('labels each slippage level and its chart with the charges as run', () => {
+    const levels = ITEMS.map(([key]) => key).filter((key) => key.startsWith('cost_sensitivity.'))
+    expect(levels).toHaveLength(4)
+    expect(levels.filter((key) => !itemLabel(key).endsWith(', charges as run'))).toEqual([])
+    expect(figureTitle('cost_sensitivity')).toContain('charges as run')
+    expect(tableTitle('cost_sensitivity')).toContain('charges as run')
   })
 
   it('titles each window of the plateau map by its window', () => {

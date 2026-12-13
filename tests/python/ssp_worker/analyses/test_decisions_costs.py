@@ -127,3 +127,19 @@ def test_the_figure_draws_the_four_levels():
     output = costs.compute(view_with([sold(DAY, 1, 10_000, 8_000)], days), NONE, {})
     assert list(output.figures) == [costs.NAME]
     assert pytest.approx(output.items[costs.KEYS[0]]["value"]) == 148_000
+
+
+def test_each_level_is_labelled_charges_as_run():
+    days = [day_row(DAY, 0, gross_pnl=150_000, charges=2_000, net_pnl=148_000)]
+    output = costs.compute(view_with([sold(DAY, 1, 10_000, 8_000)], days), NONE, {})
+    for key in costs.KEYS.values():
+        assert output.items[key]["params"]["charges"].startswith("charges as run")
+        assert "charges as run" in output.items[key]["method"]
+    title = output.figures[costs.NAME].layout.title.text
+    assert title.endswith("charges as run")
+
+
+def test_an_unknown_level_is_labelled_charges_as_run_too():
+    days = [day_row(DAY, 0, gross_pnl=None, charges=None, net_pnl=None)]
+    found = costs.compute(view_with([], days), NONE, {}).items[costs.KEYS[0]]
+    assert found["params"]["charges"].startswith("charges as run")

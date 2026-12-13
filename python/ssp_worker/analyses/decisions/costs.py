@@ -25,12 +25,13 @@ SETTLEMENT = "expiry"
 METHOD = (
     "the view's kept days' gross P&L less a slippage percentage of each fill's price "
     "and quantity, summed and rounded up by the day as ssp-core's adjustment does, "
-    "less the view's own charges"
+    "less the charges as run"
 )
+AS_RUN = "charges as run"
 CHARGES = (
-    "charges are the view's own, at its prices: the dashboard's adjustment charges "
-    "each fill again at its moved price, so a turnover charge (STT, exchange, stamp, "
-    "GST) differs from these by the change in turnover"
+    f"{AS_RUN}: the view's own charges, at its prices; the dashboard's adjustment "
+    "charges each fill again at its moved price, so a turnover charge (STT, "
+    "exchange, stamp, GST) differs from these by the change in turnover"
 )
 UNREAD = "days of unknown gross P&L or charges: {} of {}"
 NO_PRICE = "days with a fill of unknown price: {} of {}"
@@ -179,7 +180,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     figure = bars(
         [f"{row['slippage_pct'] * 100:g}%" for row in rows],
         [rupees(row["net_pnl"]) for row in rows],
-        "Net P&L at each slippage percentage",
+        f"Net P&L at each slippage percentage, {AS_RUN}",
         "slippage, % of each fill's price",
         "₹ net P&L",
         [f"{row['days']} days" for row in rows],
