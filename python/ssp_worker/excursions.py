@@ -7,6 +7,7 @@ import pyarrow as pa
 
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.inputs import View
+from ssp_worker.position_legs import matched
 from ssp_worker.series import PAISE_PER_RUPEE, Trades
 
 UNMATCHED = "its legs could not be matched to it"
@@ -40,17 +41,6 @@ def premium(leg: dict) -> float:
     return float(-leg["side"] * leg["entry_price"] * leg["quantity"])
 
 
-def holds(position: dict, leg: dict) -> bool:
-    start, end, entered = position["entry_ts"], position["exit_ts"], leg["entry_ts"]
-    if entered < start:
-        return False
-    if end is None:
-        return True
-    left = leg["exit_ts"]
-    inside = entered < end or entered == start
-    return inside and left is not None and left <= end
-
-
 def credit_of(premiums: list[float]) -> tuple[float, str | None]:
     total = float(np.sum(premiums))
     if np.isnan(total):
@@ -72,16 +62,11 @@ def credits_of(view: View) -> Credits:
 
 def position_credits(positions: list[dict], legs: list[dict]) -> list:
     positions = sorted(positions, key=lambda row: (row["entry_ts"], row["position"]))
-    owned: dict[int, list[float]] = {row["position"]: [] for row in positions}
-    for leg in legs:
-        owners = [row["position"] for row in positions if holds(row, leg)]
-        if len(owners) == 1:
-            owned[owners[0]].append(premium(leg))
     return [
-        credit_of(owned[row["position"]])
-        if len(owned[row["position"]]) == row["legs"]
-        else (np.nan, UNMATCHED)
-        for row in positions
+        (np.nan, UNMATCHED)
+        if group is None
+        else credit_of([premium(leg) for leg in group])
+        for group in matched(positions, legs)
     ]
 
 

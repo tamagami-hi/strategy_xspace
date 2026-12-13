@@ -162,6 +162,7 @@ def test_every_leg_of_the_operator_s_two_book_run_finds_its_one_position():
             leg=leg["leg"],
             entry_ts=leg["entry_ts"],
             exit_ts=leg["exit_ts"],
+            gross_pnl=leg["gross_pnl"],
         )
         for leg in kept
     ]
@@ -169,3 +170,27 @@ def test_every_leg_of_the_operator_s_two_book_run_finds_its_one_position():
     found = credits_of(view)
     assert found.reasons == (None,) * 70
     assert found.values.sum() == 140 * 10_000 * 65
+
+
+def test_two_side_books_held_at_once_each_find_their_own_leg():
+    when = session_dates(1)[0]
+    start = int(when.strftime("%s")) * 1000
+    call = trade_row(when, 300, trade_id=1, entry_ts=start, exit_ts=start + 6 * HOUR)
+    put = trade_row(
+        when,
+        -200,
+        trade_id=2,
+        leg=0,
+        option_type="PE",
+        entry_ts=start + HOUR,
+        exit_ts=start + 2 * HOUR,
+        entry_price=8_000,
+    )
+    positions = [
+        position_row(1, when, start, legs=1, net=300, exit_ts=start + 6 * HOUR),
+        position_row(2, when, start + HOUR, legs=1, net=-200, book=1),
+    ]
+    view = view_of([day_row(when, 100)], [call, put])
+    found = credits_of(replace(view, positions=table_of(positions, POSITIONS)))
+    assert found.reasons == (None, None)
+    assert found.values.tolist() == [10_000 * 65, 8_000 * 65]
