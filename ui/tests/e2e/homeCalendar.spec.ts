@@ -93,3 +93,18 @@ test('from the keyboard, a day with data opens its replay for the underlying', a
   await expect(form.getByRole('combobox', { name: /^Underlying/ })).toHaveValue('NIFTY')
   await expect(form.getByRole('combobox', { name: /^Day/ })).toHaveValue('2026-10-19')
 })
+
+test('an index only the minute candles hold is offered, marked minutes only, and its day opens in the replay', async ({ page }) => {
+  const box = await theCalendar(page)
+  const underlying = box.getByRole('combobox', { name: 'Underlying' })
+  await expect(underlying.getByRole('option', { name: 'SENSEX, minutes only' })).toBeAttached()
+  await underlying.selectOption('SENSEX')
+  const march = box.getByRole('table', { name: 'March 2024' })
+  const day = march.getByRole('link', { name: '2024-03-28: data, minutes. Replay SENSEX on this day', exact: true })
+  await expect(day).toBeVisible()
+  await day.click()
+  await expect(page).toHaveURL(/\/replay\?date=2024-03-28&underlying=SENSEX$/)
+  const form = page.getByRole('form', { name: 'Open a day' })
+  await expect(form.getByRole('combobox', { name: /^Underlying/ })).toHaveValue('SENSEX')
+  await expect(form.getByRole('combobox', { name: /^Day/ })).toHaveValue('2024-03-28')
+})
