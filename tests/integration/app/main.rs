@@ -119,6 +119,7 @@ mod run_views;
 mod run_wiring;
 mod runs;
 mod runs_accept;
+mod runs_hybrid;
 mod runs_ohlc;
 mod runs_ohlc_bars;
 mod runs_ohlc_holds;

@@ -212,10 +212,15 @@ async fn the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made() {
         assert_eq!(code(&refused), (422, Some("validation_failed")), "{mode}");
         assert_eq!(problems(&refused), [("/bar_timeframe", "E_BAR_TIMEFRAME")]);
     }
-    for (mode, timeframe) in [("ohlc", "5m"), ("hybrid", "1m")] {
-        let refused = post_run(&app, &admin, asked(mode, json!(timeframe))).await;
-        assert_eq!(code(&refused), (422, Some("unconfigured")), "{mode}");
-    }
+    let refused = post_run(&app, &admin, asked("ohlc", json!("5m"))).await;
+    assert_eq!(code(&refused), (422, Some("unconfigured")), "ohlc");
+    let refused = post_run(&app, &admin, asked("hybrid", json!("1m"))).await;
+    assert_eq!(code(&refused), (400, Some("validation_failed")), "hybrid");
+    assert!(
+        refused.text.contains("a hybrid run takes candles"),
+        "{}",
+        refused.text
+    );
     assert_eq!(builder_jobs(&app).await, 0);
     app.stop().await;
 }

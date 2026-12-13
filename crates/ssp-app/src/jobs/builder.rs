@@ -19,6 +19,7 @@ use ssp_core::catalogue::build::Query;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
+use ssp_core::spec::series::DataMode;
 use ssp_core::spec::validate::validate;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -107,9 +108,10 @@ impl Builder {
         if on_candles.is_none() && self.awaiting(&job, &document, &fields).await? {
             return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
         }
-        let source = match on_candles {
-            Some(source) => source,
-            None => self.archive_source(&fields)?,
+        let source = match (on_candles, fields.data_mode) {
+            (Some(source), _) => source,
+            (None, DataMode::Hybrid) => self.hybrid(&run, self.on_archive(&fields)?)?,
+            (None, _) => Source::Archive(Box::new(self.on_archive(&fields)?)),
         };
         let tables = self.tables(&run, &document).await?;
         let charged = tables.charged();
@@ -162,13 +164,13 @@ impl Builder {
         Ok(Outcome::Done(Some(done)))
     }
 
-    fn archive_source(&self, fields: &RunFields) -> Result<Source, String> {
+    fn on_archive(&self, fields: &RunFields) -> Result<OnArchive, String> {
         let query = Query {
             from: Some(fields.date_from),
             to: Some(fields.date_to),
             include_untrusted_days: fields.include_untrusted_days,
         };
-        Ok(Source::Archive(Box::new(OnArchive {
+        Ok(OnArchive {
             catalogue: self
                 .catalogues
                 .answer(&query)
@@ -178,7 +180,7 @@ impl Builder {
                 .registry()
                 .ok_or("the registry is not read")?,
             store: self.store_of(fields),
-        })))
+        })
     }
 
     async fn report(&self, job: &JobRow, run: Uuid, step: &Progress) {

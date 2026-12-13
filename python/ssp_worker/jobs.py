@@ -16,7 +16,7 @@ RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
 BASE_VIEW = Path("analysis") / "base" / "view"
 EQUITY_FILE = "equity.parquet"
-NEWEST_MIGRATION = 15
+NEWEST_MIGRATION = 16
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
 WORKER_STOPPED = "worker_stopped"

@@ -87,8 +87,9 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
                                                       -- SIM-15 (migration 0012): leave_out leaves each special-session day out
                                                       -- as a filtered day; its own column, so the previous release reads every run
             candles jsonb null,                       -- C1 (migration 0013, planned): an ohlc run's {"path","slippage_paise","iv"},
-                                                      -- simulator §2 "An OHLC run"; null for every other run, so the previous
-                                                      -- release reads every row
+                                                      -- simulator §2 "An OHLC run"; a hybrid run's too, for its candle days
+                                                      -- (E1 task 5, migration 0016, ENG-12); null for every other run, so the
+                                                      -- previous release reads every row
             rate_table_as_of timestamptz null,        -- ENG-8: the risk_free_rates as read; the rows used are in run.json
             holdout_spent bool default false,         -- VAL-3: this run is its hold-out's one spend
             cost_table_as_of timestamptz, cost_rows_unverified bool,       -- SIM-4: which admin rows were used

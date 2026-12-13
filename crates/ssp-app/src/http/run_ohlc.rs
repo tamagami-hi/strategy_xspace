@@ -2,11 +2,12 @@ use crate::auth::login::detail;
 use crate::http::AppState;
 use crate::http::candle_days::{CATALOGUE_UNBUILT, candle_root};
 use crate::http::error::{ApiError, Detail};
+use crate::http::run_setup::backed_by;
 use crate::run_candles::{IV, IV_NAMES, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::{
-    candle_timeframe, refused_at_timeframe, refused_on_candle_files, refused_on_its_underlying,
-    stock_candle_dates,
+    candle_timeframe, refused_at_timeframe, refused_in_hybrid, refused_on_candle_files,
+    refused_on_its_underlying, stock_candle_dates,
 };
 use ssp_core::candles::calendar::index_days_at;
 use ssp_core::candles::names::Timeframe;
@@ -30,6 +31,15 @@ pub(crate) enum Purpose {
 }
 
 impl Purpose {
+    fn named(self) -> Option<&'static str> {
+        match self {
+            Self::Run => None,
+            Self::Sweep => Some("sweep"),
+            Self::WalkForward => Some("walk-forward"),
+            Self::Spend(_) => Some("hold-out"),
+        }
+    }
+
     pub(crate) fn spending(self) -> Option<Uuid> {
         match self {
             Self::Spend(holdout) => Some(holdout),
@@ -50,10 +60,18 @@ pub(crate) fn candles_asked(
             problems.push(detail(CANDLES, problem));
             return None;
         }
+        (None, Some(DataMode::Hybrid)) => {
+            let problem = "a hybrid run takes candles for the days the archive lacks: path, slippage_paise and iv";
+            problems.push(detail(CANDLES, problem));
+            return None;
+        }
         (None | Some(_), _) => return None,
     };
-    if mode != DataMode::Ohlc {
-        problems.push(detail(CANDLES, "only an ohlc run takes candles"));
+    if mode == DataMode::PerSecond {
+        problems.push(detail(
+            CANDLES,
+            "only an ohlc or a hybrid run takes candles",
+        ));
         return None;
     }
     RunCandles::parse(given)
@@ -74,7 +92,8 @@ pub(crate) fn refused_on_candles(
     candles: Option<RunCandles>,
     timeframe: Option<BarTimeframe>,
 ) -> Result<(), ApiError> {
-    let candles = candles.ok_or_else(|| ApiError::internal("an ohlc run came without candles"))?;
+    let candles =
+        candles.ok_or_else(|| ApiError::internal("a run on candles came without them"))?;
     if candles.iv.is_none() && programs(document).iter().any(Program::reads_atm_iv) {
         let problem = format!("the document reads atm_iv, so the run names its form: {IV_NAMES}");
         let refused = vec![detail(&format!("{CANDLES}.{IV}"), &problem)];
@@ -146,4 +165,45 @@ pub(crate) async fn candle_catalogue(
             json!({ "path": "/underlying/name", "problem": "E_UNDERLYING", "message": message });
         ApiError::cannot_run("the strategy cannot run as asked", vec![issue])
     })
+}
+
+pub(crate) fn refused_in_a_hybrid(
+    state: &AppState,
+    document: &Document,
+    asked: (Option<RunCandles>, Option<BarTimeframe>),
+    purpose: Purpose,
+) -> Result<(), ApiError> {
+    if let Some(kind) = purpose.named() {
+        return Err(ApiError::unconfigured(format!(
+            "a hybrid {kind} is not built: a hybrid run walks one range on its own (ENG-12), and how a {kind} spends its days across the archive and the candles is not settled"
+        )));
+    }
+    let (candles, timeframe) = asked;
+    refused_on_candles(state, document, candles, timeframe)?;
+    match refused_in_hybrid(document) {
+        Some(refusal) => Err(ApiError::unconfigured(refusal)),
+        None => Ok(()),
+    }
+}
+
+pub(crate) async fn hybrid_backed(
+    state: &AppState,
+    document: &Document,
+    bar: Option<BarTimeframe>,
+    query: Query,
+) -> Result<(), ApiError> {
+    let seconds = state
+        .catalogues
+        .answer(&query)
+        .map(|catalogue| backed_by(document, &catalogue));
+    let minutes = async {
+        candle_catalogue(state, document, bar, query)
+            .await
+            .and_then(|catalogue| backed_by(document, &catalogue))
+    };
+    match seconds {
+        Some(Ok(())) => Ok(()),
+        Some(Err(refused)) => minutes.await.map_err(|_| refused),
+        None => minutes.await,
+    }
 }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use time::Date;
 
 const ATTRIBUTION: &str = "--attribution";
+const HYBRID: &str = "--hybrid";
 const CANDLES: &str = "--candles";
 const RUN_PATHS: [&str; 9] = [
     "--archive",
@@ -37,6 +38,7 @@ pub struct RunArgs {
     pub data: Option<PathBuf>,
     pub cache: Option<PathBuf>,
     pub candles: Option<CandleArgs>,
+    pub hybrid: bool,
     pub attribution: bool,
 }
 
@@ -79,10 +81,14 @@ fn candles_of(
 pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
     let mut paths: [Option<PathBuf>; 9] = Default::default();
     let mut values: [Option<String>; 3] = Default::default();
-    let (mut from, mut to, mut attribution) = (None, None, None);
+    let (mut from, mut to, mut attribution, mut hybrid) = (None, None, None, None);
     while let Some(flag) = args.next() {
         if flag == ATTRIBUTION {
             once(&mut attribution, true, ATTRIBUTION)?;
+            continue;
+        }
+        if flag == HYBRID {
+            once(&mut hybrid, true, HYBRID)?;
             continue;
         }
         if let Some(at) = CANDLE_VALUES.iter().position(|name| *name == flag) {
@@ -135,6 +141,10 @@ pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArg
     }
     let candles = candles_of(candles, values)?;
     let attribution = attribution.unwrap_or(false);
+    let hybrid = hybrid.unwrap_or(false);
+    if hybrid && candles.is_none() {
+        return Err(UsageError::MissingRunFlag(CANDLES));
+    }
     if attribution && candles.is_some() {
         return Err(UsageError::AttributionOnCandles);
     }
@@ -150,6 +160,7 @@ pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArg
         data,
         cache,
         candles,
+        hybrid,
         attribution,
     })
 }

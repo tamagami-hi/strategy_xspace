@@ -5,7 +5,7 @@ use crate::jobs::builder::Builder;
 use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
-use ssp_core::backtest::{self, Accepted, Extras, RunError, RunInput, RunSummary};
+use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
@@ -18,7 +18,8 @@ use ssp_core::store::day_source::StoreAccess;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-pub const NO_CANDLE_ROOT: &str = "an ohlc run reads the candle files, and SSP_CANDLES_DIR is unset";
+pub const NO_CANDLE_ROOT: &str =
+    "an ohlc or a hybrid run reads the candle files, and SSP_CANDLES_DIR is unset";
 
 pub(crate) struct OnArchive {
     pub(crate) catalogue: Catalogue,
@@ -33,6 +34,12 @@ pub(crate) enum Source {
         candles: RunCandles,
         as_of_ts: u64,
         registry: Box<Registry>,
+    },
+    Hybrid {
+        archive: Box<OnArchive>,
+        root: PathBuf,
+        candles: RunCandles,
+        as_of_ts: u64,
     },
 }
 
@@ -56,15 +63,7 @@ impl Builder {
         if fields.data_mode != DataMode::Ohlc {
             return Ok(None);
         }
-        let root = self.candles.clone().ok_or(NO_CANDLE_ROOT)?;
-        let stored = run
-            .candles
-            .as_ref()
-            .ok_or("the ohlc run stores no candles")?;
-        let candles = RunCandles::parse(&stored.0).map_err(|refused| {
-            let members: Vec<&str> = refused.iter().map(|refusal| refusal.member).collect();
-            format!("the run's candles are refused at {}", members.join(", "))
-        })?;
+        let (root, candles, as_of_ts) = self.candle_files(run)?;
         let registry = self
             .catalogues
             .registry()
@@ -72,9 +71,29 @@ impl Builder {
         Ok(Some(Source::Candles {
             root,
             candles,
-            as_of_ts: unix_ms(self.clock.now()).max(0) as u64,
+            as_of_ts,
             registry: Box::new(registry),
         }))
+    }
+
+    pub(crate) fn hybrid(&self, run: &RunRow, archive: OnArchive) -> Result<Source, String> {
+        let (root, candles, as_of_ts) = self.candle_files(run)?;
+        Ok(Source::Hybrid {
+            archive: Box::new(archive),
+            root,
+            candles,
+            as_of_ts,
+        })
+    }
+
+    fn candle_files(&self, run: &RunRow) -> Result<(PathBuf, RunCandles, u64), String> {
+        let root = self.candles.clone().ok_or(NO_CANDLE_ROOT)?;
+        let stored = run.candles.as_ref().ok_or("the run stores no candles")?;
+        let candles = RunCandles::parse(&stored.0).map_err(|refused| {
+            let members: Vec<&str> = refused.iter().map(|refusal| refusal.member).collect();
+            format!("the run's candles are refused at {}", members.join(", "))
+        })?;
+        Ok((root, candles, unix_ms(self.clock.now()).max(0) as u64))
     }
 }
 
@@ -94,7 +113,9 @@ impl Work {
         };
         let candle_catalogue;
         let (catalogue, registry, store) = match &self.source {
-            Source::Archive(on) => (&on.catalogue, &on.registry, on.store.as_ref()),
+            Source::Archive(on) | Source::Hybrid { archive: on, .. } => {
+                (&on.catalogue, &on.registry, on.store.as_ref())
+            }
             Source::Candles {
                 root,
                 as_of_ts,
@@ -126,6 +147,19 @@ impl Work {
             Source::Archive(_) => backtest::run_with(&input, &extras, progress, stop),
             Source::Candles { root, candles, .. } => {
                 backtest::run_on_candles(&input, &candles.on(root), &extras, progress, stop)
+            }
+            Source::Hybrid {
+                root,
+                candles,
+                as_of_ts,
+                ..
+            } => {
+                let candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
+                let hybrid = HybridRun {
+                    candles: candles.on(root),
+                    candle_catalogue: &candle_catalogue,
+                };
+                backtest::run_hybrid(&input, &hybrid, &extras, progress, stop)
             }
         }
     }

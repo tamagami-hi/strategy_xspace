@@ -10,6 +10,7 @@ pub mod check_rates;
 pub mod check_run;
 mod check_run_files;
 pub mod check_run_report;
+mod check_run_source;
 pub mod check_signature;
 pub mod check_span;
 mod check_span_book;

@@ -6,7 +6,10 @@ use crate::db::runs::{self, NewRun};
 use crate::db::strategies;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
-use crate::http::run_ohlc::{Purpose, candle_catalogue, candles_asked, refused_on_candles};
+use crate::http::run_ohlc::{
+    Purpose, candle_catalogue, candles_asked, hybrid_backed, refused_in_a_hybrid,
+    refused_on_candles,
+};
 use crate::http::strategies::NAME_CHARS;
 use crate::run_candles::RunCandles;
 use serde::Deserialize;
@@ -136,6 +139,12 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
             "next_bar_open fills at a bar's open, which a per_second run has not",
         ));
     }
+    if body.fill_model == NEXT_BAR_OPEN && mode == Some(DataMode::Hybrid) {
+        problems.push(detail(
+            "fill_model",
+            "a hybrid run's fill_model fills its archive days; its candle days fill by next_bar_open",
+        ));
+    }
     if body.fill_model != NEXT_BAR_OPEN && mode == Some(DataMode::Ohlc) {
         problems.push(detail("fill_model", "an ohlc run fills by next_bar_open"));
     }
@@ -185,18 +194,15 @@ async fn backed(
 ) -> Result<(), ApiError> {
     let catalogue = match asked.mode {
         DataMode::Ohlc => candle_catalogue(state, document, asked.timeframe, query).await?,
-        DataMode::PerSecond | DataMode::Hybrid => {
-            state.catalogues.answer(&query).ok_or_else(|| {
-                ApiError::unconfigured(
-                    "the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread",
-                )
-            })?
-        }
+        DataMode::Hybrid => return hybrid_backed(state, document, asked.timeframe, query).await,
+        DataMode::PerSecond => state.catalogues.answer(&query).ok_or_else(|| {
+            ApiError::unconfigured("the catalogue is not built: SSP_ARCHIVE_DIR is unset or unread")
+        })?,
     };
     backed_by(document, &catalogue)
 }
 
-fn backed_by(document: &Document, catalogue: &Catalogue) -> Result<(), ApiError> {
+pub(crate) fn backed_by(document: &Document, catalogue: &Catalogue) -> Result<(), ApiError> {
     let Some(entry) = listed(document, catalogue) else {
         let details = issues_of(&check_underlying(document, catalogue));
         return Err(ApiError::cannot_run(
@@ -283,9 +289,8 @@ pub(crate) async fn prepared_for(
         DataMode::PerSecond => {}
         DataMode::Ohlc => refused_on_candles(state, &document, asked.candles, asked.timeframe)?,
         DataMode::Hybrid => {
-            return Err(ApiError::unconfigured(
-                "a hybrid run waits on C1's later tasks",
-            ));
+            let candles = (asked.candles, asked.timeframe);
+            refused_in_a_hybrid(state, &document, candles, purpose)?
         }
     }
     let spending = purpose.spending();

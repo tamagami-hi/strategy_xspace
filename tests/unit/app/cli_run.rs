@@ -54,6 +54,7 @@ fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
         data: Some(PathBuf::from("d")),
         cache: Some(PathBuf::from("c")),
         candles: None,
+        hybrid: false,
         attribution: false,
     };
     assert_eq!(run_with(&ALL), Ok(Command::CheckRun(every.clone())));
@@ -246,4 +247,33 @@ fn a_candle_run_takes_no_default_and_no_attribution() {
     for flag in ["--candles", "--path", "--slippage-paise", "--iv"] {
         assert!(USAGE.contains(flag), "{flag}");
     }
+}
+
+#[test]
+fn check_run_takes_hybrid_once_and_only_with_a_candle_root() {
+    let named = [
+        "--candles",
+        "k",
+        "--path",
+        "colour",
+        "--slippage-paise",
+        "50",
+        "--hybrid",
+    ];
+    let Ok(Command::CheckRun(args)) = with_candles(&named) else {
+        panic!("{named:?} did not parse");
+    };
+    assert!(args.hybrid && args.candles.is_some());
+    let Ok(Command::CheckRun(args)) = with_candles(&named[..6]) else {
+        panic!("{named:?} did not parse");
+    };
+    assert!(!args.hybrid);
+    let mut twice = named.to_vec();
+    twice.push("--hybrid");
+    assert_eq!(with_candles(&twice), Err(UsageError::Repeated("--hybrid")));
+    assert_eq!(
+        with_candles(&["--hybrid"]),
+        Err(UsageError::MissingRunFlag("--candles"))
+    );
+    assert!(USAGE.contains("[--hybrid]"));
 }
