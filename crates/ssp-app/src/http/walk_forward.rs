@@ -148,12 +148,16 @@ pub async fn create(
     checked_body(&body)?;
     let prepared = prepared_for(&state, &caller, &body.run, Purpose::WalkForward).await?;
     let range = (prepared.asked.from, prepared.asked.to);
+    let bar = prepared.asked.timeframe;
     let days = match prepared.asked.mode {
-        DataMode::Ohlc => {
-            let bar = prepared.asked.timeframe;
-            candle_trading_days(&state, &prepared.document, bar, range).await?
+        DataMode::Ohlc => candle_trading_days(&state, &prepared.document, bar, range).await?,
+        DataMode::PerSecond => trading_days(&state, range).await?,
+        DataMode::Hybrid => {
+            let mut either: BTreeSet<Date> =
+                trading_days(&state, range).await?.into_iter().collect();
+            either.extend(candle_trading_days(&state, &prepared.document, bar, range).await?);
+            either.into_iter().collect()
         }
-        DataMode::PerSecond | DataMode::Hybrid => trading_days(&state, range).await?,
     };
     let groups = groups_of(groups, days.len())?;
     let id = Uuid::now_v7();

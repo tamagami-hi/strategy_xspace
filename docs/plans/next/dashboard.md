@@ -386,5 +386,5 @@ Every admin page is an entry of its own in the side menu's Admin group, under Pe
 
 ## 13. What is not built
 
-- **Hybrid walk-forwards and hold-outs, and a stock strategy's hybrid run** (Q201): the hold-out form and a stock strategy's run setup send the plain Seconds or Minutes.
+- **Hybrid hold-outs, and a stock strategy's hybrid run** (Q201): the hold-out form and a stock strategy's run setup send the plain Seconds or Minutes.
 - **Routes with no reader here:** `GET /strategies/schema`, `format=arrow` and `sort` on `GET /sweeps/{id}/trials`.

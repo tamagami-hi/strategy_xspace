@@ -33,8 +33,7 @@ pub(crate) enum Purpose {
 impl Purpose {
     fn hybrid_unbuilt(self) -> Option<&'static str> {
         match self {
-            Self::Run | Self::Sweep => None,
-            Self::WalkForward => Some("walk-forward"),
+            Self::Run | Self::Sweep | Self::WalkForward => None,
             Self::Spend(_) => Some("hold-out"),
         }
     }
