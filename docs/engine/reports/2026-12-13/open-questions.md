@@ -173,4 +173,4 @@ Built in commit `8558990`: `register_candles` (`crates/ssp-core/src/registry/can
 
 ---
 
-**Please answer each row by its number** (160 to 174, Q-116, Q-117, Q-118, Q-119, Q-159). The cloud session builds the answered rows on `claude/strategy-space-work` and pushes them round by round as before; nothing is deployed until the whole build is done and tested.
+**Please answer each row by its number** (160 to 174, Q-116, Q-117, Q-118, Q-119, Q-159), and write the answers, one line per row, into `docs/engine/reports/2026-12-13/answers.md`. Push that file to `main` or to `claude/strategy-space-work`, whichever your flow uses, so the cloud session can read it from GitHub. The cloud session then builds the whole remaining strategy plan from those answers on `claude/strategy-space-work` and pushes it round by round as before; nothing is deployed until the whole build is done and tested.
