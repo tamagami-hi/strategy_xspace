@@ -9904,8 +9904,13 @@
         {
           "id": "3 stock strategies on candles",
           "track": "-",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "7df64b6",
+          "also": [
+            "a1c40b4",
+            "e24cc11",
+            "fbd5771"
+          ],
           "brief": "Row 160 as answered (PRJ-17): a stock strategy on candles trades what its document names, each from the minute data that holds it: equity (EQUITY), futures (FUTURES) and options (CHAIN, key SID-5); a leg the data does not hold on a day is refused for that day, naming why; the BSE stocks' options refused (SRC-12); lots from the lot table, unknown where none; the floor SIM-27. Needs the fixes F1 and F2.",
           "paths": [
             "crates/ssp-app/src/http/run_ohlc.rs"
@@ -9921,7 +9926,14 @@
           ],
           "accept": [
             "a stock strategy with an option leg runs on a stock's candle day and fills from its CHAIN file (control: refused before)"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "Minutes offered for a stock's futures and options (G1), BSE stock futures registered (G2), the per-second replay's refusal (G3), OPTSTK lots and charges (Q186), a stock as an index (Q187), overnight options (Q188), candle_fills (Q189)",
+              "to": "E1:11 stocks on candles, finished"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:29.015Z"
         },
         {
           "id": "4 BTST and positional holds on candles",
@@ -9950,8 +9962,11 @@
         {
           "id": "5 the hybrid mode",
           "track": "-",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "39038d7",
+          "also": [
+            "7eec92f"
+          ],
           "brief": "ENG-12 (replaces ENG-4): one range across both sources, each day on the finest data it holds, per second where the archive has it and minute candles before, each day naming its source; positions carry across the boundary; PRJ-17's choice sets the preference.",
           "paths": [
             "crates/ssp-app/src/http/run_setup.rs"
@@ -9965,12 +9980,24 @@
           ],
           "accept": [
             "a hybrid run over a range spanning both sources equals the per-second run on the per-second days and the ohlc run on the candle days"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the chosen type wins (G6, Q199), candle marks on candle days only and the adjacent-day carry test (G7, Q204), memory restarting at a change of source (Q200)",
+              "to": "E1:12 hybrid by the chosen type"
+            },
+            {
+              "what": "hybrid sweeps, walk-forwards and hold-outs (Q201)",
+              "to": "E1:14 stock and hybrid sweeps, walk-forwards and hold-outs"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:29.350Z"
         },
         {
           "id": "7 bars from 1-minute candles",
           "track": "-",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f15b258",
           "also": [],
           "brief": "BAR-8 (Q-116): a 3m to 60m run takes the timeframe's own file where one exists, else builds its bars from the 1-minute candles, aligned to 09:15, labelled derived, a bar with a missing minute flagged partial, a short last bar flagged short (row 164). Tests first.",
           "cites": [
@@ -9978,12 +10005,20 @@
           ],
           "accept": [
             "a 5m run over a day that holds only 1MIN equals the hand-built 5m bars and says derived (control: the day left out before)"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "bars built from 1MIN wherever it holds the day, before an own coarse file (BAR-8 restated, G10)",
+              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:29.735Z"
         },
         {
           "id": "8 bar() on candles",
           "track": "-",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fb9e617",
           "also": [],
           "brief": "SPEC-26 (Q-159): bar() allowed in an ohlc run when its timeframe is a whole number of the run's bars, built by BAR-8's code, seen from its closing frame, so vwap(bar(...)) works on candles. Tests first.",
           "cites": [
@@ -9993,13 +10028,24 @@
           ],
           "accept": [
             "vwap(bar(option(...),\"5m\")) runs on candles and equals the hand-worked figure (control: refused before)"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "a bar's .volume on candles from the minute volume (G11, Q182)",
+              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:30.099Z"
         },
         {
           "id": "9 settlement and floors on candles",
           "track": "-",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "e01fcef",
+          "also": [
+            "2d084b8",
+            "778aa88"
+          ],
           "brief": "SIM-25: settlement on the 30 one-minute closes 15:00 to 15:30, the event counting minutes; SIM-26: a view's slippage stops at the floor; SIM-27: every option's candle sale floors at 5 paise. Tests first; per-second runs unchanged.",
           "cites": [
             "SIM-25",
@@ -10007,13 +10053,24 @@
             "SIM-27",
             "SIM-7",
             "SIM-23"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "settlement from the 1MIN closes on coarse runs (SIM-25 restated), the contract's tick floor (SIM-27 restated, G13), a per-second view's floor (Q179), SIM-20's next-frame entry (Q183)",
+              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:30.473Z"
         },
         {
           "id": "10 the data choice in the setups",
           "track": "-",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "d197513",
+          "also": [
+            "de951c3",
+            "e2bc515"
+          ],
           "brief": "PRJ-17 and UI-17 (row 174): run setup, sweep setup and the hold-out form offer Seconds, Minutes with the timeframe, or Both side by side, only where the underlying, the strategy's instruments and the range hold them; the candle fields have no default (rule 7); Both opens the two runs in Compare. Vitest and a journey; before the live deploy.",
           "cites": [
             "PRJ-17",
@@ -10022,6 +10079,65 @@
           ],
           "accept": [
             "a strategy over a range both sources hold offers Seconds, Minutes and Both; one held only as minutes offers Minutes alone"
+          ],
+          "deferred": [
+            {
+              "what": "Minutes offered for a stock's futures and option legs (G1)",
+              "to": "E1:11 stocks on candles, finished"
+            },
+            {
+              "what": "the chosen type winning on a day both hold (G6)",
+              "to": "E1:12 hybrid by the chosen type"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:30.872Z"
+        },
+        {
+          "id": "11 stocks on candles, finished",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "round-5-answers.md G1 (Minutes offered for a stock's futures and option legs), G2 (BSE stock futures registered and charged by their own exchange), G3 (a stock-option strategy refused by name in the per-second replay), Q186 (OPTSTK lots from Dhan, StockOption in ALL, stock-option charges seeded unverified), Q187 (a stock as an index: every timeframe, VWAP, India VIX), Q188 (stock options held overnight), Q189 (candle_fills written). Tests first.",
+          "cites": [
+            "PRJ-17",
+            "SID-5",
+            "SIM-8",
+            "SIM-27"
+          ]
+        },
+        {
+          "id": "12 hybrid by the chosen type",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "G6 and Q199: the chosen type wins on a day both hold, the other fills the days it lacks, each day naming its source; Both is two runs each on its own data. G7: candle marks only on a hybrid run's candle days, and a carry test on adjacent days with the local fixture (Q204, row 41). Q200: memory restarts at a change of source. Q202: an archive day left out runs on candles where they hold it.",
+          "cites": [
+            "ENG-12",
+            "PRJ-17"
+          ]
+        },
+        {
+          "id": "13 bars, settlement and floors from the 1-minute file",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "G10 (BAR-8 restated: build from 1MIN wherever it holds the day; SIM-25 restated: settle from the 1MIN closes), G11 (a bar's volume on candles; SIM-20's next-frame entry for a condition true at the first frame, Q183), G13 (SIM-27 restated: the contract's tick, from Dhan's TICK_SIZE), Q179 (a per-second view's slippage at the floor). Tests first; per-second runs unchanged.",
+          "cites": [
+            "BAR-8",
+            "SIM-25",
+            "SIM-26",
+            "SIM-27",
+            "SIM-20"
+          ]
+        },
+        {
+          "id": "14 stock and hybrid sweeps, walk-forwards and hold-outs",
+          "track": "-",
+          "status": "planned",
+          "also": [],
+          "brief": "Q201: a stock strategy, and hybrid sweeps, walk-forwards and hold-outs, as E1 T1 built the ohlc ones.",
+          "cites": [
+            "ENG-12"
           ]
         },
         {
@@ -10593,14 +10709,44 @@
         {
           "id": "11 the simulator's answers",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "15091b5",
+          "also": [
+            "0879eec",
+            "461057a",
+            "58db99b",
+            "606c266",
+            "6077fcb",
+            "623ac51",
+            "b00d3d7",
+            "e2f8bfa"
+          ],
           "brief": "answers.md: PRJ-18 (an alert's direction chosen), UI-18 (the ladder's factor on the chart), UI-19 (the Greeks per unit or the whole position), UI-20 (the ladder graded); Q121 to Q130 (the day change says since 09:15, a candle day's future priced from its minute file, refused orders in Activity, the day's quotes read once per session). Tests first.",
           "cites": [
             "PRJ-18",
             "UI-18",
             "UI-19",
             "UI-20"
+          ],
+          "deferred": [
+            {
+              "what": "the per-unit Greeks total weighted by lots (G5, Q193), the server's risk_reward read (Q176), quotes_kept and the ladder line's own shade (G12)",
+              "to": "E3:12 the simulator's last fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:31.654Z"
+        },
+        {
+          "id": "12 the simulator's last fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "round-5-answers.md G5 (the per-unit Greeks total weighted by lots, labelled per unit of the lot size; Q193), Q176 (the server's risk_reward read, the page's own sum dropped), Q195 (an alert set past its level says so), G12's quotes_kept flag and the ladder line's own shade. Tests first.",
+          "cites": [
+            "UI-19",
+            "UI-20",
+            "PRJ-18",
+            "PRJ-15"
           ]
         },
         {
@@ -10797,14 +10943,25 @@
         {
           "id": "7 ids follow the candles",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "e98b159",
+          "also": [
+            "53b5919",
+            "700e4f7"
+          ],
           "brief": "SID-6: registry_check after the candle root changes; SID-7: ohlc runs name their instruments by registry ids; row 171's rollback note in containers-and-deployment.md; row 169: the local session measures check register --candles on the test stack (time, peak memory, log size) before the live deploy.",
           "cites": [
             "SID-4",
             "SID-6",
             "SID-7"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "ssp-app's own daily check of the candle root (G4), an unregistered day named (G12), the measured registration (row 169, local), Q184's key form (local)",
+              "to": "E4:9 ids follow the candles, finished"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:31.227Z"
         },
         {
           "id": "8 the review's market fixes",
@@ -10828,6 +10985,18 @@
             "SPEC-25"
           ],
           "landedAt": "2026-12-13T14:27:30.833Z"
+        },
+        {
+          "id": "9 ids follow the candles, finished",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "G4 (ssp-app checks the candle root itself, at most once a day after the session, beside the mark; Q191), G12 (an unregistered candle day reads unregistered; files over 400 lines split). Local: the measured registration on the test stack (row 169) and Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA.",
+          "cites": [
+            "SID-4",
+            "SID-6",
+            "SID-7"
+          ]
         },
         {
           "id": "4 close",
@@ -11052,13 +11221,42 @@
         {
           "id": "7 the worker's answers",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "cb1fb2e",
+          "also": [
+            "152cc2d",
+            "26e7dd0",
+            "32fa508",
+            "358520f",
+            "3f4477a",
+            "9328c4a",
+            "9e98a37",
+            "c6d2159",
+            "f8bf7e5"
+          ],
           "brief": "answers.md Q137 to Q158: drop hmmlearn and ruptures; conditioning in the regimes kind; metrics.json in the job folder; intervals clustered by day; charges labelled as run; equity.parquet for the child; P&L by IV percentile kept, the rank table dropped; and ANA-40's admin table of event days with P&L by event day. Tests first.",
           "covers": [
             "E6-answers"
           ],
           "cites": [
+            "ANA-40"
+          ],
+          "deferred": [
+            {
+              "what": "the ATM IV at entry (ANA-41, Q178), an event's underlying (G8), the MTM path's survivors and per-side books (G9), the clustered-interval title (G12), the copy script (Q206)",
+              "to": "E6:8 the worker's last fixes"
+            }
+          ],
+          "landedAt": "2026-12-13T16:41:32.107Z"
+        },
+        {
+          "id": "8 the worker's last fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ANA-41 (the engine writes each position's ATM IV at entry; the variance premium reads it), G8 (an event's underlying; P&L by event day matches it), G9 (the MTM path says it shows the positions still open, and sums a per-side book's sides), G12 (charts_leg_mean's title says clustered by day), Q206 (the test stack copies market_event_spans). Tests first.",
+          "cites": [
+            "ANA-41",
             "ANA-40"
           ]
         },
@@ -11576,6 +11774,22 @@
     {
       "commit": "3ee2871",
       "note": "the board and CLAUDE.md after round 4: round 4's row, E3 T11 and E6 T7 for the answers, the ledger block"
+    },
+    {
+      "commit": "dcee1c2",
+      "note": "round 5: F5's follow-up, a candle day over the day budget refuses the run (E4 T8's fix, landed in round 4)"
+    },
+    {
+      "commit": "85f1d48",
+      "note": "the cloud's round-5 choices and questions, rows 175 to 206 (answered in round-5-answers.md)"
+    },
+    {
+      "commit": "4bfa7fb",
+      "note": "round 5 local fix (Q192): the candle fixtures regenerated with Python 3.14 and tickvault, the manifest's tickvault scans filled"
+    },
+    {
+      "commit": "0124236",
+      "note": "the answers to round 5's questions (rows 175 to 206, the review's G1 to G13) and the board and CLAUDE.md after round 5"
     }
   ]
 }

@@ -4357,6 +4357,41 @@
         "Four builder jobs stays the app's own maximum (config::resources' constant).",
         "shellcheck was not run locally; CI runs it."
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E6",
+      "title": "E6, the analytics and CI review of 2026-12-11 (rounds 3 to 5)",
+      "date": "2026-12-13",
+      "markdown": "",
+      "commits": [
+        "a862097c",
+        "3def8bb8",
+        "5c530ccf",
+        "1d0addf6",
+        "cb1fb2e3"
+      ],
+      "built": "The review's CI changes, its drops and its decision analyses (round 3), its fixes F11 to F16 (round 4), and the answers Q137 to Q158 with ANA-40's event-day table (round 5), all built by the cloud agent and landed after the full local CI.",
+      "verified": [
+        {
+          "what": "round 5's full local CI on 4bfa7fb8",
+          "check": "all-cw5b: Rust (fmt, clippy, test, llvm-cov 96.69% of lines, audit), Python, the dashboard and every journey, the release scripts",
+          "totals": {
+            "pytest_passed": 1444,
+            "journeys_passed": 216,
+            "journeys_skipped": 1
+          }
+        }
+      ],
+      "decided": [
+        "Q142: seeded SPA and MCS values change for the same seed, since the reality check no longer draws first (522feb35); stored reports keep their numbers (rule 9).",
+        "ANA-39 (attribution in every run, after the board's rows), ANA-40 (event days from an admin table, with an underlying), ANA-41 (the ATM IV at each entry, the operator's Q178)."
+      ],
+      "open": [
+        "E6 T8: ANA-41, an event's underlying (G8), the MTM path (G9), the clustered-interval title (G12), the copy script (Q206)",
+        "E6 T5: attribution in every run (ANA-39)",
+        "E6 T6: the close"
+      ]
     }
   ]
 }

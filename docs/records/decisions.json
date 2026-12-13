@@ -340,6 +340,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:23.252Z"
       }
     },
     {
@@ -4063,6 +4066,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:24.351Z"
       }
     },
     {
@@ -4079,6 +4085,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:26.398Z"
       }
     },
     {
@@ -4095,6 +4104,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:27.166Z"
       }
     },
     {
@@ -4111,6 +4123,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:29.599Z"
       }
     },
     {
@@ -4127,6 +4142,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:35.065Z"
       }
     },
     {
@@ -4143,22 +4161,28 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:34.444Z"
       }
     },
     {
       "id": "ANA-40",
       "group": "engine",
-      "text": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source; P&L by event day reads it and stays unknown for a day the table does not cover (Q155). Q158: P&L by IV percentile is kept and the rank table dropped.",
+      "text": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source and, optionally, its underlying (absent: every underlying, as for a budget or RBI day). A day counts as covered when an event lists it or an admin span says the calendar lists that stretch in full; any other day is unknown. P&L by event day takes each position's entry day and matches the position's underlying (Q155, Q205). P&L by IV percentile is kept and the rank table dropped (Q158).",
       "since": "2026-12-13",
-      "status": "decided, not built: E6 T4",
-      "state": "decided, not built",
+      "status": "partly built in round 5 (358520fa, c6d2159b); an event's underlying by G8",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:39:45.285Z",
-      "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q155's recommendation: an admin table of event days, since the review asked for P&L by event day)",
+      "on": "2026-12-13T16:40:45.148Z",
+      "said": "All as recommended (Q155, Q158); Answer all the questions that you can (2026-12-13; the local session added the event's underlying for Q205, from the review's G8)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:15.541Z"
       }
     },
     {
@@ -4175,6 +4199,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:33.001Z"
       }
     },
     {
@@ -4191,6 +4218,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:32.149Z"
       }
     },
     {
@@ -4207,38 +4237,47 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:31.628Z"
       }
     },
     {
       "id": "BAR-8",
       "group": "market_data",
-      "text": "A run's 3m to 60m bars come from the timeframe's own FYERS file where one exists, otherwise built from the 1-minute candles: aligned to 09:15 IST, labelled derived, exact for open, high, low, close and volume when every minute is there, flagged partial (never hidden) when a minute is missing, with a short last bar (15:15 to 15:30 on 60m) flagged short (answers Q-116, row 164).",
+      "text": "A run's 3m to 60m bars are built from the 1-minute candles wherever the 1MIN file holds the day: aligned to 09:15 IST, labelled derived, exact for open, high, low, close and volume when every minute is there, flagged partial (never hidden) when a minute is missing, with a short last bar flagged short. A timeframe's own FYERS file is used only where no 1MIN file holds the day (Q181: FYERS's coarse files hold one-candle answers at the edges of the finer data).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T7",
-      "state": "decided, not built",
+      "status": "partly built in round 5 (f15b258a builds from 1MIN only where no coarse file exists); the order fixed by G10",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:40:14.423Z",
-      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-116 from the records and the real files on beonedge: FYERS's coarse folders hold only boundary candles, so no coarse run reaches a recent day without this)",
+      "on": "2026-12-13T16:40:44.164Z",
+      "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated BAR-8 for Q181 from the files on beonedge)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:16.460Z"
       }
     },
     {
       "id": "SIM-25",
       "group": "engine",
-      "text": "On candles the expiry settlement proxy is the mean of the 30 one-minute closes from 15:00 to 15:30, rounded as SIM-7 says and flagged approximate; the settlement event counts minutes captured out of 30 expected, not seconds (row 165).",
+      "text": "On candles the expiry settlement proxy is the mean of the 30 one-minute closes from 15:00 to 15:30, read from the 1MIN file wherever it holds the day whatever the run's timeframe, rounded as SIM-7 says and flagged approximate; where no 1MIN file holds the day, the bars' closes in the window, counted against 30. The settlement event counts minutes captured out of 30 expected (row 165, Q180).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T9",
-      "state": "decided, not built",
+      "status": "partly built in round 5 (e01fcefa); a coarse run's settlement from 1MIN by G10",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:40:14.775Z",
-      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
+      "on": "2026-12-13T16:40:44.481Z",
+      "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated SIM-25 for Q180)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:17.363Z"
       }
     },
     {
@@ -4255,22 +4294,28 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:38.403Z"
       }
     },
     {
       "id": "SIM-27",
       "group": "engine",
-      "text": "On candles every option sale floors at 5 paise, index and stock, NSE and BSE, the exchanges' minimum option price; futures and equity have no floor, since no slippage percentage takes them near zero (answers Q-119).",
+      "text": "On candles an option sale floors at its own contract's tick: Dhan's TICK_SIZE where its file lists the contract that day (5 paise for index options and BSE stock options; 1 or 5 paise for NSE stock options, by the underlying's price); on a day before Dhan's files, NSE's rule by the underlying's last known price (1 paisa under ₹250, else 5), flagged in the fill as NSE's rule with its start date not known. Futures and equity have no floor (Q-119, G13).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T9",
-      "state": "decided, not built",
+      "status": "partly built in round 5 (2d084b8a floors every option at 5 paise); the tick floor by G13",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:40:15.504Z",
-      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-119 from SIM-23, in docs/engine/reports/2026-12-13/answers.md)",
+      "on": "2026-12-13T16:40:44.776Z",
+      "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated SIM-27 from Dhan's file on beonedge: 10,499 NSE stock-option contracts tick at 1 paisa)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:18.376Z"
       }
     },
     {
@@ -4287,6 +4332,9 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:41.793Z"
       }
     },
     {
@@ -4303,22 +4351,47 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:31:40.999Z"
       }
     },
     {
       "id": "UI-17",
       "group": "plans",
-      "text": "Run setup, sweep setup and the hold-out form offer PRJ-17's choice, Seconds, Minutes with the timeframe, or Both, where the data holds them; the candle fields (bar_timeframe, candles.path, candles.slippage_paise, candles.iv) have no default (rule 7) (row 174).",
+      "text": "Run setup offers PRJ-17's choice, Seconds, Minutes with the timeframe, or Both side by side; sweep setup and the hold-out form offer Seconds or Minutes only (a hold-out is spent once, VAL-3). Each is offered only where the data holds it, and the candle fields (bar_timeframe, candles.path, candles.slippage_paise, candles.iv) have no default (rule 7).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T10",
-      "state": "decided, not built",
+      "status": "partly built in round 5 (d197513c, e2bc5156, de951c3a); stocks' futures and options not yet offered Minutes (G1)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:40:16.491Z",
-      "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from PRJ-17, in docs/engine/reports/2026-12-13/answers.md)",
+      "on": "2026-12-13T16:40:43.880Z",
+      "said": "Q198: Runs only (Recommended)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:21.066Z"
+      }
+    },
+    {
+      "id": "ANA-41",
+      "group": "engine",
+      "text": "The engine writes each position's ATM IV at its entry second into the run's files, as an optional column that old runs read as unknown; the worker's variance premium per position takes its implied side from it, never from the smile's ATM IV of another moment (Q178).",
+      "since": "2026-12-13",
+      "status": "decided, not built: E6 T8",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-13T16:40:43.276Z",
+      "said": "Q178: Yes, write it (Recommended)",
+      "via": {
+        "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
+        "track": "main",
+        "agent": "claude-opus-local"
+      },
+      "confirmed": {
+        "at": "2026-12-13T16:41:19.830Z"
       }
     }
   ],
@@ -4553,6 +4626,41 @@
       "was": "**GitHub CI.** Formatting, clippy and tests for the Rust crate, and checks for the dashboard, each skipping cleanly until its code exists; the release scripts' syntax, the path contract and the two `.env.example` files on every push.",
       "replaced": "2026-12-13, by REL-2",
       "why": "CI no longer runs on every push (a862097c, the review of 2026-12-11); the operator took Q136's recommendation on 2026-12-13"
+    },
+    {
+      "id": "UI-17",
+      "group": "plans",
+      "was": "Run setup, sweep setup and the hold-out form offer PRJ-17's choice, Seconds, Minutes with the timeframe, or Both, where the data holds them; the candle fields (bar_timeframe, candles.path, candles.slippage_paise, candles.iv) have no default (rule 7) (row 174).",
+      "replaced": "2026-12-13, by UI-17",
+      "why": "the operator kept Both to run setup (Q198, 2026-12-13)"
+    },
+    {
+      "id": "BAR-8",
+      "group": "market_data",
+      "was": "A run's 3m to 60m bars come from the timeframe's own FYERS file where one exists, otherwise built from the 1-minute candles: aligned to 09:15 IST, labelled derived, exact for open, high, low, close and volume when every minute is there, flagged partial (never hidden) when a minute is missing, with a short last bar (15:15 to 15:30 on 60m) flagged short (answers Q-116, row 164).",
+      "replaced": "2026-12-13, by BAR-8",
+      "why": "Q181: an own coarse file holds one-candle answers, so the 1MIN file comes first wherever it holds the day"
+    },
+    {
+      "id": "SIM-25",
+      "group": "engine",
+      "was": "On candles the expiry settlement proxy is the mean of the 30 one-minute closes from 15:00 to 15:30, rounded as SIM-7 says and flagged approximate; the settlement event counts minutes captured out of 30 expected, not seconds (row 165).",
+      "replaced": "2026-12-13, by SIM-25",
+      "why": "Q180: a coarse run settles on the 1-minute closes too, so every timeframe settles alike"
+    },
+    {
+      "id": "SIM-27",
+      "group": "engine",
+      "was": "On candles every option sale floors at 5 paise, index and stock, NSE and BSE, the exchanges' minimum option price; futures and equity have no floor, since no slippage percentage takes them near zero (answers Q-119).",
+      "replaced": "2026-12-13, by SIM-27",
+      "why": "beonedge's Dhan file of 2026-12-11 and the costs reference show NSE stock options at 1 paisa below an underlying of ₹250, so a uniform 5-paise floor stops those sales too high"
+    },
+    {
+      "id": "ANA-40",
+      "group": "engine",
+      "was": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source; P&L by event day reads it and stays unknown for a day the table does not cover (Q155). Q158: P&L by IV percentile is kept and the rank table dropped.",
+      "replaced": "2026-12-13, by ANA-40",
+      "why": "Q205 and G8: a stock's results day must not mark every underlying's positions"
     }
   ]
 }
