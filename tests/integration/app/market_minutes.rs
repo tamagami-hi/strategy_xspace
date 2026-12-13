@@ -88,6 +88,11 @@ async fn an_underlying_only_the_candle_files_hold_is_listed_and_opens() {
     let days = get(&held.app, &held.ann, days).await.body;
     assert_eq!(days["reason"], Value::Null, "{days}");
     assert_eq!(day(&days, "2024-03-28")["seconds"], false, "{days}");
+    let seconds = "/api/v1/market/days?source=index:SENSEX";
+    let seconds = get(&held.app, &held.ann, seconds).await.body;
+    assert_eq!(seconds["days"], json!([]), "{seconds}");
+    let only = seconds["minute_days"].as_array().unwrap();
+    assert!(only.contains(&json!("2024-03-28")), "{seconds}");
     let opened = open_candles(&held, "2024-03-28", "SENSEX").await;
     assert_eq!(opened.status, 201, "{}", opened.text);
     held.app.stop().await;
