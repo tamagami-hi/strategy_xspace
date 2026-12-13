@@ -182,8 +182,8 @@ initialise() {
 }
 
 copy_admin_tables() {
-    local dump table rows="$ROOT/env/admin_tables.sql"
-    local only=()
+    local dump table toc rows="$ROOT/env/admin_tables.sql"
+    local only=() held=()
     # shellcheck disable=SC2064
     trap "rm -f -- '$rows'" EXIT
     trap 'exit 130' INT TERM HUP
@@ -192,11 +192,20 @@ copy_admin_tables() {
     [[ -n "$dump" ]] || die "no pre-deploy dump (*-before-*.dump) in $DUMP_DIR"
     say "admin tables from $dump"
     for table in "${ADMIN_TABLES[@]}"; do only+=(-t "$table"); done
+    toc="$(docker exec -i ssp-test-postgres pg_restore -l < "$DUMP_DIR/$dump")" \
+        || die "pg_restore could not list $dump"
+    for table in "${HELD_TABLES[@]}"; do
+        if grep -q " TABLE DATA public $table " <<<"$toc"; then only+=(-t "$table"); held+=("$table"); fi
+    done
+    say "copied when the dump holds them: ${HELD_TABLES[*]}; this one holds: ${held[*]:-none}"
     (
         umask 077
         docker exec -i ssp-test-postgres pg_restore --data-only --no-owner --no-privileges \
             -f - "${only[@]}" < "$DUMP_DIR/$dump" \
             | sed -e 's/^COPY public\./COPY ssp_import./' > "$rows"
+        for table in "${held[@]}"; do
+            printf "insert into ssp_import.held (name) values ('%s');\n" "$table" >> "$rows"
+        done
     ) || { rm -f -- "$rows"; die "pg_restore could not read $dump"; }
     cat "$ROOT/admin_tables_before.sql" "$rows" "$ROOT/admin_tables_after.sql" \
         | psql_test --single-transaction | sed '/^$/d; s/^/   /' \
