@@ -20,6 +20,7 @@ fn handle_of(owner: Uuid) -> Arc<Handle> {
         events,
         levels: SharedLevels::default(),
         history: SharedHistory::default(),
+        quotes_kept: AtomicBool::new(false),
     })
 }
 

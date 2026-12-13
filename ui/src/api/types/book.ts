@@ -64,12 +64,14 @@ export interface OrderFilled {
   book: ManualBook
 }
 export type AlertWatching = 'rising' | 'falling'
+export type AlertCrosses = 'above' | 'below'
 export type PaiseAlertKind = 'target' | 'stop_loss' | 'underlying'
 export type AlertKind = PaiseAlertKind | 'delta'
 interface AlertBase {
   id: number
   set_ts: number
   watching: AlertWatching | null
+  crosses?: AlertCrosses
   fired_ts: number | null
 }
 export interface PaiseAlert extends AlertBase {
@@ -83,4 +85,7 @@ export interface DeltaAlert extends AlertBase {
   fired_delta: number | null
 }
 export type BookAlert = PaiseAlert | DeltaAlert
-export type AlertAsked = { kind: PaiseAlertKind; level_paise: number } | { kind: 'delta'; level: number }
+export type AlertAsked =
+  | { kind: 'target' | 'stop_loss'; level_paise: number }
+  | { kind: 'underlying'; level_paise: number; crosses: AlertCrosses }
+  | { kind: 'delta'; level: number; crosses: AlertCrosses }

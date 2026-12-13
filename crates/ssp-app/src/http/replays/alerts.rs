@@ -4,7 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
-use crate::replay::alerts::{AlertAsked, Quotes, Rule};
+use crate::replay::alerts::{AlertAsked, Quotes, Rule, Watching};
 use crate::replay::day::ReplayDay;
 use crate::replay::{Handle, open_day};
 use axum::Json;
@@ -20,6 +20,8 @@ use uuid::Uuid;
 const ALERT_REFUSED: &str = "alert_refused";
 const PAISE_LEVEL: &str = "a whole number of paise from 1";
 const DELTA_LEVEL: &str = "a number: the book's total delta, as the payoff gives it";
+const CROSSES: &str = "above or below: the way the value crosses the level";
+const OWN_SIDE: &str = "left out: a target or a stop-loss watches its own side";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,22 +31,52 @@ pub struct AlertBody {
     pub level_paise: Option<i64>,
     #[serde(default)]
     pub level: Option<f64>,
+    #[serde(default)]
+    pub crosses: Option<String>,
 }
 
-fn paise_rule(body: &AlertBody, rule: fn(i64) -> Rule) -> Result<Rule, ApiError> {
+fn paise_of(body: &AlertBody) -> Result<i64, ApiError> {
     let paise = body.level_paise.filter(|paise| *paise >= 1);
     let paise = paise.ok_or_else(|| refused("level_paise", PAISE_LEVEL))?;
     match body.level {
         Some(_) => Err(refused("level", "left out: this alert takes level_paise")),
-        None => Ok(rule(paise)),
+        None => Ok(paise),
+    }
+}
+
+fn own_side(body: &AlertBody, rule: Rule) -> Result<Rule, ApiError> {
+    match body.crosses {
+        Some(_) => Err(refused("crosses", OWN_SIDE)),
+        None => Ok(rule),
+    }
+}
+
+fn crosses_of(body: &AlertBody) -> Result<Watching, ApiError> {
+    match body.crosses.as_deref() {
+        Some("above") => Ok(Watching::Rising),
+        Some("below") => Ok(Watching::Falling),
+        _ => Err(refused("crosses", CROSSES)),
     }
 }
 
 fn rule_of(body: &AlertBody) -> Result<Rule, ApiError> {
     match body.kind.as_str() {
-        "target" => paise_rule(body, |paise| Rule::Target { paise }),
-        "stop_loss" => paise_rule(body, |paise| Rule::StopLoss { paise }),
-        "underlying" => paise_rule(body, |paise| Rule::Underlying { paise }),
+        "target" => own_side(
+            body,
+            Rule::Target {
+                paise: paise_of(body)?,
+            },
+        ),
+        "stop_loss" => own_side(
+            body,
+            Rule::StopLoss {
+                paise: paise_of(body)?,
+            },
+        ),
+        "underlying" => Ok(Rule::Underlying {
+            paise: paise_of(body)?,
+            crosses: crosses_of(body)?,
+        }),
         "delta" => {
             let level = body.level.filter(|level| level.is_finite());
             let level = level.ok_or_else(|| refused("level", DELTA_LEVEL))?;
@@ -53,7 +85,10 @@ fn rule_of(body: &AlertBody) -> Result<Rule, ApiError> {
                     "level_paise",
                     "left out: a delta alert takes level",
                 )),
-                None => Ok(Rule::Delta { level }),
+                None => Ok(Rule::Delta {
+                    level,
+                    crosses: crosses_of(body)?,
+                }),
             }
         }
         _ => Err(refused("kind", "target, stop_loss, delta or underlying")),
@@ -61,7 +96,8 @@ fn rule_of(body: &AlertBody) -> Result<Rule, ApiError> {
 }
 
 async fn quotes_for(state: &AppState, handle: &Handle, rule: &Rule) -> Result<Quotes, ApiError> {
-    let Some(ReplayDay::Chain(day)) = handle.day.upgrade().filter(|_| rule.needs_delta()) else {
+    let wanted = rule.needs_delta() && !handle.quotes_kept();
+    let Some(ReplayDay::Chain(day)) = handle.day.upgrade().filter(|_| wanted) else {
         return Ok(None);
     };
     if day.axis_untrusted() {

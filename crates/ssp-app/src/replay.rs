@@ -102,9 +102,14 @@ pub struct Handle {
     events: broadcast::Sender<Published>,
     levels: SharedLevels,
     history: SharedHistory,
+    quotes_kept: AtomicBool,
 }
 
 impl Handle {
+    pub fn quotes_kept(&self) -> bool {
+        self.quotes_kept.load(Ordering::Acquire)
+    }
+
     pub fn listen(&self) -> Copied<broadcast::Receiver<Published>> {
         listened(&self.levels, || self.events.subscribe())
     }
@@ -173,9 +178,14 @@ impl Handle {
         quotes: Quotes,
     ) -> Result<Result<Value, Refusal>, ControlError> {
         let (reply, answer) = oneshot::channel();
+        let carried = quotes.is_some();
         let sent = self.commands.send(Command::Alerts(asked, quotes, reply));
         sent.map_err(|_| ControlError::Closed)?;
-        answer.await.map_err(|_| ControlError::Closed)
+        let answer = answer.await.map_err(|_| ControlError::Closed)?;
+        if carried {
+            self.quotes_kept.store(true, Ordering::Release);
+        }
+        Ok(answer)
     }
 
     fn close(&self) {
@@ -316,6 +326,7 @@ impl Replays {
             events: events.clone(),
             levels: Arc::clone(&levels),
             history: Arc::clone(&history),
+            quotes_kept: AtomicBool::new(false),
         });
         let thread = Thread {
             id,

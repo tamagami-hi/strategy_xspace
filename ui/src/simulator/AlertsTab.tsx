@@ -1,24 +1,26 @@
 import { type FormEvent, useState } from 'react'
 import { useAddAlert, useEditAlert, useRemoveAlert } from '../api/queries/book'
-import type { AlertAsked, AlertKind, BookAlert } from '../api/types/book'
+import type { AlertAsked, AlertCrosses, AlertKind, BookAlert } from '../api/types/book'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/simulator.module.css'
-import { ALERT_KINDS, alertStatus, alertText, askedOf, levelLabel, levelText } from './alertWords'
+import { ALERT_KINDS, CROSSINGS, alertStatus, alertText, askedOf, crosses, crossesOf, levelLabel, levelText } from './alertWords'
 
 interface AlertFormProps {
   label: string
   submit: string
   kind: AlertKind
   level: string
+  way: AlertCrosses | null
   pending: boolean
   onKind: (kind: AlertKind) => void
   onLevel: (level: string) => void
+  onWay: (way: AlertCrosses | null) => void
   onAsk: (asked: AlertAsked) => void
   onCancel?: () => void
 }
 
-function AlertForm({ label, submit, kind, level, pending, onKind, onLevel, onAsk, onCancel }: AlertFormProps) {
-  const asked = askedOf(kind, level)
+function AlertForm({ label, submit, kind, level, way, pending, onKind, onLevel, onWay, onAsk, onCancel }: AlertFormProps) {
+  const asked = askedOf(kind, level, way)
   const sent = (event: FormEvent) => {
     event.preventDefault()
     if (asked !== null) {
@@ -41,6 +43,19 @@ function AlertForm({ label, submit, kind, level, pending, onKind, onLevel, onAsk
         {levelLabel(kind)}
         <input type="text" inputMode="decimal" value={level} onChange={(event) => onLevel(event.target.value)} />
       </label>
+      {crosses(kind) && (
+        <label>
+          Direction
+          <select value={way ?? ''} onChange={(event) => onWay(crossesOf(event.target.value))}>
+            <option value="">Choose one</option>
+            {CROSSINGS.map(([value, words]) => (
+              <option key={value} value={value}>
+                {words}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="submit" disabled={asked === null || pending}>
         {submit}
       </button>
@@ -53,6 +68,12 @@ function AlertForm({ label, submit, kind, level, pending, onKind, onLevel, onAsk
   )
 }
 
+interface Asking {
+  kind: AlertKind
+  level: string
+  way: AlertCrosses | null
+}
+
 interface AlertsTabProps {
   id: string
   underlying: string
@@ -60,15 +81,15 @@ interface AlertsTabProps {
 }
 
 export function AlertsTab({ id, underlying, alerts }: AlertsTabProps) {
-  const [adding, setAdding] = useState({ kind: 'target' as AlertKind, level: '' })
-  const [editing, setEditing] = useState<{ id: number; kind: AlertKind; level: string } | null>(null)
+  const [adding, setAdding] = useState<Asking>({ kind: 'target', level: '', way: null })
+  const [editing, setEditing] = useState<(Asking & { id: number }) | null>(null)
   const [problem, setProblem] = useState<Error | null>(null)
   const add = useAddAlert()
   const edit = useEditAlert()
   const remove = useRemoveAlert()
   const added = (alert: AlertAsked) => {
     setProblem(null)
-    add.mutateAsync({ id, alert }).then(() => setAdding({ ...adding, level: '' }), setProblem)
+    add.mutateAsync({ id, alert }).then(() => setAdding({ ...adding, level: '', way: null }), setProblem)
   }
   const saved = (alert: number, asked: AlertAsked) => {
     setProblem(null)
@@ -85,9 +106,11 @@ export function AlertsTab({ id, underlying, alerts }: AlertsTabProps) {
         submit="Add"
         kind={adding.kind}
         level={adding.level}
+        way={adding.way}
         pending={add.isPending}
-        onKind={(kind) => setAdding({ kind, level: '' })}
+        onKind={(kind) => setAdding({ kind, level: '', way: null })}
         onLevel={(level) => setAdding({ ...adding, level })}
+        onWay={(way) => setAdding({ ...adding, way })}
         onAsk={added}
       />
       <Problems error={problem} />
@@ -105,16 +128,18 @@ export function AlertsTab({ id, underlying, alerts }: AlertsTabProps) {
                   submit="Save"
                   kind={editing.kind}
                   level={editing.level}
+                  way={editing.way}
                   pending={edit.isPending}
-                  onKind={(kind) => setEditing({ ...editing, kind, level: '' })}
+                  onKind={(kind) => setEditing({ ...editing, kind, level: '', way: null })}
                   onLevel={(level) => setEditing({ ...editing, level })}
+                  onWay={(way) => setEditing({ ...editing, way })}
                   onAsk={(asked) => saved(alert.id, asked)}
                   onCancel={() => setEditing(null)}
                 />
               ) : (
                 alert.fired_ts === null && (
                   <span className={styles.file}>
-                    <button type="button" aria-label={`Edit alert ${alert.id}`} onClick={() => setEditing({ id: alert.id, kind: alert.kind, level: levelText(alert) })}>
+                    <button type="button" aria-label={`Edit alert ${alert.id}`} onClick={() => setEditing({ id: alert.id, kind: alert.kind, level: levelText(alert), way: alert.crosses ?? null })}>
                       Edit
                     </button>
                     <button type="button" aria-label={`Remove alert ${alert.id}`} disabled={remove.isPending} onClick={() => removed(alert.id)}>

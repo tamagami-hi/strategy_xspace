@@ -1,4 +1,4 @@
-import type { AlertAsked, AlertKind, BookAlert } from '../api/types/book'
+import type { AlertAsked, AlertCrosses, AlertKind, BookAlert } from '../api/types/book'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { known } from '../format/unknown'
@@ -13,21 +13,41 @@ export const ALERT_KINDS: readonly (readonly [AlertKind, string])[] = [
 const RUPEES = /^\d+(\.\d{1,2})?$/
 const NUMBER = /^-?\d+(\.\d+)?$/
 const WENT = { rising: 'rose', falling: 'fell' } as const
+const FROM = { above: 'below', below: 'above' } as const
+
+export const CROSSINGS: readonly (readonly [AlertCrosses, string])[] = [
+  ['above', 'Crosses above'],
+  ['below', 'Crosses below'],
+]
+
+export function crossesOf(value: string): AlertCrosses | null {
+  return CROSSINGS.find(([each]) => each === value)?.[0] ?? null
+}
+
+export function crosses(kind: AlertKind) {
+  return kind === 'delta' || kind === 'underlying'
+}
 
 export function levelLabel(kind: AlertKind) {
   return kind === 'delta' ? 'Level' : 'Level in ₹'
 }
 
-export function askedOf(kind: AlertKind, text: string): AlertAsked | null {
+export function askedOf(kind: AlertKind, text: string, way: AlertCrosses | null): AlertAsked | null {
   const typed = text.trim()
   if (kind === 'delta') {
-    return NUMBER.test(typed) ? { kind, level: Number(typed) } : null
+    return NUMBER.test(typed) && way !== null ? { kind, level: Number(typed), crosses: way } : null
   }
   if (!RUPEES.test(typed)) {
     return null
   }
   const paise = Math.round(Number(typed) * 100)
-  return paise >= 1 ? { kind, level_paise: paise } : null
+  if (paise < 1) {
+    return null
+  }
+  if (kind === 'underlying') {
+    return way === null ? null : { kind, level_paise: paise, crosses: way }
+  }
+  return { kind, level_paise: paise }
 }
 
 export function levelText(alert: BookAlert) {
@@ -48,7 +68,7 @@ function firedValue(alert: BookAlert) {
 
 export function alertText(alert: BookAlert, underlying: string) {
   const level = levelShown(alert)
-  const moving = alert.watching === null ? 'crossing' : `${alert.watching} to`
+  const moving = alert.crosses !== undefined ? `crosses ${alert.crosses}` : alert.watching === null ? 'crossing' : `${alert.watching} to`
   switch (alert.kind) {
     case 'target':
       return `Target on the MTM at ${level}`
@@ -65,19 +85,20 @@ export function alertStatus(alert: BookAlert) {
   if (alert.fired_ts !== null) {
     return `Fired at ${istSeconds(alert.fired_ts)} at ${firedValue(alert)}`
   }
-  return alert.watching === null && (alert.kind === 'delta' || alert.kind === 'underlying')
-    ? 'Waiting for a known value off the level'
-    : 'Waiting'
+  if (alert.watching !== null || !crosses(alert.kind)) {
+    return 'Waiting'
+  }
+  return alert.crosses === undefined ? 'Waiting for a known value off the level' : `Waiting for a known value ${FROM[alert.crosses]} the level`
 }
 
 export function firedText(alert: BookAlert, underlying: string) {
   const level = levelShown(alert)
-  const went = alert.watching === null ? 'crossed' : WENT[alert.watching]
+  const went = alert.crosses !== undefined ? `crossed ${alert.crosses}` : alert.watching === null ? 'crossed to' : `${WENT[alert.watching]} to`
   const what = {
     target: `the MTM reached its target of ${level}`,
     stop_loss: `the MTM reached its stop-loss of ${level}`,
-    delta: `the book’s delta ${went} to ${level}`,
-    underlying: `${underlying} ${went} to ${level}`,
+    delta: `the book’s delta ${went} ${level}`,
+    underlying: `${underlying} ${went} ${level}`,
   }[alert.kind]
   return `Alert ${alert.id} fired: ${what}, at ${firedValue(alert)}`
 }

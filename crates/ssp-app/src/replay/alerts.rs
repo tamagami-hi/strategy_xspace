@@ -8,8 +8,8 @@ use std::sync::Arc;
 pub enum Rule {
     Target { paise: i64 },
     StopLoss { paise: i64 },
-    Delta { level: f64 },
-    Underlying { paise: i64 },
+    Delta { level: f64, crosses: Watching },
+    Underlying { paise: i64, crosses: Watching },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,9 +87,9 @@ impl Rule {
 
     fn threshold(self) -> Reading {
         match self {
-            Self::Target { paise } | Self::Underlying { paise } => Reading::Paise(paise),
+            Self::Target { paise } | Self::Underlying { paise, .. } => Reading::Paise(paise),
             Self::StopLoss { paise } => Reading::Paise(-paise),
-            Self::Delta { level } => Reading::Delta(level),
+            Self::Delta { level, .. } => Reading::Delta(level),
         }
     }
 
@@ -101,26 +101,25 @@ impl Rule {
         }
     }
 
-    fn fixed(self) -> Option<Watching> {
+    pub fn crosses(self) -> Option<Watching> {
         match self {
-            Self::Target { .. } => Some(Watching::Rising),
-            Self::StopLoss { .. } => Some(Watching::Falling),
-            Self::Delta { .. } | Self::Underlying { .. } => None,
+            Self::Target { .. } | Self::StopLoss { .. } => None,
+            Self::Delta { crosses, .. } | Self::Underlying { crosses, .. } => Some(crosses),
         }
     }
 
     fn watching(self, readings: &Readings) -> Option<Watching> {
-        if let Some(fixed) = self.fixed() {
-            return Some(fixed);
-        }
+        let crosses = match self {
+            Self::Target { .. } => return Some(Watching::Rising),
+            Self::StopLoss { .. } => return Some(Watching::Falling),
+            Self::Delta { crosses, .. } | Self::Underlying { crosses, .. } => crosses,
+        };
         let (value, level) = (self.reading(readings)?.number(), self.threshold().number());
-        if value < level {
-            Some(Watching::Rising)
-        } else if value > level {
-            Some(Watching::Falling)
-        } else {
-            None
-        }
+        let before = match crosses {
+            Watching::Rising => value < level,
+            Watching::Falling => value > level,
+        };
+        before.then_some(crosses)
     }
 }
 
@@ -223,6 +222,13 @@ impl Alerts {
     }
 }
 
+fn crosses_name(crosses: Watching) -> &'static str {
+    match crosses {
+        Watching::Rising => "above",
+        Watching::Falling => "below",
+    }
+}
+
 fn watching_name(watching: Option<Watching>) -> Option<&'static str> {
     watching.map(|watching| match watching {
         Watching::Rising => "rising",
@@ -241,14 +247,17 @@ pub fn alert_view(alert: &Alert) -> Value {
     });
     let fired = alert.fired.map(|(_, value)| value);
     match alert.rule {
-        Rule::Target { paise } | Rule::StopLoss { paise } | Rule::Underlying { paise } => {
+        Rule::Target { paise } | Rule::StopLoss { paise } | Rule::Underlying { paise, .. } => {
             view["level_paise"] = json!(paise);
             view["fired_paise"] = json!(fired.and_then(Reading::paise));
         }
-        Rule::Delta { level } => {
+        Rule::Delta { level, .. } => {
             view["level"] = json!(level);
             view["fired_delta"] = json!(fired.map(Reading::number));
         }
+    }
+    if let Some(crosses) = alert.rule.crosses() {
+        view["crosses"] = json!(crosses_name(crosses));
     }
     view
 }

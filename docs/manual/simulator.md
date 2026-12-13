@@ -100,12 +100,12 @@ The **Alerts** tab sets alerts on the book:
 | --- | --- |
 | Target on the MTM | the book's total MTM is at or above the level, in ₹ |
 | Stop-loss on the MTM | the total MTM is at or below minus the level, in ₹ |
-| Delta | the book's total delta (as the Greeks show it with Whole position ticked) reaches the level from the side it was on |
-| The underlying | the spot reaches the level, in ₹, from the side it was on |
+| Delta | the book's total delta (as the Greeks show it with Whole position ticked) crosses the level the way you chose |
+| The underlying | the spot crosses the level, in ₹, the way you chose |
 
-Type the level (rupees to the paisa, or a number for delta) and press **Add**; no level is filled in for you. A delta or underlying alert watches the way the value must move, "rising" or "falling", taken when it is set, or at the first second the value is known and off the level.
+Type the level (rupees to the paisa, or a number for delta), for a delta or underlying alert choose its **Direction**, **Crosses above** or **Crosses below**, and press **Add**; no level or direction is filled in for you. A "crosses above" alert fires when the value, once seen below the level, reaches it, and "crosses below" the other way; set with the value already past the level, it waits for the value to come back and cross ("Waiting for a known value below the level").
 
-The server checks every alert at every second the replay passes, whatever the speed, so a 60x play or a jump forward never skips one. **Each alert fires once,** at the first second its condition holds, and stays fired; an unknown value never fires it. An alert that has not fired has **Edit** and **Remove**; moving back in time takes its direction again from the second you land on.
+The server checks every alert at every second the replay passes, whatever the speed, so a 60x play or a jump forward never skips one. **Each alert fires once,** at the first second its condition holds, and stays fired; an unknown value never fires it. An alert that has not fired has **Edit** and **Remove**; moving back in time looks again from the second you land on for the value on the starting side.
 
 ## Activity
 

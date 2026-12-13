@@ -1,4 +1,4 @@
-use super::alerts::{add_alert, added, alerts_of, seek};
+use super::alerts::{add_alert, added, alerts_of, edit_alert, seek};
 use super::book::{option, order};
 use super::{REPLAYS, control, run_clock};
 use crate::app::TestApp;
@@ -6,6 +6,7 @@ use crate::archive::{PRICED_DAY, archive_copy, write_moving_day};
 use crate::store_jobs::settled;
 use reqwest::Method;
 use serde_json::{Value, json};
+use std::fs;
 use time::Duration;
 
 const EXPIRY: &str = "2026-11-03";
@@ -22,7 +23,7 @@ fn fired_of(alerts: &[Value], alert: u64) -> (Option<u64>, Value) {
 }
 
 #[tokio::test]
-async fn a_delta_alert_and_an_underlying_alert_each_fire_at_their_first_crossing() {
+async fn a_delta_alert_and_an_underlying_alert_each_fire_at_their_first_crossing_the_way_chosen() {
     let archive = archive_copy();
     let seconds = write_moving_day(archive.path(), &FORWARDS);
     let root = archive.path().to_str().unwrap();
@@ -52,18 +53,35 @@ async fn a_delta_alert_and_an_underlying_alert_each_fire_at_their_first_crossing
     );
     seek(&app, &admin, &id, first).await;
     let level = (deltas[1] + deltas[2]) / 2.0;
-    let delta =
-        added(&add_alert(&app, &admin, &id, json!({"kind": "delta", "level": level})).await);
+    let delta = json!({"kind": "delta", "level": level, "crosses": "above"});
+    let delta = added(&add_alert(&app, &admin, &id, delta).await);
+    let day = archive
+        .path()
+        .join("INDICES/NIFTY")
+        .join(format!("{PRICED_DAY}.bin.zst"));
+    fs::write(&day, b"no longer a day").unwrap();
     let rising = seconds[3].1;
-    let up = json!({"kind": "underlying", "level_paise": rising});
+    let up = json!({"kind": "underlying", "level_paise": rising, "crosses": "above"});
     let up = added(&add_alert(&app, &admin, &id, up).await);
     let falling = seconds[0].1 - 1;
-    let down = json!({"kind": "underlying", "level_paise": falling});
+    let down = json!({"kind": "underlying", "level_paise": falling, "crosses": "below"});
     let down = added(&add_alert(&app, &admin, &id, down).await);
+    let passed = json!({"kind": "underlying", "level_paise": falling, "crosses": "above"});
+    let passed = added(&add_alert(&app, &admin, &id, passed).await);
+    let far = json!({"kind": "delta", "level": deltas[5] + 1.0, "crosses": "below"});
+    let far = added(&add_alert(&app, &admin, &id, far).await);
+    let edited = json!({"kind": "delta", "level": deltas[5] + 2.0, "crosses": "below"});
+    let edited = edit_alert(&app, &admin, &id, far, edited).await;
+    assert_eq!(edited.status, 200, "{}", edited.text);
     let set = alerts_of(&app, &admin, &id).await;
-    assert_eq!(fired_of(&set, delta).1["watching"], "rising", "{set:?}");
-    assert_eq!(fired_of(&set, up).1["watching"], "rising", "{set:?}");
-    assert_eq!(fired_of(&set, down).1["watching"], "falling", "{set:?}");
+    let read = |alert, field: &str| fired_of(&set, alert).1[field].clone();
+    assert_eq!(read(delta, "watching"), "rising", "{set:?}");
+    assert_eq!(read(delta, "crosses"), "above", "{set:?}");
+    assert_eq!(read(up, "watching"), "rising", "{set:?}");
+    assert_eq!(read(down, "watching"), "falling", "{set:?}");
+    assert_eq!(read(down, "crosses"), "below", "{set:?}");
+    assert_eq!(read(passed, "watching"), Value::Null, "{set:?}");
+    assert_eq!(read(far, "watching"), Value::Null, "{set:?}");
     control(&app, &admin, &id, json!({"action": "speed", "speed": 10})).await;
     control(&app, &admin, &id, json!({"action": "play"})).await;
     run_clock(&app, 4, Duration::milliseconds(500)).await;
@@ -79,5 +97,7 @@ async fn a_delta_alert_and_an_underlying_alert_each_fire_at_their_first_crossing
     assert_eq!(up_at, Some(seconds[3].0 * 1_000), "{alerts:?}");
     assert_eq!(up_alert["fired_paise"], rising, "{alerts:?}");
     assert_eq!(fired_of(&alerts, down).0, None, "{alerts:?}");
+    assert_eq!(fired_of(&alerts, passed).0, None, "{alerts:?}");
+    assert_eq!(fired_of(&alerts, far).0, None, "{alerts:?}");
     app.stop().await;
 }

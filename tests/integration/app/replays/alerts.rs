@@ -205,6 +205,15 @@ async fn editing_an_alert_that_has_not_fired_moves_its_level_and_a_fired_one_sta
         (json!({"kind": "delta"}), "level"),
         (json!({"kind": "underlying", "level": 2.0}), "level_paise"),
         (json!({"kind": "gamma", "level": 2.0}), "kind"),
+        (json!({"kind": "underlying", "level_paise": 100}), "crosses"),
+        (
+            json!({"kind": "delta", "level": 0.5, "crosses": "sideways"}),
+            "crosses",
+        ),
+        (
+            json!({"kind": "target", "level_paise": 100, "crosses": "above"}),
+            "crosses",
+        ),
     ] {
         let refused = edit_alert(&app, &admin, &id, target, body.clone()).await;
         assert_eq!(refused.status, 400, "{body}: {}", refused.text);

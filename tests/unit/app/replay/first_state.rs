@@ -20,6 +20,7 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
         events,
         levels: SharedLevels::default(),
         history: SharedHistory::default(),
+        quotes_kept: AtomicBool::new(false),
     }
 }
 
