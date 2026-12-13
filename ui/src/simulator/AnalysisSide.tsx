@@ -46,7 +46,7 @@ export function AnalysisSide({ session, state, left }: AnalysisSideProps) {
         Reading the payoff…
       </p>
     ) : (
-      <GreeksTab underlying={session.underlying} payoff={read} book={book.legs} timesLot={timesLot} onTimesLot={setTimesLot} />
+      <GreeksTab underlying={session.underlying} payoff={read} timesLot={timesLot} onTimesLot={setTimesLot} />
     )
   }
   return (

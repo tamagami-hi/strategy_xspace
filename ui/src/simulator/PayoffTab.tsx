@@ -100,7 +100,7 @@ function Shown({ payoff, book, spot, timesLot, onTimesLot }: ShownProps) {
         <Figure label="Risk/reward" text={ratio(payoff)} />
         <Figure label="Breakevens" text={breakevens(payoff)} />
       </div>
-      <GreeksFigures payoff={payoff} book={book.legs} timesLot={timesLot} onTimesLot={onTimesLot} />
+      <GreeksFigures payoff={payoff} timesLot={timesLot} onTimesLot={onTimesLot} />
       <PlotlyFigure label="Payoff at expiry and today" figure={figure} />
       <p className={styles.note}>
         Priced at {known(payoff.priced_ts, istSeconds)} IST{payoff.horizon !== null && `, to the ${payoff.horizon} expiry`}

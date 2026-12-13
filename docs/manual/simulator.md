@@ -71,7 +71,7 @@ The **Payoff** tab works out the included legs at the second shown:
 
 - **Margin in use:** SPAN, exposure and premium, from the exchange's SPAN files for the day, as the replay works out a strategy's margin. With nothing held it says so; where the files cannot give a figure it says why.
 - **Total MTM**, **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
-- **Delta, Gamma, Theta and Vega**, with **Multiply by the lot size**.
+- **Delta, Gamma, Theta and Vega**, with **Whole position (lots × lot size)**.
 - **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the included legs' MTM now, realised and open, as a marker (none while one of them has no price), over the spot ±8%.
 
 How the figures are made:
@@ -86,7 +86,7 @@ A figure that cannot be worked out reads "unknown" and why: no leg placed by the
 
 ## Greeks
 
-The **Greeks** tab lists each included leg with its IV (a future has none) and its delta, gamma, theta and vega, and their total. Delta is per rupee of the forward, gamma per rupee, theta in rupees per calendar day and vega in rupees per volatility point. They are per lot by default; **Multiply by the lot size** shows them for the whole quantity, signed for the side. A future's delta is its quantity. A leg whose IV is unknown shows why across its row, and the total is then unknown too.
+The **Greeks** tab lists each included leg with its IV (a future has none) and its delta, gamma, theta and vega, and their total. Delta is per rupee of the forward, gamma per rupee, theta in rupees per calendar day and vega in rupees per volatility point. They are per unit by default, one unit of the underlying whatever the lots held, signed for the side; **Whole position (lots × lot size)** shows them for the whole quantity (UI-19). A future's delta is its quantity. A leg whose IV is unknown shows why across its row, and the total is then unknown too.
 
 ## Charts
 
@@ -100,7 +100,7 @@ The **Alerts** tab sets alerts on the book:
 | --- | --- |
 | Target on the MTM | the book's total MTM is at or above the level, in ₹ |
 | Stop-loss on the MTM | the total MTM is at or below minus the level, in ₹ |
-| Delta | the book's total delta (as the Greeks show it with Multiply by the lot size ticked) reaches the level from the side it was on |
+| Delta | the book's total delta (as the Greeks show it with Whole position ticked) reaches the level from the side it was on |
 | The underlying | the spot reaches the level, in ₹, from the side it was on |
 
 Type the level (rupees to the paisa, or a number for delta) and press **Add**; no level is filled in for you. A delta or underlying alert watches the way the value must move, "rising" or "falling", taken when it is set, or at the first second the value is known and off the level.

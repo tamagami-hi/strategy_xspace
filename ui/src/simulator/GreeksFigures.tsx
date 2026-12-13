@@ -1,4 +1,3 @@
-import type { BookLeg } from '../api/types/book'
 import type { Payoff } from '../api/types/payoff'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/simulator.module.css'
@@ -8,20 +7,19 @@ export function LotSwitch({ timesLot, onTimesLot }: { timesLot: boolean; onTimes
   return (
     <label className={styles.switch}>
       <input type="checkbox" checked={timesLot} onChange={(event) => onTimesLot(event.target.checked)} />
-      <span>Multiply by the lot size</span>
+      <span>Whole position (lots × lot size)</span>
     </label>
   )
 }
 
 interface GreeksFiguresProps {
   payoff: Payoff
-  book: readonly BookLeg[]
   timesLot: boolean
   onTimesLot: (timesLot: boolean) => void
 }
 
-export function GreeksFigures({ payoff, book, timesLot, onTimesLot }: GreeksFiguresProps) {
-  const total = totalGreeks(payoff, book, timesLot)
+export function GreeksFigures({ payoff, timesLot, onTimesLot }: GreeksFiguresProps) {
+  const total = totalGreeks(payoff, timesLot)
   return (
     <div className={styles.greeks}>
       {GREEKS.map(([name, label, places]) => (

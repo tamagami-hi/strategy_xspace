@@ -21,7 +21,7 @@ function figure(name: string) {
 }
 
 describe('the simulator payoff', () => {
-  it('shows the payoff route’s figures, the margin and the Greeks, per lot or times the lot size', async () => {
+  it('shows the payoff route’s figures, the margin and the Greeks, per unit or for the whole position', async () => {
     await payoffShown(payoffOf())
     await waitFor(() => expect(figure('Max profit')).toHaveTextContent('₹13,026.00'))
     expect(figure('Total MTM')).toHaveTextContent('₹1,001.00')
@@ -33,7 +33,7 @@ describe('the simulator payoff', () => {
     expect(await screen.findByRole('group', { name: 'Margin in use' })).toHaveTextContent('₹2,24,500.00')
     expect(figure('Delta')).toHaveTextContent('-0.03')
     expect(figure('Theta')).toHaveTextContent('13.50')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Multiply by the lot size' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' }))
     expect(figure('Delta')).toHaveTextContent('-1.95')
     expect(figure('Gamma')).toHaveTextContent('-0.0507')
     expect(figure('Theta')).toHaveTextContent('877.50')
@@ -105,7 +105,27 @@ describe('the simulator Greeks', () => {
     expect(call).toHaveTextContent('-0.50')
     expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 PE/ })).toHaveTextContent('unknown: the put has no quote at the second')
     expect(within(table).getByRole('row', { name: /Total/ })).toHaveTextContent('unknown: leg 2: the put has no quote at the second')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Multiply by the lot size' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' }))
     expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })).toHaveTextContent('-32.50')
+  })
+
+  it('shows each Greek per unit unticked, whatever the lots held, and for the whole position ticked (UI-19)', async () => {
+    const one = payoffOf()
+    const twice = (greeks: NonNullable<Payoff['legs'][number]['greeks']>) => ({ delta: greeks.delta * 2, gamma: greeks.gamma * 2, theta: greeks.theta * 2, vega: greeks.vega * 2 })
+    const legs = one.legs.map((leg) => ({ ...leg, open_lots: 2, quantity: leg.quantity * 2, greeks: twice(leg.greeks!) }))
+    await payoffShown({ ...one, legs, greeks: twice(one.greeks!) })
+    await userEvent.click(screen.getByRole('tab', { name: 'Greeks' }))
+    const table = await screen.findByRole('table', { name: 'Greeks by leg' })
+    const call = () => within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })
+    const total = () => within(table).getByRole('row', { name: /Total/ })
+    expect(call()).toHaveTextContent('-0.50')
+    expect(call()).toHaveTextContent('7.00')
+    expect(total()).toHaveTextContent('-0.03')
+    expect(total()).toHaveTextContent('13.50')
+    expect(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' })).not.toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Whole position (lots × lot size)' }))
+    expect(call()).toHaveTextContent('-65.00')
+    expect(total()).toHaveTextContent('-3.90')
+    expect(total()).toHaveTextContent('1,755.00')
   })
 })

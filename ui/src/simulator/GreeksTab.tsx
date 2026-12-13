@@ -1,4 +1,3 @@
-import type { BookLeg } from '../api/types/book'
 import type { Greeks, Payoff, PayoffLeg } from '../api/types/payoff'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/simulator.module.css'
@@ -30,13 +29,12 @@ function Cells({ greeks, unknown }: { greeks: Greeks | null; unknown: string }) 
 interface GreeksTabProps {
   underlying: string
   payoff: Payoff
-  book: readonly BookLeg[]
   timesLot: boolean
   onTimesLot: (timesLot: boolean) => void
 }
 
-export function GreeksTab({ underlying, payoff, book, timesLot, onTimesLot }: GreeksTabProps) {
-  const total = totalGreeks(payoff, book, timesLot)
+export function GreeksTab({ underlying, payoff, timesLot, onTimesLot }: GreeksTabProps) {
+  const total = totalGreeks(payoff, timesLot)
   return (
     <div className={styles.tab}>
       <LotSwitch timesLot={timesLot} onTimesLot={onTimesLot} />
@@ -60,7 +58,7 @@ export function GreeksTab({ underlying, payoff, book, timesLot, onTimesLot }: Gr
                   {sideWord(leg.side)} {bookName(underlying, leg)}
                 </th>
                 <td>{ivText(leg)}</td>
-                <Cells greeks={legGreeks(leg, book, timesLot)} unknown={leg.unknown?.words ?? causesText([])} />
+                <Cells greeks={legGreeks(leg, timesLot)} unknown={leg.unknown?.words ?? causesText([])} />
               </tr>
             ))}
           </tbody>
