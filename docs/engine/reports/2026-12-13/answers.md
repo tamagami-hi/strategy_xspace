@@ -1,9 +1,8 @@
 # Answers to the open questions of 2026-12-13
 
 The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`), from the local session with the operator on 2026-12-13.
-- **The operator's own answers:** rows 160 and 161, and Q-117.
+- **The operator's own answers:** rows 160 and 161, Q-117, and the seven rows of the last section (171, Q125, Q128, Q136, Q149, Q155 and Q158), all as recommended.
 - **The local session's answers:** every other row. The operator asked it to settle what it could from the records.
-- **Waiting for the operator:** seven rows need the operator's own answer: Q125, Q128, Q136, Q149, Q155, Q158 and 171. They are in the last section, with the choices and a recommendation. Until they are answered, each keeps what is built.
 - **Recording:** the new decision ids below go into tally when round 3 lands.
 - **Build order:** the cloud builds the remaining plan from this file. The fixes at the end come first.
 
@@ -65,7 +64,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
   - If the log passes about 50 MiB, the feed re-reads only the appended tail.
   - Fix F1 first.
 - **170: B (SID-6).**
-- **171: waits for the operator** (last section).
+- **171: A (the operator).** Accept it, and name it in the rollback notes of `docs/manual/containers-and-deployment.md`.
 - **172: B (SID-7).**
 - **173: A** (SRC-13; no new rule). Fixed by F7.
 - **174: A, before the live deploy, as UI-17.**
@@ -84,12 +83,12 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q122: yes,** but the figure says "since 09:15", not a bare "change". Later, the previous session's last spot where the archive holds that day.
 - **Q123: no.** Since E4 T6 a candle replay reads the day's `1MIN/FUTURES` file and charts it. So the chain's future row shows the minute close at the replay's second, as the chart does. `UnderlyingFacts.tsx:66` still says "priced when ordered".
 - **Q124: yes,** one tab per expiry the day holds.
-- **Q125: waits for the operator.**
+- **Q125: B (UI-19, the operator).** Unticked, the Greeks per unit; ticked, the whole position (lots × lot size).
 - **Q126: yes.**
 - **Q127:** list refused orders too, with the refusal's words and second.
 
 ### The Fibonacci ladder
-- **Q128: waits for the operator.**
+- **Q128: B (UI-20, the operator).** Graded in one hue, darkest for the 89-bar EMA and lightest for the 8; the EMAs dotted, the ladder solid.
 - **Q129:** the ×1.00 note gives way to UI-18's factor field, which shows the factor in use.
 - **Q130:** no axis label; D32's steady axis wins.
 
@@ -99,7 +98,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q133: yes.**
 - **Q134: no refusal.** `tools/ci/local.sh` runs on the operator's machine, not on beonedge, and PRJ-6 lets work run during the session.
 - **Q135: yes.**
-- **Q136: waits for the operator.**
+- **Q136: A (REL-2 as replaced, the operator).** CI runs on a push to `main` and on pull requests, each job only for what changed; DEP-9's local run stays the gate.
 
 ### The analyses dropped
 - **Q137: yes.** Drop `hmmlearn` and `ruptures` from `pyproject.toml` and `uv.lock`. Keep `statsmodels` for CUSUM.
@@ -116,7 +115,7 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q146: yes.**
 - **Q147: yes.**
 - **Q148: no.** Cluster the intervals by day, by resampling whole days or one figure per day. The review's point was that losing days cluster.
-- **Q149: waits for the operator.**
+- **Q149: A (ANA-39, the operator).** An `attribution` job queued like `queue_margin`, so every run carries it, built after the board's rows.
 
 ### The analyses added
 - **Q150: yes.**
@@ -124,10 +123,10 @@ The answers to `open-questions.md` (on `claude/strategy-space-work`, `8aca27f`),
 - **Q152: yes.**
 - **Q153:** keep the view's charges, labelled "charges as run".
 - **Q154: yes.** The child may read the run's `equity.parquet`, checked against data-model §3's columns.
-- **Q155: waits for the operator.** Until then P&L by event day stays unknown (rule 7).
+- **Q155: B (ANA-40, the operator).** An admin table of event days (budget, RBI policy, results days, elections), filled by the admin, each row naming its source. P&L by event day reads it, and stays unknown for a day the table does not cover (rule 7). The review asked for P&L by event day, so the table is wanted.
 - **Q156: yes.**
 - **Q157: yes.**
-- **Q158: waits for the operator.** Both tables stay until then.
+- **Q158: B (the operator).** Keep P&L by IV percentile; drop the rank table. Stored reports keep their labels (rule 9).
 
 ## Fixes the local review of round 3 found (build these first)
 
@@ -172,9 +171,9 @@ Two read-only reviews of `c99fe38..6d8526d` found them. Each was checked in the 
 - **F18.** Files over 400 lines: `ui/src/components/icons.tsx` (405) and `tests/python/ssp_worker/analyses/test_walk_forward.py` (493).
 - **F19.** `ui/tests/e2e/charts.spec.ts:46` and `traces.spec.ts:27` still wait for "MAE against MFE", which 3c9967c4 renamed. The local session fixes this in round 3 if CI fails on it.
 
-## Waiting for the operator
+## The seven rows the operator answered (2026-12-13: all as recommended)
 
-Each row keeps what is built until the operator answers it here.
+The choices as they were put, kept for the record. Each answer is the recommended choice and is also given in its row above.
 
 - **171. A rollback past this release.**
   - **What happens:** the previous release reads the registry log, but its rebuild check stops at the first candle batch. It reports `reproduced: false`, and `ssp-app check register` exits refused, until the newer release is back. Its feed's first and last dates can also be wrong, since it counts the candle dates.
