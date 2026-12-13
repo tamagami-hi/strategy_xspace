@@ -50,6 +50,7 @@ fn run_of<'a>(attached: &'a Attached, outcome: &DayOutcome) -> Result<Run<'a>, S
             true => BTreeSet::new(),
             false => BTreeSet::from([outcome.row.date]),
         },
+        on_candles: false,
     })
 }
 

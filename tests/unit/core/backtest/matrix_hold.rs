@@ -182,6 +182,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
         intraday: false,
         books: Books::one(),
         special_days: Default::default(),
+        on_candles: false,
     };
     let stored = Stored {
         fills: &out.fills,

@@ -188,7 +188,14 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
         let viewed: ViewRecord = read_json(&view.join(VIEW_FILE))
             .map_err(|error| Refused::other("results", error.to_string()))?;
         let rates = &viewed.risk_free_rates;
-        let metrics = adjusted(given, &summary.metrics, rates, &stored, settings)?;
+        let metrics = adjusted(
+            given,
+            &summary.metrics,
+            rates,
+            &stored,
+            settings,
+            args.candles.is_some(),
+        )?;
         report.timing.adjust_ms = Some(millis(adjusting.elapsed()));
         report.adjustment = Some(Adjustment {
             settings: settings.clone(),

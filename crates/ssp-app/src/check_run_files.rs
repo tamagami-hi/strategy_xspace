@@ -43,6 +43,7 @@ pub(crate) fn adjusted(
     rates: &[RateUsed],
     stored: &Files,
     settings: &Settings,
+    on_candles: bool,
 ) -> Result<Metrics, Refused> {
     let (_, exchange) = traded_underlying(&given.document).map_err(|error| Refused::of(&error))?;
     let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;
@@ -61,6 +62,7 @@ pub(crate) fn adjusted(
         intraday: given.document.strategy_type == StrategyType::Intraday,
         books: Books::of(&given.document),
         special_days: BTreeSet::new(),
+        on_candles,
     };
     let stored = Stored {
         fills: &stored.fills,

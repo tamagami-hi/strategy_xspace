@@ -157,6 +157,7 @@ pub(super) fn computed(
         intraday: context.intraday,
         books: context.books.clone(),
         special_days: record.special_days.iter().flatten().copied().collect(),
+        on_candles: record.candles.is_some(),
     };
     let stored = Stored {
         fills: &fills,

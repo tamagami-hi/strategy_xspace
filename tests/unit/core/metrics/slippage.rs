@@ -138,6 +138,7 @@ fn analysed(fills: &[Fill], percentage: Option<Percentage>) -> SlippageAnalysis 
         trades: &trades(),
         kept: &kept,
         percentage,
+        on_candles: false,
     })
 }
 
@@ -370,6 +371,9 @@ fn a_view_with_no_fills_has_nothing_to_measure() {
     assert!(analysis.distribution.bins.is_empty());
     assert!(analysis.worst.is_empty() && analysis.by_hour.is_empty());
 }
+
+#[path = "slippage_floor.rs"]
+mod floor;
 
 #[path = "slippage_unknown.rs"]
 mod unknown;

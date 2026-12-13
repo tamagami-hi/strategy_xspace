@@ -3,6 +3,7 @@ use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
 use crate::results::settings::SlippageScope;
+use crate::sim::fill::option_sale_floor;
 use crate::tables::InstrumentKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,10 +24,26 @@ pub fn in_scope(scope: SlippageScope, fill: &Fill) -> bool {
 }
 
 pub fn pct_cost_nano(fill: &Fill, percentage: Percentage) -> i128 {
+    floored_cost_nano(fill, percentage, None)
+}
+
+pub fn sale_floor(fill: &Fill, kind: InstrumentKind, on_candles: bool) -> Option<i64> {
+    on_candles
+        .then(|| option_sale_floor(fill.side, kind, Some(fill.fill_price)))
+        .flatten()
+}
+
+pub fn floored_cost_nano(fill: &Fill, percentage: Percentage, floor: Option<i64>) -> i128 {
     if !in_scope(percentage.scope, fill) {
         return 0;
     }
-    i128::from(fill.fill_price) * i128::from(percentage.ppb) * i128::from(fill.quantity)
+    let price = i128::from(fill.fill_price) * NANO;
+    let moved = floored_price_nano(fill, percentage.ppb, floor);
+    let per_unit = match fill.side {
+        Side::Sell => price - moved,
+        Side::Buy => moved - price,
+    };
+    per_unit * i128::from(fill.quantity)
 }
 
 pub fn pct_cost_paise(fills: &[Fill], percentage: Percentage) -> Option<i64> {
@@ -35,12 +52,19 @@ pub fn pct_cost_paise(fills: &[Fill], percentage: Percentage) -> Option<i64> {
 }
 
 pub fn moved_price_nano(fill: &Fill, ppb: i64) -> i128 {
+    floored_price_nano(fill, ppb, None)
+}
+
+pub fn floored_price_nano(fill: &Fill, ppb: i64, floor: Option<i64>) -> i128 {
     let price = i128::from(fill.fill_price);
     if fill.is_settlement() {
         return price * NANO;
     }
     match fill.side {
-        Side::Sell => price * (NANO - i128::from(ppb)),
+        Side::Sell => {
+            let moved = price * (NANO - i128::from(ppb));
+            floor.map_or(moved, |floor| moved.max(i128::from(floor) * NANO))
+        }
         Side::Buy => price * (NANO + i128::from(ppb)),
     }
 }
@@ -77,6 +101,7 @@ pub fn book(
     tables: &Tables<'_>,
     exchange: Exchange,
     kind: InstrumentKind,
+    floor: Option<i64>,
 ) -> Booked {
     if fill.is_settlement() {
         return Booked {
@@ -87,10 +112,10 @@ pub fn book(
     }
     let moved = percentage.filter(|percentage| in_scope(percentage.scope, fill));
     let price_nano = match moved {
-        Some(percentage) => moved_price_nano(fill, percentage.ppb),
+        Some(percentage) => floored_price_nano(fill, percentage.ppb, floor),
         None => i128::from(fill.fill_price) * NANO,
     };
-    let pct_nano = percentage.map(|percentage| pct_cost_nano(fill, percentage));
+    let pct_nano = percentage.map(|percentage| floored_cost_nano(fill, percentage, floor));
     let charged = (!fill.unfilled_at_close).then(|| {
         charge(
             tables,

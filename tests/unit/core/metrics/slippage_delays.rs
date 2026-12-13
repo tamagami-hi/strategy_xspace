@@ -67,6 +67,7 @@ fn analysed_at(delay_seconds: u64) -> (Day, SlippageAnalysis) {
         trades: &trades,
         kept: &kept,
         percentage: None,
+        on_candles: false,
     });
     (day, analysis)
 }

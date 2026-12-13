@@ -221,6 +221,7 @@ fn base_view(
         intraday: document.strategy_type == StrategyType::Intraday,
         books: Books::of(document),
         special_days: simulated.special_days.clone(),
+        on_candles: input.fields.data_mode == DataMode::Ohlc,
     };
     let stored = Stored {
         fills: &simulated.fills,

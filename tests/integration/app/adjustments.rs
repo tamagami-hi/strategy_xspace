@@ -120,6 +120,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
+        on_candles: false,
     };
     let stored = Stored {
         fills: &fills,

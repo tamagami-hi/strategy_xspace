@@ -269,6 +269,7 @@ fn sim7_a_rounded_settlement_keeps_exact_event_provenance_timing_and_adjustment_
             &tables(true),
             crate::exchange::Exchange::Nse,
             InstrumentKind::IndexOption,
+            None,
         );
         assert_eq!(booked.pct_nano, Some(0));
         assert_eq!(booked.charged.unwrap().components, exit.charges);

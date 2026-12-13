@@ -129,5 +129,6 @@ pub fn run(plan: bool) -> Run<'static> {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
+        on_candles: false,
     }
 }

@@ -1,6 +1,6 @@
 use super::filters::{SPECIAL_SESSIONS, kept, removed_on};
 use super::lost::lost_dates;
-use super::slippage::{Booked, Percentage, book, trade_kind};
+use super::slippage::{Booked, Percentage, book, sale_floor, trade_kind};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -46,6 +46,7 @@ pub struct Run<'a> {
     pub intraday: bool,
     pub books: Books,
     pub special_days: BTreeSet<Date>,
+    pub on_candles: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -134,9 +135,10 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
+            let floor = sale_floor(fill, kind, run.on_candles);
             (
                 fill.fill_id,
-                book(fill, percentage, &run.tables, run.exchange, kind),
+                book(fill, percentage, &run.tables, run.exchange, kind, floor),
             )
         })
         .collect();
@@ -382,3 +384,7 @@ mod path_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/books.rs"]
 mod books_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/adjust/view_floor.rs"]
+mod floor_tests;

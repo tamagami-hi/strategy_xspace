@@ -34,6 +34,7 @@ fn a_sale_of_100_rupees_at_half_a_percent_is_booked_at_99_50_and_a_purchase_at_1
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.pct_nano, Some(3_250 * NANO));
     let moved = trade(
@@ -58,6 +59,7 @@ fn a_moved_price_and_its_percentage_stay_exact_below_the_paisa() {
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.pct_nano, Some(10_140 * 5_000_000 * 65));
 }
@@ -87,6 +89,7 @@ fn a_scope_narrows_the_percentage_to_entries_or_exits() {
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.pct_nano, Some(0));
     let unmoved = trade(
@@ -109,6 +112,7 @@ fn with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge() {
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.pct_nano, None);
     let unmoved = trade(
@@ -130,6 +134,7 @@ fn with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge() {
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.charged, None);
 }
@@ -175,6 +180,7 @@ fn a_settlement_is_outside_every_percentage_scope_and_keeps_its_stored_charges()
             &tables(true),
             Exchange::Nse,
             InstrumentKind::IndexOption,
+            None,
         );
         assert_eq!(booked.pct_nano, Some(0));
         assert_eq!(booked.charged.unwrap().components, settlement.charges);
@@ -190,8 +196,68 @@ fn a_settlement_is_outside_every_percentage_scope_and_keeps_its_stored_charges()
         &tables(true),
         Exchange::Nse,
         InstrumentKind::IndexOption,
+        None,
     );
     assert_eq!(booked.charged.unwrap().exact_e27, None);
+}
+
+#[test]
+fn on_candles_an_option_sale_s_percentage_stops_at_the_5_paise_floor() {
+    let sold = sale(6);
+    let half = Percentage {
+        ppb: 500_000_000,
+        scope: SlippageScope::EveryFill,
+    };
+    let floor = sale_floor(&sold, InstrumentKind::IndexOption, true);
+    assert_eq!(floor, Some(5));
+    assert_eq!(floored_price_nano(&sold, half.ppb, floor), 5 * NANO);
+    assert_eq!(floored_cost_nano(&sold, half, floor), 65 * NANO);
+    let booked = book(
+        &sold,
+        Some(half),
+        &tables(true),
+        Exchange::Nse,
+        InstrumentKind::IndexOption,
+        floor,
+    );
+    assert_eq!(booked.pct_nano, Some(65 * NANO));
+    let at_floor = trade(
+        sold.date,
+        Exchange::Nse,
+        InstrumentKind::IndexOption,
+        Side::Sell,
+        5,
+        65,
+    );
+    assert_eq!(booked.charged, Some(charge(&tables(true), &at_floor)));
+    let above = sale(10_000);
+    let floor = sale_floor(&above, InstrumentKind::IndexOption, true);
+    assert_eq!(floored_cost_nano(&above, half, floor), 5_000 * 65 * NANO);
+    let under = sale(3);
+    let floor = sale_floor(&under, InstrumentKind::IndexOption, true);
+    assert_eq!(floored_price_nano(&under, half.ppb, floor), 3 * NANO);
+    assert_eq!(floored_cost_nano(&under, half, floor), 0);
+}
+
+#[test]
+fn no_floor_for_a_purchase_a_future_an_equity_or_a_per_second_run() {
+    let sold = sale(6);
+    let bought = Fill {
+        side: Side::Buy,
+        ..sold.clone()
+    };
+    assert_eq!(sale_floor(&bought, InstrumentKind::IndexOption, true), None);
+    assert_eq!(sale_floor(&sold, InstrumentKind::IndexOption, false), None);
+    for kind in [
+        InstrumentKind::IndexFuture,
+        InstrumentKind::StockFuture,
+        InstrumentKind::Equity,
+        InstrumentKind::EquityIntraday,
+        InstrumentKind::EquityDelivery,
+    ] {
+        assert_eq!(sale_floor(&sold, kind, true), None);
+    }
+    assert_eq!(floored_price_nano(&sold, 500_000_000, None), 3 * NANO);
 }
 
 mod equity_kind {

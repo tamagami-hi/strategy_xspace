@@ -40,6 +40,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
         intraday: true,
         books: Books::one(),
         special_days: Default::default(),
+        on_candles: false,
     };
     let stored = Stored {
         fills: &simulated.fills,
