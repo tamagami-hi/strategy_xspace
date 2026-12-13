@@ -1,0 +1,127 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { changes, json } from '../pages/admin/serve'
+import { renderAt } from '../support/routed'
+import { DETAIL } from './fixtures'
+import { drawn, resetCharts } from './plotting'
+import { RUN, runRoutes } from './serveRun'
+
+vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
+vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
+
+const ATTRIBUTION = '/api/v1/analyses/g1'
+const LISTED = { analysis_id: 'g1', adjustment_id: null, kind: 'attribution', status: 'done' }
+const DONE = {
+  id: 'g1',
+  status: 'done',
+  kind: 'attribution',
+  subject_kind: 'run',
+  subject_ids: ['r1'],
+  adjustment_id: null,
+  parameters: {},
+  seed: '1',
+  starts_after_ts: null,
+  summary: null,
+  figures: ['attribution_stack'],
+  tables: ['attribution_days', 'attribution_book'],
+}
+const STACK = { data: [{ type: 'bar', x: ['2026-10-26'], y: [5120.25] }], layout: { title: { text: 'Stack' } } }
+const NO_RATE = 'every held day with an option needs the risk-free rate in force'
+
+function item(patch: object) {
+  return { value: null, n: 2, ci: null, method: 'a method', params: {}, seed: null, unit: '₹', ...patch }
+}
+
+const REPORT = {
+  status: 'complete',
+  failed: [],
+  missing: {},
+  items: {
+    'attribution.delta': item({ value: -1_250.5 }),
+    'attribution.gamma': item({ value: -3_400 }),
+    'attribution.theta': item({ value: 5_120.25 }),
+    'attribution.vega': item({ needs: NO_RATE, n: 1 }),
+    'attribution.execution': item({ value: -80 }),
+    'attribution.residual': item({ value: 12 }),
+    'attribution.unread': item({ value: 0 }),
+    'attribution.residual_share': item({ value: 0.0125, unit: 'ratio' }),
+    'attribution.coverage': item({ value: 0.98, unit: 'ratio', n: 400 }),
+  },
+}
+
+function opened(routes: Record<string, unknown>, analyses: object[] = [LISTED], detail: object = {}) {
+  const shown = renderAt(
+    '/runs/r1',
+    runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, ...detail, analyses }), ...routes } as never),
+  )
+  const group = async () => {
+    await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+    return screen.findByRole('region', { name: 'Greek attribution' })
+  }
+  return { ...shown, group }
+}
+
+async function tileOf(group: HTMLElement, name: string) {
+  const tile = await within(group).findByRole('group', { name })
+  return tile.textContent ?? ''
+}
+
+describe("the performance tab's Greek attribution", () => {
+  beforeEach(resetCharts)
+
+  it('shows each Greek part of the gross, unknown with its reason, and the stack, once the attribution is done', async () => {
+    const { group } = opened({
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/report`]: json(REPORT),
+      [`GET ${ATTRIBUTION}/figures/attribution_stack`]: json(STACK),
+    })
+    const found = await group()
+    expect(await tileOf(found, 'Theta P&L')).toContain('₹5,120.25')
+    expect(await tileOf(found, 'Gamma P&L')).toContain('-₹3,400.00')
+    expect(await tileOf(found, 'Delta P&L')).toContain('-₹1,250.50')
+    const vega = await tileOf(found, 'Vega P&L')
+    expect(vega).toContain(`needs ${NO_RATE}`)
+    expect(vega).not.toMatch(/₹/)
+    expect(await tileOf(found, 'Residual as a share of gross')).toContain('1.25%')
+    expect(await within(found).findByRole('img', { name: 'P&L by Greek' })).toBeInTheDocument()
+    expect(drawn.map((each) => each.label)).toContain('P&L by Greek')
+    expect(within(found).getByRole('link', { name: 'Open the attribution' })).toHaveAttribute('href', '/analyses/g1')
+    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+  })
+
+  it('says the attribution is being worked out while it is queued, with when it starts', async () => {
+    const queued = { ...DONE, status: 'queued', starts_after_ts: Date.parse('2026-10-19T15:40:00+05:30') }
+    const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(queued) }, [{ ...LISTED, status: 'queued' }])
+    const found = await group()
+    expect(
+      await within(found).findByText('Working out the attribution: analysis queued, starts after 15:40'),
+    ).toBeInTheDocument()
+    expect(within(found).queryByRole('group')).not.toBeInTheDocument()
+  })
+
+  it('offers a view with no attribution, as every older run has, to work it out', async () => {
+    const asked = { analysis_id: 'g2', job_id: 'j2', starts_after_ts: null }
+    const { sent, group } = opened({ 'POST /api/v1/analyses': json(asked, 202) }, [])
+    const found = await group()
+    expect(within(found).getByText('No attribution has been worked out for this view.')).toBeInTheDocument()
+    await userEvent.click(within(found).getByRole('button', { name: 'Work out the attribution' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
+    expect(await within(found).findByText('analysis requested')).toBeInTheDocument()
+  })
+
+  it('offers a grantee no request', async () => {
+    const { group } = opened({}, [], { shared_by: 'ben' })
+    const found = await group()
+    expect(within(found).getByText('No attribution has been worked out for this view.')).toBeInTheDocument()
+    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+  })
+
+  it('reads nothing of the attribution while the run page shows its overview', async () => {
+    const { sent } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(REPORT) })
+    await screen.findByRole('tab', { name: 'Overview' })
+    await screen.findByRole('region', { name: 'Equity' })
+    expect(sent.filter((each) => each.path.startsWith(ATTRIBUTION))).toEqual([])
+  })
+})

@@ -1,19 +1,17 @@
-import { useAnalysis, useReport, useRequestAnalysis } from '../api/queries/analyses'
+import { useReport } from '../api/queries/analyses'
 import type { Metrics, RunAnalysis } from '../api/types'
 import type { AnalysisItem, AnalysisReport } from '../api/types/analyses'
 import { Card } from '../components/Card'
 import { ReadFailure } from '../components/ReadFailure'
 import { counted } from '../format/counts'
 import { UNKNOWN } from '../format/unknown'
-import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
-import { endedText, requestedText, unfinishedText } from './analysisStatus'
 import { valueText } from './analysisValues'
 import { percentText } from './measureText'
+import { ReadBody, type ReadView } from './ReadGroup'
 import { EXCL_BROKERAGE, NEEDS_CAPITAL_TEXT, TileGrid, type TileView } from './Tiles'
 
 const MARGIN = 'margin'
-const DONE = 'done'
 const LABEL = 'exchange margin, latest published parameters, no broker add-ons'
 const PEAK = 'margin.peak_margin'
 const SHARE = 'margin.peak_margin_share_of_capital'
@@ -27,14 +25,10 @@ const KNOWN_ON_PEAK = 'margin.return_on_peak_margin_known_days'
 const NOT_IN_REPORT = 'not in this report'
 const AGAIN = 'Work out the margin again for it'
 
-export interface MarginView {
-  run: string
-  adjustment: string | null
+export interface MarginView extends ReadView {
   margin: RunAnalysis | null
   metrics: Metrics | undefined
   capitalPaise: number | null
-  canRequest: boolean
-  starts: number | null
 }
 
 function said(item: AnalysisItem | undefined, key: string) {
@@ -141,70 +135,16 @@ function MarginTiles({ id, metrics, capitalPaise }: { id: string; metrics: Metri
   )
 }
 
-function WorkItOut({ view, text }: { view: MarginView; text: string }) {
-  const request = useRequestAnalysis()
-  const ask = () =>
-    request.mutate({
-      subject_kind: 'run',
-      subject_ids: [view.run],
-      kind: MARGIN,
-      parameters: {},
-      ...(view.adjustment === null ? {} : { adjustment_id: view.adjustment }),
-    })
-  if (request.data) {
-    return <p className={styles.note}>{requestedText(request.data.starts_after_ts)}</p>
-  }
-  return (
-    <>
-      <p className={styles.note}>{text}</p>
-      {view.canRequest && (
-        <div>
-          <button type="button" disabled={request.isPending} onClick={ask}>
-            Work out the margin
-          </button>
-        </div>
-      )}
-      <Problems error={request.error} />
-    </>
-  )
-}
-
-function Followed({ view, margin }: { view: MarginView; margin: RunAnalysis }) {
-  const analysis = useAnalysis(margin.analysis_id)
-  const detail = analysis.data
-  const status = detail?.status ?? (analysis.error ? null : margin.status)
-  const unfinished = unfinishedText(status, detail?.starts_after_ts ?? view.starts)
-  if (unfinished !== null) {
-    return <p className={styles.note}>Working out the margin: {unfinished}</p>
-  }
-  const ended = endedText(status, detail?.summary)
-  if (ended !== null) {
-    return <WorkItOut view={view} text={ended} />
-  }
-  if (analysis.error) {
-    return <ReadFailure what="The margin" query={analysis} />
-  }
-  if (detail === undefined) {
-    return <p className={styles.note}>Reading the margin…</p>
-  }
-  return <MarginTiles id={margin.analysis_id} metrics={view.metrics} capitalPaise={view.capitalPaise} />
-}
-
-function Worked({ view, margin }: { view: MarginView; margin: RunAnalysis }) {
-  if (margin.status === DONE) {
-    return <MarginTiles id={margin.analysis_id} metrics={view.metrics} capitalPaise={view.capitalPaise} />
-  }
-  return <Followed view={view} margin={margin} />
-}
-
 export function MarginGroup(view: MarginView) {
+  const read = {
+    view,
+    kind: MARGIN,
+    what: MARGIN,
+    shown: (id: string) => <MarginTiles id={id} metrics={view.metrics} capitalPaise={view.capitalPaise} />,
+  }
   return (
     <Card title="Margin used" description={`The margin the positions blocked beside the capital entered: ${LABEL}.`}>
-      {view.margin === null ? (
-        <WorkItOut view={view} text="No margin has been worked out for this view." />
-      ) : (
-        <Worked view={view} margin={view.margin} />
-      )}
+      <ReadBody read={read} row={view.margin} />
     </Card>
   )
 }

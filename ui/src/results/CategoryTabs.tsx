@@ -8,6 +8,7 @@ import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { Card } from '../components/Card'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import styles from '../styles/results.module.css'
+import { AttributionGroup, type AttributionView } from './AttributionGroup'
 import { PERFORMANCE, RISK, type Section } from './categories'
 import { LineChart, underwater } from './Charts'
 import { SlippageSection } from './slippage/SlippageSection'
@@ -74,6 +75,7 @@ export function PerformanceTab({
   days,
   basis,
   charts,
+  attribution,
 }: {
   run: string
   view: string
@@ -82,11 +84,12 @@ export function PerformanceTab({
   days: DayRow[] | undefined
   basis: TileBasis
   charts: ViewCharts
+  attribution: AttributionView
 }) {
   if (!metrics) {
     return <p className={styles.note}>Reading the metrics…</p>
   }
-  return PERFORMANCE.map((section) => (
+  const sections = PERFORMANCE.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
       {section.title === 'Returns' && <ReturnCharts days={days} capitalPaise={basis.capitalPaise} charts={charts} unknown={basis.unknown} />}
       {SECTION_CHARTS[section.title] && (
@@ -99,6 +102,12 @@ export function PerformanceTab({
       {section.title === 'Costs' && <SlippageSection run={run} view={view} delay={delay} />}
     </SectionCard>
   ))
+  return (
+    <>
+      {sections}
+      <AttributionGroup {...attribution} />
+    </>
+  )
 }
 
 function AppUnderwater({ run, view, unknown }: { run: string; view: string; unknown: Unknowns | undefined }) {

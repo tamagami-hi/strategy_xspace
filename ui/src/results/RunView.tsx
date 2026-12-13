@@ -25,7 +25,7 @@ import type { KeptDays } from './tradeFilters'
 import { Unverified } from './Unverified'
 import { ViewName } from './ViewName'
 import { ViewPicker } from './ViewPicker'
-import { analysesOf, marginOf } from './viewAnalyses'
+import { analysesOf, attributionOf, marginOf } from './viewAnalyses'
 import { useViewCharts } from './WorkerChart'
 
 const TABS = [
@@ -220,6 +220,13 @@ export function RunView({ state }: { state: RunViewState }) {
             days={days}
             basis={basis}
             charts={charts}
+            attribution={{
+              run: detail.id,
+              adjustment: charts.adjustment,
+              attribution: attributionOf(analysesOf(detail, charts.adjustment, applied)),
+              canRequest: owner,
+              starts: charts.starts,
+            }}
           />
         )}
         {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} charts={charts} />}

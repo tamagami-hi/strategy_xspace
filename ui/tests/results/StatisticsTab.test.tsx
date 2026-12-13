@@ -267,6 +267,18 @@ describe('the statistics tab', () => {
     expect(options.map((option) => option.textContent)).toEqual(['full, done', 'margin, done'])
   })
 
+  it('opens on the full analysis, not the attribution every run now works out after it', async () => {
+    const attribution = { analysis_id: 'an4', adjustment_id: null, kind: 'attribution', status: 'done' }
+    const { region } = await openAnalysis({
+      [`GET ${RUN}`]: RUN_WITH([LISTED, attribution]),
+      [`GET ${ANALYSIS}`]: json(DONE),
+      'GET /api/v1/analyses/an4': json({ ...DONE, id: 'an4', kind: 'attribution', figures: [], tables: [] }),
+    })
+    expect(await within(region).findByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
+    const options = within(within(region).getByLabelText('Analysis')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(['full, done', 'attribution, done'])
+  })
+
   it('opens on the margin when the view has no other analysis', async () => {
     const margin = { analysis_id: 'an3', adjustment_id: null, kind: 'margin', status: 'done' }
     const { region } = await openAnalysis({
