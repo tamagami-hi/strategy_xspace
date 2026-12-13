@@ -105,7 +105,7 @@ fn an_iron_condor_keeps_its_credit_between_its_short_strikes_and_loses_the_wing_
     near(bounded(payoff.max_profit()), 4_875.0);
     near(bounded(payoff.max_loss()), -11_375.0);
     let ratio = risk_reward(payoff.max_profit(), payoff.max_loss()).unwrap();
-    near(ratio, 4_875.0 / 11_375.0);
+    near(ratio, 11_375.0 / 4_875.0);
 }
 
 #[test]

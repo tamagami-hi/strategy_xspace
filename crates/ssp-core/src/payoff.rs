@@ -175,7 +175,7 @@ fn joined(found: &mut Vec<Interval>, next: Interval) {
 pub fn risk_reward(profit: Extreme, loss: Extreme) -> Option<f64> {
     match (profit, loss) {
         (Extreme::Bounded(profit), Extreme::Bounded(loss)) if profit > 0.0 && loss < 0.0 => {
-            Some(profit / -loss)
+            Some(-loss / profit)
         }
         _ => None,
     }

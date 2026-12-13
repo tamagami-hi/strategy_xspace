@@ -169,7 +169,7 @@ async fn an_iron_fly_keeps_its_credit_at_its_body_and_loses_the_wing_less_it() {
     );
     assert_eq!(answer["max_loss_unbounded"], false, "{answer}");
     let ratio = answer["risk_reward"].as_f64().unwrap();
-    assert!((ratio - 13_975.0 / 5_525.0).abs() < 1e-9, "{answer}");
+    assert!((ratio - 5_525.0 / 13_975.0).abs() < 1e-9, "{answer}");
     priced.app.stop().await;
 }
 

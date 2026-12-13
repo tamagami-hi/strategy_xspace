@@ -41,10 +41,10 @@ describe('the simulator payoff', () => {
     expect(screen.getByRole('img', { name: 'Payoff at expiry and today' })).toBeInTheDocument()
   })
 
-  it('shows risk/reward as the max loss over the max profit', async () => {
-    await payoffShown(payoffOf({ max_loss_paise: -2_605_200, max_loss_unbounded: false, risk_reward: 0.5 }))
-    await waitFor(() => expect(figure('Risk/reward')).toHaveTextContent('2.00'))
-    expect(figure('Risk/reward')).not.toHaveTextContent('0.50')
+  it("shows the server's risk/reward, the max loss over the max profit, and works none of its own (Q176)", async () => {
+    await payoffShown(payoffOf({ max_loss_paise: -2_605_200, max_loss_unbounded: false, risk_reward: 1.75 }))
+    await waitFor(() => expect(figure('Risk/reward')).toHaveTextContent('1.75'))
+    expect(figure('Risk/reward')).not.toHaveTextContent('2.00')
   })
 
   it('says why risk/reward is unknown when a side has no loss', async () => {
