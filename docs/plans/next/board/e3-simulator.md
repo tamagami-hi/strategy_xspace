@@ -2,6 +2,8 @@
 
 **Milestone:** E3, group plans, in tally's ledger. **Who:** cloud for T2 to T5 and T7, plus T6's docs. Local for T6's records and the deploy.
 
+**Changed by [the answers of 2026-12-13](../../../engine/reports/2026-12-13/answers.md):** T3 to T7 landed in round 3. New: T10, the simulator's answers (PRJ-18, UI-18 to UI-20, Q121 to Q130) after the fixes F8 to F10: the README's row 34.
+
 **The plan is `docs/plans/next/option-simulator.md`.** Read §1 to §8 first; this file adds the per-task detail. The operator's example is AlgoTest's option simulator, screen by screen as §5 lists it. Build an original page in this app's own look (UI-2), not a copy.
 
 **The decisions** (2026-12-11, Q-110 to Q-115):

@@ -2,6 +2,8 @@
 
 **Milestone:** E1, group engine, in tally's ledger. **Who:** cloud for T1 to T5, plus the docs of T6; local for T6's records and the real-data checks.
 
+**Changed by [the answers of 2026-12-13](../../../engine/reports/2026-12-13/answers.md):** T3 now covers a stock strategy's options too, from the stock's `CHAIN/` candles (row 160, PRJ-17, SID-5, SIM-27); T5 is ENG-12's one range across both sources, not ENG-4's (row 161). New: T7 bars from 1-minute candles (BAR-8), T8 `bar()` on candles (SPEC-26), T9 settlement and floors (SIM-25 to SIM-27), T10 the data choice in the setups (PRJ-17, UI-17): the README's rows 29 to 32. The answers' fixes F3 and F4 apply to T2.
+
 ## What exists (C1, built and live on the test stack)
 
 - **An ohlc run** (`data_mode: "ohlc"`, with `candles: {path, slippage_paise, iv}` and `bar_timeframe: "1m"`) runs a builder strategy on FYERS's 1-minute candles. The method, SIM-24, as built:

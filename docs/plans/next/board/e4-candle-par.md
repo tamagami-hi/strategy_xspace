@@ -2,6 +2,8 @@
 
 **Milestone:** E4, group market_data, in tally's ledger. **Who:** cloud for T1, T2, T3 and T5, plus T4's docs. Local for T4's records and the real-data checks.
 
+**Changed by [the answers of 2026-12-13](../../../engine/reports/2026-12-13/answers.md):** T2, T3, T5 and T6 landed in round 3. New: T7, ids follow the candles (SID-6, SID-7, rows 169 to 172), and T8, the market fixes F1 to F7: the README's rows 28 and 33.
+
 **Background:** since D73, a replay opens a FYERS 1-minute candle day with `source: "candles"`:
 - the open is in `crates/ssp-app/src/http/replays/candle_open.rs`;
 - the day is `ssp_core::candles::replay_day::CandleReplayDay`;

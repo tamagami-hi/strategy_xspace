@@ -2,6 +2,8 @@
 
 **Milestone:** E5, group plans, in tally's ledger. **Who:** cloud for T1 and T2's docs; local for T2's records.
 
+**Changed by [the answers of 2026-12-13](../../../engine/reports/2026-12-13/answers.md):** T1 landed in round 3. The ladder's factor (UI-18) and colours (UI-20) are E3 T10's, the README's row 34.
+
 **The decision, UI-15** (the operator, 2026-12-11): "for the fibo ladder indicator, i would like to apply it on every chart, i.e. an option to use it on every chart, they should give the results according the timeframe the chart is set to display." Recorded as: the Fibonacci ladder is an indicator every chart offers, off until turned on, and worked on the chart's own timeframe, so its EMAs count that chart's bars.
 
 ## What the ladder is today (D48)
