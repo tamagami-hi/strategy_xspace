@@ -1,6 +1,7 @@
 use super::input::{DAY_BUDGET_BYTES, LeftOut, RunError};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
+use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, ClockError, DaySource, Opens};
 use crate::store::day_source::{StoreAccess, StoredDaySource};
@@ -100,29 +101,45 @@ impl VixDay {
         day.map_or(Self::Missing, Self::Chain)
     }
 
-    fn day(&self) -> Option<&DayColumns> {
+    fn read(&self) -> Option<Read<'_>> {
         match self {
             Self::Missing => None,
-            Self::Chain(day) => Some(day),
-            Self::Sources(day) => day.chain(),
+            Self::Chain(day) => Some(Read::Columns(day)),
+            Self::Sources(day) => match (day.chain(), day.candle_vix()) {
+                (Some(chain), _) => Some(Read::Columns(chain)),
+                (None, vix) => vix.map(Read::Candles),
+            },
         }
     }
 
     pub fn at_or_before(&self, second: u64) -> Option<i64> {
-        let day = self.day()?;
-        day.vix(day.at_or_before(second)?)
+        match self.read()? {
+            Read::Columns(day) => day.vix(day.at_or_before(second)?),
+            Read::Candles(vix) => vix.at_or_before(second),
+        }
     }
 
     pub fn first_from(&self, second: u64) -> Option<(u64, Option<i64>)> {
-        let day = self.day()?;
-        let frame = day.first_from(second);
-        (frame < day.len()).then(|| (day.second(frame), day.vix(frame)))
+        match self.read()? {
+            Read::Columns(day) => {
+                let frame = day.first_from(second);
+                (frame < day.len()).then(|| (day.second(frame), day.vix(frame)))
+            }
+            Read::Candles(vix) => vix.first_from(second),
+        }
     }
 
     pub fn last_before(&self, second: u64) -> Option<i64> {
-        let day = self.day()?;
-        day.vix(day.first_from(second).checked_sub(1)?)
+        match self.read()? {
+            Read::Columns(day) => day.vix(day.first_from(second).checked_sub(1)?),
+            Read::Candles(vix) => vix.last_before(second),
+        }
     }
+}
+
+enum Read<'a> {
+    Columns(&'a DayColumns),
+    Candles(&'a CandleVix),
 }
 
 #[cfg(test)]

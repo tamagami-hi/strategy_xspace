@@ -1,6 +1,6 @@
 use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
 use super::candle_bars::DayBars;
-use super::candle_run::{candle_timeframe, reads_volume};
+use super::candle_run::{candle_timeframe, reads_vix, reads_volume};
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
 use super::session::RunDays;
@@ -61,6 +61,7 @@ pub(super) fn simulate_stock(
         .at(timeframe)
         .with_sessions(sessions.clone())
         .with_traded(traded)
+        .with_vix(reads_vix(document))
         .with_chain(|chain| {
             chain
                 .at(timeframe)
@@ -256,3 +257,7 @@ mod volume_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_bars.rs"]
 mod bar_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_vix.rs"]
+mod vix_tests;

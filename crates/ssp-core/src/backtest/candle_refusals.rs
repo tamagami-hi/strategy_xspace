@@ -103,22 +103,12 @@ fn refused_stock(document: &Document, symbol: &str) -> Option<String> {
     if reads_chain {
         return None;
     }
-    let compiled = programs(document);
-    if compiled
+    programs(document)
         .iter()
         .any(|program| !program.straddle_vwaps().is_empty())
-    {
-        return Some(format!(
+        .then(|| format!(
             "a straddle VWAP is worked from an option chain's candles, which a stock strategy ({symbol}) on its equity and futures does not read"
-        ));
-    }
-    let reads_vix = document.filters.vix.is_some()
-        || compiled
-            .iter()
-            .any(|program| !program.vix_origins().is_empty());
-    reads_vix.then(|| format!(
-        "India VIX is read from an option chain's candles, which a stock strategy ({symbol}) on its equity and futures does not read"
-    ))
+        ))
 }
 
 fn reads_candles(program: &Program) -> bool {

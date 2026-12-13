@@ -12,6 +12,7 @@ use crate::candles::replay_day::equity_symbol;
 use crate::candles::stock_bars::stock_bars;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
 use crate::candles::stock_traded::StockTraded;
+use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
@@ -40,6 +41,7 @@ pub struct StockSource {
     needs: StockNeeds,
     chain: Option<PathSource>,
     traded: bool,
+    vix: bool,
     timeframe: Timeframe,
     sessions: Arc<[SessionRow]>,
     day_budget_bytes: usize,
@@ -62,6 +64,7 @@ impl StockSource {
             needs,
             chain,
             traded: false,
+            vix: false,
             timeframe: Timeframe::MINUTE,
             sessions: Arc::from([]),
             day_budget_bytes: DAY_BUDGET_BYTES,
@@ -77,6 +80,10 @@ impl StockSource {
 
     pub fn with_traded(self, traded: bool) -> Self {
         Self { traded, ..self }
+    }
+
+    pub fn with_vix(self, vix: bool) -> Self {
+        Self { vix, ..self }
     }
 
     pub fn at(self, timeframe: Timeframe) -> Self {
@@ -289,10 +296,26 @@ impl StockSource {
                 }
             }
         };
-        Ok(match read.filter(|_| self.traded) {
+        let walked = match read.filter(|_| self.traded) {
             Some((minutes, _)) => walked.with_stock_traded(StockTraded::of(&self.symbol, &minutes)),
             None => walked,
+        };
+        Ok(match self.own_vix(date)? {
+            Some(vix) => walked.with_candle_vix(vix),
+            None => walked,
         })
+    }
+
+    fn own_vix(&self, date: Date) -> Result<Option<CandleVix>, PathDayError> {
+        match self.vix && self.chain.is_none() {
+            true => CandleVix::read(
+                &self.root,
+                date,
+                (self.timeframe, self.close_on(date)),
+                self.order,
+            ),
+            false => Ok(None),
+        }
     }
 }
 

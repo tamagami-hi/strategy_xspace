@@ -16,7 +16,7 @@ use crate::tables::{
     SessionRow,
 };
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 use time::macros::{date, time};
 
@@ -105,13 +105,21 @@ pub fn run_document(
     fields: RunFields,
     slippage_paise: u32,
 ) -> (TempDir, Result<RunSummary, RunError>) {
-    let root = sids();
+    run_document_in(&sids(), bench, (symbol, document), (fields, slippage_paise))
+}
+
+pub fn run_document_in(
+    root: &Path,
+    bench: &OhlcBench,
+    (symbol, document): (&str, Value),
+    (fields, slippage_paise): (RunFields, u32),
+) -> (TempDir, Result<RunSummary, RunError>) {
     let candles = CandleRun {
         slippage_paise,
-        ..candles(&root, PathOrder::Colour)
+        ..candles(root, PathOrder::Colour)
     };
     let inputs = CandleInputs {
-        root: &root,
+        root,
         timeframe: crate::candles::names::Timeframe::MINUTE,
         lot_sizes: &bench.lot_sizes,
         charges: &bench.charges,

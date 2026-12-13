@@ -236,6 +236,13 @@ pub(super) fn reads_volume(document: &Document) -> bool {
     })
 }
 
+pub(super) fn reads_vix(document: &Document) -> bool {
+    document.filters.vix.is_some()
+        || programs(document)
+            .iter()
+            .any(|program| !program.vix_origins().is_empty())
+}
+
 struct Walking<'a> {
     source: &'a PathSource,
     candles: &'a CandleRun<'a>,

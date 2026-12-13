@@ -17,6 +17,7 @@ pub mod stock_bars;
 pub mod stock_matrix;
 pub mod stock_source;
 pub mod stock_traded;
+pub mod stock_vix;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/support.rs"]

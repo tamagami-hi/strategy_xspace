@@ -87,14 +87,13 @@ fn a_stock_strategy_on_coarser_candles_is_taken_as_an_index_s_is() {
 }
 
 #[test]
-fn a_stock_strategy_reading_india_vix_is_refused_naming_why() {
-    let mut document = on_a_stock("M&M", json!([equity()]));
-    document["filters"]["vix"] = json!({ "op": "above", "value_x100": 1500, "at": "entry" });
-    let refused = refusal(document, Some(BarTimeframe::M1)).unwrap_err();
-    assert!(
-        refused.starts_with("India VIX is read from an option chain's candles"),
-        "{refused}"
-    );
+fn a_stock_strategy_reading_india_vix_is_taken() {
+    let mut filtered = on_a_stock("M&M", json!([equity()]));
+    filtered["filters"]["vix"] = json!({ "op": "above", "value_x100": 1500, "at": "entry" });
+    assert_eq!(refusal(filtered, Some(BarTimeframe::M1)), Ok(()));
+    let mut condition = on_a_stock("M&M", json!([equity()]));
+    condition["exit_conditions"] = json!([{ "exit": "all", "expr": "vix > 15" }]);
+    assert_eq!(refusal(condition, Some(BarTimeframe::M5)), Ok(()));
 }
 
 #[test]
