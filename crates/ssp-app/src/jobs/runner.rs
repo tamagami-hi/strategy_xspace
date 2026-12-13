@@ -161,7 +161,7 @@ impl Runner {
             rate_import::after_close(&self.pool, rates, &hold, watch, now).await?;
         }
         if let Some(root) = &self.candles {
-            candle_watch::after_change(&self.pool, root, &mut watch.candles, now).await?;
+            candle_watch::after_change(&self.pool, root, &hold, &mut watch.candles, now).await?;
         }
         if hold.holds_work() {
             return Ok(());
