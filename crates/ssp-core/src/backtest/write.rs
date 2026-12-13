@@ -39,6 +39,7 @@ fn write_base_view(folder: &Path, base: &Adjusted) -> Result<(), ResultsError> {
     write_table(&view.join(DAILY_FILE), &base.days)?;
     write_table(&view.join(TRADES_FILE), &base.trades)?;
     write_table(&view.join(POSITIONS_FILE), &base.positions)?;
+    write_json(&view.join(METRICS_FILE), &base.metrics)?;
     Ok(())
 }
 

@@ -337,6 +337,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
         view/                                 written by Rust before the analysis is queued
           view.json  daily.parquet  trades.parquet  positions.parquet   (positions from D63; a view from before has none
                                               until an analysis is asked of it)
+          metrics.json                        the view's metrics (Q143): the base view's a copy of the run's metrics.json,
+                                              an adjustment's its stored metrics; a view from before has none until an
+                                              analysis is asked of it, when ssp-app writes it from the same source
         report.json                           the analysis's numbers, each with its sample size and interval (ANA-2)
         tables/<name>.parquet
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)

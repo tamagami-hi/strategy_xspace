@@ -149,6 +149,7 @@ mod sweep_validation;
 mod sweeps;
 mod teardown;
 mod underlyings;
+mod view_metrics;
 mod walk_forward;
 mod walk_forward_held;
 mod worker_files;

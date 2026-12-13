@@ -189,7 +189,14 @@ pub(super) fn computed(
     write_table(&view.join(DAILY_FILE), &written.adjusted.days).map_err(|e| text(&e))?;
     write_table(&view.join(TRADES_FILE), &written.adjusted.trades).map_err(|e| text(&e))?;
     write_table(&view.join(POSITIONS_FILE), &written.adjusted.positions).map_err(|e| text(&e))?;
-    for name in [VIEW_FILE, DAILY_FILE, TRADES_FILE, POSITIONS_FILE] {
+    write_json(&view.join(METRICS_FILE), &written.adjusted.metrics).map_err(|e| text(&e))?;
+    for name in [
+        VIEW_FILE,
+        DAILY_FILE,
+        TRADES_FILE,
+        POSITIONS_FILE,
+        METRICS_FILE,
+    ] {
         let bytes = fs::metadata(view.join(name)).map_err(|e| text(&e))?.len();
         let bytes = i64::try_from(bytes).map_err(|e| text(&e))?;
         written.bytes = written

@@ -154,6 +154,7 @@ class View:
     equity: pa.Table | None = None
     closed: frozenset | None = None
     hours: tuple | None = None
+    metrics: dict | None = None
 
 
 @dataclass(frozen=True)

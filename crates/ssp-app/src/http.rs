@@ -43,6 +43,7 @@ pub mod sweep_delete;
 pub mod sweep_trials;
 pub mod sweeps;
 pub mod unknowns;
+mod view_metrics;
 pub mod walk_forward;
 
 use crate::admin;

@@ -234,10 +234,17 @@ def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int
     return items, rows, figures
 
 
+def stated(view: View, frame: Frame) -> dict:
+    found = observed(frame)
+    if view.metrics is None:
+        return found
+    return found | {metric: float(view.metrics[metric]) for metric in METRICS}
+
+
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     reps = repetitions(parameters, NAME, REPS)
     frame = frame_of(view)
-    found = observed(frame) if len(frame.net) else None
+    found = stated(view, frame) if len(frame.net) else None
     if found is None:
         return Output(items={})
     if np.isnan(frame.net).any():

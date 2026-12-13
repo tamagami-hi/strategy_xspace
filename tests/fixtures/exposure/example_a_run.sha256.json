@@ -1,7 +1,8 @@
 {
- "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs)",
+ "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs); analysis/base/view/metrics.json added at Q143, the run's metrics.json copied into the base view's folder",
  "files": {
   "analysis/base/view/daily.parquet": "10d4ab4ecb3a4e49aa9939d07bd5cab0532005efc03c9d72acbd4ad6ca3d8879",
+  "analysis/base/view/metrics.json": "684c01b89276bd3847aa12aa9a73a69a1b0c4043f0f8d5e54ab73d7e07f6e89c",
   "analysis/base/view/positions.parquet": "fc2f1aa9bb60d4922f43d9a8ac5501612c4b1a8c1721105679364c935dabd118",
   "analysis/base/view/trades.parquet": "b1ce2e06abc31b564ff64ff1d6f4c951f037e016bae5e7002ba0bcf30151e9aa",
   "analysis/base/view/view.json": "b70149c740c0d1d3fb1390034f4a1c0239de769f0566013aacf40d3c4d641ac0",

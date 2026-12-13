@@ -14,6 +14,7 @@ use std::path::Path;
 use time::macros::date;
 
 const DAY: u64 = 86_400;
+const VIEW_METRICS: &str = "analysis/base/view/metrics.json";
 const KEPT_RUN: &str = include_str!("../../../fixtures/examples/metrics/kept-run.json");
 
 fn object(folder: &Path, name: &str) -> Map<String, Value> {
@@ -38,7 +39,7 @@ fn a_benchmark_changes_one_key_of_metrics_json_one_of_run_json_and_no_other_file
     assert_eq!(names, files_in(plain.path()));
     let others = names
         .iter()
-        .filter(|name| ![METRICS_FILE, RUN_FILE].contains(&name.as_str()));
+        .filter(|name| ![METRICS_FILE, RUN_FILE, VIEW_METRICS].contains(&name.as_str()));
     for name in others {
         let bytes = |folder: &Path| std::fs::read(folder.join(name)).unwrap();
         assert_eq!(bytes(plain.path()), bytes(set.path()), "{name}");
@@ -52,6 +53,10 @@ fn a_benchmark_changes_one_key_of_metrics_json_one_of_run_json_and_no_other_file
     assert_eq!(found.get("needs"), None);
     assert_eq!(needing["needs"], "benchmark");
     assert_eq!(metrics, unset);
+    assert_eq!(
+        object(set.path(), VIEW_METRICS),
+        object(set.path(), METRICS_FILE)
+    );
     let mut record = object(set.path(), RUN_FILE);
     assert_eq!(record.remove("benchmark_sharpe"), Some(json!(1.5)));
     assert_eq!(record, object(plain.path(), RUN_FILE));

@@ -19,8 +19,9 @@ use serde_json::Value;
 use std::path::Path;
 use time::macros::date;
 
-const ALL_FILES: [&str; 12] = [
+const ALL_FILES: [&str; 13] = [
     "analysis/base/view/daily.parquet",
+    "analysis/base/view/metrics.json",
     "analysis/base/view/positions.parquet",
     "analysis/base/view/trades.parquet",
     "analysis/base/view/view.json",
@@ -116,6 +117,8 @@ fn a_run_writes_its_files_and_each_reads_back_with_ssp_schema_1() {
     assert_eq!(record.rows, summary.rows);
     let metrics: Metrics = read_json(&at(METRICS_FILE)).unwrap();
     assert_eq!(metrics, summary.metrics);
+    let copied: Metrics = read_json(&view_dir(folder.path()).join(METRICS_FILE)).unwrap();
+    assert_eq!(copied, summary.metrics);
     let view: ViewRecord = read_json(&view_dir(folder.path()).join("view.json")).unwrap();
     assert_eq!(view.strategy, *strategy());
     assert_eq!(view.settings.slippage_pct_ppb, Some(5_000_000));

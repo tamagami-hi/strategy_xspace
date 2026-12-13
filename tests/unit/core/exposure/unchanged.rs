@@ -9,7 +9,7 @@ use std::path::Path;
 use time::macros::date;
 
 fn kept_bytes(name: &str, bytes: Vec<u8>) -> Vec<u8> {
-    if name != METRICS_FILE {
+    if !name.ends_with(METRICS_FILE) {
         return bytes;
     }
     let text = String::from_utf8(bytes).unwrap();
