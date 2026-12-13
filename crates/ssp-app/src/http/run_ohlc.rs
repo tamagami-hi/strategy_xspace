@@ -31,10 +31,9 @@ pub(crate) enum Purpose {
 }
 
 impl Purpose {
-    fn named(self) -> Option<&'static str> {
+    fn hybrid_unbuilt(self) -> Option<&'static str> {
         match self {
-            Self::Run => None,
-            Self::Sweep => Some("sweep"),
+            Self::Run | Self::Sweep => None,
             Self::WalkForward => Some("walk-forward"),
             Self::Spend(_) => Some("hold-out"),
         }
@@ -187,7 +186,7 @@ pub(crate) fn refused_in_a_hybrid(
     asked: (Option<RunCandles>, Option<BarTimeframe>),
     purpose: Purpose,
 ) -> Result<(), ApiError> {
-    if let Some(kind) = purpose.named() {
+    if let Some(kind) = purpose.hybrid_unbuilt() {
         return Err(ApiError::unconfigured(format!(
             "a hybrid {kind} is not built: a hybrid run walks one range on its own (ENG-12), and how a {kind} spends its days across the archive and the candles is not settled"
         )));

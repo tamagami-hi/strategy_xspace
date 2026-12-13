@@ -28,7 +28,7 @@ fn stored() -> Value {
     serde_json::from_str(STORED).unwrap()
 }
 
-fn swept() -> Value {
+pub(crate) fn swept() -> Value {
     let mut spec = put_credit();
     spec["parameters"] = json!({
         "sl_pct": { "value": 30, "sweep": { "from": 10, "to": 30, "step": 10 } }
@@ -66,7 +66,7 @@ async fn sweep_done(app: &TestApp, id: Uuid) {
     assert_eq!(status().await, "done");
 }
 
-async fn posted(app: &TestApp, auth: &Auth, path: &str, body: Value) -> Uuid {
+pub(crate) async fn posted(app: &TestApp, auth: &Auth, path: &str, body: Value) -> Uuid {
     let reply = app.call(Method::POST, path, auth, Some(body)).await;
     assert_eq!(reply.status, 202, "{path}: {}", reply.text);
     let id = reply.body["sweep_id"].as_str().unwrap().parse().unwrap();
@@ -99,7 +99,7 @@ fn files_under(folder: &Path, under: &str, found: &mut Vec<String>) {
     }
 }
 
-fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
+pub(crate) fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
     let mut found = Vec::new();
     files_under(folder, "", &mut found);
     found.sort();
@@ -110,7 +110,7 @@ fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
     found.into_iter().map(read).collect()
 }
 
-fn same_trades(trial: &Path, alone: &Path) {
+pub(crate) fn same_trades(trial: &Path, alone: &Path) {
     let base = format!("{ANALYSIS_DIR}/{BASE_VIEW}/{VIEW_DIR}");
     for file in [
         FILLS_FILE.to_string(),
@@ -124,7 +124,7 @@ fn same_trades(trial: &Path, alone: &Path) {
     }
 }
 
-async fn trial_at(app: &TestApp, sweep: Uuid, window: Option<i32>, pct: i64) -> Uuid {
+pub(crate) async fn trial_at(app: &TestApp, sweep: Uuid, window: Option<i32>, pct: i64) -> Uuid {
     sqlx::query_scalar(
         "select id from runs where sweep_id = $1 and (parameters->>'sl_pct')::int = $2 \
          and window_index is not distinct from $3 and is_oos is not true",

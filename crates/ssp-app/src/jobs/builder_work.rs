@@ -87,7 +87,7 @@ impl Builder {
         })
     }
 
-    fn candle_files(&self, run: &RunRow) -> Result<(PathBuf, RunCandles, u64), String> {
+    pub(crate) fn candle_files(&self, run: &RunRow) -> Result<(PathBuf, RunCandles, u64), String> {
         let root = self.candles.clone().ok_or(NO_CANDLE_ROOT)?;
         let stored = run.candles.as_ref().ok_or("the run stores no candles")?;
         let candles = RunCandles::parse(&stored.0).map_err(|refused| {

@@ -1,25 +1,32 @@
 use crate::db::runs::RunRow;
 use crate::jobs::builder::{Builder, Tables};
-use crate::jobs::builder_work::{OnCandles, Source, candle_catalogue_of};
+use crate::jobs::builder_work::{OnArchive, OnCandles, Source, candle_catalogue_of};
 use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::run_candles::RunCandles;
-use ssp_core::backtest::candle_trials::run_trials_on_candles;
+use ssp_core::backtest::HybridRun;
+use ssp_core::backtest::candle_trials::{run_trials_hybrid, run_trials_on_candles};
 use ssp_core::backtest::input::RunFields;
 use ssp_core::backtest::trials::{Trial, TrialProgress, run_trials};
 use ssp_core::backtest::{Extras, RunError, RunInput, RunSummary};
-use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::registry::table::Registry;
 use ssp_core::spec::document::Document;
+use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
+
+enum Walked {
+    Seconds,
+    Candles(PathBuf, RunCandles),
+    Hybrid(PathBuf, RunCandles, Box<Catalogue>),
+}
 
 pub(crate) struct TrialSource {
     pub(crate) catalogue: Catalogue,
     pub(crate) registry: Registry,
     pub(crate) store: Option<StoreAccess>,
-    candles: Option<(PathBuf, RunCandles)>,
+    walked: Walked,
     dhan: PathBuf,
 }
 
@@ -39,6 +46,7 @@ impl Builder {
         document: &Document,
         tables: &Tables,
     ) -> Result<TrialSource, String> {
+        let dhan = self.app_data.join(KEPT_FOLDER);
         if let Some(Source::Candles {
             root,
             candles,
@@ -54,27 +62,33 @@ impl Builder {
                 catalogue: candle_catalogue_of(tables, fields, document, on)?,
                 registry: *registry,
                 store: None,
-                candles: Some((root, candles)),
-                dhan: self.app_data.join(KEPT_FOLDER),
+                walked: Walked::Candles(root, candles),
+                dhan,
             });
         }
-        let query = Query {
-            from: Some(fields.date_from),
-            to: Some(fields.date_to),
-            include_untrusted_days: fields.include_untrusted_days,
+        let OnArchive {
+            catalogue,
+            registry,
+            store,
+        } = self.on_archive(fields)?;
+        let walked = match fields.data_mode {
+            DataMode::Hybrid => {
+                let (root, candles, as_of_ts) = self.candle_files(run)?;
+                let on = OnCandles {
+                    root: &root,
+                    as_of_ts,
+                };
+                let on_candles = candle_catalogue_of(tables, fields, document, on)?;
+                Walked::Hybrid(root, candles, Box::new(on_candles))
+            }
+            DataMode::PerSecond | DataMode::Ohlc => Walked::Seconds,
         };
         Ok(TrialSource {
-            catalogue: self
-                .catalogues
-                .answer(&query)
-                .ok_or("the catalogue is not built")?,
-            registry: self
-                .catalogues
-                .registry()
-                .ok_or("the registry is not read")?,
-            store: self.store_of(fields),
-            candles: None,
-            dhan: self.app_data.join(KEPT_FOLDER),
+            catalogue,
+            registry,
+            store,
+            walked,
+            dhan,
         })
     }
 }
@@ -93,12 +107,20 @@ impl TrialSource {
             done,
             stop,
         } = waved;
-        match &self.candles {
-            Some((root, candles)) => {
+        match &self.walked {
+            Walked::Candles(root, candles) => {
                 let on = candles.on(root, Some(&self.dhan));
                 run_trials_on_candles(input, &on, extras, trials, progress, done, stop)
             }
-            None => run_trials(input, extras, trials, threads, progress, done, stop),
+            Walked::Hybrid(root, candles, on_candles) => {
+                let hybrid = HybridRun {
+                    candles: candles.on(root, Some(&self.dhan)),
+                    candle_catalogue: on_candles,
+                    prefer: candles.first(),
+                };
+                run_trials_hybrid(input, &hybrid, extras, trials, progress, done, stop)
+            }
+            Walked::Seconds => run_trials(input, extras, trials, threads, progress, done, stop),
         }
     }
 }

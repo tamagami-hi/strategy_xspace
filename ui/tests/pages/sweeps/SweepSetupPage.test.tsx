@@ -58,6 +58,20 @@ function sweepRequests(sent: ReturnType<typeof renderAt>['sent']) {
   return changes(sent).filter((each) => each.path.startsWith('/api/v1/sweeps'))
 }
 
+const BOTH_HELD = {
+  ...CATALOGUE,
+  underlyings: CATALOGUE.underlyings.map((entry) =>
+    entry.name === 'NIFTY' ? { ...entry, sources: ['seconds', 'minutes'], minute_instruments: ['options'] } : entry,
+  ),
+}
+
+async function chooseCandles() {
+  await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '15m')
+  await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'high_first')
+  await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '0')
+  await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76_frames')
+}
+
 describe('the sweep form', () => {
   it('offers only declared parameters, each with the values it will take', async () => {
     const legged = {
@@ -157,30 +171,46 @@ describe('the sweep form', () => {
     ])
   })
 
-  it('posts a minutes sweep with its candles once each is chosen, and offers no Both', async () => {
-    const minutes = {
-      ...CATALOGUE,
-      underlyings: CATALOGUE.underlyings.map((entry) =>
-        entry.name === 'NIFTY' ? { ...entry, sources: ['seconds', 'minutes'], minute_instruments: ['options'] } : entry,
-      ),
-    }
-    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(minutes) })
+  it('posts Minutes as a hybrid sweep, minutes first, once each candle field is chosen, and offers no Both', async () => {
+    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
     await ready()
     expect(screen.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(screen.getByText(/Minutes come first/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
-    await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '15m')
-    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'high_first')
-    await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '0')
-    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76_frames')
+    await chooseCandles()
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
     expect(sweepRequests(sent)[0].body).toMatchObject({
-      data_mode: 'ohlc',
+      data_mode: 'hybrid',
       bar_timeframe: '15m',
-      fill_model: 'next_bar_open',
-      fill_delay_seconds: null,
-      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames' },
+      fill_model: 'next_touch',
+      fill_delay_seconds: 1,
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', prefer: 'minutes' },
+    })
+  })
+
+  it('posts Seconds per second while the candle fields are empty', async () => {
+    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
+    await ready()
+    expect(screen.getByText(/Seconds come first/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
+    expect(sweepRequests(sent)[0].body).toMatchObject({ data_mode: 'per_second', bar_timeframe: null })
+    expect(sweepRequests(sent)[0].body).not.toHaveProperty('candles')
+  })
+
+  it('posts Seconds as a hybrid sweep, seconds first, once the candle fields are chosen', async () => {
+    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
+    await ready()
+    await chooseCandles()
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
+    expect(sweepRequests(sent)[0].body).toMatchObject({
+      data_mode: 'hybrid',
+      bar_timeframe: '15m',
+      fill_model: 'next_touch',
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', prefer: 'seconds' },
     })
   })
 

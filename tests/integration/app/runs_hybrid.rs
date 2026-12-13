@@ -5,7 +5,6 @@ use crate::db::TestDatabase;
 use crate::isolation::caller_of;
 use crate::runs::{RUNS, builder_jobs, post_run};
 use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
-use crate::sweeps::SWEEPS;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
@@ -21,14 +20,14 @@ use time::Date;
 use time::macros::date;
 use uuid::Uuid;
 
-const FROM: &str = "2026-07-29";
-const TO: &str = "2026-10-20";
+pub(crate) const FROM: &str = "2026-07-29";
+pub(crate) const TO: &str = "2026-10-20";
 
 fn hybrid_body(strategy: Uuid, candles: Value) -> Value {
     first_body(strategy, candles, "seconds")
 }
 
-fn first_body(strategy: Uuid, mut candles: Value, first: &str) -> Value {
+pub(crate) fn first_body(strategy: Uuid, mut candles: Value, first: &str) -> Value {
     if candles.is_object() {
         candles["prefer"] = json!(first);
     }
@@ -40,12 +39,12 @@ fn first_body(strategy: Uuid, mut candles: Value, first: &str) -> Value {
     body
 }
 
-fn sources(folder: &Path) -> Vec<(Date, Option<DataSource>)> {
+pub(crate) fn sources(folder: &Path) -> Vec<(Date, Option<DataSource>)> {
     let days: Vec<DailyRow> = read_table(&folder.join(DAILY_FILE)).unwrap();
     days.iter().map(|day| (day.date, day.data_source)).collect()
 }
 
-fn walked() -> Vec<(Date, Option<DataSource>)> {
+pub(crate) fn walked() -> Vec<(Date, Option<DataSource>)> {
     let candles = [
         date!(2026 - 07 - 29),
         date!(2026 - 07 - 30),
@@ -170,25 +169,6 @@ async fn a_hybrid_run_names_the_type_it_takes_first_and_runs_minutes_first() {
     );
     let folder = run_folder(app.data_path(), caller_of(&app, "ann").await.id, run);
     assert_eq!(sources(&folder), walked());
-    app.stop().await;
-}
-
-#[tokio::test]
-async fn a_hybrid_sweep_is_refused_by_name() {
-    let app = candle_app(Some(&candle_week())).await;
-    let admin = app.admin().await;
-    let mut spec = put_credit();
-    spec["parameters"] = json!({
-        "sl_pct": { "value": 30, "sweep": { "from": 10, "to": 30, "step": 10 } }
-    });
-    spec["legs"][0]["risk"]["stop_loss"] = json!({ "type": "pct", "value": { "param": "sl_pct" } });
-    let strategy = strategy_of(&app, &admin, spec).await;
-    let mut body = hybrid_body(strategy, colour());
-    body["kind"] = json!("grid");
-    body["objective"] = json!("net_pnl");
-    let reply = app.call(Method::POST, SWEEPS, &admin, Some(body)).await;
-    assert_eq!(code(&reply), (422, Some("unconfigured")), "{}", reply.text);
-    assert!(reply.text.contains("a hybrid sweep"), "{}", reply.text);
     app.stop().await;
 }
 

@@ -8,6 +8,7 @@ import { PendingHeader } from '../../components/PendingHeader'
 import { SectionIndex } from '../../components/SectionIndex'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
+import { candlesUntouched } from '../runs/dataChoice'
 import { kindsTraded } from '../runs/planCover'
 import { RunFields } from '../runs/RunFields'
 import { SetupProblems } from '../runs/SetupSection'
@@ -53,7 +54,8 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
   }
   const spec: SetupSpec = setup.spec
   const plan = planOf(spec)
-  const days = setup.data === 'seconds' ? usableDays(setup.found.instruments, setup.form.includeUntrusted) : null
+  const perSecond = setup.data === 'seconds' && !(setup.fills && !candlesUntouched(setup.form))
+  const days = perSecond ? usableDays(setup.found.instruments, setup.form.includeUntrusted) : null
   const embargo = embargoOf(spec.strategy_type)
   const problems = sweepProblems(form, plan, days, embargo)
   const entries = sweepEntries(
@@ -104,7 +106,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
             onChange={setup.onChange}
             plans={setup.plans}
             namePlaceholder={namePlaceholder}
-            choice={{ offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: false }}
+            choice={{ offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: false, fills: setup.fills }}
             covering={{ kinds: kindsTraded(spec), range: setup.range }}
           />
           <BaseViewSection spec={spec} />

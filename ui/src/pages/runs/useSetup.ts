@@ -72,7 +72,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const offer = dataOffer(asked.data, spec, found)
   const data = chosenData(form.data, offer, page === 'runs')
   const oneMinuteOnly = version.data?.one_minute_only
-  const fills = fillsOther(offer, spec, page === 'runs')
+  const fills = fillsOther(offer, spec)
   const archive = data === null || readsSeconds(data) ? found.reasons : []
   const minutes = data === null && asked.data ? [minutesWhyNot(asked.data, spec) ?? ''] : []
   const reasons = [

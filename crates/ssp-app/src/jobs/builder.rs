@@ -166,7 +166,7 @@ impl Builder {
         Ok(Outcome::Done(Some(done)))
     }
 
-    fn on_archive(&self, fields: &RunFields) -> Result<OnArchive, String> {
+    pub(crate) fn on_archive(&self, fields: &RunFields) -> Result<OnArchive, String> {
         let query = Query {
             from: Some(fields.date_from),
             to: Some(fields.date_to),
