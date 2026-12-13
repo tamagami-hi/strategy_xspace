@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import numpy as np
 import plotly.graph_objects as go
 import pyarrow as pa
@@ -12,10 +14,13 @@ from ssp_worker.series import rupees
 
 MINUTE_MS = 60_000
 PATH_METHOD = (
-    "mean open P&L of the positions minute by minute from their entry, read from "
+    "mean open P&L minute by minute from the entry of the positions still open at "
+    "that minute, so a late minute shows only the positions that lasted, read from "
     "the run's equity.parquet: each position's equity less the realised P&L at "
     "its entry second, the last row of each minute before its exit, with a "
-    f"Student-t {LEVEL:.0%} interval clustered by entry day"
+    f"Student-t {LEVEL:.0%} interval clustered by entry day; a per-side "
+    "strategy's sides that open at one second are one path, their P&L summed, "
+    "to the last side's exit"
 )
 AS_EXECUTED = (
     "gross and as executed: before charges and before the view's slippage "
@@ -39,31 +44,57 @@ COLUMNS = (
 )
 
 
-def alone(held: tuple[Held, ...]) -> list[str | None]:
-    reasons = []
+@dataclass(frozen=True)
+class Path:
+    rows: tuple[Held, ...]
+
+    @property
+    def entry_ts(self) -> int:
+        return self.rows[0].entry_ts
+
+    @property
+    def exit_ts(self) -> int | None:
+        exits = [row.exit_ts for row in self.rows]
+        return None if None in exits else max(exits)
+
+
+def together(held: tuple[Held, ...]) -> list[Path]:
+    opened: dict[int, list[Held]] = {}
     for row in held:
-        if row.exit_ts is None:
+        opened.setdefault(row.entry_ts, []).append(row)
+    found = []
+    for rows in opened.values():
+        books = [row.book for row in rows]
+        sides = None not in books and len(set(books)) == len(books)
+        found.extend([Path(tuple(rows))] if sides else [Path((row,)) for row in rows])
+    return found
+
+
+def alone(found: list[Path]) -> list[str | None]:
+    reasons = []
+    for path in found:
+        if path.exit_ts is None:
             reasons.append(NO_EXIT)
             continue
         crossed = any(
-            other is not row
-            and other.entry_ts < row.exit_ts
-            and (other.exit_ts is None or other.exit_ts > row.entry_ts)
-            for other in held
+            other is not path
+            and other.entry_ts < path.exit_ts
+            and (other.exit_ts is None or other.exit_ts > path.entry_ts)
+            for other in found
         )
         reasons.append(BESIDE if crossed else None)
     return reasons
 
 
-def minutes_of(row: Held, ts, realised, equity) -> dict[int, float] | None:
-    start = int(np.searchsorted(ts, row.entry_ts))
-    if start == len(ts) or ts[start] != row.entry_ts:
+def minutes_of(path: Path, ts, realised, equity) -> dict[int, float] | None:
+    start = int(np.searchsorted(ts, path.entry_ts))
+    if start == len(ts) or ts[start] != path.entry_ts:
         return None
-    end = int(np.searchsorted(ts, row.exit_ts))
+    end = int(np.searchsorted(ts, path.exit_ts))
     base = realised[start]
     found = {}
     for place in range(start, end):
-        found[int((ts[place] - row.entry_ts) // MINUTE_MS)] = float(
+        found[int((ts[place] - path.entry_ts) // MINUTE_MS)] = float(
             equity[place] - base
         )
     return found
@@ -74,14 +105,15 @@ def paths(book: Book, curve: pa.Table) -> tuple[dict, dict]:
     realised = curve.column("realised").to_numpy()
     equity = curve.column("equity").to_numpy()
     by_minute, left_out = {}, {}
-    for row, reason in zip(book.held, alone(book.held)):
-        found = None if reason else minutes_of(row, ts, realised, equity)
-        if found is None:
+    found = together(book.held)
+    for path, reason in zip(found, alone(found)):
+        minutes = None if reason else minutes_of(path, ts, realised, equity)
+        if minutes is None:
             why = reason or NO_ENTRY_ROW
-            left_out[why] = left_out.get(why, 0) + 1
+            left_out[why] = left_out.get(why, 0) + len(path.rows)
             continue
-        for minute, value in found.items():
-            by_minute.setdefault(minute, []).append((value, row.entry_date))
+        for minute, value in minutes.items():
+            by_minute.setdefault(minute, []).append((value, path.rows[0].entry_date))
     return by_minute, dict(sorted(left_out.items()))
 
 
@@ -126,11 +158,13 @@ def path_figure(rows: list[dict]) -> go.Figure | None:
             y=[rupees(row["mean_open_pnl"]) for row in rows],
             mode="lines",
             name="mean open P&L",
-            text=[f"{row['positions']} positions, {row['days']} days" for row in rows],
+            text=[f"{row['positions']} still open, {row['days']} days" for row in rows],
         )
     )
     layout = plain_layout(
-        "Mean open P&L by minute from the entry", "minutes from the entry", "₹ gross"
+        "Mean open P&L by minute from the entry, of the positions still open",
+        "minutes from the entry",
+        "₹ gross, mean of those still open",
     )
     return go.Figure(traces, layout=layout)
 

@@ -23,6 +23,7 @@ class Held:
     mae: float
     mfe: float
     legs: tuple[dict, ...] | None
+    book: int | None = None
 
     @property
     def credit(self) -> float:
@@ -71,6 +72,7 @@ def held_of(row: dict, legs) -> Held:
         mae=number(row["mae"]),
         mfe=number(row["mfe"]),
         legs=legs,
+        book=row.get("book"),
     )
 
 

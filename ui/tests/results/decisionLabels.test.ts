@@ -105,8 +105,10 @@ describe("the decision analyses' numbers and figures", () => {
 
   it('names the minute path, its table and how many positions it reads', () => {
     expect(itemLabel('exits.mtm_path')).toBe('Positions with a minute path of their open P&L')
-    expect(tableTitle('exits_mtm_path')).toBe('Mean open P&L by minute from the entry')
+    expect(tableTitle('exits_mtm_path')).toBe('Mean open P&L by minute from the entry, of the positions still open')
     expect(figureLine('exits_mtm_path')).toContain('as executed')
+    expect(figureLine('exits_mtm_path')).toContain('only those that lasted')
+    expect(figureLine('exits_mtm_path')).toContain('sides opened at one second are one path')
   })
 
   it('titles each window of the plateau map by its window', () => {

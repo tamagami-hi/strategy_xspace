@@ -99,8 +99,8 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   exits_mae: ['Worst open P&L over the credit', "How far each position went against it, as a share of its credit."],
   exits_premium_captured: ['Premium kept', 'The gross P&L of each position as a share of the credit it took.'],
   exits_mtm_path: [
-    'Mean open P&L by minute from the entry',
-    'The open P&L of the positions each minute after their entry, gross and as executed, with a 95% interval; a position open beside another is left out.',
+    'Mean open P&L by minute from the entry, of the positions still open',
+    'The mean open P&L each minute after the entry of the positions still open at that minute, so later minutes show only those that lasted; gross and as executed, with a 95% interval clustered by entry day. A per-side strategy’s sides opened at one second are one path, summed; a position open beside another is left out.',
   ],
   triggers_exit_reason: ['By exit rule', 'The mean net P&L per leg after costs of each rule that closed it.'],
   triggers_re_entry: ['By re-entry', 'The mean net P&L per leg after costs of the first entry and each re-entry.'],

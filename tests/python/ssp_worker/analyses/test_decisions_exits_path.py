@@ -4,7 +4,7 @@ from datetime import date
 import numpy as np
 import pytest
 from builders import table_of
-from decision_views import at, positions_view, straddle
+from decision_views import at, leg, position, positions_view, straddle
 from scipy import stats
 
 from ssp_worker.analyses.base import Seeded
@@ -133,3 +133,58 @@ def test_the_path_is_drawn_with_its_interval():
         "95% interval",
         "mean open P&L",
     ]
+
+
+def side(day, number, net, book, exit_, option_type):
+    entry = at(day, 9, 20)
+    one = leg(day, number, net, entry, exit_, option_type=option_type, dte=1)
+    return (one,), position(number, (one,), net, book=book)
+
+
+def test_a_per_side_book_s_sides_opened_together_are_one_path_summed():
+    day = DAYS[0]
+    entry, put_out, call_out = at(day, 9, 20), at(day, 9, 22), at(day, 15, 0)
+    held = [
+        side(day, 1, 100, 1, call_out, "CE"),
+        side(day, 2, 40, 2, put_out, "PE"),
+        straddle(DAYS[1], 3, 100),
+    ]
+    points = [
+        (day, point(entry, 1_000, 0)),
+        (day, point(entry + 30 * SECOND, 1_000, 60)),
+        (day, point(entry + 90 * SECOND, 1_000, -20)),
+        (day, point(put_out, 1_040, 30, 1)),
+        (day, point(put_out + 60 * SECOND, 1_040, 70, 1)),
+        (day, point(call_out, 1_140, 0, 0)),
+    ] + day_points(DAYS[1], 1_140, (5, 6, 7, 8))
+    output = exits.compute(viewed(held, points), NONE, {})
+    found = output.items[exits.PATH]
+    assert found["params"]["left_out"] == {}
+    assert (found["value"], found["n"]) == (3, 3)
+    rows = path_of(output)
+    assert rows[0]["mean_open_pnl"] == pytest.approx((60 + 7) / 2)
+    assert (rows[1]["positions"], rows[1]["mean_open_pnl"]) == (1, -20.0)
+    assert rows[2]["mean_open_pnl"] == pytest.approx((70 + 8) / 2)
+    assert (rows[3]["positions"], rows[3]["mean_open_pnl"]) == (1, 110.0)
+
+
+def test_sides_that_open_at_different_seconds_stay_apart():
+    day = DAYS[0]
+    first = side(day, 1, 100, 1, at(day, 15, 0), "CE")
+    later = (
+        first[0],
+        first[1] | {"position": 2, "book": 2, "entry_ts": at(day, 9, 21)},
+    )
+    points = day_points(day, 0, (1, 2, 3, 4))
+    params = exits.compute(viewed([first, later], points), NONE, {}).items[exits.PATH]
+    assert params["params"]["left_out"] == {BESIDE: 2}
+
+
+def test_the_path_says_it_averages_the_positions_still_open():
+    held = [straddle(DAYS[0], 1, 100), straddle(DAYS[1], 2, 100)]
+    points = day_points(DAYS[0], 0, (1, 2, 3, 4)) + day_points(DAYS[1], 0, (5, 6, 7, 8))
+    output = exits.compute(viewed(held, points), NONE, {})
+    layout = figure_spec(output.figures[exits.PATH_FIGURE])["layout"]
+    assert "still open" in layout["title"]["text"]
+    assert "still open" in layout["yaxis"]["title"]["text"]
+    assert "still open" in output.items[exits.PATH]["method"]
