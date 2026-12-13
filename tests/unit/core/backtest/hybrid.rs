@@ -1,5 +1,6 @@
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;
+use crate::backtest::candle_trials::run_trials_hybrid;
 use crate::backtest::hybrid::{HybridRun, Prefer, refused_in_hybrid, run_hybrid};
 use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
@@ -9,6 +10,7 @@ use crate::backtest::ohlc_support::{
     run_week,
 };
 use crate::backtest::support::{Bench, fields, read_only, strategy};
+use crate::backtest::trials::Trial;
 use crate::calendar::days::index_days;
 use crate::candles::path::PathOrder;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
@@ -98,9 +100,49 @@ impl HybridBench {
         fields: RunFields,
         prefer: Prefer,
     ) -> (TempDir, Result<RunSummary, RunError>) {
+        let folder = tempfile::tempdir().unwrap();
+        let walking = (document, fields, prefer, folder.path());
+        let result = self.walked(walking, None, |input, hybrid, extras| {
+            run_hybrid(input, hybrid, extras, &mut |_| {}, &AtomicBool::new(false))
+        });
+        (folder, result)
+    }
+
+    pub(super) fn trials(
+        &self,
+        (document, fields, prefer): (&Document, RunFields, Prefer),
+        trials: &[Trial<'_>],
+        embargo: Option<usize>,
+    ) -> (Vec<(usize, u32)>, Result<(), RunError>) {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut seen = Vec::new();
+        let walking = (document, fields, prefer, scratch.path());
+        let result = self.walked(walking, embargo, |input, hybrid, extras| {
+            let mut done = |index: usize, summary: &RunSummary| {
+                seen.push((index, summary.days_total));
+            };
+            let quiet = AtomicBool::new(false);
+            run_trials_hybrid(
+                input,
+                hybrid,
+                extras,
+                trials,
+                &mut |_| {},
+                &mut done,
+                &quiet,
+            )
+        });
+        (seen, result)
+    }
+
+    fn walked<T>(
+        &self,
+        (document, fields, prefer, folder): (&Document, RunFields, Prefer, &Path),
+        embargo: Option<usize>,
+        walk: impl FnOnce(&RunInput<'_>, &HybridRun<'_>, &Extras<'_>) -> T,
+    ) -> T {
         let seconds = self.seconds_catalogue(&fields);
         let on_candles = self.candles.catalogue(&self.root, &fields);
-        let folder = tempfile::tempdir().unwrap();
         let bench = &self.candles;
         let input = RunInput {
             document,
@@ -116,7 +158,7 @@ impl HybridBench {
                 holidays: &bench.holidays,
             },
             catalogue: &seconds,
-            folder: folder.path(),
+            folder,
             store: None,
         };
         let hybrid = HybridRun {
@@ -126,11 +168,10 @@ impl HybridBench {
         };
         let extras = Extras {
             risk_free_rates: &bench.rates,
+            embargo,
             ..Extras::default()
         };
-        let quiet = AtomicBool::new(false);
-        let result = run_hybrid(&input, &hybrid, &extras, &mut |_| {}, &quiet);
-        (folder, result)
+        walk(&input, &hybrid, &extras)
     }
 
     fn candles_run(&self) -> CandleRun<'_> {

@@ -46,6 +46,35 @@ pub fn run_hybrid(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, hybrid, extras.accepted)?;
+    let ran = simulated(input, (document, None), hybrid, extras, progress, stop)?;
+    hybrid_finished(input, hybrid, extras, ran, None)
+}
+
+pub(super) fn hybrid_finished(
+    input: &RunInput<'_>,
+    hybrid: &HybridRun<'_>,
+    extras: &Extras<'_>,
+    ran: CandleRan,
+    dropped: Option<usize>,
+) -> Result<RunSummary, RunError> {
+    let prefer = Some(hybrid.prefer);
+    finished(
+        input,
+        &hybrid.candles,
+        extras.risk_free_rates,
+        ran,
+        (dropped, prefer),
+    )
+}
+
+pub(super) fn simulated(
+    input: &RunInput<'_>,
+    (document, entries_end): (Document, Option<u64>),
+    hybrid: &HybridRun<'_>,
+    extras: &Extras<'_>,
+    progress: &mut dyn FnMut(&Progress),
+    stop: &AtomicBool,
+) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
     let candles = &hybrid.candles;
     let source = path_source(input, &applied, candles)?;
@@ -112,27 +141,20 @@ pub fn run_hybrid(
         minute_rows: extras.minute_rows,
         threads: 1,
         keep_equity: true,
-        entries_end: &[],
+        entries_end: std::slice::from_ref(&entries_end),
         ticks: ticks.as_ref(),
     };
     let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
-    let ran = CandleRan {
+    Ok(CandleRan {
         document,
         applied,
         source: Walker::Index(source),
         simulated,
         survey: split.survey,
-    };
-    finished(
-        input,
-        candles,
-        extras.risk_free_rates,
-        ran,
-        (None, Some(hybrid.prefer)),
-    )
+    })
 }
 
-fn refused(
+pub(super) fn refused(
     input: &RunInput<'_>,
     hybrid: &HybridRun<'_>,
     accepted: Accepted,
@@ -197,3 +219,7 @@ mod memory_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid_seam.rs"]
 mod seam_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_trials.rs"]
+mod trial_tests;
