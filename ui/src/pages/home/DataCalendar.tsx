@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useMemo, useState } from 'react'
-import { useIndexCandleDays, useIndexDays } from '../../api/queries/market'
+import { useIndexDays } from '../../api/queries/market'
 import { useUnderlyings } from '../../api/queries/strategies'
 import { Card } from '../../components/Card'
 import { type DayCell, MonthTable } from '../../components/MonthTable'
 import { monthOf, shiftMonth } from '../../format/months'
-import { candleNoteOf, hasNoCandleData } from '../../replay/pickerDays'
 import styles from '../../styles/calendar.module.css'
 import { ReadOrRetry, UnderlyingPicker } from './CalendarControls'
 import { CalendarLegend } from './CalendarLegend'
@@ -20,7 +19,9 @@ import {
   chainNames,
   dayOf,
   dayText,
+  minutesOf,
   opens,
+  unreadableNote,
 } from './calendarDays'
 
 const TONES: Record<DayState, string | undefined> = {
@@ -109,22 +110,12 @@ function ShownMonth({
   onMonth: (month: string) => void
 }) {
   const days = useIndexDays(underlying)
-  const minutes = useIndexCandleDays(underlying)
-  const noMinutes = hasNoCandleData(minutes.error)
-  const minutesRead = minutes.data !== undefined || minutes.isError
-  const archive = useMemo(() => {
-    if (days.data === undefined || !minutesRead) {
-      return null
-    }
-    const held = noMinutes ? [] : (minutes.data?.days ?? [])
-    return archiveOf(days.data.days, held.map(({ date }) => date))
-  }, [days.data, minutes.data, minutesRead, noMinutes])
-  const note = noMinutes ? null : candleNoteOf(minutes.data)
-  const reading = !days.isError && (days.data === undefined || !minutesRead)
+  const archive = useMemo(() => (days.data === undefined ? null : archiveOf(days.data.days, minutesOf(days.data))), [days.data])
+  const note = unreadableNote(days.data)
+  const reading = !days.isError && days.data === undefined
   const failure = (
     <>
       <ReadOrRetry what={`${underlying}'s days in the archive`} retry="Read the days again" query={days} />
-      {!noMinutes && <ReadOrRetry what={`${underlying}'s minute candles`} retry="Read the minutes again" query={minutes} />}
       {note !== null && <p className={styles.note}>{note}</p>}
     </>
   )

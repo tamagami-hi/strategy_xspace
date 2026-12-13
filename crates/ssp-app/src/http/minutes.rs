@@ -7,13 +7,30 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use time::Date;
 
+#[derive(Debug, Default)]
+pub(crate) struct MinuteDays {
+    pub chain: BTreeSet<Date>,
+    pub held: BTreeSet<Date>,
+    pub unreadable: Vec<String>,
+}
+
+pub(crate) fn minute_days(root: &Path, name: &str) -> MinuteDays {
+    let calendar = index_days(root, name).unwrap_or_default();
+    let unreadable = calendar
+        .unreadable
+        .iter()
+        .map(|folder| folder.display().to_string())
+        .collect();
+    let chain = calendar.days.iter().filter(|day| day.chain);
+    MinuteDays {
+        chain: chain.map(|day| day.date).collect(),
+        held: calendar.days.iter().map(|day| day.date).collect(),
+        unreadable,
+    }
+}
+
 pub(crate) fn minute_dates(root: &Path, name: &str) -> BTreeSet<Date> {
-    let calendar = index_days(root, name).map(|calendar| calendar.days);
-    let chain = calendar
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|day| day.chain);
-    chain.map(|day| day.date).collect()
+    minute_days(root, name).chain
 }
 
 pub(crate) fn second_dates(archive: Option<&Path>, name: &str) -> BTreeSet<Date> {

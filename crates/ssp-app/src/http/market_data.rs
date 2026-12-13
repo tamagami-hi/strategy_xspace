@@ -4,7 +4,7 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
-use crate::http::minutes::minute_dates;
+use crate::http::minutes::{MinuteDays, minute_days};
 use crate::http::replays::registered::registry_read;
 use crate::jobs::transcode::LIMIT_BYTES;
 use axum::Json;
@@ -78,8 +78,9 @@ pub async fn days(
     let read = move || {
         let rows = feed.days(origin, Date::MIN, Date::MAX)?;
         let minutes = match (origin, candles) {
-            (Origin::Chain(underlying), Some(root)) => minute_dates(&root, underlying.name()),
-            _ => BTreeSet::new(),
+            (Origin::Chain(underlying), Some(root)) => Some(minute_days(&root, underlying.name())),
+            (Origin::Chain(_), None) => Some(MinuteDays::default()),
+            _ => None,
         };
         Ok::<_, FeedError>((rows, minutes))
     };
@@ -88,6 +89,7 @@ pub async fn days(
         .map_err(ApiError::internal)?
         .map_err(ApiError::from_feed)?;
     let chain = matches!(origin, Origin::Chain(_));
+    let held: BTreeSet<Date> = rows.iter().map(|day| day.date).collect();
     let days: Vec<Value> = rows
         .iter()
         .map(|day| {
@@ -103,11 +105,23 @@ pub async fn days(
                 "expiry": day.expiry.map(|expiry| expiry.to_string()),
                 "schema_version": chain.then_some(schema),
                 "axis_trusted": !day.axis_untrusted,
-                "minutes": chain.then(|| minutes.contains(&day.date)),
+                "minutes": minutes.as_ref().map(|minutes| minutes.chain.contains(&day.date)),
             })
         })
         .collect();
-    Ok(Json(json!({ "days": days })))
+    let minute_days = minutes.as_ref().map(|minutes| {
+        minutes
+            .held
+            .difference(&held)
+            .map(Date::to_string)
+            .collect::<Vec<String>>()
+    });
+    let unreadable = minutes.map(|minutes| minutes.unreadable);
+    Ok(Json(json!({
+        "days": days,
+        "minute_days": minute_days,
+        "minutes_unreadable": unreadable,
+    })))
 }
 
 fn instrument_view(row: &InstrumentRow) -> Value {

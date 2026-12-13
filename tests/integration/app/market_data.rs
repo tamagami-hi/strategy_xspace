@@ -25,7 +25,8 @@ async fn an_index_with_no_chain_in_the_archive_has_no_days() {
     let (app, ann) = signed_in().await;
     let reply = get(&app, &ann, "/days?source=index:INDIAVIX").await;
     assert_eq!(reply.status, 200, "{}", reply.text);
-    assert_eq!(reply.body, serde_json::json!({"days": []}));
+    let empty = serde_json::json!({"days": [], "minute_days": [], "minutes_unreadable": []});
+    assert_eq!(reply.body, empty);
     app.stop().await;
 }
 

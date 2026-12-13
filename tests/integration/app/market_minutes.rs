@@ -26,12 +26,15 @@ fn day<'a>(days: &'a Value, date: &str) -> &'a Value {
 }
 
 async fn nifty_only_app() -> CandleApp {
+    nifty_app_over(&candle_root()).await
+}
+
+async fn nifty_app_over(candles: &std::path::Path) -> CandleApp {
     let archive = tempfile::tempdir().unwrap();
     let relative = "INDICES/NIFTY/2026-10-29.bin.zst";
     let path = archive.path().join(relative);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::copy(fixtures().join("archive").join(relative), path).unwrap();
-    let candles = candle_root();
     let changes = [
         ("SSP_ARCHIVE_DIR", archive.path().to_str()),
         ("SSP_CANDLES_DIR", candles.to_str()),
@@ -110,6 +113,9 @@ async fn a_day_both_sources_hold_names_both() {
         Value::Null,
         "{matrix}"
     );
+    assert_eq!(matrix["minute_days"], Value::Null, "{matrix}");
+    let only_minutes = json!(["2018-03-01", "2018-03-02"]);
+    assert_eq!(seconds["minute_days"], only_minutes, "{seconds}");
     held.app.stop().await;
 }
 
@@ -122,5 +128,25 @@ async fn without_a_candle_folder_every_source_is_seconds() {
     let seconds = "/api/v1/market/days?source=index:NIFTY";
     let seconds = get(&held.app, &held.ann, seconds).await.body;
     assert_eq!(day(&seconds, "2026-10-29")["minutes"], false, "{seconds}");
+    assert_eq!(seconds["minute_days"], json!([]), "{seconds}");
+    assert_eq!(seconds["minutes_unreadable"], json!([]), "{seconds}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_days_answer_names_the_days_only_the_minutes_hold() {
+    let held = nifty_app_over(&fixtures().join("candles/RUN")).await;
+    let days = "/api/v1/market/days?source=index:NIFTY";
+    let days = get(&held.app, &held.ann, days).await.body;
+    let only_minutes = [
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31",
+    ];
+    assert_eq!(days["minute_days"], json!(only_minutes), "{days}");
+    assert_eq!(days["minutes_unreadable"], json!([]), "{days}");
+    assert_eq!(day(&days, "2026-10-29")["minutes"], false, "{days}");
     held.app.stop().await;
 }

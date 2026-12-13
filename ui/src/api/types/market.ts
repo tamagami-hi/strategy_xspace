@@ -47,9 +47,12 @@ export interface MarketDay {
   expiry: string | null
   schema_version: number
   axis_trusted: boolean
+  minutes?: boolean | null
 }
 export interface MarketDays {
   days: MarketDay[]
+  minute_days?: string[] | null
+  minutes_unreadable?: string[] | null
 }
 export interface CandleDay {
   date: string

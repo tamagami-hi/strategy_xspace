@@ -1,13 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Catalogue, UnderlyingEntry } from '../../../src/api/types'
-import type { CandleDay, CandleDays, MarketDay } from '../../../src/api/types/market'
+import type { MarketDay, MarketDays } from '../../../src/api/types/market'
 import { type Route, json } from '../admin/serve'
 import { CATALOGUE_PATH, renderHome } from './homeFixtures'
 
 export const NIFTY_DAYS = 'GET /api/v1/market/days?source=index:NIFTY'
 export const BANKNIFTY_DAYS = 'GET /api/v1/market/days?source=index:BANKNIFTY'
-export const NIFTY_MINUTES = 'GET /api/v1/market/candle-days?source=index:NIFTY'
 export const NO_FILE = 'no file (a holiday or not saved)'
 const FAILED: Route = json({ error: { code: 'internal', message: 'the server failed' } }, 500)
 
@@ -61,16 +60,11 @@ export const DAYS = [
   day('2026-10-21', { expiry: '2026-10-27' }),
 ]
 
-export function minuteDays(days: CandleDay[], patch: Partial<CandleDays> = {}): CandleDays {
+export function withMinutes(held: readonly string[], only: readonly string[], unreadable: readonly string[] = []): MarketDays {
   return {
-    source: 'index:NIFTY',
-    timeframe: '1MIN',
-    step_seconds: 60,
-    days,
-    skipped: { partial: 0, misnamed: 0, wrong_year: 0 },
-    unreadable: [],
-    reason: null,
-    ...patch,
+    days: DAYS.map((each) => ({ ...each, minutes: held.includes(each.date) })),
+    minute_days: [...only],
+    minutes_unreadable: [...unreadable],
   }
 }
 

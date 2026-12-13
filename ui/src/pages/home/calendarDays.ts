@@ -1,6 +1,6 @@
 import { hasOptionChain } from '../../api/catalogue'
 import type { Catalogue } from '../../api/types'
-import type { MarketDay } from '../../api/types/market'
+import type { MarketDay, MarketDays } from '../../api/types/market'
 
 export type DayState = 'data' | 'untrusted' | 'none' | 'weekend' | 'outside'
 
@@ -41,6 +41,16 @@ export function chainNames(catalogue: Catalogue | undefined): string[] {
     .filter(hasOptionChain)
     .map(({ name }) => name)
   return [...names.filter((name) => name === FIRST_UNDERLYING), ...names.filter((name) => name !== FIRST_UNDERLYING)]
+}
+
+export function minutesOf(read: MarketDays): string[] {
+  const held = read.days.filter((day) => day.minutes === true).map((day) => day.date)
+  return [...held, ...(read.minute_days ?? [])]
+}
+
+export function unreadableNote(read: MarketDays | undefined): string | null {
+  const unreadable = read?.minutes_unreadable ?? []
+  return unreadable.length === 0 ? null : `These candle folders could not be read, so their days are missing: ${unreadable.join(', ')}.`
 }
 
 export function archiveOf(days: readonly MarketDay[], minutes: readonly string[]): ArchiveDays | null {
