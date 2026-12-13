@@ -1,5 +1,5 @@
 use super::open::{NewReplay, Watching, most_replays, session_opened};
-use super::refused;
+use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
@@ -11,7 +11,9 @@ use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
+use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay};
+use ssp_core::clock::ClockError;
 use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
@@ -31,7 +33,7 @@ pub(super) fn candles_asked(source: Option<&str>) -> Result<bool, ApiError> {
     }
 }
 
-fn day_refused(error: CandleDayError) -> ApiError {
+fn candle_refused(error: CandleDayError) -> ApiError {
     match error {
         CandleDayError::Unclassified { .. }
         | CandleDayError::Missing { .. }
@@ -65,13 +67,18 @@ type Read = Result<CandleReplayDay, CandleDayError>;
 
 async fn candle_day(
     watched: Watched,
+    budget: usize,
     read: impl FnOnce() -> Read + Send + 'static,
 ) -> Result<(Watching, Value), ApiError> {
     let read = tokio::task::spawn_blocking(read);
     let day = read.await.map_err(ApiError::internal)?;
-    let day = day.map_err(day_refused)?;
+    let day = day.map_err(candle_refused)?;
     if day.is_empty() {
         return Err(ApiError::not_found());
+    }
+    let bytes = day.heap_bytes();
+    if bytes > budget {
+        return Err(day_refused(&ClockError::OverBudget { bytes, budget }));
     }
     let spot_only = matches!(watched, Watched::Index(_)) && !day.has_chain();
     let candles = candles_view(&day, spot_only);
@@ -95,13 +102,13 @@ pub(super) async fn open_candles(
     let (watching, candles) = match index {
         Some(underlying) => {
             let read = move || CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES);
-            candle_day(Watched::Index(underlying), read).await?
+            candle_day(Watched::Index(underlying), DAY_BUDGET_BYTES, read).await?
         }
         None if kinds.contains(&STOCK) || !state.stock_lists.read().is_read(date) => {
             let symbol = body.underlying.clone();
             let watched = Watched::Stock(symbol.clone());
             let read = move || CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES);
-            candle_day(watched, read).await?
+            candle_day(watched, DAY_BUDGET_BYTES, read).await?
         }
         None => return Err(ApiError::not_found()),
     };
@@ -110,3 +117,7 @@ pub(super) async fn open_candles(
     answer["candles"] = candles;
     Ok((StatusCode::CREATED, Json(answer)))
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/http/replays/candle_open.rs"]
+mod tests;
