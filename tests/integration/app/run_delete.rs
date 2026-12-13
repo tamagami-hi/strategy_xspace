@@ -1,4 +1,5 @@
-use crate::limits::support::{Ready, Work, adjustment, create, queued, ready, send};
+use crate::attribution_follow::{settled, settled_ready};
+use crate::limits::support::{Ready, Work, adjustment, create, queued, send};
 use reqwest::Method;
 use serde_json::json;
 use ssp_app::jobs::builder::run_folder;
@@ -39,9 +40,10 @@ async fn shared(ready: &Ready) {
 
 #[tokio::test]
 async fn a_deleted_run_takes_its_rows_and_folder_and_leaves_its_trials_readable() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let (work, run) = (&ready.work, ready.run);
     assert_eq!(send(adjustment(&ready, &work.owner, 1)).await.status, 201);
+    settled(&work.app.pool, run).await;
     shared(&ready).await;
     let folder = run_folder(work.app.data_path(), work.owner_id, run);
     assert!(folder.is_dir());
@@ -153,7 +155,7 @@ pub async fn analysis(work: &Work, owner: Uuid, kind: &str, run: Uuid) -> PathBu
 
 #[tokio::test]
 async fn the_owner_s_requested_analyses_and_comparisons_go_with_the_run() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let (work, run) = (&ready.work, ready.run);
     let compared = analysis(work, work.owner_id, "compare", run).await;
     analysis(work, work.owner_id, "run", run).await;
@@ -167,7 +169,7 @@ async fn the_owner_s_requested_analyses_and_comparisons_go_with_the_run() {
 
 #[tokio::test]
 async fn another_user_s_comparison_keeps_the_run_and_says_what_lifts_it() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let (work, run) = (&ready.work, ready.run);
     drop(work.app.user(&work.admin, "grace").await);
     let grace: Uuid = sqlx::query_scalar("select id from users where username = 'grace'")
@@ -192,7 +194,7 @@ async fn another_user_s_comparison_keeps_the_run_and_says_what_lifts_it() {
 
 #[tokio::test]
 async fn its_own_analysis_running_keeps_the_run_until_it_ends() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     sqlx::query("update jobs set status = 'running' where kind = 'analysis'")
         .execute(&work.app.pool)
@@ -204,7 +206,7 @@ async fn its_own_analysis_running_keeps_the_run_until_it_ends() {
 
 #[tokio::test]
 async fn a_spent_hold_out_keeps_its_run() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     sqlx::query(
         "insert into holdouts (id, owner_id, strategy_id, from_date, to_date, locked_at, \

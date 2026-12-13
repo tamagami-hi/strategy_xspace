@@ -34,18 +34,20 @@ pub async fn full(
     .await
 }
 
-pub async fn margin(
+pub async fn of_kind(
     connection: &mut PgConnection,
+    kind: &str,
     run: Uuid,
     adjustment: Option<Uuid>,
 ) -> sqlx::Result<Option<Intent>> {
     sqlx::query_as(
         "select id, owner_id, status, kind from analyses where subject_kind = 'run' \
          and subject_ids = array[$1] and adjustment_id is not distinct from $2 \
-         and kind = 'margin' order by created_at, id limit 1",
+         and kind = $3 order by created_at, id limit 1",
     )
     .bind(run)
     .bind(adjustment)
+    .bind(kind)
     .fetch_optional(connection)
     .await
 }
@@ -121,7 +123,7 @@ pub async fn job(connection: &mut PgConnection, intent: &Intent) -> sqlx::Result
 pub async fn pending(connection: &mut PgConnection) -> sqlx::Result<Vec<Intent>> {
     sqlx::query_as(
         "select a.id, a.owner_id, a.status, a.kind from analyses a where a.automatic \
-         and a.kind in ('full', 'margin') and a.status = 'queued' and not exists (select 1 \
+         and a.kind in ('full', 'attribution', 'margin') and a.status = 'queued' and not exists (select 1 \
          from jobs j where j.kind in ('analysis', 'market_read') and j.owner_id = a.owner_id \
          and j.target->>'analysis_id' = a.id::text) order by a.created_at, a.id",
     )

@@ -9,6 +9,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids};
 use crate::jobs::builder::run_folder;
+use crate::jobs::market_read::{ATTRIBUTION, MARGIN, reads_quotes};
 use crate::jobs::{analysis, hold};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::Json;
@@ -207,8 +208,27 @@ pub async fn apply(
         analysis::queue_full(&mut transaction, id, Some(adjustment), &relative, now)
             .await?
             .ok_or_else(ApiError::not_found)?;
+    if reads_quotes(&run.data_mode) {
+        analysis::queue_read(
+            &mut transaction,
+            ATTRIBUTION,
+            id,
+            Some(adjustment),
+            &relative,
+            now,
+        )
+        .await?;
+    }
     if state.span_dir.is_some() {
-        analysis::queue_margin(&mut transaction, id, Some(adjustment), &relative, now).await?;
+        analysis::queue_read(
+            &mut transaction,
+            MARGIN,
+            id,
+            Some(adjustment),
+            &relative,
+            now,
+        )
+        .await?;
     }
     adjustments::set_analysis(&mut transaction, adjustment, analysis_id).await?;
     runs::make_current(&mut transaction, id, adjustment).await?;

@@ -1,6 +1,6 @@
 use crate::db::analyses::{self, Automatic, Intent};
 use crate::db::settings::{self, admission};
-use crate::jobs::market_read::{MARGIN, folder_name, reads_market};
+use crate::jobs::market_read::{folder_name, reads_market};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::storage;
 use aws_lc_rs::digest::{SHA256, digest};
@@ -107,46 +107,48 @@ pub async fn queue_full(
     Ok(queued)
 }
 
-pub async fn queue_margin(
+pub async fn queue_read(
     connection: &mut PgConnection,
+    kind: &str,
     run: Uuid,
     adjustment: Option<Uuid>,
     view_path: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
     let mut attempt = connection.begin().await?;
-    match register_margin(&mut attempt, run, adjustment, view_path, now).await {
+    match register_read(&mut attempt, kind, run, adjustment, view_path, now).await {
         Ok(queued) => {
             attempt.commit().await?;
             Ok(queued)
         }
         Err(error) => {
             attempt.rollback().await?;
-            tracing::warn!(run_id = %run, "analysis: the automatic margin was not registered, so the result offers it: {error}");
+            tracing::warn!(run_id = %run, "analysis: the automatic {kind} was not registered, so the result offers it: {error}");
             Ok(None)
         }
     }
 }
 
-async fn register_margin(
+async fn register_read(
     transaction: &mut PgConnection,
+    kind: &str,
     run: Uuid,
     adjustment: Option<Uuid>,
     view_path: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
     settings::lock(transaction).await?;
-    if analyses::margin(transaction, run, adjustment)
+    if analyses::of_kind(transaction, kind, run, adjustment)
         .await?
         .is_some()
     {
         return Ok(None);
     }
-    let output_path = folder_name(view_path, MARGIN);
+    let output_path = folder_name(view_path, kind);
     let wanted = Automatic {
         run,
         adjustment,
-        kind: MARGIN,
+        kind,
         output_path: &output_path,
     };
     follow_up(transaction, None, &wanted, now).await

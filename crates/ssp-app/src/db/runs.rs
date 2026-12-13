@@ -128,6 +128,13 @@ pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<RunRow>> {
         .await
 }
 
+pub async fn data_mode(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar("select data_mode from runs where id = $1")
+        .bind(id)
+        .fetch_optional(connection)
+        .await
+}
+
 pub async fn list(
     pool: &PgPool,
     owner: Uuid,

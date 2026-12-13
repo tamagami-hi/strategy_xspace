@@ -1,7 +1,8 @@
 use crate::analyses::{ask, base_of};
 use crate::analysis_delete::ANALYSES;
+use crate::attribution_follow::{settled, settled_ready};
 use crate::commit_races::{AT_THE_GATE, BEHIND_A_ROW, closed_gate, sweep_of, until, watcher};
-use crate::limits::support::{Ready, Work, queued, ready};
+use crate::limits::support::{Ready, Work, queued};
 use crate::market_read::asked;
 use crate::runs::{RUNS, post_run, run_body};
 use crate::strategy_delete::removed;
@@ -85,7 +86,7 @@ async fn a_run_s_cancel_and_the_runner_take_their_rows_in_one_order() {
 
 #[tokio::test]
 async fn an_analysis_s_delete_and_its_runner_take_their_rows_in_one_order() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let id = base_of(work, ready.run).await;
     let pool = watcher(&work.app).await;
@@ -111,7 +112,7 @@ async fn an_analysis_s_delete_and_its_runner_take_their_rows_in_one_order() {
 
 #[tokio::test]
 async fn a_trial_s_record_and_its_sweep_s_end_take_their_rows_in_one_order() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let pool = watcher(&work.app).await;
     let gate = closed_gate(&pool, AT_ONCE).await;
@@ -156,9 +157,10 @@ const THE_JOB: &str = "update jobs set last_reason = last_reason where id = $1";
 const THE_ANALYSIS: &str = "update analyses set status = status where id = $1";
 
 async fn compared() -> Compared {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let other = plain_run(&ready, work.strategy, "2026-10-23", "2026-10-26").await;
+    settled(&work.app.pool, other).await;
     let body = json!({
         "subject_kind": "compare", "subject_ids": [ready.run, other], "kind": "full",
     });
@@ -273,7 +275,7 @@ async fn claimed_while_it_goes(
 
 #[tokio::test]
 async fn a_queued_analysis_is_not_claimed_while_its_run_or_sweep_goes() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let run = "update runs set status = status where id = $1";
     let path = format!("{RUNS}/{}", ready.run);

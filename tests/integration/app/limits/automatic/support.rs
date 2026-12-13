@@ -55,7 +55,7 @@ pub async fn jobs(pool: &PgPool, run: Uuid) -> Vec<(Uuid, Uuid)> {
 
 pub async fn intents(pool: &PgPool, run: Uuid) -> Vec<(Uuid, String)> {
     sqlx::query_as(
-        "select id, status from analyses where subject_kind = 'run' \
+        "select id, status from analyses where subject_kind = 'run' and kind = 'full' \
          and subject_ids = array[$1] order by created_at, id",
     )
     .bind(run)

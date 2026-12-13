@@ -1,7 +1,8 @@
 use crate::analyses::ask;
 use crate::app::Reply;
+use crate::attribution_follow::{settled, settled_ready};
 use crate::isolation::{insert_run, insert_strategy};
-use crate::limits::support::{Ready, Work, adjustment, create, queued, ready, send};
+use crate::limits::support::{Ready, Work, adjustment, create, queued, send};
 use crate::run_delete::analysis;
 use crate::strategy::{STRATEGIES, example_a};
 use crate::sweep_job::swept;
@@ -88,8 +89,10 @@ async fn shared(work: &Work, run: Uuid) {
 async fn swept_adjusted_shared_and_compared(ready: &Ready) -> Uuid {
     let work = &ready.work;
     assert_eq!(send(adjustment(ready, &work.owner, 1)).await.status, 201);
+    settled(&work.app.pool, ready.run).await;
     shared(work, ready.run).await;
     let other = plain_run(ready, work.strategy, "2026-10-23", "2026-10-26").await;
+    settled(&work.app.pool, other).await;
     let body = json!({"subject_kind": "compare", "subject_ids": [ready.run, other],
                       "kind": "full"});
     let compared = ask(ready, body).await;
@@ -102,7 +105,7 @@ async fn swept_adjusted_shared_and_compared(ready: &Ready) -> Uuid {
 
 #[tokio::test]
 async fn a_strategy_goes_with_every_run_and_sweep_of_it_and_its_trials_stay_counted() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     swept_adjusted_shared_and_compared(&ready).await;
     let beside = insert_strategy(&work.app, work.owner_id, "beside it").await;
@@ -268,7 +271,7 @@ const SWEEPING: &str = "the sweep has not ended: cancel it first";
 
 #[tokio::test]
 async fn a_run_that_stays_keeps_everything_and_is_named_with_its_reason() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let before = kept(&ready).await;
     let analysing = "update jobs set status = $1 where kind = 'analysis'";
@@ -312,7 +315,7 @@ async fn a_run_that_stays_keeps_everything_and_is_named_with_its_reason() {
 
 #[tokio::test]
 async fn every_sweep_and_run_that_stays_is_listed_sweeps_first() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let before = kept(&ready).await;
     let going = insert_run(&work.app, work.owner_id, work.strategy, "still going").await;

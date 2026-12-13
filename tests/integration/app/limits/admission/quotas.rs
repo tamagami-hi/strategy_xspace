@@ -80,7 +80,7 @@ async fn malformed_quota_configuration_is_not_rounded_or_treated_as_unlimited() 
 
 #[tokio::test]
 async fn finished_analysis_bytes_without_a_recorded_counter_remain_unknown_under_a_quota() {
-    let ready = ready().await;
+    let ready = quiet().await;
     let work = &ready.work;
     let initial = bytes(work).await;
     quota(work, Some(initial + 1_000_000)).await;
@@ -94,7 +94,7 @@ async fn finished_analysis_bytes_without_a_recorded_counter_remain_unknown_under
         422,
         "unconfigured",
     );
-    assert_eq!(views(&ready).len(), 1);
+    assert_eq!(views(&ready).len(), 2);
     quota(work, None).await;
     assert_eq!(send(adjustment(&ready, &work.owner, 1)).await.status, 201);
     ready.work.app.stop().await;

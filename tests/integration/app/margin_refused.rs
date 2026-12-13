@@ -59,9 +59,9 @@ async fn a_margin_that_cannot_be_registered_leaves_the_run_done_with_its_full_an
     let ready = finished(work, body).await;
     assert_eq!(
         kinds_of(&ready.work.app.pool, ready.run, None).await,
-        ["full"]
+        ["attribution", "full"]
     );
-    assert_eq!(listed_kinds(&ready).await, ["full"]);
+    assert_eq!(listed_kinds(&ready).await, ["full", "attribution"]);
     ready.work.app.stop().await;
 }
 
@@ -78,7 +78,10 @@ async fn an_adjustment_whose_margin_cannot_be_registered_is_still_made_with_its_
         .parse()
         .unwrap();
     let pool = &ready.work.app.pool;
-    assert_eq!(kinds_of(pool, ready.run, Some(made)).await, ["full"]);
+    assert_eq!(
+        kinds_of(pool, ready.run, Some(made)).await,
+        ["attribution", "full"]
+    );
     assert_ne!(applied.body["analysis_id"], Value::Null, "{}", applied.text);
     ready.work.app.stop().await;
 }

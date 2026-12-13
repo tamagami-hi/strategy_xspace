@@ -1,6 +1,7 @@
 use crate::app::{Auth, Reply};
+use crate::attribution_follow::settled_ready;
 use crate::commit_races::{BEHIND_A_ROW, until, watcher};
-use crate::limits::support::{Ready, Work, ready, setting};
+use crate::limits::support::{Ready, Work, setting};
 use crate::runs::{RUNS, run_body};
 use crate::strategy::{STRATEGIES, example_a};
 use crate::strategy_delete::{gone, number, removed};
@@ -109,7 +110,7 @@ async fn row(work: &Work) -> Value {
 
 #[tokio::test]
 async fn nothing_finds_a_hidden_strategy_for_its_owner_or_the_admin() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     drop(work.app.user(&work.admin, "grace").await);
     let holdout = locked(work).await;
@@ -148,7 +149,7 @@ async fn nothing_finds_a_hidden_strategy_for_its_owner_or_the_admin() {
 
 #[tokio::test]
 async fn a_copy_of_a_hidden_strategy_stays_its_receiver_s_and_names_its_giver() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let bob = work.app.user(&work.admin, "bob").await;
     let path = format!("{STRATEGIES}/{}/copy", work.strategy);
@@ -193,7 +194,7 @@ async fn raced(ready: &Ready, path: &str, body: Value) {
 
 #[tokio::test]
 async fn work_asked_for_while_its_strategy_is_being_removed_is_not_found() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let holdout = locked(work).await;
     let strategy = work.strategy;
@@ -219,7 +220,7 @@ async fn work_asked_for_while_its_strategy_is_being_removed_is_not_found() {
 
 #[tokio::test]
 async fn a_run_asked_for_first_is_seen_and_refuses_the_removal() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let pool = watcher(&work.app).await;
     let mut asking = pool.begin().await.unwrap();
@@ -252,7 +253,7 @@ async fn a_run_asked_for_first_is_seen_and_refuses_the_removal() {
 
 #[tokio::test]
 async fn a_removal_and_a_finishing_run_take_their_rows_in_one_order() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let pool = watcher(&work.app).await;
     let mut finishing = pool.begin().await.unwrap();
@@ -282,7 +283,7 @@ async fn a_removal_and_a_finishing_run_take_their_rows_in_one_order() {
 
 #[tokio::test]
 async fn a_run_deleted_meanwhile_is_passed_over_and_its_kept_series_is_untouched() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let pool = watcher(&work.app).await;
     let (trial, daily): (Uuid, String) =
@@ -321,7 +322,7 @@ async fn a_run_deleted_meanwhile_is_passed_over_and_its_kept_series_is_untouched
 
 #[tokio::test]
 async fn a_queued_analysis_of_a_strategy_is_not_claimed_while_the_strategy_goes() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     setting(work, "max_analysis_jobs", json!(2)).await;
     swept(&ready).await;

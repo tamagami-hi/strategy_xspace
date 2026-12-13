@@ -66,6 +66,7 @@ pub async fn ready_with(span: Option<&SpanDays>) -> Ready {
     if span.is_some() {
         worked_out_by_itself(&ready).await;
     }
+    crate::attribution_follow::settled(&ready.work.app.pool, ready.run).await;
     ready
 }
 

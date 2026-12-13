@@ -75,6 +75,16 @@ pub async fn ready() -> Ready {
     finished(work, body).await
 }
 
+pub async fn quiet() -> Ready {
+    let ready = crate::attribution_follow::settled_ready().await;
+    sqlx::query("update settings set value = '0' where key = 'max_jobs_per_user'")
+        .execute(&ready.work.app.pool)
+        .await
+        .unwrap();
+    ready.work.app.clock.advance(Duration::minutes(1));
+    ready
+}
+
 pub async fn create(work: &Work, auth: &Auth) -> Reply {
     post_run(
         &work.app,

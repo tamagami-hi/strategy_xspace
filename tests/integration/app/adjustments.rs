@@ -180,12 +180,14 @@ async fn an_adjustment_is_computed_in_the_request_and_records_one_trial() {
     assert_eq!(count(&done.app, ledger).await, 2);
     let view = done.folder.join(format!("analysis/{id}/view"));
     assert!(view.join("daily.parquet").is_file() && view.join("view.json").is_file());
-    let analysis: (Uuid, String, String) =
-        sqlx::query_as("select id, seed::text, output_path from analyses where adjustment_id = $1")
-            .bind(id)
-            .fetch_one(&done.app.pool)
-            .await
-            .unwrap();
+    let analysis: (Uuid, String, String) = sqlx::query_as(
+        "select id, seed::text, output_path from analyses where adjustment_id = $1 \
+             and kind = 'full'",
+    )
+    .bind(id)
+    .fetch_one(&done.app.pool)
+    .await
+    .unwrap();
     assert_eq!(first.body["analysis_id"], json!(analysis.0));
     assert_eq!(analysis.1, seed_of(&format!("{}/{id}/full", done.run)));
     let current: Option<Uuid> =
@@ -210,7 +212,7 @@ async fn an_adjustment_is_computed_in_the_request_and_records_one_trial() {
     );
     assert_eq!(repeated.body["metrics"], want);
     assert_eq!(count(&done.app, ledger).await, 2);
-    let analyses = "select count(*) from analyses";
+    let analyses = "select count(*) from analyses where kind = 'full'";
     assert_eq!(count(&done.app, analyses).await, 2);
     let other = apply(&done, &done.ann, json!({"slippage_pct": "0.25"})).await;
     assert_eq!(other.status, 201, "{}", other.text);

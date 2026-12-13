@@ -5,6 +5,7 @@ use sqlx::PgPool;
 use ssp_app::clock::Clock;
 use ssp_app::db::runs::{self, NewRun};
 use ssp_app::jobs::analysis;
+use ssp_app::jobs::market_read::{ATTRIBUTION, MARGIN};
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_app::jobs::runner::Runner;
 use std::collections::HashMap;

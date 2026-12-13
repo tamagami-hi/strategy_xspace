@@ -125,7 +125,7 @@ async fn a_failed_job_insert_rolls_back_the_run_and_does_not_spend_creation_budg
 
 #[tokio::test]
 async fn automatic_followup_jobs_also_count_in_the_users_creation_window() {
-    let ready = ready().await;
+    let ready = quiet().await;
     let work = &ready.work;
     let completed = super::automatic::stored(&work.app.pool, work.owner_id, work.strategy).await;
     seed_jobs(work, work.owner_id, 29, "done").await;
@@ -146,6 +146,6 @@ async fn automatic_followup_jobs_also_count_in_the_users_creation_window() {
         429,
         "rate_limited",
     );
-    assert_eq!(counts(work).await, (2, 32, 0, 1));
+    assert_eq!(counts(work).await, (2, 34, 0, 1));
     ready.work.app.stop().await;
 }

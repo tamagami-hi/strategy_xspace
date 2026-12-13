@@ -9,6 +9,7 @@ use ssp_app::clock::Clock;
 use ssp_app::db::analysis_rows::{self, NewAnalysis};
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::builder::run_folder;
+use ssp_app::jobs::market_read::MARGIN;
 use ssp_core::margin::rows::STORED_DAYS;
 use ssp_core::results::json::read_json;
 use uuid::Uuid;
@@ -154,9 +155,16 @@ async fn a_view_that_has_a_margin_is_not_given_another() {
     let pool = &ready.work.app.pool;
     let now = ready.work.app.clock.now();
     let mut connection = pool.acquire().await.unwrap();
-    analysis::queue_margin(&mut connection, ready.run, None, &base_view(&ready), now)
-        .await
-        .unwrap();
+    analysis::queue_read(
+        &mut connection,
+        MARGIN,
+        ready.run,
+        None,
+        &base_view(&ready),
+        now,
+    )
+    .await
+    .unwrap();
     drop(connection);
     let found = margins(pool, ready.run).await;
     assert_eq!(found.len(), 1);
@@ -185,9 +193,16 @@ async fn a_view_whose_margin_was_asked_for_is_not_given_another() {
     analysis_rows::insert(&mut connection, &asked, now)
         .await
         .unwrap();
-    analysis::queue_margin(&mut connection, ready.run, None, &base_view(&ready), now)
-        .await
-        .unwrap();
+    analysis::queue_read(
+        &mut connection,
+        MARGIN,
+        ready.run,
+        None,
+        &base_view(&ready),
+        now,
+    )
+    .await
+    .unwrap();
     drop(connection);
     let found = margins(pool, ready.run).await;
     assert_eq!(found.len(), 1);

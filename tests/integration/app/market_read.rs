@@ -1,6 +1,7 @@
 use crate::app::{Reply, START, TestApp};
+use crate::attribution_follow::settled_ready;
 use crate::hold::switch_hold;
-use crate::limits::support::{Ready, Work, ready};
+use crate::limits::support::{Ready, Work};
 use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -127,7 +128,7 @@ pub(crate) fn run_files(ready: &Ready) -> BTreeMap<PathBuf, Vec<u8>> {
 
 #[tokio::test]
 async fn an_attribution_reads_the_market_and_hands_the_worker_a_view() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let row = rate(&work.app, "2026-01-01").await;
     let before = run_files(&ready);
@@ -168,7 +169,7 @@ async fn an_attribution_reads_the_market_and_hands_the_worker_a_view() {
 
 #[tokio::test]
 async fn a_table_with_no_rate_reads_unknown_and_the_job_still_ends() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let (id, read) = asked(&ask(work, ready.run).await);
     assert_eq!(job_ended(&work.app.pool, read).await.0, "done");
@@ -186,7 +187,7 @@ async fn a_table_with_no_rate_reads_unknown_and_the_job_still_ends() {
 
 #[tokio::test]
 async fn a_view_it_cannot_read_ends_the_job_and_the_analysis() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
     fs::remove_file(folder.join("trades.parquet")).unwrap();
@@ -201,7 +202,7 @@ async fn a_view_it_cannot_read_ends_the_job_and_the_analysis() {
 
 #[tokio::test]
 async fn asking_again_replaces_the_files_and_a_second_while_it_waits_is_refused() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     rate(&work.app, "2026-01-01").await;
     let (first, read) = asked(&ask(work, ready.run).await);
@@ -220,7 +221,7 @@ async fn asking_again_replaces_the_files_and_a_second_while_it_waits_is_refused(
 
 #[tokio::test]
 async fn a_sweep_or_a_comparison_has_no_attribution_and_a_stranger_cannot_ask() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     for (subject, ids) in [
         ("sweep", json!([ready.run])),
@@ -245,7 +246,7 @@ async fn a_sweep_or_a_comparison_has_no_attribution_and_a_stranger_cannot_ask() 
 
 #[tokio::test]
 async fn a_grantee_reads_the_attribution_of_a_shared_run() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     let grace = work.app.user(&work.admin, "grace").await;
     let share = format!("/api/v1/runs/{}/shares", ready.run);
@@ -266,7 +267,7 @@ async fn a_grantee_reads_the_attribution_of_a_shared_run() {
 
 #[tokio::test]
 async fn with_the_hold_on_a_run_s_delete_takes_a_queued_read_and_the_folder_with_it() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
@@ -293,7 +294,7 @@ async fn with_the_hold_on_a_run_s_delete_takes_a_queued_read_and_the_folder_with
 
 #[tokio::test]
 async fn with_the_hold_on_asked_in_the_session_it_waits_for_the_close_and_says_so() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     switch_hold(&work.app.pool, true).await;
     rate(&work.app, "2026-01-01").await;
@@ -310,7 +311,7 @@ async fn with_the_hold_on_asked_in_the_session_it_waits_for_the_close_and_says_s
 
 #[tokio::test]
 async fn with_the_hold_on_an_admin_cancel_of_a_queued_read_ends_its_analysis() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
@@ -325,7 +326,7 @@ async fn with_the_hold_on_an_admin_cancel_of_a_queued_read_ends_its_analysis() {
 
 #[tokio::test]
 async fn with_the_hold_on_an_admin_cancel_of_a_read_claimed_but_not_started_ends_it_at_once() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);

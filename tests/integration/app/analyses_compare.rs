@@ -156,7 +156,7 @@ async fn a_reader_of_both_runs_reads_the_comparison_and_a_reader_of_one_does_not
 
 #[tokio::test]
 async fn a_compared_run_takes_its_comparison_and_leaves_the_other_run() {
-    let ready = ready().await;
+    let ready = crate::attribution_follow::settled_ready().await;
     let (id, first, second) = compared(&ready).await;
     let work = &ready.work;
     let path = format!("/api/v1/runs/{first}");

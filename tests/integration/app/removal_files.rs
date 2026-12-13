@@ -2,7 +2,7 @@ use crate::analyses::base_folder;
 use crate::analysis_delete::{self, done_base, names_in};
 use crate::app::{Auth, Reply};
 use crate::commit_races::{AT_COMMIT, AT_THE_GATE, gate_on, until, watcher};
-use crate::limits::support::{Work, ready};
+use crate::limits::support::Work;
 use crate::open::fifo_at;
 use crate::runs::RUNS;
 use crate::sweep_job::swept;
@@ -93,7 +93,7 @@ fn user_folder(work: &Work, name: &str) -> PathBuf {
 
 #[tokio::test]
 async fn the_server_answers_while_a_sweep_s_series_is_still_being_copied() {
-    let ready = ready().await;
+    let ready = crate::attribution_follow::settled_ready().await;
     let work = &ready.work;
     let sweep = swept(&ready).await;
     let (trial, daily): (Uuid, String) = sqlx::query_as(
@@ -130,7 +130,7 @@ async fn the_server_answers_while_a_sweep_s_series_is_still_being_copied() {
 
 #[tokio::test]
 async fn what_a_failed_removal_left_behind_does_not_stop_a_later_one() {
-    let ready = ready().await;
+    let ready = crate::attribution_follow::settled_ready().await;
     let work = &ready.work;
     let analysis = done_base(&ready).await;
     let deleted = user_folder(work, ".deleted");
@@ -152,7 +152,7 @@ async fn what_a_failed_removal_left_behind_does_not_stop_a_later_one() {
 
 #[tokio::test]
 async fn a_run_whose_client_leaves_during_its_commit_still_loses_its_folder() {
-    let ready = ready().await;
+    let ready = crate::attribution_follow::settled_ready().await;
     let work = &ready.work;
     let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
     let pool = watcher(&work.app).await;

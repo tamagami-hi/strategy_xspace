@@ -1,5 +1,6 @@
 use crate::analyses::{ask, base_folder, base_of, ended, finished, get};
 use crate::app::{Reply, START};
+use crate::attribution_follow::{automatic_of, settled_ready};
 use crate::hold::switch_hold;
 use crate::limits::support::{Ready, adjustment, ready, send};
 use crate::market_read::{ask_for, asked, claimed_elsewhere, job, run_files};
@@ -120,7 +121,13 @@ async fn a_deleted_analysis_takes_its_row_and_outputs_and_leaves_the_run_and_its
     assert_eq!(names_in(&base_folder(&ready)), ["view"]);
     assert_eq!(jobs_of(&ready, id).await, cancelled());
     let run = get(&ready, &format!("/api/v1/runs/{}", ready.run)).await;
-    assert_eq!(run.body["analyses"], json!([]), "{}", run.text);
+    let left: Vec<&Value> = run.body["analyses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|each| &each["kind"])
+        .collect();
+    assert_eq!(left, [&json!("attribution")], "{}", run.text);
     let metrics = get(&ready, &format!("/api/v1/runs/{}/metrics", ready.run)).await;
     assert_eq!(metrics.status, 200, "{}", metrics.text);
     let counted: (i64, bool) = sqlx::query_as(
@@ -292,8 +299,9 @@ async fn an_analysis_whose_outputs_cannot_be_moved_still_goes_and_leaves_them() 
 
 #[tokio::test]
 async fn with_the_hold_on_a_queued_market_read_goes_with_its_analysis_and_its_folder_whole() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
+    gone(&ready, automatic_of(&work.app.pool, ready.run).await).await;
     switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);
     let (id, read) = asked(&ask_for(work, ready.run, "attribution").await);
@@ -313,7 +321,7 @@ async fn with_the_hold_on_a_queued_market_read_goes_with_its_analysis_and_its_fo
 
 #[tokio::test]
 async fn with_the_hold_on_a_market_read_s_folder_two_analyses_share_keeps_its_view() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     switch_hold(&work.app.pool, true).await;
     work.app.clock.advance(IN_SESSION - START);

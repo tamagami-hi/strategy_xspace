@@ -8,6 +8,7 @@ use crate::jobs::builder_tables::summary_of;
 use crate::jobs::builder_work::{OnArchive, Source, Work};
 pub(crate) use crate::jobs::fields::fields_of;
 use crate::jobs::lot_refresh::KEPT_FOLDER;
+use crate::jobs::market_read::{ATTRIBUTION, MARGIN, reads_quotes};
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
@@ -220,8 +221,12 @@ pub async fn mirror(
             let daily = format!("{base}/{VIEW_DIR}/{DAILY_FILE}");
             trials::record(connection, run, trials::FROM_RUN, None, &daily, now).await?;
             analysis::queue_full(connection, run, None, &base, now).await?;
+            let mode = runs::data_mode(connection, run).await?;
+            if mode.as_deref().is_some_and(reads_quotes) {
+                analysis::queue_read(connection, ATTRIBUTION, run, None, &base, now).await?;
+            }
             if margin {
-                analysis::queue_margin(connection, run, None, &base, now).await?;
+                analysis::queue_read(connection, MARGIN, run, None, &base, now).await?;
             }
             Ok(())
         }

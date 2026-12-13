@@ -46,6 +46,7 @@ mod analyses_list;
 mod analyses_sweep;
 mod analysis_delete;
 mod analysis_delete_races;
+mod attribution_follow;
 mod binary;
 mod brokerage_plans;
 mod builder;

@@ -1,4 +1,5 @@
 use crate::app::{Auth, TestApp};
+use crate::attribution_follow::settled_ready;
 use crate::limits::support::ready;
 use crate::runs::RUNS;
 use crate::sweep_job::status_of;
@@ -149,7 +150,7 @@ async fn an_adjustment_whose_client_leaves_during_its_commit_keeps_its_folder() 
 
 #[tokio::test]
 async fn an_adjustment_whose_commit_is_refused_leaves_no_folder() {
-    let ready = ready().await;
+    let ready = settled_ready().await;
     let work = &ready.work;
     refused_at_commit(&work.app.pool, "insert on trial_ledger").await;
     let path = format!("{RUNS}/{}/adjustments", ready.run);
@@ -163,7 +164,9 @@ async fn an_adjustment_whose_commit_is_refused_leaves_no_folder() {
     let views: Vec<String> = std::fs::read_dir(run.join("analysis"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
         .collect();
-    assert_eq!(views, ["base"]);
+    assert_eq!(views, ["base", "base-attribution"]);
     ready.work.app.stop().await;
 }
