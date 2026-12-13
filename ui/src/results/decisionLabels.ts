@@ -23,7 +23,7 @@ export const DECISION_GROUPS = [
   },
   {
     name: 'Tail and margin',
-    about: 'The worst days with their regime labels, and the worst open loss and the return against SPAN margin.',
+    about: 'The worst days with their regime labels, and the worst open loss against SPAN margin.',
     analyses: ['tail'],
   },
   {

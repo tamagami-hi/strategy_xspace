@@ -1,19 +1,9 @@
-from datetime import datetime
-
 from ssp_worker.figures.bars import mean_bars
-from ssp_worker.market_hours import IST
 from ssp_worker.mean_interval import mean_interval
 from ssp_worker.series import Trades, rupees
 
 NAME = "charts"
-BUCKET_MINUTES = 15
-TITLES = {"time_of_day": "time of entry, 15 minutes", "leg": "leg"}
-
-
-def time_bucket(entry_ts: float) -> str:
-    moment = datetime.fromtimestamp(entry_ts / 1000, IST)
-    minute = moment.minute - moment.minute % BUCKET_MINUTES
-    return f"{moment.hour:02d}:{minute:02d}"
+TITLES = {"leg": "leg"}
 
 
 def breakdown_rows(name: str, buckets: list, trades: Trades) -> list[dict]:
@@ -37,13 +27,9 @@ def breakdown_rows(name: str, buckets: list, trades: Trades) -> list[dict]:
     return rows
 
 
-def breakdowns(positions: Trades, legs: Trades) -> dict[str, list[dict]]:
-    times = [time_bucket(value) for value in positions.entry_ts]
+def breakdowns(legs: Trades) -> dict[str, list[dict]]:
     numbers = [str(int(value) + 1) for value in legs.leg]
-    return {
-        "time_of_day": breakdown_rows("time_of_day", times, positions),
-        "leg": breakdown_rows("leg", numbers, legs),
-    }
+    return {"leg": breakdown_rows("leg", numbers, legs)}
 
 
 def breakdown_figures(found: dict[str, list[dict]]) -> dict:

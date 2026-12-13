@@ -205,7 +205,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     if found is not None:
         figures[COSTS] = costs_figure(found)
     if len(trades.net) and trades.known:
-        rows = breakdowns(trades_of(view), trades)
+        rows = breakdowns(trades)
         tables[BREAKDOWNS] = pa.Table.from_pylist(
             [row for group in rows.values() for row in group]
         )

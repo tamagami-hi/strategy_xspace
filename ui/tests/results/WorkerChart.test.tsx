@@ -144,6 +144,23 @@ describe("the worker's charts, each in its category", () => {
     expect(within(breakdowns).queryByRole('region', { name: 'By leg' })).not.toBeInTheDocument()
   })
 
+  it("shows no time-of-entry card for a report that holds neither of its charts, the entry analysis's taking its place", async () => {
+    const newer = [...CHARTS.filter((name) => name !== 'charts_time_of_day' && name !== 'charts_leg'), 'charts_leg_mean']
+    renderAt(
+      '/runs/r1',
+      drawnRun({
+        [`GET ${ANALYSIS}`]: json({ ...DONE, figures: newer }),
+        [`GET ${ANALYSIS}/figures/charts_leg_mean`]: json(FIGURE),
+      }),
+    )
+    const breakdowns = await tab('Breakdowns')
+    const card = within(breakdowns).getByRole('region', { name: 'By leg, mean' })
+    expect(await within(card).findByRole('img', { name: 'By leg, mean' })).toBeInTheDocument()
+    for (const name of ['By time of entry', 'By time of entry, mean']) {
+      expect(within(breakdowns).queryByRole('region', { name })).not.toBeInTheDocument()
+    }
+  })
+
   it('leaves the Statistics tab its statistical groups and no Charts group, and the app its own equity and calendar', async () => {
     renderAt('/runs/r1', drawnRun())
     const statistics = await tab('Statistics')

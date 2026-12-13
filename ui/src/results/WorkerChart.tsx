@@ -8,7 +8,7 @@ import { Card } from '../components/Card'
 import { causesOf } from '../format/causes'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
-import { drawnName, figureLine, figureTitle } from './analysisLabels'
+import { drawnName, figureLine, figureTitle, shownIn } from './analysisLabels'
 import { requestedText, unfinishedText } from './analysisStatus'
 import { FigureBody } from './AnalysisView'
 import { analysesOf, newestOf } from './viewAnalyses'
@@ -135,12 +135,15 @@ function NamedCard({ charts, name }: { charts: ViewCharts; name: string }) {
 
 function SuiteCard({ charts, suite, name }: { charts: ViewCharts; suite: RunAnalysis; name: string }) {
   const analysis = useAnalysis(suite.analysis_id)
-  return <NamedCard charts={charts} name={drawnName(name, analysis.data?.figures ?? [])} />
+  const figures = analysis.data?.figures ?? []
+  const drawn = drawnName(name, figures)
+  return shownIn(drawn, figures) ? <NamedCard charts={charts} name={drawn} /> : null
 }
 
 export function WorkerChart({ charts, name }: { charts: ViewCharts; name: string }) {
   if (charts.suite === null) {
-    return <NamedCard charts={charts} name={drawnName(name, [])} />
+    const drawn = drawnName(name, [])
+    return shownIn(drawn, []) ? <NamedCard charts={charts} name={drawn} /> : null
   }
   return <SuiteCard charts={charts} suite={charts.suite} name={name} />
 }

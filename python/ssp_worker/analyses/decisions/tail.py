@@ -2,12 +2,6 @@ import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.conditional import regime_name
-from ssp_worker.analyses.decisions.stats import (
-    SMALL_SAMPLE,
-    SMALL_TEXT,
-    known,
-    mean_interval,
-)
 from ssp_worker.inputs import View
 from ssp_worker.report import item
 from ssp_worker.series import GAPS
@@ -15,17 +9,12 @@ from ssp_worker.series import GAPS
 NAME = "tail"
 WORST_DAY = f"{NAME}.worst_day"
 ON_MARGIN = f"{NAME}.worst_intraday_on_margin"
-RETURN_ON_MARGIN = f"{NAME}.return_on_margin"
 WORST = f"{NAME}_worst_days"
 SHOWN = 5
 WORST_METHOD = "the kept day of the lowest net P&L, with its stored regime labels"
 ON_MARGIN_METHOD = (
     "the lowest of each held day's worst intraday mark-to-market over that day's "
     "exchange margin at its peak"
-)
-RETURN_METHOD = (
-    "mean of each held day's net P&L over that day's exchange margin at its peak, "
-    "Student 95% interval"
 )
 UNREAD = "days of unknown P&L: {} of {}; any of them could be worse"
 MARGIN_ELSEWHERE = (
@@ -105,14 +94,8 @@ def worst_item(days: list[dict], rows: list[dict]) -> dict:
 
 def margin_items(days: list[dict], margins: dict | None) -> dict:
     if margins is None:
-        return {
-            ON_MARGIN: item(
-                None, 0, "fraction", ON_MARGIN_METHOD, {"reason": MARGIN_ELSEWHERE}
-            ),
-            RETURN_ON_MARGIN: item(
-                None, 0, "fraction", RETURN_METHOD, {"reason": MARGIN_ELSEWHERE}
-            ),
-        }
+        params = {"reason": MARGIN_ELSEWHERE}
+        return {ON_MARGIN: item(None, 0, "fraction", ON_MARGIN_METHOD, params)}
     held = [row for row in days if row["date"] in margins]
     unknown = sum(1 for row in held if not margins[row["date"]])
     params = {"days_of_unknown_margin": unknown}
@@ -121,25 +104,11 @@ def margin_items(days: list[dict], margins: dict | None) -> dict:
         for row in held
         if margins[row["date"]] and row["max_open_loss"] is not None
     ]
-    returns = [
-        row["net_pnl"] / margins[row["date"]]
-        for row in held
-        if margins[row["date"]] and row["net_pnl"] is not None
-    ]
     if not falls:
         on = item(None, 0, "fraction", ON_MARGIN_METHOD, params | {"reason": NO_HELD})
     else:
         on = item(min(falls), len(falls), "fraction", ON_MARGIN_METHOD, params)
-    mean, low, high = mean_interval(known(returns))
-    if mean is None:
-        back = item(None, 0, "fraction", RETURN_METHOD, params | {"reason": NO_HELD})
-    else:
-        noted = params | (
-            {"reading": SMALL_TEXT} if len(returns) < SMALL_SAMPLE else {}
-        )
-        ci = None if low is None else [low, high]
-        back = item(mean, len(returns), "fraction", RETURN_METHOD, noted, ci)
-    return {ON_MARGIN: on, RETURN_ON_MARGIN: back}
+    return {ON_MARGIN: on}
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -152,6 +121,4 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     )
 
 
-ANALYSIS = Analysis(
-    NAME, (WORST_DAY, ON_MARGIN, RETURN_ON_MARGIN), (WORST,), (), compute
-)
+ANALYSIS = Analysis(NAME, (WORST_DAY, ON_MARGIN), (WORST,), (), compute)

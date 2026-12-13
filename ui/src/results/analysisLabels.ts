@@ -270,6 +270,12 @@ const NEWER: Record<string, string> = {
   charts_leg: 'charts_leg_mean',
 }
 
+const STORED_ONLY = new Set(['charts_time_of_day', 'charts_time_of_day_mean'])
+
+export function shownIn(name: string, figures: readonly string[]) {
+  return !STORED_ONLY.has(name) || figures.includes(name)
+}
+
 export function drawnName(name: string, figures: readonly string[]) {
   const newer = NEWER[name]
   if (newer === undefined || (!figures.includes(newer) && figures.includes(name))) {

@@ -52,7 +52,6 @@ COMPLETE = {
         "charts_leg_mean",
         "charts_mae_mfe_credit",
         "charts_monthly",
-        "charts_time_of_day_mean",
         "charts_underwater",
         "conditional_trend",
         "conditional_vix_bucket",

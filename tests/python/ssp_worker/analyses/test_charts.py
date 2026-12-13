@@ -1,9 +1,8 @@
-from dataclasses import replace
 from datetime import date
 
 import numpy as np
 import pytest
-from builders import daily_view, day_row, session_dates, table_of, trade_row, view_of
+from builders import daily_view, day_row, session_dates, trade_row, view_of
 from scipy import stats
 
 from ssp_worker.analyses.base import Seeded
@@ -12,10 +11,8 @@ from ssp_worker.analyses.charts import (
     cost_lines,
     dte_bucket,
 )
-from ssp_worker.analyses.charts_breakdowns import time_bucket
 from ssp_worker.figures.calendar import monthly_totals, week_start
 from ssp_worker.inputs import read_view
-from ssp_worker.position_inputs import POSITIONS
 from ssp_worker.report import figure_spec
 
 NONE = Seeded("1", np.random.default_rng(1))
@@ -36,7 +33,6 @@ def test_every_figure_of_the_fixture_view_validates(folder):
         "charts_monthly",
         "charts_costs",
         "charts_mae_mfe_credit",
-        "charts_time_of_day_mean",
         "charts_leg_mean",
         "charts_dte_weekday",
     }
@@ -134,12 +130,6 @@ def test_the_dte_buckets_are_the_plan_s(dte, bucket):
     assert dte_bucket(dte) == bucket
 
 
-def test_an_entry_falls_in_its_fifteen_minutes_of_ist():
-    assert time_bucket(ENTRY_0915_IST) == "09:15"
-    assert time_bucket(ENTRY_0915_IST + 14 * 60_000) == "09:15"
-    assert time_bucket(ENTRY_0915_IST + 15 * 60_000) == "09:30"
-
-
 def trades_view():
     when = session_dates(3)
     trades = [
@@ -168,49 +158,20 @@ def test_each_breakdown_counts_and_means_its_p_and_l_with_an_interval():
         None,
         None,
     )
-    assert found[("time_of_day", "09:15")]["count"] == 3
-    for name in ("leg", "time_of_day"):
-        total = sum(row["net_pnl"] for row in rows if row["breakdown"] == name)
-        assert total == 120
+    assert sum(row["net_pnl"] for row in rows) == 120
 
 
-def test_the_time_of_day_counts_positions_and_the_leg_breakdown_legs():
-    when = session_dates(2)
-    legs = [
-        trade_row(when[0], 300, trade_id=1, leg=0, entry_ts=ENTRY_0915_IST),
-        trade_row(when[0], 100, trade_id=2, leg=1, entry_ts=ENTRY_0915_IST),
-    ]
-    position = {
-        "position": 1,
-        "book": 0,
-        "legs": 2,
-        "entry_ts": ENTRY_0915_IST,
-        "exit_ts": ENTRY_0915_IST + 3_600_000,
-        "entry_date": when[0],
-        "dte": 1,
-        "gross_pnl": 400,
-        "spread_slippage": 0,
-        "charges": 0,
-        "pct_slippage": None,
-        "net_pnl": 400 * 10**9,
-        "mae": -1_000,
-        "mfe": 1_000,
-        "holding_seconds": 3600,
-    }
-    rows = [day_row(when[0], 400, trades=2), day_row(when[1], 0)]
-    view = replace(view_of(rows, legs), positions=table_of([position], POSITIONS))
-    found = compute(view, NONE, {}).tables["charts_breakdowns"].to_pylist()
-    by_time = [row for row in found if row["breakdown"] == "time_of_day"]
-    assert [(row["count"], row["counted"], row["mean_net_pnl"]) for row in by_time] == [
-        (1, "positions", 400)
-    ]
-    assert {row["counted"] for row in found if row["breakdown"] == "leg"} == {"legs"}
+def test_the_entry_time_is_left_to_the_entry_analysis_s_five_minute_chart():
+    output = compute(trades_view(), NONE, {})
+    rows = output.tables["charts_breakdowns"].to_pylist()
+    assert {row["breakdown"] for row in rows} == {"leg"}
+    assert "charts_time_of_day_mean" not in output.figures
 
 
 def test_the_dte_and_weekday_breakdowns_are_left_to_the_breakdown_route():
     output = compute(trades_view(), NONE, {})
     kinds = {row["breakdown"] for row in output.tables["charts_breakdowns"].to_pylist()}
-    assert kinds == {"leg", "time_of_day"}
+    assert kinds == {"leg"}
     assert not {"charts_dte", "charts_weekday"} & set(output.figures)
 
 
@@ -278,8 +239,8 @@ def test_no_days_or_an_unknown_day_draws_nothing_and_says_why():
 
 def test_every_bucket_axis_prints_its_buckets_as_labels_never_as_numbers():
     figures = compute(trades_view(), NONE, {}).figures
-    for name in ("charts_leg_mean", "charts_time_of_day_mean"):
-        assert figure_spec(figures[name])["layout"]["xaxis"].get("type") == "category"
+    leg = figure_spec(figures["charts_leg_mean"])["layout"]
+    assert leg["xaxis"].get("type") == "category"
     layout = figure_spec(figures["charts_dte_weekday"])["layout"]
     assert layout["yaxis"].get("type") == "category"
     monthly = figure_spec(figures["charts_monthly"])["layout"]

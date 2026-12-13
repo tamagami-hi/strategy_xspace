@@ -48,9 +48,9 @@ def test_an_unknown_day_leaves_the_worst_unknown():
 
 def test_without_margin_the_margin_figures_say_where_they_are():
     output = tail.compute(tail_view(), NONE, {})
-    for key in (tail.ON_MARGIN, tail.RETURN_ON_MARGIN):
-        assert output.items[key]["value"] is None
-        assert "margin analysis" in output.items[key]["params"]["reason"]
+    found = output.items[tail.ON_MARGIN]
+    assert found["value"] is None
+    assert "margin analysis" in found["params"]["reason"]
     assert output.tables[tail.WORST].to_pylist()[0]["margin"] is None
 
 
@@ -62,10 +62,6 @@ def test_with_margin_the_worst_intraday_fall_is_read_against_that_day_s_margin()
     found = output.items[tail.ON_MARGIN]
     assert found["value"] == pytest.approx(-3_000_000 / FIRST["m_t"])
     assert found["n"] == 2
-    returns = [150_000 / FIRST["m_t"], -60_000 / SECOND["m_t"]]
-    on = output.items[tail.RETURN_ON_MARGIN]
-    assert on["value"] == pytest.approx(np.mean(returns))
-    assert on["ci"][0] < on["value"] < on["ci"][1]
     row = output.tables[tail.WORST].to_pylist()[0]
     assert (row["margin"], row["mtm_share_of_margin"]) == (
         SECOND["m_t"],
@@ -82,3 +78,10 @@ def test_a_day_of_unknown_margin_is_left_out_and_counted():
 
 def test_the_margin_job_works_the_tail_out_beside_the_margin():
     assert RUN_KINDS["margin"] == (margin.NAME, tail.NAME)
+
+
+def test_the_return_on_margin_is_left_to_the_margin_analysis():
+    view = of(tail_view([150_000, -60_000]), [FIRST, SECOND])
+    output = tail.compute(view, NONE, {})
+    assert "tail.return_on_margin" not in output.items
+    assert "tail.return_on_margin" not in tail.ANALYSIS.items
