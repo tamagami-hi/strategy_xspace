@@ -4,6 +4,7 @@ import type { Instrument, ReplayState } from '../api/types/replay'
 import { TradeButtons } from '../chain/TradeButtons'
 import { Reserved } from '../components/Reserved'
 import { formatRupees } from '../format/rupees'
+import { istSeconds, istTime } from '../format/time'
 import { known } from '../format/unknown'
 import { reachedBy } from '../replay/charts/daySeries'
 import { useDaySeries } from '../replay/charts/useDaySeries'
@@ -12,6 +13,7 @@ import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
 
 const PAISE_PER_RUPEE = 100
+const MINUTE_MS = 60_000
 const SPOT = { kind: 'spot' } as const
 
 function lastAt(series: { ts: readonly number[]; value: readonly (number | null)[] } | undefined, ts: number) {
@@ -27,12 +29,21 @@ function signed(paise: number) {
   return paise > 0 ? `+${formatRupees(paise)}` : formatRupees(paise)
 }
 
+function clockOf(ts: number) {
+  return ts % MINUTE_MS === 0 ? istTime(ts) : istSeconds(ts)
+}
+
+function sinceText(change: number | null, firstTs: number | undefined) {
+  return firstTs === undefined ? `${known(change, signed)}: the day holds no spot yet` : `${known(change, signed)} since ${clockOf(firstTs)}`
+}
+
 function Change({ session, spot }: { session: ReplaySession; spot: number | null }) {
   const read = useDaySeries(session, SPOT)
-  const first = read.data?.value.find((value) => value !== null)
-  const open = first === undefined ? null : Math.round(first * PAISE_PER_RUPEE)
+  const at = read.data?.value.findIndex((value) => value !== null) ?? -1
+  const first = at < 0 ? null : (read.data?.value[at] ?? null)
+  const open = first === null ? null : Math.round(first * PAISE_PER_RUPEE)
   const change = open === null || spot === null ? null : spot - open
-  const text = read.isError ? 'change unknown: the day’s spot could not be read' : `${known(change, signed)} since the open`
+  const text = read.isError ? 'change unknown: the day’s spot could not be read' : sinceText(change, at < 0 ? undefined : read.data?.ts[at])
   return (
     <Reserved until={read.isPending}>
       <span className={styles.change} data-tone={toneOf(change)}>

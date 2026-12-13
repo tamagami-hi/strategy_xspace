@@ -2,8 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
-import { FUTURE, GRID, T0, at } from '../replay/fixtures'
-import { DAY, futuresPath } from '../replay/page'
+import { ATM, FUTURE, GRID, T0, at } from '../replay/fixtures'
+import { DAY, dayOf, futuresPath, rising, seriesPath } from '../replay/page'
 import { bookOf, chainAt, chainPath, filled, leg, orders, simRoutes, simState, simulate } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
@@ -19,12 +19,21 @@ function underlying() {
 }
 
 describe('the simulator option chain', () => {
-  it('names the underlying with its spot and its change since the open', async () => {
+  it('names the underlying with its spot and its change since the day’s first spot, at 09:15', async () => {
     const { send } = await simulate()
     send(['state', simState(120)])
     await waitFor(() => expect(underlying()).toHaveTextContent('₹25,001.20'))
     expect(underlying()).toHaveTextContent('NIFTY')
-    expect(underlying()).toHaveTextContent('+₹1.20 since the open')
+    expect(underlying()).toHaveTextContent('+₹1.20 since 09:15')
+    expect(underlying()).not.toHaveTextContent('since the open')
+  })
+
+  it('names the second of the first spot the day holds when it is not the open', async () => {
+    const late = [...Array.from({ length: 100 }, () => null), ...rising(300, ATM + 100)]
+    const { send } = await simulate(simRoutes({ [`GET ${seriesPath('spot')}`]: json(dayOf(late)) }))
+    send(['state', simState(120)])
+    await waitFor(() => expect(underlying()).toHaveTextContent('since 09:16:40'))
+    expect(underlying()).toHaveTextContent('+₹0.20 since 09:16:40')
   })
 
   it('names the near future and its price at the second, never one read after it', async () => {
