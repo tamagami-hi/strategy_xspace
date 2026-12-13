@@ -138,3 +138,42 @@ fn a_five_minute_runs_fifteen_minute_bar_merges_three_of_its_bars() {
         assert_eq!(bar.close, spots[2].close);
     }
 }
+
+#[test]
+fn an_option_bars_volume_on_candles_is_the_sum_of_its_candles_minute_volumes() {
+    let one = source(1).with_minutes(true);
+    let ids = Registry::default();
+    let mut view = View::new(Arc::new(one.open(DAY).unwrap()), &ids);
+    let minutes = one.read(DAY).unwrap();
+    let strike = minutes.reading.frames[0].strikes[5];
+    let call = PriceSeries::Option {
+        side: crate::archive::chain::columns::Side::Call,
+        strike_paise: strike,
+    };
+    let call = view.track_bars(call, every(5), time!(15:30), 0);
+    let spot = view.track_bars(PriceSeries::ChainSpot, every(5), time!(15:30), 0);
+    view.advance(at(time!(15:30)));
+    let calls = candles(&minutes, 5, |frame| frame.calls[5]);
+    let volumes: Vec<(u64, Option<u64>)> = view
+        .bars(call)
+        .unwrap()
+        .iter()
+        .map(|bar| (bar.start, bar.volume))
+        .collect();
+    let summed: Vec<(u64, Option<u64>)> = calls
+        .iter()
+        .map(|(start, cell)| (*start, cell.volume()))
+        .collect();
+    assert!(
+        summed
+            .iter()
+            .any(|(_, volume)| volume.is_some_and(|v| v > 0))
+    );
+    assert_eq!(volumes, summed);
+    assert!(
+        view.bars(spot)
+            .unwrap()
+            .iter()
+            .all(|bar| bar.volume.is_none())
+    );
+}

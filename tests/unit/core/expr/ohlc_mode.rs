@@ -236,10 +236,7 @@ fn a_bar_compiles_on_candles_at_a_whole_number_of_the_runs_bars_and_is_refused_o
     );
     assert_eq!(refused_at(r#"bar(spot, "3m").close > 1"#, 0).len(), 0);
     assert_eq!(
-        refused_at(r#"bar(option("strike:25000", "CE"), "5m").volume > 1"#, 60),
-        [(
-            "E_SERIES_FOR_MODE",
-            "an ohlc run opens no OI or volume".to_string()
-        )]
+        refused_at(r#"bar(option("strike:25000", "CE"), "5m").volume > 1"#, 60).len(),
+        0
     );
 }

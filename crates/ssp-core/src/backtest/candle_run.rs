@@ -187,7 +187,7 @@ pub(super) fn path_source(
         .at(timeframe)
         .with_sessions(input.tables.sessions.into())
         .with_iv(candles.iv)
-        .with_minutes(reads_vwap(document)))
+        .with_minutes(reads_volume(document)))
 }
 
 pub fn candle_timeframe(bar: Option<BarTimeframe>) -> Result<Timeframe, RunError> {
@@ -220,9 +220,12 @@ pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> O
 }
 
 pub(super) fn reads_vwap(document: &Document) -> bool {
+    programs(document).iter().any(Program::weighs_volume)
+}
+
+fn reads_volume(document: &Document) -> bool {
     programs(document).iter().any(|program| {
-        !program.straddle_vwaps().is_empty()
-            || program.extra_columns().contains(&ExtraColumn::Volume)
+        program.weighs_volume() || program.extra_columns().contains(&ExtraColumn::Volume)
     })
 }
 

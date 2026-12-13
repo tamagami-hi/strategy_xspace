@@ -346,7 +346,6 @@ impl Checker<'_> {
             _ => return self.refuse_type(offset, format!("a bar has no .{field}")),
         };
         let ty = if part == BarPart::Volume {
-            self.candles_refuse(offset, OnCandles::NoOpenInterest)?;
             if !matches!(self.feeds[feed].source, Source::Straddle(_)) {
                 self.columns.insert(ExtraColumn::Volume);
             }

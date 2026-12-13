@@ -64,3 +64,15 @@ fn a_bar_that_is_no_whole_number_of_the_runs_bars_is_refused_at_the_run() {
         "{refused}"
     );
 }
+
+#[test]
+fn an_option_bars_volume_runs_on_candles_from_the_minute_volumes_at_1m_and_at_5m() {
+    let volume = r#"bar(option("strike:25000", "CE"), "5m").volume > 0"#;
+    let fields = ohlc_fields(THURSDAY, THURSDAY);
+    assert_eq!(entries(volume, fields), [ms(time!(09:20:15))]);
+    let five = RunFields {
+        bar_timeframe: Some(BarTimeframe::M5),
+        ..fields
+    };
+    assert_eq!(entries(volume, five), [ms(time!(09:21:15))]);
+}

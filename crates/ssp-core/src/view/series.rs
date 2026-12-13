@@ -143,8 +143,17 @@ impl<'r, D: Holds> View<'r, D> {
         let samples = series.all_samples(&self.days);
         let close = unix_second(date, close);
         let on_candles = self.days.walked().zip(target_grid(timeframe, close));
+        let volumes = match (&series, self.days.candle_minutes()) {
+            (PriceSeries::Option { side, strike_paise }, Some(minutes)) => {
+                Some(minutes.option_volumes(*side, *strike_paise))
+            }
+            _ => None,
+        };
         let bars = match on_candles {
-            Some((walked, target)) => candle_bars(walked.grid, target, self.days.built(), &samples),
+            Some((walked, target)) => {
+                let read = (self.days.built(), volumes.as_deref());
+                candle_bars((walked.grid, target), read, &samples)
+            }
             None => day_bars(date, timeframe, close, samples.iter().copied()),
         };
         let stamps = match (&series, self.days.candle_minutes()) {

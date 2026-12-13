@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 const MINUTE: u64 = 60;
 
+pub(super) type Traded = [(u64, Option<u64>)];
+
 struct RunBar {
     open: Option<i64>,
     high: i64,
@@ -35,9 +37,8 @@ pub(super) fn target_grid(timeframe: Timeframe, close: u64) -> Option<FrameGrid>
 }
 
 pub(super) fn candle_bars(
-    run: FrameGrid,
-    target: FrameGrid,
-    built: Option<&Built>,
+    (run, target): (FrameGrid, FrameGrid),
+    (built, volumes): (Option<&Built>, Option<&Traded>),
     samples: &[Sample],
 ) -> Vec<Bar> {
     let mut runs: BTreeMap<u64, RunBar> = BTreeMap::new();
@@ -87,7 +88,15 @@ pub(super) fn candle_bars(
     bars.into_values()
         .map(|(bar, known)| Bar {
             gapped: u32::try_from((bar.end - bar.start).saturating_sub(known)).unwrap_or(u32::MAX),
+            volume: volumes.and_then(|volumes| traded_in(volumes, &bar)),
             ..bar
         })
         .collect()
+}
+
+fn traded_in(volumes: &Traded, bar: &Bar) -> Option<u64> {
+    volumes
+        .iter()
+        .filter(|(end, _)| bar.start < *end && *end <= bar.end)
+        .try_fold(0u64, |sum, (_, volume)| sum.checked_add((*volume)?))
 }

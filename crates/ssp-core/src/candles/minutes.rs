@@ -106,6 +106,22 @@ impl CandleMinutes {
         )
     }
 
+    pub fn option_volumes(&self, side: Side, strike: i64) -> Vec<(u64, Option<u64>)> {
+        let position = self.strikes.binary_search(&strike).ok();
+        let traded = |minute| position.and_then(|position| self.traded(minute, side, position));
+        self.closes
+            .iter()
+            .enumerate()
+            .map(|(minute, end)| {
+                let volume = traded(minute).and_then(|leg| match leg.close {
+                    Some(_) => leg.volume,
+                    None => Some(0),
+                });
+                (*end, volume)
+            })
+            .collect()
+    }
+
     pub fn option_stamps(&self, side: Side, strike: i64) -> Vec<Stamp> {
         let position = self.strikes.binary_search(&strike).ok();
         self.stamps(|minute, end| {

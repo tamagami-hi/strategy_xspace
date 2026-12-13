@@ -114,6 +114,11 @@ impl Program {
         spiked || self.slots.iter().any(|slot| matches!(slot.op, Op::AtmIv))
     }
 
+    pub fn weighs_volume(&self) -> bool {
+        !self.straddle_vwaps.is_empty()
+            || self.slots.iter().any(|slot| matches!(slot.op, Op::Vwap(_)))
+    }
+
     pub fn remembers(&self) -> bool {
         self.slots.iter().any(|slot| slot.op.remembers())
     }
