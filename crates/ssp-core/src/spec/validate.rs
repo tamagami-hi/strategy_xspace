@@ -196,13 +196,6 @@ fn leg_rules(
             }
         }
     }
-    if stock && matches!(leg.instrument, Instrument::Option { .. }) {
-        error(
-            Code::StockOption,
-            at.key("instrument"),
-            "the archive holds no stock options",
-        );
-    }
     match leg.instrument {
         Instrument::Option { .. } if leg.strike.is_none() => error(
             Code::Type,

@@ -1,14 +1,17 @@
-use super::candle::{CandleRun, missing_ids};
+use super::candle::{CandleRun, Survey, missing_ids};
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
 use super::session::RunDays;
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
+use crate::archive::chain::columns::Side;
+use crate::archive::layout::Underlying;
 use crate::archive::matrix::header::MAX_FUTURES;
 use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
+use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::StockMinutes;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::Clock;
@@ -28,6 +31,13 @@ pub(super) enum Walker {
 }
 
 impl Walker {
+    pub(super) fn chain(&self) -> Option<&PathSource> {
+        match self {
+            Self::Index(source) => Some(source),
+            Self::Stock(source) => source.chain(),
+        }
+    }
+
     pub(super) fn grid(&self) -> FrameGrid {
         match self {
             Self::Index(source) => source.grid(),
@@ -42,11 +52,11 @@ pub(super) fn simulate_stock(
     (candles, entries_end): (&CandleRun<'_>, Option<u64>),
     extras: &Extras<'_>,
     (progress, stop): (&mut dyn FnMut(&Progress), &AtomicBool),
-) -> Result<(StockSource, Simulated), RunError> {
+) -> Result<(StockSource, Simulated, Survey), RunError> {
     let source = stock_source(candles.root, symbol, candles.path, document)?;
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
-    stock_survey(&source, (&mut days, input.registry), stop)?;
+    let expiries = stock_survey(&source, (&mut days, input.registry), stop)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,
@@ -65,7 +75,11 @@ pub(super) fn simulate_stock(
         days,
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
-    Ok((source, simulated.swap_remove(0)))
+    let survey = Survey {
+        expiries,
+        ..Survey::default()
+    };
+    Ok((source, simulated.swap_remove(0), survey))
 }
 
 fn stock_source(
@@ -74,7 +88,13 @@ fn stock_source(
     order: PathOrder,
     document: &Document,
 ) -> Result<StockSource, RunError> {
-    StockSource::new(root.to_path_buf(), symbol, order, needs_of(document)).ok_or_else(|| {
+    let needs = needs_of(document);
+    if needs.options && Underlying::from_name(symbol).is_none() {
+        return Err(RunError::Unsupported(format!(
+            "{symbol}'s options have no registry key: SID-5 keys a stock option by a symbol of capital letters and digits"
+        )));
+    }
+    StockSource::new(root.to_path_buf(), symbol, order, needs).ok_or_else(|| {
         RunError::Unsupported(format!("{symbol} has no exchange classified for a stock"))
     })
 }
@@ -85,6 +105,7 @@ fn needs_of(document: &Document) -> StockNeeds {
     StockNeeds {
         equity: held(|instrument| *instrument == Instrument::Equity),
         futures: held(|instrument| matches!(instrument, Instrument::Future { .. })),
+        options: held(|instrument| matches!(instrument, Instrument::Option { .. })),
     }
 }
 
@@ -99,7 +120,11 @@ pub fn stock_candle_dates(
     Ok(calendar
         .days
         .iter()
-        .filter(|day| (needs.equity && day.spot) || (needs.futures && day.futures))
+        .filter(|day| {
+            (needs.equity && day.spot)
+                || (needs.futures && day.futures)
+                || (needs.options && day.chain)
+        })
         .map(|day| day.date)
         .collect())
 }
@@ -123,7 +148,8 @@ fn stock_survey(
     source: &StockSource,
     (days, registry): (&mut RunDays, &Registry),
     stop: &AtomicBool,
-) -> Result<(), RunError> {
+) -> Result<BTreeMap<Date, Date>, RunError> {
+    let mut expiries = BTreeMap::new();
     for date in days.run_dates() {
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
@@ -131,15 +157,48 @@ fn stock_survey(
         let Ok(minutes) = source.minutes(date) else {
             continue;
         };
-        if let Some(detail) = unregistered(registry, source.symbol(), &minutes) {
+        let Ok(chain) = source.read_chain(date) else {
+            continue;
+        };
+        if let Some(day) = &chain {
+            expiries.insert(date, day.header.expiry_date);
+        }
+        let options = chain.as_ref().map(option_keys(source.symbol()));
+        if let Some(detail) = unregistered(registry, source.symbol(), &minutes, options) {
             let left = LeftOut::new(date, DayStatus::NoData, detail);
             days.left_out.insert(date, left);
         }
     }
-    Ok(())
+    Ok(expiries)
 }
 
-fn unregistered(registry: &Registry, symbol: &str, minutes: &StockMinutes) -> Option<String> {
+fn option_keys(symbol: &str) -> impl Fn(&ChainDay) -> Vec<Key> + '_ {
+    move |day| {
+        let expiry = day.header.expiry_date;
+        let strikes = day.reading.frames.first();
+        let strikes = strikes
+            .map(|frame| frame.strikes.as_slice())
+            .unwrap_or_default();
+        strikes
+            .iter()
+            .flat_map(|strike_paise| {
+                [Side::Call, Side::Put].map(|side| Key::StockOption {
+                    symbol: symbol.to_string(),
+                    expiry,
+                    strike_paise: *strike_paise,
+                    side,
+                })
+            })
+            .collect()
+    }
+}
+
+fn unregistered(
+    registry: &Registry,
+    symbol: &str,
+    minutes: &StockMinutes,
+    options: Option<Vec<Key>>,
+) -> Option<String> {
     let symbol = symbol.to_string();
     let equity = minutes.equity.as_ref().map(|_| Key::Stock {
         symbol: symbol.clone(),
@@ -152,7 +211,11 @@ fn unregistered(registry: &Registry, symbol: &str, minutes: &StockMinutes) -> Op
             symbol: symbol.clone(),
             expiry: *expiry,
         });
-    let keys: Vec<Key> = equity.into_iter().chain(futures).collect();
+    let keys: Vec<Key> = equity
+        .into_iter()
+        .chain(futures)
+        .chain(options.into_iter().flatten())
+        .collect();
     missing_ids(registry, &keys)
 }
 

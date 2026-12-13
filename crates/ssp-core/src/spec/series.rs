@@ -1,4 +1,4 @@
-use super::document::{CheckOn, Document, Entry};
+use super::document::{CheckOn, Document, Entry, Instrument, Underlying};
 use super::expr_texts::programs;
 use super::issue::{Code, Issue, Pointer};
 use super::ohlc::candle_refusals;
@@ -235,10 +235,30 @@ pub fn check_run(
         _ => {}
     }
     issues.extend(check_series(&run_series(document, mode), mode));
-    if mode == DataMode::Ohlc {
-        issues.extend(candle_refusals(document, timeframe));
+    match mode {
+        DataMode::Ohlc => issues.extend(candle_refusals(document, timeframe)),
+        DataMode::PerSecond | DataMode::Hybrid => issues.extend(stock_options(document)),
     }
     issues
+}
+
+fn stock_options(document: &Document) -> Vec<Issue> {
+    if !matches!(document.underlying, Underlying::Stock { .. }) {
+        return Vec::new();
+    }
+    let legs = document.legs.iter().map(|leg| ("legs", leg));
+    let lazy = document.lazy_legs.iter().map(|leg| ("lazy_legs", leg));
+    legs.enumerate()
+        .chain(lazy.enumerate())
+        .filter(|(_, (_, leg))| matches!(leg.instrument, Instrument::Option { .. }))
+        .map(|(index, (list, _))| {
+            Issue::new(
+                Code::StockOption,
+                &Pointer::root().key(list).index(index).key("instrument"),
+                "the archive holds no stock options; a stock's options run on candles (data_mode ohlc)",
+            )
+        })
+        .collect()
 }
 
 pub fn check_series(series: &BTreeSet<Series>, mode: DataMode) -> Vec<Issue> {

@@ -114,21 +114,9 @@ fn legs_are_one_to_ten_with_ids_named_once() {
 }
 
 #[test]
-fn an_option_leg_on_a_stock_is_e_stock_option() {
+fn an_option_leg_on_a_stock_saves_since_a_stock_s_options_run_on_candles() {
     let validation = edited(|doc| doc["underlying"] = json!({ "type": "stock", "symbol": "M&M" }));
-    assert_eq!(
-        only(&validation),
-        [
-            (
-                "E_STOCK_OPTION".to_string(),
-                "/legs/0/instrument".to_string()
-            ),
-            (
-                "E_STOCK_OPTION".to_string(),
-                "/legs/1/instrument".to_string()
-            ),
-        ]
-    );
+    assert!(only(&validation).is_empty(), "{:?}", only(&validation));
 }
 
 #[test]

@@ -85,9 +85,15 @@ pub fn trade_kind(
         run,
         InstrumentKind::EquityIntraday | InstrumentKind::EquityDelivery
     );
+    let stock = equity
+        || matches!(
+            run,
+            InstrumentKind::StockFuture | InstrumentKind::StockOption
+        );
     let closed_on_entry_day =
         exit.is_some_and(|exit| exit.date == trade.entry_date && !exit.unfilled_at_close);
     match (trade.option_type, trade.expiry) {
+        (Some(_), _) if stock => InstrumentKind::StockOption,
         (Some(_), _) => InstrumentKind::IndexOption,
         (None, Some(_)) if equity => InstrumentKind::StockFuture,
         (None, None) if equity && closed_on_entry_day => InstrumentKind::EquityIntraday,

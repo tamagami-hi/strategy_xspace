@@ -49,7 +49,7 @@ fn leg_kinds(document: &Document) -> BTreeSet<InstrumentKind> {
     document
         .every_leg()
         .map(|leg| match leg.instrument {
-            Instrument::Option { .. } => InstrumentKind::IndexOption,
+            Instrument::Option { .. } => option_kind(document),
             Instrument::Future { .. } => match document.underlying {
                 Underlying::Index { .. } => InstrumentKind::IndexFuture,
                 Underlying::Stock { .. } => InstrumentKind::StockFuture,
@@ -60,6 +60,13 @@ fn leg_kinds(document: &Document) -> BTreeSet<InstrumentKind> {
             Instrument::Equity => InstrumentKind::EquityDelivery,
         })
         .collect()
+}
+
+pub fn option_kind(document: &Document) -> InstrumentKind {
+    match document.underlying {
+        Underlying::Index { .. } => InstrumentKind::IndexOption,
+        Underlying::Stock { .. } => InstrumentKind::StockOption,
+    }
 }
 
 pub fn trades_options(document: &Document) -> bool {
@@ -233,7 +240,8 @@ pub fn day_sources(archive: &Path, documents: &[Document]) -> Result<Sources, Ru
         symbols: vec![name(document).into()],
         columns: columns.clone(),
     });
-    let chain = reads_chain(document)
+    let index = matches!(document.underlying, Underlying::Index { .. });
+    let chain = (index && reads_chain(document))
         .then(|| traded_underlying(document).map(|(underlying, _)| underlying))
         .transpose()?
         .map(|underlying| ChainSource {

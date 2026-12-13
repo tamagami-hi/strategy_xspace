@@ -48,6 +48,11 @@ pub(super) fn series_of(instrument: &Instrument) -> PriceSeries {
             option_type,
             strike_paise,
             ..
+        }
+        | Contract::StockOption {
+            option_type,
+            strike_paise,
+            ..
         } => PriceSeries::Option {
             side: match option_type {
                 OptionType::Ce => ChainSide::Call,

@@ -75,14 +75,14 @@ pub(super) fn simulated(
     let applied = applied(&document);
     let (source, simulated, survey) = match &applied.underlying {
         Underlying::Stock { symbol } => {
-            let (source, simulated) = simulate_stock(
+            let (source, simulated, survey) = simulate_stock(
                 input,
                 (&applied, symbol),
                 (candles, entries_end),
                 extras,
                 (progress, stop),
             )?;
-            (Walker::Stock(source), simulated, Survey::default())
+            (Walker::Stock(source), simulated, survey)
         }
         Underlying::Index { .. } => {
             let source = path_source(input, &applied, candles)?;
@@ -138,7 +138,7 @@ pub(super) fn finished(
             slippage_paise: candles.slippage_paise,
             iv: candles.iv.map(|form| form.name().to_string()),
         }),
-        chain_expiries: matches!(source, Walker::Index(_)).then(|| {
+        chain_expiries: source.chain().is_some().then(|| {
             survey
                 .expiries
                 .iter()

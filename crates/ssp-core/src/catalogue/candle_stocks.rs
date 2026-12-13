@@ -1,16 +1,19 @@
 use crate::candles::calendar::{CandleDate, stock_days};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
-use crate::candles::read::candle_header;
+use crate::candles::read::{candle_header, chain_header};
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::candles::CandleInputs;
 use crate::catalogue::matrix::{
     EQUITY, FUTURES, Held, STOCK, equity_reasons, futures_reasons, tradable,
 };
 use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
+use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
 use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::registry::table::Registry;
+use crate::spec::underlying::OPTIONS;
 use crate::tables::InstrumentKind;
+use crate::tables::Segment::Fo;
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -47,7 +50,9 @@ pub(crate) fn candle_stock_entry(
     let expiries = futures_expiries(inputs, symbol, &futures_days);
     let futures = Held::new(futures_days, expiries);
     let kind = InstrumentKind::StockFuture;
+    let chain_days = held(|day| day.chain);
     let instruments: Vec<InstrumentEntry> = vec![
+        options_entry(inputs, (symbol, exchange), query, &chain_days),
         tradable(
             FUTURES,
             &folder(Segment::Futures, Some(symbol)),
@@ -74,6 +79,62 @@ pub(crate) fn candle_stock_entry(
         unregistered_days: Vec::new(),
         reasons: Vec::new(),
         sources: vec![MINUTES],
+    }
+}
+
+fn options_entry(
+    inputs: &CandleInputs<'_>,
+    (symbol, exchange): (&str, Option<Exchange>),
+    query: &Query,
+    days: &BTreeSet<Date>,
+) -> InstrumentEntry {
+    let reasons = match (exchange, days.first()) {
+        (None, _) => vec![unclassified(symbol, Some(OPTIONS))],
+        (Some(_), None) => vec![no_days(OPTIONS, symbol, query.from, query.to)],
+        (Some(exchange), Some(first)) => {
+            let kind = InstrumentKind::StockOption;
+            let expiries = days.iter().filter_map(|date| {
+                let place = Place {
+                    timeframe: Timeframe::MINUTE,
+                    segment: Segment::Chain,
+                    exchange,
+                    folder: Some(folder_name(symbol)),
+                    date: *date,
+                };
+                chain_header(inputs.root, &place)
+                    .ok()
+                    .map(|header| header.expiry_date)
+            });
+            let date = query.from.unwrap_or(*first);
+            let mut reasons = Vec::new();
+            reasons.extend(no_lot_size(
+                OPTIONS,
+                symbol,
+                kind,
+                expiries,
+                inputs.lot_sizes,
+            ));
+            reasons.extend(no_charge_rates(
+                OPTIONS,
+                inputs.charges,
+                exchange,
+                kind,
+                date,
+            ));
+            reasons.extend(no_session(OPTIONS, inputs.sessions, exchange, Fo, date));
+            reasons
+        }
+    };
+    InstrumentEntry {
+        instrument: OPTIONS,
+        source: folder(Segment::Chain, Some(symbol)),
+        canonical: None,
+        first_date: days.first().map(Date::to_string),
+        last_date: days.last().map(Date::to_string),
+        days: days.len() as u64,
+        trusted_days: None,
+        backtestable: Some(reasons.is_empty()),
+        reasons: Some(reasons),
     }
 }
 

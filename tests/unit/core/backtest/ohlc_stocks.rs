@@ -1,6 +1,6 @@
 use crate::backtest::candle::CandleRun;
 use crate::backtest::input::{RunError, RunFields, RunSummary};
-use crate::backtest::ohlc_support::{OhlcBench, candles, leg, ohlc_fields, on_a_stock};
+use crate::backtest::ohlc_support::{OhlcBench, SLIPPAGE, candles, leg, ohlc_fields, on_a_stock};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
@@ -48,6 +48,7 @@ fn stock_bench() -> OhlcBench {
         (901, "M&M", InstrumentKind::StockFuture, 200),
         (902, "M&M", InstrumentKind::Equity, 1),
         (903, "INFY", InstrumentKind::StockFuture, 400),
+        (904, "INFY", InstrumentKind::StockOption, 400),
     ] {
         bench.lot_sizes.push(LotSizeRow {
             id,
@@ -59,6 +60,7 @@ fn stock_bench() -> OhlcBench {
         });
     }
     for (id, kind) in [
+        (950, InstrumentKind::StockOption),
         (951, InstrumentKind::StockFuture),
         (952, InstrumentKind::EquityIntraday),
         (953, InstrumentKind::EquityDelivery),
@@ -85,8 +87,20 @@ fn run(
     legs: Value,
     fields: RunFields,
 ) -> (TempDir, Result<RunSummary, RunError>) {
+    run_slipping(bench, (symbol, legs), fields, SLIPPAGE)
+}
+
+fn run_slipping(
+    bench: &OhlcBench,
+    (symbol, legs): (&str, Value),
+    fields: RunFields,
+    slippage_paise: u32,
+) -> (TempDir, Result<RunSummary, RunError>) {
     let root = sids();
-    let candles: CandleRun<'_> = candles(&root, PathOrder::Colour);
+    let candles = CandleRun {
+        slippage_paise,
+        ..candles(&root, PathOrder::Colour)
+    };
     let inputs = CandleInputs {
         root: &root,
         timeframe: crate::candles::names::Timeframe::MINUTE,
@@ -170,4 +184,117 @@ fn a_stock_future_with_no_registered_id_leaves_its_day_out_naming_the_contract()
     );
     let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
     assert!(fills.is_empty());
+}
+
+fn option(id: &str, side: &str, action: &str) -> Value {
+    let strike = json!({ "type": "strike_type", "selection": "ATM" });
+    leg(
+        id,
+        json!({ "type": "option", "side": side }),
+        action,
+        strike,
+    )
+}
+
+#[test]
+fn a_stock_s_options_fill_on_its_candle_chain_by_its_own_lot_and_ids() {
+    let bench = stock_bench();
+    let legs = json!([option("pe", "PE", "sell"), option("ce", "CE", "buy")]);
+    let (folder, result) = run(&bench, "INFY", legs, ohlc_fields(DAY, DAY));
+    let summary = result.unwrap();
+    assert_eq!(summary.days_traded, 1);
+    let mut seen = fills_of(&folder);
+    seen.sort_by_key(|fill| (fill.2, fill.0));
+    assert_eq!(
+        seen,
+        [
+            (0, Side::Sell, ENTRY_MS, 1_990 - 50, 400),
+            (1, Side::Buy, ENTRY_MS, 8_010 + 50, 400),
+            (0, Side::Buy, EXIT_MS, 1_980 + 50, 400),
+            (1, Side::Sell, EXIT_MS, 8_020 - 50, 400),
+        ]
+    );
+    let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
+    let ids: Vec<String> = fills
+        .iter()
+        .map(|fill| bench.registry.key(fill.security_id).unwrap().spelling())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "OPT:NFO:INFY:2026-11-24:150000:PE",
+            "OPT:NFO:INFY:2026-11-24:150000:CE",
+            "OPT:NFO:INFY:2026-11-24:150000:PE",
+            "OPT:NFO:INFY:2026-11-24:150000:CE",
+        ]
+    );
+    assert!(fills.iter().all(|fill| fill.lot_size == 400));
+    assert_eq!(
+        summary.rows.lot_sizes.iter().copied().collect::<Vec<_>>(),
+        [904]
+    );
+}
+
+#[test]
+fn a_stock_option_sale_floors_at_five_paise_on_candles() {
+    let bench = stock_bench();
+    let legs = json!([option("pe", "PE", "sell")]);
+    let (folder, result) = run_slipping(&bench, ("INFY", legs), ohlc_fields(DAY, DAY), 2_000);
+    result.unwrap();
+    let prices: Vec<(Side, i64)> = fills_of(&folder)
+        .into_iter()
+        .map(|fill| (fill.1, fill.3))
+        .collect();
+    assert_eq!(prices, [(Side::Sell, 5), (Side::Buy, 1_980 + 2_000)]);
+}
+
+#[test]
+fn a_stock_option_with_no_lot_row_is_refused_naming_its_kind_and_expiry() {
+    let mut bench = stock_bench();
+    bench
+        .lot_sizes
+        .retain(|row| row.instrument_kind != InstrumentKind::StockOption);
+    let legs = json!([option("pe", "PE", "sell")]);
+    let (_folder, result) = run(&bench, "INFY", legs, ohlc_fields(DAY, DAY));
+    let RunError::NotBacktestable(reasons) = result.unwrap_err() else {
+        panic!("not refused by the catalogue");
+    };
+    let named: Vec<(&str, Option<&str>, &str)> = reasons
+        .iter()
+        .map(|reason| (reason.code, reason.instrument, reason.message.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        [(
+            "no_lot_size",
+            Some("options"),
+            "no stock_option lot size of INFY applies to the contract expiring on 2026-11-24"
+        )]
+    );
+}
+
+#[test]
+fn a_stock_option_run_reads_an_indicator_on_its_chain_s_spot() {
+    let bench = stock_bench();
+    let root = sids();
+    let mut json = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
+    json["exit_conditions"] = json!([{ "exit": "all", "expr": "spot < ema(spot, 90m)" }]);
+    let document = read_only(&json);
+    let fields = ohlc_fields(DAY, DAY);
+    let inputs = CandleInputs {
+        root: &root,
+        timeframe: crate::candles::names::Timeframe::MINUTE,
+        lot_sizes: &bench.lot_sizes,
+        charges: &bench.charges,
+        sessions: &bench.sessions,
+    };
+    let query = Query {
+        from: Some(DAY),
+        to: Some(DAY),
+        include_untrusted_days: false,
+    };
+    let catalogue = stock_candle_catalogue(&inputs, "INFY", &query, 0);
+    let candles = candles(&root, PathOrder::Colour);
+    let (_folder, result) = bench.run_with_catalogue(&document, fields, &candles, &catalogue);
+    assert_eq!(result.unwrap().days_traded, 1);
 }

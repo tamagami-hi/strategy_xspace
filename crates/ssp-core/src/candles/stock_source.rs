@@ -1,10 +1,12 @@
+use crate::archive::layout::Underlying;
+use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
-use crate::candles::path_source::{PathDayError, Walked};
-use crate::candles::read::{CandleDay, Rows, read_candles};
+use crate::candles::path_source::{PathDayError, PathSource, Walked};
+use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles};
 use crate::candles::replay_day::equity_symbol;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
 use crate::clock::sources::SourceDays;
@@ -20,6 +22,7 @@ const FUTURE_KIND: &str = "future";
 pub struct StockNeeds {
     pub equity: bool,
     pub futures: bool,
+    pub options: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,19 +32,32 @@ pub struct StockSource {
     exchange: Exchange,
     order: PathOrder,
     needs: StockNeeds,
+    chain: Option<PathSource>,
     day_budget_bytes: usize,
 }
 
 impl StockSource {
     pub fn new(root: PathBuf, symbol: &str, order: PathOrder, needs: StockNeeds) -> Option<Self> {
+        let chain = match needs.options {
+            true => {
+                let underlying = Underlying::from_name(symbol)?;
+                Some(PathSource::of_stock(root.clone(), underlying, order).ok()?)
+            }
+            false => None,
+        };
         Some(Self {
             root,
             symbol: symbol.to_string(),
             exchange: exchange_of(UnderlyingKind::Stock, symbol)?,
             order,
             needs,
+            chain,
             day_budget_bytes: DAY_BUDGET_BYTES,
         })
+    }
+
+    pub fn chain(&self) -> Option<&PathSource> {
+        self.chain.as_ref()
     }
 
     pub fn with_budget(self, day_budget_bytes: usize) -> Self {
@@ -137,12 +153,39 @@ impl StockSource {
     }
 
     pub fn walk(&self, date: Date, minutes: &StockMinutes) -> SourceDays {
-        let matrix = walked_matrix(date, &self.symbol, minutes, self.order, self.grid());
         let walked = Walked {
             iv: None,
             grid: self.grid(),
         };
-        SourceDays::new(date, None, vec![matrix]).with_walked(walked)
+        SourceDays::new(date, None, vec![self.matrix(date, minutes)]).with_walked(walked)
+    }
+
+    fn matrix(&self, date: Date, minutes: &StockMinutes) -> MatrixDay {
+        walked_matrix(date, &self.symbol, minutes, self.order, self.grid())
+    }
+
+    pub fn read_chain(&self, date: Date) -> Result<Option<ChainDay>, PathDayError> {
+        self.chain
+            .as_ref()
+            .map(|chain| chain.read(date))
+            .transpose()
+    }
+
+    fn walked(&self, date: Date) -> Result<SourceDays, PathDayError> {
+        let matrices = match self.needs.equity || self.needs.futures {
+            true => vec![self.matrix(date, &self.minutes(date)?)],
+            false => Vec::new(),
+        };
+        match (&self.chain, self.read_chain(date)?) {
+            (Some(chain), Some(day)) => Ok(chain.walk_beside(&day, matrices)),
+            _ => {
+                let walked = Walked {
+                    iv: None,
+                    grid: self.grid(),
+                };
+                Ok(SourceDays::new(date, None, matrices).with_walked(walked))
+            }
+        }
     }
 }
 
@@ -176,7 +219,7 @@ impl Opens for StockSource {
     type Day = SourceDays;
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let walked = self.walk(date, &self.minutes(date)?);
+        let walked = self.walked(date)?;
         within_budget(walked.heap_bytes(), self.day_budget_bytes)?;
         Ok(walked)
     }

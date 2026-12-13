@@ -27,10 +27,48 @@ fn equity() -> Value {
     leg("eq", json!({ "type": "equity" }), "buy", Value::Null)
 }
 
+fn put() -> Value {
+    let strike = json!({ "type": "strike_type", "selection": "ATM" });
+    leg(
+        "pe",
+        json!({ "type": "option", "side": "PE" }),
+        "sell",
+        strike,
+    )
+}
+
 #[test]
-fn a_stock_s_future_and_equity_legs_on_one_minute_candles_are_taken() {
-    let document = on_a_stock("M&M", json!([future(), equity()]));
+fn a_stock_s_future_equity_and_option_legs_on_one_minute_candles_are_taken() {
+    let document = on_a_stock("INFY", json!([future(), equity(), put()]));
     assert_eq!(refusal(document, Some(BarTimeframe::M1)), Ok(()));
+}
+
+#[test]
+fn a_stock_option_held_past_its_day_is_refused_naming_its_delivery() {
+    let mut document = on_a_stock("INFY", json!([put()]));
+    document["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:20:00" });
+    document["timing"]["exit_time"] = Value::Null;
+    let refused = refusal(document, Some(BarTimeframe::M1)).unwrap_err();
+    assert!(refused.contains("settles by delivery"), "{refused}");
+}
+
+#[test]
+fn a_bse_stock_s_option_leg_is_refused_naming_src_12_and_its_future_runs() {
+    let root = tempfile::tempdir().unwrap();
+    let futures = root.path().join("1MIN/FUTURES/BSE");
+    std::fs::create_dir_all(&futures).unwrap();
+    let held = candle_fixtures().join("SIDS/1MIN/FUTURES/BSE/INFY");
+    std::os::unix::fs::symlink(held, futures.join("INFY")).unwrap();
+    let options = read_only(&on_a_stock("INFY", json!([put()])));
+    let refused = refused_on_candle_files(root.path(), &options).unwrap();
+    assert_eq!(
+        refused,
+        "INFY's futures and options trade on BSE, and FYERS' candles hold no option chain of a BSE stock (SRC-12): its option legs cannot run, its futures can"
+    );
+    let future = read_only(&on_a_stock("INFY", json!([future()])));
+    assert_eq!(refused_on_candle_files(root.path(), &future), None);
+    let sids = candle_fixtures().join("SIDS");
+    assert_eq!(refused_on_candle_files(&sids, &options), None);
 }
 
 #[test]

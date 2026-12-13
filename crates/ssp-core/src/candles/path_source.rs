@@ -1,4 +1,5 @@
 use crate::archive::layout::Underlying;
+use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
@@ -61,6 +62,7 @@ pub struct PathSource {
     root: PathBuf,
     underlying: Underlying,
     exchange: Exchange,
+    kind: InstrumentKind,
     order: PathOrder,
     timeframe: Timeframe,
     iv: Option<IvForm>,
@@ -75,14 +77,35 @@ impl PathSource {
         underlying: Underlying,
         order: PathOrder,
     ) -> Result<Self, Unclassified> {
+        Self::of_kind(root, (underlying, UnderlyingKind::Index), order)
+    }
+
+    pub fn of_stock(
+        root: PathBuf,
+        underlying: Underlying,
+        order: PathOrder,
+    ) -> Result<Self, Unclassified> {
+        Self::of_kind(root, (underlying, UnderlyingKind::Stock), order)
+    }
+
+    fn of_kind(
+        root: PathBuf,
+        (underlying, held): (Underlying, UnderlyingKind),
+        order: PathOrder,
+    ) -> Result<Self, Unclassified> {
         let name = underlying.name();
-        let exchange = exchange_of(UnderlyingKind::Index, name).ok_or_else(|| Unclassified {
+        let exchange = exchange_of(held, name).ok_or_else(|| Unclassified {
             name: name.to_string(),
         })?;
+        let kind = match held {
+            UnderlyingKind::Index => InstrumentKind::IndexOption,
+            UnderlyingKind::Stock => InstrumentKind::StockOption,
+        };
         Ok(Self {
             root,
             underlying,
             exchange,
+            kind,
             order,
             timeframe: Timeframe::MINUTE,
             iv: None,
@@ -132,7 +155,7 @@ impl PathSource {
     }
 
     fn close_of(&self, day: &ChainDay) -> Option<u64> {
-        let (date, kind) = (day.place.date, InstrumentKind::IndexOption);
+        let (date, kind) = (day.place.date, self.kind);
         let row = session_for(&self.sessions, self.exchange, kind, date)?;
         let close = row.close_for(kind, Some(day.header.expiry_date), date);
         Some(unix_second(date, close))
@@ -151,9 +174,13 @@ impl PathSource {
     }
 
     pub fn walk(&self, day: &ChainDay) -> SourceDays {
+        self.walk_beside(day, Vec::new())
+    }
+
+    pub fn walk_beside(&self, day: &ChainDay, matrices: Vec<MatrixDay>) -> SourceDays {
         let grid = self.grid_of(day);
         let columns = walked_columns(day, self.underlying, self.order, grid);
-        let walked = SourceDays::new(day.place.date, Some(columns), Vec::new());
+        let walked = SourceDays::new(day.place.date, Some(columns), matrices);
         let walked = match &day.built {
             Some(built) => walked.with_built(built.clone()),
             None => walked,

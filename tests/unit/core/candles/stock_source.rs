@@ -22,6 +22,7 @@ fn sids(symbol: &str, needs: StockNeeds) -> StockSource {
 const BOTH: StockNeeds = StockNeeds {
     equity: true,
     futures: true,
+    options: false,
 };
 
 #[test]
@@ -71,8 +72,8 @@ fn a_leg_the_day_does_not_hold_leaves_the_day_out_naming_why() {
         })
     );
     let futures_only = StockNeeds {
-        equity: false,
         futures: true,
+        ..StockNeeds::default()
     };
     let missing = sids("TCS", futures_only).open(DAY).unwrap_err();
     assert_eq!(
@@ -84,4 +85,36 @@ fn a_leg_the_day_does_not_hold_leaves_the_day_out_naming_why() {
         unlisted.to_string(),
         "no NSE:M&M-EQ candle in the EQUITY file of 2026-10-30, which a run with an equity leg reads"
     );
+}
+
+#[test]
+fn a_stock_s_options_walk_its_candle_chain_beside_its_equity() {
+    let needs = StockNeeds {
+        equity: true,
+        options: true,
+        ..StockNeeds::default()
+    };
+    let days = sids("INFY", needs).open(DAY).unwrap();
+    let chain = days.chain().unwrap();
+    assert_eq!(chain.expiry_date(), date!(2026 - 11 - 24));
+    assert_eq!(chain.strikes(0), [145_000, 150_000, 155_000]);
+    assert_eq!(days.matrices().len(), 1);
+    let options = StockNeeds {
+        options: true,
+        ..StockNeeds::default()
+    };
+    let alone = sids("INFY", options).open(DAY).unwrap();
+    assert!(alone.chain().is_some() && alone.matrices().is_empty());
+    let missing = sids("TCS", options).open(DAY).unwrap_err();
+    assert_eq!(
+        missing.to_string(),
+        "no candle chain file for TCS on 2026-10-29, which a run with legs reads"
+    );
+    let unkeyed = StockSource::new(
+        candle_fixtures().join("SIDS"),
+        "M&M",
+        PathOrder::Colour,
+        options,
+    );
+    assert!(unkeyed.is_none());
 }

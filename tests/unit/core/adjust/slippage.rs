@@ -265,7 +265,9 @@ mod equity_kind {
     use crate::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
     use crate::results::settings::DayOfWeek;
     use crate::results::trades::Trade;
-    use crate::tables::InstrumentKind::{self, EquityDelivery, EquityIntraday, StockFuture};
+    use crate::tables::InstrumentKind::{
+        self, EquityDelivery, EquityIntraday, IndexFuture, IndexOption, StockFuture, StockOption,
+    };
     use time::Date;
     use time::macros::date;
 
@@ -374,5 +376,18 @@ mod equity_kind {
             trade_kind(&future, Some(&closed), EquityDelivery),
             StockFuture
         );
+    }
+
+    #[test]
+    fn an_option_trade_is_a_stock_option_in_a_stock_s_run_and_an_index_option_otherwise() {
+        let mut option = trade(Some(date!(2026 - 11 - 24)));
+        option.option_type = Some(crate::results::trades::OptionType::Pe);
+        let closed = exit(ENTRY, false);
+        for run in [StockOption, StockFuture, EquityIntraday, EquityDelivery] {
+            assert_eq!(trade_kind(&option, Some(&closed), run), StockOption);
+        }
+        for run in [IndexOption, IndexFuture] {
+            assert_eq!(trade_kind(&option, Some(&closed), run), IndexOption);
+        }
     }
 }

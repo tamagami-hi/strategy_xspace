@@ -60,3 +60,27 @@ fn modes_and_timeframes_have_the_run_s_names() {
     assert_eq!(BarTimeframe::from_name("2m"), None);
     assert_eq!(DataMode::from_name("ticks"), None);
 }
+
+#[test]
+fn a_stock_s_option_leg_runs_on_candles_alone() {
+    let stock =
+        edited(|doc| doc["underlying"] = serde_json::json!({ "type": "stock", "symbol": "INFY" }));
+    let document = stock.document.unwrap();
+    let per_second: Vec<(String, String)> = check_run(&document, DataMode::PerSecond, None)
+        .into_iter()
+        .map(|issue| (issue.code.to_string(), issue.path))
+        .collect();
+    let instrument = |at: usize| {
+        (
+            "E_STOCK_OPTION".to_string(),
+            format!("/legs/{at}/instrument"),
+        )
+    };
+    assert_eq!(per_second, [instrument(0), instrument(1)]);
+    let on_candles = check_run(&document, DataMode::Ohlc, Some(BarTimeframe::M1));
+    assert!(
+        on_candles
+            .iter()
+            .all(|issue| issue.code != "E_STOCK_OPTION")
+    );
+}

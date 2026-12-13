@@ -5,7 +5,8 @@ use crate::http::error::{ApiError, Detail};
 use crate::run_candles::{IV, IV_NAMES, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::{
-    candle_timeframe, refused_at_timeframe, refused_on_its_underlying, stock_candle_dates,
+    candle_timeframe, refused_at_timeframe, refused_on_candle_files, refused_on_its_underlying,
+    stock_candle_dates,
 };
 use ssp_core::candles::calendar::index_days_at;
 use ssp_core::candles::names::Timeframe;
@@ -79,12 +80,14 @@ pub(crate) fn refused_on_candles(
         let refused = vec![detail(&format!("{CANDLES}.{IV}"), &problem)];
         return Err(ApiError::validation("the run is refused", refused));
     }
-    candle_root(state)?;
+    let root = candle_root(state)?;
     timeframe_of(timeframe)?;
     if let Some(refusal) = refused_at_timeframe(document, timeframe) {
         return Err(ApiError::unconfigured(refusal));
     }
-    match refused_on_its_underlying(document, timeframe) {
+    let refused = refused_on_its_underlying(document, timeframe)
+        .or_else(|| refused_on_candle_files(&root, document));
+    match refused {
         Some(refusal) => Err(ApiError::unconfigured(refusal)),
         None => Ok(()),
     }

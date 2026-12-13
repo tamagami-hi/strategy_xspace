@@ -26,7 +26,7 @@ use crate::spec::breakout::DayRange;
 use crate::spec::document::Document;
 use crate::spec::expressions::ExpressionDay;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
-use crate::tables::{InstrumentKind, RiskFreeRateRow};
+use crate::tables::RiskFreeRateRow;
 use crate::view::wave_pricing::WavePricing;
 use crate::view::{Holds, View};
 use std::collections::BTreeSet;
@@ -136,7 +136,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             lot_size(
                 setup.tables.lot_sizes,
                 underlying,
-                InstrumentKind::IndexOption,
+                super::matrix::option_kind(document),
                 expiry,
             )
         });

@@ -29,6 +29,11 @@ pub enum Contract {
         symbol: String,
         expiry: Date,
     },
+    StockOption {
+        option_type: OptionType,
+        strike_paise: i64,
+        expiry: Date,
+    },
     EquityIntraday {
         symbol: String,
     },
@@ -54,11 +59,28 @@ impl Instrument {
         }
     }
 
+    pub const fn stock_option(
+        security_id: u32,
+        option_type: OptionType,
+        strike_paise: i64,
+        expiry: Date,
+    ) -> Self {
+        Self {
+            security_id,
+            contract: Contract::StockOption {
+                option_type,
+                strike_paise,
+                expiry,
+            },
+        }
+    }
+
     pub fn expiry(&self) -> Option<Date> {
         match self.contract {
             Contract::IndexOption { expiry, .. }
             | Contract::IndexFuture { expiry, .. }
-            | Contract::StockFuture { expiry, .. } => Some(expiry),
+            | Contract::StockFuture { expiry, .. }
+            | Contract::StockOption { expiry, .. } => Some(expiry),
             Contract::EquityIntraday { .. } | Contract::EquityDelivery { .. } => None,
         }
     }
@@ -66,6 +88,11 @@ impl Instrument {
     pub fn option_details(&self) -> Option<(OptionType, i64, Date)> {
         match self.contract {
             Contract::IndexOption {
+                option_type,
+                strike_paise,
+                expiry,
+            }
+            | Contract::StockOption {
                 option_type,
                 strike_paise,
                 expiry,
@@ -90,6 +117,7 @@ impl Instrument {
             Contract::IndexOption { .. } => InstrumentKind::IndexOption,
             Contract::IndexFuture { .. } => InstrumentKind::IndexFuture,
             Contract::StockFuture { .. } => InstrumentKind::StockFuture,
+            Contract::StockOption { .. } => InstrumentKind::StockOption,
             Contract::EquityIntraday { .. } => InstrumentKind::EquityIntraday,
             Contract::EquityDelivery { .. } => InstrumentKind::EquityDelivery,
         }
@@ -97,7 +125,7 @@ impl Instrument {
 
     pub(super) fn source(&self) -> Option<(MatrixKind, &str)> {
         match &self.contract {
-            Contract::IndexOption { .. } => None,
+            Contract::IndexOption { .. } | Contract::StockOption { .. } => None,
             Contract::IndexFuture { symbol, .. } => Some((MatrixKind::IndexFno, symbol)),
             Contract::StockFuture { symbol, .. }
             | Contract::EquityIntraday { symbol }

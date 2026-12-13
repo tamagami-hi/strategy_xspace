@@ -108,16 +108,17 @@ impl Strategy<'_> {
                 let id = snapshot
                     .security_id(chain, position)
                     .ok_or(Unresolved::NoSecurityId)?;
+                let option_type = match side {
+                    OptionSide::Ce => OptionType::Ce,
+                    OptionSide::Pe => OptionType::Pe,
+                };
+                let (strike_paise, expiry) = (snapshot.strikes()[position], snapshot.expiry_date());
+                let option = match self.rules.document.underlying {
+                    Underlying::Index { .. } => Resolved::option,
+                    Underlying::Stock { .. } => Resolved::stock_option,
+                };
                 (
-                    Resolved::option(
-                        id,
-                        match side {
-                            OptionSide::Ce => OptionType::Ce,
-                            OptionSide::Pe => OptionType::Pe,
-                        },
-                        snapshot.strikes()[position],
-                        snapshot.expiry_date(),
-                    ),
+                    option(id, option_type, strike_paise, expiry),
                     self.rules.lot.ok_or(Unresolved::NoLotSize)?,
                 )
             }

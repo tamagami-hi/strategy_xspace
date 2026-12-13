@@ -101,6 +101,7 @@ fn kind_words(kind: InstrumentKind) -> &'static str {
         InstrumentKind::IndexOption => "index options",
         InstrumentKind::IndexFuture => "index futures",
         InstrumentKind::StockFuture => "stock futures",
+        InstrumentKind::StockOption => "stock options",
         InstrumentKind::Equity
         | InstrumentKind::EquityIntraday
         | InstrumentKind::EquityDelivery => "equity",

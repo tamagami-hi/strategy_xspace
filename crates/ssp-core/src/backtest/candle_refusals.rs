@@ -1,10 +1,13 @@
 use super::candle::CandleRun;
 use super::input::RunError;
+use crate::candles::names::{Segment, Timeframe, folder_name};
+use crate::exchange::Exchange;
 use crate::expr::{ExtraColumn, FeedKind, Program};
 use crate::spec::breakout::range_days;
-use crate::spec::document::{Document, Instrument, Underlying};
+use crate::spec::document::{Document, Instrument, StrategyType, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::BarTimeframe;
+use std::path::Path;
 
 const LATER: &str = "waits on C1's later tasks";
 
@@ -13,7 +16,9 @@ pub(super) fn refuse_document(
     candles: &CandleRun<'_>,
     timeframe: Option<BarTimeframe>,
 ) -> Result<(), RunError> {
-    if let Some(refusal) = refused_on_its_underlying(document, timeframe) {
+    let refusal = refused_on_its_underlying(document, timeframe)
+        .or_else(|| refused_on_candle_files(candles.root, document));
+    if let Some(refusal) = refusal {
         return Err(unsupported(refusal));
     }
     if range_days(document).is_some() {
@@ -64,6 +69,27 @@ pub fn refused_on_its_underlying(
     }
 }
 
+pub fn refused_on_candle_files(root: &Path, document: &Document) -> Option<String> {
+    let Underlying::Stock { symbol } = &document.underlying else {
+        return None;
+    };
+    let options = document
+        .every_leg()
+        .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));
+    let folder = |segment: Segment, exchange: Exchange| {
+        root.join(Timeframe::MINUTE.folder())
+            .join(segment.folder())
+            .join(exchange.name())
+            .join(folder_name(symbol))
+    };
+    let on_bse = folder(Segment::Futures, Exchange::Bse).is_dir()
+        && !folder(Segment::Futures, Exchange::Nse).is_dir()
+        && !folder(Segment::Chain, Exchange::Nse).is_dir();
+    (options && on_bse).then(|| format!(
+        "{symbol}'s futures and options trade on BSE, and FYERS' candles hold no option chain of a BSE stock (SRC-12): its option legs cannot run, its futures can"
+    ))
+}
+
 fn refused_stock(
     document: &Document,
     symbol: &str,
@@ -72,9 +98,9 @@ fn refused_stock(
     let options = document
         .every_leg()
         .any(|leg| matches!(leg.instrument, Instrument::Option { .. }));
-    if options {
+    if options && document.strategy_type != StrategyType::Intraday {
         return Some(format!(
-            "a stock's option leg ({symbol}) on candles {LATER}"
+            "a stock option ({symbol}) held past its day may meet its expiry, which settles by delivery and the simulator does not model; a stock's option legs on candles run intraday"
         ));
     }
     if timeframe != Some(BarTimeframe::M1) {

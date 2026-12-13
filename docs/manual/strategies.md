@@ -160,7 +160,7 @@ Each key is required, `null` when it is not used.
 | `reentry`, `momentum` | `null`, or below |
 | `on_stop_loss`, `on_target` | `{"open_lazy":["id", …]}`: the lazy legs the event opens |
 
-The archive holds no stock options (`E_STOCK_OPTION`), an index has no equity leg (`E_TYPE`), and a strike rule on a future or an equity is `E_STRIKE_FOR_NON_OPTION`. Every index future leg warns `W_FUTURES_FROM` at save, whatever the dates: the archive's index futures start on 2026-08-10, so earlier days have none.
+A stock's options are traded only on candles, from its candle chain: the archive holds none, so a per-second run of a stock option leg answers `E_STOCK_OPTION`; an index has no equity leg (`E_TYPE`), and a strike rule on a future or an equity is `E_STRIKE_FOR_NON_OPTION`. Every index future leg warns `W_FUTURES_FROM` at save, whatever the dates: the archive's index futures start on 2026-08-10, so earlier days have none.
 
 ### Strike rules
 
@@ -317,7 +317,7 @@ These belong to each run, not to the document. Run setup, sweep setup, the hold-
 
 | Setting | Values |
 | --- | --- |
-| `data_mode` | `per_second`, or `ohlc`, a run on FYERS' candles ([expressions](expressions.md#in-an-ohlc-run)) with `bar_timeframe` `1m`, `3m`, `5m`, `10m`, `15m`, `30m` or `60m`, `fill_model` `next_bar_open` and `candles` (`path`, `slippage_paise`, `iv`). A run, a sweep, a walk-forward and a hold-out's spend all take `ohlc`, and a BTST or positional strategy holds across candle days. A day the timeframe's folder lacks is built from its 1-minute candles, flagged derived, and partial where a minute is missing (BAR-8), and the last bar is short where the close cuts it; `1d` is refused, and so are `spike()` and a VWAP at any timeframe but `1m`. A stock strategy on candles trades its future and equity legs from the minute files that hold them, at `1m` only; its option legs and `hybrid` are not built and answer `422 unconfigured`. Run setup, sweep setup and the hold-out form show `ohlc` and `hybrid` turned off, "no candle data yet", so an `ohlc` run is asked for through the API or `ssp-app check run` |
+| `data_mode` | `per_second`, or `ohlc`, a run on FYERS' candles ([expressions](expressions.md#in-an-ohlc-run)) with `bar_timeframe` `1m`, `3m`, `5m`, `10m`, `15m`, `30m` or `60m`, `fill_model` `next_bar_open` and `candles` (`path`, `slippage_paise`, `iv`). A run, a sweep, a walk-forward and a hold-out's spend all take `ohlc`, and a BTST or positional strategy holds across candle days. A day the timeframe's folder lacks is built from its 1-minute candles, flagged derived, and partial where a minute is missing (BAR-8), and the last bar is short where the close cuts it; `1d` is refused, and so are `spike()` and a VWAP at any timeframe but `1m`. A stock strategy on candles trades its future, equity and option legs from the minute files that hold them, at `1m` only, an option leg intraday only; `hybrid` is not built and answers `422 unconfigured`. Run setup, sweep setup and the hold-out form show `ohlc` and `hybrid` turned off, "no candle data yet", so an `ohlc` run is asked for through the API or `ssp-app check run` |
 | `fill_model` | `next_touch` (a buy at the ask, a sell at the bid), `same_touch`, `ltp` (the decision second's LTP, ignoring the spread); `next_bar_open`, an `ohlc` run's only model, is refused in a `per_second` run. On candles every fill moves `slippage_paise` against the trader, and an option's sale, index or stock, never fills below 5 paise (SIM-23, SIM-27); a future or equity sale has no floor |
 | `fill_delay_seconds` | the whole seconds after the decision at whose touch every order fills: 1 is `next_touch`'s default, 0 is the decision second's touch and is labelled optimistic; `ltp` takes only 0 |
 | `capital_paise` | the capital ratios are worked out on; `null` gives rupee metrics only |
@@ -343,7 +343,7 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id, or a lazy leg in a side's `open` |
 | `E_LEG_NO_SIDE`, `E_LEG_TWO_SIDES` | `condition_sides`: a leg no side opens, at `/legs/<n>`; a leg named a second time, at that name |
 | `E_PER_SIDE_ONLY` | `condition_sides`: a side's own `max_entries`, `exit_conditions` or `stop_loss` without `"books": "per_side"`, or a side's `stop_loss` on an entry with one side, at that key |
-| `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock |
+| `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock in a per-second run |
 | `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |
 | `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a parameter naming nothing; a value that does not fit its use; a sweep that cannot be expanded |

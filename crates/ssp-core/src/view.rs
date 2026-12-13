@@ -353,11 +353,20 @@ impl Snapshot<'_> {
     }
 
     pub fn security_id(&self, side: Side, position: usize) -> Option<u32> {
-        let key = Key::IndexOption {
-            index: self.index?,
-            expiry: self.day.expiry_date(),
-            strike_paise: self.strikes()[position],
-            side,
+        let (expiry, strike_paise) = (self.day.expiry_date(), self.strikes()[position]);
+        let key = match self.index {
+            Some(index) => Key::IndexOption {
+                index,
+                expiry,
+                strike_paise,
+                side,
+            },
+            None => Key::StockOption {
+                symbol: self.day.underlying().name().to_string(),
+                expiry,
+                strike_paise,
+                side,
+            },
         };
         self.ids.id(&key)
     }

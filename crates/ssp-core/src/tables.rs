@@ -27,6 +27,7 @@ pub enum InstrumentKind {
     IndexOption,
     IndexFuture,
     StockFuture,
+    StockOption,
     Equity,
     EquityIntraday,
     EquityDelivery,
@@ -47,6 +48,7 @@ impl InstrumentKind {
             Self::IndexOption => "index_option",
             Self::IndexFuture => "index_future",
             Self::StockFuture => "stock_future",
+            Self::StockOption => "stock_option",
             Self::Equity => "equity",
             Self::EquityIntraday => "equity_intraday",
             Self::EquityDelivery => "equity_delivery",
@@ -59,13 +61,15 @@ impl InstrumentKind {
 
     pub fn segment(self) -> Segment {
         match self {
-            Self::IndexOption | Self::IndexFuture | Self::StockFuture => Segment::Fo,
+            Self::IndexOption | Self::IndexFuture | Self::StockFuture | Self::StockOption => {
+                Segment::Fo
+            }
             Self::Equity | Self::EquityIntraday | Self::EquityDelivery => Segment::Cm,
         }
     }
 
     pub fn is_option(self) -> bool {
-        matches!(self, Self::IndexOption)
+        matches!(self, Self::IndexOption | Self::StockOption)
     }
 
     fn is_index_derivative(self) -> bool {

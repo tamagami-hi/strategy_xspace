@@ -40,7 +40,7 @@ mod window;
 pub mod write;
 
 pub use candle::CandleRun;
-pub use candle_refusals::refused_on_its_underlying;
+pub use candle_refusals::{refused_on_candle_files, refused_on_its_underlying};
 pub use candle_run::{candle_timeframe, refused_at_timeframe, run_on_candles};
 pub use candle_stock::stock_candle_dates;
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
