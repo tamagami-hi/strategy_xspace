@@ -4,7 +4,9 @@ use crate::http::candle_days::{CATALOGUE_UNBUILT, candle_root};
 use crate::http::error::{ApiError, Detail};
 use crate::run_candles::{IV, IV_NAMES, RunCandles};
 use serde_json::{Value, json};
-use ssp_core::backtest::{candle_timeframe, matrix, refused_at_timeframe};
+use ssp_core::backtest::{
+    candle_timeframe, refused_at_timeframe, refused_on_its_underlying, stock_candle_dates,
+};
 use ssp_core::candles::calendar::index_days_at;
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::Query;
@@ -17,7 +19,6 @@ use time::Date;
 use uuid::Uuid;
 
 const CANDLES: &str = "candles";
-const LATER: &str = "waits on C1's later tasks";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Purpose {
@@ -83,12 +84,10 @@ pub(crate) fn refused_on_candles(
     if let Some(refusal) = refused_at_timeframe(document, timeframe) {
         return Err(ApiError::unconfigured(refusal));
     }
-    if let Underlying::Stock { symbol } = &document.underlying {
-        return Err(ApiError::unconfigured(format!(
-            "a stock strategy ({symbol}) on candles {LATER}"
-        )));
+    match refused_on_its_underlying(document, timeframe) {
+        Some(refusal) => Err(ApiError::unconfigured(refusal)),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 fn timeframe_of(bar: Option<BarTimeframe>) -> Result<Timeframe, ApiError> {
@@ -103,14 +102,24 @@ pub(crate) async fn candle_trading_days(
 ) -> Result<Vec<Date>, ApiError> {
     let root = candle_root(state)?;
     let timeframe = timeframe_of(bar)?;
-    let name = matrix::name(document).to_string();
-    let calendar = tokio::task::spawn_blocking(move || index_days_at(&root, &name, timeframe))
-        .await
-        .map_err(ApiError::internal)?
-        .map_err(ApiError::internal)?;
-    let chain = calendar.days.iter().filter(|day| day.chain);
-    let dates = chain.map(|day| day.date);
-    Ok(dates.filter(|date| (from..=to).contains(date)).collect())
+    let document = document.clone();
+    let dates = tokio::task::spawn_blocking(move || match &document.underlying {
+        Underlying::Stock { symbol } => stock_candle_dates(&root, &document, symbol)
+            .map(|dates| dates.into_iter().collect::<Vec<_>>())
+            .map_err(ApiError::internal),
+        Underlying::Index { name } => index_days_at(&root, name, timeframe)
+            .map(|calendar| {
+                let chain = calendar.days.iter().filter(|day| day.chain);
+                chain.map(|day| day.date).collect()
+            })
+            .map_err(ApiError::internal),
+    })
+    .await
+    .map_err(ApiError::internal)??;
+    Ok(dates
+        .into_iter()
+        .filter(|date| (from..=to).contains(date))
+        .collect())
 }
 
 pub(crate) async fn candle_catalogue(
@@ -122,9 +131,9 @@ pub(crate) async fn candle_catalogue(
     let root = candle_root(state)?;
     let timeframe = timeframe_of(bar)?;
     let catalogues = state.catalogues.clone();
-    let name = matrix::name(document).to_string();
+    let traded = document.underlying.clone();
     let answered = tokio::task::spawn_blocking(move || {
-        catalogues.on_candles((&root, timeframe), &name, &query)
+        catalogues.on_candles((&root, timeframe), &traded, &query)
     })
     .await
     .map_err(ApiError::internal)?;

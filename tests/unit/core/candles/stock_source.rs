@@ -1,0 +1,87 @@
+use super::{StockNeeds, StockSource};
+use crate::archive::chain::columns::PriceField;
+use crate::archive::matrix::columns::Leg;
+use crate::candles::path::PathOrder;
+use crate::candles::path_source::PathDayError;
+use crate::candles::support::candle_fixtures;
+use crate::clock::{ClockError, Opens};
+use time::macros::date;
+
+const DAY: time::Date = date!(2026 - 10 - 29);
+
+fn sids(symbol: &str, needs: StockNeeds) -> StockSource {
+    StockSource::new(
+        candle_fixtures().join("SIDS"),
+        symbol,
+        PathOrder::Colour,
+        needs,
+    )
+    .unwrap()
+}
+
+const BOTH: StockNeeds = StockNeeds {
+    equity: true,
+    futures: true,
+};
+
+#[test]
+fn a_stock_day_walks_its_equity_and_its_futures_from_their_minute_files() {
+    let days = sids("M&M", BOTH).open(DAY).unwrap();
+    let matrix = &days.matrices()[0];
+    assert_eq!(matrix.symbols(), ["M&M"]);
+    assert_eq!(matrix.len(), 12);
+    let spot: Vec<Option<i64>> = (0..4)
+        .map(|frame| matrix.price(frame, 0, Leg::Spot, PriceField::Ltp))
+        .collect();
+    assert_eq!(
+        spot,
+        [Some(320_000), Some(319_900), Some(320_150), Some(320_040)]
+    );
+    let near: Vec<Option<i64>> = (4..8)
+        .map(|frame| matrix.price(frame, 0, Leg::FutCurrent, PriceField::Ltp))
+        .collect();
+    assert_eq!(
+        near,
+        [Some(321_100), Some(321_000), Some(321_250), Some(321_140)]
+    );
+    assert_eq!(
+        matrix.expiry(0, 0, Leg::FutCurrent),
+        Some(date!(2026 - 11 - 24))
+    );
+    assert_eq!(
+        matrix.expiry(0, 0, Leg::FutMid),
+        Some(date!(2027 - 02 - 23))
+    );
+    assert!(days.walked().is_some());
+}
+
+#[test]
+fn a_leg_the_day_does_not_hold_leaves_the_day_out_naming_why() {
+    let futures = sids("INFY", BOTH).open(DAY).unwrap();
+    assert_eq!(
+        futures.matrices()[0].expiry(0, 0, Leg::FutCurrent),
+        Some(date!(2026 - 11 - 26))
+    );
+    let no_futures = sids("TCS", BOTH).open(DAY).unwrap_err();
+    assert_eq!(
+        no_futures,
+        ClockError::Candles(PathDayError::NoEquity {
+            symbol: "NSE:TCS-EQ".into(),
+            date: DAY
+        })
+    );
+    let futures_only = StockNeeds {
+        equity: false,
+        futures: true,
+    };
+    let missing = sids("TCS", futures_only).open(DAY).unwrap_err();
+    assert_eq!(
+        missing.to_string(),
+        "no candle futures file for TCS on 2026-10-29, which a run with a future leg reads"
+    );
+    let unlisted = sids("M&M", BOTH).open(date!(2026 - 10 - 30)).unwrap_err();
+    assert_eq!(
+        unlisted.to_string(),
+        "no NSE:M&M-EQ candle in the EQUITY file of 2026-10-30, which a run with an equity leg reads"
+    );
+}

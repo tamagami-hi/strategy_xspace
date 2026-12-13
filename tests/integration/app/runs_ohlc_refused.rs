@@ -3,8 +3,6 @@ use crate::runs::{builder_jobs, post_run, run_body};
 use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
 use serde_json::{Value, json};
 
-const LATER: &str = "waits on C1's later tasks";
-
 fn paths(reply: &Reply) -> Vec<&str> {
     let details = reply.body["error"]["details"].as_array().unwrap();
     details
@@ -115,7 +113,16 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         spec["legs"][0]["strike"] = Value::Null;
     });
     let stock = strategy_of(&app, &admin, stock).await;
-    let refused = post_run(&app, &admin, ohlc_body(stock, colour())).await;
+    let unheld = post_run(&app, &admin, ohlc_body(stock, colour())).await;
+    assert_eq!(
+        code(&unheld),
+        (422, Some("not_backtestable")),
+        "{}",
+        unheld.text
+    );
+    let mut coarse = ohlc_body(stock, colour());
+    coarse["bar_timeframe"] = json!("5m");
+    let refused = post_run(&app, &admin, coarse).await;
     assert_eq!(
         code(&refused),
         (422, Some("unconfigured")),
@@ -123,7 +130,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         refused.text
     );
     let message = refused.body["error"]["message"].as_str().unwrap();
-    assert!(message.contains(LATER), "{message}");
+    assert!(message.contains("reads 1m candles"), "{message}");
     let mut quoted = put_credit();
     quoted["selection_price"] = json!("mid");
     let quoted = strategy_of(&app, &admin, quoted).await;

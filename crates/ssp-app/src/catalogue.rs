@@ -5,10 +5,11 @@ use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue};
+use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue, stock_candle_catalogue};
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
+use ssp_core::spec::document::Underlying as Traded;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -52,13 +53,18 @@ fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay
 
 pub fn on_candle_files(
     inputs: &CandleInputs<'_>,
-    name: &str,
+    traded: &Traded,
     query: &Query,
     as_of_ts: u64,
 ) -> Result<Catalogue, String> {
-    let underlying =
-        Underlying::from_name(name).ok_or_else(|| format!("{name} is not an underlying's name"))?;
-    Ok(candle_catalogue(inputs, underlying, query, as_of_ts))
+    match traded {
+        Traded::Stock { symbol } => Ok(stock_candle_catalogue(inputs, symbol, query, as_of_ts)),
+        Traded::Index { name } => {
+            let underlying = Underlying::from_name(name)
+                .ok_or_else(|| format!("{name} is not an underlying's name"))?;
+            Ok(candle_catalogue(inputs, underlying, query, as_of_ts))
+        }
+    }
 }
 
 impl Catalogues {
@@ -121,7 +127,7 @@ impl Catalogues {
     pub fn on_candles(
         &self,
         (root, timeframe): (&Path, Timeframe),
-        name: &str,
+        traded: &Traded,
         query: &Query,
     ) -> Option<Result<Catalogue, String>> {
         let read = self
@@ -136,6 +142,6 @@ impl Catalogues {
             charges: &read.charges,
             sessions: &read.sessions,
         };
-        Some(on_candle_files(&inputs, name, query, read.built_ts))
+        Some(on_candle_files(&inputs, traded, query, read.built_ts))
     }
 }

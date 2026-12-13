@@ -1,6 +1,8 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, survey};
 use super::candle_bars::{bar_labels, with_bar_events};
 use super::candle_fills::fill_candles;
+use super::candle_refusals::refuse_document;
+use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
@@ -12,13 +14,12 @@ use super::write::write_run;
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
-use crate::expr::{ExtraColumn, FeedKind, Program};
+use crate::expr::{ExtraColumn, Program};
 
 use crate::registry::minutes::Pricing;
-use crate::results::candles::CANDLE_FILLS_FILE;
+use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
 use crate::results::json::write_json;
-use crate::spec::breakout::range_days;
-use crate::spec::document::{Document, Instrument, Underlying};
+use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
 use crate::spec::series::{BarTimeframe, DataMode};
 use crate::tables::RiskFreeRateRow;
@@ -43,7 +44,7 @@ pub fn run_on_candles(
 pub(super) struct CandleRan {
     pub(super) document: Document,
     applied: Document,
-    source: PathSource,
+    source: Walker,
     pub(super) simulated: Simulated,
     survey: Survey,
 }
@@ -55,7 +56,7 @@ pub(super) fn refused(
 ) -> Result<Document, RunError> {
     refuse_mode(input, candles)?;
     let document = checked(input, accepted)?;
-    refuse_document(&document, candles)?;
+    refuse_document(&document, candles, input.fields.bar_timeframe)?;
     if let Some(refusal) = refused_at_timeframe(&document, input.fields.bar_timeframe) {
         return Err(unsupported(refusal));
     }
@@ -72,13 +73,29 @@ pub(super) fn simulated(
     stop: &AtomicBool,
 ) -> Result<CandleRan, RunError> {
     let applied = applied(&document);
-    let source = path_source(input, &applied, candles)?;
-    let run = Walking {
-        source: &source,
-        candles,
-        entries_end,
+    let (source, simulated, survey) = match &applied.underlying {
+        Underlying::Stock { symbol } => {
+            let (source, simulated) = simulate_stock(
+                input,
+                (&applied, symbol),
+                (candles, entries_end),
+                extras,
+                (progress, stop),
+            )?;
+            (Walker::Stock(source), simulated, Survey::default())
+        }
+        Underlying::Index { .. } => {
+            let source = path_source(input, &applied, candles)?;
+            let run = Walking {
+                source: &source,
+                candles,
+                entries_end,
+            };
+            let (simulated, survey) =
+                simulate_on_candles(input, &applied, &run, extras, stop, progress)?;
+            (Walker::Index(source), simulated, survey)
+        }
     };
-    let (simulated, survey) = simulate_on_candles(input, &applied, &run, extras, stop, progress)?;
     Ok(CandleRan {
         document,
         applied,
@@ -121,19 +138,24 @@ pub(super) fn finished(
             slippage_paise: candles.slippage_paise,
             iv: candles.iv.map(|form| form.name().to_string()),
         }),
-        chain_expiries: Some(
+        chain_expiries: matches!(source, Walker::Index(_)).then(|| {
             survey
                 .expiries
                 .iter()
                 .map(|(date, expiry)| (date.to_string(), expiry.to_string()))
-                .collect(),
-        ),
+                .collect()
+        }),
         ..record(input, &document, &simulated)?
     };
     write_run(input.folder, &simulated, &record, &base)?;
     let carried = instruments(&simulated, input.registry);
     write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
-    let filled = fill_candles(&source, input.registry, &simulated.fills, &simulated.events);
+    let filled = match &source {
+        Walker::Index(source) => {
+            fill_candles(source, input.registry, &simulated.fills, &simulated.events)
+        }
+        Walker::Stock(_) => CandleFills::default(),
+    };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {
         days_total: record.days_total,
@@ -188,13 +210,6 @@ pub fn refused_at_timeframe(document: &Document, bar: Option<BarTimeframe>) -> O
     reads_vwap(document).then(|| {
         format!("a VWAP is worked from one-minute candles, which a {named} ohlc run does not walk")
     })
-}
-
-fn reads_candles(program: &Program) -> bool {
-    program
-        .bar_feeds()
-        .iter()
-        .any(|feed| feed.kind == FeedKind::Candle)
 }
 
 fn reads_vwap(document: &Document) -> bool {
@@ -276,55 +291,6 @@ fn refuse_mode(input: &RunInput<'_>, candles: &CandleRun<'_>) -> Result<(), RunE
         ));
     }
     fields.fill_model.on_candles(candles.slippage_paise)?;
-    Ok(())
-}
-
-fn refuse_document(document: &Document, candles: &CandleRun<'_>) -> Result<(), RunError> {
-    if let Underlying::Stock { symbol } = &document.underlying {
-        return Err(unsupported(format!(
-            "a stock strategy ({symbol}) on candles {LATER}"
-        )));
-    }
-    if document
-        .every_leg()
-        .any(|leg| !matches!(leg.instrument, Instrument::Option { .. }))
-    {
-        return Err(unsupported(format!(
-            "a future or equity leg on candles {LATER}"
-        )));
-    }
-    if range_days(document).is_some() {
-        return Err(unsupported(format!(
-            "a breakout over earlier days' range on candles {LATER}"
-        )));
-    }
-    let compiled = programs(document);
-    if compiled
-        .iter()
-        .any(|program| !program.previous_days().is_empty() || reads_candles(program))
-    {
-        return Err(unsupported(format!(
-            "an earlier day's value on candles {LATER}"
-        )));
-    }
-    let named_vix = compiled
-        .iter()
-        .flat_map(|program| program.vix_origins().to_vec())
-        .chain(document.filters.vix.as_ref().map(|vix| vix.origin.clone()))
-        .flatten()
-        .any(|origin| origin != super::matrix::name(document));
-    if named_vix {
-        return Err(unsupported(
-            "an ohlc run reads India VIX from its own chain file's candles, not another's"
-                .to_string(),
-        ));
-    }
-    if candles.iv.is_none() && compiled.iter().any(Program::reads_atm_iv) {
-        return Err(unsupported(
-            "the document reads atm_iv, so the run needs candles.iv: fyers, black76 or black76_frames"
-                .to_string(),
-        ));
-    }
     Ok(())
 }
 

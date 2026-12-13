@@ -12,12 +12,18 @@ use time::Date;
 pub(crate) const SPOT: &str = "spot";
 pub(crate) const FUTURES: &str = "futures";
 pub(crate) const EQUITY: &str = "equity";
-const STOCK: &str = "stock";
+pub(crate) const STOCK: &str = "stock";
 
 #[derive(Debug, Default)]
 pub(crate) struct Held {
     days: BTreeSet<Date>,
     expiries: BTreeSet<Date>,
+}
+
+impl Held {
+    pub(crate) fn new(days: BTreeSet<Date>, expiries: BTreeSet<Date>) -> Self {
+        Self { days, expiries }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -132,7 +138,7 @@ fn first_and_last(query: &Query, held: &Held) -> (Option<Date>, Option<Date>) {
     (query.from.or(first), query.to.or(held.days.last().copied()))
 }
 
-fn futures_reasons(
+pub(crate) fn futures_reasons(
     inputs: &Inputs<'_>,
     query: &Query,
     name: &str,
@@ -173,7 +179,7 @@ fn futures_reasons(
     reasons
 }
 
-fn equity_reasons(
+pub(crate) fn equity_reasons(
     inputs: &Inputs<'_>,
     query: &Query,
     name: &str,
@@ -224,7 +230,7 @@ fn entry(instrument: &'static str, source: &str, held: &Held) -> InstrumentEntry
     }
 }
 
-fn tradable(
+pub(crate) fn tradable(
     instrument: &'static str,
     source: &str,
     held: &Held,

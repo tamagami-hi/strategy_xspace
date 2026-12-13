@@ -23,6 +23,12 @@ use time::Date;
 pub enum PathDayError {
     #[error("no candle chain file for {name} on {date}, which a run with legs reads")]
     NoChain { name: String, date: Date },
+    #[error(
+        "no {symbol} candle in the EQUITY file of {date}, which a run with an equity leg reads"
+    )]
+    NoEquity { symbol: String, date: Date },
+    #[error("no candle futures file for {name} on {date}, which a run with a future leg reads")]
+    NoFutures { name: String, date: Date },
     #[error("{file} is refused: {error}")]
     Refused {
         file: String,

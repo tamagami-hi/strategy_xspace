@@ -13,6 +13,8 @@ pub mod path_day;
 pub mod path_source;
 pub mod read;
 pub mod replay_day;
+pub mod stock_matrix;
+pub mod stock_source;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/support.rs"]

@@ -212,16 +212,20 @@ fn unregistered(
             })
         })
         .collect();
+    Ok(missing_ids(registry, &keys))
+}
+
+pub(super) fn missing_ids(registry: &Registry, keys: &[Key]) -> Option<String> {
     let missing: Vec<&Key> = keys
         .iter()
         .filter(|key| registry.id(key).is_none())
         .collect();
-    Ok(missing.first().map(|first| {
+    missing.first().map(|first| {
         format!(
             "the registry has no id for {} of the day's {} contracts, {} first, and a run names its fills by the registry's ids (SID-7); registry_check registers the candle files",
             missing.len(),
             keys.len(),
             first.spelling()
         )
-    }))
+    })
 }

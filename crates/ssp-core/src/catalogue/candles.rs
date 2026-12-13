@@ -4,6 +4,7 @@ use crate::candles::names::Timeframe;
 use crate::candles::path_source::chain_place_at;
 use crate::candles::read::chain_header;
 use crate::catalogue::build::Query;
+use crate::catalogue::candle_stocks::candle_stock_entry;
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
 use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
 use crate::catalogue::sources::MINUTES;
@@ -31,6 +32,19 @@ pub fn candle_catalogue(
     query: &Query,
     as_of_ts: u64,
 ) -> Catalogue {
+    catalogue_of(candle_entry(inputs, underlying, query), query, as_of_ts)
+}
+
+pub fn stock_candle_catalogue(
+    inputs: &CandleInputs<'_>,
+    symbol: &str,
+    query: &Query,
+    as_of_ts: u64,
+) -> Catalogue {
+    catalogue_of(candle_stock_entry(inputs, symbol, query), query, as_of_ts)
+}
+
+fn catalogue_of(entry: UnderlyingEntry, query: &Query, as_of_ts: u64) -> Catalogue {
     Catalogue {
         as_of_ts,
         range: (query.from.is_some() || query.to.is_some()).then(|| RangeAsked {
@@ -38,7 +52,7 @@ pub fn candle_catalogue(
             to: query.to.map(|date| date.to_string()),
         }),
         include_untrusted_days: query.include_untrusted_days,
-        underlyings: vec![candle_entry(inputs, underlying, query)],
+        underlyings: vec![entry],
     }
 }
 

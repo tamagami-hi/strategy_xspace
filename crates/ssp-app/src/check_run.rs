@@ -249,8 +249,7 @@ fn catalogue_of(args: &RunArgs, given: &Given, query: &Query) -> Result<Catalogu
             charges: &rows.charges,
             sessions: &rows.sessions,
         };
-        let name = matrix::name(&given.document);
-        return on_candle_files(&inputs, name, query, now_ms())
+        return on_candle_files(&inputs, &given.document.underlying, query, now_ms())
             .map_err(|message| Refused::other("unsupported", message));
     }
     let days = if args.archive.join(INDICES).is_dir() {

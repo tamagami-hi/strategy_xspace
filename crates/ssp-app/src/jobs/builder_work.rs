@@ -5,7 +5,6 @@ use crate::jobs::builder::Builder;
 use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
-use ssp_core::backtest::matrix;
 use ssp_core::backtest::{self, Accepted, Extras, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::CandleInputs;
@@ -164,5 +163,5 @@ pub(crate) fn candle_catalogue_of(
         charges: &tables.charges,
         sessions: &tables.sessions,
     };
-    on_candle_files(&inputs, matrix::name(document), &query, on.as_of_ts)
+    on_candle_files(&inputs, &document.underlying, &query, on.as_of_ts)
 }

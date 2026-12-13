@@ -135,6 +135,16 @@ impl OhlcBench {
         candles: &CandleRun<'_>,
     ) -> (TempDir, Result<RunSummary, RunError>) {
         let catalogue = self.catalogue(candles.root, &fields);
+        self.run_with_catalogue(document, fields, candles, &catalogue)
+    }
+
+    pub fn run_with_catalogue(
+        &self,
+        document: &Document,
+        fields: RunFields,
+        candles: &CandleRun<'_>,
+        catalogue: &Catalogue,
+    ) -> (TempDir, Result<RunSummary, RunError>) {
         let folder = tempfile::tempdir().unwrap();
         let input = RunInput {
             document,
@@ -149,7 +159,7 @@ impl OhlcBench {
                 charges: &self.charges,
                 holidays: &self.holidays,
             },
-            catalogue: &catalogue,
+            catalogue,
             folder: folder.path(),
             store: None,
         };
@@ -175,12 +185,22 @@ impl OhlcBench {
 }
 
 fn put(id: &str, action: &str, selection: &str) -> Value {
+    let strike = json!({ "type": "strike_type", "selection": selection });
+    leg(
+        id,
+        json!({ "type": "option", "side": "PE" }),
+        action,
+        strike,
+    )
+}
+
+pub fn leg(id: &str, instrument: Value, action: &str, strike: Value) -> Value {
     json!({
         "id": id,
-        "instrument": { "type": "option", "side": "PE" },
+        "instrument": instrument,
         "action": action,
         "lots": 1,
-        "strike": { "type": "strike_type", "selection": selection },
+        "strike": strike,
         "risk": {
             "stop_loss": null, "target": null, "trailing": null, "timed_trailing": null,
             "lock_and_trail": null, "check_on": { "type": "ltp" }
@@ -227,6 +247,20 @@ pub fn put_credit() -> Value {
         "exit_conditions": [],
         "slippage": { "pct_of_premium": null }
     })
+}
+
+pub fn on_a_stock(symbol: &str, legs: Value) -> Value {
+    let mut json = put_credit();
+    json["name"] = json!(format!("{symbol} on candles"));
+    json["underlying"] = json!({ "type": "stock", "symbol": symbol });
+    json["legs"] = legs;
+    json["overall_risk"] = Value::Null;
+    json["timing"] = json!({
+        "entry": { "at": "09:16:00" },
+        "exit_time": "09:17:00",
+        "no_reentry_after": "09:17:00"
+    });
+    json
 }
 
 pub const TRAIL: &str = "highest(spot + 0 * leg(\"pe_short\").premium, 375m) >= last_when(leg(\"pe_short\").premium > 0 and first_known(leg(\"pe_short\").premium[1], 0) == 0, spot, 375m) + 50 and spot + 75 <= highest(spot + 0 * leg(\"pe_short\").premium, 375m)";

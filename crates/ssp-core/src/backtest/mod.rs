@@ -1,7 +1,9 @@
 pub mod candle;
 mod candle_bars;
 mod candle_fills;
+mod candle_refusals;
 mod candle_run;
+mod candle_stock;
 pub mod candle_trials;
 mod carry;
 pub mod day;
@@ -38,7 +40,9 @@ mod window;
 pub mod write;
 
 pub use candle::CandleRun;
+pub use candle_refusals::refused_on_its_underlying;
 pub use candle_run::{candle_timeframe, refused_at_timeframe, run_on_candles};
+pub use candle_stock::stock_candle_dates;
 pub use input::{Accepted, Extras, RunError, RunInput, RunSummary};
 pub use run::{run, run_with};
 
