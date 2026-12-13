@@ -64,6 +64,10 @@ impl InstrumentKind {
         }
     }
 
+    pub fn is_option(self) -> bool {
+        matches!(self, Self::IndexOption)
+    }
+
     fn is_index_derivative(self) -> bool {
         matches!(self, Self::IndexOption | Self::IndexFuture)
     }

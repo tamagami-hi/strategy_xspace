@@ -82,6 +82,33 @@ fn a_per_second_sale_under_5_paise_fills_where_its_model_prices_it() {
 }
 
 #[test]
+fn on_candles_every_option_sale_floors_at_5_paise_and_no_future_or_equity_sale_does() {
+    let candle = Model::Candle { slippage_paise: 50 };
+    let floored: Vec<InstrumentKind> = InstrumentKind::ALL
+        .into_iter()
+        .filter(|kind| candle.sale_floor(Side::Sell, *kind, Some(30)).is_some())
+        .collect();
+    assert_eq!(floored, [InstrumentKind::IndexOption]);
+    for kind in InstrumentKind::ALL {
+        assert_eq!(candle.sale_floor(Side::Buy, kind, Some(30)), None);
+        assert_eq!(Model::Ltp.sale_floor(Side::Sell, kind, Some(30)), None);
+    }
+    assert_eq!(
+        candle.sale_floor(Side::Sell, InstrumentKind::IndexOption, Some(30)),
+        Some(OPTION_MINIMUM_PAISE)
+    );
+    assert_eq!(
+        candle.sale_floor(Side::Sell, InstrumentKind::IndexOption, Some(3)),
+        Some(3)
+    );
+    assert!(
+        InstrumentKind::ALL
+            .into_iter()
+            .all(|kind| kind.is_option() == (kind == InstrumentKind::IndexOption))
+    );
+}
+
+#[test]
 fn with_the_decision_price_unknown_each_model_waits_for_the_next_known_one() {
     for (model, ltp, bid, price) in [
         (Model::SAME_TOUCH, 10_170, 0, 10_100),
