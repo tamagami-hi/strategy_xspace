@@ -11818,6 +11818,14 @@
     {
       "commit": "984ec01",
       "note": "the answers to round 6's questions (rows 207 to 214) and the board's rows 42 and 43"
+    },
+    {
+      "commit": "264879b",
+      "note": "CLAUDE.md's standing block after round 6's answers"
+    },
+    {
+      "commit": "8729155",
+      "note": "the answers to round 6's second questions (rows 215 to 220) and the board's row 44"
     }
   ]
 }
