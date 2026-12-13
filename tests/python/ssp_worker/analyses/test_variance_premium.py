@@ -4,17 +4,20 @@ from datetime import date, datetime, time
 
 import numpy as np
 import pytest
-from builders import day_row, market_row, trade_row, view_of
+from builders import day_row, market_row, trade_row, view_of, with_entry_ivs
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import PREMIUM_HOLD, SPREAD_HOLD, compute
 from ssp_worker.hold_variance import (
-    MS_PER_YEAR,
-    NO_GAP,
     HOURS_DIFFER,
+    MS_PER_YEAR,
+    NO_ENTRY_READ,
+    NO_GAP,
     NO_HOURS,
     NO_IV,
     NO_REALISED,
+    NO_ROW,
+    NOT_FIRST_ENTRY,
     holds_of,
 )
 from ssp_worker.market_hours import IST, Session
@@ -31,6 +34,7 @@ HOURS = (
 MONDAY, TUESDAY = date(2026, 1, 5), date(2026, 1, 6)
 FRIDAY, NEXT_MONDAY = date(2026, 1, 9), date(2026, 1, 12)
 SPOT = 10**15
+OPEN_IV = 3 * IV
 
 
 def at(day: date, hour: int, minute: int = 0) -> int:
@@ -47,7 +51,7 @@ def fair_market(days, nights_hours):
                 day,
                 spot,
                 spot_open=spot,
-                atm_iv_open=IV,
+                atm_iv_open=OPEN_IV,
                 realised_var_1s=DAY * SESSION_HOURS / 24,
             )
         )
@@ -55,13 +59,13 @@ def fair_market(days, nights_hours):
     return rows
 
 
-def held(entry, exit, rows, days, **changed):
+def held(entry, exit, rows, days, iv=IV, **changed):
     seconds = (exit - entry) // 1000
     trade = trade_row(
         days[0], 100, entry_ts=entry, exit_ts=exit, holding_seconds=seconds
     )
     view = view_of([day_row(day, 0) for day in days], [trade | changed], rows)
-    return replace(view, hours=HOURS)
+    return with_entry_ivs(replace(view, hours=HOURS), [(days[0], entry, iv)])
 
 
 def premium_of(view):
@@ -122,7 +126,9 @@ def test_the_run_s_figure_weights_each_hold_by_its_length():
         trade_row(MONDAY, 100, trade_id=2, entry_ts=entries[1], holding_seconds=10800),
     ]
     view = view_of([day_row(day, 0) for day in days], trades, rows)
-    output = compute(replace(view, hours=HOURS), NONE, {})
+    view = replace(view, hours=HOURS)
+    view = with_entry_ivs(view, [(MONDAY, ts, IV) for ts in entries])
+    output = compute(view, NONE, {})
     assert output.items[PREMIUM_HOLD]["value"] == pytest.approx(IV**2)
     assert output.items[SPREAD_HOLD]["value"] == pytest.approx(IV)
     rows = output.tables["options_variance_premium"].to_pylist()
@@ -130,14 +136,14 @@ def test_the_run_s_figure_weights_each_hold_by_its_length():
 
 
 @pytest.mark.parametrize(
-    ("change", "reason"),
-    [({"atm_iv_open": None}, NO_IV), ({"realised_var_1s": None}, NO_REALISED)],
+    ("change", "iv", "reason"),
+    [({}, None, NO_IV), ({"realised_var_1s": None}, IV, NO_REALISED)],
 )
-def test_an_unknown_input_leaves_the_hold_unknown_and_says_which(change, reason):
+def test_an_unknown_input_leaves_the_hold_unknown_and_says_which(change, iv, reason):
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])
     rows[0] |= change
-    view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days)
+    view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days, iv=iv)
     said = reason.format(MONDAY.isoformat())
     assert holds_of(view)[0].reason == said
     found = premium_of(view)
@@ -168,3 +174,36 @@ def test_exchanges_whose_sessions_differ_that_day_give_no_session_hours():
     special = Session("BSE", time(18, 0), time(19, 0), MONDAY, MONDAY)
     view = replace(view, hours=(*HOURS, special))
     assert holds_of(view)[0].reason == HOURS_DIFFER.format(MONDAY.isoformat())
+
+
+def test_the_implied_side_is_the_iv_at_the_entry_second_not_at_the_open():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])
+    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
+    (found,) = holds_of(view)
+    assert found.iv == IV
+    assert found.implied == pytest.approx(IV**2 * 3 * 3_600_000 / MS_PER_YEAR)
+
+
+def test_a_view_with_no_smile_read_leaves_the_entry_iv_unknown():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])
+    view = replace(held(at(MONDAY, 12), at(MONDAY, 15), rows, days), smile=None)
+    assert holds_of(view)[0].reason == NO_ENTRY_READ
+
+
+def test_an_entry_after_the_day_s_first_has_no_iv_read_at_its_second():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])
+    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
+    view = with_entry_ivs(view, [(MONDAY, at(MONDAY, 9, 20), IV)])
+    assert holds_of(view)[0].reason == NOT_FIRST_ENTRY.format(MONDAY.isoformat())
+
+
+def test_a_missing_exit_day_row_leaves_the_hold_unknown_not_its_variance_short():
+    days = [MONDAY, TUESDAY]
+    rows = fair_market(days, [24 - SESSION_HOURS])[:1]
+    view = held(at(MONDAY, 9, 15), at(TUESDAY, 12), rows, days)
+    (found,) = holds_of(view)
+    assert np.isnan(found.realised)
+    assert found.reason == NO_ROW.format(TUESDAY.isoformat())

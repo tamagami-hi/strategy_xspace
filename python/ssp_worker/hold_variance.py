@@ -10,12 +10,17 @@ from ssp_worker.series import Market, Trades, market_of, trades_of
 
 MS_PER_YEAR = 365 * 86_400_000
 MS_PER_SECOND = 1000
+ENTRY = "entry"
 NO_EXIT = "it has no exit"
 NO_TIME = "it was held no time"
 NO_ROW = "the market table holds no row for {}"
 NO_HOURS = "the job lists no session hours"
 HOURS_DIFFER = "no one session is in force on {}: the exchanges' sessions differ"
-NO_IV = "the ATM IV at the open of {} is unknown"
+NO_IV = "the ATM IV at its entry second on {} is unknown"
+NO_ENTRY_READ = "no smile was read: the ATM IV at its entry second is unknown"
+NOT_FIRST_ENTRY = (
+    "the smile reads the ATM IV at the day's first entry only, and {}'s was another"
+)
 NO_REALISED = "the realised variance of {} is unknown"
 NO_GAP = "the spot's move over the night after {} is unknown"
 
@@ -60,8 +65,9 @@ def realised_over(
     market: Market, hours, entry: float, exit: float
 ) -> tuple[float, str | None]:
     first, last = ist_date(entry), ist_date(exit)
-    if first not in market.dates:
-        return np.nan, NO_ROW.format(first.isoformat())
+    for day in (first, last):
+        if day not in market.dates:
+            return np.nan, NO_ROW.format(day.isoformat())
     days = [day for day in market.dates if first <= day <= last]
     places = [market.dates.index(day) for day in days]
     total = 0.0
@@ -91,7 +97,30 @@ def realised_over(
     return total, None
 
 
-def hold_of(market: Market, hours, trades: Trades, place: int) -> Hold:
+def entry_ivs(view: View) -> dict[int, float | None] | None:
+    if view.smile is None:
+        return None
+    rows = view.smile.rows.to_pylist()
+    return {
+        row["ts"] // MS_PER_SECOND: row["iv_atm"]
+        for row in rows
+        if row["moment"] == ENTRY and row["ts"] is not None
+    }
+
+
+def entry_iv(ivs: dict | None, entry: float, day: date) -> tuple[float, str | None]:
+    if ivs is None:
+        return np.nan, NO_ENTRY_READ
+    second = int(entry) // MS_PER_SECOND
+    if second not in ivs:
+        return np.nan, NOT_FIRST_ENTRY.format(day.isoformat())
+    iv = ivs[second]
+    if iv is None or np.isnan(iv):
+        return np.nan, NO_IV.format(day.isoformat())
+    return float(iv), None
+
+
+def hold_of(market: Market, hours, ivs, trades: Trades, place: int) -> Hold:
     entry = trades.entry_ts[place]
     seconds = trades.holding_seconds[place]
     exit = entry + seconds * MS_PER_SECOND
@@ -103,18 +132,19 @@ def hold_of(market: Market, hours, trades: Trades, place: int) -> Hold:
     if day not in market.dates:
         unread = NO_ROW.format(day.isoformat())
         return Hold(entry, exit, np.nan, np.nan, np.nan, unread)
-    iv = market.iv_open[market.dates.index(day)]
-    if np.isnan(iv):
-        return Hold(entry, exit, iv, np.nan, np.nan, NO_IV.format(day.isoformat()))
+    iv, unread = entry_iv(ivs, entry, day)
+    if unread is not None:
+        return Hold(entry, exit, iv, np.nan, np.nan, unread)
     realised, reason = realised_over(market, hours, entry, exit)
     implied = iv**2 * (exit - entry) / MS_PER_YEAR
     return Hold(entry, exit, iv, implied, realised, reason)
 
 
 def holds_of(view: View) -> list[Hold]:
-    market, trades = market_of(view), trades_of(view)
+    market, trades, ivs = market_of(view), trades_of(view), entry_ivs(view)
     return [
-        hold_of(market, view.hours, trades, place) for place in range(len(trades.net))
+        hold_of(market, view.hours, ivs, trades, place)
+        for place in range(len(trades.net))
     ]
 
 

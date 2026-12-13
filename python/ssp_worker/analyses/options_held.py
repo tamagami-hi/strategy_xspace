@@ -28,12 +28,13 @@ HOLD_BASIS = (
     "next open"
 )
 PREMIUM_METHOD = (
-    "per position, the ATM IV at its entry session's open squared over the hold, "
+    "per position, the ATM IV at its entry second (the smile's IV at the forward) "
+    "squared over the hold, "
     "less the variance realised over the same hold; the run's figure is their sum "
     "over the years held: ex post, for evaluation only"
 )
 SPREAD_METHOD = (
-    "per position, the ATM IV at its entry session's open less the volatility "
+    "per position, the ATM IV at its entry second less the volatility "
     "realised over its hold on the same basis, weighted by the time held: ex post"
 )
 NO_TRADE = "the view holds no trade"

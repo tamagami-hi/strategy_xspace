@@ -6,6 +6,7 @@ import pytest
 from builders import (
     daily_view,
     day_row,
+    every_entry_at,
     fixed_market,
     fixed_series,
     gap_days,
@@ -25,6 +26,7 @@ FIRST = MARKET[-len(NETS)]["date"]
 RATES = [{"effective_from": "2020-01-01", "rate_ppb": 65_000_000}]
 HELD = {"capital": 5_000_000, "rates": RATES, "sessions": 248.0}
 REPS = {"reps": 99}
+ENTRY_IV = 0.12
 TRADED = next(place for place, net in enumerate(NETS) if net)
 NEEDS_NO_NET = {
     "breaks.bocpd.underlying",
@@ -56,7 +58,7 @@ HOURS = tuple(
 
 def known_view():
     view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
-    return replace(view, hours=HOURS)
+    return every_entry_at(replace(view, hours=HOURS), ENTRY_IV)
 
 
 def view_with_an_unknown_day():
@@ -70,7 +72,8 @@ def view_with_an_unknown_day():
     rows[TRADED] = rows[TRADED] | {"net_pnl": None, "charges": None}
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
     rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
-    return replace(view_of(rows, trades, MARKET, **HELD), hours=HOURS)
+    view = replace(view_of(rows, trades, MARKET, **HELD), hours=HOURS)
+    return every_entry_at(view, ENTRY_IV)
 
 
 VIEWS = {

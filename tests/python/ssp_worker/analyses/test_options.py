@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from builders import daily_view, fixed_market, fixed_series
+from builders import daily_view, every_entry_at, fixed_market, fixed_series
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import (
@@ -98,7 +98,7 @@ def test_without_a_market_table_every_item_needs_one():
 
 @pytest.mark.parametrize("key", [PREMIUM_HOLD, SPREAD_HOLD])
 def test_a_job_with_no_session_hours_leaves_the_premium_unknown_saying_why(key):
-    found = compute(view_over(), NONE, {}).items[key]
+    found = compute(every_entry_at(view_over(), 0.12), NONE, {}).items[key]
     assert found["value"] is None
     assert found["params"]["reason"] == f"{NO_HOURS}: 1 of 1 legs"
     assert found["params"]["counted"] == "legs"

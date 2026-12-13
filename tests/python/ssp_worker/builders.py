@@ -1,5 +1,6 @@
 import base64
 import json
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -12,10 +13,12 @@ from ssp_worker.inputs import (
     SUMMARY,
     VIEW_DAILY,
     VIEW_TRADES,
+    Smile,
     SweepView,
     Trial,
     View,
 )
+from ssp_worker.smile_inputs import SMILE_ROWS
 
 START = date(2026, 1, 5)
 SERIES = Path(__file__).resolve().parents[1] / "fixtures" / "series" / "series.json"
@@ -119,6 +122,21 @@ def view_of(rows, trades=(), market=None, name="NIFTY", **record):
         {},
         table,
         name if table is not None else None,
+    )
+
+
+def with_entry_ivs(view, entries):
+    rows = [
+        {"date": day, "moment": "entry", "ts": ts, "iv_atm": iv}
+        for day, ts, iv in entries
+    ]
+    return replace(view, smile=Smile(table_of(rows, SMILE_ROWS), {"view": "base"}))
+
+
+def every_entry_at(view, iv):
+    trades = view.trades.to_pylist()
+    return with_entry_ivs(
+        view, [(row["entry_date"], row["entry_ts"], iv) for row in trades]
     )
 
 
