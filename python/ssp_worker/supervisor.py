@@ -17,6 +17,7 @@ from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
 from ssp_worker.analyses import READS_MARKET
+from ssp_worker.event_days import event_rows
 from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
 from ssp_worker.job_record import Limits, job_record
 from ssp_worker.report import VIEW, OutputRefused, checked, stored_bytes, write_json
@@ -258,9 +259,10 @@ class Supervisor:
             if sweep is None:
                 self.fail(claimed, now, "the job's sweep no longer exists", folder)
                 return
-        equity = None
+        equity, events = None, None
         if row["subject_kind"] == "run":
             equity = jobs.equity_of(row["owner_id"], row["subject_ids"][0], self.data)
+            events = event_rows(self.connection)
         record = job_record(
             claimed,
             row,
@@ -271,6 +273,7 @@ class Supervisor:
             sweep,
             compare,
             equity,
+            events,
         )
         write_json(folder / "job.json", record)
         if not jobs.mark_running(self.connection, claimed, self.worker):

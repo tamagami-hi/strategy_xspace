@@ -49,6 +49,7 @@ def job_record(
     sweep: dict | None = None,
     compare: dict | None = None,
     equity: str | None = None,
+    events: dict | None = None,
 ) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     analyses = analyses_of(row, sweep)
@@ -73,5 +74,5 @@ def job_record(
         "ruin_level": ruin_level,
         "limits": limits.for_child(),
     }
-    extra = {"sweep": sweep, "compare": compare, "equity": equity}
+    extra = {"sweep": sweep, "compare": compare, "equity": equity, "events": events}
     return found | {key: value for key, value in extra.items() if value is not None}

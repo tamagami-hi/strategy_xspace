@@ -66,7 +66,6 @@ AT_THE_CLOSE = (
     "the day's shape is known only at the close: it describes the day and cannot "
     "filter an entry"
 )
-EVENT_DAYS = "event days unknown: the view's files mark no event day"
 
 
 def nearest_rank(ordered: list, numerator: int) -> float:
@@ -162,8 +161,6 @@ def params_of(key: str, market: Market) -> dict:
     params = {"warm_up_sessions": market.warm_up}
     if key == SHAPE:
         params |= {"reading": AT_THE_CLOSE}
-    if key != IV:
-        params |= {"event_days": EVENT_DAYS}
     return params
 
 

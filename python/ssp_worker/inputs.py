@@ -1,6 +1,7 @@
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import pyarrow as pa
@@ -140,6 +141,20 @@ class Margin:
 
 
 @dataclass(frozen=True)
+class EventDays:
+    kinds: dict
+    spans: tuple
+
+    def kinds_on(self, day: date) -> tuple[str, ...] | None:
+        listed = self.kinds.get(day)
+        if listed:
+            return listed
+        if any(first <= day <= last for first, last in self.spans):
+            return ()
+        return None
+
+
+@dataclass(frozen=True)
 class View:
     record: dict
     daily: pa.Table
@@ -155,6 +170,7 @@ class View:
     closed: frozenset | None = None
     hours: tuple | None = None
     metrics: dict | None = None
+    events: EventDays | None = None
 
 
 @dataclass(frozen=True)

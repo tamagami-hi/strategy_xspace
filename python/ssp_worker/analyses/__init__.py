@@ -23,6 +23,7 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions import (
     costs,
     entry,
+    events,
     exits,
     filters,
     tail,
@@ -42,6 +43,7 @@ BUILT = (
     charts.ANALYSIS,
     entry.ANALYSIS,
     filters.ANALYSIS,
+    events.ANALYSIS,
     exits.ANALYSIS,
     triggers.ANALYSIS,
     costs.ANALYSIS,

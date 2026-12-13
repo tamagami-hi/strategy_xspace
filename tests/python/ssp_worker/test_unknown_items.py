@@ -18,6 +18,7 @@ from builders import (
 
 from ssp_worker.analyses import ANALYSES, FULL
 from ssp_worker.analyses.base import Seeded
+from ssp_worker.event_days import read_events
 from ssp_worker.market_hours import Session
 
 NETS = fixed_series()["daily_pnl"]
@@ -45,6 +46,8 @@ NEEDS_NO_NET = {
     "exits.mfe_share",
     "exits.premium_captured",
     "triggers.re_entries",
+    "events.event_day",
+    "events.kind",
 }
 
 
@@ -53,11 +56,15 @@ HOURS = tuple(
     Session(exchange, time(9, 15), time(15, 30), date(2020, 1, 1))
     for exchange in ("NSE", "BSE")
 )
+CALENDAR = {
+    "days": [{"date": FIRST.isoformat(), "kind": "policy"}],
+    "spans": [{"first_day": HISTORY.isoformat(), "last_day": "2099-12-31"}],
+}
 
 
 def known_view():
     view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
-    return every_entry_at(replace(view, hours=HOURS), ENTRY_IV)
+    return read_events(CALENDAR, every_entry_at(replace(view, hours=HOURS), ENTRY_IV))
 
 
 def view_with_an_unknown_day():
@@ -72,7 +79,7 @@ def view_with_an_unknown_day():
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
     rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
     view = replace(view_of(rows, trades, MARKET, **HELD), hours=HOURS)
-    return every_entry_at(view, ENTRY_IV)
+    return read_events(CALENDAR, every_entry_at(view, ENTRY_IV))
 
 
 VIEWS = {

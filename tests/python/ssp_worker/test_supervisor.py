@@ -9,6 +9,7 @@ from functools import partial
 
 import psycopg
 import pytest
+from complete_summary import COMPLETE
 from conftest import (
     CLOSED,
     SEED,
@@ -23,51 +24,6 @@ from ssp_worker import jobs
 from ssp_worker.__main__ import WorkerConfig, run
 from ssp_worker.analyses import FULL
 from ssp_worker.supervisor import Supervisor
-
-COMPLETE = {
-    "status": "complete",
-    "failed": [],
-    "tables": [
-        "charts_breakdowns",
-        "charts_mae_mfe",
-        "conditional",
-        "conditional_transitions",
-        "cost_sensitivity",
-        "dependence_follows",
-        "entry_dte",
-        "entry_dte_difference",
-        "entry_time",
-        "exits_mtm_path",
-        "exits_shares",
-        "exits_stop_sweep",
-        "exits_target_sweep",
-        "tail_worst_days",
-        "triggers",
-    ],
-    "figures": [
-        "charts_calendar",
-        "charts_costs",
-        "charts_dte_weekday",
-        "charts_equity",
-        "charts_equity_percent",
-        "charts_leg_mean",
-        "charts_mae_mfe_credit",
-        "charts_monthly",
-        "charts_underwater",
-        "conditional_trend",
-        "conditional_vix_bucket",
-        "dependence_follows",
-        "distribution_histogram",
-        "entry_dte",
-        "entry_time",
-        "exits_mae",
-        "exits_premium_captured",
-        "exits_stop_sweep",
-        "exits_target_sweep",
-        "triggers_exit_reason",
-        "triggers_re_entry",
-    ],
-}
 
 
 def supervisor(database, data, **changed):
@@ -113,6 +69,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
         "seed": SEED,
         "market": None,
         "ruin_level": None,
+        "events": {"days": [], "spans": []},
         "limits": {
             "cpu_seconds": 30,
             "memory_mib": 1536,

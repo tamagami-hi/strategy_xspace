@@ -11,6 +11,8 @@ const ITEMS: [key: string, group: string][] = [
   ['filters.gap_size', 'Filters and day types'],
   ['filters.day_shape', 'Filters and day types'],
   ['filters.iv_minus_realised', 'Filters and day types'],
+  ['events.event_day', 'Filters and day types'],
+  ['events.kind', 'Filters and day types'],
   ['exits.mae_share', 'Stops, targets and premium'],
   ['exits.mfe_share', 'Stops, targets and premium'],
   ['exits.premium_captured', 'Stops, targets and premium'],
@@ -37,6 +39,8 @@ const FIGURES: [name: string, group: string][] = [
   ['filters_gap_size', 'Filters and day types'],
   ['filters_day_shape', 'Filters and day types'],
   ['filters_iv_minus_realised', 'Filters and day types'],
+  ['events_event_day', 'Filters and day types'],
+  ['events_kind', 'Filters and day types'],
   ['exits_stop_sweep', 'Stops, targets and premium'],
   ['exits_target_sweep', 'Stops, targets and premium'],
   ['exits_mae', 'Stops, targets and premium'],
@@ -81,6 +85,14 @@ describe("the decision analyses' numbers and figures", () => {
   it('reads IV less realised in quarters of its percentile, as the IV percentile is', () => {
     expect(figureLine('filters_iv_minus_realised')).toContain('in quarters of its percentile')
     expect(figureLine('filters_iv_minus_realised')).not.toContain('thirds')
+  })
+
+  it("names the days the event calendar does not cover beside the event-day counts", () => {
+    const unknown = '1 of 2 positions entered on a day the event calendar does not cover: no event lists it and no span holds it'
+    const item = { value: 1, n: 2, unit: 'positions', method: 'm', params: { unknown } }
+    expect(methodText(item, 'events.event_day')).toBe(`m; ${unknown}`)
+    expect(tableTitle('events')).toBe('P&L per position on event days and by kind of event')
+    expect(figureLine('events_kind')).toContain('counts in each')
   })
 
   it('labels each slippage level and its chart with the charges as run', () => {

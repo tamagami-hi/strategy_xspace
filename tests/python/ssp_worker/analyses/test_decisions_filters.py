@@ -108,7 +108,7 @@ def test_gap_size_and_day_shape_take_their_own_terciles():
     assert rows["day_shape"] == "range"
     shape = output.items[filters.SHAPE]
     assert "at the close" in shape["params"]["reading"]
-    assert "event" in shape["params"]["event_days"]
+    assert "event_days" not in shape["params"]
 
 
 def test_the_day_shape_is_the_move_over_the_day_s_realised_spread():

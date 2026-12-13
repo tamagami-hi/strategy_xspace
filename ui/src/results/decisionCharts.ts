@@ -8,6 +8,8 @@ export const BREAKDOWN_CHARTS = [
   'filters_gap_size',
   'filters_day_shape',
   'filters_iv_minus_realised',
+  'events_event_day',
+  'events_kind',
   'triggers_exit_reason',
   'triggers_re_entry',
 ]

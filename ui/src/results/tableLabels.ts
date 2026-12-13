@@ -40,6 +40,7 @@ const TITLES: Record<string, string> = {
   entry_dte: 'P&L per position by underlying and days to expiry',
   entry_dte_difference: 'Expiry day less the day before, by underlying',
   filters: 'P&L per position by IV percentile, gap and shape of the day',
+  events: 'P&L per position on event days and by kind of event',
   exits_shares: 'Open P&L and premium kept over the credit, by quantile',
   exits_stop_sweep: 'A stop at each share of the credit',
   exits_target_sweep: 'A target at each share of the credit',

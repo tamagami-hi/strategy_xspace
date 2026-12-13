@@ -7,8 +7,8 @@ export const DECISION_GROUPS = [
   {
     name: 'Filters and day types',
     about:
-      'P&L per position by the opening IV percentile, the opening gap, the shape of the day and the IV less the volatility realised over the hold.',
-    analyses: ['filters'],
+      'P&L per position by the opening IV percentile, the opening gap, the shape of the day, the IV less the volatility realised over the hold, and the events of the entry day.',
+    analyses: ['filters', 'events'],
   },
   {
     name: 'Stops, targets and premium',
@@ -40,6 +40,8 @@ export const DECISION_ITEMS: Record<string, string> = {
   'filters.gap_size': 'Positions by opening gap',
   'filters.day_shape': 'Positions by shape of the day',
   'filters.iv_minus_realised': 'Positions by IV less realised over the hold',
+  'events.event_day': 'Positions on a day the event calendar covers',
+  'events.kind': 'Positions on a day the calendar lists an event',
   'exits.mae_share': 'Worst open P&L over the credit, median',
   'exits.mfe_share': 'Best open P&L over the credit, median',
   'exits.premium_captured': 'Premium kept, mean share of the credit',
@@ -77,6 +79,14 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   filters_iv_minus_realised: [
     'By IV less realised',
     "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in quarters of its percentile among the earlier holds; known only at the position's exit.",
+  ],
+  events_event_day: [
+    'On event days and other days',
+    "The mean net P&L per position entered on a day the admin's event calendar lists an event, and on a day inside a span it lists in full with none.",
+  ],
+  events_kind: [
+    'By kind of event',
+    'The mean net P&L per position by each kind of event on its entry day; a position on a day of two kinds counts in each.',
   ],
   exits_stop_sweep: [
     'A stop at each share of the credit',

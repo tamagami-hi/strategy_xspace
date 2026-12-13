@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ITEM_LABELS, figureLine, figureTitle } from '../../src/results/analysisLabels'
 import { tableTitle } from '../../src/results/tableLabels'
 
-const WORKER = join(process.cwd(), '..', 'tests', 'python', 'ssp_worker', 'test_supervisor.py')
+const WORKER = join(process.cwd(), '..', 'tests', 'python', 'ssp_worker', 'complete_summary.py')
 const RULE_REGIMES = ['gap', 'realised_vol_tercile', 'trend', 'vix_bucket']
 
 function drawnByAFullSuite() {

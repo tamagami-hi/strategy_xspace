@@ -177,6 +177,7 @@ export function methodText({ method = '', params }: AnalysisItem, name = '') {
     said(params?.label),
     countedText(name, params?.counted),
     said(params?.short_windows),
+    said(params?.unknown),
   ]
   return [BARE_METHODS[method] ?? method, ...notes].filter(Boolean).join('; ')
 }
