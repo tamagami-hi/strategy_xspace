@@ -7,12 +7,11 @@ from ssp_worker.analyses.decisions.stats import (
     SMALL_SAMPLE,
     SUMMARY,
     grouped,
-    known,
-    mean_interval,
     small_text,
     unread,
 )
 from ssp_worker.inputs import View
+from ssp_worker.mean_interval import day_interval
 from ssp_worker.report import item
 
 NAME = "triggers"
@@ -23,7 +22,10 @@ RE_ENTRY_FIGURE = f"{NAME}_re_entry"
 MOST_RE_ENTRIES = 3
 FIRST = "first entry"
 COUNT_METHOD = "legs entered again by a re-entry rule, of every leg"
-NET_METHOD = "mean net P&L after costs of each re-entered leg, Student 95% interval"
+NET_METHOD = (
+    "mean net P&L after costs of each re-entered leg, Student 95% interval with "
+    "the legs clustered by entry day"
+)
 ADJUSTMENTS = (
     "the fills name no adjustment but a re-entry: a leg closed by any other rule "
     "shows under its exit reason, and an adjustment the strategy makes is read there"
@@ -51,13 +53,18 @@ def legs_rows(keys: dict, labels: list, held: list, nets: list, order=None) -> l
 
 
 def re_entry_item(legs: list, nets: list) -> dict:
-    chosen = [net for leg, net in zip(legs, nets) if (leg["re_entry_count"] or 0) > 0]
+    picked = [
+        (net, leg["entry_date"])
+        for leg, net in zip(legs, nets)
+        if (leg["re_entry_count"] or 0) > 0
+    ]
+    chosen = [net for net, _ in picked]
     reason = unread(nets, "legs")
     if reason is None and not chosen:
         reason = NONE_RE_ENTERED
     if reason is not None:
         return item(None, len(chosen), "paise", NET_METHOD, {"reason": reason})
-    mean, low, high = mean_interval(known(chosen))
+    mean, low, high = day_interval(chosen, [day for _, day in picked])
     params = (
         {"reading": small_text("re-entered legs")} if len(chosen) < SMALL_SAMPLE else {}
     )

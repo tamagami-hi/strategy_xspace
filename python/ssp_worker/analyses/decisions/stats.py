@@ -1,11 +1,9 @@
-import math
-
 import numpy as np
 import pyarrow as pa
-from scipy import stats
+
+from ssp_worker.mean_interval import day_difference, day_interval
 
 SMALL_SAMPLE = 30
-LEVEL = 0.95
 UNKNOWN_TEXT = "{} of unknown P&L: {} of {}"
 
 
@@ -21,22 +19,13 @@ def known(values) -> np.ndarray:
     return found[~np.isnan(found)]
 
 
-def mean_interval(values: np.ndarray) -> tuple:
-    if len(values) == 0:
-        return None, None, None
-    mean = float(values.mean())
-    if len(values) < 2:
-        return mean, None, None
-    half = stats.t.ppf((1 + LEVEL) / 2, len(values) - 1) * values.std(ddof=1)
-    half /= math.sqrt(len(values))
-    return mean, float(mean - half), float(mean + half)
-
-
-def summary(values) -> dict:
+def summary(values, days) -> dict:
     found = np.asarray(values, dtype=np.float64)
-    kept = known(found)
+    known_at = ~np.isnan(found)
+    kept = found[known_at]
     unknown = int(len(found) - len(kept))
-    mean, low, high = mean_interval(kept)
+    on = [day for day, keep in zip(days, known_at) if keep]
+    mean, low, high = day_interval(kept, on)
     return {
         "positions": len(kept),
         "unknown": unknown,
@@ -48,22 +37,15 @@ def summary(values) -> dict:
     }
 
 
-def difference(first, second) -> tuple:
-    one, two = known(first), known(second)
-    if len(one) == 0 or len(two) == 0:
-        return None, None, None
-    value = float(one.mean() - two.mean())
-    if len(one) < 2 or len(two) < 2:
-        return value, None, None
-    left, right = one.var(ddof=1) / len(one), two.var(ddof=1) / len(two)
-    spread = math.sqrt(left + right)
-    if spread == 0:
-        return value, value, value
-    freedom = (left + right) ** 2 / (
-        left**2 / (len(one) - 1) + right**2 / (len(two) - 1)
+def difference(first, first_days, second, second_days) -> tuple:
+    one, two = np.asarray(first, dtype=np.float64), np.asarray(second, dtype=np.float64)
+    left, right = ~np.isnan(one), ~np.isnan(two)
+    return day_difference(
+        one[left],
+        [day for day, keep in zip(first_days, left) if keep],
+        two[right],
+        [day for day, keep in zip(second_days, right) if keep],
     )
-    half = stats.t.ppf((1 + LEVEL) / 2, freedom) * spread
-    return value, value - half, value + half
 
 
 SUMMARY = (
@@ -84,7 +66,10 @@ def grouped(keys: dict, labels: list, held: list, nets: list, order=None) -> lis
     placed = [label for label in order if label in found] if order else sorted(found)
     for label in placed:
         chosen = [place for place, found in enumerate(labels) if found == label]
-        found = summary([nets[place] for place in chosen])
+        found = summary(
+            [nets[place] for place in chosen],
+            [held[place].entry_date for place in chosen],
+        )
         days = len({held[place].entry_date for place in chosen})
         rows.append(keys | {"bucket": label} | found | {"days": days})
     return rows

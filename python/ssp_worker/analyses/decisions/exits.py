@@ -7,8 +7,9 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions.drawn import drawn
 from ssp_worker.analyses.decisions.exits_drawn import histogram, sweep_figure
 from ssp_worker.analyses.decisions.held import Book, Held, book_of
-from ssp_worker.analyses.decisions.stats import mean_interval, summary
+from ssp_worker.analyses.decisions.stats import summary
 from ssp_worker.inputs import View
+from ssp_worker.mean_interval import day_interval
 from ssp_worker.report import item
 
 NAME = "exits"
@@ -29,7 +30,7 @@ QUANTILES = (0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95)
 SHARE_METHOD = "median over the positions of {} as a share of the position's credit"
 CAPTURED_METHOD = (
     "mean over the positions of the gross P&L as a share of the credit taken, "
-    "Student 95% interval"
+    "Student 95% interval with the positions clustered by entry day"
 )
 PATH_METHOD = "mean open P&L of the positions, minute by minute from their entry"
 NO_PATH = (
@@ -103,7 +104,7 @@ def swept(held: list[Held], levels: tuple, worst: bool) -> list[dict]:
             fired += reached
             sign = -1 if worst else 1
             nets.append(sign * level * row.credit - row.costs if reached else row.net)
-        found = summary(nets)
+        found = summary(nets, [row.entry_date for row in kept])
         rows.append(
             {
                 "level": level,
@@ -131,6 +132,10 @@ def shares(held: list[Held]) -> dict:
     }
 
 
+def captured_days(held: list[Held]) -> list:
+    return [row.entry_date for row in held if not math.isnan(row.gross)]
+
+
 def quantile_rows(found: dict) -> list[dict]:
     def at(values, level):
         return float(np.quantile(values, level)) if len(values) else None
@@ -156,8 +161,8 @@ def median_item(values, n: int, what: str, params: dict) -> dict:
     )
 
 
-def captured_item(values, n: int, params: dict) -> dict:
-    mean, low, high = mean_interval(values)
+def captured_item(values, days: list, n: int, params: dict) -> dict:
+    mean, low, high = day_interval(values, days)
     if mean is None:
         reason = NO_CREDIT if n else NO_SWEPT
         return item(None, n, "fraction", CAPTURED_METHOD, params | {"reason": reason})
@@ -191,7 +196,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             MFE: median_item(
                 found["mfe_share"], n, "the MFE", params | {"sweep": TARGET}
             ),
-            CAPTURED: captured_item(found["captured_share"], n, params),
+            CAPTURED: captured_item(
+                found["captured_share"], captured_days(held), n, params
+            ),
             PATH: item(None, n, "paise", PATH_METHOD, {"reason": NO_PATH}),
         },
         tables={

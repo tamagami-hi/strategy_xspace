@@ -4,10 +4,10 @@ import numpy as np
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
-from ssp_worker.analyses.decisions.stats import mean_interval
 from ssp_worker.figures.bars import bars
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
+from ssp_worker.mean_interval import mean_interval
 from ssp_worker.report import item
 from ssp_worker.series import GAPS, rupees
 

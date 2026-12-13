@@ -1,6 +1,6 @@
 import json
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -98,8 +98,9 @@ def test_every_operator_position_finds_its_legs():
     assert all(len(row.legs) == 2 for row in book.held)
 
 
-def test_a_mean_carries_its_count_and_a_student_interval():
-    found = summary(np.array([100.0, 300.0, np.nan, 200.0]))
+def test_a_mean_carries_its_count_and_an_interval_clustered_by_day():
+    days = [DAY + timedelta(days=place) for place in range(4)]
+    found = summary(np.array([100.0, 300.0, np.nan, 200.0]), days)
     assert (found["positions"], found["unknown"]) == (3, 1)
     assert found["mean_net_pnl"] == 200.0
     half = 4.302652729 * 100.0 / 3**0.5
@@ -111,15 +112,17 @@ def test_a_mean_carries_its_count_and_a_student_interval():
 
 
 def test_one_value_has_a_mean_and_no_interval():
-    found = summary(np.array([50.0]))
+    found = summary(np.array([50.0]), [DAY])
     assert (found["mean_net_pnl"], found["low"], found["high"]) == (50.0, None, None)
     assert found["total_net_pnl"] == 50.0
 
 
 def test_a_difference_of_means_has_a_welch_interval():
+    days = [DAY + timedelta(days=place) for place in range(7)]
     value, low, high = difference(
-        np.array([1.0, 2.0, 3.0]), np.array([0.0, 0.0, 1.0, 1.0])
+        np.array([1.0, 2.0, 3.0]), days[:3], np.array([0.0, 0.0, 1.0, 1.0]), days[3:]
     )
     assert value == 2.0 - 0.5
     assert low < value < high
-    assert difference(np.array([1.0]), np.array([0.0, 1.0])) == (0.5, None, None)
+    single = difference(np.array([1.0]), days[:1], np.array([0.0, 1.0]), days[1:3])
+    assert single == (0.5, None, None)

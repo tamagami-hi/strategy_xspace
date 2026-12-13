@@ -32,7 +32,7 @@ UNKNOWN = "unknown"
 POSITIONS_METHOD = "the view's positions, each matched to its legs for its credit"
 DIFFERENCE_METHOD = (
     "mean net P&L per position entered at DTE 0 less that at DTE 1, one underlying, "
-    "Welch's 95% interval"
+    "Welch's 95% interval with each side's positions clustered by entry day"
 )
 UNMATCHED = (
     "positions whose legs could not be told apart in the trade list: their credit and "
@@ -74,11 +74,13 @@ def dte_rows(book: Book) -> list[dict]:
 def difference_rows(book: Book) -> list[dict]:
     rows = []
     for name in sorted({row.underlying for row in book.held if row.underlying}):
-        nets = {
-            dte: [r.net for r in book.held if r.underlying == name and r.dte == dte]
+        chosen = {
+            dte: [r for r in book.held if r.underlying == name and r.dte == dte]
             for dte in (0, 1)
         }
-        value, low, high = difference(nets[0], nets[1])
+        nets = {dte: [r.net for r in rows] for dte, rows in chosen.items()}
+        days = {dte: [r.entry_date for r in rows] for dte, rows in chosen.items()}
+        value, low, high = difference(nets[0], days[0], nets[1], days[1])
         rows.append(
             {
                 "underlying": name,
