@@ -240,12 +240,12 @@ impl<'a> Attribution<'a> {
 
     fn basis<'d>(&self, day: &'d SourceDays) -> ReadBasis<'d> {
         let minute = self.minute_dates.contains(&day.date());
-        match (minute, self.given.minutes.iv) {
-            (true, Some(form)) => ReadBasis::Minutes {
-                form,
+        match minute {
+            true => ReadBasis::Minutes {
+                form: self.given.minutes.iv,
                 iv: day.candle_iv(),
             },
-            _ => ReadBasis::Quotes,
+            false => ReadBasis::Quotes,
         }
     }
 

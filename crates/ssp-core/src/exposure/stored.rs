@@ -1,5 +1,6 @@
 use super::attribution::Attributed;
 use super::holding::{Contract, Holding};
+use super::minute_quotes::quoted_of;
 use super::minutes::{MinuteDays, minute_dates};
 use super::rows::{ATTRIBUTION_FILE, BOOK_FILE, RECORD_FILE};
 use crate::archive::chain::columns::{Column, PriceField};
@@ -58,14 +59,17 @@ impl StoredView {
         })
     }
 
-    pub fn minute_days(&self, root: &Path, iv: Option<IvForm>) -> Option<MinuteDays> {
-        Some(MinuteDays {
+    pub fn minute_days(&self, root: &Path, iv: Option<IvForm>) -> MinuteDays {
+        let holdings: Vec<Holding> = self.trades.iter().filter_map(Holding::of).collect();
+        MinuteDays {
             root: PathBuf::from(root),
             exchange: self.exchange,
-            underlying: Underlying::from_name(&self.underlying)?,
+            underlying: Underlying::from_name(&self.underlying),
+            options: holdings.iter().any(Holding::is_option),
+            quoted: quoted_of(&holdings),
             iv,
             dates: minute_dates(&self.days),
-        })
+        }
     }
 
     pub fn sources(&self, archive: &Path) -> Sources {

@@ -200,7 +200,7 @@ fn read_attribution(
         output: &request.output,
         sources: stored.sources(&request.archive),
         store: request.store.as_ref(),
-        minutes: candles.and_then(|root| stored.minute_days(root, stored.iv)),
+        minutes: candles.map(|root| stored.minute_days(root, stored.iv)),
     };
     read_market(part, place, progress, stop).map_err(text)
 }

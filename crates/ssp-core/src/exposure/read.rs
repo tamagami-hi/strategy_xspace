@@ -15,7 +15,7 @@ const PAISE: f64 = 100.0;
 pub enum ReadBasis<'a> {
     Quotes,
     Minutes {
-        form: IvForm,
+        form: Option<IvForm>,
         iv: Option<&'a CandleIv>,
     },
 }
@@ -61,10 +61,11 @@ fn minute_greeks(
     chain: &Snapshot<'_>,
     pricing: &FramePricing,
     (side, position): (Side, usize),
-    (form, iv): (IvForm, Option<&CandleIv>),
+    (form, iv): (Option<IvForm>, Option<&CandleIv>),
 ) -> Option<Greeks> {
-    if form != IvForm::Fyers {
-        return pricing.greeks(chain, side, position).ok();
+    match form? {
+        IvForm::Fyers => {}
+        _ => return pricing.greeks(chain, side, position).ok(),
     }
     let strike = chain.strikes()[position];
     let sigma = iv?.at(chain.second(), strike, side)?;
@@ -141,7 +142,7 @@ pub fn read_contract<D: Holds>(
             kind,
             symbol,
             expiry,
-        } => quoted_read(&view.matrix_latest(*kind)?, symbol, *expiry),
+        } => quoted_read(&view.matrix_latest(*kind)?, symbol, *expiry, basis),
     }
 }
 
@@ -152,12 +153,31 @@ fn leg_of(snapshot: &MatrixSnapshot<'_>, row: usize, expiry: Option<Date>) -> Op
     }
 }
 
-fn quoted_read(snapshot: &MatrixSnapshot<'_>, symbol: &str, expiry: Option<Date>) -> Option<Read> {
-    let row = snapshot.row_of(symbol)?;
-    let leg = leg_of(snapshot, row, expiry)?;
+fn quoted_price(
+    snapshot: &MatrixSnapshot<'_>,
+    row: usize,
+    leg: Leg,
+    basis: ReadBasis<'_>,
+) -> Option<f64> {
+    if let ReadBasis::Minutes { .. } = basis {
+        return snapshot
+            .price(row, leg, PriceField::Ltp)
+            .map(|close| close as f64);
+    }
     let bid = snapshot.price(row, leg, PriceField::Bid)?;
     let ask = snapshot.price(row, leg, PriceField::Ask)?;
-    let mid = (bid > 0 && ask > 0 && ask >= bid).then(|| (bid + ask) as f64 / 2.0)?;
+    (bid > 0 && ask > 0 && ask >= bid).then(|| (bid + ask) as f64 / 2.0)
+}
+
+fn quoted_read(
+    snapshot: &MatrixSnapshot<'_>,
+    symbol: &str,
+    expiry: Option<Date>,
+    basis: ReadBasis<'_>,
+) -> Option<Read> {
+    let row = snapshot.row_of(symbol)?;
+    let leg = leg_of(snapshot, row, expiry)?;
+    let mid = quoted_price(snapshot, row, leg, basis)?;
     Some(Read {
         second: snapshot.second(),
         mid,

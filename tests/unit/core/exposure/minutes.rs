@@ -89,7 +89,7 @@ fn attribute(
     let opened = part.dates();
     let source = Mixed {
         seconds: stored.sources(archive),
-        minutes: candles.and_then(|root| stored.minute_days(root, minutes.iv)),
+        minutes: candles.map(|root| stored.minute_days(root, minutes.iv)),
     };
     let stop = AtomicBool::new(false);
     walk(source, opened.clone(), &mut part, &mut |_, _| {}, &stop).unwrap();
@@ -121,9 +121,7 @@ fn a_candle_day_is_read_from_the_1min_chain_and_its_parts_add_to_its_gross() {
 #[test]
 fn a_minute_read_takes_the_strikes_close_and_the_iv_in_the_runs_form() {
     let stored = monday_view(sold_call(MONDAY, time!(09:20:00), time!(10:00:00)));
-    let days = stored
-        .minute_days(&run_week(), Some(IvForm::Fyers))
-        .unwrap();
+    let days = stored.minute_days(&run_week(), Some(IvForm::Fyers));
     let day = Arc::new(days.open(MONDAY).unwrap());
     let registry = Registry::default();
     let mut view = View::new(Arc::clone(&day), &registry);
@@ -137,13 +135,13 @@ fn a_minute_read_takes_the_strikes_close_and_the_iv_in_the_runs_form() {
         read_contract(&view, pricing.as_ref(), &contract, basis).unwrap()
     };
     let fyers = read(ReadBasis::Minutes {
-        form: IvForm::Fyers,
+        form: Some(IvForm::Fyers),
         iv: day.candle_iv(),
     });
     assert_eq!(fyers.mid, ATM_CLOSE as f64);
     assert!((fyers.sigma - (12.0 + 4.0 / 1000.0) / 100.0).abs() < 1e-12);
     let black76 = read(ReadBasis::Minutes {
-        form: IvForm::Black76,
+        form: Some(IvForm::Black76),
         iv: None,
     });
     assert_eq!(black76.mid, ATM_CLOSE as f64);

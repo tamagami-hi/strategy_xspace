@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::chain::header::IST;
-use crate::archive::layout::{MatrixKind, Underlying};
+use crate::archive::layout::MatrixKind;
+use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::results::trades::{OptionType, Trade};
 use crate::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
@@ -53,7 +54,7 @@ fn contract_of(trade: &Trade) -> Option<Contract> {
             expiry: trade.expiry?,
         });
     }
-    let kind = match Underlying::from_name(&trade.underlying) {
+    let kind = match exchange_of(UnderlyingKind::Index, &trade.underlying) {
         Some(_) => MatrixKind::IndexFno,
         None => MatrixKind::Stocks,
     };

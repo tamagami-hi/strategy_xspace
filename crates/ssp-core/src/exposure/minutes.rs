@@ -11,6 +11,7 @@ use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, within_budget};
 use crate::exchange::Exchange;
 use crate::exposure::holding::{Contract, Holding};
+use crate::exposure::minute_quotes::{QuotedMinutes, quoted_matrices};
 use crate::results::daily::DataSource;
 use crate::results::view::ViewDay;
 use std::collections::BTreeSet;
@@ -35,7 +36,9 @@ pub struct MinuteBasis {
 pub struct MinuteDays {
     pub root: PathBuf,
     pub exchange: Exchange,
-    pub underlying: Underlying,
+    pub underlying: Option<Underlying>,
+    pub options: bool,
+    pub quoted: Vec<QuotedMinutes>,
     pub iv: Option<IvForm>,
     pub dates: BTreeSet<Date>,
 }
@@ -46,29 +49,41 @@ impl MinuteDays {
     }
 
     pub fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let place = chain_place(self.exchange, self.underlying, date);
+        let chain = match self.options {
+            true => Some(self.chain(date)?),
+            false => None,
+        };
+        let matrices = quoted_matrices(&self.root, date, &self.quoted)?;
+        let (columns, iv) = chain.unzip();
+        let opened = SourceDays::new(date, columns, matrices);
+        let opened = match iv.flatten() {
+            Some(iv) => opened.with_candle_iv(iv),
+            None => opened,
+        };
+        within_budget(opened.heap_bytes(), DAY_BUDGET_BYTES)?;
+        Ok(opened)
+    }
+
+    fn chain(&self, date: Date) -> Result<(DayColumns, Option<CandleIv>), PathDayError> {
+        let name = self
+            .underlying
+            .map(|underlying| underlying.name().to_string());
+        let missing = || PathDayError::NoChain {
+            name: name.clone().unwrap_or_default(),
+            date,
+        };
+        let underlying = self.underlying.ok_or_else(missing)?;
+        let place = chain_place(self.exchange, underlying, date);
         let relative = place.relative();
         if !self.root.join(&relative).is_file() {
-            return Err(ClockError::Candles(PathDayError::NoChain {
-                name: self.underlying.name().to_string(),
-                date,
-            }));
+            return Err(missing());
         }
         let day = read_chain(&self.root, &place).map_err(|error| PathDayError::Refused {
             file: relative.display().to_string(),
             error,
         })?;
-        let opened = SourceDays::new(
-            date,
-            Some(minute_columns(&day, self.underlying)),
-            Vec::new(),
-        );
-        let opened = match self.iv {
-            Some(IvForm::Fyers) => opened.with_candle_iv(CandleIv::of(&day)),
-            _ => opened,
-        };
-        within_budget(opened.heap_bytes(), DAY_BUDGET_BYTES)?;
-        Ok(opened)
+        let iv = (self.iv == Some(IvForm::Fyers)).then(|| CandleIv::of(&day));
+        Ok((minute_columns(&day, underlying), iv))
     }
 }
 
@@ -122,7 +137,11 @@ impl<S: Opens<Day = SourceDays>> Opens for Mixed<S> {
 
 pub fn not_opened_reason(error: &ClockError) -> &'static str {
     match error {
-        ClockError::Candles(PathDayError::NoChain { .. }) => NO_MINUTE_FILE,
+        ClockError::Candles(
+            PathDayError::NoChain { .. }
+            | PathDayError::NoEquity { .. }
+            | PathDayError::NoFutures { .. },
+        ) => NO_MINUTE_FILE,
         _ => MINUTE_DAY_NOT_OPENED,
     }
 }
@@ -141,6 +160,6 @@ pub fn listed(chain: Option<&DayColumns>, held: &[&Holding]) -> bool {
             chain.expiry_date() == *expiry && chain.strikes(0).contains(strike)
         }
         (Contract::Option { .. }, None) => true,
-        (Contract::Quoted { .. }, _) => false,
+        (Contract::Quoted { .. }, _) => true,
     })
 }
