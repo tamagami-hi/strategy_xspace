@@ -125,7 +125,7 @@ async fn the_coverage_lists_each_market_day_newest_first_with_what_each_source_g
     );
     let nse = &coverage["items"][2]["nse"];
     assert_eq!(nse["file"], "NSE_FO_contract_28102026.csv.gz");
-    assert_eq!(nse["lots"], 10);
+    assert_eq!(nse["lots"], 11);
     assert_eq!(nse["error"], Value::Null);
     let paged = get(&app, &admin, &format!("{COVERAGE}?limit=1")).await;
     let cursor = paged["next_cursor"].as_str().unwrap().to_string();

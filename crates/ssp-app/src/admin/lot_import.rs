@@ -5,6 +5,8 @@ use crate::auth::session::Admin;
 use crate::db::audit;
 use crate::db::cost_rows::NewLot;
 use crate::db::lot_import::{ImportError, import_lots};
+use crate::db::lot_refresh::lock;
+use crate::db::settings;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use axum::Json;
@@ -37,16 +39,25 @@ pub async fn import(
     let parsed =
         mktlots::parse(text).map_err(|error| ApiError::invalid(error.to_string(), Vec::new()))?;
     let source = format!("NSE fo_mktlots.csv, imported by {}", admin.user.username);
+    let mut transaction = state.pool()?.begin().await?;
+    lock(&mut transaction).await?;
+    let kinds: &[&str] = if settings::stock_option_rows_seeded(&mut *transaction).await? {
+        &["stock_future", "stock_option"]
+    } else {
+        &["stock_future"]
+    };
     let lots: Vec<NewLot<'_>> = parsed
         .lots
         .iter()
-        .map(|lot| NewLot {
-            underlying: &lot.symbol,
-            instrument_kind: "stock_future",
-            lot_size: lot.lot_size,
-            first_expiry: lot.first_expiry,
-            source: &source,
-            note: &lot.month,
+        .flat_map(|lot| {
+            kinds.iter().map(|kind| NewLot {
+                underlying: &lot.symbol,
+                instrument_kind: kind,
+                lot_size: lot.lot_size,
+                first_expiry: lot.first_expiry,
+                source: &source,
+                note: &lot.month,
+            })
         })
         .collect();
     let symbols = lots
@@ -54,7 +65,6 @@ pub async fn import(
         .map(|lot| lot.underlying)
         .collect::<BTreeSet<_>>()
         .len();
-    let mut transaction = state.pool()?.begin().await?;
     let (inserted, unchanged) = import_lots(&mut transaction, &lots)
         .await
         .map_err(|error| match error {

@@ -23,6 +23,7 @@ fn a_day_of(nifty_lot: i32) -> Vec<u8> {
             expiry: NOVEMBER_24,
             lot: 400,
         },
+        reliance_option(),
     ];
     gzipped(&nse_text(&rows))
 }

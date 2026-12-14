@@ -16,10 +16,11 @@ const COLUMNS: [&str; 5] = [
     "MinLot",
     "NewBrdLotQty",
 ];
-const KINDS: [(&str, InstrumentKind); 3] = [
+const KINDS: [(&str, InstrumentKind); 4] = [
     ("OPTIDX", InstrumentKind::IndexOption),
     ("FUTIDX", InstrumentKind::IndexFuture),
     ("FUTSTK", InstrumentKind::StockFuture),
+    ("OPTSTK", InstrumentKind::StockOption),
 ];
 const SECONDS_BEFORE_1980: i64 = 315_532_800;
 

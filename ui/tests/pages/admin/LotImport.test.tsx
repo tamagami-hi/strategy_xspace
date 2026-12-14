@@ -47,7 +47,10 @@ describe('LotImport', () => {
           error: {
             code: 'conflict',
             message: "the file's stock lots conflict with existing rows; no lot was imported",
-            details: [{ underlying: 'RELIANCE', first_expiry: '2026-11-24', lot_size: 500, file_lot_size: 250 }],
+            details: [
+              { underlying: 'RELIANCE', instrument_kind: 'stock_future', first_expiry: '2026-11-24', lot_size: 500, file_lot_size: 250 },
+              { underlying: 'RELIANCE', instrument_kind: 'stock_option', first_expiry: '2026-11-24', lot_size: 500, file_lot_size: 250 },
+            ],
           },
         },
         409,
@@ -56,6 +59,7 @@ describe('LotImport', () => {
     await send()
     expect(await screen.findByText(/no lot was imported/)).toBeInTheDocument()
     expect(screen.getByText('RELIANCE from 2026-11-24: the table says 500, the file says 250')).toBeInTheDocument()
+    expect(screen.getByText("RELIANCE's options from 2026-11-24: the table says 500, the file says 250")).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 

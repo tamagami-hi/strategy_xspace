@@ -20,7 +20,7 @@ test("Lots by day shows NSE's stored day, the coverage, and downloads Dhan's fil
   const stored = coverage.getByRole('row').filter({ hasText: STORED_DAY })
   await expect(async () => {
     await page.reload()
-    await expect(stored).toContainText('3 lots', { timeout: 2_000 })
+    await expect(stored).toContainText('4 lots', { timeout: 2_000 })
   }).toPass({ timeout: NSE_READ_WITHIN_MS })
   await coverage.getByRole('button', { name: STORED_DAY }).click()
   await expect(page.getByLabel('Day', { exact: true })).toHaveValue(STORED_DAY)

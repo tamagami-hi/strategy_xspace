@@ -31,6 +31,15 @@ pub struct NseRow<'a> {
     pub lot: i32,
 }
 
+pub fn reliance_option() -> NseRow<'static> {
+    NseRow {
+        kind: "OPTSTK",
+        symbol: "RELIANCE",
+        expiry: date!(2026 - 11 - 24),
+        lot: 500,
+    }
+}
+
 pub fn header() -> &'static str {
     NSE_FIXTURE.lines().next().unwrap()
 }
@@ -203,6 +212,7 @@ async fn every_stored_day_is_read_once_keeping_every_underlying_s_contracts() {
         lot("RELIANCE", "stock_future", november_24, 500),
         lot("RELIANCE", "stock_future", december_29, 500),
         lot("RELIANCE", "stock_future", january_26, 250),
+        lot("RELIANCE", "stock_option", november_24, 500),
     ];
     for day in [date!(2026 - 10 - 29), date!(2026 - 10 - 30)] {
         assert_eq!(day_rows(&app, day).await, expected, "{day}");
@@ -284,6 +294,7 @@ async fn a_lot_nse_revises_is_kept_current_in_lot_sizes_by_first_expiry() {
         expiry: date!(2026 - 12 - 29),
         lot: 400,
     });
+    rows.push(reliance_option());
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
     registered(&app).await;

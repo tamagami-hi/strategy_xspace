@@ -17,7 +17,8 @@ function importedText(done: LotsImported) {
 
 function conflictText(detail: Problem) {
   const conflict = detail as LotConflict
-  return `${conflict.underlying} from ${conflict.first_expiry}: the table says ${conflict.lot_size}, the file says ${conflict.file_lot_size}`
+  const name = conflict.instrument_kind === 'stock_option' ? `${conflict.underlying}'s options` : conflict.underlying
+  return `${name} from ${conflict.first_expiry}: the table says ${conflict.lot_size}, the file says ${conflict.file_lot_size}`
 }
 
 export function LotImport() {

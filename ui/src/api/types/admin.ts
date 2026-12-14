@@ -76,6 +76,7 @@ export interface LotsImported {
 }
 export interface LotConflict extends Problem {
   underlying: string
+  instrument_kind: string
   first_expiry: string
   lot_size: number
   file_lot_size: number

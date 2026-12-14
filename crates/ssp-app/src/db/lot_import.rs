@@ -51,6 +51,7 @@ pub async fn import_lots(
         } else {
             conflicts.push(json!({
                 "underlying": lot.underlying,
+                "instrument_kind": lot.instrument_kind,
                 "first_expiry": lot.first_expiry.to_string(),
                 "lot_size": held,
                 "file_lot_size": lot.lot_size,

@@ -136,6 +136,7 @@ async fn dhan_stands_over_nse_on_its_day_and_a_difference_is_a_listed_audited_di
         nifty("OPTIDX", JANUARY_26, 75),
         reliance(NOVEMBER_24, 500),
         reliance(DECEMBER_29, 400),
+        reliance_option(),
     ];
     store_day(span.path(), "2026-10-30", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;
@@ -228,6 +229,7 @@ async fn dhan_stands_over_an_older_nse_day_and_the_difference_is_listed_and_audi
         nifty("FUTIDX", NOVEMBER_24, 65),
         reliance(NOVEMBER_24, 500),
         reliance(DECEMBER_29, 400),
+        reliance_option(),
     ];
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;

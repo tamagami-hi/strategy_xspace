@@ -38,6 +38,7 @@ const CONTRACTS = [
   ['OPTIDX', 'NIFTY', '2026-11-03', 65],
   ['FUTIDX', 'NIFTY', '2026-11-24', 65],
   ['FUTSTK', 'INFY', '2026-11-24', 400],
+  ['OPTSTK', 'INFY', '2026-11-24', 400],
 ]
 const contractRow = ([kind, symbol, expiry, lot], at) => {
   const cells = CONTRACTS_HEADER.split(',').map(() => '')

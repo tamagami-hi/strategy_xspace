@@ -1,6 +1,8 @@
 use crate::app::{Auth, Reply, TestApp};
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::admin::stock_seed::seed;
+use ssp_app::clock::Clock;
 
 const IMPORT: &str = "/api/v1/admin/lot-sizes/import";
 const HEADER: &str = "UNDERLYING                          ,SYMBOL    ,NOV-26     ,DEC-26     ,JAN-27     ,MAR-27     ";
@@ -38,14 +40,21 @@ async fn upload_bytes(app: &TestApp, auth: &Auth, bytes: Vec<u8>) -> Reply {
     app.send(request).await
 }
 
-async fn stock_rows(app: &TestApp) -> Vec<(String, String, i32, bool, String, String)> {
+type StockRow = (String, String, i32, bool, String, String);
+
+async fn rows_of(app: &TestApp, kind: &str) -> Vec<StockRow> {
     sqlx::query_as(
         "select underlying, first_expiry::text, lot_size, verified, source, note from lot_sizes \
-         where instrument_kind = 'stock_future' order by underlying, first_expiry",
+         where instrument_kind = $1 order by underlying, first_expiry",
     )
+    .bind(kind)
     .fetch_all(&app.pool)
     .await
     .unwrap()
+}
+
+async fn stock_rows(app: &TestApp) -> Vec<StockRow> {
+    rows_of(app, "stock_future").await
 }
 
 #[tokio::test]
@@ -95,6 +104,7 @@ async fn nse_lot_file_enters_each_stock_lot_by_contract_month_unverified() {
         .await
         .unwrap();
     assert_eq!(total, indices_before + 6);
+    assert!(rows_of(&app, "stock_option").await.is_empty());
     let again = upload(
         &app,
         &admin,
@@ -123,6 +133,36 @@ async fn nse_lot_file_enters_each_stock_lot_by_contract_month_unverified() {
 mod guards;
 
 #[tokio::test]
+async fn after_the_seed_step_a_stock_s_lot_stands_for_its_options_too() {
+    let app = TestApp::start().await;
+    seed(&app.pool, app.clock.now()).await.unwrap();
+    let admin = app.admin().await;
+    let reply = upload(
+        &app,
+        &admin,
+        file(&[HEADER, STOCKS, BAJAJ_AUTO, APOLLOHOSP]),
+    )
+    .await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    assert_eq!(reply.body["symbols"], 2);
+    assert_eq!(reply.body["inserted"], 12);
+    let futures = stock_rows(&app).await;
+    assert_eq!(futures.len(), 6);
+    assert_eq!(rows_of(&app, "stock_option").await, futures);
+    let revised = APOLLOHOSP.replacen("125        ,125", "125        ,100", 1);
+    let refused = upload(&app, &admin, file(&[HEADER, STOCKS, &revised])).await;
+    assert_eq!(code(&refused), (409, Some("conflict")), "{}", refused.text);
+    let kinds: Vec<&Value> = refused.body["error"]["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|conflict| &conflict["instrument_kind"])
+        .collect();
+    assert_eq!(kinds, [&json!("stock_future"), &json!("stock_option")]);
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn a_lot_the_table_holds_otherwise_refuses_the_whole_file_and_names_it() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
@@ -133,8 +173,8 @@ async fn a_lot_the_table_holds_otherwise_refuses_the_whole_file_and_names_it() {
     assert_eq!(code(&refused), (409, Some("conflict")), "{}", refused.text);
     assert_eq!(
         refused.body["error"]["details"],
-        json!([{"underlying": "APOLLOHOSP", "first_expiry": "2026-12-01",
-                "lot_size": 125, "file_lot_size": 100}])
+        json!([{"underlying": "APOLLOHOSP", "instrument_kind": "stock_future",
+                "first_expiry": "2026-12-01", "lot_size": 125, "file_lot_size": 100}])
     );
     let symbols: Vec<String> = stock_rows(&app)
         .await

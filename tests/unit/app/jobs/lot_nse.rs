@@ -9,7 +9,7 @@ const DEC_29: &str = "1483021800";
 fn one_of_each() -> String {
     format!(
         "1,OPTIDX,NIFTY,{NOV_24},65,65\n2,FUTIDX,NIFTY,{NOV_24},65,65\n\
-         3,FUTSTK,INFY,{DEC_29},400,400\n"
+         3,FUTSTK,INFY,{DEC_29},400,400\n4,OPTSTK,INFY,{DEC_29},400,400\n"
     )
 }
 
@@ -29,10 +29,11 @@ fn contract(kind: InstrumentKind, underlying: &str, expiry: Date) -> Contract {
 #[test]
 fn every_underlying_s_contracts_are_kept_once_each_with_their_lot() {
     let read = read_nse(FIXTURE.as_bytes()).unwrap();
-    let (option, future, stock) = (
+    let (option, future, stock, stock_option) = (
         InstrumentKind::IndexOption,
         InstrumentKind::IndexFuture,
         InstrumentKind::StockFuture,
+        InstrumentKind::StockOption,
     );
     let expected = [
         (contract(option, "BANKNIFTY", date!(2026 - 11 - 24)), 30),
@@ -45,6 +46,10 @@ fn every_underlying_s_contracts_are_kept_once_each_with_their_lot() {
         (contract(stock, "RELIANCE", date!(2026 - 11 - 24)), 500),
         (contract(stock, "RELIANCE", date!(2026 - 12 - 29)), 500),
         (contract(stock, "RELIANCE", date!(2027 - 01 - 26)), 250),
+        (
+            contract(stock_option, "RELIANCE", date!(2026 - 11 - 24)),
+            500,
+        ),
     ];
     assert_eq!(read.contracts.into_iter().collect::<Vec<_>>(), expected);
     assert!(read.unequal.is_empty());
@@ -58,10 +63,29 @@ fn the_expiry_counts_seconds_from_1980() {
 }
 
 #[test]
+fn a_stock_s_options_take_one_lot_per_expiry_whatever_the_strike() {
+    let read = read(&format!(
+        "5,OPTSTK,INFY,{DEC_29},400,400\n6,OPTSTK,INFY,{NOV_24},400,400\n"
+    ))
+    .unwrap();
+    let options: Vec<_> = read
+        .contracts
+        .into_iter()
+        .filter(|(contract, _)| contract.kind == InstrumentKind::StockOption)
+        .collect();
+    let option = InstrumentKind::StockOption;
+    let expected = [
+        (contract(option, "INFY", date!(2026 - 11 - 24)), 400),
+        (contract(option, "INFY", date!(2026 - 12 - 29)), 400),
+    ];
+    assert_eq!(options, expected);
+}
+
+#[test]
 fn an_underlying_that_is_not_a_name_refuses_the_file() {
     let refused = read(&format!("4,FUTSTK,TWO WORDS,{DEC_29},400,400\n")).unwrap_err();
     assert!(
-        matches!(&refused, NseError::BadUnderlying { line: 5, text } if text == "TWO WORDS"),
+        matches!(&refused, NseError::BadUnderlying { line: 6, text } if text == "TWO WORDS"),
         "{refused}"
     );
 }
@@ -83,7 +107,7 @@ fn two_lots_for_one_contract_refuse_the_file_naming_the_line() {
     assert_eq!(
         refused,
         NseError::TwoLots {
-            line: 5,
+            line: 6,
             kind: InstrumentKind::IndexFuture,
             underlying: "NIFTY".to_string(),
             expiry: date!(2026 - 11 - 24),
@@ -96,7 +120,7 @@ fn a_lot_that_is_not_a_whole_number_from_one_is_refused() {
     for lot in ["0", "x", "12.5", ""] {
         let refused = read(&format!("4,FUTIDX,NIFTY,{DEC_29},{lot},{lot}\n")).unwrap_err();
         assert!(
-            matches!(refused, NseError::BadLot { line: 5, .. }),
+            matches!(refused, NseError::BadLot { line: 6, .. }),
             "{lot}: {refused}"
         );
     }
@@ -106,7 +130,7 @@ fn a_lot_that_is_not_a_whole_number_from_one_is_refused() {
 fn an_expiry_that_is_not_a_number_of_seconds_is_refused() {
     let refused = read("4,FUTIDX,NIFTY,soon,65,65\n").unwrap_err();
     assert!(
-        matches!(&refused, NseError::BadExpiry { line: 5, text, .. } if text == "soon"),
+        matches!(&refused, NseError::BadExpiry { line: 6, text, .. } if text == "soon"),
         "{refused}"
     );
 }
@@ -123,6 +147,12 @@ fn a_file_missing_a_kind_is_refused_before_any_row_is_kept() {
     let text = format!("{HEADER}\n1,OPTIDX,NIFTY,{NOV_24},65,65\n2,FUTIDX,NIFTY,{NOV_24},65,65\n");
     let refused = read_nse(text.as_bytes()).unwrap_err();
     assert_eq!(refused, NseError::NoRows("FUTSTK"));
+    let text = format!(
+        "{HEADER}\n1,OPTIDX,NIFTY,{NOV_24},65,65\n2,FUTIDX,NIFTY,{NOV_24},65,65\n\
+         3,FUTSTK,INFY,{DEC_29},400,400\n"
+    );
+    let refused = read_nse(text.as_bytes()).unwrap_err();
+    assert_eq!(refused, NseError::NoRows("OPTSTK"));
 }
 
 #[test]
