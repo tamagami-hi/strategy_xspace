@@ -5,13 +5,9 @@ from builders import daily_view, every_entry_at, fixed_market, fixed_series
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.options import (
     ITEMS,
-    IV_PERCENTILE,
-    IV_RANK,
     PREMIUM_HOLD,
     RANK_WINDOW,
     SPREAD_HOLD,
-    VIX_PERCENTILE,
-    VIX_RANK,
     compute,
     ranks,
 )
@@ -70,16 +66,27 @@ def test_a_rank_is_unchanged_when_later_days_are_deleted():
             np.testing.assert_array_equal(found, expected[:cut])
 
 
-def test_the_latest_ranks_are_reported_and_atm_iv_carries_its_warning():
+LAST_DAY_RANKS = (
+    "options.vix_rank",
+    "options.vix_percentile",
+    "options.atm_iv_rank",
+    "options.atm_iv_percentile",
+)
+
+
+def test_no_item_reports_the_last_day_s_rank_or_percentile():
     output = compute(view_over(), NONE, {})
-    market = market_of(view_over())
-    rank, percentile = ranks(market.vix_close)
-    assert output.items["options.vix_rank"]["value"] == rank[-1]
-    assert output.items["options.vix_percentile"]["value"] == percentile[-1]
-    assert output.items["options.vix_rank"]["n"] == len(MARKET) - 20
-    assert "DTE pattern" in output.items["options.atm_iv_rank"]["params"]["reading"]
+    assert set(output.items) == {PREMIUM_HOLD, SPREAD_HOLD}
+    assert set(ITEMS) == {PREMIUM_HOLD, SPREAD_HOLD}
+    assert [key for key in LAST_DAY_RANKS if key in output.items] == []
+
+
+def test_the_rank_table_keeps_each_session_s_rank_from_the_sessions_before():
+    output = compute(view_over(), NONE, {})
+    rank, percentile = ranks(market_of(view_over()).vix_close)
     rows = output.tables["options_rank"].to_pylist()
     assert rows[-1]["vix_rank"] == rank[-1]
+    assert rows[-1]["vix_percentile"] == percentile[-1]
     assert rows[0]["vix_rank"] is None
 
 
@@ -102,71 +109,6 @@ def test_a_job_with_no_session_hours_leaves_the_premium_unknown_saying_why(key):
     assert found["value"] is None
     assert found["params"]["reason"] == f"{NO_HOURS}: 1 of 1 legs"
     assert found["params"]["counted"] == "legs"
-
-
-NEEDED = "an ATM IV needs a risk-free rate in force and a quote"
-NO_HISTORY = "no known value has 20 known sessions before it"
-SESSIONS_KNOWN = "the ATM IV at the {} is known on {} of 200 sessions: " + NEEDED
-
-
-def reason_over(rows, key):
-    found = compute(view_over(rows), NONE, {}).items[key]
-    assert found["value"] is None
-    return found["params"].get("reason")
-
-
-def knowing(column, count):
-    return [
-        row if place < count else row | {column: None}
-        for place, row in enumerate(MARKET)
-    ]
-
-
-@pytest.mark.parametrize("key", [IV_RANK, IV_PERCENTILE])
-def test_no_iv_at_the_close_counts_the_sessions_and_says_what_one_needs(key):
-    rows = knowing("atm_iv_close", 0)
-    assert reason_over(rows, key) == SESSIONS_KNOWN.format("close", 0)
-
-
-@pytest.mark.parametrize("key", [IV_RANK, IV_PERCENTILE])
-def test_too_few_ivs_at_the_close_count_the_sessions_and_the_history(key):
-    rows = knowing("atm_iv_close", 20)
-    counted = SESSIONS_KNOWN.format("close", 20)
-    assert reason_over(rows, key) == f"{NO_HISTORY}; {counted}"
-
-
-def test_a_short_table_whose_every_iv_is_known_blames_the_history_alone():
-    assert reason_over(MARKET[:5], IV_RANK) == NO_HISTORY
-
-
-def test_a_rank_with_no_history_counts_known_values_only():
-    rows = [row | {"vix_close": None} for row in MARKET]
-    assert reason_over(rows, VIX_PERCENTILE) == NO_HISTORY
-    assert reason_over(rows, VIX_RANK) == NO_HISTORY
-
-
-@pytest.mark.parametrize(
-    ("key", "column"), [(VIX_RANK, "vix_close"), (IV_RANK, "atm_iv_close")]
-)
-def test_a_rank_over_values_that_do_not_vary_says_only_that(key, column):
-    rows = [row | {column: 1500} for row in MARKET]
-    assert reason_over(rows, key) == "the sessions ranked do not vary"
-
-
-@pytest.mark.parametrize("key", [VIX_RANK, VIX_PERCENTILE, IV_RANK, IV_PERCENTILE])
-def test_a_rank_names_the_day_it_is_for(key):
-    last = MARKET[-1]["date"].isoformat()
-    found = compute(view_over(), NONE, {}).items[key]
-    assert found["params"].get("date") == last
-    rows = [*MARKET[:-1], MARKET[-1] | {"vix_close": None, "atm_iv_close": None}]
-    earlier = compute(view_over(rows), NONE, {}).items[key]
-    assert earlier["params"].get("date") == MARKET[-2]["date"].isoformat()
-
-
-def test_an_unknown_rank_names_no_day():
-    rows = knowing("atm_iv_close", 0)
-    found = compute(view_over(rows), NONE, {}).items[IV_RANK]
-    assert "date" not in found["params"]
 
 
 def test_without_a_market_table_an_item_keeps_its_method_and_unit():
