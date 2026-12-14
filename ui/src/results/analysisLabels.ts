@@ -213,7 +213,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   stability_sharpe: ['Rolling Sharpe', 'The Sharpe ratio over a moving window.'],
   edge_stability_positions: [
     'Mean P&L per position or leg over time',
-    'The mean net P&L per position (per leg for a run from before positions) over the last 20 sessions and over every session so far, each with its 95% interval clustered by day: a rolling mean that sinks below the expanding one is an edge fading.',
+    'The mean net P&L per position (per leg for a run from before positions) closed in the last 20 sessions and in every session so far, each counted on the day of its exit, with its 95% interval clustered by day: a rolling mean that sinks below the expanding one is an edge fading.',
   ],
   edge_stability_sharpe: ['Rolling Sharpe, 20 and 60 sessions', 'The Sharpe ratio over the last 20 and the last 60 sessions, each session; unknown until a window is full.'],
   edge_stability_calmar: ['Rolling Calmar, 20 and 60 sessions', 'The Calmar ratio over the last 20 and the last 60 sessions, each session; unknown until a window is full or where the window never fell.'],

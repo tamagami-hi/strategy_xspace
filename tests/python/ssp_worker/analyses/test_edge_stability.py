@@ -19,6 +19,7 @@ from ssp_worker.analyses.edge_stability import (
     compute,
 )
 from ssp_worker.headline import drawdowns
+from ssp_worker.inputs import VIEW_TRADES
 from ssp_worker.mean_interval import day_interval
 from ssp_worker.position_inputs import POSITIONS as POSITION_COLUMNS
 from ssp_worker.report import figure_spec
@@ -183,6 +184,42 @@ def test_the_mean_per_leg_is_rolling_and_expanding_with_its_day_interval():
     )
     assert (found["n"], found["unit"]) == (40, "paise per leg")
     assert found["params"]["counted"] == "legs"
+
+
+def held_over(nets, entered, exited):
+    when = session_dates(len(nets))
+    rows = [day_row(day, net) for day, net in zip(when, nets)]
+    trades = [
+        trade_row(day, net, trade_id=i + 1)
+        for i, (day, net) in enumerate(zip(when, nets))
+    ]
+    start = trades[entered]["entry_ts"]
+    end = trade_row(when[exited], 0)["entry_ts"] + 3_600_000
+    trades[entered] |= {"exit_ts": end, "holding_seconds": (end - start) // 1000}
+    return view_of(rows, trades, capital=CAPITAL, sessions=SESSIONS)
+
+
+def test_a_position_held_overnight_counts_in_the_window_of_its_exit_day():
+    nets = nets_of(25)
+    rows = compute(held_over(nets, 5, 8), NONE, {}).tables[POSITIONS].to_pylist()
+    assert [row["expanding_positions"] for row in rows[4:10]] == [5, 5, 6, 7, 9, 10]
+    assert rows[7]["expanding_mean"] == pytest.approx(
+        np.mean(nets[:5] + nets[6:8]), rel=1e-12
+    )
+    assert rows[24]["rolling_positions"] == 20
+
+
+def test_a_position_closed_after_the_last_session_is_in_no_window_and_named():
+    nets = nets_of(25)
+    view = held_over(nets, 24, 24)
+    trades = view.trades.to_pylist()
+    trades[24] |= {"exit_ts": None, "holding_seconds": None}
+    view = replace(view, trades=table_of(trades, VIEW_TRADES))
+    output = compute(view, NONE, {})
+    assert output.tables[POSITIONS].to_pylist()[24]["expanding_positions"] == 24
+    found = output.items[MEAN_20]
+    assert found["value"] == pytest.approx(np.mean(nets[5:24]), rel=1e-12)
+    assert found["params"]["not_closed"] == "1 leg not closed by the last session"
 
 
 def test_a_strategy_with_positions_counts_positions():

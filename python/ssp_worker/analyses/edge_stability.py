@@ -8,6 +8,7 @@ from ssp_worker.edge_windows import (
     calmar_path,
     last_of,
     means_figure,
+    not_closed,
     paths_figure,
     position_rows,
     sharpe_path,
@@ -35,9 +36,11 @@ UNKNOWN_DAY = "a day of unknown P&L"
 NO_SESSIONS = "the run has no sessions per year"
 FLAT = "the days do not vary"
 NO_FALL = "the equity never fell below its peak"
+NOT_CLOSED = "not closed by the last session"
 MEAN_METHOD = (
-    f"the mean net P&L of the {{counted}} entered in the last {SHORTEST} sessions, "
-    "with its Student 95% interval clustered by entry day"
+    f"the mean net P&L of the {{counted}} closed in the last {SHORTEST} sessions, "
+    "each counted on the session of its exit, when its net is known, with its "
+    "Student 95% interval clustered by entry day"
 )
 SHARPE_METHOD = (
     "the annualised Sharpe of the daily net P&L over the capital, less the "
@@ -59,6 +62,10 @@ POSITION_COLUMNS = [
 ]
 
 
+def singular(counted: str, count: int) -> str:
+    return counted if count != 1 else counted.removesuffix("s")
+
+
 def fewer(window: int) -> str:
     return f"fewer than {window} sessions"
 
@@ -67,13 +74,15 @@ def counted_unit(counted: str) -> str:
     return f"paise per {counted.removesuffix('s')}"
 
 
-def mean_item(rows: list[dict], counted: str, reason: str | None) -> dict:
+def mean_item(rows: list[dict], counted: str, reason: str | None, left: int) -> dict:
     last = rows[-1] if rows and reason is None else {}
     mean, low, high = (last.get(f"{ROLLING}_{key}") for key in ("mean", "low", "high"))
     params = {"counted": counted, "window": SHORTEST}
+    if left:
+        params["not_closed"] = f"{left} {singular(counted, left)} {NOT_CLOSED}"
     if mean is None:
         params["reason"] = (
-            reason or f"no {counted} entered in the last {SHORTEST} sessions"
+            reason or f"no {counted} closed in the last {SHORTEST} sessions"
         )
     ci = None if None in (low, high) else [low, high]
     n = last.get(f"{ROLLING}_positions") or 0
@@ -120,14 +129,16 @@ def ratio_paths(days: Days, view: View, excess) -> tuple[dict, dict]:
 def items_of(days: Days, view: View, rows: list[dict], counted: str) -> dict:
     excess = excess_returns(days, view.record)
     sharpes, calmars = ratio_paths(days, view, excess)
-    return mean_and_ratios(days, view, rows, counted, (excess, sharpes, calmars))
+    paths = (excess, sharpes, calmars)
+    return mean_and_ratios(days, view, (rows, 0), counted, paths)
 
 
-def mean_and_ratios(days: Days, view: View, rows, counted: str, paths) -> dict:
+def mean_and_ratios(days: Days, view: View, placed, counted: str, paths) -> dict:
     excess, sharpes, calmars = paths
+    rows, left = placed
     per_year = view.record["sessions_per_year"]
     whole = None if days.known else UNKNOWN_DAY
-    found = {MEAN_20: mean_item(rows, counted, whole or short(days, SHORTEST))}
+    found = {MEAN_20: mean_item(rows, counted, whole or short(days, SHORTEST), left)}
     for window in WINDOWS:
         reason = whole or short(days, window)
         found[SHARPES[window]] = sharpe_item(
@@ -191,8 +202,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     excess = excess_returns(days, view.record)
     sharpes, calmars = ratio_paths(days, view, excess)
     paths = (excess, sharpes, calmars)
+    placed = (rows, not_closed(days, trades))
     return Output(
-        items=mean_and_ratios(days, view, rows, trades.counted, paths),
+        items=mean_and_ratios(days, view, placed, trades.counted, paths),
         tables=tables_of(days, rows, sharpes, calmars),
         figures=figures_of(days, rows, sharpes, calmars, trades.counted),
     )

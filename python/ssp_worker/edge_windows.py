@@ -1,4 +1,5 @@
 import math
+from datetime import date
 
 import numpy as np
 import plotly.graph_objects as go
@@ -9,7 +10,9 @@ from ssp_worker.headline import drawdowns
 from ssp_worker.mean_interval import day_interval
 from ssp_worker.report import known, known_list
 from ssp_worker.series import PAISE_PER_RUPEE, Days, Trades
+from ssp_worker.trading_clock import MS_PER_SECOND, ist_date
 
+NEVER = date.max.toordinal()
 ROLLING = "rolling"
 EXPANDING = "expanding"
 SHADES = {ROLLING: "#1f77b4", EXPANDING: "#7f7f7f"}
@@ -52,12 +55,21 @@ def interval_of(values: np.ndarray, dates: np.ndarray) -> dict:
     return {"positions": len(values), "mean": mean, "low": low, "high": high}
 
 
+def closing_sessions(days: Days, trades: Trades) -> np.ndarray:
+    sessions = np.array([day.toordinal() for day in days.dates], dtype=np.int64)
+    exits = trades.entry_ts + trades.holding_seconds * MS_PER_SECOND
+    closed = [ist_date(ts).toordinal() if np.isfinite(ts) else NEVER for ts in exits]
+    return np.searchsorted(sessions, np.asarray(closed, dtype=np.int64), side="left")
+
+
+def not_closed(days: Days, trades: Trades) -> int:
+    return int((closing_sessions(days, trades) >= len(days.dates)).sum())
+
+
 def position_rows(days: Days, trades: Trades, window: int) -> list[dict]:
-    sessions = np.array([day.toordinal() for day in days.dates])
-    entered = np.array([day.toordinal() for day in trades.dates], dtype=np.int64)
-    session = np.searchsorted(sessions, entered, side="right") - 1
+    session = closing_sessions(days, trades)
     order = np.argsort(session, kind="stable")
-    order = order[session[order] >= 0]
+    order = order[session[order] < len(days.dates)]
     session, values = session[order], trades.net[order]
     dates = np.asarray(trades.dates, dtype=object)[order]
     return [
