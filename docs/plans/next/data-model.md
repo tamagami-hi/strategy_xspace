@@ -233,7 +233,9 @@ charge_rates     id bigserial, exchange text ('NSE','BSE'),
                  side text check (side in ('buy','sell','both')),
                  basis text check (basis in ('premium_turnover','turnover','settlement_value','charges')),
                  rate_ppb bigint, applies_to text[] null, effective_from date
-                 unique (exchange, instrument_kind, component, side, effective_from)
+                 unique (exchange, instrument_kind, component, side, basis, effective_from)
+                 -- `basis` joined the key in migration 0018, so a stock option's stamp duty on premium and on
+                 -- delivery can start on one day (Q216)
 brokerage_plans  id bigserial, name text, instrument_kind text, per_order_paise bigint null, pct_ppb bigint null,
                  cap_paise bigint null, effective_from date
                  unique (name, instrument_kind, effective_from)
@@ -300,9 +302,9 @@ Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and
 | `charge_rates`, exchange transaction, BSE (§2) | SENSEX and BANKEX options on premium 325,000 from 2024-10-01; index and stock futures 0; equity cash 37,500 from 2022-12-01 |
 | `charge_rates`, SEBI fee and stamp duty (§3, §4) | `sebi_fee` 1,000 on turnover (premium for options), both sides, from 2019-04-01; `stamp_duty` buyer: options on premium 30,000, futures 20,000, equity intraday 30,000, equity delivery 150,000, all from 2020-07-01 |
 | `charge_rates`, GST (§5) | 180,000,000 on the sum of brokerage, exchange transaction, SEBI fee, IPFT and clearing, from 2024-10-01; none on STT or stamp duty |
-| `charge_rates`, stock options (§1 to §5, the seed step, Q186, ENG-13) | every row of an index option, on both exchanges, as `stock_option`: STT, `stt_on_exercise`, the SEBI fee, stamp duty, GST, and NSE's `exchange_txn` and `ipft` (₹3,553/cr of premium with IPFT); BSE's `exchange_txn` 50,000 on premium (₹500/cr) from 2024-10-01 |
+| `charge_rates`, stock options (§1 to §5, the seed step, Q186, ENG-13) | every row of an index option but `stt_on_exercise`, on both exchanges, as `stock_option`: a sale's STT, the SEBI fee, stamp duty on premium, GST, and NSE's `exchange_txn` and `ipft` (₹3,553/cr of premium with IPFT); BSE's `exchange_txn` 50,000 on premium (₹500/cr) from 2024-10-01; and the delivery at expiry (SIM-6 as restated, Q216), on both exchanges: `stt` `both` on `settlement_value` 1,000,000 (0.1%) from 2018-07-01 and `stamp_duty` `buy` on `settlement_value` 150,000 (0.015%) from 2020-07-01, their sources Business Standard of 2018-08-28 and 2018-08-29 and PhillipCapital's FAQ |
 
-Rows that name no exchange (STT, the SEBI fee, stamp duty and GST, identical on NSE and BSE per the reference) are seeded for both; "futures" is `index_future` and `stock_future`, "cash" `equity_intraday` and `equity_delivery`; an index's lot applies to its `index_option` and `index_future`; `sebi_fee` is on `premium_turnover` for options and `turnover` otherwise, both sides; GST's basis is `charges`, `applies_to` the five components; `stt_on_exercise` is on `settlement_value`, its note naming §1's ambiguity; BSE has no IPFT row (§3: not found), its futures' nil transaction charge is a 0 row from 2024-10-01, and SENSEX 50's ₹500/cr is not seeded (the archive holds no SENSEX 50). That is 9 `market_sessions`, 22 `lot_sizes` and 75 `charge_rates` rows after the migrations, and 19 `stock_option` charge rows from the seed step; each `note` begins `indian-market-costs-and-contracts.md §<n>`.
+Rows that name no exchange (STT, the SEBI fee, stamp duty and GST, identical on NSE and BSE per the reference) are seeded for both; "futures" is `index_future` and `stock_future`, "cash" `equity_intraday` and `equity_delivery`; an index's lot applies to its `index_option` and `index_future`; `sebi_fee` is on `premium_turnover` for options and `turnover` otherwise, both sides; GST's basis is `charges`, `applies_to` the five components; `stt_on_exercise` is on `settlement_value`, its note naming §1's ambiguity, and an index option's alone; BSE has no IPFT row (§3: not found), its futures' nil transaction charge is a 0 row from 2024-10-01, and SENSEX 50's ₹500/cr is not seeded (the archive holds no SENSEX 50). That is 9 `market_sessions`, 22 `lot_sizes` and 75 `charge_rates` rows after the migrations, and 19 `stock_option` charge rows from the seed step; each `note` begins `indian-market-costs-and-contracts.md §<n>`.
 
 ### Migrations
 

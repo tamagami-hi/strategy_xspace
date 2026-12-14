@@ -26,6 +26,7 @@ Statute: Finance (No. 2) Act 2004, section 98, as amended. The rates are identic
 | 0.0625% of premium, seller | same | until 2024-09-30 | [NSE/FATAX/63809](https://nsearchives.nseindia.com/content/circulars/FATAX63809.pdf) | 2026-10-29 |
 | 0.15%, purchaser | option exercised (in the money at expiry), on intrinsic value | 2026-04-01 | as the 2026-04-01 row | 2026-10-29 |
 | 0.125%, purchaser | same | until 2026-03-31 (not changed on 2024-10-01) | [NSE/FATAX/63809](https://nsearchives.nseindia.com/content/circulars/FATAX63809.pdf), [NSE/FATAX/73524](https://nsearchives.nseindia.com/content/circulars/FATAX73524.pdf) | 2026-10-29 |
+| 0.1% of settlement price × quantity, each side | stock option in the money at expiry, settled by delivery of shares (a long exercised and a short assigned both pay); no exercise STT on intrinsic value | July 2018, when NSE set it (seeded from 2018-07-01) | [Business Standard 2018-08-28](https://www.business-standard.com/amp/article/pti-stories/physical-settlement-in-f-o-to-attract-0-10-stt-cbdt-tells-hc-118082800601_1.html) (the CBDT to the Bombay High Court) and [2018-08-29](https://business-standard.com/article/markets/hc-upholds-nse-s-move-to-levy-higher-stt-on-physically-settled-contracts-118082900032_1.html) (the court upholds NSE's levy); [PhillipCapital's FAQ](https://m.phillipcapital.in/uploads/pdf/regulatory/FAQs%20-%20Physcially%20settled%20Equity%20Derivatives.pdf) on physically settled equity derivatives (unverified: secondary sources) | cited by round 6's answers, 2026-12-14; not read here |
 | 0.05% of traded value, seller | sale of a future (index or stock) | 2026-04-01 | as the 2026-04-01 row | 2026-10-29 |
 | 0.02%, seller | same | 2024-10-01 to 2026-03-31 | [NSE/FATAX/63809](https://nsearchives.nseindia.com/content/circulars/FATAX63809.pdf) | 2026-10-29 |
 | 0.0125%, seller | same | until 2024-09-30 | same | 2026-10-29 |
@@ -37,6 +38,7 @@ Statute: Finance (No. 2) Act 2004, section 98, as amended. The rates are identic
 - **No change in 2025.** NSE's STT circular series runs from 2/2024 (Sept 2024) straight to 02/2026 (March 2026), so the Finance Act 2025 changed nothing. This is an inference from that numbering; no 2025 text was read.
 - **The base for exercised options is ambiguous.** NSE's [STT page](https://www.nseindia.com/static/products-services/equity-derivatives-securities-transaction-tax) defines it as "intrinsic value (being the difference between the settlement price and the strike price)". Its procedure note on the same page says STT on final exercise "is levied on settlement price". Both are listed here. The definition, not the procedure note, matches the statute's wording, and the operator chose it on 2026-11-03 (the engine's SIM-6).
 - **How NSE values a trade for STT:** futures at the traded price, options at the premium.
+- **A stock option is settled by delivery** (the engine's SIM-6 as restated, Q216). In the money at expiry, the shares change hands at the settlement price, and each side pays the equity delivery rate on settlement price × quantity; the purchaser of the shares pays stamp duty as for equity delivery (§4). Index options settle in cash and keep the exercise rate on intrinsic value. **Open:** no exchange text read so far says whether the exercise STT is also charged on top of the delivery rate; the seeded rows charge the delivery rate alone. NSE's own circular has not been read; it is to be read before the live deploy and the rows corrected if it differs.
 
 ## 2. Exchange transaction charges
 
@@ -94,6 +96,7 @@ Indian Stamp Act 1899 as amended by the Finance Act 2019 (No. 7 of 2019). It is 
 | 0.003% (₹300/cr) | equity intraday (non-delivery), buyer | 2020-07-01 | same | 2026-10-29 |
 | 0.002% (₹200/cr) | equity futures, buyer | 2020-07-01 | same | 2026-10-29 |
 | 0.003% (₹300/cr), on premium | equity options, buyer | 2020-07-01 | same for the rate; premium as the base per Zerodha (unverified: secondary source) | 2026-10-29 |
+| 0.015% (₹1,500/cr) of settlement price × quantity | the purchaser of the shares delivered on a stock option in the money at expiry, as equity delivery | 2020-07-01 | the equity delivery row's sources for the rate; delivery per [PhillipCapital's FAQ](https://m.phillipcapital.in/uploads/pdf/regulatory/FAQs%20-%20Physcially%20settled%20Equity%20Derivatives.pdf) (unverified: secondary source) | cited by round 6's answers, 2026-12-14; not read here |
 
 **No change since 2020-07-01 was found.** NSE's levies page, updated 2026-04-17, lists the same rates.
 
@@ -266,6 +269,7 @@ Each side is ₹16,25,000, so turnover is ₹32,50,000.
 
 - **GST scope:** which components carry the 18% (secondary only); the rate itself is official.
 - **Stamp duty on options:** that premium is the base.
+- **A stock option's delivery at expiry:** STT 0.1% on each side and stamp duty 0.015% on the purchaser rest on press reports and a broker's FAQ, not on NSE's circular; whether the exercise STT is also charged on top is not known (§1).
 - **SENSEX 20 → 25:** that BSE notice 20260930-58's upward index is SENSEX and that the new lot is 25.
 - **BANKEX:** the current lot of 30, and the freeze limits for SENSEX (current status) and BANKEX.
 - **BSE expiry dates for 2025-01-01:** the Friday/Monday/Thursday to Tuesday move rests on the press, though the notice number is official.

@@ -2,6 +2,7 @@ use super::brokerage::{Brokerage, Plan, brokerage};
 use super::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::fills::{ChargeComponents, Side};
+use crate::results::trades::OptionType;
 use crate::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, in_force,
 };
@@ -35,27 +36,64 @@ pub struct Settlement {
     pub holder: Side,
     pub cash_paise: i64,
     pub quantity: i64,
+    pub delivery: Option<Delivery>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Delivery {
+    pub side: Side,
+    pub price_paise: i64,
+}
+
+impl Delivery {
+    pub fn of(
+        kind: InstrumentKind,
+        option_type: OptionType,
+        holder: Side,
+        spot_paise: i64,
+        intrinsic_paise: i64,
+    ) -> Option<Self> {
+        if kind != InstrumentKind::StockOption || intrinsic_paise <= 0 {
+            return None;
+        }
+        let side = match option_type {
+            OptionType::Ce => holder,
+            OptionType::Pe => holder.opposite(),
+        };
+        Some(Self {
+            side,
+            price_paise: spot_paise,
+        })
+    }
 }
 
 pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charged {
+    let (side, price_paise) = match settlement.delivery {
+        Some(delivery) => (delivery.side, delivery.price_paise),
+        None => (settlement.holder, settlement.cash_paise),
+    };
     let trade = Trade {
         date: settlement.date,
         exchange: settlement.exchange,
         kind: settlement.kind,
-        side: settlement.holder,
-        price_nano: i128::from(settlement.cash_paise) * NANO,
+        side,
+        price_nano: i128::from(price_paise) * NANO,
         quantity: settlement.quantity,
     };
     let exercised = settlement.kind == InstrumentKind::IndexOption
         && settlement.holder == Side::Buy
         && settlement.cash_paise > 0;
+    let levied = |component: ChargeComponent| match (component, settlement.delivery) {
+        (ChargeComponent::Stt, delivery) => delivery.is_some(),
+        (ChargeComponent::SttOnExercise, _) => exercised,
+        (_, Some(_)) => true,
+        (_, None) => settlement.kind != InstrumentKind::StockOption,
+    };
     let mut used = Vec::new();
     let mut unknown = Vec::new();
     let mut exact = [Some(0); 8];
     for (slot, component) in ChargeComponent::ALL.into_iter().enumerate() {
-        if component == ChargeComponent::Stt
-            || (component == ChargeComponent::SttOnExercise && !exercised)
-        {
+        if !levied(component) {
             continue;
         }
         exact[slot] = match levy(

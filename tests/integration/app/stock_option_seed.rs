@@ -11,10 +11,10 @@ const NOTE_PREFIX: &str = "indian-market-costs-and-contracts.md §";
 const ON_BOTH_EXCHANGES: [&str; 7] = [
     "stt sell premium_turnover 1000000 - 2024-10-01",
     "stt sell premium_turnover 1500000 - 2026-04-01",
-    "stt_on_exercise buy settlement_value 1250000 - 2024-10-01",
-    "stt_on_exercise buy settlement_value 1500000 - 2026-04-01",
+    "stt both settlement_value 1000000 - 2018-07-01",
     "sebi_fee both premium_turnover 1000 - 2019-04-01",
     "stamp_duty buy premium_turnover 30000 - 2020-07-01",
+    "stamp_duty buy settlement_value 150000 - 2020-07-01",
     "gst both charges 180000000 brokerage,exchange_txn,sebi_fee,ipft,clearing 2024-10-01",
 ];
 
@@ -119,23 +119,40 @@ async fn option_rates(pool: &PgPool, exchange: &str, kind: &str) -> BTreeSet<Str
 }
 
 #[tokio::test]
-async fn a_seeded_stock_option_pays_an_index_option_s_rates_on_nse_and_500_a_crore_on_bse() {
+async fn a_seeded_stock_option_pays_an_index_option_s_trade_rates_and_delivery_rates_at_expiry() {
     let (database, pool) = TestDatabase::migrated().await;
     seed(&pool, datetime!(2026-12-14 16:00:00 UTC))
         .await
         .unwrap();
+    let exercise = "stt_on_exercise buy settlement_value";
+    let delivery = [
+        "stt both settlement_value 1000000 2018-07-01".to_string(),
+        "stamp_duty buy settlement_value 150000 2020-07-01".to_string(),
+    ];
     let nse_index = option_rates(&pool, "NSE", "index_option").await;
-    assert_eq!(option_rates(&pool, "NSE", "stock_option").await, nse_index);
+    let nse_stock = option_rates(&pool, "NSE", "stock_option").await;
+    let mut expected = vec![
+        format!("{exercise} 1250000 2024-10-01"),
+        format!("{exercise} 1500000 2026-04-01"),
+    ];
+    expected.extend(delivery.iter().cloned());
+    expected.sort();
+    let differs: Vec<String> = nse_index
+        .symmetric_difference(&nse_stock)
+        .cloned()
+        .collect();
+    assert_eq!(differs, expected);
+    assert!(delivery.iter().all(|row| nse_stock.contains(row)));
     let bse_index = option_rates(&pool, "BSE", "index_option").await;
     let bse_stock = option_rates(&pool, "BSE", "stock_option").await;
     let txn = "exchange_txn both premium_turnover";
-    let differs: Vec<&String> = bse_index.symmetric_difference(&bse_stock).collect();
-    assert_eq!(
-        differs,
-        [
-            &format!("{txn} 325000 2024-10-01"),
-            &format!("{txn} 50000 2024-10-01")
-        ]
-    );
+    expected.push(format!("{txn} 325000 2024-10-01"));
+    expected.push(format!("{txn} 50000 2024-10-01"));
+    expected.sort();
+    let differs: Vec<String> = bse_index
+        .symmetric_difference(&bse_stock)
+        .cloned()
+        .collect();
+    assert_eq!(differs, expected);
     database.drop(Some(pool)).await;
 }

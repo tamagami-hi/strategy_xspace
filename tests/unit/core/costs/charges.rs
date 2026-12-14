@@ -181,6 +181,7 @@ fn exercised(holder: Side, on: Date) -> Settlement {
         holder,
         cash_paise: 20_000,
         quantity: 65,
+        delivery: None,
     }
 }
 
@@ -240,3 +241,6 @@ fn shorts_and_worthless_options_never_pay_the_purchaser_s_exercise_stt() {
 
 #[path = "settlement_answers.rs"]
 mod answers;
+
+#[path = "stock_delivery.rs"]
+mod stock_delivery;

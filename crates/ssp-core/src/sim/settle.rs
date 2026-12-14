@@ -3,7 +3,7 @@ use super::order::Order;
 use super::record::{settlement_fill, trade_row};
 use crate::archive::layout::MatrixKind;
 use crate::clock::unix_second;
-use crate::costs::charges::{Settlement, charge_settlement};
+use crate::costs::charges::{Delivery, Settlement, charge_settlement};
 use crate::results::fills::FillReason;
 use crate::results::trades::OptionType;
 use serde_json::json;
@@ -305,6 +305,11 @@ impl Sim<'_> {
                 Some((side, strike, _)) => intrinsic(side, strike, spot),
                 None => Some(spot),
             });
+            let delivery = option.zip(proxy.price_paise).zip(cash).and_then(
+                |(((side, ..), spot), cash_paise)| {
+                    Delivery::of(kind, side, position.side, spot, cash_paise)
+                },
+            );
             let charged = cash.map(|cash_paise| {
                 charge_settlement(
                     &context.tables,
@@ -315,6 +320,7 @@ impl Sim<'_> {
                         holder: position.side,
                         cash_paise,
                         quantity: position.quantity,
+                        delivery,
                     },
                 )
             });
@@ -376,7 +382,7 @@ impl Sim<'_> {
                 "age_seconds": proxy.last_second.map(|last| context.close_second.saturating_sub(last)),
                 "unknown": proxy.unknown,
                 "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
-                "exercise_basis": option.map(|_| "intrinsic_value"),
+                "exercise_basis": option.map(|_| delivery.map_or("intrinsic_value", |_| "delivery")),
             });
             if proxy.counted == Counted::Bars {
                 detail["from_bar_closes"] = json!(true);

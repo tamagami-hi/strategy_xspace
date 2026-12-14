@@ -20,9 +20,19 @@ fn option_book_with_tables<'a>(
     lots: i32,
     charges: Tables<'a>,
 ) -> (Sim<'a>, u64, u64) {
+    let instrument = Instrument::option(72, option, 2_500_000, date);
+    held(instrument, date, holder, lots, charges)
+}
+
+fn held<'a>(
+    instrument: Instrument,
+    date: Date,
+    holder: Side,
+    lots: i32,
+    charges: Tables<'a>,
+) -> (Sim<'a>, u64, u64) {
     let open = at(date, time!(09:15));
     let close = at(date, time!(15:30));
-    let instrument = Instrument::option(72, option, 2_500_000, date);
     let mut script = Script::default();
     script.quote(instrument.clone(), open, 10_000, 10_000, 10_000);
     script.quote(instrument.clone(), open + 1, 10_000, 10_000, 10_000);
@@ -279,3 +289,6 @@ fn sim7_a_rounded_settlement_keeps_exact_event_provenance_timing_and_adjustment_
         );
     }
 }
+
+#[path = "settle_delivery.rs"]
+mod settle_delivery;
