@@ -46,6 +46,14 @@ migrated() {
     done
 }
 
+migrated_after() {
+    local database="$1" after="$2" file
+    for file in "$ROOT"/migrations/*.sql; do
+        [[ "$(basename "$file")" > "$after" ]] || continue
+        sql -d "$database" <"$file" >/dev/null || die "$file did not apply to $database"
+    done
+}
+
 user() {
     sql -d "$1" -c "insert into users (id, username, email, role, password_hash, must_change_password, active)
         values ('$2', '$3', '$3@example.invalid', 'admin', 'x', false, true)" >/dev/null
@@ -113,5 +121,26 @@ psql_target -c "insert into market_event_spans (first_day, last_day, source, ent
     values ('2027-01-01', '2027-01-31', 'next', '$TEST_ADMIN', now())" >/dev/null
 check "a span entered after the copy takes the next id" \
     "$(psql_target -c "select count(distinct id) from market_event_spans")" "3"
+
+migrated tied_live 0019_freeze_quantities.sql
+user tied_live "$LIVE_ADMIN" live
+sql -d tied_live -c "insert into charge_rates (exchange, instrument_kind, component, side, basis, rate_ppb,
+        applies_to, effective_from, source, note)
+    select exchange, instrument_kind, component, 'both', basis, rate_ppb, applies_to, effective_from, 'a tie', note
+    from charge_rates where side <> 'both' order by id limit 1" >/dev/null
+migrated_after tied_live 0019_freeze_quantities.sql
+dumped tied_live ssp-20261215-before-3.dump
+
+copied
+check "a dump whose charge rows tie copies every row, the tie among them" \
+    "$(psql_target -c "select count(*) || '|' || count(*) filter (where source = 'a tie') from charge_rates")" \
+    "$(sql -d tied_live -c "select count(*) from charge_rates")|1"
+check "and a tie entered after the copy is still refused" \
+    "$(psql_target -c "insert into charge_rates (exchange, instrument_kind, component, side, basis, rate_ppb,
+            applies_to, effective_from, source, note)
+        select exchange, instrument_kind, component, 'both', basis, rate_ppb, applies_to, effective_from, 'later', note
+        from charge_rates where side <> 'both' and source <> 'a tie' order by id offset 1 limit 1" 2>&1 \
+        | grep -o 'a charge row already applies to the same fills from this date')" \
+    "a charge row already applies to the same fills from this date"
 
 exit "$FAILED"

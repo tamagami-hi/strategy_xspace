@@ -38,7 +38,21 @@ delete from public.risk_free_rates;
 delete from public.market_events;
 
 insert into public.brokerage_plans select * from ssp_import.brokerage_plans;
+do $$
+begin
+    if exists (select 1 from pg_catalog.pg_trigger where tgname = 'charge_rates_one_in_force') then
+        alter table public.charge_rates disable trigger charge_rates_one_in_force;
+    end if;
+end
+$$;
 insert into public.charge_rates select * from ssp_import.charge_rates;
+do $$
+begin
+    if exists (select 1 from pg_catalog.pg_trigger where tgname = 'charge_rates_one_in_force') then
+        alter table public.charge_rates enable trigger charge_rates_one_in_force;
+    end if;
+end
+$$;
 insert into public.market_sessions select * from ssp_import.market_sessions;
 insert into public.lot_sizes select * from ssp_import.lot_sizes;
 insert into public.exchange_holidays select * from ssp_import.exchange_holidays;
