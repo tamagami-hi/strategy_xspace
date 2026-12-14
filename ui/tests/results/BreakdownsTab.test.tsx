@@ -98,7 +98,7 @@ describe('the breakdowns tab', () => {
       [`GET ${RUN}/breakdown?adjustment=base&by=weekday`]: breakdown('weekday', [{ ...ROW, key: 'tue' }]),
     })
     await userEvent.selectOptions(await screen.findByLabelText('Break down by'), 'weekday')
-    expect(await screen.findByText(/weekday and DTE are confounded/)).toBeInTheDocument()
+    expect(await screen.findByText(/expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded/)).toBeInTheDocument()
   })
 
   it('says an unknown value is unknown in the table, and leaves it out of the bars', async () => {
