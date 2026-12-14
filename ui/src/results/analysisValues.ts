@@ -175,6 +175,7 @@ export function methodText({ method = '', params }: AnalysisItem, name = '') {
     said(params?.reading),
     said(params?.unbounded),
     said(params?.label),
+    said(params?.clock),
     countedText(name, params?.counted),
     said(params?.short_windows),
     said(params?.unknown),

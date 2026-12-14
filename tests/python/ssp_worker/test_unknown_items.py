@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, datetime, time
 
 import numpy as np
 import pytest
@@ -12,6 +12,7 @@ from builders import (
     gap_days,
     gap_row,
     session_dates,
+    table_of,
     trade_row,
     view_of,
     with_fills,
@@ -20,7 +21,8 @@ from builders import (
 from ssp_worker.analyses import ANALYSES, FULL
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.event_days import read_events
-from ssp_worker.market_hours import Session
+from ssp_worker.inputs import VIEW_TRADES
+from ssp_worker.market_hours import IST, Session
 
 NETS = fixed_series()["daily_pnl"]
 MARKET = fixed_market()
@@ -59,9 +61,19 @@ CALENDAR = {
 }
 
 
+def in_session(view):
+    rows = view.trades.to_pylist()
+    for row in rows:
+        entry = datetime.combine(row["entry_date"], time(10), IST)
+        row["entry_ts"] = int(entry.timestamp() * 1000)
+        row["exit_ts"] = row["entry_ts"] + 3_600_000
+    view = replace(view, trades=table_of(rows, VIEW_TRADES))
+    return replace(view, hours=HOURS, closed=frozenset())
+
+
 def known_view():
     view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
-    view = every_entry_at(replace(view, hours=HOURS), ENTRY_IV)
+    view = every_entry_at(in_session(view), ENTRY_IV)
     return read_events(CALENDAR, with_fills(view))
 
 
@@ -76,7 +88,7 @@ def view_with_an_unknown_day():
     rows[TRADED] = rows[TRADED] | {"net_pnl": None, "charges": None}
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
     rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
-    view = replace(view_of(rows, trades, MARKET, **HELD), hours=HOURS)
+    view = in_session(view_of(rows, trades, MARKET, **HELD))
     return read_events(CALENDAR, every_entry_at(view, ENTRY_IV))
 
 

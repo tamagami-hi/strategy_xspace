@@ -65,7 +65,7 @@ def spread_view(last_iv, earlier=EARLIER):
     held = [
         straddle(day, place + 1, 100 * (place + 1)) for place, day in enumerate(days)
     ]
-    view = replace(positions_view(held, market=market), hours=HOURS)
+    view = replace(positions_view(held, market=market), hours=HOURS, closed=frozenset())
     entries = [
         (entry["entry_date"], entry["entry_ts"], iv)
         for (_, entry), iv in zip(held, ivs)

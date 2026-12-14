@@ -1,20 +1,28 @@
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, timedelta
 
 import numpy as np
 
 from ssp_worker.inputs import View
-from ssp_worker.market_hours import EXCHANGES, IST, Session, in_force
 from ssp_worker.series import Market, Trades, market_of, trades_of
+from ssp_worker.trading_clock import (
+    HOURS_DIFFER,
+    NO_CLOSED,
+    NO_HOURS,
+    Clock,
+    bounds,
+    ist_date,
+    measured,
+    share_of,
+    span,
+)
 
 MS_PER_YEAR = 365 * 86_400_000
 MS_PER_SECOND = 1000
 NO_EXIT = "it has no exit"
 NO_TIME = "it was held no time"
 NO_ROW = "the market table holds no row for {}"
-NO_HOURS = "the job lists no session hours"
-HOURS_DIFFER = "no one session is in force on {}: the exchanges' sessions differ"
 NO_IV = "the ATM IV at its entry second on {} is unknown"
 NO_ENTRY_READ = (
     "the run keeps no ATM IV at its entries: it was made before they were kept"
@@ -22,6 +30,14 @@ NO_ENTRY_READ = (
 NO_ENTRY_KEPT = "the run kept no ATM IV at its entry second on {}"
 NO_REALISED = "the realised variance of {} is unknown"
 NO_GAP = "the spot's move over the night after {} is unknown"
+NO_DTE = "its DTE is unknown, so its IV's expiry is"
+NO_LEFT = "its IV's expiry had passed at its entry"
+NO_CLOCK = "it was held outside every session and the nights between them"
+NO_SHARE = (
+    "the share of a session and its night's variance a session carries is "
+    "unknown: the market table measures {} nights"
+)
+CLOCKED = (HOURS_DIFFER, NO_CLOSED, NO_HOURS)
 
 
 @dataclass(frozen=True)
@@ -32,32 +48,7 @@ class Hold:
     implied: float
     realised: float
     reason: str | None
-
-    @property
-    def years(self) -> float:
-        return (self.exit_ts - self.entry_ts) / MS_PER_YEAR
-
-
-def instant(day: date, moment: time) -> int:
-    return int(datetime.combine(day, moment, IST).timestamp() * MS_PER_SECOND)
-
-
-def bounds(hours: tuple[Session, ...] | None, day: date) -> tuple[int, int] | str:
-    if hours is None:
-        return NO_HOURS
-    found = {
-        (row.open, row.close)
-        for row in (in_force(list(hours), exchange, day) for exchange in EXCHANGES)
-        if row is not None
-    }
-    if len(found) != 1:
-        return HOURS_DIFFER.format(day.isoformat())
-    opened, closed = found.pop()
-    return instant(day, opened), instant(day, closed)
-
-
-def ist_date(ts: float) -> date:
-    return datetime.fromtimestamp(ts / MS_PER_SECOND, IST).date()
+    years: float = np.nan
 
 
 def realised_over(
@@ -115,7 +106,34 @@ def entry_iv(ivs: dict | None, entry: float, day: date) -> tuple[float, str | No
     return float(iv), None
 
 
-def hold_of(market: Market, hours, ivs, trades: Trades, place: int) -> Hold:
+def clock_years(hours, closed, clock: Clock, trades: Trades, place: int):
+    entry = trades.entry_ts[place]
+    exit = entry + trades.holding_seconds[place] * MS_PER_SECOND
+    dte = trades.dte[place]
+    if np.isnan(dte):
+        return NO_DTE
+    expiry_day = ist_date(entry) + timedelta(days=int(dte))
+    closing = bounds(hours, expiry_day)
+    if isinstance(closing, str):
+        return closing
+    expiry = closing[1]
+    whole = span(hours, closed, entry, expiry)
+    if isinstance(whole, str):
+        return whole
+    if whole.sessions + whole.nights <= 0:
+        return NO_LEFT
+    held = span(hours, closed, entry, exit)
+    if isinstance(held, str):
+        return held
+    if held.sessions + held.nights <= 0:
+        return NO_CLOCK
+    share = share_of(held, whole, clock)
+    if share is None:
+        return NO_SHARE.format(clock.nights)
+    return (expiry - entry) / MS_PER_YEAR * share
+
+
+def hold_of(market: Market, view: View, ivs, clock: Clock, trades, place) -> Hold:
     entry = trades.entry_ts[place]
     seconds = trades.holding_seconds[place]
     exit = entry + seconds * MS_PER_SECOND
@@ -130,15 +148,23 @@ def hold_of(market: Market, hours, ivs, trades: Trades, place: int) -> Hold:
     iv, unread = entry_iv(ivs, entry, day)
     if unread is not None:
         return Hold(entry, exit, iv, np.nan, np.nan, unread)
-    realised, reason = realised_over(market, hours, entry, exit)
-    implied = iv**2 * (exit - entry) / MS_PER_YEAR
-    return Hold(entry, exit, iv, implied, realised, reason)
+    realised, reason = realised_over(market, view.hours, entry, exit)
+    years = clock_years(view.hours, view.closed, clock, trades, place)
+    if isinstance(years, str):
+        return Hold(entry, exit, iv, np.nan, realised, reason or years)
+    return Hold(entry, exit, iv, iv**2 * years, realised, reason, years)
+
+
+def clock_of(view: View) -> Clock:
+    market = market_of(view)
+    return Clock(None, 0) if market is None else measured(market, view.closed)
 
 
 def holds_of(view: View) -> list[Hold]:
     market, trades, ivs = market_of(view), trades_of(view), entry_ivs(view)
+    clock = Clock(None, 0) if market is None else measured(market, view.closed)
     return [
-        hold_of(market, view.hours, ivs, trades, place)
+        hold_of(market, view, ivs, clock, trades, place)
         for place in range(len(trades.net))
     ]
 

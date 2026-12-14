@@ -225,7 +225,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   ],
   options_variance_premium: [
     'Variance premium by position',
-    'Each position’s implied variance less the variance realised over its own hold, on the IV’s 365-day basis.',
+    'Each position’s implied variance less the variance realised over its own hold, on trading time: the IV’s variance to its expiry split between sessions and nights.',
   ],
   attribution_stack: [
     'P&L by Greek',

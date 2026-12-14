@@ -6,6 +6,7 @@ from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.hold_variance import (
     Hold,
     causes,
+    clock_of,
     holds_of,
     iv_less_realised,
     premium,
@@ -22,11 +23,14 @@ HELD = f"{NAME}_variance_premium"
 ANNUALISED = "annualised"
 DAY_MS = 86_400_000
 HOLD_BASIS = (
-    "365 calendar days, the IV's own: implied variance over a hold is IV² times "
-    "its calendar time over 365 days; the realised variance over it is each "
-    "session's 1-second realised variance times the share of that session held, "
-    "plus the squared log move of the spot over each night held, close to the "
-    "next open"
+    "trading time: implied variance over a hold is the IV's variance to its "
+    "expiry, IV² times the calendar time to it over 365 days as the IV is "
+    "quoted, times the hold's share of the sessions and nights to that expiry, "
+    "each weighted by the share of variance it carries; the realised variance "
+    "over it is each session's 1-second realised variance times the share of "
+    "that session held, plus the squared log move of the spot over each night "
+    "held, close to the next open; both are annualised over the hold's years on "
+    "that clock"
 )
 PREMIUM_METHOD = (
     "per position, the ATM IV the run kept at its entry second (the mean of the "
@@ -96,16 +100,23 @@ def held_figure(rows: list[dict], dates: tuple) -> go.Figure | None:
     if not traces:
         return None
     layout = plain_layout(
-        "Variance premium of each position over its hold, IV's calendar basis",
+        "Variance premium of each position over its hold, on trading time",
         "entry",
         ANNUALISED,
     )
     return go.Figure(traces, layout=layout)
 
 
-def held_item(value, holds: list[Hold], counted: str, method: str) -> dict:
+def held_item(value, holds: list[Hold], counted: str, method: str, clock) -> dict:
     found = causes(holds)
-    params = {"basis": HOLD_BASIS, "counted": counted, "unknown": found}
+    params = {
+        "basis": HOLD_BASIS,
+        "clock": clock.text,
+        "session_share": clock.share,
+        "nights_measured": clock.nights,
+        "counted": counted,
+        "unknown": found,
+    }
     if value is None:
         said = "; ".join(
             f"{reason}: {count} of {len(holds)} {counted}"
@@ -117,11 +128,13 @@ def held_item(value, holds: list[Hold], counted: str, method: str) -> dict:
 
 
 def hold_parts(view: View) -> tuple[dict, dict, dict]:
-    holds, trades = holds_of(view), trades_of(view)
+    holds, trades, clock = holds_of(view), trades_of(view), clock_of(view)
     counted = trades.counted
     items = {
-        PREMIUM_HOLD: held_item(premium(holds), holds, counted, PREMIUM_METHOD),
-        SPREAD_HOLD: held_item(iv_less_realised(holds), holds, counted, SPREAD_METHOD),
+        PREMIUM_HOLD: held_item(premium(holds), holds, counted, PREMIUM_METHOD, clock),
+        SPREAD_HOLD: held_item(
+            iv_less_realised(holds), holds, counted, SPREAD_METHOD, clock
+        ),
     }
     if not holds:
         return items, {}, {}

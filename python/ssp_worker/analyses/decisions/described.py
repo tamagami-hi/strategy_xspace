@@ -25,8 +25,8 @@ METHODS = {
     ),
     SPREAD: (
         "positions by the quarter of the percentile of each one's ATM IV at its "
-        "entry second less the volatility realised over its hold, on the IV's "
-        "calendar basis, among up to 120 earlier positions' that had ended by its "
+        "entry second less the volatility realised over its hold, on the hold's "
+        "trading-time clock, among up to 120 earlier positions' that had ended by its "
         "entry, at least 20"
     ),
 }

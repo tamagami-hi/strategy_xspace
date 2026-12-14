@@ -72,28 +72,12 @@ def held(entry, exit, rows, days, iv=IV, **changed):
         days[0], 100, entry_ts=entry, exit_ts=exit, holding_seconds=seconds
     )
     view = view_of([day_row(day, 0) for day in days], [trade | changed], rows)
-    return with_entry_ivs(replace(view, hours=HOURS), [(days[0], entry, iv)])
+    view = replace(view, hours=HOURS, closed=frozenset())
+    return with_entry_ivs(view, [(days[0], entry, iv)])
 
 
 def premium_of(view):
     return compute(view, NONE, {}).items[PREMIUM_HOLD]
-
-
-def test_a_fairly_priced_iv_held_over_a_weekday_night_has_no_premium():
-    days = [MONDAY, TUESDAY]
-    rows = fair_market(days, [24 - SESSION_HOURS])
-    view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days)
-    found = premium_of(view)
-    assert found["n"] == 1
-    assert abs(found["value"]) < 1e-9 * IV**2
-
-
-def test_a_fairly_priced_iv_held_over_a_weekend_has_no_premium():
-    days = [FRIDAY, NEXT_MONDAY]
-    rows = fair_market(days, [72 - SESSION_HOURS])
-    view = held(at(FRIDAY, 9, 15), at(NEXT_MONDAY, 9, 15), rows, days)
-    found = premium_of(view)
-    assert abs(found["value"]) < 1e-9 * IV**2
 
 
 def test_the_old_session_count_basis_read_those_two_holds_as_premium_and_discount():
@@ -107,7 +91,7 @@ def test_the_old_session_count_basis_read_those_two_holds_as_premium_and_discoun
 def test_an_intraday_hold_counts_its_share_of_the_session_and_no_night():
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])
-    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
+    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days, dte=0)
     (found,) = holds_of(view)
     assert found.realised == pytest.approx(DAY * 3 / 24)
     assert found.implied == pytest.approx(IV**2 * 3 * 3_600_000 / MS_PER_YEAR)
@@ -129,11 +113,11 @@ def test_the_run_s_figure_weights_each_hold_by_its_length():
     rows[0]["realised_var_1s"] = 0.0
     entries = (at(MONDAY, 9, 15), at(MONDAY, 12))
     trades = [
-        trade_row(MONDAY, 100, trade_id=1, entry_ts=entries[0], holding_seconds=3600),
-        trade_row(MONDAY, 100, trade_id=2, entry_ts=entries[1], holding_seconds=10800),
+        trade_row(MONDAY, 100, 1, entry_ts=entries[0], holding_seconds=3600, dte=0),
+        trade_row(MONDAY, 100, 2, entry_ts=entries[1], holding_seconds=10800, dte=0),
     ]
     view = view_of([day_row(day, 0) for day in days], trades, rows)
-    view = replace(view, hours=HOURS)
+    view = replace(view, hours=HOURS, closed=frozenset())
     view = with_entry_ivs(view, [(MONDAY, ts, IV) for ts in entries])
     output = compute(view, NONE, {})
     assert output.items[PREMIUM_HOLD]["value"] == pytest.approx(IV**2)
@@ -186,7 +170,7 @@ def test_exchanges_whose_sessions_differ_that_day_give_no_session_hours():
 def test_the_implied_side_is_the_iv_at_the_entry_second_not_at_the_open():
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])
-    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
+    view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days, dte=0)
     (found,) = holds_of(view)
     assert found.iv == IV
     assert found.implied == pytest.approx(IV**2 * 3 * 3_600_000 / MS_PER_YEAR)
@@ -236,7 +220,7 @@ def test_an_entry_second_the_run_kept_no_iv_for_is_unknown():
 def test_a_missing_exit_day_row_leaves_the_hold_unknown_not_its_variance_short():
     days = [MONDAY, TUESDAY]
     rows = fair_market(days, [24 - SESSION_HOURS])[:1]
-    view = held(at(MONDAY, 9, 15), at(TUESDAY, 12), rows, days)
+    view = replace(held(at(MONDAY, 9, 15), at(TUESDAY, 12), rows, days), closed=None)
     (found,) = holds_of(view)
     assert np.isnan(found.realised)
     assert found.reason == NO_ROW.format(TUESDAY.isoformat())

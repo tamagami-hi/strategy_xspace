@@ -112,6 +112,13 @@ describe("the report's counted unit", () => {
     )
   })
 
+  it('names the clock a hold\'s variance premium was read on', () => {
+    const params = { counted: 'positions', clock: 'trading time: a session carrying 0.750' }
+    expect(methodText({ value: 1, method: 'm', params }, 'options.variance_premium_hold')).toBe(
+      'm; trading time: a session carrying 0.750; counted by position',
+    )
+  })
+
   it('says nothing of trades for a Monte Carlo of whole days', () => {
     expect(countedText('montecarlo.days.max_drawdown', undefined)).toBe('')
     expect(countedText('montecarlo.days.ruin', undefined)).toBe('')
