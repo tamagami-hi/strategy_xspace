@@ -65,7 +65,7 @@ The include switch is for the payoff and the Greeks only: a leg left out still c
 
 ## Saving and loading a book
 
-**Export** downloads the book as a file, `book-<underlying>-<date>.json`: each leg's contract, side, lots, entry and exits. **Import** loads such a file back, replacing the book. It is refused, and the book left as it was, when the file is not an exported book, is another underlying's, or names a contract the day lacks, the refusal naming the leg. Each imported leg takes the lot size in force now. Alerts are not in the file.
+**Export** downloads the book as a file, `book-<underlying>-<date>.json`: each leg's contract, side, lots, entry and exits. **Import** loads such a file back, replacing the book. It is refused, and the book left as it was, when the file is not an exported book, is another day's or another underlying's, names a contract the day lacks, has an entry or exit at a time off the replay's day or after the time the replay has reached (move the replay there first), or at a price other than the contract's last traded price at that time, the refusal naming the leg. Each imported leg takes the lot size in force now. Alerts are not in the file.
 
 ## Payoff
 

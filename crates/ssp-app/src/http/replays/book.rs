@@ -85,6 +85,7 @@ pub struct BookBody {
     pub format: String,
     pub version: u32,
     pub underlying: String,
+    pub date: String,
     pub legs: Vec<LegBody>,
 }
 
@@ -197,6 +198,13 @@ fn leg_of(body: &LegBody, at: &str) -> Result<ImportedLeg, ApiError> {
     let exits = body.exits.iter().enumerate();
     let exits = exits.map(|(index, exit)| exit_of(exit, &format!("{at}.exits[{index}]")));
     let exits = exits.collect::<Result<Vec<Exit>, ApiError>>()?;
+    let entry_second = second_of(body.entry_ts, &format!("{at}.entry_ts"))?;
+    if let Some(index) = exits.iter().position(|exit| exit.second < entry_second) {
+        return Err(refused(
+            &format!("{at}.exits[{index}].ts"),
+            "before the leg's entry",
+        ));
+    }
     if exits.iter().map(|exit| exit.lots).sum::<i64>() > lots {
         return Err(refused(
             &format!("{at}.exits"),
@@ -208,7 +216,7 @@ fn leg_of(body: &LegBody, at: &str) -> Result<ImportedLeg, ApiError> {
         side: side_of(&body.side, &format!("{at}.side"))?,
         lots,
         entry_paise: price_of(body.entry_paise, &format!("{at}.entry_paise"))?,
-        entry_second: second_of(body.entry_ts, &format!("{at}.entry_ts"))?,
+        entry_second,
         exits,
     })
 }
@@ -228,8 +236,10 @@ pub async fn import_book(
     }
     let legs = body.legs.iter().enumerate();
     let legs = legs.map(|(at, leg)| leg_of(leg, &format!("legs[{at}]")));
+    let date = parse_date(&body.date).ok_or_else(|| refused("date", "a date, YYYY-MM-DD"))?;
     let imported = Imported {
         underlying: body.underlying,
+        date,
         legs: legs.collect::<Result<Vec<ImportedLeg>, ApiError>>()?,
     };
     let answer = served(&handle, BookAsked::Import(imported), BOOK_REFUSED).await?;

@@ -1,4 +1,4 @@
-use super::book::{atm, book_of, option, oracle, order, refusal};
+use super::book::{atm, book_of, clock, option, oracle, order, refusal};
 use super::{REPLAYS, app_at, control, opened};
 use crate::app::{Auth, Reply, START, TestApp};
 use reqwest::Method;
@@ -99,5 +99,87 @@ async fn a_book_of_another_underlying_or_naming_what_the_day_lacks_is_refused() 
         refused.text
     );
     assert_eq!(book_of(&app, &admin, &id, "").await.body, held);
+    app.stop().await;
+}
+
+fn refused_words(reply: &Reply, code: &str, words: String) {
+    assert_eq!(refusal(reply, "book_refused"), (code.to_string(), words));
+}
+
+fn rupees(value: &Value) -> String {
+    let paise = value.as_i64().unwrap();
+    match paise % 100 {
+        0 => (paise / 100).to_string(),
+        part => format!("{}.{part:02}", paise / 100),
+    }
+}
+
+#[tokio::test]
+async fn a_book_off_the_replay_s_day_its_times_or_its_prices_is_refused_and_named() {
+    let app = app_at(START).await;
+    let admin = app.admin().await;
+    let id = opened(&app, &admin).await;
+    traded(&app, &admin, &id).await;
+    let file = exported(&app, &admin, &id).await;
+    let held = book_of(&app, &admin, &id, "").await.body;
+    let entry_ms = file["legs"][0]["entry_ts"].as_u64().unwrap();
+    let exit_ms = file["legs"][0]["exits"][0]["ts"].as_u64().unwrap();
+    let (entry, exit) = (clock(entry_ms / 1_000), clock(exit_ms / 1_000));
+    let mut day = file.clone();
+    day["date"] = json!("2026-08-28");
+    let words = "the book is of 2026-08-28 and the replay of 2026-08-27".to_string();
+    refused_words(&import(&app, &admin, &id, day).await, "another_day", words);
+    let mut earlier = file.clone();
+    earlier["legs"][0]["entry_ts"] = json!(entry_ms - 86_400_000);
+    let words = format!("leg 1: 2026-08-26 {entry} is not on the replay's day, 2026-08-27");
+    refused_words(
+        &import(&app, &admin, &id, earlier).await,
+        "another_day",
+        words,
+    );
+    let mut priced = file.clone();
+    let seen = file["legs"][0]["entry_paise"].clone();
+    priced["legs"][0]["entry_paise"] = json!(seen.as_i64().unwrap() + 5);
+    let words = format!(
+        "leg 1: the entry at {entry} is ₹{} in the book, and the day's last price then was ₹{}",
+        rupees(&priced["legs"][0]["entry_paise"]),
+        rupees(&seen)
+    );
+    refused_words(
+        &import(&app, &admin, &id, priced).await,
+        "other_price",
+        words,
+    );
+    let mut exit_priced = file.clone();
+    let paid = file["legs"][0]["exits"][0]["price_paise"].clone();
+    exit_priced["legs"][0]["exits"][0]["price_paise"] = json!(paid.as_i64().unwrap() + 5);
+    let words = format!(
+        "leg 1: the exit at {exit} is ₹{} in the book, and the day's last price then was ₹{}",
+        rupees(&exit_priced["legs"][0]["exits"][0]["price_paise"]),
+        rupees(&paid)
+    );
+    refused_words(
+        &import(&app, &admin, &id, exit_priced).await,
+        "other_price",
+        words,
+    );
+    let mut before = file.clone();
+    before["legs"][0]["exits"][0]["ts"] = json!(entry_ms - 1_000);
+    let reply = import(&app, &admin, &id, before).await;
+    assert_eq!(reply.status, 400, "{}", reply.text);
+    let path = &reply.body["error"]["details"][0]["path"];
+    assert_eq!(path, "legs[0].exits[0].ts", "{}", reply.text);
+    let mut undated = file.clone();
+    undated.as_object_mut().unwrap().remove("date");
+    assert_eq!(import(&app, &admin, &id, undated).await.status, 400);
+    assert_eq!(book_of(&app, &admin, &id, "").await.body, held);
+    let fresh = opened(&app, &admin).await;
+    let start = clock(oracle().second(0));
+    let words = format!("leg 1: {exit} is after the replay's {start}: move the replay there first");
+    refused_words(
+        &import(&app, &admin, &fresh, file).await,
+        "after_replay",
+        words,
+    );
     app.stop().await;
 }

@@ -74,11 +74,15 @@ fn six_day_cases() -> Vec<Value> {
 }
 
 pub fn write_priced_day(root: &Path) {
-    write_priced_day_but(root, None);
+    write_priced_day_but(root, None, &[]);
 }
 
-pub fn write_priced_day_unquoted(root: &Path, side: &str, strike_paise: i64) {
-    write_priced_day_but(root, Some((side, strike_paise)));
+pub fn write_priced_day_traded(
+    root: &Path,
+    unquoted: Option<(&str, i64)>,
+    traded: &[(&str, i64, i64)],
+) {
+    write_priced_day_but(root, unquoted, traded);
 }
 
 fn six_day_strikes(cases: &[Value]) -> Vec<i64> {
@@ -90,7 +94,7 @@ fn six_day_strikes(cases: &[Value]) -> Vec<i64> {
     strikes
 }
 
-fn write_priced_day_but(root: &Path, unquoted: Option<(&str, i64)>) {
+fn write_priced_day_but(root: &Path, unquoted: Option<(&str, i64)>, traded: &[(&str, i64, i64)]) {
     let cases = six_day_cases();
     let paise = |case: &Value, name: &str| (number(case, name) * 100.0) as i64;
     let strikes = six_day_strikes(&cases);
@@ -102,12 +106,18 @@ fn write_priced_day_but(root: &Path, unquoted: Option<(&str, i64)>) {
         let price = number(case, "price") * 100.0;
         [price.floor() as i64, price.ceil() as i64]
     };
-    let frame = priced_frame(PRICED_MS, 2_455_000, &strikes, |side, strike| {
-        match unquoted == Some((side, strike)) {
+    let quote = |side: &str, strike: i64| {
+        let ltp = traded
+            .iter()
+            .find(|(each, at, _)| *each == side && *at == strike)
+            .map_or(1, |(_, _, paise)| *paise);
+        let [bid, ask] = match unquoted == Some((side, strike)) {
             true => [0, 0],
             false => quoted(side, strike),
-        }
-    });
+        };
+        [ltp, bid, ask]
+    };
+    let frame = priced_frame(PRICED_MS, 2_455_000, &strikes, quote);
     let day = PRICED_DAY.to_string();
     write_day(root, "NIFTY", &day, "2026-11-03", &[&frame]);
 }
@@ -128,7 +138,7 @@ pub fn write_moving_day(root: &Path, forwards: &[f64]) -> Vec<(u64, i64)> {
             };
             let values = black76(side, *forward, strike as f64 / 100.0, years, rate, sigma);
             let paise = values.unwrap().price * 100.0;
-            [paise.floor() as i64, paise.ceil() as i64]
+            [1, paise.floor() as i64, paise.ceil() as i64]
         };
         frames.push(priced_frame(ms, spot, &strikes, price));
         seconds.push((ms / 1_000, spot));
@@ -148,7 +158,7 @@ fn priced_frame(
     ms: u64,
     spot: i64,
     strikes: &[i64],
-    quoted: impl Fn(&str, i64) -> [i64; 2],
+    quoted: impl Fn(&str, i64) -> [i64; 3],
 ) -> Vec<u8> {
     let mut frame = 1u32.to_le_bytes().to_vec();
     frame.extend(ms.to_le_bytes());
@@ -159,8 +169,9 @@ fn priced_frame(
         for vector in 0..15 {
             frame.extend((strikes.len() as u64).to_le_bytes());
             for strike in strikes {
-                let [bid, ask] = quoted(side, *strike);
+                let [ltp, bid, ask] = quoted(side, *strike);
                 let value = match vector {
+                    0 => ltp,
                     5 => bid,
                     7 => ask,
                     _ => 1,

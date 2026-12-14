@@ -1,7 +1,7 @@
 use super::REPLAYS;
 use super::book::{NIFTY_LOT, refusal};
 use crate::app::{Auth, Reply, TestApp};
-use crate::archive::{PRICED_DAY, archive_copy, write_priced_day, write_priced_day_unquoted};
+use crate::archive::{PRICED_DAY, archive_copy, write_priced_day_traded};
 use crate::limits::support::archived;
 use crate::store_jobs::settled;
 use reqwest::Method;
@@ -27,12 +27,21 @@ struct Priced {
     _archive: TempDir,
 }
 
-async fn priced(unquoted: Option<(&str, i64)>) -> Priced {
+fn traded(legs: &[Value]) -> Vec<(&'static str, i64, i64)> {
+    let side = |leg: &Value| match leg["instrument"]["kind"] == "CE" {
+        true => "call",
+        false => "put",
+    };
+    let strike = |leg: &Value| leg["instrument"]["strike_paise"].as_i64().unwrap();
+    let price = |leg: &Value| leg["entry_paise"].as_i64().unwrap();
+    legs.iter()
+        .map(|leg| (side(leg), strike(leg), price(leg)))
+        .collect()
+}
+
+async fn priced(unquoted: Option<(&str, i64)>, legs: &[Value]) -> Priced {
     let archive = archive_copy();
-    match unquoted {
-        Some((side, strike)) => write_priced_day_unquoted(archive.path(), side, strike),
-        None => write_priced_day(archive.path()),
-    }
+    write_priced_day_traded(archive.path(), unquoted, &traded(legs));
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
@@ -67,6 +76,7 @@ async fn imported(priced: &Priced, legs: Vec<Value>) {
         "format": "ssp-manual-book",
         "version": 1,
         "underlying": "NIFTY",
+        "date": PRICED_DAY.to_string(),
         "legs": legs,
     });
     let path = format!("{REPLAYS}/{}/book", priced.id);
@@ -122,8 +132,9 @@ fn below(answer: &Value, spot_paise: i64) -> f64 {
 
 #[tokio::test]
 async fn a_short_straddle_breaks_even_at_its_strike_less_and_plus_its_credit() {
-    let priced = priced(None).await;
-    imported(&priced, short_straddle()).await;
+    let legs = short_straddle();
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     assert_eq!(answer["ts"], PRICED_MS, "{answer}");
     assert_eq!(answer["horizon"], EXPIRY, "{answer}");
@@ -151,8 +162,9 @@ async fn a_short_straddle_breaks_even_at_its_strike_less_and_plus_its_credit() {
 
 #[tokio::test]
 async fn an_iron_fly_keeps_its_credit_at_its_body_and_loses_the_wing_less_it() {
-    let priced = priced(None).await;
-    imported(&priced, iron_fly()).await;
+    let legs = iron_fly();
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     let credit = 120 + 150 - 30 - 25;
     let wing = 300;
@@ -175,8 +187,9 @@ async fn an_iron_fly_keeps_its_credit_at_its_body_and_loses_the_wing_less_it() {
 
 #[tokio::test]
 async fn the_iron_fly_s_pop_is_the_lognormal_chance_between_its_breakevens() {
-    let priced = priced(None).await;
-    imported(&priced, iron_fly()).await;
+    let legs = iron_fly();
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     let basis = &answer["basis"];
     let years = (EXPIRY_MS - PRICED_MS) as f64 / MS_PER_YEAR;
@@ -204,8 +217,9 @@ async fn the_iron_fly_s_pop_is_the_lognormal_chance_between_its_breakevens() {
 
 #[tokio::test]
 async fn each_leg_s_greeks_are_the_chain_s_per_unit_times_its_signed_quantity() {
-    let priced = priced(None).await;
-    imported(&priced, short_straddle()).await;
+    let legs = short_straddle();
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     let chain_path = format!(
         "/api/v1/market/chain?underlying=NIFTY&ts={}",
@@ -243,15 +257,12 @@ async fn each_leg_s_greeks_are_the_chain_s_per_unit_times_its_signed_quantity() 
 
 #[tokio::test]
 async fn a_leg_with_an_unknown_iv_leaves_its_greeks_and_the_t0_curve_unknown_and_names_why() {
-    let priced = priced(Some(("call", 2_485_000))).await;
-    imported(
-        &priced,
-        vec![
-            leg("CE", STRADDLE, "sell", 150),
-            leg("CE", 2_485_000, "buy", 25),
-        ],
-    )
-    .await;
+    let legs = vec![
+        leg("CE", STRADDLE, "sell", 150),
+        leg("CE", 2_485_000, "buy", 25),
+    ];
+    let priced = priced(Some(("call", 2_485_000)), &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     let legs = answer["legs"].as_array().unwrap();
     assert!(legs[0]["greeks"]["delta"].is_f64(), "{answer}");
@@ -278,8 +289,9 @@ async fn a_leg_with_an_unknown_iv_leaves_its_greeks_and_the_t0_curve_unknown_and
 
 #[tokio::test]
 async fn a_naked_short_call_s_max_loss_is_marked_unbounded() {
-    let priced = priced(None).await;
-    imported(&priced, vec![leg("CE", 2_485_000, "sell", 50)]).await;
+    let legs = vec![leg("CE", 2_485_000, "sell", 50)];
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "").await;
     assert_eq!(answer["max_loss_unbounded"], true, "{answer}");
     assert_eq!(answer["max_loss_paise"], Value::Null, "{answer}");
@@ -297,8 +309,9 @@ async fn a_naked_short_call_s_max_loss_is_marked_unbounded() {
 
 #[tokio::test]
 async fn only_the_included_legs_are_priced_and_an_unheld_leg_or_a_later_second_is_refused() {
-    let priced = priced(None).await;
-    imported(&priced, iron_fly()).await;
+    let legs = iron_fly();
+    let priced = priced(None, &legs).await;
+    imported(&priced, legs).await;
     let answer = payoff(&priced, "?include=2,3").await;
     let legs = answer["legs"].as_array().unwrap();
     let ids: Vec<&Value> = legs.iter().map(|leg| &leg["leg"]).collect();
@@ -319,7 +332,7 @@ async fn only_the_included_legs_are_priced_and_an_unheld_leg_or_a_later_second_i
 
 #[tokio::test]
 async fn an_empty_book_answers_no_curve_and_names_why() {
-    let priced = priced(None).await;
+    let priced = priced(None, &[]).await;
     let answer = payoff(&priced, "").await;
     assert_eq!(answer["legs"], json!([]), "{answer}");
     assert_eq!(answer["expiry_pnl_paise"], Value::Null, "{answer}");

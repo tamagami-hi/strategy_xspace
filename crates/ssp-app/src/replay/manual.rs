@@ -61,6 +61,7 @@ pub struct ImportedLeg {
 
 pub struct Imported {
     pub underlying: String,
+    pub date: Date,
     pub legs: Vec<ImportedLeg>,
 }
 

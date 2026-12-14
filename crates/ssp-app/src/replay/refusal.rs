@@ -76,6 +76,24 @@ pub enum Refusal {
         reached: u64,
     },
     KeyReused,
+    AnotherDay {
+        book: Date,
+        replay: Date,
+    },
+    OffDay {
+        second: u64,
+        replay: Date,
+    },
+    AfterReplay {
+        second: u64,
+        reached: u64,
+    },
+    OtherPrice {
+        exit: bool,
+        second: u64,
+        book_paise: i64,
+        day_paise: i64,
+    },
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -83,6 +101,12 @@ pub fn rupees(paise: i64) -> String {
         0 => (paise / PAISE).to_string(),
         part => format!("{}.{:02}", paise / PAISE, part.abs()),
     }
+}
+
+pub fn day_of(second: u64) -> Option<Date> {
+    let at = i64::try_from(second).ok();
+    let at = at.and_then(|at| OffsetDateTime::from_unix_timestamp(at).ok());
+    at.map(|at| at.to_offset(IST).date())
 }
 
 pub fn clock(second: u64) -> String {
@@ -168,6 +192,9 @@ impl Refusal {
             Self::AlertsFull => "alerts_full",
             Self::AheadOfReplay { .. } => "ahead_of_replay",
             Self::KeyReused => "key_reused",
+            Self::AnotherDay { .. } | Self::OffDay { .. } => "another_day",
+            Self::AfterReplay { .. } => "after_replay",
+            Self::OtherPrice { .. } => "other_price",
         }
     }
 
@@ -226,6 +253,31 @@ impl Refusal {
                 clock(*reached)
             ),
             Self::KeyReused => KEY_REUSED.to_string(),
+            Self::AnotherDay { book, replay } => {
+                format!("the book is of {book} and the replay of {replay}")
+            }
+            Self::OffDay { second, replay } => format!(
+                "{} {} is not on the replay's day, {replay}",
+                day_of(*second).map_or_else(String::new, |day| day.to_string()),
+                clock(*second)
+            ),
+            Self::AfterReplay { second, reached } => format!(
+                "{} is after the replay's {}: move the replay there first",
+                clock(*second),
+                clock(*reached)
+            ),
+            Self::OtherPrice {
+                exit,
+                second,
+                book_paise,
+                day_paise,
+            } => format!(
+                "the {} at {} is ₹{} in the book, and the day's last price then was ₹{}",
+                if *exit { "exit" } else { "entry" },
+                clock(*second),
+                rupees(*book_paise),
+                rupees(*day_paise)
+            ),
         }
     }
 }
