@@ -4,6 +4,7 @@ import pyarrow as pa
 
 from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.hold_variance import (
+    NO_TRADE,
     Hold,
     causes,
     clock_of,
@@ -42,7 +43,6 @@ SPREAD_METHOD = (
     "per position, the ATM IV at its entry second less the volatility "
     "realised over its hold on the same basis, weighted by the time held: ex post"
 )
-NO_TRADE = "the view holds no trade"
 SCHEMA = pa.schema(
     [
         ("position", pa.int64()),

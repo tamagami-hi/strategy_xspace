@@ -11,9 +11,10 @@ from ssp_worker.trading_clock import (
     NO_CLOSED,
     NO_HOURS,
     Clock,
+    Nights,
     bounds,
     ist_date,
-    measured,
+    nights_of,
     share_of,
     span,
 )
@@ -35,8 +36,9 @@ NO_LEFT = "its IV's expiry had passed at its entry"
 NO_CLOCK = "it was held outside every session and the nights between them"
 NO_SHARE = (
     "the share of a session and its night's variance a session carries is "
-    "unknown: the market table measures {} nights"
+    "unknown: the market table measures {} nights up to its entry"
 )
+NO_TRADE = "the view holds no trade"
 CLOCKED = (HOURS_DIFFER, NO_CLOSED, NO_HOURS)
 
 
@@ -72,7 +74,7 @@ def realised_over(
             if np.isnan(variance):
                 return np.nan, NO_REALISED.format(day.isoformat())
             total += variance * overlap / (closed - opened)
-        if at + 1 == len(days) or entry > closed:
+        if at + 1 == len(days):
             continue
         after = bounds(hours, days[at + 1])
         if isinstance(after, str):
@@ -106,7 +108,7 @@ def entry_iv(ivs: dict | None, entry: float, day: date) -> tuple[float, str | No
     return float(iv), None
 
 
-def clock_years(hours, closed, clock: Clock, trades: Trades, place: int):
+def clock_years(hours, closed, nights: Nights, trades: Trades, place: int):
     entry = trades.entry_ts[place]
     exit = entry + trades.holding_seconds[place] * MS_PER_SECOND
     dte = trades.dte[place]
@@ -127,13 +129,14 @@ def clock_years(hours, closed, clock: Clock, trades: Trades, place: int):
         return held
     if held.sessions + held.nights <= 0:
         return NO_CLOCK
+    clock = nights.at(ist_date(entry))
     share = share_of(held, whole, clock)
     if share is None:
-        return NO_SHARE.format(clock.nights)
+        return clock.reason or NO_SHARE.format(clock.nights)
     return (expiry - entry) / MS_PER_YEAR * share
 
 
-def hold_of(market: Market, view: View, ivs, clock: Clock, trades, place) -> Hold:
+def hold_of(market: Market, view: View, ivs, nights: Nights, trades, place) -> Hold:
     entry = trades.entry_ts[place]
     seconds = trades.holding_seconds[place]
     exit = entry + seconds * MS_PER_SECOND
@@ -149,22 +152,27 @@ def hold_of(market: Market, view: View, ivs, clock: Clock, trades, place) -> Hol
     if unread is not None:
         return Hold(entry, exit, iv, np.nan, np.nan, unread)
     realised, reason = realised_over(market, view.hours, entry, exit)
-    years = clock_years(view.hours, view.closed, clock, trades, place)
+    years = clock_years(view.hours, view.closed, nights, trades, place)
     if isinstance(years, str):
         return Hold(entry, exit, iv, np.nan, realised, reason or years)
     return Hold(entry, exit, iv, iv**2 * years, realised, reason, years)
 
 
 def clock_of(view: View) -> Clock:
-    market = market_of(view)
-    return Clock(None, 0) if market is None else measured(market, view.closed)
+    market, trades = market_of(view), trades_of(view)
+    if market is None:
+        return Clock(None, 0)
+    if len(trades.entry_ts) == 0:
+        return Clock(None, 0, NO_TRADE)
+    last = ist_date(max(trades.entry_ts))
+    return nights_of(market, view.closed).at(last)
 
 
 def holds_of(view: View) -> list[Hold]:
     market, trades, ivs = market_of(view), trades_of(view), entry_ivs(view)
-    clock = Clock(None, 0) if market is None else measured(market, view.closed)
+    nights = nights_of(market, view.closed)
     return [
-        hold_of(market, view, ivs, clock, trades, place)
+        hold_of(market, view, ivs, nights, trades, place)
         for place in range(len(trades.net))
     ]
 

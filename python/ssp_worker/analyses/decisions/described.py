@@ -26,8 +26,8 @@ METHODS = {
     SPREAD: (
         "positions by the quarter of the percentile of each one's ATM IV at its "
         "entry second less the volatility realised over its hold, on the hold's "
-        "trading-time clock, among up to 120 earlier positions' that had ended by its "
-        "entry, at least 20"
+        "trading-time clock measured up to its entry, among up to 120 earlier "
+        "positions' that had ended by its entry, at least 20"
     ),
 }
 BREAKDOWNS = {SHAPE: "day_shape", SPREAD: "iv_minus_realised"}

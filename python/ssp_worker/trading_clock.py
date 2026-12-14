@@ -1,3 +1,4 @@
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date, datetime, time
 
@@ -14,18 +15,27 @@ HOURS_DIFFER = "no one session is in force on {}: the exchanges' sessions differ
 NO_CLOSED = (
     "the job lists no closed days, so the sessions to its expiry cannot be counted"
 )
-MEASURED = (
-    "trading time: the IV's variance to its expiry is split between the sessions "
-    "and the nights before it, a session carrying {share:.3f} of a session and "
-    "its night's variance and a night, weekend or holiday as one, the rest, "
-    "measured over {nights} nights of the market table, warm-up included (ex post)"
+NO_CLOSED_NIGHTS = (
+    "the job lists no closed days, so a night of the market table cannot be told "
+    "from a session missing from it"
 )
+PER_ENTRY = (
+    "trading time: the IV's variance to its expiry is split between the sessions "
+    "and the nights before it, a session carrying the share of a session and its "
+    "night's variance measured for each position over the market table's "
+    "sessions and nights up to its entry's open, warm-up included, at least "
+    "{fewest} nights, and a night, weekend or holiday as one, the rest; "
+)
+MEASURED = PER_ENTRY + "up to the last entry, {nights} nights gave {share:.3f}"
 THIN = (
-    "trading time: the share of a session and its night's variance a session "
-    "carries is unknown, measured over only {nights} nights of the market table "
-    "where {fewest} are needed, so a position whose IV runs past its entry "
-    "session is unknown; one whose IV expires that session keeps its share of "
+    PER_ENTRY + "up to the last entry, only {nights} nights were measured, so "
+    "the share is unknown there: a position whose IV runs past its entry "
+    "session is unknown, one whose IV expires that session keeps its share of "
     "the session"
+)
+UNMEASURED = (
+    "trading time: the share of a session and its night's variance a session "
+    "carries is unknown: {}"
 )
 
 
@@ -33,12 +43,36 @@ THIN = (
 class Clock:
     share: float | None
     nights: int
+    reason: str | None = None
 
     @property
     def text(self) -> str:
+        if self.reason is not None:
+            return UNMEASURED.format(self.reason)
         if self.share is None:
             return THIN.format(nights=self.nights, fewest=FEWEST_NIGHTS)
-        return MEASURED.format(share=self.share, nights=self.nights)
+        return MEASURED.format(
+            share=self.share, nights=self.nights, fewest=FEWEST_NIGHTS
+        )
+
+
+@dataclass(frozen=True)
+class Nights:
+    ends: tuple[date, ...]
+    sessions: np.ndarray
+    nights: np.ndarray
+    reason: str | None = None
+
+    def at(self, day: date) -> Clock:
+        if self.reason is not None:
+            return Clock(None, 0, self.reason)
+        count = bisect_right(self.ends, day)
+        if count < FEWEST_NIGHTS:
+            return Clock(None, count)
+        sessions, nights = self.sessions[count - 1], self.nights[count - 1]
+        if sessions + nights <= 0:
+            return Clock(None, count)
+        return Clock(float(sessions / (sessions + nights)), count)
 
 
 @dataclass(frozen=True)
@@ -69,23 +103,16 @@ def bounds(hours: tuple[Session, ...] | None, day: date) -> tuple[int, int] | st
     return instant(day, opened), instant(day, closed)
 
 
-def measured(market: Market, closed: frozenset | None) -> Clock:
+def nights_of(market: Market, closed: frozenset | None) -> Nights:
     if closed is None:
-        return Clock(None, 0)
-    sessions = nights = 0.0
-    count = 0
-    for place in range(len(market.dates) - 1):
-        variance = market.realised_var[place]
-        with np.errstate(invalid="ignore", divide="ignore"):
-            move = np.log(market.spot_open[place + 1] / market.spot_close[place])
-        if np.isnan(variance) or np.isnan(move):
-            continue
-        sessions += variance
-        nights += move**2
-        count += 1
-    if count < FEWEST_NIGHTS or sessions + nights <= 0:
-        return Clock(None, count)
-    return Clock(float(sessions / (sessions + nights)), count)
+        empty = np.zeros(0)
+        return Nights((), empty, empty, NO_CLOSED_NIGHTS)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        moves = np.log(market.spot_open[1:] / market.spot_close[:-1])
+    variances = market.realised_var[:-1]
+    known = ~(np.isnan(variances) | np.isnan(moves))
+    ends = tuple(market.dates[place + 1] for place in np.flatnonzero(known))
+    return Nights(ends, np.cumsum(variances[known]), np.cumsum(moves[known] ** 2))
 
 
 def span(hours, closed: frozenset | None, entry: float, end: float) -> Span | str:
@@ -105,7 +132,7 @@ def span(hours, closed: frozenset | None, entry: float, end: float) -> Span | st
         overlap = min(end, closing) - max(entry, opened)
         if overlap > 0:
             sessions += overlap / (closing - opened)
-        if at + 1 == len(days) or entry > closing:
+        if at + 1 == len(days):
             continue
         after = bounds(hours, days[at + 1])
         if isinstance(after, str):

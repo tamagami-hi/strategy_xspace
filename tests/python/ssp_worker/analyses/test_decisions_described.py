@@ -10,6 +10,7 @@ from ssp_worker.analyses import FULL, READS_ENTRY_IV
 from ssp_worker.analyses.decisions import described
 from ssp_worker.hold_variance import NO_ENTRY_READ
 from ssp_worker.market_hours import Session
+from ssp_worker.trading_clock import FEWEST_NIGHTS
 
 
 def test_the_day_described_after_the_fact_is_its_own_analysis_in_every_run():
@@ -59,8 +60,8 @@ EARLIER = 20
 
 
 def spread_view(last_iv, earlier=EARLIER):
-    market = market_rows(earlier + 1)
-    days = [row["date"] for row in market]
+    market = market_rows(FEWEST_NIGHTS + earlier + 1)
+    days = [row["date"] for row in market][FEWEST_NIGHTS:]
     ivs = [0.10 + place / 100 for place in range(earlier)] + [last_iv]
     held = [
         straddle(day, place + 1, 100 * (place + 1)) for place, day in enumerate(days)

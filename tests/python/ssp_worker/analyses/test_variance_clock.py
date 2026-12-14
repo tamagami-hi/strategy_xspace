@@ -39,21 +39,22 @@ def at(day: date, hour: int, minute: int = 0) -> int:
     return int(moment.timestamp() * 1000)
 
 
-def clocked_market(days):
+def clocked_market(days, louder_after=None):
     rows, spot = [], SPOT
     for day in days:
         rows.append(market_row(day, spot, spot_open=spot, realised_var_1s=SESSION))
-        spot = round(spot * math.exp(math.sqrt(NIGHT)))
+        loud = louder_after is not None and day >= louder_after
+        spot = round(spot * math.exp(math.sqrt(NIGHT * (25 if loud else 1))))
     return rows
 
 
-def held(entry, exit, days, iv, dte, closed=frozenset()):
+def held(entry, exit, days, iv, dte, closed=frozenset(), rows=None):
     seconds = (exit - entry) // 1000
     trade = trade_row(
         days[0], 100, entry_ts=entry, exit_ts=exit, holding_seconds=seconds, dte=dte
     )
     trade |= {"entry_date": datetime.fromtimestamp(entry / 1000, IST).date()}
-    rows = clocked_market(days)
+    rows = clocked_market(days) if rows is None else rows
     view = view_of([day_row(day, 0) for day in days], [trade], rows)
     view = replace(view, hours=HOURS, closed=closed)
     return with_entry_ivs(view, [(days[0], entry, iv)])
@@ -96,19 +97,47 @@ def test_a_dte_0_hold_part_of_the_session_keeps_its_calendar_share():
     assert hold.implied == pytest.approx(0.12**2 * (exit - entry) / MS_PER_YEAR)
 
 
-def test_the_output_names_the_clock_and_its_measured_session_share():
+def test_the_output_names_the_clock_and_its_session_share_at_the_last_entry():
     entry, exit = at(TUESDAY, 9, 20), at(TUESDAY, 15, 15)
     view = held(entry, exit, DAYS, 0.12, dte=1)
     params = compute(view, NONE, {}).items[PREMIUM_HOLD]["params"]
     assert params["session_share"] == pytest.approx(SESSION / (SESSION + NIGHT))
-    assert params["nights_measured"] == len(DAYS) - 1
-    assert "measured over 29 nights" in params["clock"]
+    assert params["nights_measured"] == DAYS.index(TUESDAY)
+    assert f"up to the last entry, {DAYS.index(TUESDAY)} nights" in params["clock"]
     assert "0.750" in params["clock"]
+
+
+def test_a_hold_s_clock_reads_only_the_nights_up_to_its_entry():
+    entry, exit = at(TUESDAY, 9, 20), at(TUESDAY, 15, 15)
+    days = DAYS[: DAYS.index(WEDNESDAY) + 1]
+    (alone,) = holds_of(held(entry, exit, days, 0.12, dte=1))
+    louder = clocked_market(DAYS, louder_after=WEDNESDAY)
+    (later,) = holds_of(held(entry, exit, DAYS, 0.12, dte=1, rows=louder))
+    assert alone.reason is None and later.reason is None
+    assert later.years == alone.years
+    assert later.implied == alone.implied
+
+
+def test_a_job_without_closed_days_names_that_cause_for_its_clock():
+    entry, exit = at(TUESDAY, 9, 20), at(TUESDAY, 15, 15)
+    view = held(entry, exit, DAYS, 0.12, dte=1, closed=None)
+    params = compute(view, NONE, {}).items[PREMIUM_HOLD]["params"]
+    assert params["session_share"] is None
+    assert "closed days" in params["clock"]
+    assert "0 nights" not in params["clock"]
+
+
+def test_a_night_after_a_close_before_the_entry_is_held():
+    entry, exit = at(TUESDAY, 16), at(WEDNESDAY, 10)
+    after = span(HOURS, frozenset(), entry, exit)
+    assert (after.sessions, after.nights) == (pytest.approx(45 / 375), 1)
+    (hold,) = holds_of(held(entry, exit, DAYS, 0.12, dte=1))
+    assert hold.realised == pytest.approx(SESSION * 45 / 375 + NIGHT)
 
 
 def test_too_few_nights_leave_a_hold_past_its_session_unknown_and_say_so():
     entry, exit = at(TUESDAY, 9, 20), at(TUESDAY, 15, 15)
-    days = DAYS[DAYS.index(TUESDAY) - FEWEST_NIGHTS + 2 : DAYS.index(TUESDAY) + 2]
+    days = DAYS[DAYS.index(TUESDAY) - FEWEST_NIGHTS + 1 : DAYS.index(TUESDAY) + 2]
     view = held(entry, exit, days, 0.12, dte=1)
     (hold,) = holds_of(view)
     said = NO_SHARE.format(FEWEST_NIGHTS - 1)
@@ -121,7 +150,7 @@ def test_too_few_nights_leave_a_hold_past_its_session_unknown_and_say_so():
 
 def test_twenty_nights_are_enough_to_measure_the_share():
     entry, exit = at(TUESDAY, 9, 20), at(TUESDAY, 15, 15)
-    days = DAYS[DAYS.index(TUESDAY) - FEWEST_NIGHTS + 1 : DAYS.index(TUESDAY) + 2]
+    days = DAYS[DAYS.index(TUESDAY) - FEWEST_NIGHTS : DAYS.index(TUESDAY) + 1]
     assert len(days) - 1 == FEWEST_NIGHTS
     (hold,) = holds_of(held(entry, exit, days, 0.12, dte=1))
     assert hold.reason is None
