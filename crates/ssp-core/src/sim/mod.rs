@@ -9,6 +9,7 @@ pub mod fill;
 mod held;
 pub mod intent;
 pub mod order;
+pub mod proxy;
 pub mod quote;
 pub mod record;
 mod seen;

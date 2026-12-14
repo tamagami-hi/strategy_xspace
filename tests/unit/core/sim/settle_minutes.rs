@@ -1,5 +1,6 @@
 use super::*;
 use crate::clock::unix_second;
+use crate::sim::proxy::{minute_proxy, spot_proxy};
 use time::macros::{date, time};
 
 const DAY: Date = date!(2026 - 07 - 28);

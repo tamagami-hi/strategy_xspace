@@ -6,6 +6,7 @@ use crate::results::trades::OptionType::{Ce, Pe};
 use crate::sim::day::Day;
 use crate::sim::fill::Model;
 use crate::sim::order::{Context, Refusal};
+use crate::sim::proxy::{minute_proxy, spot_proxy};
 use crate::sim::support::{CE, Script, order};
 use time::macros::{date, time};
 
