@@ -1,4 +1,3 @@
-use crate::archive::layout::MatrixKind;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::exposure::holding::{self, Holding, date_of, second_of};
 use crate::results::fills::FillReason;
@@ -26,16 +25,6 @@ pub struct Position {
     pub entry_date: Date,
     pub entry_price: i64,
     pub leaving: Option<Leaving>,
-}
-
-fn kind_of(contract: &holding::Contract) -> UnderlyingKind {
-    match contract {
-        holding::Contract::Quoted {
-            kind: MatrixKind::Stocks,
-            ..
-        } => UnderlyingKind::Stock,
-        _ => UnderlyingKind::Index,
-    }
 }
 
 fn contract_of(trade: &Trade, held: &holding::Contract) -> Option<Contract> {
@@ -67,7 +56,7 @@ impl Position {
         Some(Self {
             trade: holding.trade,
             underlying: trade.underlying.clone(),
-            kind: kind_of(&holding.contract),
+            kind: holding.kind,
             contract: contract_of(trade, &holding.contract),
             quantity: i64::from(trade.side.sign()) * trade.quantity,
             entry_second: holding.entry_second,
@@ -88,7 +77,8 @@ impl Position {
     pub fn instrument(&self) -> InstrumentKind {
         match (self.contract, self.kind) {
             (None, _) => InstrumentKind::Equity,
-            (Some(Contract::Option { .. }), _) => InstrumentKind::IndexOption,
+            (Some(Contract::Option { .. }), UnderlyingKind::Index) => InstrumentKind::IndexOption,
+            (Some(Contract::Option { .. }), UnderlyingKind::Stock) => InstrumentKind::StockOption,
             (Some(Contract::Future { .. }), UnderlyingKind::Index) => InstrumentKind::IndexFuture,
             (Some(Contract::Future { .. }), UnderlyingKind::Stock) => InstrumentKind::StockFuture,
         }

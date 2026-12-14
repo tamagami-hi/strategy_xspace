@@ -91,3 +91,7 @@ pub fn margin_at(asked: &Asked<'_>) -> Result<MarginAt, MarginError> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/margin/at.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/margin/stock_option.rs"]
+mod stock_option_tests;

@@ -105,6 +105,10 @@ impl Leg {
         Holding {
             trade,
             signed_quantity: -65.0,
+            kind: match self.stock() {
+                true => UnderlyingKind::Stock,
+                false => UnderlyingKind::Index,
+            },
             contract,
             entry_second: unix_second(date!(2026 - 12 - 04), time!(09:20)),
             entry_date: date!(2026 - 12 - 04),

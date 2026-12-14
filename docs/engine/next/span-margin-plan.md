@@ -164,7 +164,7 @@ The report's table `margin_days` is one row a held day (`date`, `span`, `elm`, `
 | no ELM file for the trade date, which it serves whole (ANA-29), or no row for a held contract | `no_elm`: `span` shows, `elm` and `m_t` do not. With no contract file, a stock's future takes its stock's `OTH` rate from `ael_`, which equals it on all 55 days that hold both; the two disagreeing refuses the day's ELM |
 | a held equity leg (cash is VaR-margined, not SPAN) | `not_in_span` |
 | a trade with no known price, where a premium needs one | `no_price`: `premium` is unknown |
-| a stock derivative held into its delivery window, four sessions before its expiry to it (ANA-28) | known, and the day carries `excludes: ["delivery_margin"]`, a floor |
+| a stock derivative held into its delivery window, four sessions before its expiry to it (ANA-28), a stock's option as much as its future: a position is a stock's or an index's by the exchange classifier, whatever its contract, so a stock option is looked up in its own stock's SPAN contracts on the stock's exchange (Q233) | known, and the day carries `excludes: ["delivery_margin"]`, a floor |
 | no session row, or an amount past what paise hold | `no_session`, `too_large` |
 | a day whose market data is lost (`no_data` or `axis_untrusted`), with a position held across it | no row: neither its margin nor its P&L is shown (ANA-23), and `days_held` says how many. The next day's P&L is unknown too, its previous mark being lost, so §8's four returns are |
 | a long option carried into a day | known; its premium counts only on the day it was paid (ANA-27), and the day says so |
