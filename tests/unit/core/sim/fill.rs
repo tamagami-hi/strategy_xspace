@@ -2,6 +2,7 @@ use super::*;
 use crate::results::fills::{Fill, FillReason};
 use crate::sim::book::Sim;
 use crate::sim::order::Refusal;
+use crate::sim::quote::Quotes;
 use crate::sim::support::{CE, CLOSE, OPEN, Script, context, order};
 
 fn sim(model: Model) -> Sim<'static> {
@@ -156,4 +157,33 @@ fn at_the_close_an_exit_priced_at_its_decision_fills_there_and_one_unpriced_has_
     let next = exit_at_the_close(Model::NEXT_TOUCH, 9_010);
     assert!(next.filled_at_decision_touch);
     assert_eq!(next.fill_price, 9_010);
+}
+
+#[test]
+fn ltp_never_fills_at_an_untraded_strikes_ltp_and_waits_for_its_first_trade() {
+    let mut script = Script::default();
+    for (second, ltp, volume) in [
+        (OPEN, 10_170, 0),
+        (OPEN + 1, 10_160, 0),
+        (OPEN + 2, 10_120, 40),
+    ] {
+        script.quote(CE, second, ltp, ltp - 20, ltp + 20);
+        script.trading(CE, second, 1_000, volume);
+    }
+    script.at_now(OPEN);
+    let untraded = script.at(&CE, OPEN).unwrap();
+    assert_eq!(Model::Ltp.price(&untraded, Side::Sell), None);
+    assert!(Model::SAME_TOUCH.price(&untraded, Side::Sell).is_some());
+    let mut sim = sim(Model::Ltp);
+    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+        .unwrap();
+    for now in OPEN + 1..=OPEN + 2 {
+        script.at_now(now);
+        sim.fill_pending(&script, now);
+    }
+    let fill = &sim.close_day().fills[0];
+    assert_eq!(
+        (fill.ts, fill.fill_price, fill.fill_delay_seconds),
+        (ms(OPEN + 2), 10_120, 2)
+    );
 }

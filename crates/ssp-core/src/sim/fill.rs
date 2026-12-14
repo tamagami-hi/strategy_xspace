@@ -45,7 +45,10 @@ impl Model {
             Self::Touch { .. } => quote
                 .touch(side)
                 .map(|(price, displayed)| (price, Some(displayed))),
-            Self::Ltp => quote.ltp.map(|price| (price, None)),
+            Self::Ltp => quote
+                .ltp
+                .filter(|_| !quote.untraded())
+                .map(|price| (price, None)),
             Self::Candle { slippage_paise } => {
                 let moved = i64::from(slippage_paise);
                 let price = match side {
