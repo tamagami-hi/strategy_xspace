@@ -98,6 +98,7 @@ describe("an analysis's tables", () => {
     ['exits_stop_sweep', 'change', { change: -7500 }, '-₹75.00'],
     ['exits_target_sweep', 'level', { level: 0.5 }, '50%'],
     ['exits_target_sweep', 'stopped', { stopped: 3 }, '3'],
+    ['exits_stop_sweep', 'best_in_sample', { best_in_sample: true }, 'yes'],
     ['exits_mtm_path', 'mean_open_pnl', { mean_open_pnl: -12_345 }, '-₹123.45'],
     ['exits_mtm_path', 'low', { low: -50_000 }, '-₹500.00'],
     ['exits_mtm_path', 'minute', { minute: 15 }, '15'],

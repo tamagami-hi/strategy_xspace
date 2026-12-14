@@ -29,6 +29,10 @@ const ITEMS: [key: string, group: string][] = [
   ['exits.mfe_share', 'Stops, targets and premium'],
   ['exits.premium_captured', 'Stops, targets and premium'],
   ['exits.mtm_path', 'Stops, targets and premium'],
+  ['exits.stop_in_sample', 'Stops, targets and premium'],
+  ['exits.stop_split_half', 'Stops, targets and premium'],
+  ['exits.target_in_sample', 'Stops, targets and premium'],
+  ['exits.target_split_half', 'Stops, targets and premium'],
   ['triggers.re_entries', 'Triggers and costs'],
   ['triggers.re_entry_net_pnl', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_0pct', 'Triggers and costs'],
@@ -151,6 +155,16 @@ describe("the decision analyses' numbers and figures", () => {
     expect(figureLine('exits_mtm_path')).toContain('as executed')
     expect(figureLine('exits_mtm_path')).toContain('only those that lasted')
     expect(figureLine('exits_mtm_path')).toContain('sides opened at one second are one path')
+  })
+
+  it('lists each best exit in sample just before its split-half pick, with the reading that names the level', () => {
+    expect(itemPlace('exits.stop_in_sample')).toBe(itemPlace('exits.stop_split_half') - 1)
+    expect(itemPlace('exits.target_in_sample')).toBe(itemPlace('exits.target_split_half') - 1)
+    const reading = 'picked at 30% of the credit on the first 2 of 4 days (2 positions), scored on the other 2 (2)'
+    const item = { value: -21_000, n: 4, unit: 'paise', method: 'm', params: { reading, counted: 'positions' } }
+    expect(valueText('exits.stop_split_half', item)).toBe('-₹210.00')
+    expect(methodText(item, 'exits.stop_split_half')).toBe(`m; ${reading}; counted by position`)
+    expect(figureLine('exits_stop_sweep')).toContain('the best level is marked, chosen on the same positions')
   })
 
   it('says each mean bar chart of positions or legs has its interval clustered by day', () => {

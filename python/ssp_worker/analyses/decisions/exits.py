@@ -7,8 +7,15 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions.drawn import drawn
 from ssp_worker.analyses.decisions.exits_drawn import histogram, sweep_figure
 from ssp_worker.analyses.decisions.exits_path import path_parts
+from ssp_worker.analyses.decisions.exits_sweep import (
+    Sweep,
+    fill_of,
+    sweep_items,
+    sweepable,
+    swept,
+    table,
+)
 from ssp_worker.analyses.decisions.held import Book, Held, book_of
-from ssp_worker.analyses.decisions.stats import summary
 from ssp_worker.inputs import View
 from ssp_worker.mean_interval import day_interval
 from ssp_worker.report import item
@@ -18,6 +25,11 @@ MAE = f"{NAME}.mae_share"
 MFE = f"{NAME}.mfe_share"
 CAPTURED = f"{NAME}.premium_captured"
 PATH = f"{NAME}.mtm_path"
+STOP_IN_SAMPLE = f"{NAME}.stop_in_sample"
+STOP_SPLIT_HALF = f"{NAME}.stop_split_half"
+TARGET_IN_SAMPLE = f"{NAME}.target_in_sample"
+TARGET_SPLIT_HALF = f"{NAME}.target_split_half"
+SWEEP_ITEMS = (STOP_IN_SAMPLE, STOP_SPLIT_HALF, TARGET_IN_SAMPLE, TARGET_SPLIT_HALF)
 SHARES = f"{NAME}_shares"
 STOPS = f"{NAME}_stop_sweep"
 TARGETS = f"{NAME}_target_sweep"
@@ -38,24 +50,21 @@ CAPTURED_METHOD = (
 NO_SWEPT = "no position has both a credit and an MAE"
 NO_CREDIT = "no position took a net credit"
 SWEEP = (
-    "a stop added at k% of the credit fires when the position's 1-second MAE reaches "
-    "it and is taken to fill at the level, with the position's own costs; the run's "
-    "own exits stay as they were, so nothing after the stop's firing is read"
+    "a stop added at k% of the credit fires when the position's 1-second MAE, "
+    "marked at the last traded price, reaches it; the price a second later is "
+    "in no file the worker reads (equity.parquet keeps a row a minute), so it "
+    "fills at the level, less the view's slippage percentage on the closing "
+    "value there where the view slips its exits (the position's own exit's "
+    "taken out), with the position's other costs and its charges as run; a "
+    "position with a bought leg then has no closing value at the level and is "
+    "left out; the run's own exits stay as they were, so nothing after the "
+    "stop's firing is read; the best level is in sample, and a split-half pick "
+    "scores it on days it did not see"
 )
 TARGET = (
     "a target added at k% of the credit fires when the position's MFE reaches it, "
-    "filled at the level with the position's own costs; which of a stop and a "
-    "target comes first is not in the files, so each is swept alone"
-)
-SWEEP_COLUMNS = (
-    ("level", pa.float64()),
-    ("stopped", pa.int64()),
-    ("positions", pa.int64()),
-    ("total_net_pnl", pa.float64()),
-    ("mean_net_pnl", pa.float64()),
-    ("low", pa.float64()),
-    ("high", pa.float64()),
-    ("change", pa.float64()),
+    "filled as a stop is; which of a stop and a target comes first is not in the "
+    "files, so each is swept alone"
 )
 SHARE_COLUMNS = (
     ("quantile", pa.float64()),
@@ -78,43 +87,6 @@ def credited(book: Book) -> tuple[list[Held], dict]:
         else:
             left_out[why] = left_out.get(why, 0) + 1
     return kept, dict(sorted(left_out.items()))
-
-
-def swept(held: list[Held], levels: tuple, worst: bool) -> list[dict]:
-    rows = []
-    kept = [
-        row for row in held if not math.isnan(row.net) and not math.isnan(row.gross)
-    ]
-    if not worst:
-        kept = [row for row in kept if not math.isnan(row.mfe)]
-    if not kept:
-        return rows
-    own = sum(row.net for row in kept)
-    for level in levels:
-        nets, fired = [], 0
-        for row in kept:
-            reached = (
-                row.mae <= -level * row.credit
-                if worst
-                else row.mfe >= level * row.credit
-            )
-            fired += reached
-            sign = -1 if worst else 1
-            nets.append(sign * level * row.credit - row.costs if reached else row.net)
-        found = summary(nets, [row.entry_date for row in kept])
-        rows.append(
-            {
-                "level": level,
-                "stopped": int(fired),
-                "positions": len(kept),
-                "total_net_pnl": found["total_net_pnl"],
-                "mean_net_pnl": found["mean_net_pnl"],
-                "low": found["low"],
-                "high": found["high"],
-                "change": found["total_net_pnl"] - own,
-            }
-        )
-    return rows
 
 
 def shares(held: list[Held]) -> dict:
@@ -172,8 +144,12 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     held, left_out = credited(book)
     found = shares(held)
     params = {"counted": book.counted, "left_out": left_out}
-    stops = swept(held, STOP_LEVELS, True)
-    targets = swept(held, TARGET_LEVELS, False)
+    fill = fill_of(view)
+    stopping, aiming = Sweep(True, STOP_LEVELS, fill), Sweep(False, TARGET_LEVELS, fill)
+    stops = swept(sweepable(held, stopping)[0], stopping)
+    targets = swept(sweepable(held, aiming)[0], aiming)
+    stop_in, stop_split = sweep_items(view, held, stopping, book.counted)
+    target_in, target_split = sweep_items(view, held, aiming, book.counted)
     n = len(book.held)
     path, path_table, path_figure = path_parts(view, book)
     figures = {
@@ -199,17 +175,19 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
                 found["captured_share"], captured_days(held), n, params
             ),
             PATH: path,
+            STOP_IN_SAMPLE: stop_in,
+            STOP_SPLIT_HALF: stop_split,
+            TARGET_IN_SAMPLE: target_in,
+            TARGET_SPLIT_HALF: target_split,
         },
         tables={
             SHARES: pa.Table.from_pylist(
                 quantile_rows(found) if held else [],
                 schema=pa.schema(list(SHARE_COLUMNS)),
             ),
-            STOPS: pa.Table.from_pylist(stops, schema=pa.schema(list(SWEEP_COLUMNS))),
+            STOPS: table(stops),
             PATH_TABLE: path_table,
-            TARGETS: pa.Table.from_pylist(
-                targets, schema=pa.schema(list(SWEEP_COLUMNS))
-            ),
+            TARGETS: table(targets),
         },
         figures=drawn(figures),
     )
@@ -217,7 +195,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
 
 ANALYSIS = Analysis(
     NAME,
-    (MAE, MFE, CAPTURED, PATH),
+    (MAE, MFE, CAPTURED, PATH, *SWEEP_ITEMS),
     (SHARES, STOPS, TARGETS, PATH_TABLE),
     (STOP_FIGURE, TARGET_FIGURE, MAE_FIGURE, CAPTURED_FIGURE, PATH_FIGURE),
     compute,

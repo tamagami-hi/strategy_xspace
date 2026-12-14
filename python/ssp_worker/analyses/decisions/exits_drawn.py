@@ -27,6 +27,18 @@ def sweep_figure(rows: list[dict], title: str) -> go.Figure | None:
             line={"dash": "dot"},
         ),
     ]
+    marked = [row for row in rows if row.get("best_in_sample")]
+    if marked:
+        traces.append(
+            go.Scatter(
+                x=[marked[0]["level"] * PERCENT],
+                y=[rupees(marked[0]["total_net_pnl"])],
+                mode="markers",
+                name="best in sample",
+                marker={"size": 12, "symbol": "diamond"},
+                text=["chosen and scored on the same positions"],
+            )
+        )
     layout = plain_layout(title, "% of the credit", "₹ net P&L of the positions")
     return go.Figure(traces, layout=layout)
 

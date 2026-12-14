@@ -19,7 +19,7 @@ export const DECISION_GROUPS = [
   {
     name: 'Stops, targets and premium',
     about:
-      'How far each position went against and for its credit, what a stop or a target there would have booked, and how much of the premium was kept.',
+      'How far each position went against and for its credit, what a stop or a target there would have booked, the best of them in sample beside the one picked on the first half of the days and tried on the second, and how much of the premium was kept.',
     analyses: ['exits'],
   },
   {
@@ -55,6 +55,10 @@ export const DECISION_ITEMS: Record<string, string> = {
   'exits.mfe_share': 'Best open P&L over the credit, median',
   'exits.premium_captured': 'Premium kept, mean share of the credit',
   'exits.mtm_path': 'Positions with a minute path of their open P&L',
+  'exits.stop_in_sample': 'Best stop in sample, change in net P&L',
+  'exits.stop_split_half': 'Stop picked on the first half, change in net P&L on the second',
+  'exits.target_in_sample': 'Best target in sample, change in net P&L',
+  'exits.target_split_half': 'Target picked on the first half, change in net P&L on the second',
   'triggers.re_entries': 'Legs entered again',
   'triggers.re_entry_net_pnl': 'Net P&L per re-entered leg, mean',
   'cost_sensitivity.net_pnl_at_0pct': 'Net P&L at 0% slippage, charges as run',
@@ -111,11 +115,11 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   ],
   exits_stop_sweep: [
     'A stop at each share of the credit',
-    'The net P&L had every position been stopped when its worst open loss reached each share of its credit.',
+    "The net P&L had every position been stopped when its worst open loss reached each share of its credit, filled at that level less the view's slippage percentage; the best level is marked, chosen on the same positions.",
   ],
   exits_target_sweep: [
     'A target at each share of the credit',
-    'The net P&L had every position been closed when its best open P&L reached each share of its credit.',
+    "The net P&L had every position been closed when its best open P&L reached each share of its credit, filled at that level less the view's slippage percentage; the best level is marked, chosen on the same positions.",
   ],
   exits_mae: ['Worst open P&L over the credit', "How far each position went against it, as a share of its credit."],
   exits_premium_captured: ['Premium kept', 'The gross P&L of each position as a share of the credit it took.'],
