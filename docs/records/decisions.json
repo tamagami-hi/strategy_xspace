@@ -4780,15 +4780,21 @@
       "group": "engine",
       "text": "Strategies may use a trading-session DTE: the trading sessions left to the expiry, counted from the holiday table, for filters and conditions; calendar DTE (ENG-9) stays for IV and Greeks. Each strategy chooses which DTE it uses; stored runs stay on calendar DTE so their results don't change. When Tuesday's expiry moves to Monday because of a holiday, Monday is session DTE 0 and Friday is session DTE 1. A day whose sessions the holiday table doesn't cover reads its session DTE unknown, naming the missing year (row 244).",
       "since": "2026-12-14",
-      "status": "decided, not built: board row 48",
-      "state": "decided, not built",
+      "status": "Built (E8 T2, 50d1d7e, round 10): dte_basis drives the in-run DTE filter and the expression's dte; positional DTE, the days table and special sessions wait on Q262 to Q264.",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T15:19:40.395Z",
+      "on": "2026-12-14T22:14:24.577Z",
       "said": "Row 244: Add a trading-session DTE, counted from the holiday table, for filters and conditions, and keep calendar DTE for IV and Greeks. Each strategy chooses which DTE it uses. Stored runs stay on calendar DTE so their results don't change. Example: when Tuesday's expiry moves to Monday because of a holiday, Monday is session DTE0 and Friday is session DTE1.",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "statusVia": {
+        "session": "5e45d67d-0259-4555-9c15-d1a9237befca",
+        "track": "main",
+        "agent": "claude-opus-5-5 (local)",
+        "at": "2026-12-14T22:14:24.577Z"
       }
     },
     {
@@ -4828,15 +4834,21 @@
       "group": "plans",
       "text": "The option simulator's manual book keeps PRJ-11's fills (the last traded price of the second, no delay, no slippage) and can show charges (STT, the exchange's, SEBI's, stamp duty, GST and a chosen brokerage plan, from the tables a run reads), off until turned on, so its P&L can read net of costs (row 248).",
       "since": "2026-12-14",
-      "status": "decided, not built: board row 48",
-      "state": "decided, not built",
+      "status": "Built (E8 T2, 329c2d6 and 7a9801b, round 10): the manual book's charges, off until turned on, brokerage per freeze slice; the order grouping waits on Q252.",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T15:19:41.827Z",
+      "on": "2026-12-14T22:14:24.907Z",
       "said": "Keep PRJ-11, add charges as an option (Recommended)",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "statusVia": {
+        "session": "5e45d67d-0259-4555-9c15-d1a9237befca",
+        "track": "main",
+        "agent": "claude-opus-5-5 (local)",
+        "at": "2026-12-14T22:14:24.907Z"
       }
     }
   ],

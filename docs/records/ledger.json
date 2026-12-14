@@ -11652,21 +11652,94 @@
         {
           "id": "1 the audit's fix round",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "The Duet Rust audit's fixes (review of claude/strategy-space-work at 9b4fd5d), after board rows 45 and 47 land. Board row 48."
+          "status": "landed",
+          "commit": "7e3ad61",
+          "also": [
+            "05f8c29",
+            "0a4720f",
+            "0f8b260",
+            "1afc4a5",
+            "3b06a8f",
+            "4612c31",
+            "479da62",
+            "4ed1ab7",
+            "57f0e94",
+            "6ed5015",
+            "7096c4f",
+            "7c71b8e",
+            "88f1ad8",
+            "91e8a42",
+            "9a3e033",
+            "9c251e7",
+            "a1198ad",
+            "a15c779",
+            "a39101b",
+            "a5e8941",
+            "b2dc82a",
+            "b776a74",
+            "bbdaf88",
+            "be566a1",
+            "c40bf76",
+            "c866ae7",
+            "cae1880",
+            "dc09a06",
+            "df9bf99",
+            "e2e9abc",
+            "f574d58",
+            "f68e256",
+            "fa18aa9"
+          ],
+          "brief": "The Duet Rust audit's fixes (review of claude/strategy-space-work at 9b4fd5d), after board rows 45 and 47 land. Board row 48.",
+          "deferred": [
+            {
+              "what": "the audit's item 5: no ATM, or ATM within a tolerance, when the spot sits far from every listed strike (Q249)",
+              "parked": {
+                "why": "waits on the operator's answer to Q249; meanwhile ATM is the nearest listed strike",
+                "owner": "operator"
+              }
+            },
+            {
+              "what": "round 10's review findings N1 to N6 (board row 49)",
+              "to": "E8:4 round 10's review findings"
+            }
+          ],
+          "landedAt": "2026-12-14T22:13:27.310Z"
         },
         {
           "id": "2 the audit's answers",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2dae80c",
+          "also": [
+            "19215e2",
+            "21f96e8",
+            "329c2d6",
+            "50d1d7e",
+            "679bc14",
+            "7a9801b",
+            "a2aa434",
+            "cdccaff",
+            "e46dc78",
+            "f665422"
+          ],
           "brief": "Rows 244 to 248 (docs/engine/reports/2026-12-14/rust-audit-answers.md): a trading-session DTE beside calendar DTE (SPEC-27); a crossing compares with the last fully known pair, each cross carrying its gap, the report listing days with gaps (SPEC-28); an order above the freeze quantity charged per slice (SIM-29, C2's freeze table); the manual book's charges as an option (PRJ-19). Board row 48.",
           "cites": [
             "SPEC-27",
             "SPEC-28",
             "SIM-29",
             "PRJ-19"
+          ],
+          "landedAt": "2026-12-14T22:13:28.105Z"
+        },
+        {
+          "id": "4 round 10's review findings",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The local review of round 10 (board row 49), for the cloud: N1 a stored run read by the reader alone, never re-validated against later rules, and a new run or replay attach of a saved version that no longer validates refused with its issues (422), not 500; N2 the replay's options_held and held_legs read the book as of the second (RA-R1's class); N3 a kept key repeats only an answer that booked; N5 a test that a crossing never fires across a day boundary (SPEC-28); N6 crossed_label's words, note_crossed under every model, session_dte's covered years; and a child killed by signal 11 under its address-space limit named as the memory limit (D4).",
+          "cites": [
+            "SPEC-28",
+            "SIM-29"
           ]
         },
         {
@@ -12291,6 +12364,18 @@
     {
       "commit": "1cae587",
       "note": "the board: rows 45 and 47 landed, and round 9's line"
+    },
+    {
+      "commit": "8e53219",
+      "note": "CLAUDE.md's standing block after rows 45 and 47 landed"
+    },
+    {
+      "commit": "594ba9e",
+      "note": "the cloud's row 48 questions, rows 249 to 274"
+    },
+    {
+      "commit": "022fee6",
+      "note": "the board: round 10 landed, row 49 for its review's findings, Q275"
     }
   ]
 }
