@@ -13,7 +13,7 @@ The answers to the questions of `round-6-questions.md`: rows 215 to 220, sent wh
 ## The rows
 
 - **Q215: hold the rows (the operator; ENG-13, new; rule 9).**
-  - **Why:** the live release (`626e890cd`) reads `lot_sizes`, `charges` and `brokerage_plans` through `InstrumentKind::from_name`, which knows six kinds and not `stock_option`.
+  - **Why:** the live release (`bf7394333`, 0.1.1-dev.1281; first written here as `626e890cd`) reads `lot_sizes`, `charges` and `brokerage_plans` through `InstrumentKind::from_name`, which knows six kinds and not `stock_option`.
     - Any `stock_option` row makes its whole tables read fail (`db/tables.rs`, `TablesError::Unknown`), so no run could be priced.
     - A deploy whose health gate fails rolls back automatically, and the database is never rolled back (release_manager's README).
   - **So:**
