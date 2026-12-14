@@ -118,7 +118,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `btst` | `exit_next_day_at` (a time) | holds overnight and exits at that time on the next trading day; `exit_time` must be `null` |
 | `positional` | `entry_dte`, `exit_dte` (whole numbers 0 to 40), `exit_at` (a time) | enters on the day whose DTE is `entry_dte` and exits at `exit_at` on the day whose DTE is `exit_dte`; `entry_dte` below `exit_dte` is `E_DTE` |
 
-DTE counts calendar days to the chain's expiry, 0 on expiry day, so a DTE that falls on a weekend matches no session (`W_DTE_NO_SESSION`). An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
+DTE counts calendar days to the chain's expiry, 0 on expiry day, so a DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
 
 ## Timing
 
@@ -353,4 +353,4 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_FILTER` | a VIX filter with a negative value or an unknown `op`, `at` or `origin`; an unknown regime or label; a weekday or date that is not one |
 | `E_SLIPPAGE`, `W_SLIPPAGE_UNSET` | a negative slippage percentage; no percentage set |
 | `W_DTE_NO_EXPIRY` | a `dte` filter on an equity-only strategy |
-| `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since the archive's index futures start on 2026-08-10; an option hold that could reach its expiry; a positional DTE that falls on a weekend |
+| `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since the archive's index futures start on 2026-08-10; an option hold that could reach its expiry; a positional DTE that falls on a weekend before some expiry the archive holds |

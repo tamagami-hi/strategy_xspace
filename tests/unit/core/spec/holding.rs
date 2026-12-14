@@ -144,37 +144,23 @@ fn options_warn_when_the_scheduled_hold_can_reach_expiry() {
 }
 
 #[test]
-fn usual_expiry_weekends_are_warnings_not_a_rewritten_dte_or_guessed_calendar() {
-    let nifty = hold(positional(json!(3), json!(2), "15:15:00"), |_| {});
-    assert!(found(
-        &nifty,
-        "W_DTE_NO_SESSION",
-        "/strategy_type/entry_dte"
-    ));
-    assert!(found(&nifty, "W_DTE_NO_SESSION", "/strategy_type/exit_dte"));
-    assert!(nifty.valid());
-    let sensex = hold(positional(json!(4), json!(1), "15:15:00"), |doc| {
-        doc["underlying"]["name"] = json!("SENSEX")
-    });
-    assert!(found(
-        &sensex,
-        "W_DTE_NO_SESSION",
-        "/strategy_type/entry_dte"
-    ));
-    assert!(!found(
-        &sensex,
-        "W_DTE_NO_SESSION",
-        "/strategy_type/exit_dte"
-    ));
-    let unknown = hold(positional(json!(3), json!(2), "15:15:00"), |doc| {
-        doc["underlying"]["name"] = json!("NIFTYNXT50")
-    });
-    assert!(
-        !unknown
+fn a_weekend_dte_is_not_rewritten_and_validation_alone_guesses_no_expiry_weekday() {
+    for name in ["NIFTY", "SENSEX", "NIFTYNXT50"] {
+        let held = hold(positional(json!(3), json!(2), "15:15:00"), |doc| {
+            doc["underlying"]["name"] = json!(name)
+        });
+        assert!(held.valid(), "{:?}", held.issues);
+        let weekend = held
             .issues
             .iter()
-            .any(|issue| issue.code == "W_DTE_NO_SESSION")
-    );
+            .any(|issue| issue.code == "W_DTE_NO_SESSION");
+        assert!(!weekend, "{name} {:?}", held.issues);
+        let document = held.document.unwrap();
+        assert_eq!(
+            strategy_type(&document),
+            positional(json!(3), json!(2), "15:15:00")
+        );
+    }
 }
 
 #[test]

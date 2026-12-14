@@ -5,6 +5,7 @@ use crate::calendar::days::index_days;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::costs::support::seeded_charges;
 use serde_json::{Value, json};
+use time::macros::date;
 
 fn catalogue(bench: &Bench) -> Catalogue {
     let days = index_days(&bench.archive).unwrap();
@@ -113,4 +114,59 @@ fn a_backtestable_underlying_has_no_issue_and_its_reasons_are_its_traded_instrum
         ["no_tradable_instrument"]
     );
     assert!(listed(&named("NIFTYX"), &listed_names).is_none());
+}
+
+fn held_from(entry_dte: i64, exit_dte: i64) -> Document {
+    edited(|json| {
+        json["strategy_type"] = json!({
+            "type": "positional", "entry_dte": entry_dte, "exit_dte": exit_dte, "exit_at": "15:15:00"
+        });
+        json["timing"]["exit_time"] = Value::Null;
+    })
+}
+
+fn weekend_warnings(issues: &[Issue]) -> Vec<(&str, &str)> {
+    let warned = issues
+        .iter()
+        .filter(|issue| issue.code == "W_DTE_NO_SESSION");
+    warned
+        .map(|issue| (issue.path.as_str(), issue.message.as_str()))
+        .collect()
+}
+
+#[test]
+fn a_positional_dte_on_a_weekend_is_counted_against_each_expiry_the_archive_holds() {
+    let bench = Bench::archive();
+    write_day_file(&bench.archive, "NIFTY", "2026-10-30", "2026-11-05", &[]);
+    let listed_names = catalogue(&bench);
+    let entry = listed(&example(), &listed_names).unwrap();
+    assert_eq!(
+        entry.option_expiries,
+        [
+            date!(2026 - 09 - 01),
+            date!(2026 - 11 - 03),
+            date!(2026 - 11 - 05)
+        ]
+    );
+    let thursday_only = check_underlying(&held_from(5, 1), &listed_names);
+    assert_eq!(
+        weekend_warnings(&thursday_only),
+        [(
+            "/strategy_type/entry_dte",
+            "in 1 of the 3 expiries the archive holds for NIFTY (2026-11-05), this DTE falls on a weekend, so that cycle has no session for it"
+        )]
+    );
+    let tuesdays = check_underlying(&held_from(3, 0), &listed_names);
+    assert_eq!(
+        weekend_warnings(&tuesdays),
+        [(
+            "/strategy_type/entry_dte",
+            "in 2 of the 3 expiries the archive holds for NIFTY (2026-09-01, 2026-11-03), this DTE falls on a weekend, so those cycles have no session for it"
+        )]
+    );
+    assert_eq!(
+        weekend_warnings(&check_underlying(&held_from(6, 1), &listed_names)),
+        []
+    );
+    assert!(tuesdays.iter().all(Issue::is_warning));
 }

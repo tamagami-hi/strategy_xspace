@@ -125,6 +125,7 @@ fn minutes_only(kind: UnderlyingKind, name: &str, read: Vec<&'static str>) -> Un
         reasons: vec![Reason::new("minutes_only", None, message)],
         sources: vec![MINUTES],
         minute_instruments: read,
+        option_expiries: Vec::new(),
     }
 }
 

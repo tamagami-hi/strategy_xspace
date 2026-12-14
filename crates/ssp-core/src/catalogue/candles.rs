@@ -98,6 +98,7 @@ fn candle_entry(
         },
         sources: vec![MINUTES],
         minute_instruments: vec![OPTIONS],
+        option_expiries: Vec::new(),
     }
 }
 

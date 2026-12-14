@@ -85,6 +85,7 @@ pub(crate) fn candle_stock_entry(
         reasons: Vec::new(),
         sources: vec![MINUTES],
         minute_instruments,
+        option_expiries: Vec::new(),
     }
 }
 

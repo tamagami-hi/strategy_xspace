@@ -11,7 +11,7 @@ use crate::catalogue::sources::{mark_seconds, sort_entries};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::registry::table::Registry;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 const INDEX: &str = "index";
@@ -98,7 +98,10 @@ fn index_entry(
     let exchange = exchange_of(UnderlyingKind::Index, name);
     let mut instruments = Vec::new();
     let (mut untrusted_days, mut unregistered_days) = (Vec::new(), Vec::new());
+    let mut option_expiries = Vec::new();
     if let Some(days) = days {
+        let expiries: BTreeSet<Date> = days.iter().filter_map(|day| day.expiry_date()).collect();
+        option_expiries = expiries.into_iter().collect();
         let source = format!("{INDICES}/{name}");
         let trusted = days.iter().filter(|day| !day.axis_untrusted()).count() as u64;
         let reasons = option_reasons(inputs, query, underlying, exchange, days, trusted);
@@ -141,6 +144,7 @@ fn index_entry(
         reasons: level,
         sources: Vec::new(),
         minute_instruments: Vec::new(),
+        option_expiries,
     }
 }
 
@@ -161,6 +165,7 @@ fn india_vix(nifty: Underlying, days: &[&IndexDay]) -> UnderlyingEntry {
         reasons: vec![Reason::new("no_tradable_instrument", None, message)],
         sources: Vec::new(),
         minute_instruments: Vec::new(),
+        option_expiries: Vec::new(),
     }
 }
 

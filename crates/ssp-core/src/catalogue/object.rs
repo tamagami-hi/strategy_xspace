@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::collections::BTreeMap;
+use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Catalogue {
@@ -28,6 +29,8 @@ pub struct UnderlyingEntry {
     pub reasons: Vec<Reason>,
     pub sources: Vec<&'static str>,
     pub minute_instruments: Vec<&'static str>,
+    #[serde(skip)]
+    pub option_expiries: Vec<Date>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -131,6 +131,7 @@ pub(crate) fn stock_entry(
         reasons: Vec::new(),
         sources: Vec::new(),
         minute_instruments: Vec::new(),
+        option_expiries: Vec::new(),
     }
 }
 

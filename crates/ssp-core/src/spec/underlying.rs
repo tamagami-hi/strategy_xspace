@@ -1,4 +1,5 @@
 use super::document::{Document, Instrument, StrategyType, Underlying};
+use super::holding::dte_weekends;
 use super::issue::{Code, Issue, Pointer};
 use crate::catalogue::object::{Catalogue, Reason, UnderlyingEntry};
 use crate::tables::InstrumentKind;
@@ -72,16 +73,18 @@ pub fn check_underlying(document: &Document, catalogue: &Catalogue) -> Vec<Issue
         let message = format!("the archive holds no {kind} named {name}");
         return vec![Issue::new(Code::Underlying, &path.key(key), message)];
     };
+    let mut issues = dte_weekends(document, name, &entry.option_expiries);
     let held = reasons(document, entry);
     if held.is_empty() {
-        return Vec::new();
+        return issues;
     }
     let named: Vec<String> = held
         .iter()
         .map(|reason| format!("{}: {}", reason.code, reason.message))
         .collect();
     let message = format!("{name} cannot be backtested: {}", named.join("; "));
-    vec![Issue::new(Code::NotBacktestable, &path, message)]
+    issues.push(Issue::new(Code::NotBacktestable, &path, message));
+    issues
 }
 
 #[cfg(test)]
