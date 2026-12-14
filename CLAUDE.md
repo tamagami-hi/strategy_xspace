@@ -48,7 +48,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **42%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 78%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **42%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 79%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -137,7 +137,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | E | E5 the Fibonacci ladder on every chart | main | 1 of 2 tasks landed; main next: 2 close |
 | E | E6 the analytics and CI review of 2026-12-11 | main | 9 of 10 tasks landed; main next: 6 close |
 | E | E7 the second analytics review of 2026-12-14 | main | 4 of 6 tasks landed; main next: 5; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
-| E | E8 the Rust audit of 2026-12-14 | main | 0 of 3 tasks landed; main next: 1 the audit's fix round |
+| E | E8 the Rust audit of 2026-12-14 | main | 2 of 4 tasks landed; main next: 4 round 10's review findings; 1 the audit's fix round landed in part: round 10's review findings N1 to N6 (board row 49); 1 the audit's fix round: 1 parked |
 
 Tracks: none, work lands on main. Open questions: none; the next row is 121.
 <!-- /tally:standing -->
