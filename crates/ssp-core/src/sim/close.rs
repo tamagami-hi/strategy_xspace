@@ -9,16 +9,16 @@ use serde_json::json;
 
 impl Sim<'_> {
     pub fn close_day(mut self) -> Day {
-        self.end_session();
+        self.end_session(false);
         self.into_day()
     }
 
-    pub(super) fn end_session(&mut self) {
+    pub(super) fn end_session(&mut self, carries: bool) {
         let proxy = SpotProxy::missing(self.context.date, self.context.close_second);
         self.settle_expiry(self.context.close_second, &proxy);
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
-            if waiting.priced.is_none() && waiting.opens {
+            if waiting.opens && (waiting.priced.is_none() || !carries) {
                 self.event(
                     waiting.decided,
                     "entry_unfilled",

@@ -1,7 +1,10 @@
+use crate::backtest::input::FillModel;
 use crate::backtest::support::{Bench, edited, fields};
 use crate::clock::unix_second;
 use crate::results::fills::{Fill, FillReason, Side};
 use crate::sim::book::Sim;
+use crate::sim::fill::Model;
+use crate::sim::order::Context;
 use crate::sim::support::{CE, OPEN, Script, context, order};
 use crate::spec::document::Document;
 use time::macros::{date, time};
@@ -85,6 +88,52 @@ fn after_the_document_s_end_an_entry_still_pending_is_left_to_the_close() {
     assert!(!sim.has_pending_exit());
     let day = sim.close_day();
     assert!(day.fills.is_empty());
+    assert!(
+        day.events
+            .iter()
+            .any(|event| event.kind == "entry_unfilled")
+    );
+}
+
+#[test]
+fn an_entry_priced_at_the_last_stepped_second_is_not_charged_without_a_trade() {
+    let date = date!(2026 - 10 - 21);
+    let document = edited(|json| {
+        json["session"]["end"] = "15:20:00".into();
+        json["timing"]["entry"]["at"] = "15:15:01".into();
+        json["timing"]["exit_time"] = "15:19:00".into();
+        json["timing"]["no_reentry_after"] = serde_json::Value::Null;
+    });
+    let mut run = fields(date, date);
+    run.fill_model = FillModel::SameTouch;
+    let simulated = Bench::examples().simulate(&document, run, None);
+    assert!(simulated.fills.is_empty());
+    assert!(simulated.trades.is_empty());
+    assert_eq!(simulated.days[0].charges, Some(0));
+    let unfilled = simulated
+        .events
+        .iter()
+        .filter(|event| event.kind == "entry_unfilled")
+        .count();
+    assert_eq!(unfilled, 2);
+}
+
+#[test]
+fn under_ltp_an_entry_priced_but_not_applied_at_the_close_is_dropped_with_no_charge() {
+    let mut script = Script::default();
+    let context = Context {
+        model: Model::Ltp,
+        ..context()
+    };
+    let mut sim = Sim::new(context, "NIFTY", 1, 1);
+    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
+    script.at_now(OPEN);
+    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+        .unwrap();
+    let day = sim.close_day();
+    assert!(day.fills.is_empty());
+    assert!(day.trades.is_empty());
+    assert_eq!(day.totals.charges, Some(0));
     assert!(
         day.events
             .iter()

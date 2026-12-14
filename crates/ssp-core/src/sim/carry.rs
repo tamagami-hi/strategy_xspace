@@ -120,7 +120,7 @@ impl<'a> Sim<'a> {
     }
 
     pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
-        self.end_session();
+        self.end_session(true);
         let exposed = !self.open.is_empty() || !self.fills.is_empty() || !self.trades.is_empty();
         if final_day {
             let mut carried = Carried {
