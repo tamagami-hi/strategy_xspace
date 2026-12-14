@@ -12,7 +12,15 @@ use serde_json::json;
 enum ArmedBy {
     Leg,
     Overall,
-    Lazy,
+    Lazy { by: usize, on: ReentryOn },
+}
+
+fn on_name(on: ReentryOn) -> &'static str {
+    match on {
+        ReentryOn::StopLoss => "stop_loss",
+        ReentryOn::Target => "target",
+        ReentryOn::Both => "both",
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -192,13 +200,16 @@ impl Strategy<'_> {
         if counted {
             self.legs[index].reentries += 1;
         }
-        let reason = if armed.by == ArmedBy::Lazy {
+        let reason = if matches!(armed.by, ArmedBy::Lazy { .. }) {
             FillReason::Entry
         } else {
             FillReason::ReEntry
         };
         if self.open(view, sim, now, index, reason, armed.action(leg)) {
             self.legs[index].armed = None;
+            if let ArmedBy::Lazy { by, on } = armed.by {
+                self.adjusted(index, by, on, now.second);
+            }
             if let Some(trigger) = self.trigger_of(index, leg, armed) {
                 let recheck = Recheck::Price {
                     trigger,
@@ -240,17 +251,21 @@ impl Strategy<'_> {
         let matches = reentry.on == ReentryOn::Both || reentry.on == on;
         if matches && self.legs[index].reentries < limit {
             self.legs[index].armed = Some(Armed::new(reentry.kind, ArmedBy::Leg, t));
-            let named = match on {
-                ReentryOn::StopLoss => "stop_loss",
-                ReentryOn::Target => "target",
-                ReentryOn::Both => "both",
-            };
+            let named = on_name(on);
             self.event(t, "re_entry_armed", Some(index), json!({ "on": named }));
         }
     }
 
-    pub(super) fn open_lazy(&mut self, sim: &Sim<'_>, by: &Leg, names: &[String], t: u64) {
+    pub(super) fn open_lazy(&mut self, sim: &Sim<'_>, by: usize, on: ReentryOn, t: u64) {
         let document = self.rules.document;
+        let Some(stopped) = document.leg_at(by) else {
+            return;
+        };
+        let names = if on == ReentryOn::StopLoss {
+            &stopped.on_stop_loss.open_lazy
+        } else {
+            &stopped.on_target.open_lazy
+        };
         for name in names {
             let Some(index) = document.lazy_index(name) else {
                 continue;
@@ -268,9 +283,18 @@ impl Strategy<'_> {
             } else {
                 ReentryKind::ReAsap
             };
-            self.legs[index].armed = Some(Armed::new(kind, ArmedBy::Lazy, t));
-            self.event(t, "lazy_armed", Some(index), json!({ "by": by.id }));
+            self.legs[index].armed = Some(Armed::new(kind, ArmedBy::Lazy { by, on }, t));
+            let detail = json!({ "by": stopped.id, "on": on_name(on) });
+            self.event(t, "lazy_armed", Some(index), detail);
         }
+    }
+
+    fn adjusted(&mut self, index: usize, by: usize, on: ReentryOn, t: u64) {
+        let Some(stopped) = self.rules.document.leg_at(by) else {
+            return;
+        };
+        let detail = json!({ "by": stopped.id, "on": on_name(on) });
+        self.event(t, "adjustment", Some(index), detail);
     }
 
     pub(super) fn arm_overall(&mut self, on: ReentryOn, t: u64) {

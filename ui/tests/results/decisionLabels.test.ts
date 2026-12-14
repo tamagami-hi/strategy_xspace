@@ -36,6 +36,8 @@ const ITEMS: [key: string, group: string][] = [
   ['exits.target_split_half', 'Stops, targets and premium'],
   ['triggers.re_entries', 'Triggers and costs'],
   ['triggers.re_entry_net_pnl', 'Triggers and costs'],
+  ['triggers.adjustments', 'Triggers and costs'],
+  ['triggers.adjustment_net_pnl', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_0pct', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_0_5pct', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_1pct', 'Triggers and costs'],
@@ -65,6 +67,7 @@ const FIGURES: [name: string, group: string][] = [
   ['exits_mtm_path', 'Stops, targets and premium'],
   ['triggers_exit_reason', 'Triggers and costs'],
   ['triggers_re_entry', 'Triggers and costs'],
+  ['triggers_adjustment', 'Triggers and costs'],
   ['cost_sensitivity', 'Triggers and costs'],
 ]
 
@@ -184,6 +187,16 @@ describe("the decision analyses' numbers and figures", () => {
     expect(shownIn('charts_book_mean', [])).toBe(false)
     expect(shownIn('charts_book_mean', ['charts_book_mean'])).toBe(true)
     expect(shownIn('charts_weekday_mean', [])).toBe(true)
+  })
+
+  it("names a strategy's adjustments apart from an adjustment of the result, each scored against holding on", () => {
+    expect(itemLabel('triggers.adjustments')).toBe('Adjustments, each a stop or target that opened lazy legs')
+    expect(itemLabel('triggers.adjustment_net_pnl')).toBe('Net P&L per adjustment over holding on, mean')
+    expect(figureLine('triggers_adjustment')).toContain('lazy legs')
+    expect(BREAKDOWN_CHARTS).toContain('triggers_adjustment')
+    expect(tableTitle('triggers')).toBe('P&L per leg by exit rule, re-entry and adjustment')
+    expect(valueText('triggers.adjustments', { value: 1, n: 2, unit: 'adjustments' })).toBe('1 adjustment')
+    expect(valueText('triggers.adjustments', { value: 3, n: 4, unit: 'adjustments' })).toBe('3 adjustments')
   })
 
   it('titles each window of the plateau map by its window', () => {

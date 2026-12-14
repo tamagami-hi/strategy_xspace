@@ -29,6 +29,7 @@ export interface Happening {
 
 const ENTRIES: readonly string[] = ['entry', 're_entry']
 const SENTENCES: Record<string, string> = {
+  adjustment: 'A stop or target opened a lazy leg',
   breakout: 'The range broke',
   entry_delayed: 'Entry later than its time',
   lazy_armed: 'A lazy leg is armed',

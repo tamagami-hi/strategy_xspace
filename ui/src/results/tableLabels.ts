@@ -49,7 +49,7 @@ const TITLES: Record<string, string> = {
   exits_stop_sweep: 'A stop at each share of the credit',
   exits_target_sweep: 'A target at each share of the credit',
   exits_mtm_path: 'Mean open P&L by minute from the entry, of the positions still open',
-  triggers: 'P&L per leg by exit rule and re-entry',
+  triggers: 'P&L per leg by exit rule, re-entry and adjustment',
   cost_sensitivity: 'Net P&L by slippage percentage, charges as run',
   tail_worst_days: 'The five worst days',
   walk_forward_plateau: 'Each window’s grid in sample',

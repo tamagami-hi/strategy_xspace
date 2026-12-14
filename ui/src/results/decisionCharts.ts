@@ -16,6 +16,7 @@ export const BREAKDOWN_CHARTS = [
   'described_iv_minus_realised',
   'triggers_exit_reason',
   'triggers_re_entry',
+  'triggers_adjustment',
 ]
 
 export const SECTION_CHARTS: Record<string, readonly string[]> = {

@@ -18,6 +18,7 @@ BASE_VIEW = Path("analysis") / "base" / "view"
 EQUITY_FILE = "equity.parquet"
 ENTRY_IV_FILE = "entry_iv.parquet"
 FILLS_FILE = "fills.parquet"
+EVENT_LOG_FILE = "events.parquet"
 NEWEST_MIGRATION = 18
 MAX_ANALYSIS_JOBS = "max_analysis_jobs"
 REQUEUED_AT_OPEN = "requeued_at_open"
@@ -86,7 +87,12 @@ def strategy_of(connection, run: uuid.UUID) -> Strategy:
 
 def run_inputs(owner: uuid.UUID, run: uuid.UUID, data: Path) -> dict:
     folder = data / "users" / str(owner) / "runs" / str(run)
-    named = {"equity": EQUITY_FILE, "entry_iv": ENTRY_IV_FILE, "fills": FILLS_FILE}
+    named = {
+        "equity": EQUITY_FILE,
+        "entry_iv": ENTRY_IV_FILE,
+        "fills": FILLS_FILE,
+        "event_log": EVENT_LOG_FILE,
+    }
     paths = {key: folder / name for key, name in named.items()}
     return {key: str(path) for key, path in paths.items() if path.is_file()}
 

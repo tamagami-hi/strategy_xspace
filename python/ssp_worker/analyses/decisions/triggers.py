@@ -1,6 +1,8 @@
+import numpy as np
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
+from ssp_worker.analyses.decisions.adjusted import Adjusted, adjusted
 from ssp_worker.analyses.decisions.drawn import drawn, mean_bars
 from ssp_worker.analyses.decisions.held import held_of
 from ssp_worker.analyses.decisions.stats import (
@@ -19,6 +21,9 @@ RE_ENTRIES = f"{NAME}.re_entries"
 RE_ENTRY_NET = f"{NAME}.re_entry_net_pnl"
 REASON_FIGURE = f"{NAME}_exit_reason"
 RE_ENTRY_FIGURE = f"{NAME}_re_entry"
+ADJUSTMENTS = f"{NAME}.adjustments"
+ADJUSTMENT_NET = f"{NAME}.adjustment_net_pnl"
+ADJUSTMENT_FIGURE = f"{NAME}_adjustment"
 MOST_RE_ENTRIES = 3
 FIRST = "first entry"
 COUNT_METHOD = "legs entered again by a re-entry rule, of every leg"
@@ -26,10 +31,16 @@ NET_METHOD = (
     "mean net P&L after costs of each re-entered leg, Student 95% interval with "
     "the legs clustered by entry day"
 )
-ADJUSTMENTS = (
-    "the fills name no adjustment but a re-entry: a leg closed by any other rule "
-    "shows under its exit reason, and an adjustment the strategy makes is read there"
+ADJUSTED_METHOD = (
+    "adjustments made, each a stop or a target that opened lazy legs, named in the "
+    "run's decision log; n counts the legs they opened"
 )
+ADJUSTED_NET_METHOD = (
+    "mean net P&L after costs that each adjustment added over holding on without "
+    "it: the legs it opened, summed, Student 95% interval with the adjustments "
+    "clustered by day; what those legs moved in an overall rule is not undone"
+)
+NO_ADJUSTMENT = "no adjustment was made"
 NONE_RE_ENTERED = "no leg was re-entered"
 PER_LEG = "₹ per leg, mean with its 95% interval clustered by day"
 
@@ -72,6 +83,32 @@ def re_entry_item(legs: list, nets: list) -> dict:
     return item(mean, len(chosen), "paise", NET_METHOD, params, ci)
 
 
+def adjustment_items(found: Adjusted, legs: list, nets: list) -> dict:
+    if found.reason is not None:
+        params = {"reason": found.reason}
+        return {
+            ADJUSTMENTS: item(None, 0, "adjustments", ADJUSTED_METHOD, params),
+            ADJUSTMENT_NET: item(None, 0, "paise", ADJUSTED_NET_METHOD, params),
+        }
+    count = len(found.groups)
+    opened = sum(len(group) for group in found.groups)
+    added = [float(np.sum([nets[place] for place in group])) for group in found.groups]
+    days = [legs[group[0]]["entry_date"] for group in found.groups]
+    reason = unread(added, "adjustments")
+    if reason is None and not added:
+        reason = NO_ADJUSTMENT
+    scored = item(None, count, "paise", ADJUSTED_NET_METHOD, {"reason": reason})
+    if reason is None:
+        mean, low, high = day_interval(added, days)
+        params = {"reading": small_text("adjustments")} if count < SMALL_SAMPLE else {}
+        ci = None if low is None else [low, high]
+        scored = item(mean, count, "paise", ADJUSTED_NET_METHOD, params, ci)
+    return {
+        ADJUSTMENTS: item(count, opened, "adjustments", ADJUSTED_METHOD),
+        ADJUSTMENT_NET: scored,
+    }
+
+
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     legs = sorted(
         view.trades.to_pylist(), key=lambda row: (row["entry_ts"], row["trade_id"])
@@ -84,6 +121,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     order = [FIRST] + [re_entry_label(count) for count in range(1, MOST_RE_ENTRIES + 1)]
     labels = [re_entry_label(leg["re_entry_count"]) for leg in legs]
     entries = legs_rows({"breakdown": "re_entry"}, labels, held, nets, order)
+    found = adjusted(view, legs)
+    adjustments = legs_rows({"breakdown": "adjustment"}, found.labels, held, nets)
     re_entered = sum(1 for leg in legs if (leg["re_entry_count"] or 0) > 0)
     columns = [("breakdown", pa.string()), ("bucket", pa.string())]
     columns += [
@@ -104,16 +143,24 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             PER_LEG,
             "legs",
         ),
+        ADJUSTMENT_FIGURE: mean_bars(
+            {None: adjustments},
+            "Net P&L per adjusted leg by the rule that opened it",
+            "adjustment",
+            PER_LEG,
+            "legs",
+        ),
     }
     return Output(
         items={
-            RE_ENTRIES: item(
-                re_entered, len(legs), "legs", COUNT_METHOD, {"reading": ADJUSTMENTS}
-            ),
+            RE_ENTRIES: item(re_entered, len(legs), "legs", COUNT_METHOD),
             RE_ENTRY_NET: re_entry_item(legs, nets),
-        },
+        }
+        | adjustment_items(found, legs, nets),
         tables={
-            NAME: pa.Table.from_pylist(reasons + entries, schema=pa.schema(columns))
+            NAME: pa.Table.from_pylist(
+                reasons + entries + adjustments, schema=pa.schema(columns)
+            )
         },
         figures=drawn(figures),
     )
@@ -121,8 +168,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
 
 ANALYSIS = Analysis(
     NAME,
-    (RE_ENTRIES, RE_ENTRY_NET),
+    (RE_ENTRIES, RE_ENTRY_NET, ADJUSTMENTS, ADJUSTMENT_NET),
     (NAME,),
-    (REASON_FIGURE, RE_ENTRY_FIGURE),
+    (REASON_FIGURE, RE_ENTRY_FIGURE, ADJUSTMENT_FIGURE),
     compute,
 )

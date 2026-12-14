@@ -9,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ssp_worker.entry_iv_inputs import ENTRY_IV
+from ssp_worker.event_log_inputs import EVENT_LOG
 from ssp_worker.fills_inputs import FILLS
 from ssp_worker.inputs import (
     MARKET,
@@ -140,6 +141,16 @@ def with_fills(view, lots=1):
         {"date": row["entry_date"], "lots": lots} for row in view.trades.to_pylist()
     ]
     return replace(view, fills=table_of(rows, FILLS))
+
+
+def with_event_log(view, events):
+    rows = [
+        {"leg": None, "security_id": None}
+        | event
+        | {"detail": json.dumps(event["detail"])}
+        for event in events
+    ]
+    return replace(view, event_log=table_of(rows, EVENT_LOG))
 
 
 def with_smile_entries(view, entries):

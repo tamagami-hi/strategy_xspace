@@ -14,7 +14,15 @@ const MULTIPLE_UNIT = 'multiple of'
 const TURBULENT_UNIT = "share of the run's labelled days that were turbulent"
 const SHARE_UNITS = new Set(['ratio', PROBABILITY_UNIT, 'fraction'])
 const NAMED_UNITS = new Set(['persistence', 'correlation', 'p-value'])
-const COUNTED_UNITS = new Set(['days', 'regimes', 'breaks', 'sessions since the likeliest break', 'positions', 'legs'])
+const COUNTED_UNITS = new Set([
+  'days',
+  'regimes',
+  'breaks',
+  'sessions since the likeliest break',
+  'positions',
+  'legs',
+  'adjustments',
+])
 const PLAIN_RATIOS = new Set(['bootstrap.calmar', 'bootstrap.profit_factor'])
 const FLAG_UNIT = 'flag'
 const PROMISED = 'interval'

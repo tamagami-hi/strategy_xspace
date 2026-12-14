@@ -2,7 +2,7 @@ from datetime import date
 
 import numpy as np
 import pytest
-from builders import day_row, trade_row, view_of
+from builders import day_row, trade_row, view_of, with_event_log
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.decisions import triggers
@@ -18,6 +18,42 @@ def legs_view(rows):
         for place, (net, changed) in enumerate(rows)
     ]
     return view_of([day_row(day, 1) for day in DAYS], trades)
+
+
+def at(day, seconds):
+    return int(day.strftime("%s")) * 1000 + seconds * 1000
+
+
+def lazy(day, seconds, leg, security_id):
+    return {
+        "leg": leg,
+        "security_id": security_id,
+        "entry_ts": at(day, seconds),
+        "entry_date": day,
+    }
+
+
+def logged(kind, day, seconds, leg, security_id, detail):
+    return {
+        "ts": at(day, seconds),
+        "date": day,
+        "kind": kind,
+        "leg": leg,
+        "security_id": security_id,
+        "detail": detail,
+    }
+
+
+def armed(day, seconds, on, leg=2, by="ce_short"):
+    return logged("lazy_armed", day, seconds, leg, None, {"by": by, "on": on})
+
+
+def adjustment(day, seconds, leg, security_id, on, by="ce_short"):
+    return logged("adjustment", day, seconds, leg, security_id, {"by": by, "on": on})
+
+
+def adjusted_view(rows, events):
+    return with_event_log(legs_view(rows), events)
 
 
 def rows_of(output, breakdown):
@@ -67,7 +103,6 @@ def test_without_a_re_entry_its_earnings_say_so():
     found = output.items[triggers.RE_ENTRY_NET]
     assert found["value"] is None
     assert found["params"]["reason"] == "no leg was re-entered"
-    assert "adjustment" in output.items[triggers.RE_ENTRIES]["params"]["reading"]
 
 
 def test_an_unknown_leg_leaves_the_earnings_unknown():
@@ -77,8 +112,14 @@ def test_an_unknown_leg_leaves_the_earnings_unknown():
     assert found["params"]["reason"] == "legs of unknown P&L: 1 of 2"
 
 
-def test_the_figures_draw_both_breakdowns():
-    view = legs_view([(100, {"exit_reason": "target", "re_entry_count": 1})])
+def test_the_figures_draw_every_breakdown():
+    view = adjusted_view(
+        [
+            (100, {"exit_reason": "target", "re_entry_count": 1}),
+            (-40, lazy(DAYS[1], 5, 2, 7)),
+        ],
+        [armed(DAYS[1], 4, "stop_loss"), adjustment(DAYS[1], 4, 2, 7, "stop_loss")],
+    )
     figures = triggers.compute(view, NONE, {}).figures
     assert sorted(figures) == sorted(triggers.ANALYSIS.figures)
     axes = {
@@ -86,3 +127,99 @@ def test_the_figures_draw_both_breakdowns():
         for figure in figures.values()
     }
     assert axes == {"₹ per leg, mean with its 95% interval clustered by day"}
+
+
+def two_adjustments(third=None):
+    return adjusted_view(
+        [
+            (100, {}),
+            (-300, lazy(DAYS[1], 61, 2, 7)),
+            (500, lazy(DAYS[0], 31, 2, 8)),
+            (
+                -100,
+                lazy(DAYS[0], 32, 3, 9) | (third or {}),
+            ),
+        ],
+        [
+            armed(DAYS[1], 59, "stop_loss"),
+            adjustment(DAYS[1], 60, 2, 7, "stop_loss"),
+            armed(DAYS[0], 29, "target", by="pe_short"),
+            armed(DAYS[0], 29, "target", leg=3, by="pe_short"),
+            adjustment(DAYS[0], 30, 2, 8, "target", by="pe_short"),
+            adjustment(DAYS[0], 30, 3, 9, "target", by="pe_short"),
+        ],
+    )
+
+
+def test_each_adjustment_is_scored_by_what_its_legs_added_over_holding_on():
+    output = triggers.compute(two_adjustments(), NONE, {})
+    count = output.items[triggers.ADJUSTMENTS]
+    assert (count["value"], count["n"], count["unit"]) == (2, 3, "adjustments")
+    earned = output.items[triggers.ADJUSTMENT_NET]
+    assert earned["value"] == pytest.approx(np.mean([400, -300]))
+    assert earned["n"] == 2
+    assert earned["ci"][0] < earned["value"] < earned["ci"][1]
+    assert earned["params"]["reading"].startswith("fewer than 30 adjustments:")
+
+
+def test_each_adjusted_leg_is_counted_under_the_rule_that_opened_it():
+    rows = rows_of(triggers.compute(two_adjustments(), NONE, {}), "adjustment")
+    assert list(rows) == ["after ce_short's stop loss", "after pe_short's target"]
+    assert rows["after ce_short's stop loss"]["legs"] == 1
+    assert rows["after pe_short's target"]["legs"] == 2
+    assert rows["after pe_short's target"]["mean_net_pnl"] == 200.0
+
+
+def test_an_adjustment_matches_its_own_leg_entered_at_or_after_its_decision():
+    view = adjusted_view(
+        [
+            (-50, lazy(DAYS[0], 10, 2, 7)),
+            (70, lazy(DAYS[0], 21, 2, 7)),
+            (90, lazy(DAYS[0], 40, 2, 7)),
+        ],
+        [armed(DAYS[0], 19, "stop_loss"), adjustment(DAYS[0], 20, 2, 7, "stop_loss")],
+    )
+    output = triggers.compute(view, NONE, {})
+    assert output.items[triggers.ADJUSTMENT_NET]["value"] == 70.0
+    assert output.items[triggers.ADJUSTMENTS]["n"] == 1
+
+
+def test_an_adjusted_leg_of_unknown_p_l_leaves_the_score_unknown():
+    output = triggers.compute(two_adjustments({"net_pnl": None}), NONE, {})
+    found = output.items[triggers.ADJUSTMENT_NET]
+    assert found["value"] is None
+    assert found["params"]["reason"] == "adjustments of unknown P&L: 1 of 2"
+    assert output.items[triggers.ADJUSTMENTS]["value"] == 2
+
+
+def test_a_log_without_lazy_legs_made_no_adjustment():
+    view = adjusted_view([(100, {})], [])
+    output = triggers.compute(view, NONE, {})
+    assert output.items[triggers.ADJUSTMENTS]["value"] == 0
+    found = output.items[triggers.ADJUSTMENT_NET]
+    assert found["value"] is None
+    assert found["params"]["reason"] == "no adjustment was made"
+    assert "adjustment" not in {
+        row["breakdown"] for row in output.tables["triggers"].to_pylist()
+    }
+
+
+UNNAMED = {
+    "no log": (None, "the run keeps no decision log to name its adjustments"),
+    "older engine": (
+        [logged("lazy_armed", DAYS[0], 1, 2, None, {"by": "ce_short"})],
+        "the run's engine did not name adjustments: run it again to score them",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", UNNAMED)
+def test_a_log_that_cannot_name_every_adjustment_leaves_them_unknown(name):
+    events, reason = UNNAMED[name]
+    view = legs_view([(100, {})])
+    if events is not None:
+        view = with_event_log(view, events)
+    output = triggers.compute(view, NONE, {})
+    for key in (triggers.ADJUSTMENTS, triggers.ADJUSTMENT_NET):
+        assert output.items[key]["value"] is None
+        assert output.items[key]["params"]["reason"] == reason

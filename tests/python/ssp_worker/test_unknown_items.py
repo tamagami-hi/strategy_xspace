@@ -15,6 +15,7 @@ from builders import (
     table_of,
     trade_row,
     view_of,
+    with_event_log,
     with_fills,
 )
 
@@ -46,6 +47,7 @@ NEEDS_NO_NET = {
     "exits.mfe_share",
     "exits.premium_captured",
     "triggers.re_entries",
+    "triggers.adjustments",
     "events.event_day",
     "events.kind",
 }
@@ -75,7 +77,7 @@ def in_session(view):
 def known_view():
     view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
     view = every_entry_at(in_session(view), ENTRY_IV)
-    return read_events(CALENDAR, with_fills(view))
+    return with_event_log(read_events(CALENDAR, with_fills(view)), [])
 
 
 def view_with_an_unknown_day():
@@ -90,7 +92,7 @@ def view_with_an_unknown_day():
     trades[0] = trades[0] | {"net_pnl": None, "charges": None}
     rows = [gap_row(day) for day in gap_days(HISTORY, FIRST)] + rows
     view = in_session(view_of(rows, trades, MARKET, **HELD))
-    return read_events(CALENDAR, every_entry_at(view, ENTRY_IV))
+    return with_event_log(read_events(CALENDAR, every_entry_at(view, ENTRY_IV)), [])
 
 
 VIEWS = {
@@ -131,6 +133,7 @@ def test_the_known_view_knows_all_but_its_rule_regimes_and_an_empty_tercile(know
         "entry.dte0_less_dte1",
         "exits.mtm_path",
         "triggers.re_entry_net_pnl",
+        "triggers.adjustment_net_pnl",
         "tail.worst_intraday_on_margin",
     }
 

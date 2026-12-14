@@ -92,12 +92,7 @@ impl Strategy<'_> {
                 }
                 SquareOff::Partial => {
                     self.arm(index, leg, on, t);
-                    let opens = if on == ReentryOn::StopLoss {
-                        &leg.on_stop_loss
-                    } else {
-                        &leg.on_target
-                    };
-                    self.open_lazy(sim, leg, &opens.open_lazy, t);
+                    self.open_lazy(sim, index, on, t);
                     if on == ReentryOn::StopLoss {
                         self.trail_to_breakeven(sim, index, t);
                     }

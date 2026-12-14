@@ -24,7 +24,8 @@ export const DECISION_GROUPS = [
   },
   {
     name: 'Triggers and costs',
-    about: 'What each exit rule and each re-entry earned after costs, and the net P&L at other slippage percentages.',
+    about:
+      'What each exit rule, each re-entry and each adjustment earned after costs, and the net P&L at other slippage percentages.',
     analyses: ['triggers', 'cost_sensitivity'],
   },
   {
@@ -61,6 +62,8 @@ export const DECISION_ITEMS: Record<string, string> = {
   'exits.target_split_half': 'Target picked on the first half, change in net P&L on the second',
   'triggers.re_entries': 'Legs entered again',
   'triggers.re_entry_net_pnl': 'Net P&L per re-entered leg, mean',
+  'triggers.adjustments': 'Adjustments, each a stop or target that opened lazy legs',
+  'triggers.adjustment_net_pnl': 'Net P&L per adjustment over holding on, mean',
   'cost_sensitivity.net_pnl_at_0pct': 'Net P&L at 0% slippage, charges as run',
   'cost_sensitivity.net_pnl_at_0_5pct': 'Net P&L at 0.5% slippage, charges as run',
   'cost_sensitivity.net_pnl_at_1pct': 'Net P&L at 1% slippage, charges as run',
@@ -129,6 +132,10 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   ],
   triggers_exit_reason: ['By exit rule', 'The mean net P&L per leg after costs of each rule that closed it.'],
   triggers_re_entry: ['By re-entry', 'The mean net P&L per leg after costs of the first entry and each re-entry.'],
+  triggers_adjustment: [
+    'By adjustment',
+    'The mean net P&L per leg after costs of the lazy legs each stop or target opened, by the rule that opened them: what each adjustment added over holding on without it.',
+  ],
   cost_sensitivity: [
     'Net P&L by slippage percentage, charges as run',
     "The view's net P&L at 0, 0.5, 1 and 2% slippage, applied as the run's adjustment applies it, less the charges as run, not charged again at the moved prices.",

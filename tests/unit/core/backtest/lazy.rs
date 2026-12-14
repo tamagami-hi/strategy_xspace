@@ -1,5 +1,8 @@
-use super::leg_risk::{Row, bare, ms, pct, put_time_exit, run};
+use super::leg_risk::{DAY_1, Row, bare, ms, pct, put_time_exit, run};
+use crate::backtest::support::{Bench, fields};
+use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FillReason, Side};
+use crate::results::table::read_table;
 use crate::spec::document::Document;
 use crate::spec::support::example_a;
 use serde_json::{Value, json};
@@ -190,4 +193,70 @@ fn the_overall_mtm_counts_an_open_lazy_leg() {
             (filled, decided, 2, Side::Buy, 13_615, FillReason::OverallSl),
         ]
     );
+}
+
+fn logged(document: &Document, kind: &str) -> Vec<(i64, Option<u16>, Value)> {
+    let (folder, _) = Bench::examples().run(document, fields(DAY_1, DAY_1));
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    events
+        .into_iter()
+        .filter(|event| event.kind == kind)
+        .map(|event| {
+            let detail = serde_json::from_str(&event.detail).unwrap();
+            (event.ts, event.leg, detail)
+        })
+        .collect()
+}
+
+fn adjustments(document: &Document) -> Vec<(i64, Option<u16>, Value)> {
+    logged(document, "adjustment")
+}
+
+#[test]
+fn a_lazy_leg_armed_names_the_rule_that_armed_it() {
+    assert_eq!(
+        logged(&opened_on_the_stop(|_| {}), "lazy_armed"),
+        [(
+            ms(time!(11:42:17)),
+            Some(2),
+            json!({ "by": "ce_short", "on": "stop_loss" })
+        )]
+    );
+}
+
+#[test]
+fn a_lazy_leg_opened_by_a_stop_is_named_an_adjustment_at_its_decision() {
+    assert_eq!(
+        adjustments(&opened_on_the_stop(|_| {})),
+        [(
+            ms(time!(11:42:18)),
+            Some(2),
+            json!({ "by": "ce_short", "on": "stop_loss" })
+        )]
+    );
+}
+
+#[test]
+fn a_lazy_leg_opened_by_a_target_names_the_target() {
+    let document = bare(|doc| {
+        doc["legs"][1]["risk"]["target"] = json!({ "type": "premium", "level_paise": 8_000 });
+        doc["legs"][1]["on_target"] = json!({ "open_lazy": ["hedge"] });
+        doc["lazy_legs"] = json!([hedge("CE")]);
+    });
+    assert_eq!(
+        adjustments(&document),
+        [(
+            ms(time!(11:42:17)),
+            Some(2),
+            json!({ "by": "pe_short", "on": "target" })
+        )]
+    );
+}
+
+#[test]
+fn a_lazy_leg_that_never_opens_is_no_adjustment() {
+    let document = opened_on_the_stop(|doc| {
+        doc["timing"]["no_reentry_after"] = json!("11:00:00");
+    });
+    assert_eq!(adjustments(&document), []);
 }
