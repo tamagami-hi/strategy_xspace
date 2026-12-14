@@ -676,7 +676,10 @@
           "track": "main",
           "status": "planned",
           "also": [],
-          "brief": "plan §11 tasks 10 and 11 short of the operator's own calculator reading and gate. Moved from track margin to main on 2026-12-08 when the track closed; its code is all on main."
+          "brief": "plan §11 tasks 10 and 11 short of the operator's own calculator reading and gate. Moved from track margin to main on 2026-12-08 when the track closed; its code is all on main.",
+          "cites": [
+            "ANA-15"
+          ]
         }
       ]
     },
@@ -9930,7 +9933,7 @@
           "deferred": [
             {
               "what": "Minutes offered for a stock's futures and options (G1), BSE stock futures registered (G2), the per-second replay's refusal (G3), OPTSTK lots and charges (Q186), a stock as an index (Q187), overnight options (Q188), candle_fills (Q189)",
-              "to": "E1:11 stocks on candles, finished"
+              "to": "E1:11"
             }
           ],
           "landedAt": "2026-12-13T16:41:29.015Z"
@@ -9984,11 +9987,11 @@
           "deferred": [
             {
               "what": "the chosen type wins (G6, Q199), candle marks on candle days only and the adjacent-day carry test (G7, Q204), memory restarting at a change of source (Q200)",
-              "to": "E1:12 hybrid by the chosen type"
+              "to": "E1:12"
             },
             {
               "what": "hybrid sweeps, walk-forwards and hold-outs (Q201)",
-              "to": "E1:14 stock and hybrid sweeps, walk-forwards and hold-outs"
+              "to": "E1:14"
             }
           ],
           "landedAt": "2026-12-13T16:41:29.350Z"
@@ -10009,7 +10012,7 @@
           "deferred": [
             {
               "what": "bars built from 1MIN wherever it holds the day, before an own coarse file (BAR-8 restated, G10)",
-              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+              "to": "E1:13"
             }
           ],
           "landedAt": "2026-12-13T16:41:29.735Z"
@@ -10032,7 +10035,7 @@
           "deferred": [
             {
               "what": "a bar's .volume on candles from the minute volume (G11, Q182)",
-              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+              "to": "E1:13"
             }
           ],
           "landedAt": "2026-12-13T16:41:30.099Z"
@@ -10057,7 +10060,7 @@
           "deferred": [
             {
               "what": "settlement from the 1MIN closes on coarse runs (SIM-25 restated), the contract's tick floor (SIM-27 restated, G13), a per-second view's floor (Q179), SIM-20's next-frame entry (Q183)",
-              "to": "E1:13 bars, settlement and floors from the 1-minute file"
+              "to": "E1:13"
             }
           ],
           "landedAt": "2026-12-13T16:41:30.473Z"
@@ -10083,62 +10086,14 @@
           "deferred": [
             {
               "what": "Minutes offered for a stock's futures and option legs (G1)",
-              "to": "E1:11 stocks on candles, finished"
+              "to": "E1:11"
             },
             {
               "what": "the chosen type winning on a day both hold (G6)",
-              "to": "E1:12 hybrid by the chosen type"
+              "to": "E1:12"
             }
           ],
           "landedAt": "2026-12-13T16:41:30.872Z"
-        },
-        {
-          "id": "11 stocks on candles, finished",
-          "track": "-",
-          "status": "planned",
-          "also": [],
-          "brief": "round-5-answers.md G1 (Minutes offered for a stock's futures and option legs), G2 (BSE stock futures registered and charged by their own exchange), G3 (a stock-option strategy refused by name in the per-second replay), Q186 (OPTSTK lots from Dhan, StockOption in ALL, stock-option charges seeded unverified), Q187 (a stock as an index: every timeframe, VWAP, India VIX), Q188 (stock options held overnight), Q189 (candle_fills written). Tests first.",
-          "cites": [
-            "PRJ-17",
-            "SID-5",
-            "SIM-8",
-            "SIM-27"
-          ]
-        },
-        {
-          "id": "12 hybrid by the chosen type",
-          "track": "-",
-          "status": "planned",
-          "also": [],
-          "brief": "G6 and Q199: the chosen type wins on a day both hold, the other fills the days it lacks, each day naming its source; Both is two runs each on its own data. G7: candle marks only on a hybrid run's candle days, and a carry test on adjacent days with the local fixture (Q204, row 41). Q200: memory restarts at a change of source. Q202: an archive day left out runs on candles where they hold it.",
-          "cites": [
-            "ENG-12",
-            "PRJ-17"
-          ]
-        },
-        {
-          "id": "13 bars, settlement and floors from the 1-minute file",
-          "track": "-",
-          "status": "planned",
-          "also": [],
-          "brief": "G10 (BAR-8 restated: build from 1MIN wherever it holds the day; SIM-25 restated: settle from the 1MIN closes), G11 (a bar's volume on candles; SIM-20's next-frame entry for a condition true at the first frame, Q183), G13 (SIM-27 restated: the contract's tick, from Dhan's TICK_SIZE), Q179 (a per-second view's slippage at the floor). Tests first; per-second runs unchanged.",
-          "cites": [
-            "BAR-8",
-            "SIM-25",
-            "SIM-26",
-            "SIM-27",
-            "SIM-20"
-          ]
-        },
-        {
-          "id": "14 stock and hybrid sweeps, walk-forwards and hold-outs",
-          "track": "-",
-          "status": "planned",
-          "also": [],
-          "brief": "Q201: a stock strategy, and hybrid sweeps, walk-forwards and hold-outs, as E1 T1 built the ohlc ones.",
-          "cites": [
-            "ENG-12"
-          ]
         },
         {
           "id": "15",
@@ -10149,7 +10104,7 @@
             "117646f",
             "9feb516"
           ],
-          "brief": "A replay follows a strategy on a candle day (SIM-28, the operator's answer to Q210): the same rules as that day's minutes-only run, labelled as minute data; opened from a run it takes the run's candle settings, from the picker it asks for them with no defaults; WAITS_FOR_OHLC and ON_CANDLES go. Board row 43, H3 of docs/engine/reports/2026-12-13/round-6-answers.md.",
+          "brief": "a replay follows a strategy on a candle day (SIM-28, the operator's answer to Q210): the same rules as that day's minutes-only run, labelled as minute data; opened from a run it takes the run's candle settings, from the picker it asks for them with no defaults; WAITS_FOR_OHLC and ON_CANDLES go. Board row 43, H3 of docs/engine/reports/2026-12-13/round-6-answers.md.",
           "paths": [
             "crates/ssp-app/src/http/replays/**",
             "crates/ssp-app/src/replay/**",
@@ -10250,6 +10205,13 @@
             "dc4dac0",
             "f5b24ae"
           ],
+          "brief": "stocks on candles, finished: round-5-answers.md G1 (Minutes offered for a stock's futures and option legs), G2 (BSE stock futures registered and charged by their own exchange), G3 (a stock-option strategy refused by name in the per-second replay), Q186 (OPTSTK lots from Dhan, StockOption in ALL, stock-option charges seeded unverified), Q187 (a stock as an index: every timeframe, VWAP, India VIX), Q188 (stock options held overnight), Q189 (candle_fills written). Tests first.",
+          "cites": [
+            "PRJ-17",
+            "SID-5",
+            "SIM-8",
+            "SIM-27"
+          ],
           "deferred": [
             {
               "what": "the stock-option rows held until the health gate (J1, ENG-13), delivery STT for a stock option (J2, SIM-6), NSE's imports reading OPTSTK (J3), a stock's VWAP with an option leg from its EQUITY minutes (J4), India VIX whatever the origin (J5)",
@@ -10270,6 +10232,11 @@
             "baf159b",
             "d6ac038"
           ],
+          "brief": "hybrid by the chosen type: G6 and Q199: the chosen type wins on a day both hold, the other fills the days it lacks, each day naming its source; Both is two runs each on its own data. G7: candle marks only on a hybrid run's candle days, and a carry test on adjacent days with the local fixture (Q204, row 41). Q200: memory restarts at a change of source. Q202: an archive day left out runs on candles where they hold it.",
+          "cites": [
+            "ENG-12",
+            "PRJ-17"
+          ],
           "landedAt": "2026-12-14T05:31:45.001Z"
         },
         {
@@ -10285,6 +10252,14 @@
             "6b6987e",
             "7776b24"
           ],
+          "brief": "bars, settlement and floors from the 1-minute file: G10 (BAR-8 restated: build from 1MIN wherever it holds the day; SIM-25 restated: settle from the 1MIN closes), G11 (a bar's volume on candles; SIM-20's next-frame entry for a condition true at the first frame, Q183), G13 (SIM-27 restated: the contract's tick, from Dhan's TICK_SIZE), Q179 (a per-second view's slippage at the floor). Tests first; per-second runs unchanged.",
+          "cites": [
+            "BAR-8",
+            "SIM-25",
+            "SIM-26",
+            "SIM-27",
+            "SIM-20"
+          ],
           "landedAt": "2026-12-14T05:31:45.339Z"
         },
         {
@@ -10299,6 +10274,10 @@
             "d6eb3a7",
             "e218e42",
             "edbb55c"
+          ],
+          "brief": "stock and hybrid sweeps, walk-forwards and hold-outs: Q201, a stock strategy, and hybrid sweeps, walk-forwards and hold-outs, as E1 T1 built the ohlc ones.",
+          "cites": [
+            "ENG-12"
           ],
           "deferred": [
             {
@@ -10916,23 +10895,10 @@
           "deferred": [
             {
               "what": "the per-unit Greeks total weighted by lots (G5, Q193), the server's risk_reward read (Q176), quotes_kept and the ladder line's own shade (G12)",
-              "to": "E3:12 the simulator's last fixes"
+              "to": "E3:12"
             }
           ],
           "landedAt": "2026-12-13T16:41:31.654Z"
-        },
-        {
-          "id": "12 the simulator's last fixes",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "round-5-answers.md G5 (the per-unit Greeks total weighted by lots, labelled per unit of the lot size; Q193), Q176 (the server's risk_reward read, the page's own sum dropped), Q195 (an alert set past its level says so), G12's quotes_kept flag and the ladder line's own shade. Tests first.",
-          "cites": [
-            "UI-19",
-            "UI-20",
-            "PRJ-18",
-            "PRJ-15"
-          ]
         },
         {
           "id": "12",
@@ -10942,6 +10908,13 @@
           "also": [
             "20a8538",
             "8c08733"
+          ],
+          "brief": "the simulator's last fixes: round-5-answers.md G5 (the per-unit Greeks total weighted by lots, labelled per unit of the lot size; Q193), Q176 (the server's risk_reward read, the page's own sum dropped), Q195 (an alert set past its level says so), G12's quotes_kept flag and the ladder line's own shade. Tests first.",
+          "cites": [
+            "UI-19",
+            "UI-20",
+            "PRJ-18",
+            "PRJ-15"
           ],
           "landedAt": "2026-12-14T05:31:46.459Z"
         },
@@ -11154,7 +11127,7 @@
           "deferred": [
             {
               "what": "ssp-app's own daily check of the candle root (G4), an unregistered day named (G12), the measured registration (row 169, local), Q184's key form (local)",
-              "to": "E4:9 ids follow the candles, finished"
+              "to": "E4:9"
             }
           ],
           "landedAt": "2026-12-13T16:41:31.227Z"
@@ -11183,24 +11156,14 @@
           "landedAt": "2026-12-13T14:27:30.833Z"
         },
         {
-          "id": "9 ids follow the candles, finished",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "G4 (ssp-app checks the candle root itself, at most once a day after the session, beside the mark; Q191), G12 (an unregistered candle day reads unregistered; files over 400 lines split). Local: the measured registration on the test stack (row 169) and Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA.",
-          "cites": [
-            "SID-4",
-            "SID-6",
-            "SID-7"
-          ]
-        },
-        {
           "id": "10",
           "track": "main",
           "status": "planned",
           "also": [],
           "brief": "The local parts of ids following the candles: the measured registration on the test stack (row 169, check register --candles) and Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA. Local session.",
           "cites": [
+            "SID-4",
+            "SID-5",
             "SID-6",
             "SID-7"
           ]
@@ -11216,6 +11179,12 @@
             "32dfb11",
             "d594b38",
             "f6a8af7"
+          ],
+          "brief": "ids follow the candles, finished: G4 (ssp-app checks the candle root itself, at most once a day after the session, beside the mark; Q191), G12 (an unregistered candle day reads unregistered; files over 400 lines split); H4, H5 of round 6. The local parts (the measured registration, Q184's key form) went to E4 T10.",
+          "cites": [
+            "SID-4",
+            "SID-6",
+            "SID-7"
           ],
           "deferred": [
             {
@@ -11430,22 +11399,6 @@
           "landedAt": "2026-12-13T14:27:31.607Z"
         },
         {
-          "id": "5 attribution in every run",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "ANA-39: an attribution job queued like queue_margin, so every run carries Greek P&L attribution. After the board's other rows.",
-          "covers": [
-            "E6-attribution"
-          ],
-          "cites": [
-            "ANA-39"
-          ],
-          "accept": [
-            "a new run's result shows theta against gamma without asking"
-          ]
-        },
-        {
           "id": "7 the worker's answers",
           "track": "main",
           "status": "landed",
@@ -11471,21 +11424,10 @@
           "deferred": [
             {
               "what": "the ATM IV at entry (ANA-41, Q178), an event's underlying (G8), the MTM path's survivors and per-side books (G9), the clustered-interval title (G12), the copy script (Q206)",
-              "to": "E6:8 the worker's last fixes"
+              "to": "E6:8"
             }
           ],
           "landedAt": "2026-12-13T16:41:32.107Z"
-        },
-        {
-          "id": "8 the worker's last fixes",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "ANA-41 (the engine writes each position's ATM IV at entry; the variance premium reads it), G8 (an event's underlying; P&L by event day matches it), G9 (the MTM path says it shows the positions still open, and sums a per-side book's sides), G12 (charts_leg_mean's title says clustered by day), Q206 (the test stack copies market_event_spans). Tests first.",
-          "cites": [
-            "ANA-41",
-            "ANA-40"
-          ]
         },
         {
           "id": "9",
@@ -11522,6 +11464,16 @@
             "c248366",
             "e77cd59"
           ],
+          "brief": "attribution in every run: ANA-39, an attribution job so every run carries Greek P&L attribution, worked once per run and read by its adjustments, candle days from the 1MIN files (H1, H2 of round 6).",
+          "covers": [
+            "E6-attribution"
+          ],
+          "cites": [
+            "ANA-39"
+          ],
+          "accept": [
+            "a new run's result shows theta against gamma without asking"
+          ],
           "deferred": [
             {
               "what": "a future or equity leg's attribution on a candle day from its own minute file (J8), and ANA-39's words on an adjustment's slippage in the docs (J7)",
@@ -11539,6 +11491,11 @@
             "070f721",
             "6c1c6f0",
             "e3b1df3"
+          ],
+          "brief": "the worker's last fixes: ANA-41 (the engine writes each position's ATM IV at entry; the variance premium reads it), G8 (an event's underlying; P&L by event day matches it), G9 (the MTM path says it shows the positions still open, and sums a per-side book's sides), G12 (charts_leg_mean's title says clustered by day), Q206 (the test stack copies market_event_spans). Tests first.",
+          "cites": [
+            "ANA-41",
+            "ANA-40"
           ],
           "landedAt": "2026-12-14T05:31:47.577Z"
         },
@@ -11561,6 +11518,55 @@
           "status": "planned",
           "also": [],
           "brief": "The docs, the build log record, the checks."
+        }
+      ]
+    },
+    {
+      "id": "E7",
+      "stage": "E",
+      "group": "engine",
+      "name": "the second analytics review of 2026-12-14",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "R7-R1 to R7-R3: the worker's items dropped or moved (the last day's IV and VIX rank, the walk-forward efficiency to the window table, the described-day group)."
+        },
+        {
+          "id": "2",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "R7-F1 to R7-F4: a hold's implied variance on a trading-time clock, the filter's percentile from India VIX at entry, the stop and target sweep with slippage and split halves, the volatility-targeted size capped at 2x and in whole lots."
+        },
+        {
+          "id": "3",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "R7-A1 to R7-A6: the scorecard first on Performance, Sharpe on the peak margin, the edge's stability over time, breakdowns by side, time held and weekday, each bucket's sign in both halves, each adjustment named and scored."
+        },
+        {
+          "id": "4",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The local review's fixes L1 to L8 and ANA-42 (board row 47, docs/engine/reports/2026-12-14/round-7-answers.md): the adjustment scored against holding on with the stopped leg's prices from a market read; the trading clock's share from nights before the entry; the duplicate Calmar dropped; the edge windows by exit day; 'no level fired'; lots from each position's own entry fills; analysisLabels.ts under 400 lines; the docs.",
+          "cites": [
+            "ANA-42",
+            "ANA-12"
+          ]
+        },
+        {
+          "id": "5",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "close"
         }
       ]
     }
@@ -12149,6 +12155,10 @@
     {
       "commit": "cbb6861",
       "note": "the answers to rows 226 to 235 and the board after round 7"
+    },
+    {
+      "commit": "e386c88",
+      "note": "CLAUDE.md's standing block after round 7 landed"
     }
   ]
 }

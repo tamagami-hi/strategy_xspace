@@ -590,8 +590,16 @@
       "section": "Decided",
       "text": "**The candle files follow the proposed contract** ([candles-plan](next/candles-plan.md) §3: folders by timeframe, segment and underlying; the timeframe and the instrument's identity in the header; nothing written as zero that was not captured), **stored date-wise, one file per day,** for whatever tickvault downloads (1-minute data and any other timeframe the broker gives). **Nothing reads candles until tickvault has written them;** the reader is then built here against the real files (was row 18).",
       "since": "the operator, 2026-10-29",
-      "status": "decided, not built: waits on tickvault's files",
-      "state": "decided, not built"
+      "status": "built: the contract in C1 T1 (23afd66), written by tools/fyers (D69) and read by ssp-core since D73 and C1",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-14T13:38:35.122Z",
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:35.122Z"
+      }
     },
     {
       "id": "FEED-1",
@@ -667,8 +675,16 @@
       "section": "1. The engine",
       "text": "**The data mode is chosen per run:** per-second snapshots (detail a strategy needs within the minute) or OHLC candles (lighter to compute and read).",
       "since": "the operator, 2026-10-29",
-      "status": "partly built in A5 (`65d05dd`): per-second runs; an `ohlc` or `hybrid` run is refused until tickvault writes candle files (the market data library's BAR-4): [simulator](next/simulator.md) §1, §2",
-      "state": "partly built"
+      "status": "built: per-second in A5 (65d05dd), ohlc in C1 (23afd66, d02eccf), hybrid in E1 T5 (39038d7)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-14T13:38:35.570Z",
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:35.570Z"
+      }
     },
     {
       "id": "ENG-4",
@@ -835,15 +851,15 @@
       "section": "3. The simulator",
       "text": "**Lot sizes and charges come from admin tables,** each row effective from a date: STT, exchange transaction charges, SEBI fee, stamp duty, GST and brokerage, per instrument kind. They are seeded from [the researched values](../plans/reference/indian-market-costs-and-contracts.md), each row marked unverified until the operator confirms it.",
       "since": "the operator, 2026-10-29 (was row 15)",
-      "status": "partly built: the tables and their seeds (A0, 61fc509, cc4c79c), the simulator's reading (A4, 39c1cf7), lot rows day by day (D59, fa8b54d); the charge rows stay unverified until the operator confirms them",
-      "state": "partly built",
+      "status": "built: the tables and seeds (A0), the simulator's reading (A4), lots by day (D59 fa8b54d), stock-option rows by ENG-13's seed step (round 7, b059d3d); rows stay unverified until the operator confirms them",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T05:48:05.603Z",
+      "on": "2026-12-14T13:38:36.081Z",
       "statusVia": {
-        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
-        "agent": "claude-opus-5-5 (operator session)",
-        "at": "2026-12-03T05:48:05.603Z"
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:36.081Z"
       }
     },
     {
@@ -1265,10 +1281,16 @@
       "section": "5. Analytics",
       "text": "**A book's margin is valued on the latest SPAN file published before each moment,** never one that did not yet exist, so `i1` holds until `i2` appears, then `i2` to `i5` in turn. The margin then changes at each fill and at each new file, and `M_t` is the peak over both. Each day names the files it used, each file is parsed once into a compact table that analyses read, and the figure is checked against a broker's calculator on a few real positions before it is trusted (was row 54).",
       "since": "the operator, 2026-11-05",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built in C2 (eae3204, c89e5f3, 1fabd6e); the check against a broker's calculator waits for the operator (C2 T10)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-11-05T13:22:27.633Z"
+      "on": "2026-12-14T13:38:36.665Z",
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:36.665Z"
+      }
     },
     {
       "id": "ANA-16",
@@ -2819,10 +2841,10 @@
       "section": "4. Deployment and the edge",
       "text": "**The old copies of `market/` and `registry/` that DEP-12's move left in `/srv/dev_stack/STRATEGY_SPACE/data` (marked `.ssp-moved`) are deleted once no kept rollback release is older than D59** (`0.1.1-dev.1187`; `keep_releases` is 3): the deploy that leaves only D59 or later releases kept removes them, and a deploy that still keeps an older release leaves them. Nothing else deletes them.",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, not built (answers Q-83)",
-      "state": "decided, not built",
+      "status": "built in D64 (7ce5018, dc6050e); it runs at the deploy that keeps only D59 or later releases",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T03:11:55.499Z",
+      "on": "2026-12-14T13:38:37.252Z",
       "said": "Asked when a release may delete the old copies (after a set time, once no kept rollback release predates D59, or only on the operator's word), and recommended the second: \"Yes, all four\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -2840,7 +2862,13 @@
       "paths": [
         "release_manager/**",
         "docs/manual/containers-and-deployment.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:37.252Z"
+      }
     },
     {
       "id": "SPEC-18",
@@ -2873,10 +2901,10 @@
       "section": "5. Analytics",
       "text": "**A strategy's trade figures count positions, not legs.** A position is a book's round trip from flat to flat: it starts when a book opens anything while flat and ends when that book is flat again. A leg's re-entry or a lazy leg opened while the book holds anything belongs to it; with `books: \"per_side\"` each side's book has its own positions; two entries that overlap in one shared book are one position; an exit and an entry in the same second are two positions. Its P&L, charges and slippage are its legs' sums, its holding time runs from its first entry to its last exit, and its worst and best open P&L are those of its legs together. Every trade figure counts positions: trades, win rate and its interval, average win and loss, payoff ratio, profit factor, expectancy per trade, largest win and loss, SQN, trade streaks and the runs test, edge ratio, average holding time, cost per trade, P&L per lot, the trade Monte Carlo, and the worker's binomial win-rate test, Kelly, optimal f and the bootstrap's trade items. The trade list stays one row per leg, with its position; the by-leg breakdown stays. A single-leg strategy's figures are unchanged. Old runs show positions without a rerun.",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, not built (answers Q-86)",
-      "state": "decided, not built",
+      "status": "built in D63 (2347539, 9fcc42e, 4d213bb)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T03:11:56.638Z",
+      "on": "2026-12-14T13:38:37.849Z",
       "said": "Shown on run 01a239b9 that by leg the win rate is 45% against 58.6% by position, the profit factor 1.41 against 2.83 and the Monte Carlo drawdown p50 ₹20,963 against ₹5,307, and asked to change the trade figures to count positions: \"Yes, plan it\". Then shown two definitions, (a) flat to flat on each book, recommended, (b) only the legs one decision opened: \"Yes, all four\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -2907,7 +2935,13 @@
         "docs/engine/next/analytics-plan.md",
         "docs/engine/completed/analytics/analytics-worker.md",
         "docs/manual/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:37.849Z"
+      }
     },
     {
       "id": "UI-14",
@@ -2987,10 +3021,10 @@
       "section": "Decided",
       "text": "**History before the archive comes from FYERS Prime once, by a downloader in this repository's `tools/fyers`; tickvault's end-of-day 1-minute save comes later.** The downloader takes, at 1 minute, NIFTY and SENSEX: the spot, India VIX if served, the current future and expired weekly options ATM ±15 with OI; 1 Sep to 30 Nov 2026 first, checked minute by minute against the archive, then back to the first dates (NIFTY 2018-10-10, SENSEX 2023-08-07). It writes the archive's exact `.bin` layout through tickvault's own codec, used read-only as a library, into `MARKET_DATA/INDICES_HIS/<INDEX>/<date>.bin` (BAR-4), everything else computed as the engine does for the archive, a missing minute unknown (rule 5). It authenticates with a FYERS non-trading app: the App ID and secret sit in a file the operator places outside git, the operator logs in each day in the browser, and the tool only exchanges the redirect's auth code for the day's token. After it, tickvault gains the daily end-of-day job. The plan, its open points and the research are kept in one file, docs/market_data/reference/fyers-historical-data.md.",
       "since": "2026-12-03",
-      "status": "partly built (D69, 2026-12-04): the downloader, the login and the check are built; the files follow SRC-11 and BAR-5, not BAR-4's layout; the archive check waits on a reader; tickvault's daily end-of-day save comes later",
-      "state": "partly built",
+      "status": "built in this repository: the downloader, login and check in D69 (a6fe361, fdc8089), the candle contract in D73 (8f0fd7f); tickvault's end-of-day 1-minute job is tickvault's own repository's work, later",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T20:38:33.848Z",
+      "on": "2026-12-14T13:39:15.306Z",
       "said": "\"Leave tick vault for now it comes later after strategy space and data is downloaded from fyers.\" Asked where the one-time downloader should live: \"tools fyers is the folder\". Earlier: \"fyers download is a one time thing, we will do it once and then we will make tickvaults to download ohlc 1min data at end of day and save it per day\"; \"i only care about nifty and sensex\".",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3005,10 +3039,10 @@
         "docs/market_data/reference/fyers-historical-data.md"
       ],
       "statusVia": {
-        "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
-        "agent": "claude-opus-5-5 (operator session)",
-        "at": "2026-12-03T20:38:33.848Z"
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:39:15.306Z"
       }
     },
     {
@@ -3017,10 +3051,10 @@
       "section": "4. Entries",
       "text": "**`realised_vol` is annualised by the exchange's sessions in the 365 days before the date,** counted from the calendar as known on that date, never from the run's own range. It is computed by one function that the run and the replay both read, so a day's value no longer changes with the range's end, a later no_data day or a walk-forward window (audit A1, a look-ahead under rule 6).",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, building in D67",
-      "state": "decided, not built",
+      "status": "built in D67 (a7f1d66, 676e7b6)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T08:35:59.154Z",
+      "on": "2026-12-14T13:38:39.117Z",
       "said": "Asked (audit A1) what A an in-run realised_vol should use, recommended the sessions in the 365 days before each date, causal and the same in run and replay, with a fixed 252 as the alternative: \"Yes as recommended\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3038,7 +3072,13 @@
         "crates/ssp-core/src/**",
         "crates/ssp-app/src/replay/**",
         "docs/engine/next/strategy-spec.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:39.117Z"
+      }
     },
     {
       "id": "SPEC-21",
@@ -3046,10 +3086,10 @@
       "section": "4. Entries",
       "text": "**A breakout's prior range is warmed from earlier archive days on a run's first day,** as the replay and the expressions already are, by one mechanism the run, the replay and expressions share; a gap day inside its window makes the range unknown (rule 5). Bar series restart, re-warmed, after a no_data day rather than joining prices across the gap (audit A4, A9).",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, building in D67",
-      "state": "decided, not built",
+      "status": "built in D67 (2bedbed)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T08:35:59.530Z",
+      "on": "2026-12-14T13:38:39.700Z",
       "said": "Asked (audit A4) whether the breakout's prior range should be warmed from earlier archive days on a run's first day and be unknown with a gap day in its window, and (A9) whether bar series reset or continue across a no_data day, recommended warming, unknown on a gap, and restarting bars: \"Yes as recommended\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3068,7 +3108,13 @@
         "crates/ssp-core/src/**",
         "crates/ssp-app/src/replay/**",
         "docs/engine/next/strategy-spec.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:39.700Z"
+      }
     },
     {
       "id": "SIM-15",
@@ -3116,10 +3162,10 @@
       "section": "Decided",
       "text": "**The variance premium compares implied volatility with realised volatility over the time that IV prices** (2026-12-03): the ATM IV seen at a session's open is paired with the spot's return from that open to the next session's open, which is the session itself and the night after it. The night before the open is left out, since IV at the open no longer prices it. Overnight moves stay included, and the intraday one-second realised volatility does not stand in (worker audit H3). Where either open is unknown, the pair is unknown (rule 5). iv_minus_realised's lagged realised volatility stays close-to-close over the 5 returns ending at the previous close (no look-ahead).",
       "since": "2026-12-03",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D68 (9531b49, c9bd505)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T13:21:21.376Z",
+      "on": "2026-12-14T13:38:40.299Z",
       "said": "Use the night after",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3135,7 +3181,13 @@
       "paths": [
         "python/ssp_worker/analyses/options.py",
         "docs/engine/completed/analytics/analytics-worker.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:40.299Z"
+      }
     },
     {
       "id": "SRC-11",
@@ -3169,10 +3221,10 @@
       "section": "Decided",
       "text": "**The worker's market fits warm up on up to 120 sessions before the run's first day** (2026-12-03, Q-88): GARCH, GJR, EGARCH, HAR-RV, the Markov and HMM regimes, the underlying's BOCPD, the IV and VIX ranks and the variance premium read the market table's rows from up to 120 sessions before the run's first day (as many as the table holds) through its last day. Only the run's own days are reported. Nothing after a day is read for that day (no look-ahead), and a session missing inside the window is an unknown row.",
       "since": "2026-12-03",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D68 (00c0d6d)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T13:22:59.537Z",
+      "on": "2026-12-14T13:38:40.919Z",
       "said": "Yes, up to 120",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3181,6 +3233,12 @@
       },
       "confirmed": {
         "at": "2026-12-03T14:10:03.778Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:40.919Z"
       }
     },
     {
@@ -3261,10 +3319,10 @@
       "section": "Expressions",
       "text": "Where a calendar year inside a date's 365-day window has no holiday rows for the exchange, the count of trading sessions before that date is unknown, so realised_vol's annualisation (SPEC-20) reads unknown on that date and names the year whose holiday rows are missing. A year with rows counts weekdays less the rows entered, as before. The operator enters NSE's published holiday lists for the missing years.",
       "since": "2026-12-03",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D67 (676e7b6); the operator enters NSE's holiday lists for the missing years",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T19:19:37.849Z",
+      "on": "2026-12-14T13:38:41.542Z",
       "said": "option B",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -3277,7 +3335,13 @@
       "accept": [
         "a date whose window reaches a year with no holiday rows for its exchange reads realised_vol unknown, with the missing year named, seen failing first",
         "a year with rows gives the same values as before"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:41.542Z"
+      }
     },
     {
       "id": "BAR-6",
@@ -3285,10 +3349,10 @@
       "section": "Decided",
       "text": "**The Fyers candle files take tickvault's chain shape, one frame per minute** (2026-12-04): an index's options day file is laid out as tickvault's index chain file, one frame per minute where tickvault has one per second. It holds the nearest expiry (that day's own on an expiry day) and about 101 strikes: ATM from the day's first spot candle and 50 listed strikes either side, fixed for the day, as tickvault fixes its axis at capture start. Each frame carries the spot's and India VIX's candle and, for every strike's CE and PE, open, high, low, close, volume, OI, IV, delta, gamma, theta and vega, with flags saying which are known. Futures sit in a file of their own, as tickvault keeps them in its F&O matrix. The raw answers keep every strike and expiry, so another expiry or a wider window can be written from them later. BAR-5's candle rules stand: tickvault's framing, no bid, ask or depth, no `ohlc_*` day fields, zstd's checksum. These files replace the all-strike FNO day files; the spot (INDEX) day files stay.",
       "since": "2026-12-04",
-      "status": "built for NIFTY and SENSEX (track fyerschain, ca102b7 to 8f4769e, 2026-12-07): the candle-chain schema 1, a strike on a day's axis once traded by its first spot minute, futures in their own day file; whether stage 2's index F&O and stage 4's stock options follow is Q-91; the files on beonedge are written when frames --stage 1 is rerun",
-      "state": "partly built",
+      "status": "built: the candle-chain schema (track fyerschain, ca102b7 to 8f4769e), fixtures from tools/fyers' writers and ssp-core reading both schemas (D73 b98c61b, 47bb316), four frames a minute (C1 T2 58689fa)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-07T12:54:12.811Z",
+      "on": "2026-12-14T13:38:42.086Z",
       "said": "\"I would like to save them as .bin files frame by frame like how market data downloader writes, but since these are ohlc data, they will include iv and greeks and yes these will have about a 101 strikes per frame, no need to include all, it's just that the raw files are going to have all the data\" and \"Yes exactly like tick vault, just in tickvault it was frames per second and here it's going to be one frame per minute.\"",
       "via": {
         "session": "657f040e-bb6f-42af-8dc7-d832f2c1f447",
@@ -3309,10 +3373,10 @@
         "tools/fyers/**"
       ],
       "statusVia": {
-        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
-        "agent": "claude-opus-5-5",
-        "at": "2026-12-07T12:54:12.811Z"
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:42.086Z"
       }
     },
     {
@@ -3371,10 +3435,10 @@
       "section": "Decided",
       "text": "**The deploy removes the old data/lots copy under DEP-13's rule** (2026-12-07, Q-92): once every kept release is D59 or later, the copy of lots/ that DEP-12's move left marked .ssp-moved in /srv/dev_stack/STRATEGY_SPACE/data is emptied as market/ and registry/ are, through the stack's own container, with the same checks (the mark, the drive folder's .ssp-whole, nothing newer than the mark).",
       "since": "2026-12-07",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in D64 (dc6050e); it runs under DEP-13's rule at a deploy",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-07T14:35:24.682Z",
+      "on": "2026-12-14T13:38:42.732Z",
       "said": "92. yes as you said.",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3386,7 +3450,13 @@
       },
       "paths": [
         "release_manager/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:42.732Z"
+      }
     },
     {
       "id": "SIM-16",
@@ -3394,10 +3464,10 @@
       "section": "Decided",
       "text": "**Strategies run on the FYERS 1-minute candles** (2026-12-07, Q-94): C1's OHLC mode (ENG-3) is built next, after D73, so a backtest can run a builder strategy on the candle files (BAR-5, BAR-6, BAR-7) across the years they hold, filled from the candles. The operator's first use is the spike put credit on NIFTY's 1-minute history. Until it is built, a strategy on a candle day in the replay is refused as D73 builds it.",
       "since": "2026-12-07",
-      "status": "decided, not built: planned for the night shift after D73",
-      "state": "decided, not built",
+      "status": "built: C1's OHLC mode (934fe2a, 8ac230c and C1's other tasks); the replay's refusal ended by SIM-28 (E1 T15 031a1dd)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-07T16:11:29.233Z",
+      "on": "2026-12-14T13:38:43.368Z",
       "said": "Yes, plan it",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3411,7 +3481,13 @@
         "crates/ssp-core/src/sim/**",
         "crates/ssp-core/src/backtest/**",
         "crates/ssp-core/src/candles/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:43.368Z"
+      }
     },
     {
       "id": "SIM-17",
@@ -3419,10 +3495,10 @@
       "section": "Decided",
       "text": "**Weekly-option strategies are tested on the FYERS candles only from when FYERS holds the weeklies** (2026-12-07): FYERS' NIFTY expiries are monthly only through March 2022 (none weekly in 2019–2021; its first weekly is 2022-04-13, and 2022-04-07 is missing), so a weekly strategy's OHLC backtest starts on 2022-04-08, the first day whose nearest expiry FYERS holds is the weekly that traded. The monthly-only years are not used for weekly strategies; a run says which expiry each day's chain held (SIM-16).",
       "since": "2026-12-07",
-      "status": "decided, not built: C1's OHLC mode and its first study follow it",
-      "state": "decided, not built",
+      "status": "in force: a rule for the operator's studies, named in the simulator plan (C1 T1, 23afd66); no code refuses an earlier range",
+      "state": "in force",
       "by": "operator",
-      "on": "2026-12-07T16:19:31.997Z",
+      "on": "2026-12-14T13:38:43.946Z",
       "said": "ok, test only from 2022 onwards for weekly.",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3431,6 +3507,12 @@
       },
       "confirmed": {
         "at": "2026-12-07T18:20:19.910Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:43.946Z"
       }
     },
     {
@@ -3464,10 +3546,10 @@
       "group": "engine",
       "text": "On 1-minute candles the candle only says whether a stop was hit; the exit price is calculated, not taken from the candle's high or low. An ohlc run's overall stop, target and trail fill where the book's MTM met its level: each leg at its price interpolated between the frame before and the trigger frame, at the one fraction where the MTM reached the level. A level already passed at a minute's open frame (a gap) fills at the open. The four frames (open, the two extremes, close) are each calculated; the worst and best paths (low_first, high_first) are brackets for analysing trades later, not the result.",
       "since": "2026-12-08",
-      "status": "decided, building as C1 task 21",
-      "state": "decided, not built",
+      "status": "built in C1 T21 (40c94df)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T06:06:41.161Z",
+      "on": "2026-12-14T13:38:44.593Z",
       "said": "\"ohcl data can give if the stoploss (the premium value at which the trade should exit) is hit or not by the low at that minutes candle. the exact value at which the trade should hit the stoploss should be calculated by us not just take the low of the candle as the final result. which is why i had mentioned 4 points (referring to ohlc) so 4 calculations per candle, not the worst or best one, that is to be determined later while analysing the trade.\" Then, to building the overall stop at its level: \"Yes, build it\" (2026-12-08).",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3485,17 +3567,23 @@
       "paths": [
         "crates/ssp-core/src/spec/overall.rs",
         "crates/ssp-core/src/spec/crossing.rs"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:44.593Z"
+      }
     },
     {
       "id": "SIM-19",
       "group": "engine",
       "text": "SIM-18's rule extends to everything an ohlc run reads: a candle's values are a range and a marker, not the values acted on. A condition (entry or exit, a series against a series or a constant, a compound and/or) takes effect at the moment it became true between the frame before and its trigger frame; the spot, option prices, IV and indicators are calculated at that moment from the two frames; an entry picks its strike from that spot and fills there, an exit fills there. Built in the main session (C1 task 22) because opencode's credit is short.",
       "since": "2026-12-08",
-      "status": "decided, building as C1 task 22",
-      "state": "decided, not built",
+      "status": "built in C1 T22 (be110a4) and T23 (b8ba149)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T06:08:51.479Z",
+      "on": "2026-12-14T13:38:45.175Z",
       "said": "\"the same logic goes for iv and everything, not just taking in the candle's values as is but use that as a range and marker to calculate our own spot and entry and as well as exit from it.\" Then, to building it with Claude after task 21: \"Yes, build it here\" (2026-12-08).",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3510,7 +3598,13 @@
         "a condition against a constant and a compound and/or condition take effect where they became true",
         "atm_iv, spot and indicators read at that moment are calculated from the two frames",
         "per-second runs are unchanged"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:45.175Z"
+      }
     },
     {
       "id": "SIM-20",
@@ -3518,10 +3612,10 @@
       "section": "Fills on candles",
       "text": "In an ohlc run, an entry the crossing walk can't place inside the minute (a minute's open frame, a condition the walk can't rebuild, a comparison unknown at either frame) fills at the next frame only if its entry condition still holds there. If it doesn't hold, there is no fill, and the entry is decided again when its condition next becomes true. Entries the walk places still fill at their crossing (SIM-19), and per-second runs are unchanged.",
       "since": "2026-12-08",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in C1 T23 (b8ba149); a condition true at the first frame enters at the next (G11, E1 T13 50c91e8); kept by the operator on Q214",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T07:20:02.115Z",
+      "on": "2026-12-14T13:41:55.184Z",
       "said": "\"entry can be done in the next frame but only if the entry condition is still satisfied.\" (answer to Q-108, 2026-12-08)",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3540,7 +3634,13 @@
         "crates/ssp-core/src/spec/**",
         "crates/ssp-core/src/sim/**",
         "docs/engine/next/simulator.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:55.184Z"
+      }
     },
     {
       "id": "SIM-21",
@@ -3576,10 +3676,10 @@
       "section": "4. Deployment and the edge",
       "text": "After hours StrategySpace may use up to 80% of beonedge and leaves 20% free for its other work: every container's cpus ceiling is at most 0.8 x nproc (6.4 of 8 cores), the test stack's memory ceilings together stay within 0.8 x MemTotal, and the MemAvailable floor is 20% of MemTotal. It replaces the D75 plan's 2-core reserve and its floor of the live floor + 2 GiB (Q-102). The test stack takes it now; live takes it only with D75 T7b, on the operator's go (Q-104).",
       "since": "2026-12-08",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built for the test stack in D75 T7c (45f38a3); its live part was withdrawn by DEP-17 (2026-12-09: live keeps its own settings)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T11:15:07.553Z",
+      "on": "2026-12-14T13:39:14.758Z",
       "said": "\"i would like to use 80% of my vps resources, i think the configs are saved somewhere here (you did saved them i think) with 6 parallel jobs and all.\" Asked whether 80% should also be D75's after-hours rule tonight (Q-102): \"Yes, use 80%\"",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3593,7 +3693,13 @@
         "tests/release/caps.sh checks every cpus <= 0.8 x nproc and the test stack's memory ceilings <= 0.8 x MemTotal",
         "the test stack's memory_floor_mib is seeded as 20% of beonedge's MemTotal",
         "a job waits while MemAvailable minus its budget is under the floor"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:39:14.758Z"
+      }
     },
     {
       "id": "DEP-17",
@@ -3601,10 +3707,10 @@
       "section": "4. Deployment and the edge",
       "text": "D75 changes the test stack only: the live stack keeps its resource settings as they are (DEP-6's caps and its settings rows), so D75 has no live task. The test stack runs its market-hours profile (2 builder, 2 per-user and 2 analysis jobs; app 4 cpus and 6g, worker 3 cpus and 6g) only during market hours on a trading day. After hours, and all day on weekends and exchange holidays, it uses up to 80% of beonedge (DEP-16). Whether a day is a trading day comes from the admin's holiday calendar, not from the weekday alone.",
       "since": "2026-12-08",
-      "status": "decided, not built (D75, test stack only)",
-      "state": "decided, not built",
+      "status": "built in D75 T7c (45f38a3), the test stack only",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T15:23:25.006Z",
+      "on": "2026-12-14T13:38:46.354Z",
       "said": "\"also for the live stack i would like to keep the resources settings as they are set its only for the test stack which will be using 2 jobs test during market hours and after that 80% of the resources after market hours. and during market hours doesn't just mean even on holidays, if there is holiday then 80% is what the test server is going to be using.\" Then: \"so d75 is not necessary to do for the live stack.\"",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3618,7 +3724,13 @@
         "D75 changes nothing in the live stack's compose file or its settings rows",
         "on a trading day inside the day hours the test stack runs the 2/2/2 profile",
         "outside the day hours, and on weekends and the admin's exchange holidays, the test stack runs its after-hours profile within 80% of beonedge"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:46.354Z"
+      }
     },
     {
       "id": "SPEC-24",
@@ -3675,10 +3787,10 @@
       "group": "plans",
       "text": "The option simulator fills a hand-placed order at once, at the last traded price of the second it is placed, with no delay and no slippage.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T2 (aca8801) and T8 (b9d2c2c)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:19.037Z",
+      "on": "2026-12-14T13:38:47.106Z",
       "said": "Q110 immediate fill no delay or wait, its just a simulator no need to include slippage in it.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3687,6 +3799,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:37.263Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:47.106Z"
       }
     },
     {
@@ -3694,10 +3812,10 @@
       "group": "plans",
       "text": "The option simulator opens every day the data holds: tickvault's per-second days and FYERS's 1-minute candle days.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T2 (aca8801) and T9 (7eada1e)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:19.293Z",
+      "on": "2026-12-14T13:38:47.796Z",
       "said": "Q111 Everyday including 1sec and fyers 1min",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3706,6 +3824,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:38.343Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:47.796Z"
       }
     },
     {
@@ -3713,10 +3837,10 @@
       "group": "plans",
       "text": "The option simulator's book lives with the replay session (one per user, closed after 30 idle minutes); Export and Import save and restore it as a file.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T2 (aca8801)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:19.559Z",
+      "on": "2026-12-14T13:38:48.370Z",
       "said": "Q112 as you have suggested.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3725,6 +3849,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:39.235Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:48.370Z"
       }
     },
     {
@@ -3732,10 +3862,10 @@
       "group": "plans",
       "text": "The option simulator has the alerts AlgoTest's has, in this cut: an overall target, an overall stop-loss, delta alerts and underlying alerts, set and edited on the page and listed in Activity when they fire.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T7 (4792437); the alert's direction by PRJ-18 (E3 T11)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:19.869Z",
+      "on": "2026-12-14T13:38:48.987Z",
       "said": "Q113 Yes everything it should have.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3744,6 +3874,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:40.363Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:48.987Z"
       }
     },
     {
@@ -3751,10 +3887,10 @@
       "group": "plans",
       "text": "Left to the builder: the simulator's POP is the probability, under a risk-neutral lognormal spot at the nearest included leg's expiry with the ATM IV of that expiry, that the book's expiry payoff is above zero, summed exactly over the payoff's profitable intervals between its breakevens; the page names that basis.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T10 (03b9361, the page names POP's basis) and E3 T12 (570bc26)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:20.118Z",
+      "on": "2026-12-14T13:41:55.534Z",
       "said": "Q114 you are going to have to look at it.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3763,6 +3899,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:41.694Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:55.534Z"
       }
     },
     {
@@ -3808,10 +3950,10 @@
       "group": "engine",
       "text": "A candle sale never fills below the exchange's minimum price, 5 paise for index options: the slippage stops at that floor, and the fill says it was floored.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E2 T9 (bef4044) and E1 T9 (e01fcef); generalised to each contract's tick by SIM-27",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:38.400Z",
+      "on": "2026-12-14T13:38:49.785Z",
       "said": "Q105 yes 5 paise minimum.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3820,6 +3962,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:43.987Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:49.785Z"
       }
     },
     {
@@ -3865,10 +4013,10 @@
       "group": "market_data",
       "text": "Security ids cover every kind of data, per-second and FYERS minute candles alike: an instrument seen only in the candle files gets an id, and the same contract has one id whatever its timeframe. The registry is appended to as SID-3 says, readable by the previous release (rule 9).",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built in E4 T3 (93dc745), T7 (e98b159), T8 (2aa224a) and T9 (0285399); a stock whose name is not capitals and digits waits for Q184's key form (E4 T10, local)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-11T04:58:39.424Z",
+      "on": "2026-12-14T13:41:55.859Z",
       "said": "Q95 security id's should cover every kind of data including seconds and minus cause you know they have the same underlying, just different time frames.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3877,6 +4025,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:47.394Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:55.859Z"
       }
     },
     {
@@ -3884,10 +4038,10 @@
       "group": "market_data",
       "text": "The candle days have the same catalogue as the per-second days: the replay picker lists the same underlyings for both, with a choice of seconds or minutes data.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E4 T2 (9c3137f) and T8 (2aa224a)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:39.774Z",
+      "on": "2026-12-14T13:38:50.465Z",
       "said": "Q96 just like how the seconds is being replayed, the minutes data should also have the same catalogue just give an option to select minutes or seconds data.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3896,6 +4050,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:46.687Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:50.465Z"
       }
     },
     {
@@ -3903,10 +4063,10 @@
       "group": "engine",
       "text": "On a candle day the replay draws the VWAP and IV lines too, worked from the minute bars (Spike's VWAP formula over minute volume, IV by Black-76 at each close), each labelled as worked from minutes.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E2 T10 (f66dfcb), E4 T1 (be59a57) and T6 (5e3a556)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:40.106Z",
+      "on": "2026-12-14T13:38:51.077Z",
       "said": "Q97 yes they should draw them as well.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3915,6 +4075,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:45.541Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:51.077Z"
       }
     },
     {
@@ -3922,10 +4088,10 @@
       "group": "plans",
       "text": "The Fibonacci ladder is an indicator every chart offers, off until turned on, worked on the chart's own timeframe: its EMAs count that chart's bars.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E5 T1 (ddb38cf)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:40.415Z",
+      "on": "2026-12-14T13:38:51.716Z",
       "said": "also for the fibo ladder indicator, i would like to apply it on every chart, i.e. an option to use it on every chart, they should give the results according the timeframe the chart is set to display.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3934,6 +4100,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:49.565Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:51.716Z"
       }
     },
     {
@@ -3941,10 +4113,10 @@
       "group": "plans",
       "text": "The home page's data calendar shows the stored FYERS 1-minute OHLC coverage beside the per-second days, each marked with its own symbol, so a day reads as seconds, minutes, both or neither.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E4 T5 (2978341), one read since aab5507",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T05:00:38.755Z",
+      "on": "2026-12-14T13:38:52.398Z",
       "said": "update the calendar panel to display the stored ohlc 1min data coverage as well. use other symbols to show minutes and seconds.",
       "via": {
         "session": "f1a8d4ce-18c0-4052-afad-ace51e2a6d24",
@@ -3953,6 +4125,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:50.214Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:52.398Z"
       }
     },
     {
@@ -4066,10 +4244,10 @@
       "group": "plans",
       "text": "A strategy runs on the data that exists. After preparing a strategy, the user picks the data it runs on: seconds (1 s), minutes (1m, or a coarser timeframe such as 3m), or both side by side for comparison, offered only where the underlying, the instruments the strategy needs and the range hold them. A day without the chosen data runs on the data it holds and names its source (ENG-12). Both runs a seconds run and a minutes run of the same document, each on its own data, opened together in Compare. The instruments follow the strategy: a stock strategy that trades options reads the stock's option candles.",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T10 and E1 T3 (rows 160, 174 of the answers of 2026-12-13)",
-      "state": "decided, not built",
+      "status": "built in E1 T3 (7df64b6), T5 (39038d7), T10 (d197513), T11 (96d45a7) and T12 (7b14772)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:39:43.419Z",
+      "on": "2026-12-14T13:41:56.571Z",
       "said": "it will depend upon the strategy, it it requires options, then strategy space must display the ohlc 1min data as available for the options trading. all in all what i wanted is that, when a user prepares a strategy, then after the preparation there should be an option for both with 1sec data or 1min data or both as a comparision. but only if for that time frame or security the certsin 1sec or 1min data is available. if one type is available and another is not the the strategy must run with the data that is available.",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4078,6 +4256,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:24.351Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:56.571Z"
       }
     },
     {
@@ -4085,10 +4269,10 @@
       "group": "engine",
       "text": "The hybrid mode is one range across both sources: each day runs on the finest data it holds, per second where the archive has the day and minute candles before it, each day naming its source; a position carries across the boundary (E1 T4); PRJ-17's data choice sets the preference. It replaces ENG-4's candle signals with exits watched every second.",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T5 (row 161 of the answers of 2026-12-13); replaces ENG-4",
-      "state": "decided, not built",
+      "status": "built in E1 T5 (39038d7), T10 (d197513), T12 (7b14772) and T14 (74a4020)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:39:43.692Z",
+      "on": "2026-12-14T13:41:56.865Z",
       "said": "yes range across sources, and as well as an option to select the data type (1sec, 1min, 3min) as per availability to run the strategy on.",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4097,6 +4281,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:26.398Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:56.865Z"
       }
     },
     {
@@ -4104,10 +4294,10 @@
       "group": "plans",
       "text": "The Fibonacci ladder line on a chart is drawn at a factor the user sets on the chart, ×1.00 until one is entered (answers Q-117).",
       "since": "2026-12-13",
-      "status": "decided, not built: E3 T10",
-      "state": "decided, not built",
+      "status": "built in E3 T10 (03b9361) and T11 (15091b5)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:39:44.001Z",
+      "on": "2026-12-14T13:38:53.028Z",
       "said": "Q-117: User sets it, ×1.00 default (Recommended)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4116,6 +4306,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:27.166Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:53.028Z"
       }
     },
     {
@@ -4123,10 +4319,10 @@
       "group": "plans",
       "text": "The option simulator's Greeks show per unit with the lot-size switch off, and the whole position (lots × lot size) with it on (Q125).",
       "since": "2026-12-13",
-      "status": "decided, not built: E3 T10",
-      "state": "decided, not built",
+      "status": "built in E3 T10 (03b9361), T11 (15091b5) and T12 (570bc26, weighted by lots)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:39:44.341Z",
+      "on": "2026-12-14T13:41:57.242Z",
       "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q125's recommendation: per unit unticked, the whole position ticked)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4135,6 +4331,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:29.599Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:57.242Z"
       }
     },
     {
@@ -4142,10 +4344,10 @@
       "group": "plans",
       "text": "The Fibonacci ladder's lines are graded in one hue, darkest for the 89-bar EMA and lightest for the 8, the EMAs dotted and the ladder solid (Q128).",
       "since": "2026-12-13",
-      "status": "decided, not built: E3 T10",
-      "state": "decided, not built",
+      "status": "built in E3 T10 (03b9361), T11 (15091b5) and T12 (8c08733, the ladder line's own shade)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:39:44.632Z",
+      "on": "2026-12-14T13:41:57.551Z",
       "said": "All as recommended (rows 171, Q125, Q128, Q136, Q149, Q155, Q158; Q128's recommendation: graded in one hue)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4154,6 +4356,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:35.065Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:57.551Z"
       }
     },
     {
@@ -4185,10 +4393,10 @@
       "group": "engine",
       "text": "Event days come from an admin table (budget, RBI policy, results days, elections), filled by the admin, each row naming its source and, optionally, its underlying (absent: every underlying, as for a budget or RBI day). A day counts as covered when an event lists it or an admin span says the calendar lists that stretch in full; any other day is unknown. P&L by event day takes each position's entry day and matches the position's underlying (Q155, Q205). P&L by IV percentile is kept and the rank table dropped (Q158).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (358520fa, c6d2159b); an event's underlying by G8",
-      "state": "partly built",
+      "status": "built in E6 T4 (1d0addf), T7 (cb1fb2e) and T8 (6c1c6f0, an event's underlying)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T16:40:45.148Z",
+      "on": "2026-12-14T13:41:57.896Z",
       "said": "All as recommended (Q155, Q158); Answer all the questions that you can (2026-12-13; the local session added the event's underlying for Q205, from the review's G8)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4197,6 +4405,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:41:15.541Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:57.896Z"
       }
     },
     {
@@ -4204,10 +4418,10 @@
       "group": "market_data",
       "text": "A stock option has a security-id key, OPT:NFO:<STOCK>:<expiry>:<strike>:<CE|PE>, spelled like the index options' keys in security-id-plan §2 and appended as SID-3 says (row 160, PRJ-17).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T3",
-      "state": "decided, not built",
+      "status": "partly built in E1 T3 (7df64b6) and T11 (96d45a7); BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA wait for Q184's key form (E4 T10, local)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T12:40:13.449Z",
+      "on": "2026-12-14T13:41:56.224Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4216,6 +4430,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:33.001Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:56.224Z"
       }
     },
     {
@@ -4261,10 +4481,10 @@
       "group": "market_data",
       "text": "A run's 3m to 60m bars are built from the 1-minute candles wherever the 1MIN file holds the day: aligned to 09:15 IST, labelled derived, exact for open, high, low, close and volume when every minute is there, flagged partial (never hidden) when a minute is missing, with a short last bar flagged short. A timeframe's own FYERS file is used only where no 1MIN file holds the day (Q181: FYERS's coarse files hold one-candle answers at the edges of the finer data).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (f15b258a builds from 1MIN only where no coarse file exists); the order fixed by G10",
-      "state": "partly built",
+      "status": "built in E1 T7 (f15b258), T8 (fb9e617) and T13 (5f57f31, from 1MIN wherever it holds the day)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T16:40:44.164Z",
+      "on": "2026-12-14T13:41:58.227Z",
       "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated BAR-8 for Q181 from the files on beonedge)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4273,6 +4493,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:41:16.460Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:58.227Z"
       }
     },
     {
@@ -4280,10 +4506,10 @@
       "group": "engine",
       "text": "On candles the expiry settlement proxy is the mean of the 30 one-minute closes from 15:00 to 15:30, read from the 1MIN file wherever it holds the day whatever the run's timeframe, rounded as SIM-7 says and flagged approximate; where no 1MIN file holds the day, the bars' closes in the window, counted against 30. The settlement event counts minutes captured out of 30 expected (row 165, Q180).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (e01fcefa); a coarse run's settlement from 1MIN by G10",
-      "state": "partly built",
+      "status": "built in E1 T9 (e01fcef) and T13 (5f57f31, settled from the 1MIN closes on coarse runs)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T16:40:44.481Z",
+      "on": "2026-12-14T13:41:58.528Z",
       "said": "Answer all the questions that you can and leave the ones that needs me (2026-12-13; the local session restated SIM-25 for Q180)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4292,6 +4518,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:41:17.363Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:58.528Z"
       }
     },
     {
@@ -4299,10 +4531,10 @@
       "group": "engine",
       "text": "A view's slippage percentage stops at the same floor as the fill (SIM-23): no view shows a sale below the exchange's minimum (answers Q-118).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T9",
-      "state": "decided, not built",
+      "status": "built in E1 T9 (e01fcef) and T13 (186cc9e, a per-second view's floor)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:40:15.143Z",
+      "on": "2026-12-14T13:41:58.867Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-118 from SIM-23, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4311,6 +4543,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:38.403Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:58.867Z"
       }
     },
     {
@@ -4318,10 +4556,10 @@
       "group": "engine",
       "text": "On candles an option sale floors at its own contract's tick, in this order: Dhan's TICK_SIZE where that day's file lists the contract (5 paise for index options and BSE stock options; 1 or 5 paise for NSE stock options); else NSE's rule by the stock's last price before the sale, from its equity candles, else its future's (1 paisa under ₹250, else 5), flagged in the fill as NSE's rule with its start date not known; else, where no price of the stock is known at all, 1 paisa, the smallest tick of any NSE stock option, flagged \"tick unknown: floored at 1 paisa\". A sale never goes without a floor (SIM-26). Futures and equity have no floor (Q-119, G13, Q213).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (2d084b8a floors every option at 5 paise); the tick floor by G13, its order's last steps by H6 of the round-6 answers",
-      "state": "partly built",
+      "status": "built in E1 T9 (e01fcef), T11 (96d45a7) and T13 (0e9d065, 6b6987e: each contract's tick, in SIM-27's order)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T18:33:39.765Z",
+      "on": "2026-12-14T13:41:59.193Z",
       "said": "Answer all the questions that you can and leave the ones that needs me, so that I can answer them. (and on 2026-12-14: if any question needs me, feel free to ask.)",
       "via": {
         "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
@@ -4330,6 +4568,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T18:39:29.844Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:59.193Z"
       }
     },
     {
@@ -4337,10 +4581,10 @@
       "group": "engine",
       "text": "In an ohlc run, bar() is allowed when its timeframe is a whole number of the run's bars, built from the candles by BAR-8's code and seen from its closing frame, so vwap(bar(…)) works on candles as SPEC-25 meant (answers Q-159).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T8",
-      "state": "decided, not built",
+      "status": "built in E1 T8 (fb9e617); a bar's volume on candles by G11 (E1 T13)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:40:15.791Z",
+      "on": "2026-12-14T13:38:53.769Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled Q-159 from SPEC-25 and PRJ-17, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4349,6 +4593,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:41.793Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:53.769Z"
       }
     },
     {
@@ -4356,10 +4606,10 @@
       "group": "plans",
       "text": "An alert on delta or on the underlying is added with its direction, \"crosses above\" or \"crosses below\", chosen by the user (row 168).",
       "since": "2026-12-13",
-      "status": "decided, not built: E3 T10",
-      "state": "decided, not built",
+      "status": "built in E3 T10 (03b9361), T11 (15091b5) and T12 (570bc26)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:40:16.100Z",
+      "on": "2026-12-14T13:41:59.494Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4368,6 +4618,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:40.999Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:59.494Z"
       }
     },
     {
@@ -4375,10 +4631,10 @@
       "group": "plans",
       "text": "Run setup offers PRJ-17's choice, Seconds, Minutes with the timeframe, or Both side by side; sweep setup and the hold-out form offer Seconds or Minutes only (a hold-out is spent once, VAL-3). Each is offered only where the data holds it, and the candle fields (bar_timeframe, candles.path, candles.slippage_paise, candles.iv) have no default (rule 7).",
       "since": "2026-12-13",
-      "status": "partly built in round 5 (d197513c, e2bc5156, de951c3a); stocks' futures and options not yet offered Minutes (G1)",
-      "state": "partly built",
+      "status": "built in E1 T10 (d197513), T11 (96d45a7, Minutes for a stock's futures and options) and T12 (7b14772, the chosen type first)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T16:40:43.880Z",
+      "on": "2026-12-14T13:38:54.403Z",
       "said": "Q198: Runs only (Recommended)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4387,6 +4643,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:41:21.066Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:38:54.403Z"
       }
     },
     {
@@ -4394,10 +4656,10 @@
       "group": "engine",
       "text": "The engine writes each position's ATM IV at its entry second into the run's files, as an optional column that old runs read as unknown; the worker's variance premium per position takes its implied side from it, never from the smile's ATM IV of another moment (Q178).",
       "since": "2026-12-13",
-      "status": "decided, not built: E6 T8",
-      "state": "decided, not built",
+      "status": "built in E6 T8 (dcacfd8)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T16:40:43.276Z",
+      "on": "2026-12-14T13:41:59.812Z",
       "said": "Q178: Yes, write it (Recommended)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4406,6 +4668,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:41:19.830Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T13:41:59.812Z"
       }
     },
     {
@@ -4453,6 +4721,28 @@
       "accept": [
         "The database after every migration holds no stock_option row",
         "The deploy doc names the seed step after the health gate and the rollback's deletion of the stock_option rows"
+      ]
+    },
+    {
+      "id": "ANA-42",
+      "group": "engine",
+      "text": "An adjustment is scored against holding on: the original position held to its own exit, with no stop and no added leg. The stopped leg's prices after its stop come from a market read, as the attribution's do, and nothing new is stored (ANA-12). Until it is built, the item is labelled as the added legs' net P&L (Q243).",
+      "since": "2026-12-14",
+      "status": "decided, not built: E7 T4 (L1, board row 47)",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-14T13:26:13.700Z",
+      "said": "Keep the stopped leg too (Recommended)",
+      "via": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-14T13:30:17.768Z"
+      },
+      "accept": [
+        "A stop at -2R that opens a leg making +0.5R reads -1.5R against holding on when the stopped leg would have recovered"
       ]
     }
   ],
