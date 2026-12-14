@@ -6,16 +6,6 @@ use std::fs;
 
 const CASES: usize = 60;
 const GREEKS: [&str; 4] = ["delta", "gamma", "theta", "vega"];
-const FINDING: [&str; 7] = [
-    "\"call\" 25500 6",
-    "\"call\" 23550 6",
-    "\"put\" 23550 6",
-    "\"put\" 22350 6",
-    "\"put\" 24300 1",
-    "\"call\" 24850 1",
-    "\"call\" 24150 1",
-];
-
 fn cases() -> Vec<Value> {
     let path = fixtures().join("greeks/vollib.json");
     let parsed: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
@@ -56,7 +46,7 @@ fn beyond(case: &Value, found: &Values, name: &str) -> bool {
 }
 
 #[test]
-fn every_greek_agrees_with_vollib_to_what_f32_allows_on_both_sides_and_in_the_wings() {
+fn every_greek_agrees_with_vollib_on_both_sides_and_in_the_wings() {
     let cases = cases();
     assert_eq!(cases.len(), CASES);
     for case in &cases {
@@ -72,7 +62,7 @@ fn every_greek_agrees_with_vollib_to_what_f32_allows_on_both_sides_and_in_the_wi
 }
 
 #[test]
-fn iv_agrees_with_vollib_to_what_f32_allows_on_both_sides_and_in_the_wings() {
+fn iv_agrees_with_vollib_on_both_sides_and_in_the_wings() {
     for case in &cases() {
         let n = |name: &str| number(case, name);
         let (forward, strike, years) = (n("forward"), n("strike"), n("years"));
@@ -85,7 +75,7 @@ fn iv_agrees_with_vollib_to_what_f32_allows_on_both_sides_and_in_the_wings() {
 }
 
 #[test]
-fn seven_prices_and_their_rho_lose_digits_to_the_crate_s_f32_subtraction_and_no_more() {
+fn in_f64_no_price_and_no_rho_loses_digits_to_a_subtraction() {
     let found: Vec<String> = cases()
         .iter()
         .filter(|case| {
@@ -93,10 +83,7 @@ fn seven_prices_and_their_rho_lose_digits_to_the_crate_s_f32_subtraction_and_no_
                 .iter()
                 .any(|name| beyond(case, &priced(case), name))
         })
-        .map(|case| {
-            let days = (number(case, "years") * 365.0).round();
-            format!("{} {} {days}", case["side"], number(case, "strike"))
-        })
+        .map(|case| format!("{} {}", case["side"], number(case, "strike")))
         .collect();
-    assert_eq!(found, FINDING);
+    assert_eq!(found, Vec::<String>::new());
 }

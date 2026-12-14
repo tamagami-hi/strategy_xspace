@@ -12,7 +12,7 @@ use serde_json::Value;
 use std::sync::Arc;
 use time::macros::{date, time};
 
-const PRECISION: f64 = 200.0 * f32::EPSILON as f64;
+const PRECISION: f64 = 1e-9;
 
 fn session(
     exchange: Exchange,
@@ -57,7 +57,7 @@ fn rate(from: Date, rate_ppb: i64) -> RiskFreeRateRow {
 }
 
 #[test]
-fn black76_matches_the_frozen_reference_to_the_precision_f32_allows() {
+fn black76_matches_the_frozen_reference_to_f64_precision() {
     let cases = reference();
     assert_eq!(cases.len(), 144);
     for case in &cases {
@@ -107,7 +107,7 @@ fn iv_from_a_reference_price_gives_back_its_volatility() {
             n("rate"),
             n("price"),
         );
-        assert!((iv.unwrap() - n("sigma")).abs() < 5e-4, "{case}");
+        assert!((iv.unwrap() - n("sigma")).abs() < 1e-8, "{case}");
         solved += 1;
     }
     assert!(solved > 100, "{solved}");
@@ -116,6 +116,23 @@ fn iv_from_a_reference_price_gives_back_its_volatility() {
     assert_eq!(call(1.0), Err(Unknown::Solver));
     assert_eq!(call(30_000.0), Err(Unknown::OverUpperBound));
     assert_eq!(call(f64::NAN), Err(Unknown::Solver));
+}
+
+#[test]
+fn a_five_rupee_wing_a_day_from_expiry_gives_back_its_volatility() {
+    let (forward, years, rate) = (24_567.06, 1.0 / 365.0, 0.055);
+    for (side, strike) in [(Side::Put, 24_000.0), (Side::Call, 25_150.0)] {
+        for sigma in [0.09, 0.12, 0.18, 0.25] {
+            let price = black76(side, forward, strike, years, rate, sigma)
+                .unwrap()
+                .price;
+            if !(0.05..=5.0).contains(&price) {
+                continue;
+            }
+            let iv = implied_volatility(side, forward, strike, years, rate, price).unwrap();
+            assert!((iv - sigma).abs() < 1e-9, "{strike} {sigma}: {iv}");
+        }
+    }
 }
 
 #[test]

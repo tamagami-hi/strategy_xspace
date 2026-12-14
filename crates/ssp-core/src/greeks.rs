@@ -3,15 +3,33 @@ use crate::clock::unix_second;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::tables::{InstrumentKind, RiskFreeRateRow, SessionRow, rate_in_force, session_for};
 use crate::view::Snapshot;
-use blackscholes::{Greeks as _, ImpliedVolatility as _, Inputs, OptionType, Pricing as _};
+use blackscholes::lets_be_rational::implied_volatility_from_a_transformed_rational_guess;
 use time::Date;
 
 pub const MS_PER_YEAR: f64 = 365.0 * 86_400_000.0;
-const CRATE_DAYS_PER_YEAR: f64 = 365.25;
 const DAYS_PER_YEAR: f64 = 365.0;
 const PPB: f64 = 1e9;
 const PAISE: f64 = 100.0;
 const ABOVE_MAXIMUM: f64 = f64::MAX;
+const NORMAL_NUMERATOR: [f64; 7] = [
+    0.035_262_496_599_891_1,
+    0.700_383_064_443_688,
+    6.373_962_203_531_65,
+    33.912_866_078_383,
+    112.079_291_497_871,
+    221.213_596_169_931,
+    220.206_867_912_376,
+];
+const NORMAL_DENOMINATOR: [f64; 8] = [
+    0.088_388_347_648_318_4,
+    1.755_667_163_182_64,
+    16.064_177_579_207,
+    86.780_732_202_946_1,
+    296.564_248_779_674,
+    637.333_633_378_831,
+    793.826_512_519_948,
+    440.413_735_824_752,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Unknown {
@@ -236,8 +254,14 @@ pub fn implied_volatility(
     rate: f64,
     price: f64,
 ) -> Result<f64, Unknown> {
-    let inputs = inputs(side, forward, strike, years, rate, Some(price), None);
-    let iv = inputs.calc_rational_iv().map_err(|_| Unknown::Solver)?;
+    let undiscounted = price * (rate * years).exp();
+    let iv = implied_volatility_from_a_transformed_rational_guess(
+        undiscounted,
+        forward,
+        strike,
+        years,
+        theta_of(side),
+    );
     if iv == ABOVE_MAXIMUM {
         return Err(Unknown::OverUpperBound);
     }
@@ -254,48 +278,61 @@ pub fn black76(
     rate: f64,
     sigma: f64,
 ) -> Result<Values, Unknown> {
-    let inputs = inputs(side, forward, strike, years, rate, None, Some(sigma));
-    let solved = |value: Result<f32, String>| {
-        value
-            .ok()
-            .map(f64::from)
-            .filter(|value| value.is_finite())
-            .ok_or(Unknown::Solver)
-    };
-    let price = solved(inputs.calc_price())?;
-    Ok(Values {
+    let spread = sigma * years.sqrt();
+    if !(spread.is_finite() && spread > 0.0) {
+        return Err(Unknown::Solver);
+    }
+    let d1 = ((forward / strike).ln() + spread * spread / 2.0) / spread;
+    let d2 = d1 - spread;
+    let discount = (-rate * years).exp();
+    let density = (-d1 * d1 / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
+    let sign = theta_of(side);
+    let (near, far) = (normal(sign * d1), normal(sign * d2));
+    let price = (sign * discount * (forward * near - strike * far)).max(0.0);
+    let decay = forward * sigma * discount * density / (2.0 * years.sqrt());
+    let carry = sign * rate * discount * (forward * near - strike * far);
+    let values = Values {
         price,
-        delta: solved(inputs.calc_delta())?,
-        gamma: solved(inputs.calc_gamma())?,
-        theta: solved(inputs.calc_theta())? * CRATE_DAYS_PER_YEAR / DAYS_PER_YEAR,
-        vega: solved(inputs.calc_vega())?,
+        delta: sign * discount * near,
+        gamma: discount * density / (forward * spread),
+        theta: (carry - decay) / DAYS_PER_YEAR,
+        vega: 0.01 * forward * discount * years.sqrt() * density,
         rho: -0.01 * years * price,
-    })
+    };
+    let finite = [values.delta, values.gamma, values.theta, values.vega]
+        .iter()
+        .all(|value| value.is_finite());
+    (finite && price.is_finite())
+        .then_some(values)
+        .ok_or(Unknown::Solver)
 }
 
-fn inputs(
-    side: Side,
-    forward: f64,
-    strike: f64,
-    years: f64,
-    rate: f64,
-    price: Option<f64>,
-    sigma: Option<f64>,
-) -> Inputs {
-    let option_type = match side {
-        Side::Call => OptionType::Call,
-        Side::Put => OptionType::Put,
+fn horner(coefficients: &[f64], z: f64) -> f64 {
+    coefficients
+        .iter()
+        .fold(0.0, |total, coefficient| total * z + coefficient)
+}
+
+fn theta_of(side: Side) -> f64 {
+    match side {
+        Side::Call => 1.0,
+        Side::Put => -1.0,
+    }
+}
+
+fn normal(x: f64) -> f64 {
+    let z = x.abs();
+    let tail = if z > 37.0 {
+        0.0
+    } else if z < 7.071_067_811_865_47 {
+        let numerator = horner(&NORMAL_NUMERATOR, z);
+        let denominator = horner(&NORMAL_DENOMINATOR, z);
+        (-z * z / 2.0).exp() * numerator / denominator
+    } else {
+        let fraction = z + 1.0 / (z + 2.0 / (z + 3.0 / (z + 4.0 / (z + 0.65))));
+        (-z * z / 2.0).exp() / (fraction * 2.506_628_274_631)
     };
-    Inputs::new(
-        option_type,
-        forward as f32,
-        strike as f32,
-        price.map(|price| price as f32),
-        rate as f32,
-        rate as f32,
-        years as f32,
-        sigma.map(|sigma| sigma as f32),
-    )
+    if x > 0.0 { 1.0 - tail } else { tail }
 }
 
 #[cfg(test)]
