@@ -178,3 +178,18 @@ fn the_schema_lists_a_side_s_own_stop_as_optional() {
     assert!(side["properties"]["stop_loss"].is_object(), "{side}");
     assert_eq!(side["required"], json!(["expr", "open"]));
 }
+
+#[test]
+fn a_side_s_positive_mtm_stop_is_refused_as_the_overall_one_is() {
+    let profit = json!({ "type": "mtm", "value_paise": 90_000 });
+    let validation = with_entry(sides(Some("per_side"), [None, Some(profit)]), |_| {});
+    assert!(
+        issue(
+            &validation,
+            "E_TYPE",
+            "/entry/sides/1/stop_loss/value_paise"
+        ),
+        "{:?}",
+        validation.issues
+    );
+}

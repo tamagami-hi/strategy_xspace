@@ -122,6 +122,29 @@ fn an_overall_risk_saved_before_its_keys_were_built_keeps_only_its_stop() {
 }
 
 #[test]
+fn a_positive_mtm_stop_is_refused_since_it_would_square_off_at_once() {
+    let five_thousand = with_overall(|risk| {
+        risk["stop_loss"] = json!({ "type": "mtm", "value_paise": 500_000 });
+    });
+    let found = five_thousand
+        .issues
+        .iter()
+        .find(|issue| issue.path == "/overall_risk/stop_loss/value_paise")
+        .unwrap();
+    assert_eq!(found.code, "E_TYPE");
+    assert_eq!(
+        found.message,
+        "an mtm stop is the loss to stop at, so 0 or below: above 0 it fires as soon as the strategy enters"
+    );
+    for loss in [0, -500_000] {
+        let fine = with_overall(|risk| {
+            risk["stop_loss"] = json!({ "type": "mtm", "value_paise": loss });
+        });
+        assert!(fine.valid(), "{:?}", fine.issues);
+    }
+}
+
+#[test]
 fn a_level_that_cannot_mean_a_loss_or_a_profit_is_refused_where_it_stands() {
     let flat = with_overall(|risk| {
         risk["stop_loss"] = json!({ "type": "premium_pct", "value": 0 });

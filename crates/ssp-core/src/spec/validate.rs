@@ -292,12 +292,22 @@ pub(super) fn premium_not_above_zero(level: &OverallLevel) -> bool {
     matches!(level, OverallLevel::PremiumPct { value } if literal(value).is_some_and(|pct| pct.0 <= 0))
 }
 
+pub(super) const MTM_STOP_ABOVE_ZERO: &str = "an mtm stop is the loss to stop at, so 0 or below: above 0 it fires as soon as the strategy enters";
+
+pub(super) fn mtm_stop_above_zero(level: &OverallLevel) -> bool {
+    matches!(level, OverallLevel::Mtm { value_paise } if literal(value_paise).is_some_and(|paise| paise > 0))
+}
+
 fn overall_risk(risk: &OverallRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
     for (key, level) in [("stop_loss", &risk.stop_loss), ("target", &risk.target)] {
         if level.as_ref().is_some_and(premium_not_above_zero) {
             let message = "a percentage of the combined premium is above 0";
             error(Code::Type, at.key(key).key("value"), message);
         }
+    }
+    if risk.stop_loss.as_ref().is_some_and(mtm_stop_above_zero) {
+        let path = at.key("stop_loss").key("value_paise");
+        error(Code::Type, path, MTM_STOP_ABOVE_ZERO);
     }
     if matches!(&risk.target, Some(OverallLevel::Mtm { value_paise }) if literal(value_paise).is_some_and(|paise| paise <= 0))
     {

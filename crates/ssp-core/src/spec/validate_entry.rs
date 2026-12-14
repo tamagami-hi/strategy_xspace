@@ -3,7 +3,7 @@ use super::document::{
     EntryTime, RangeBreakout,
 };
 use super::issue::{Code, Pointer};
-use super::validate::premium_not_above_zero;
+use super::validate::{MTM_STOP_ABOVE_ZERO, mtm_stop_above_zero, premium_not_above_zero};
 
 pub(super) fn entry_rules(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
     if document.entry == Entry::AtTime {
@@ -64,6 +64,9 @@ fn side_stop_rules(
         if premium_not_above_zero(stop) {
             let message = "a percentage of the combined premium is above 0";
             error(Code::Type, path.key("value"), message);
+        }
+        if mtm_stop_above_zero(stop) {
+            error(Code::Type, path.key("value_paise"), MTM_STOP_ABOVE_ZERO);
         }
     }
 }
