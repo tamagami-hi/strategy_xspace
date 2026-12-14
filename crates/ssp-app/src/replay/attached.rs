@@ -57,6 +57,7 @@ pub struct Attached {
     pub settings: Settings,
     pub archived_dates: Arc<BTreeSet<Date>>,
     pub labels: Vec<String>,
+    pub opening: Vec<Event>,
     pub candle: Option<CandleStep>,
 }
 
@@ -149,7 +150,8 @@ fn seeded(attached: &Attached) -> Vec<Value> {
         .candle
         .as_ref()
         .map(|candle| candle.events.as_slice());
-    events.unwrap_or_default().iter().map(event).collect()
+    let candles = events.unwrap_or_default();
+    attached.opening.iter().chain(candles).map(event).collect()
 }
 
 fn closed(trade: &Trade) -> Value {

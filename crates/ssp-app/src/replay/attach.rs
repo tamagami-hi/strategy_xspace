@@ -22,7 +22,7 @@ use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::expressions::{ChainWarm, chain_warm};
 use ssp_core::backtest::matrix::{name, source_kind};
 use ssp_core::backtest::prior::{Past, WindowDay};
-use ssp_core::backtest::run::{applied, run_labels};
+use ssp_core::backtest::run::{applied, not_applied_events, run_labels};
 use ssp_core::backtest::run_source::readable_chain;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
@@ -216,6 +216,7 @@ pub(crate) async fn attached_of(
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
         labels: run_labels(model.latency() == 0, &saved),
+        opening: not_applied_events(&saved, date),
         candle: None,
     })
 }

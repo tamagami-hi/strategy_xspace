@@ -89,11 +89,8 @@ pub(super) fn labelled_view(
     base.metrics
         .labels
         .extend(run_labels(input.fields.optimistic(), document));
-    if dte_has_no_expiry(document) {
-        simulated
-            .events
-            .insert(0, dte_event(input.fields.date_from));
-    }
+    let opening = not_applied_events(document, input.fields.date_from);
+    simulated.events.splice(0..0, opening);
     Ok(base)
 }
 
@@ -121,6 +118,13 @@ fn check_catalogue(fields: &RunFields, catalogue: &Catalogue) -> Result<(), RunE
         asked: range_text(asked.0, asked.1, fields.include_untrusted_days),
         found: range_text(found_from, found_to, catalogue.include_untrusted_days),
     })
+}
+
+pub fn not_applied_events(document: &Document, date: Date) -> Vec<Event> {
+    dte_has_no_expiry(document)
+        .then(|| dte_event(date))
+        .into_iter()
+        .collect()
 }
 
 fn dte_event(date: Date) -> Event {
