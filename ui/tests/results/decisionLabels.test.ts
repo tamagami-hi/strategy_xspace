@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { figureLine, figureTitle, groupOfFigure, groupOfItem, itemLabel, itemPlace } from '../../src/results/analysisLabels'
+import {
+  drawnName,
+  figureLine,
+  figureTitle,
+  groupAbout,
+  groupOfFigure,
+  groupOfItem,
+  itemLabel,
+  itemPlace,
+} from '../../src/results/analysisLabels'
 import { methodText, valueText } from '../../src/results/analysisValues'
 import { tableTitle } from '../../src/results/tableLabels'
 import { BREAKDOWN_CHARTS, SECTION_CHARTS, placedInTabs } from '../../src/results/decisionCharts'
@@ -9,8 +18,10 @@ const ITEMS: [key: string, group: string][] = [
   ['entry.dte0_less_dte1', 'Entry and expiry'],
   ['filters.iv_percentile', 'Filters and day types'],
   ['filters.gap_size', 'Filters and day types'],
-  ['filters.day_shape', 'Filters and day types'],
-  ['filters.iv_minus_realised', 'Filters and day types'],
+  ['filters.day_shape', 'Describe the day'],
+  ['filters.iv_minus_realised', 'Describe the day'],
+  ['described.day_shape', 'Describe the day'],
+  ['described.iv_minus_realised', 'Describe the day'],
   ['events.event_day', 'Filters and day types'],
   ['events.kind', 'Filters and day types'],
   ['exits.mae_share', 'Stops, targets and premium'],
@@ -37,10 +48,10 @@ const FIGURES: [name: string, group: string][] = [
   ['entry_dte', 'Entry and expiry'],
   ['filters_iv_percentile', 'Filters and day types'],
   ['filters_gap_size', 'Filters and day types'],
-  ['filters_day_shape', 'Filters and day types'],
-  ['filters_iv_minus_realised', 'Filters and day types'],
   ['events_event_day', 'Filters and day types'],
   ['events_kind', 'Filters and day types'],
+  ['described_day_shape', 'Describe the day'],
+  ['described_iv_minus_realised', 'Describe the day'],
   ['exits_stop_sweep', 'Stops, targets and premium'],
   ['exits_target_sweep', 'Stops, targets and premium'],
   ['exits_mae', 'Stops, targets and premium'],
@@ -49,6 +60,11 @@ const FIGURES: [name: string, group: string][] = [
   ['triggers_exit_reason', 'Triggers and costs'],
   ['triggers_re_entry', 'Triggers and costs'],
   ['cost_sensitivity', 'Triggers and costs'],
+]
+
+const STORED_FIGURES: [name: string, group: string, newer: string][] = [
+  ['filters_day_shape', 'Describe the day', 'described_day_shape'],
+  ['filters_iv_minus_realised', 'Describe the day', 'described_iv_minus_realised'],
 ]
 
 describe("the decision analyses' numbers and figures", () => {
@@ -81,8 +97,26 @@ describe("the decision analyses' numbers and figures", () => {
   })
 
   it('reads IV less realised in quarters of its percentile, as the IV percentile is', () => {
-    expect(figureLine('filters_iv_minus_realised')).toContain('in quarters of its percentile')
-    expect(figureLine('filters_iv_minus_realised')).not.toContain('thirds')
+    for (const name of ['described_iv_minus_realised', 'filters_iv_minus_realised']) {
+      expect(figureLine(name)).toContain('in quarters of its percentile')
+      expect(figureLine(name)).not.toContain('thirds')
+    }
+  })
+
+  it.each(STORED_FIGURES)("keeps a stored report's %s in %s, drawn where %s is", (name, group, newer) => {
+    expect(figureTitle(name)).not.toBe(name)
+    expect(groupOfFigure(name)).toBe(group)
+    expect(placedInTabs(name)).toBe(true)
+    expect(drawnName(newer, [name])).toBe(name)
+    expect(drawnName(newer, [newer])).toBe(newer)
+    expect(drawnName(newer, [])).toBe(newer)
+  })
+
+  it('says the filters group holds what is known at entry, and the described day what is known after', () => {
+    expect(groupAbout('Filters and day types')).toContain('known at entry')
+    expect(groupAbout('Filters and day types')).not.toContain('shape')
+    expect(groupAbout('Describe the day')).toContain('cannot filter an entry')
+    expect(tableTitle('described')).toBe('P&L per position by the shape of the day and IV less realised')
   })
 
   it("names the days the event calendar does not cover beside the event-day counts", () => {

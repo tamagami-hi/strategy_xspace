@@ -1,4 +1,4 @@
-import { DECISION_FIGURES, DECISION_GROUPS, DECISION_ITEMS, plateauFigure } from './decisionLabels'
+import { DECISION_FIGURES, DECISION_GROUPS, DECISION_ITEMS, STORED_AS, plateauFigure } from './decisionLabels'
 
 export interface AnalysisGroup {
   name: string
@@ -276,7 +276,13 @@ export function shownIn(name: string, figures: readonly string[]) {
   return !STORED_ONLY.has(name) || figures.includes(name)
 }
 
+const OLDER = Object.fromEntries(Object.entries(STORED_AS).map(([older, newer]) => [newer, older]))
+
 export function drawnName(name: string, figures: readonly string[]) {
+  const older = OLDER[name]
+  if (older !== undefined && !figures.includes(name) && figures.includes(older)) {
+    return older
+  }
   const newer = NEWER[name]
   if (newer === undefined || (!figures.includes(newer) && figures.includes(name))) {
     return name
@@ -326,14 +332,15 @@ function groupOfAnalysis(analysis: string) {
 }
 
 export function groupOfItem(key: string) {
-  const analysis = analysisOf(key)
+  const analysis = analysisOf(STORED_AS[key] ?? key)
   return EDGE_ANALYSES.includes(analysis) ? EDGE_GROUP : groupOfAnalysis(analysis)
 }
 
-export function groupOfFigure(name: string) {
-  if (name === 'permutation') {
+export function groupOfFigure(stored: string) {
+  if (stored === 'permutation') {
     return EDGE_GROUP
   }
+  const name = STORED_AS[stored] ?? stored
   const owner = ANALYSIS_GROUPS.flatMap((group) => group.analyses)
     .filter((analysis) => name === analysis || name.startsWith(`${analysis}_`))
     .toSorted((left, right) => right.length - left.length)

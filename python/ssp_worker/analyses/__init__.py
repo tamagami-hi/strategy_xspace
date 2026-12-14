@@ -22,6 +22,7 @@ from ssp_worker.analyses import (
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.decisions import (
     costs,
+    described,
     entry,
     events,
     exits,
@@ -44,6 +45,7 @@ BUILT = (
     entry.ANALYSIS,
     filters.ANALYSIS,
     events.ANALYSIS,
+    described.ANALYSIS,
     exits.ANALYSIS,
     triggers.ANALYSIS,
     costs.ANALYSIS,
@@ -60,7 +62,7 @@ COMPARE_BUILT = (pair.ANALYSIS,)
 ASKED_FOR = (attribution.ANALYSIS, smile.ANALYSIS, margin.ANALYSIS)
 READS_MARKET = tuple(analysis.name for analysis in ASKED_FOR)
 READS_EQUITY = (exits.NAME,)
-READS_ENTRY_IV = (options.NAME, filters.NAME)
+READS_ENTRY_IV = (options.NAME, described.NAME)
 ANALYSES = {
     analysis.name: analysis
     for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR

@@ -7,8 +7,14 @@ export const DECISION_GROUPS = [
   {
     name: 'Filters and day types',
     about:
-      'P&L per position by the opening IV percentile, the opening gap, the shape of the day, the IV less the volatility realised over the hold, and the events of the entry day.',
+      'P&L per position by what is known at entry: the opening IV percentile, the opening gap and the events of the entry day.',
     analyses: ['filters', 'events'],
+  },
+  {
+    name: 'Describe the day',
+    about:
+      "P&L per position by the shape of the day, known at the close, and by its IV less the volatility realised over its hold, known at its exit: each describes what happened and cannot filter an entry.",
+    analyses: ['described'],
   },
   {
     name: 'Stops, targets and premium',
@@ -40,6 +46,8 @@ export const DECISION_ITEMS: Record<string, string> = {
   'filters.gap_size': 'Positions by opening gap',
   'filters.day_shape': 'Positions by shape of the day',
   'filters.iv_minus_realised': 'Positions by IV less realised over the hold',
+  'described.day_shape': 'Positions by shape of the day',
+  'described.iv_minus_realised': 'Positions by IV less realised over the hold',
   'events.event_day': 'Positions on a day the event calendar covers',
   'events.kind': 'Positions on a day the calendar lists an event',
   'exits.mae_share': 'Worst open P&L over the credit, median',
@@ -80,6 +88,14 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
     'By IV less realised',
     "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in quarters of its percentile among the earlier holds; known only at the position's exit.",
   ],
+  described_day_shape: [
+    'By shape of the day',
+    "The mean net P&L per position on range, mixed and trend days; the shape is known only at the day's close.",
+  ],
+  described_iv_minus_realised: [
+    'By IV less realised',
+    "The mean net P&L per position by its IV at entry less the volatility realised over its hold, in quarters of its percentile among the earlier holds; known only at the position's exit.",
+  ],
   events_event_day: [
     'On event days and other days',
     "The mean net P&L per position entered on a day the admin's event calendar lists an event, and on a day inside a span it lists in full with none.",
@@ -108,6 +124,13 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
     'Net P&L by slippage percentage, charges as run',
     "The view's net P&L at 0, 0.5, 1 and 2% slippage, applied as the run's adjustment applies it, less the charges as run, not charged again at the moved prices.",
   ],
+}
+
+export const STORED_AS: Record<string, string> = {
+  'filters.day_shape': 'described.day_shape',
+  'filters.iv_minus_realised': 'described.iv_minus_realised',
+  filters_day_shape: 'described_day_shape',
+  filters_iv_minus_realised: 'described_iv_minus_realised',
 }
 
 const PLATEAU = /^walk_forward_plateau_(\d+)$/

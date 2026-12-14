@@ -1,16 +1,13 @@
 import math
-from dataclasses import replace
-from datetime import date, time, timedelta
+from datetime import date, timedelta
 
 import numpy as np
-from builders import session_dates, with_entry_ivs
+from builders import session_dates
 from decision_views import positions_view, straddle
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.decisions import filters
 from ssp_worker.analyses.decisions.filters import percentile_bucket, quarter, tercile
-from ssp_worker.hold_variance import NO_ENTRY_READ
-from ssp_worker.market_hours import Session
 
 NONE = Seeded("1", np.random.default_rng(1))
 HISTORY = 25
@@ -92,7 +89,7 @@ def test_a_later_day_never_moves_an_earlier_bucket():
     assert whole.tables[filters.NAME] == cut.tables[filters.NAME]
 
 
-def test_gap_size_and_day_shape_take_their_own_terciles():
+def test_the_gap_size_takes_its_own_terciles():
     opens = {HISTORY: 2_400_000 + HISTORY - 1 + 50_000}
     closes = {HISTORY: opens[HISTORY]}
     market = market_rows(HISTORY + 1, opens=opens, closes=closes)
@@ -105,14 +102,19 @@ def test_gap_size_and_day_shape_take_their_own_terciles():
         for row in output.tables[filters.NAME].to_pylist()
     }
     assert rows["gap_size"] == "large"
-    assert rows["day_shape"] == "range"
-    shape = output.items[filters.SHAPE]
-    assert "at the close" in shape["params"]["reading"]
-    assert "event_days" not in shape["params"]
 
 
-def test_the_day_shape_is_the_move_over_the_day_s_realised_spread():
-    assert filters.shape_ratio(100.0, 110.0, 0.01) == math.log(1.1) / 0.1
+def test_filters_hold_only_what_is_known_at_entry():
+    assert filters.ANALYSIS.items == ("filters.iv_percentile", "filters.gap_size")
+    market = market_rows(HISTORY + 1)
+    day = entry_days(market)[0]
+    output = filters.compute(
+        positions_view([straddle(day, 1, 100)], market=market), NONE, {}
+    )
+    assert set(output.items) == set(filters.ANALYSIS.items)
+    breakdowns = {row["breakdown"] for row in output.tables[filters.NAME].to_pylist()}
+    assert breakdowns <= {"iv_percentile", "gap_size"}
+    assert set(output.figures) <= {"filters_iv_percentile", "filters_gap_size"}
 
 
 def test_without_a_market_table_every_item_needs_it():
@@ -131,59 +133,9 @@ def test_a_position_on_a_day_the_table_lacks_falls_in_no_bucket():
     assert output.items[filters.IV]["value"] == 0
 
 
-HOURS = tuple(
-    Session(exchange, time(9, 15), time(15, 30), date(2020, 1, 1))
-    for exchange in ("NSE", "BSE")
-)
-EARLIER = 20
-
-
-def spread_view(last_iv, earlier=EARLIER):
-    market = market_rows(earlier + 1)
-    days = [row["date"] for row in market]
-    ivs = [0.10 + place / 100 for place in range(earlier)] + [last_iv]
-    held = [
-        straddle(day, place + 1, 100 * (place + 1)) for place, day in enumerate(days)
-    ]
-    view = replace(positions_view(held, market=market), hours=HOURS)
-    entries = [
-        (entry["entry_date"], entry["entry_ts"], iv)
-        for (_, entry), iv in zip(held, ivs)
-    ]
-    return with_entry_ivs(view, entries)
-
-
-def spread_rows(view):
-    output = filters.compute(view, NONE, {})
-    rows = output.tables[filters.NAME].to_pylist()
-    found = [row for row in rows if row["breakdown"] == "iv_minus_realised"]
-    return found, output.items[filters.SPREAD]
-
-
-def test_iv_less_realised_ranks_each_hold_against_the_holds_ended_before_its_entry():
-    found, counted = spread_rows(spread_view(0.90))
-    assert [(row["bucket"], row["positions"]) for row in found] == [("75-100", 1)]
-    assert found[0]["mean_net_pnl"] == 100.0 * (EARLIER + 1)
-    assert (counted["value"], counted["n"]) == (1, EARLIER + 1)
-    assert "exit" in counted["params"]["reading"]
-    low, _ = spread_rows(spread_view(0.05))
-    assert [row["bucket"] for row in low] == ["0-25"]
-
-
-def test_iv_less_realised_needs_twenty_earlier_holds_known():
-    found, counted = spread_rows(spread_view(0.90, earlier=19))
-    assert found == []
-    assert counted["value"] == 0
-
-
-def test_a_hold_whose_iv_less_realised_is_unknown_falls_in_no_bucket_saying_why():
-    view = spread_view(0.90)
-    view = replace(view, entry_iv=None)
-    found, counted = spread_rows(view)
-    assert found == []
-    assert counted["params"]["unknown"] == {NO_ENTRY_READ: EARLIER + 1}
-
-
 def test_the_corrected_bucket_is_no_longer_left_out():
-    found = filters.compute(spread_view(0.90), NONE, {}).items[filters.IV]
+    market = market_rows(HISTORY + 1)
+    day = entry_days(market)[0]
+    view = positions_view([straddle(day, 1, 100)], market=market)
+    found = filters.compute(view, NONE, {}).items[filters.IV]
     assert "left_out" not in found["params"]

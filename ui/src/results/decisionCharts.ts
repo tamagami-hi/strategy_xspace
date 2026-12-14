@@ -6,10 +6,10 @@ export const BREAKDOWN_CHARTS = [
   'entry_dte',
   'filters_iv_percentile',
   'filters_gap_size',
-  'filters_day_shape',
-  'filters_iv_minus_realised',
   'events_event_day',
   'events_kind',
+  'described_day_shape',
+  'described_iv_minus_realised',
   'triggers_exit_reason',
   'triggers_re_entry',
 ]
@@ -26,7 +26,9 @@ export const SECTION_CHARTS: Record<string, readonly string[]> = {
   Costs: ['charts_costs', 'cost_sensitivity'],
 }
 
-export const PLACED_CHARTS = [...BREAKDOWN_CHARTS, ...Object.values(SECTION_CHARTS).flat()]
+const STORED_CHARTS = ['filters_day_shape', 'filters_iv_minus_realised']
+
+export const PLACED_CHARTS = [...BREAKDOWN_CHARTS, ...Object.values(SECTION_CHARTS).flat(), ...STORED_CHARTS]
 
 export function placedInTabs(name: string) {
   return PLACED_CHARTS.includes(name)

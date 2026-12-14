@@ -90,6 +90,8 @@ describe("an analysis's tables", () => {
     ['entry_dte', 'positions', { positions: 12 }, '12'],
     ['entry_dte_difference', 'difference', { difference: 4200 }, '₹42.00'],
     ['filters', 'total_net_pnl', { total_net_pnl: 90000 }, '₹900.00'],
+    ['described', 'total_net_pnl', { total_net_pnl: 90000 }, '₹900.00'],
+    ['described', 'low', { low: -1500 }, '-₹15.00'],
     ['exits_shares', 'mae_share', { mae_share: 0.425 }, '42.5%'],
     ['exits_shares', 'captured_share', { captured_share: -0.3 }, '-30%'],
     ['exits_stop_sweep', 'level', { level: 1.5 }, '150%'],
