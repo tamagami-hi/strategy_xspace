@@ -17,6 +17,7 @@ mod attached;
 mod book;
 mod book_candle_futures;
 mod book_candles;
+mod book_charges;
 mod book_futures;
 mod book_import;
 mod book_margin;

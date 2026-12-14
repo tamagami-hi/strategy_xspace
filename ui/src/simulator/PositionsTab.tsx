@@ -5,10 +5,12 @@ import { known } from '../format/unknown'
 import { toneOf } from '../replay/tone'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
+import { BookCharges } from './BookCharges'
 import { BookFile } from './BookFile'
 import { bookName, exitOrder, sideWord } from './bookNames'
 
 const UNPRICED = 'a leg’s price is unknown at this second'
+const GROSS = 'gross at LTP'
 const HEADERS = ['In', 'Side', 'Instrument', 'Lots', 'Entry', 'Now', 'MTM', '']
 
 function money(paise: number | null) {
@@ -61,12 +63,13 @@ function LegRow({ leg, underlying, included, onInclude, onOrder }: LegRowProps) 
   )
 }
 
-function Figure({ label, paise, cause }: { label: string; paise: number | null; cause?: string }) {
+function Figure({ label, paise, cause, note }: { label: string; paise: number | null; cause?: string; note?: string }) {
   return (
     <div role="group" aria-label={label} className={styles.figure}>
       <span className={styles.label}>{label}</span>
       <strong data-tone={toneOf(paise)}>{money(paise)}</strong>
       {paise === null && cause && <span className={styles.muted}>{cause}</span>}
+      {note && <span className={styles.muted}>{note}</span>}
     </div>
   )
 }
@@ -115,8 +118,9 @@ export function PositionsTab({ session, book, left, onLeave, onOrder }: Position
       <div className={styles.foot}>
         <Figure label="Realised" paise={book?.realised_paise ?? null} />
         <Figure label="Unrealised" paise={book?.unrealised_paise ?? null} cause={UNPRICED} />
-        <Figure label="Total" paise={book?.total_paise ?? null} cause={UNPRICED} />
+        <Figure label="Total" paise={book?.total_paise ?? null} cause={UNPRICED} note={GROSS} />
       </div>
+      <BookCharges id={session.id} book={book} />
       <BookFile session={session} />
     </div>
   )

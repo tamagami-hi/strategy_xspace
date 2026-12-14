@@ -53,10 +53,14 @@ impl<D: StepDay> Session<'_, D> {
         let (view, second) = (self.replay.view(), self.replay.second());
         let priced = |instrument: &_| manual.price(view, second, instrument);
         let book = manual.book_at(second);
+        let mut pnl = pnl_view(&book, priced);
+        if let Some(charges) = manual.charges_at(second) {
+            pnl["charges_paise"] = json!(charges.paise);
+        }
         Figures {
             positions: positions_view(&book, priced),
             closed: closed_view(&book),
-            pnl: pnl_view(&book, priced),
+            pnl,
             book: manual.view(view, second),
         }
     }

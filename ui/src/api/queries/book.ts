@@ -1,5 +1,5 @@
 import { getJson } from '../client'
-import type { AlertAsked, BookAlert, ManualBook, OrderAsked, OrderFilled } from '../types/book'
+import type { AlertAsked, BookAlert, ChargesAsked, ManualBook, OrderAsked, OrderFilled } from '../types/book'
 import { useSend } from './admin'
 
 const REPLAYS = '/api/v1/replays'
@@ -18,6 +18,15 @@ export function useImportBook() {
     'POST',
     ({ id }) => `${REPLAYS}/${id}/book`,
     ({ book }) => book,
+    [],
+  )
+}
+
+export function useBookCharges() {
+  return useSend<{ id: string; asked: ChargesAsked }, ManualBook>(
+    'PUT',
+    ({ id }) => `${REPLAYS}/${id}/book/charges`,
+    ({ asked }) => asked,
     [],
   )
 }

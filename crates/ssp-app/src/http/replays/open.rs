@@ -262,6 +262,7 @@ async fn manual_rows(
         holidays: tables::holidays(pool).await.map_err(internal)?,
         lot_sizes: tables::lot_sizes(pool).await.map_err(internal)?,
         rates: tables::risk_free_rates(pool).await.map_err(internal)?,
+        charges: tables::charges(pool).await.map_err(internal)?,
         futures: futures_held(state, watched, day).await?,
         pricing: OptionPricing::of(day),
     })

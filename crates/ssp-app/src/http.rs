@@ -248,6 +248,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             get(replays::read_book).post(replays::import_book),
         )
         .route(
+            "/api/v1/replays/{id}/book/charges",
+            put(replays::book_charges),
+        )
+        .route(
             "/api/v1/replays/{id}/alerts",
             get(replays::list_alerts).post(replays::add_alert),
         )

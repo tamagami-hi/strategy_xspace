@@ -30,6 +30,7 @@ fn rows_of(underlying: &str, kind: UnderlyingKind) -> ManualRows {
             lot_row(3, "SENSEX50", InstrumentKind::IndexOption, 20),
         ],
         rates: Vec::new(),
+        charges: Vec::new(),
         futures: Futures::Missing(NoFutures::NoFile {
             folder: "STOCKS",
             date: DAY,

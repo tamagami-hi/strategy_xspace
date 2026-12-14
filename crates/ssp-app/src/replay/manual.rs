@@ -1,5 +1,6 @@
 use crate::replay::alert_market::OptionPricing;
 use crate::replay::book::{Contract, Exit, Instrument, ManualBook, Order};
+use crate::replay::book_charges::Charging;
 use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
 use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::payoff::HeldLeg;
@@ -15,10 +16,13 @@ use ssp_core::exchange::{Exchange, UnderlyingKind};
 use ssp_core::registry::key::{Index, Key};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::fills::Side;
-use ssp_core::tables::{HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow};
+use ssp_core::tables::{
+    ChargeRow, HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow,
+};
 use ssp_core::view::{Holds, Snapshot, View};
 use time::Date;
 
+mod charges;
 mod import;
 
 pub struct ManualRows {
@@ -30,6 +34,7 @@ pub struct ManualRows {
     pub holidays: Vec<HolidayRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub rates: Vec<RiskFreeRateRow>,
+    pub charges: Vec<ChargeRow>,
     pub futures: Futures,
     pub pricing: OptionPricing,
 }
@@ -60,11 +65,12 @@ pub enum BookAsked {
     Read,
     Export,
     Import(Imported),
+    Charges(Option<Charging>),
 }
 
 impl BookAsked {
     pub fn changes(&self) -> bool {
-        matches!(self, Self::Place(_) | Self::Import(_))
+        matches!(self, Self::Place(_) | Self::Import(_) | Self::Charges(_))
     }
 
     pub fn places(&self) -> bool {
@@ -77,6 +83,7 @@ pub struct Manual<'r> {
     registry: &'r Registry,
     book: ManualBook,
     refused: RefusedOrders,
+    charging: Option<Charging>,
 }
 
 fn held(snapshot: &Snapshot<'_>, expiry: Date, strike_paise: i64) -> Result<(), Refusal> {
@@ -150,6 +157,7 @@ impl<'r> Manual<'r> {
             registry,
             book: ManualBook::default(),
             refused: RefusedOrders::default(),
+            charging: None,
         }
     }
 
@@ -179,15 +187,19 @@ impl<'r> Manual<'r> {
         legs.collect()
     }
 
-    fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
-        let rows = &self.rows;
-        let kind = match instrument.contract {
-            Contract::Option { .. } => InstrumentKind::option_on(rows.kind),
+    fn kind_of(&self, instrument: &Instrument) -> Result<InstrumentKind, Refusal> {
+        Ok(match instrument.contract {
+            Contract::Option { .. } => InstrumentKind::option_on(self.rows.kind),
             Contract::Future => match self.tape()?.kind() {
                 MatrixKind::IndexFno => InstrumentKind::IndexFuture,
                 MatrixKind::Stocks => InstrumentKind::StockFuture,
             },
-        };
+        })
+    }
+
+    fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
+        let rows = &self.rows;
+        let kind = self.kind_of(instrument)?;
         let found = lot_size(&rows.lot_sizes, &rows.underlying, kind, instrument.expiry);
         let lot = found.ok_or_else(|| Refusal::NoLotSize {
             underlying: rows.underlying.clone(),
@@ -319,6 +331,10 @@ impl<'r> Manual<'r> {
                 Ok(export_view(&self.book, &exported))
             }
             BookAsked::Import(imported) => self.import(view, second, imported),
+            BookAsked::Charges(charging) => {
+                self.charging = charging;
+                Ok(self.view(view, second))
+            }
         }
     }
 
@@ -327,6 +343,7 @@ impl<'r> Manual<'r> {
             self.price(view, second, instrument)
         });
         book["refused"] = self.refused.view();
+        book["charges"] = self.charges_view(second, book["total_paise"].as_i64());
         book
     }
 

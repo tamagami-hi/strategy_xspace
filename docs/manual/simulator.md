@@ -40,7 +40,7 @@ The **Option Chain** tab shows the underlying, its spot and its change since the
 
 Each strike's call and put has a lots field (whole lots, 1 or more) with **B** to buy and **S** to sell.
 
-**An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. While the day plays, that is the second the page showed when you pressed, even when the replay has moved on by the time the order arrives. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. The book charges nothing: every figure is gross.
+**An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. While the day plays, that is the second the page showed when you pressed, even when the replay has moved on by the time the order arrives. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. Every figure is gross at the last traded price until you turn the charges on (below).
 
 An order is refused, with the reason in words, and nothing is placed when:
 
@@ -55,7 +55,9 @@ An order is refused, with the reason in words, and nothing is placed when:
 
 The **Positions** tab lists every leg: whether it is included in the payoff, its side, the contract ("NIFTY 25,000 CE 2026-11-03", or "NIFTY future 2026-11-24"), the lots still open of those entered, the entry price and time, the price now and the MTM. **Exit** sends the opposite order for the leg's open lots, at the current price; a closed leg stays in the list with what it realised.
 
-The foot shows **Realised**, **Unrealised** and **Total**. When a leg has no price at the second, Unrealised and Total say "unknown" and why, rather than a number made up.
+The foot shows **Realised**, **Unrealised** and **Total**, the total marked "gross at LTP". When a leg has no price at the second, Unrealised and Total say "unknown" and why, rather than a number made up.
+
+**Show charges** under them is off until you turn it on (PRJ-19). On, the book is charged as a run's fills are, from the same tables: STT, the exchange's charge, SEBI's fee, stamp duty and GST, and brokerage when you choose a **Brokerage plan** ("none (excl. brokerage)" until you do). Each order is charged once, however many legs it closes. **Charges** and **Net** (the total less the charges) then show beside the total; a charge with no rate in force for the day, or a plan with no row for the contract's kind on the day, makes Charges and Net "unknown", naming why. The fills do not change: still at the last traded price, with no delay and no slippage.
 
 Moving the time moves the prices, and the book shows what was placed by the second shown: move back before a leg was placed, or before an exit, and the leg or the exit is hidden until the time reaches it again; nothing is removed. An order placed after moving back closes only lots of legs placed by that second, so it never closes a leg placed later.
 
@@ -116,4 +118,4 @@ The **Activity** tab lists, in time order with the second of each, every fill an
 - It places no real order: StrategySpace has no way to.
 - A strategy cannot be attached here; the Replay page plays a strategy's day.
 - Only the day's nearest expiry is on the chain.
-- Fills take no slippage and no charges, and the book is not stored beyond its exported file.
+- Fills take no slippage and no delay, charges are left out until turned on, and the book is not stored beyond its exported file.

@@ -1,11 +1,13 @@
 use super::{answered, refused, session_of};
 use crate::auth::session::SignedIn;
+use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::jobs::transcode::parse_date;
 use crate::replay::Handle;
 use crate::replay::book::{Contract, Exit, Instrument, side_named};
+use crate::replay::book_charges::{BookPlan, Charging};
 use crate::replay::book_view::{FORMAT, VERSION};
 use crate::replay::grid::MILLIS;
 use crate::replay::manual::{Asked, BookAsked, Imported, ImportedLeg};
@@ -41,6 +43,14 @@ pub struct OrderBody {
     pub lots: i64,
     #[serde(default)]
     pub ts: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargesBody {
+    pub on: bool,
+    #[serde(default)]
+    pub brokerage_plan_id: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -220,5 +230,41 @@ pub async fn import_book(
         legs: legs.collect::<Result<Vec<ImportedLeg>, ApiError>>()?,
     };
     let answer = served(&handle, BookAsked::Import(imported), BOOK_REFUSED).await?;
+    Ok(Json(answer))
+}
+
+async fn charging_of(state: &AppState, body: &ChargesBody) -> Result<Option<Charging>, ApiError> {
+    let plan_id = match (body.on, body.brokerage_plan_id) {
+        (false, None) => return Ok(None),
+        (false, Some(_)) => {
+            return Err(refused(
+                "brokerage_plan_id",
+                "left out while the charges are off",
+            ));
+        }
+        (true, None) => return Ok(Some(Charging::default())),
+        (true, Some(plan_id)) => plan_id,
+    };
+    let found = tables::brokerage_plan(state.pool()?, plan_id).await;
+    let found = found.map_err(ApiError::internal)?;
+    let (name, rows) =
+        found.ok_or_else(|| refused("brokerage_plan_id", "no such brokerage plan"))?;
+    let plan = BookPlan {
+        id: plan_id,
+        name,
+        rows,
+    };
+    Ok(Some(Charging { plan: Some(plan) }))
+}
+
+pub async fn book_charges(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Body(body): Body<ChargesBody>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    let charging = charging_of(&state, &body).await?;
+    let answer = served(&handle, BookAsked::Charges(charging), BOOK_REFUSED).await?;
     Ok(Json(answer))
 }

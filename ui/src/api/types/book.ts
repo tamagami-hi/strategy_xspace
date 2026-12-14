@@ -37,6 +37,14 @@ export interface BookRefused {
   code: string
   words: string
 }
+export interface BookChargesShown {
+  plan_id: number | null
+  plan: string | null
+  charges_paise: number | null
+  net_paise: number | null
+  unknown: string[]
+  unverified: boolean
+}
 export interface ManualBook {
   ts: number
   legs: BookLeg[]
@@ -44,6 +52,11 @@ export interface ManualBook {
   unrealised_paise: number | null
   total_paise: number | null
   refused: BookRefused[]
+  charges: BookChargesShown | null
+}
+export interface ChargesAsked {
+  on: boolean
+  brokerage_plan_id?: number
 }
 export interface OrderAsked {
   instrument: { kind: BookKind; expiry: string; strike_paise?: number }

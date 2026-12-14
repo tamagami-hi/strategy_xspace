@@ -5,6 +5,7 @@ pub mod attach_candles;
 pub mod attach_stock;
 pub mod attached;
 pub mod book;
+pub mod book_charges;
 pub mod book_trades;
 pub mod book_view;
 pub mod candle_future;

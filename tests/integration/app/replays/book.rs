@@ -347,7 +347,7 @@ async fn a_bare_replay_s_first_state_holds_an_empty_book() {
     let empty = json!({
         "ts": first, "legs": [],
         "realised_paise": 0, "unrealised_paise": 0, "total_paise": 0,
-        "refused": [],
+        "refused": [], "charges": null,
     });
     assert_eq!(read.body, empty);
     let bad = book_of(&app, &admin, &id, "?format=csv").await;

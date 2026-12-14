@@ -92,7 +92,7 @@ function Shown({ payoff, book, spot, timesLot, onTimesLot }: ShownProps) {
   return (
     <>
       <div className={styles.figures}>
-        <Figure label="Total MTM" text={total === null ? `${UNKNOWN}: ${UNPRICED}` : formatRupees(total)} tone={toneOf(total)} />
+        <Figure label="Total MTM" text={total === null ? `${UNKNOWN}: ${UNPRICED}` : formatRupees(total)} tone={toneOf(total)} basis="gross at LTP" />
         <Figure label="Max profit" text={extreme(payoff, payoff.max_profit_paise, payoff.max_profit_unbounded)} />
         <Figure label="Max loss" text={extreme(payoff, payoff.max_loss_paise, payoff.max_loss_unbounded)} />
         <Figure label="POP" text={chance(payoff)} basis={payoff.basis.pop} />

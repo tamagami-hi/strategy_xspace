@@ -102,7 +102,7 @@ fn listed(dates: &[Date]) -> String {
     }
 }
 
-fn kind_words(kind: InstrumentKind) -> &'static str {
+pub fn kind_words(kind: InstrumentKind) -> &'static str {
     match kind {
         InstrumentKind::IndexOption => "index options",
         InstrumentKind::IndexFuture => "index futures",
