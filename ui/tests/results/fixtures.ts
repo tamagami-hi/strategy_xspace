@@ -271,5 +271,6 @@ export const SLIPPAGE = {
     },
   ],
   fill_delays: [{ seconds: 1, fills: 5 }],
+  past_displayed: { value: 0.2, n: 5, unit: 'ratio' },
   labels: [] as string[],
 }

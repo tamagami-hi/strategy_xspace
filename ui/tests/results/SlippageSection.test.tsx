@@ -88,6 +88,19 @@ describe('the slippage section of Performance, Costs', () => {
     expect(tile(section, 'The spread')).toHaveTextContent('₹19.50')
   })
 
+  it('shows the share of fills bigger than the size shown at their touch', async () => {
+    const section = await slippage()
+    const past = await within(section).findByRole('group', { name: 'Past the displayed size' })
+    expect(past).toHaveTextContent('20.000%')
+    expect(past).toHaveTextContent('5 fills with a size shown')
+  })
+
+  it('reads the share past the displayed size unknown when no fill had a size shown', async () => {
+    const none = { ...SLIPPAGE, past_displayed: { value: null, n: 0, unit: 'ratio' } }
+    const unshown = await slippage({ [ROUTE]: json({ view: 'base', slippage: none }) })
+    expect(await within(unshown).findByRole('group', { name: 'Past the displayed size' })).toHaveTextContent('unknown')
+  })
+
   it('says how many trades had no seen price beside the per-trade average', async () => {
     const left = { ...SLIPPAGE, unknown_trades: 2, labels: ['2 trades with no seen price, left out of the per-trade average'] }
     const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: left }) })

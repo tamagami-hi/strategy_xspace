@@ -4,6 +4,7 @@ pub mod counted;
 pub mod day_figures;
 pub mod days;
 pub mod drawdown;
+pub mod fill_quality;
 pub mod intraday;
 pub mod joint;
 pub mod objective;

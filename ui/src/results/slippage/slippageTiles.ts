@@ -71,6 +71,12 @@ export function slippageTiles(analysis: SlippageAnalysis): TileView[] {
       sample: counted(share.n, 'fills'),
       tip: 'The measured slippage over the premium those fills traded.',
     },
+    {
+      label: 'Past the displayed size',
+      value: shareText(analysis.past_displayed.value),
+      sample: counted(analysis.past_displayed.n, 'fills with a size shown'),
+      tip: 'The share of fills whose quantity was more than the size shown at their touch. Each still filled whole at the touch: the book is not walked, so these fills read better than the market would give.',
+    },
     percentageTile(analysis),
   ]
 }

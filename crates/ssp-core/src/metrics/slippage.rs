@@ -1,3 +1,4 @@
+use super::fill_quality::past_displayed;
 use super::report::SLIPPAGE_UNSET;
 use super::slippage_rows::{Distribution, distribution};
 use super::slippage_split::{
@@ -121,6 +122,7 @@ pub struct SlippageAnalysis {
     pub distribution: Distribution,
     pub worst: Vec<WorstFill>,
     pub fill_delays: Vec<Delay>,
+    pub past_displayed: Metric,
     pub labels: Vec<String>,
 }
 
@@ -374,6 +376,7 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         distribution: distribution(&known),
         worst: worst(&fills, input.trades),
         fill_delays,
+        past_displayed: past_displayed(&fills),
         labels: labels(&fills, unknown, unknown_trades, percentage),
     }
 }
