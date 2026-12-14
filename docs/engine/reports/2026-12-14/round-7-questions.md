@@ -1,0 +1,15 @@
+# Round 7's questions (rows 236 to 243)
+
+The questions round 7 (the Python analytics: R7-R1 to R7-R3, R7-F1 to R7-F4, R7-A1 to R7-A6, from the second review of 2026-12-14) met, for the operator and the local session. Each row says what the build does meanwhile; none is decided in code (rule 18). The next row is 244.
+
+## Fixes (R7-F1 to R7-F4)
+- **Q236: the worker reads a run's fills.** The volatility-targeted size (R7-F4) is rounded to whole lots, and the view keeps no lots, so the supervisor now lists the run's `fills.parquet` in `job.json`'s `fills` for `conditioning`, read for its dates and lots only. Is a new input to the worker acceptable here? Meanwhile: read; without it the targeted P&L is unknown with its reason.
+- **Q237: the lot step.** A day's lot step is the greatest common divisor of that day's fills' lots, so every leg stays whole and in ratio. Should each leg be rounded on its own lots instead? Meanwhile: the common divisor.
+- **Q238: the price after a stop fires.** No file the child reads keeps the price a second after a stop or target fires (the equity curve keeps a row a minute and at fills), so a swept level fills at the level and pays the view's slippage percentage on the closing value. Should the engine keep the touch a second after each swept level, as a run's own exits fill? Meanwhile: as described, and a position with a bought leg is left out under a slipping view and counted.
+- **Q239: two ways to split a run in half.** The stop and target sweep's split half (R7-F3) splits the view's kept days, so a day with no position still counts; the breakdowns' halves (R7-A5) split the days positions were entered on. In both, an odd count's middle day starts the second half. Use one rule for both? Meanwhile: each as described.
+
+## Additions (R7-A1 to R7-A6)
+- **Q240: margin was already in every run.** The review found margin opt-in, but since D41 every builder run and every new adjustment queues its base view's margin wherever `SSP_SPAN_DIR` is set, which compose sets on `beonedge`; R7-A2 changed no Rust and added the Sharpe and Calmar on the peak margin. Nothing to decide unless a run without `SSP_SPAN_DIR` should refuse or warn. Meanwhile: no margin there, and the Scorecard says so in a line.
+- **Q241: the edge's windows.** The edge's stability (R7-A3) rolls the mean per position over 20 sessions, and the Sharpe and Calmar over 20 and 60; fewer than 20 sessions write no table. Are these the windows wanted? Meanwhile: 20 and 60.
+- **Q242: the builder's buckets and threshold.** The time-held breakdown (R7-A4) has six same-day buckets and overnight, and a bucket's sign is judged in both halves (R7-A5) only when each half holds at least 5 known positions, else unknown. Keep both? Meanwhile: kept.
+- **Q243: what holding on means.** An adjustment's net P&L (R7-A6) is compared with not opening the lazy leg it added; the stopped leg it follows is closed either way. Should holding on also mean keeping the stopped leg open, which needs its price after the stop (Q238)? Meanwhile: not opening the added leg only.
