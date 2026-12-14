@@ -10,6 +10,7 @@ const SPENT = 'the straddle with a spent hold-out'
 const HELD_OUT = { from_date: '2026-10-27', to_date: '2026-10-28' }
 const FINISHED_WITHIN_MS = 60_000
 const ENDED = ['done', 'failed']
+const AUTOMATIC = ['margin', 'attribution']
 
 interface Run {
   id: string
@@ -62,9 +63,9 @@ test('an analysis is removed from its page, its run then has none, and its addre
   test.setTimeout(180_000)
   const run = await ran(page, ANALYSED)
   const [{ analysis_id: analysis }] = run.analyses.filter((each) => each.kind === 'full')
-  for (const { analysis_id: margin } of run.analyses.filter((each) => each.kind === 'margin')) {
-    const removed = await patiently(async () => page.request.delete(`/api/v1/analyses/${margin}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } }))
-    expect(removed.status(), 'the margin worked out by itself goes first, leaving the full suite alone').toBe(204)
+  for (const { analysis_id: automatic } of run.analyses.filter((each) => AUTOMATIC.includes(each.kind))) {
+    const removed = await patiently(async () => page.request.delete(`/api/v1/analyses/${automatic}`, { headers: { 'X-SSP-CSRF': await csrfOf(page) } }))
+    expect(removed.status(), 'the margin and the attribution worked out by themselves go first, leaving the full suite alone').toBe(204)
   }
   await page.goto(`/analyses/${analysis}`)
   const question = `Remove the analysis “The full suite” of ${run.name}?`

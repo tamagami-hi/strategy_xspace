@@ -54,7 +54,7 @@ test('a day held only in candles opens from them: minute bars, a minute a step, 
   expect(alone, 'a NIFTY chain day in the candle fixtures that the archive lacks').toBeDefined()
   await page.goto(`/replay?date=${alone}&underlying=NIFTY`)
   await expect(page.getByRole('combobox', { name: 'Day' })).toHaveValue(alone ?? '')
-  await expect(page.getByRole('combobox', { name: 'Strategy', exact: true })).toBeDisabled()
+  await expect(page.getByRole('combobox', { name: 'Strategy', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Watch the day' }).click()
   const clock = page.getByRole('timer', { name: 'Replay clock' })
   await expect(clock).toBeVisible()

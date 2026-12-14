@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { askFor, buildAndRun, cellsOf, enterTheTestRate, fromTheMenu, signedInAsAdmin, startTheRun, tile } from './support'
+import { askFor, buildAndRun, cellsOf, enterTheTestRate, fromTheMenu, shownAnalysis, signedInAsAdmin, startTheRun, tile } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -46,7 +46,7 @@ test("a day's attribution reads its parts, and they add up to the day's gross", 
   const gross = await grossTile(page)
   expect(await grossOfTheDay(page)).toBe(gross)
 
-  const { analysis, numbers } = await askFor(page, 'attribution', 'Options')
+  const { analysis, numbers } = await shownAnalysis(page, 'attribution', 'Options')
   expect(await partsAdded(numbers)).toBe(paiseOf(gross))
   const stack = analysis.getByRole('img', { name: 'P&L by Greek' })
   for (const part of PARTS) {
@@ -60,7 +60,7 @@ test("a range's attribution adds up to the range's gross", async ({ page }) => {
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the attributed range')
   const gross = await grossTile(page)
-  const { numbers } = await askFor(page, 'attribution', 'Options')
+  const { numbers } = await shownAnalysis(page, 'attribution', 'Options')
   expect(await partsAdded(numbers)).toBe(paiseOf(gross))
 })
 
