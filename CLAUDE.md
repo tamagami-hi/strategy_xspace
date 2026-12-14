@@ -48,7 +48,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **42%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 77%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **42%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 78%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -130,13 +130,14 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
-| E | E1 C1's later tasks: every run kind on candles | main | 16 of 18 tasks landed; main next: 18; - next: 6 close; 16 landed in part: the seed step's one re-read of the stored NSE files (K1), a stock future held to expiry charged as a delivery (K2), a missing India VIX minute unknown (K3), sim/settle.rs under 400 lines (K6); 17 landed in part: POST /replays takes an optional run_id and the server checks the picked date against the run's days (K5) |
+| E | E1 C1's later tasks: every run kind on candles | main | 17 of 18 tasks landed; - next: 6 close |
 | E | E2 one strategy on both data types, and the latest engine live | main | 5 of 11 tasks landed; main next: 3 the three strategies written once |
 | E | E3 the option simulator page | main | 11 of 12 tasks landed; main next: 6 close |
 | E | E4 candle data on a par with seconds | main | 8 of 10 tasks landed; main next: 10; 9 landed in part: the measured registration (row 169) and Q184's key form, both local |
 | E | E5 the Fibonacci ladder on every chart | main | 1 of 2 tasks landed; main next: 2 close |
-| E | E6 the analytics and CI review of 2026-12-11 | main | 8 of 10 tasks landed; main next: 10; 9 landed in part: an option's kind by the exchange classifier in Holding::instrument() and margin's kind_of (K4) |
-| E | E7 the second analytics review of 2026-12-14 | main | 3 of 5 tasks landed; main next: 4; 2 landed in part: the trading clock up to each entry (L2), "no level fired" (L5), lots from each leg's own entry fill (L6); 3 landed in part: the added legs' net P&L named (L1) and ANA-42's holding-on counterfactual, the duplicate Calmar dropped (L3), the edge windows by exit day (L4), analysisLabels.ts under 400 lines (L7) |
+| E | E6 the analytics and CI review of 2026-12-11 | main | 9 of 10 tasks landed; main next: 6 close |
+| E | E7 the second analytics review of 2026-12-14 | main | 4 of 6 tasks landed; main next: 5; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
+| E | E8 the Rust audit of 2026-12-14 | main | 0 of 3 tasks landed; main next: 1 the audit's fix round |
 
 Tracks: none, work lands on main. Open questions: none; the next row is 121.
 <!-- /tally:standing -->
