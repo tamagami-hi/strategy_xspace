@@ -64,7 +64,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (244 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (249 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -134,8 +134,11 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 45 | Row 44's answers' fixes: K1 (the seed step re-reads every stored NSE file once), K2 (SIM-6 restated: a stock future held to expiry charged as a delivery), K3 (a missing India VIX minute is unknown, no forward fill), K4 (an option's kind by the exchange classifier in the holding and margin), K5 (`POST /replays` takes an optional `run_id`; the date checked against the run's days), K6 (`sim/settle.rs` under 400 lines) | cloud | | | [row-44 answers](../../../engine/reports/2026-12-14/row-44-answers.md) |
 | 46 | The second analytics review of 2026-12-14 (the cloud's R7): R7-R1 to R7-R3, R7-F1 to R7-F4, R7-A1 to R7-A6 (tally E7) | cloud | | landed (round 8): E7 T1 `f841ad5`, T2 `14219b2`, T3 `69a4e1b` | [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md) |
 | 47 | The local review's fixes L1 to L8 (the added legs' net P&L named, the trading clock up to each entry, the duplicate Calmar dropped, the edge windows by exit day, "no level fired", lots from each leg's own entry fill, `analysisLabels.ts` under 400 lines, the docs), then ANA-42's holding-on counterfactual (a market read for the stopped leg) | local (L1 to L8), then whoever the next message names (ANA-42) | 46 | | [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md) |
+| 48 | The Duet Rust audit of 2026-12-14 (tally E8): its fix round, and its answers' work: a trading-session DTE (SPEC-27), crossings over a gap from the last fully known pair (SPEC-28), freeze-quantity slices charged per order (SIM-29, C2's freeze table), the manual book's charges as an option (PRJ-19) | cloud | 45, 47 | | [rust-audit answers](../../../engine/reports/2026-12-14/rust-audit-answers.md) |
 
 ## Answers of 2026-12-13
+
+The Rust audit's questions, rows 244 to 248, are answered in [rust-audit answers](../../../engine/reports/2026-12-14/rust-audit-answers.md), every row by the operator: SPEC-27, SPEC-28, SIM-29 and PRJ-19. Row 48 above names the work.
 
 The analytics round's questions, rows 236 to 243, are answered in [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md): the operator's Q243 (ANA-42: holding on keeps the stopped leg, read from the market), the rest from the records. Rows 46 and 47 above name the work.
 
@@ -164,7 +167,7 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None open. A new question goes in your report; the local session gives it the next row, 244.
+None open. A new question goes in your report; the local session gives it the next row, 249.
 
 ## Where things are
 
