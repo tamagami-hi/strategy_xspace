@@ -1,4 +1,5 @@
 import math
+from bisect import bisect_left, bisect_right
 
 import numpy as np
 import pyarrow as pa
@@ -18,6 +19,7 @@ from ssp_worker.series import (
     market_of,
     with_warm_up,
 )
+from ssp_worker.trading_clock import ist_date
 from ssp_worker.volatility import (
     FEWEST_HISTORY,
     REFIT_SESSIONS,
@@ -39,14 +41,19 @@ TERCILE_METHOD = f"mean daily net P&L by the tercile of {FORECAST_RULE}"
 CAP = 2.0
 ROUNDING = (
     "rounded half up to whole lots of the day's lot step, the greatest common "
-    "divisor of its fills' lots, so each leg's lots stay whole and in ratio"
+    "divisor of the lots of the legs held that day, each read from its own entry "
+    "fill, so each leg's lots stay whole and in ratio"
 )
 TARGET_METHOD = (
     "net P&L had each day's size been the mean forecast before it over the day's "
-    "forecast, capped at twice the run's size and " + ROUNDING
+    "forecast, capped at twice the run's size and " + ROUNDING + "; the day's net "
+    "P&L is scaled whole, so its charges scale linearly with the lots too"
 )
-NO_FILLS = "the run's fills, which give each day's lots, were not read"
-NO_LOTS = "a day of P&L with no fill to give its lots"
+NO_FILLS = "the run's fills, which give each leg's lots, were not read"
+NO_LOTS = (
+    "a day of P&L with no leg held whose entry fill gives its lots, or a held "
+    "leg's entry fill missing from the run's fills"
+)
 RAW_METHOD = "net P&L of the same days at the run's own size"
 NO_HISTORY = f"fewer than {FEWEST_HISTORY} forecasts before any day"
 UNKNOWN_DAY = "a day of unknown P&L"
@@ -69,15 +76,33 @@ def whole_lots(wanted: float, step: int) -> int:
     return math.floor(min(wanted, CAP) * step + 0.5)
 
 
-def lot_steps(view: View) -> dict | None:
+def held_days(leg: dict, dates: list) -> list:
+    last = dates[-1] if leg["exit_ts"] is None else ist_date(leg["exit_ts"])
+    return dates[bisect_left(dates, leg["entry_date"]) : bisect_right(dates, last)]
+
+
+def lots_by_fill(view: View) -> dict:
+    fills = view.fills
+    return dict(
+        zip(fills.column("fill_id").to_pylist(), fills.column("lots").to_pylist())
+    )
+
+
+def lot_steps(view: View, dates: list) -> dict | None:
     if view.fills is None:
         return None
-    steps = {}
-    for day, lots in zip(
-        view.fills.column("date").to_pylist(), view.fills.column("lots").to_pylist()
-    ):
-        steps[day] = math.gcd(steps.get(day, 0), lots)
-    return steps
+    if not dates:
+        return {}
+    lots = lots_by_fill(view)
+    steps, unread = {}, set()
+    for leg in view.trades.to_pylist():
+        found = lots.get(leg["entry_fill_id"])
+        for day in held_days(leg, dates):
+            if found is None:
+                unread.add(day)
+            else:
+                steps[day] = math.gcd(steps.get(day, 0), found)
+    return {day: step for day, step in steps.items() if day not in unread}
 
 
 def sized_rows(dates: list, raw: np.ndarray, wanted: np.ndarray, steps: dict):
@@ -263,7 +288,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     if not days.known:
         items = no_pnl_items(size, {"reason": UNKNOWN_DAY})
         return Output(items=with_warm_up(items, market))
-    found, tables, figures = pnl_outputs(days, market, lot_steps(view))
+    steps = lot_steps(view, list(days.dates))
+    found, tables, figures = pnl_outputs(days, market, steps)
     return Output(items=with_warm_up(found, market), tables=tables, figures=figures)
 
 

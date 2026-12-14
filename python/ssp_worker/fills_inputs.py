@@ -15,7 +15,7 @@ from ssp_worker.inputs import (
 
 FILLS_FILE = "fills.parquet"
 FILLS = (
-    ("date", pa.date32()),
+    ("fill_id", pa.uint32()),
     ("lots", pa.int32()),
 )
 

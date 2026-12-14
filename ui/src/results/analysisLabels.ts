@@ -222,7 +222,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   conditioning_terciles: ['P&L by volatility third', 'Daily net P&L on low, middle and high volatility days.'],
   conditioning_target: [
     'Volatility targeted',
-    "The equity unconditioned and scaled to a volatility target, each day's size capped at twice the run's and rounded half up to whole lots; an older report's size has no cap and no rounding.",
+    "The equity unconditioned and scaled to a volatility target, each day's size capped at twice the run's and rounded half up to whole lots of the legs held that day, its charges scaled with it; an older report's size has no cap and no rounding.",
   ],
   conditioning_har: ['HAR forecast', 'Realised volatility and its HAR forecast.'],
   regimes_markov_equity: [

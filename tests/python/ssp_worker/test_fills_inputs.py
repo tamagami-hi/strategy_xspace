@@ -13,12 +13,13 @@ from ssp_worker.inputs import InputRefused, read_view
 FIXTURE = RESULTS / "run" / "fills.parquet"
 
 
-def test_the_run_s_fills_read_only_the_day_and_the_lots(written, folder):
+def test_the_run_s_fills_read_only_the_fill_and_its_lots(written, folder):
     view = read_fills(str(FIXTURE), read_view(folder))
+    assert [field.name for field in view.fills.schema] == ["fill_id", "lots"]
     assert [(field.name, field.type) for field in view.fills.schema] == list(FILLS)
     whole = written["run/fills.parquet"]
     assert view.fills.to_pylist() == [
-        {"date": date.fromisoformat(row["date"]), "lots": row["lots"]} for row in whole
+        {"fill_id": row["fill_id"], "lots": row["lots"]} for row in whole
     ]
     assert view.hashes["fills.parquet"]
 

@@ -137,9 +137,15 @@ def with_entry_ivs(view, entries):
 
 
 def with_fills(view, lots=1):
-    rows = [
-        {"date": row["entry_date"], "lots": lots} for row in view.trades.to_pylist()
+    trades = [
+        row | {"entry_fill_id": place + 1}
+        for place, row in enumerate(view.trades.to_pylist())
     ]
+    rows = [
+        {"fill_id": row["entry_fill_id"], "date": row["entry_date"], "lots": lots}
+        for row in trades
+    ]
+    view = replace(view, trades=table_of(trades, VIEW_TRADES))
     return replace(view, fills=table_of(rows, FILLS))
 
 

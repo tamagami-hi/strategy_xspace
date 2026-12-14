@@ -11,11 +11,14 @@ from builders import (
     gap_days,
     gap_row,
     session_dates,
+    table_of,
     view_of,
     with_fills,
 )
 
 from ssp_worker.analyses.base import Seeded
+from ssp_worker.fills_inputs import FILLS
+from ssp_worker.inputs import VIEW_TRADES
 from ssp_worker.analyses.conditioning import (
     ANALYSIS,
     CAP,
@@ -236,22 +239,63 @@ def test_the_targeted_size_is_rounded_half_up_to_whole_lots():
     assert "whole lots" in targeted["params"]["rounding"]
 
 
-def test_a_day_s_lot_step_keeps_each_leg_whole_and_in_ratio():
-    view = view_over()
-    lots = [2 if place % 2 else 4 for place in range(view.trades.num_rows)]
-    rows = [
-        {"date": row["date"], "lots": found}
-        for row, found in zip(view.fills.to_pylist(), lots)
+def with_second_legs(view, first, second):
+    legs = view.trades.to_pylist()
+    count = len(legs)
+    trades = legs + [
+        leg | {"trade_id": count + place + 1, "entry_fill_id": count + place + 1}
+        for place, leg in enumerate(legs)
     ]
-    extra = [{"date": row["date"], "lots": 6} for row in rows]
-    fills = view.fills.from_pylist(rows + extra, schema=view.fills.schema)
-    output = compute(replace(view, fills=fills), NONE, {})
-    steps = {
+    fills = [
+        {"fill_id": leg["entry_fill_id"], "date": leg["entry_date"], "lots": lots}
+        for leg, lots in zip(trades, [first] * count + [second] * count)
+    ]
+    return replace(
+        view,
+        trades=table_of(trades, VIEW_TRADES),
+        fills=table_of(fills + [{"fill_id": 0, "lots": 7}], FILLS),
+    )
+
+
+def target_steps(view):
+    return {
         row["date"]: row["lot_step"]
-        for row in output.tables["conditioning_target"].to_pylist()
+        for row in compute(view, NONE, {}).tables["conditioning_target"].to_pylist()
         if row["size"] is not None
     }
+
+
+def test_a_day_s_lot_step_keeps_each_leg_whole_and_in_ratio():
+    steps = target_steps(with_second_legs(view_over(), 4, 6))
     assert set(steps.values()) == {2}
+
+
+def held_overnight(view, place):
+    legs = view.trades.to_pylist()
+    later = legs[place + 1]
+    legs[place] |= {"exit_ts": later["exit_ts"], "exit_price": later["exit_price"]}
+    kept = legs[: place + 1] + legs[place + 2 :]
+    opened = {leg["entry_fill_id"] for leg in kept}
+    fills = [row for row in view.fills.to_pylist() if row["fill_id"] in opened]
+    return replace(
+        view, trades=table_of(kept, VIEW_TRADES), fills=table_of(fills, FILLS)
+    )
+
+
+def test_an_overnight_position_takes_its_lots_from_its_own_entry_fill():
+    view = view_over()
+    place = view.trades.num_rows - 10
+    output = compute(held_overnight(view, place), NONE, {})
+    targeted = output.items["conditioning.targeted"]
+    assert targeted["value"] is not None
+    rows = output.tables["conditioning_target"].to_pylist()
+    later = view.trades.to_pylist()[place + 1]["entry_date"]
+    assert next(row for row in rows if row["date"] == later)["lot_step"] == 1
+
+
+def test_the_targeted_method_says_charges_scale_with_the_size():
+    targeted = compute(view_over(), NONE, {}).items["conditioning.targeted"]
+    assert "charges" in targeted["method"]
 
 
 def test_without_the_fills_the_targeted_p_and_l_is_unknown_saying_why():
