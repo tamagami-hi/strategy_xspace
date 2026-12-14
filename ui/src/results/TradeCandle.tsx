@@ -42,15 +42,29 @@ function frameText(candle: TradeCandle) {
   return `between ${FRAMES[between.from][0]} and ${FRAMES[candle.frame][0]} (${between.fraction.toFixed(2)})`
 }
 
+function beyond(candle: TradeCandle) {
+  const paise = candle.beyond_fill_paise
+  if (paise === undefined) {
+    return null
+  }
+  if (paise < 0) {
+    return [`filled ${formatRupees(-paise)} beyond the bar`, `this stop filled ${formatRupees(-paise)} beyond its bar`]
+  }
+  return [`bar ${formatRupees(paise)} past the fill`, `the bar went ${formatRupees(paise)} past this stop's fill`]
+}
+
 function said(candle: TradeCandle) {
   const prices = POINTS.map(([point]) => `${point} ${formatRupees(candle[point])}`).join(', ')
-  return `${istTime(candle.minute_start)} candle: ${prices}; filled ${filledAt(candle)}`
+  const past = beyond(candle)
+  const stopped = past ? `; ${past[1]}` : ''
+  return `${istTime(candle.minute_start)} candle: ${prices}; filled ${filledAt(candle)}${stopped}`
 }
 
 export function CandleCell({ candle }: { candle: TradeCandle | null | undefined }) {
   if (!candle) {
     return UNKNOWN
   }
+  const past = beyond(candle)
   return (
     <span className={styles.candle} aria-label={said(candle)} title={said(candle)}>
       <span className={styles.when}>
@@ -68,6 +82,7 @@ export function CandleCell({ candle }: { candle: TradeCandle | null | undefined 
           )
         })}
       </span>
+      {past && <span className={styles.when}>{past[0]}</span>}
     </span>
   )
 }

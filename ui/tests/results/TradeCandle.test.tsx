@@ -80,6 +80,19 @@ describe("a candle trade's candles", () => {
     ).toHaveTextContent('between 1st extreme and 2nd extreme (0.68)')
   })
 
+  it("say how far a stop's bar went past its fill, and a fill beyond its bar", () => {
+    const past: TradeCandle = { ...EXIT, beyond_fill_paise: 20436 }
+    const { unmount } = render(<CandleCell candle={past} />)
+    expect(
+      screen.getByLabelText(
+        '10:00 candle: open ₹70.00, high ₹329.50, low ₹69.90, close ₹329.00; filled at its second extreme, the high; the bar went ₹204.36 past this stop\'s fill',
+      ),
+    ).toHaveTextContent('bar ₹204.36 past the fill')
+    unmount()
+    render(<CandleCell candle={{ ...EXIT, beyond_fill_paise: -50 }} />)
+    expect(screen.getByText('filled ₹0.50 beyond the bar')).toBeInTheDocument()
+  })
+
   it('read unknown where the trade has no such candle', () => {
     render(<CandleCell candle={null} />)
     expect(screen.getByText('unknown')).toBeInTheDocument()

@@ -39,6 +39,13 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
     let mut exit = short["exit_candle"].clone();
     let between = exit.as_object_mut().and_then(|exit| exit.remove("between"));
     let between = between.unwrap_or_default();
+    let beyond = exit
+        .as_object_mut()
+        .and_then(|exit| exit.remove("beyond_fill_paise"));
+    let exit_price = short["exit_price_paise"].as_i64().unwrap_or_default();
+    assert_eq!(short["exit_reason"], "overall_sl", "{short}");
+    assert_eq!(beyond, Some(json!(32_950 - exit_price)), "{short}");
+    assert!(exit_price < 32_950 - 10_000, "{short}");
     assert_eq!(between["from"], "extreme_1", "{short}");
     let fraction = between["fraction"].as_f64().unwrap_or(-1.0);
     assert!((fraction - 5_474.0 / 25_960.0).abs() < 1e-3, "{short}");
@@ -65,6 +72,37 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
         trades
             .iter()
             .all(|trade| trade.get("entry_candle").is_none() && trade.get("exit_candle").is_none())
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn only_a_candle_runs_stop_exit_says_how_far_its_bar_went_past_the_fill() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, put_credit()).await;
+    let run = done_run(&app, &admin, ohlc_body(strategy, colour())).await;
+    let trades = trades_of(&app, &admin, run).await;
+    let stops = ["stop_loss", "trail", "overall_sl"];
+    let (stopped, others): (Vec<&Value>, Vec<&Value>) = trades
+        .iter()
+        .filter(|trade| trade["exit_candle"].is_object())
+        .partition(|trade| stops.contains(&trade["exit_reason"].as_str().unwrap_or_default()));
+    assert!(!stopped.is_empty() && !others.is_empty());
+    assert!(
+        stopped
+            .iter()
+            .all(|trade| trade["exit_candle"]["beyond_fill_paise"].is_i64())
+    );
+    assert!(
+        others
+            .iter()
+            .all(|trade| trade["exit_candle"].get("beyond_fill_paise").is_none())
+    );
+    assert!(
+        trades
+            .iter()
+            .all(|trade| trade["entry_candle"].get("beyond_fill_paise").is_none())
     );
     app.stop().await;
 }

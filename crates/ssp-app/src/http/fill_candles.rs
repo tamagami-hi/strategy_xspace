@@ -1,7 +1,7 @@
 use crate::http::error::ApiError;
 use crate::http::results::Opened;
 use serde_json::{Value, json};
-use ssp_core::results::candles::{CANDLE_FILLS_FILE, CandleFills, FillCandle};
+use ssp_core::results::candles::{CANDLE_FILLS_FILE, CandleFills, FillCandle, beyond_the_fill};
 use ssp_core::results::json::read_json;
 use ssp_core::results::trades::Trade;
 use std::collections::BTreeMap;
@@ -34,6 +34,10 @@ pub(crate) fn with_candles(mut row: Value, trade: &Trade, candles: Option<&ByFil
     for (name, fill) in ends {
         let candle = fill.and_then(|fill| candles.get(&fill));
         row[name] = candle.map_or(Value::Null, shown);
+    }
+    let exit = trade.exit_fill_id.and_then(|fill| candles.get(&fill));
+    if let Some(beyond) = exit.and_then(|exit| beyond_the_fill(trade, exit)) {
+        row["exit_candle"]["beyond_fill_paise"] = json!(beyond);
     }
     row
 }

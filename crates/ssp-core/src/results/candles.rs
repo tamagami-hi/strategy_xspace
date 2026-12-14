@@ -1,3 +1,5 @@
+use super::fills::{FillReason, Side};
+use super::trades::Trade;
 use serde::{Deserialize, Serialize};
 
 pub const CANDLE_FILLS_FILE: &str = "candle_fills.json";
@@ -51,3 +53,19 @@ pub struct FillCandle {
 pub struct CandleFills {
     pub fills: Vec<FillCandle>,
 }
+
+pub fn beyond_the_fill(trade: &Trade, exit: &FillCandle) -> Option<i64> {
+    let stopped = matches!(
+        trade.exit_reason,
+        FillReason::StopLoss | FillReason::Trail | FillReason::OverallSl
+    );
+    let price = trade.exit_price.filter(|_| stopped)?;
+    Some(match trade.side {
+        Side::Sell => exit.high - price,
+        Side::Buy => price - exit.low,
+    })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/results/candles.rs"]
+mod tests;
