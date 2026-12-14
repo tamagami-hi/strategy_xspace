@@ -1,6 +1,16 @@
-import { chargesKey, lotsKey, plansKey, sessionsKey } from '../../api/queries/admin'
+import { chargesKey, freezesKey, lotsKey, plansKey, sessionsKey } from '../../api/queries/admin'
 import type { PlanRow } from '../../api/types'
-import type { ChargeRow, LotRow, NewCharge, NewLot, NewPlan, NewSession, SessionRow } from '../../api/types/admin'
+import type {
+  ChargeRow,
+  FreezeRow,
+  LotRow,
+  NewCharge,
+  NewFreeze,
+  NewLot,
+  NewPlan,
+  NewSession,
+  SessionRow,
+} from '../../api/types/admin'
 import { formatRupees } from '../../format/rupees'
 import { type CostSpec, type Draft, type Field, listOf, listText } from './CostTable'
 
@@ -12,6 +22,7 @@ const LEVIED_ON = [...COMPONENTS, 'brokerage']
 const SIDES = ['buy', 'sell', 'both']
 const BASES = ['premium_turnover', 'turnover', 'settlement_value', 'charges']
 const SEGMENTS = ['fo', 'cm']
+const FREEZE_KINDS = ['index_option', 'index_future', 'stock_future', 'stock_option']
 const FLAT_FEE =
   'For a flat fee leave the percentage and the cap blank: an order pays the lesser of its fee and its percentage up to the cap, so a 0 in either charges nothing.'
 const NOTE: Field = { name: 'note', label: 'Note' }
@@ -216,4 +227,42 @@ export const PLANS: CostSpec<PlanRow, NewPlan> = {
   }),
   name: (row) => row.name,
   told: (input) => `the plan ${input.name} for ${input.instrument_kind} from ${input.effective_from}`,
+}
+
+export const FREEZES: CostSpec<FreezeRow, NewFreeze> = {
+  title: 'Freeze quantities',
+  enterLabel: 'Enter the freeze quantity',
+  formLabel: 'Enter a freeze quantity',
+  path: '/api/v1/admin/freeze-quantities',
+  queryKey: freezesKey,
+  fields: [
+    { name: 'underlying', label: 'Underlying', required: true },
+    { name: 'instrument_kind', label: 'Instrument kind', choices: FREEZE_KINDS },
+    { name: 'freeze_qty', label: 'Freeze quantity, units', kind: 'whole', required: true },
+    { name: 'effective_from', label: 'From', kind: 'date', required: true },
+    NOTE,
+  ],
+  help: 'An order above its freeze quantity pays brokerage on each slice; with no row in force, brokerage counts one order and shows as at least.',
+  columns: [
+    { key: 'underlying', header: 'Underlying', rem: 8, cell: (row) => row.underlying },
+    { key: 'kind', header: 'Kind', rem: 9.5, cell: (row) => row.instrument_kind },
+    { key: 'freeze', header: 'Freeze', rem: 6, cell: (row) => row.freeze_qty.toLocaleString('en-IN') },
+    { key: 'from', header: 'From', rem: 7, cell: (row) => row.effective_from },
+  ],
+  draft: (row) => ({
+    underlying: row.underlying,
+    instrument_kind: row.instrument_kind,
+    freeze_qty: String(row.freeze_qty),
+    effective_from: row.effective_from,
+    note: row.note,
+  }),
+  input: (draft) => ({
+    underlying: text(draft, 'underlying'),
+    instrument_kind: draft.instrument_kind,
+    freeze_qty: Number(text(draft, 'freeze_qty')),
+    effective_from: draft.effective_from,
+    note: optional(draft, 'note'),
+  }),
+  name: (row) => `${row.underlying} ${row.instrument_kind} from ${row.effective_from}`,
+  told: (input) => `${input.underlying} ${input.instrument_kind}, freeze ${input.freeze_qty}, from ${input.effective_from}`,
 }

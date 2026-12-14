@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PERFORMANCE } from '../../src/results/categories'
-import { EXCL_BROKERAGE } from '../../src/results/Tiles'
+import { BROKERAGE_FLOOR, EXCL_BROKERAGE } from '../../src/results/Tiles'
 import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
 import { BY_LEG_NOTE, BY_POSITION_NOTE } from '../../src/format/positions'
 import { TIPS, TRADE_FIGURES } from '../../src/results/tips'
@@ -27,6 +27,12 @@ describe('the tooltips, each on its number’s own basis', () => {
 
   it('says gain to pain sums the losing months', () => {
     expect(tipOf('gain_to_pain')).toBe('Net P&L over the sum of the losing months.')
+  })
+
+  it('says brokerage is a floor where no freeze quantity was in force', () => {
+    expect(tipOf('charges', [BROKERAGE_FLOOR])).toBe(
+      'Brokerage, taxes and exchange charges paid on every fill; brokerage counts one order where no freeze quantity was in force, so it may be more.',
+    )
   })
 
   it('names brokerage among the charges only where the view charged it', () => {

@@ -1,3 +1,4 @@
+use super::freeze::{Freezes, Slicing};
 use super::units::E18;
 use crate::tables::{BrokeragePlanRow, InstrumentKind, brokerage_in_force};
 use time::Date;
@@ -6,12 +7,31 @@ use time::Date;
 pub struct Plan<'a> {
     pub name: &'a str,
     pub rows: &'a [BrokeragePlanRow],
+    pub freezes: Freezes<'a>,
+}
+
+impl<'a> Plan<'a> {
+    pub fn of(
+        plan: Option<&'a (String, Vec<BrokeragePlanRow>)>,
+        freezes: Freezes<'a>,
+    ) -> Option<Self> {
+        plan.map(|(name, rows)| Self {
+            name,
+            rows,
+            freezes,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Brokerage {
     None,
-    Charged { e18: i128, row: i64, verified: bool },
+    Charged {
+        e18: i128,
+        row: i64,
+        verified: bool,
+        slicing: Slicing,
+    },
     Unknown,
 }
 
@@ -33,11 +53,29 @@ pub fn per_order(row: &BrokeragePlanRow, turnover_nano: i128) -> Option<i128> {
     }
 }
 
+fn sliced(
+    row: &BrokeragePlanRow,
+    slicing: &Slicing,
+    price_nano: i128,
+    quantity: i64,
+) -> Option<i128> {
+    slicing
+        .slices(quantity)
+        .into_iter()
+        .filter(|(orders, _)| *orders > 0)
+        .try_fold(0i128, |total, (orders, each)| {
+            let turnover = price_nano.checked_mul(i128::from(each))?;
+            let part = per_order(row, turnover)?.checked_mul(i128::from(orders))?;
+            total.checked_add(part)
+        })
+}
+
 pub fn brokerage(
     plan: Option<Plan<'_>>,
     kind: InstrumentKind,
     date: Date,
-    turnover_nano: i128,
+    price_nano: i128,
+    quantity: i64,
 ) -> Brokerage {
     let Some(plan) = plan else {
         return Brokerage::None;
@@ -45,11 +83,13 @@ pub fn brokerage(
     let Some(row) = brokerage_in_force(plan.rows, plan.name, kind, date) else {
         return Brokerage::Unknown;
     };
-    match per_order(row, turnover_nano) {
+    let slicing = plan.freezes.slicing(kind, date, quantity);
+    match sliced(row, &slicing, price_nano, quantity) {
         Some(e18) => Brokerage::Charged {
             e18,
             row: row.id,
             verified: row.verified,
+            slicing,
         },
         None => Brokerage::Unknown,
     }

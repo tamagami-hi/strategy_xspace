@@ -16,9 +16,20 @@ function pointOf({ ts, date, equity_paise: value }: EquityPoint): LinePoint {
   return { ts: ts ?? dayStart(date), value }
 }
 
-function fillLine({ ts, date, side, quantity, leg, reason }: FillRow, daily: boolean) {
+function ordersText({ brokerage_orders: orders, freeze_qty: freeze }: FillRow) {
+  if (orders === undefined) {
+    return ''
+  }
+  if (freeze === null || freeze === undefined) {
+    return ', freeze quantity unknown'
+  }
+  return orders > 1 ? `, brokerage on ${orders} orders of at most ${freeze}` : ''
+}
+
+function fillLine(fill: FillRow, daily: boolean) {
+  const { ts, date, side, quantity, leg, reason } = fill
   const when = daily ? date : `${date} ${istSeconds(ts)}`
-  return `${when} ${side} ${quantity}, leg ${leg + 1}, ${reason}`
+  return `${when} ${side} ${quantity}, leg ${leg + 1}, ${reason}${ordersText(fill)}`
 }
 
 function markOf(fill: FillRow, daily: boolean): Mark {

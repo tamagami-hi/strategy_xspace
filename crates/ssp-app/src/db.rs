@@ -9,6 +9,7 @@ pub mod audit;
 pub mod caller;
 pub mod cost_rows;
 pub mod feed_role;
+pub mod freeze_rows;
 pub mod holdouts;
 pub mod job_list;
 pub mod jobs;

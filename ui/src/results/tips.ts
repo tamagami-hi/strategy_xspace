@@ -1,6 +1,6 @@
 import type { TradeUnit } from '../api/types/positions'
 import { countedNote } from '../format/positions'
-import { EXCL_BROKERAGE } from './Tiles'
+import { BROKERAGE_FLOOR, EXCL_BROKERAGE } from './Tiles'
 
 export const TRADE_FIGURES = new Set([
   'trades',
@@ -124,10 +124,15 @@ const BY_LEG_TIPS: Record<string, string> = {
 }
 
 const CHARGES_EXCL_BROKERAGE = 'Taxes and exchange charges paid on every fill; this view charged no brokerage.'
+const CHARGES_FLOOR =
+  'Brokerage, taxes and exchange charges paid on every fill; brokerage counts one order where no freeze quantity was in force, so it may be more.'
 
 export function tipOf(key: string, labels: readonly string[] = [], unit: TradeUnit = 'positions') {
   if (key === 'charges' && labels.includes(EXCL_BROKERAGE)) {
     return CHARGES_EXCL_BROKERAGE
+  }
+  if (key === 'charges' && labels.includes(BROKERAGE_FLOOR)) {
+    return CHARGES_FLOOR
   }
   if (!TRADE_FIGURES.has(key)) {
     return TIPS[key]

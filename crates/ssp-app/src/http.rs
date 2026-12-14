@@ -49,7 +49,7 @@ mod view_metrics;
 pub mod walk_forward;
 
 use crate::admin;
-use crate::admin::{charges, lots, plans, rates, sessions, special_sessions};
+use crate::admin::{charges, freezes, lots, plans, rates, sessions, special_sessions};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
 use crate::catalogue::{Catalogues, Sources};
@@ -311,6 +311,18 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route(
             "/api/v1/admin/brokerage-plans/{id}/verify",
             post(plans::verify),
+        )
+        .route(
+            "/api/v1/admin/freeze-quantities",
+            get(freezes::list).post(freezes::add),
+        )
+        .route(
+            "/api/v1/admin/freeze-quantities/{id}",
+            patch(freezes::change_row),
+        )
+        .route(
+            "/api/v1/admin/freeze-quantities/{id}/verify",
+            post(freezes::verify),
         )
         .route(
             "/api/v1/strategies",

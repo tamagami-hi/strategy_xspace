@@ -1,4 +1,5 @@
 use super::*;
+use crate::costs::freeze::{Freezes, Slicing};
 use crate::costs::support::{NANO, plans};
 use time::macros::date;
 
@@ -16,6 +17,8 @@ fn plan_row(per_order: Option<i64>, pct: Option<i64>, cap: Option<i64>) -> Broke
 }
 
 const TURNOVER: i128 = 162_500_000 * NANO;
+const PRICE: i128 = 2_500_000 * NANO;
+const QUANTITY: i64 = 65;
 
 #[test]
 fn brokerage_takes_simulator_6_s_four_cases() {
@@ -60,28 +63,62 @@ fn brokerage_takes_simulator_6_s_four_cases() {
 fn no_plan_books_none_and_a_plan_with_no_row_in_force_is_unknown() {
     let on = date!(2026 - 10 - 29);
     assert_eq!(
-        brokerage(None, InstrumentKind::IndexOption, on, TURNOVER),
+        brokerage(None, InstrumentKind::IndexOption, on, PRICE, QUANTITY),
         Brokerage::None
     );
     let plan = Plan {
         name: "flat 20",
         rows: plans(),
+        freezes: Freezes::NONE,
     };
     assert_eq!(
-        brokerage(Some(plan), InstrumentKind::IndexOption, on, TURNOVER),
+        brokerage(Some(plan), InstrumentKind::IndexOption, on, PRICE, QUANTITY),
         Brokerage::Charged {
             e18: 2_000 * NANO * NANO,
             row: 7,
             verified: true,
+            slicing: Slicing::UNKNOWN,
         }
     );
     assert_eq!(
-        brokerage(Some(plan), InstrumentKind::StockFuture, on, TURNOVER),
+        brokerage(Some(plan), InstrumentKind::StockFuture, on, PRICE, QUANTITY),
         Brokerage::Unknown
     );
     let early = date!(2023 - 12 - 31);
     assert_eq!(
-        brokerage(Some(plan), InstrumentKind::IndexOption, early, TURNOVER),
+        brokerage(
+            Some(plan),
+            InstrumentKind::IndexOption,
+            early,
+            PRICE,
+            QUANTITY
+        ),
         Brokerage::Unknown
     );
+}
+
+#[test]
+fn a_capped_percentage_is_charged_on_each_slice_s_own_turnover() {
+    let rows = [BrokeragePlanRow {
+        instrument_kind: InstrumentKind::IndexOption,
+        ..plan_row(None, Some(300_000), Some(2_000))
+    }];
+    let freezes = crate::costs::support::freezes();
+    let plan = Plan {
+        name: "p",
+        rows: &rows,
+        freezes: Freezes {
+            underlying: "NIFTY",
+            rows: freezes,
+        },
+    };
+    let on = date!(2026 - 10 - 01);
+    let price = 10_000 * NANO;
+    let Brokerage::Charged { e18, slicing, .. } =
+        brokerage(Some(plan), InstrumentKind::IndexOption, on, price, 1_950)
+    else {
+        panic!("a plan row is in force");
+    };
+    assert_eq!(slicing.orders, 2);
+    assert_eq!(e18, 2_450 * NANO * NANO);
 }

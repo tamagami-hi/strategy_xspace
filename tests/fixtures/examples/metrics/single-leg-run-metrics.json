@@ -163,7 +163,8 @@
   "labels": [
     "charges from unverified rates",
     "risk limits acted on P&L before the slippage percentage",
-    "Sharpe of P&L"
+    "Sharpe of P&L",
+    "brokerage at least: no freeze quantity in force"
   ],
   "largest_loss_trade": {
     "n": 7,

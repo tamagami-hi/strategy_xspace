@@ -7,12 +7,14 @@ use ssp_core::backtest::RunError;
 use ssp_core::backtest::day::{DayOutcome, DayRun, DaySetup, Held, Start};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::level_book::LevelsSince;
+use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::prior::{WindowDay, day_range};
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::calendar::market::Unannualised;
 use ssp_core::catalogue::object::Reason;
 use ssp_core::costs::brokerage::Plan;
+use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
 use ssp_core::registry::table::Registry;
@@ -46,6 +48,7 @@ pub struct Attached {
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
     pub plan: Option<(String, Vec<BrokeragePlanRow>)>,
+    pub freezes: Vec<FreezeRow>,
     pub risk_free_rates: Vec<RiskFreeRateRow>,
     pub market_rows: Vec<MarketRow>,
     pub minute_rows: Vec<MinuteRow>,
@@ -169,8 +172,8 @@ fn closed(trade: &Trade) -> Value {
 }
 
 pub(crate) fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
-    let plan = attached.plan.as_ref();
-    plan.map(|(name, rows)| Plan { name, rows })
+    let freezes = Freezes::of(name(&attached.document), &attached.freezes);
+    Plan::of(attached.plan.as_ref(), freezes)
 }
 
 pub fn range_of<D: StepDay>(

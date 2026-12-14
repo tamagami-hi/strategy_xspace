@@ -1,7 +1,8 @@
 use crate::db::sweeps::TrialRow;
 use crate::jobs::builder::{Tables, text};
 use crate::jobs::charged::{
-    BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS, brokerage_used, charges_used, lots_used,
+    BROKERAGE_ROWS, CHARGE_ROWS, FREEZE_ROWS, LOT_SIZE_ROWS, brokerage_used, charges_used,
+    freezes_used, lots_used,
 };
 use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
@@ -60,6 +61,7 @@ pub(crate) fn keep_rows(folder: &Path, tables: &Tables) -> Result<(), String> {
         CHARGE_ROWS: charges_used(&tables.charges, &every(&mut tables.charges.iter().map(|row| row.id)))?,
         BROKERAGE_ROWS: brokerage_used(brokerage, &every(&mut brokerage.iter().map(|row| row.id)))?,
         LOT_SIZE_ROWS: lots_used(&tables.lot_sizes, &every(&mut tables.lot_sizes.iter().map(|row| row.id)))?,
+        FREEZE_ROWS: freezes_used(&tables.freezes, &every(&mut tables.freezes.iter().map(|row| row.id)))?,
     });
     write_json(&path, &rows).map_err(text)
 }

@@ -4,6 +4,7 @@ pub mod console;
 pub mod costs;
 pub mod event_spans;
 pub mod events;
+pub mod freezes;
 pub mod jobs;
 pub mod lot_coverage;
 pub mod lot_days;

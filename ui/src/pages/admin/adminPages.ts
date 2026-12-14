@@ -1,5 +1,5 @@
 import { AdminAuditPage } from './AdminAuditPage'
-import { AdminChargesPage, AdminLotsPage, AdminPlansPage, AdminSessionsPage } from './AdminCostsPage'
+import { AdminChargesPage, AdminFreezesPage, AdminLotsPage, AdminPlansPage, AdminSessionsPage } from './AdminCostsPage'
 import { AdminEventsPage } from './AdminEventsPage'
 import { AdminHolidaysPage } from './AdminHolidaysPage'
 import { AdminJobsPage } from './AdminJobsPage'
@@ -43,6 +43,7 @@ export const ADMIN_GROUPS = [
       ['/admin/costs/charges', 'Charges', AdminChargesPage],
       ['/admin/costs/sessions', 'Sessions', AdminSessionsPage],
       ['/admin/costs/plans', 'Brokerage plans', AdminPlansPage],
+      ['/admin/costs/freezes', 'Freeze quantities', AdminFreezesPage],
       ['/admin/rates', 'Repo rate', AdminRatesPage],
     ],
   },

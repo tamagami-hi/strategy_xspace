@@ -49,6 +49,16 @@ describe("the equity chart's fills", () => {
     ])
   })
 
+  it('names the orders brokerage counted on a fill, and a freeze quantity unknown', () => {
+    const sliced: FillRow = { ...FILL, quantity: 1950, brokerage_orders: 2, freeze_qty: 1800 }
+    const unknown: FillRow = { ...FILL, brokerage_orders: 1, freeze_qty: null }
+    const texts = fillMarks([sliced], WHOLE, KEPT).concat(fillMarks([unknown], WHOLE, KEPT))
+    expect(texts.map((mark) => mark.text)).toEqual([
+      '2026-10-19 09:20:01 sell 1950, leg 1, entry, brokerage on 2 orders of at most 1800',
+      '2026-10-19 09:20:01 sell 65, leg 1, entry, freeze quantity unknown',
+    ])
+  })
+
   it('marks only the fills of the days the view kept, on a fine curve as on a day one', () => {
     const removed = [KEPT[0], { date: '2026-10-20', kept: false }]
     expect(fillMarks([FILL, NEXT], WHOLE, removed).map((mark) => mark.ts)).toEqual([FILL.ts])

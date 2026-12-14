@@ -23,6 +23,7 @@ const GROUPS = {
     ['/admin/costs/charges', 'Charges'],
     ['/admin/costs/sessions', 'Sessions'],
     ['/admin/costs/plans', 'Brokerage plans'],
+    ['/admin/costs/freezes', 'Freeze quantities'],
     ['/admin/rates', 'Repo rate'],
   ],
   System: [

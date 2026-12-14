@@ -26,6 +26,7 @@ use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
+use ssp_core::results::orders::BrokerageOrders;
 use ssp_core::results::table::{Table, read_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use ssp_core::results::view::{VIEW_DIR, ViewDay, ViewTrade};
@@ -286,7 +287,13 @@ pub async fn fills(
     };
     let total = chosen.len();
     let (items, next_cursor) = paged.take(chosen);
-    let items: Vec<Value> = items.iter().map(rows::fill).collect();
+    let orders = BrokerageOrders::read(&opened.folder).map_err(ApiError::internal)?;
+    let fills = orders.as_ref().map(|orders| &orders.fills);
+    let slicing = |fill: &Fill| fills.and_then(|fills| fills.get(&fill.fill_id));
+    let items: Vec<Value> = items
+        .iter()
+        .map(|fill| rows::sliced(rows::fill(fill), slicing(fill)))
+        .collect();
     Ok(Json(json!({
         "view": opened.name(),
         "items": items,

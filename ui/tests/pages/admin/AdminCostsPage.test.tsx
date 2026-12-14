@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import {
   AdminChargesPage,
+  AdminFreezesPage,
   AdminLotsPage,
   AdminPlansPage,
   AdminSessionsPage,
@@ -13,6 +14,7 @@ const LOTS = '/api/v1/admin/lot-sizes'
 const CHARGES = '/api/v1/admin/charges'
 const SESSIONS = '/api/v1/admin/sessions'
 const PLANS = '/api/v1/admin/brokerage-plans'
+const FREEZES = '/api/v1/admin/freeze-quantities'
 const plan = (id: number, name: string, verified: boolean) => ({
   id,
   name,
@@ -75,11 +77,17 @@ function tables(routes: Record<string, Route>) {
     [`GET ${CHARGES}`]: json({ items: [] }),
     [`GET ${SESSIONS}`]: json({ items: [] }),
     [`GET ${PLANS}`]: json({ items: [] }),
+    [`GET ${FREEZES}`]: json({ items: [] }),
     ...routes,
   })
 }
 
-const PAGES = { 'Brokerage plans': AdminPlansPage, Charges: AdminChargesPage, Sessions: AdminSessionsPage }
+const PAGES = {
+  'Brokerage plans': AdminPlansPage,
+  'Freeze quantities': AdminFreezesPage,
+  Charges: AdminChargesPage,
+  Sessions: AdminSessionsPage,
+}
 
 function open(name: keyof typeof PAGES) {
   const Page = PAGES[name]
@@ -144,6 +152,43 @@ describe('AdminCostsPage: brokerage plans', () => {
     const row = (await screen.findByText('flat 20')).closest('tr') as HTMLElement
     expect(within(row).getByText('₹20.00')).toBeInTheDocument()
     expect(within(row).getByText('entered by admin')).toBeInTheDocument()
+  })
+})
+
+describe('AdminCostsPage: freeze quantities', () => {
+  const freeze = {
+    id: 7,
+    underlying: 'NIFTY',
+    instrument_kind: 'index_option',
+    freeze_qty: 1800,
+    effective_from: '2026-07-01',
+    source: 'entered by admin',
+    verified: false,
+    verified_ts: null,
+    note: '',
+  }
+
+  it('lists the freeze quantities and enters one in units', async () => {
+    const sent = tables({
+      [`GET ${FREEZES}`]: json({ items: [freeze] }),
+      [`POST ${FREEZES}`]: json({ ...freeze, id: 8, freeze_qty: 3510, effective_from: '2026-10-05' }, 201),
+    })
+    open('Freeze quantities')
+    const row = (await screen.findByText('1,800')).closest('tr') as HTMLElement
+    expect(within(row).getByText('NIFTY')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Underlying'), 'NIFTY')
+    await userEvent.type(screen.getByLabelText('Freeze quantity, units'), '3510')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-05' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enter the freeze quantity' }))
+    await confirmChange('NIFTY index_option, freeze 3510, from 2026-10-05')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({
+      underlying: 'NIFTY',
+      instrument_kind: 'index_option',
+      freeze_qty: 3510,
+      effective_from: '2026-10-05',
+      note: null,
+    })
   })
 })
 

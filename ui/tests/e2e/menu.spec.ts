@@ -42,6 +42,7 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
     ['Charges', /\/admin\/costs\/charges$/, 'Charges'],
     ['Sessions', /\/admin\/costs\/sessions$/, 'Sessions'],
     ['Brokerage plans', /\/admin\/costs\/plans$/, 'Brokerage plans'],
+    ['Freeze quantities', /\/admin\/costs\/freezes$/, 'Freeze quantities'],
     ['Repo rate', /\/admin\/rates$/, 'Repo rate'],
   ],
   System: [

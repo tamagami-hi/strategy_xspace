@@ -196,6 +196,7 @@ impl Bench {
             brokerage: self.plan.then(|| Plan {
                 name: "flat 20",
                 rows: plans(),
+                freezes: crate::costs::freeze::Freezes::NONE,
             }),
             archive: &self.archive,
             registry: &self.registry,

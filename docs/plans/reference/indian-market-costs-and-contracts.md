@@ -222,6 +222,8 @@ Indian Stamp Act 1899 as amended by the Finance Act 2019 (No. 7 of 2019). It is 
 | SENSEX options 1,000 | BSE | 2023-06-22 | [BSE 20230621-48](https://www.bseindia.com/markets/MarketInfo/DispNewNoticesCirculars.aspx?page=20230621-48); still current per [PhonePe](https://www.phonepeinvest.com/support/home/trading-investment/futures-and-options/getting-started/what-is-the-freeze-quantity-for-index-fo-on-bse-and-nse/) (unverified: secondary source) | 2026-10-29 |
 | BANKEX 900 | BSE | not found | PhonePe (unverified: secondary source) | 2026-10-29 |
 
+An order above its freeze quantity is split by the broker into orders of at most that quantity, and each pays brokerage. StrategySpace keeps these limits in the admin table `freeze_quantities` (SIM-29), by underlying, kind and date, none seeded: the admin enters each row from the circulars above, and a run charges brokerage per slice where one is in force and marks its brokerage a floor where none is ([simulator](../../engine/next/simulator.md) §6).
+
 ## 9. Worked example (rates in force on 2026-10-29, NSE)
 
 **Assumptions**

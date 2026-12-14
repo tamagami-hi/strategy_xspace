@@ -12,7 +12,7 @@ const PLAIN = {
 const ADMIN = {
   People: ['Users', 'Usage', 'Audit'],
   'Market data': ['Registry and archive', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events'],
-  'Costs and rates': ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Repo rate'],
+  'Costs and rates': ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate'],
   System: ['All jobs', 'Settings', 'Service health'],
 }
 const HELP = { Help: ['Docs'] }
@@ -33,6 +33,7 @@ const ADMIN_PATHS = {
   Charges: '/admin/costs/charges',
   Sessions: '/admin/costs/sessions',
   'Brokerage plans': '/admin/costs/plans',
+  'Freeze quantities': '/admin/costs/freezes',
   'Repo rate': '/admin/rates',
   'All jobs': '/admin/jobs',
   Settings: '/admin/settings',

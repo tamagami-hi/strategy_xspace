@@ -49,6 +49,7 @@ impl Fixture {
             brokerage: Some(Plan {
                 name: "flat 20",
                 rows: plans(),
+                freezes: crate::costs::freeze::Freezes::NONE,
             }),
             model: Model::NEXT_TOUCH,
             in_run: None,

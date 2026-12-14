@@ -2,6 +2,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ssp_core::backtest::matrix::kind;
+use ssp_core::costs::freeze::FreezeRow;
 use ssp_core::exchange::Exchange;
 use ssp_core::metrics::positions::Books;
 use ssp_core::results::settings::iso_date;
@@ -17,6 +18,7 @@ use time::Date;
 pub const CHARGE_ROWS: &str = "charge_rows";
 pub const BROKERAGE_ROWS: &str = "brokerage_rows";
 pub const LOT_SIZE_ROWS: &str = "lot_size_rows";
+pub const FREEZE_ROWS: &str = "freeze_rows";
 
 fn validated(document: &Value) -> Result<Document, String> {
     let validated = validate(&document.to_string());
@@ -73,6 +75,41 @@ struct Lot {
     #[serde(with = "iso_date")]
     first_expiry: Date,
     verified: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Freeze {
+    id: i64,
+    underlying: String,
+    instrument_kind: String,
+    freeze_qty: i64,
+    #[serde(with = "iso_date")]
+    effective_from: Date,
+    verified: bool,
+}
+
+impl Freeze {
+    fn of(row: &FreezeRow) -> Self {
+        Self {
+            id: row.id,
+            underlying: row.underlying.clone(),
+            instrument_kind: row.instrument_kind.name().to_string(),
+            freeze_qty: row.freeze_qty,
+            effective_from: row.effective_from,
+            verified: row.verified,
+        }
+    }
+
+    fn row(self) -> Option<FreezeRow> {
+        Some(FreezeRow {
+            id: self.id,
+            instrument_kind: InstrumentKind::from_name(&self.instrument_kind)?,
+            underlying: self.underlying,
+            freeze_qty: self.freeze_qty,
+            effective_from: self.effective_from,
+            verified: self.verified,
+        })
+    }
 }
 
 impl Lot {
@@ -187,6 +224,15 @@ pub fn lots_used(rows: &[LotSizeRow], used: &BTreeSet<i64>) -> Result<Value, Str
     serde_json::to_value(kept).map_err(|error| error.to_string())
 }
 
+pub fn freezes_used(rows: &[FreezeRow], used: &BTreeSet<i64>) -> Result<Value, String> {
+    let kept: Vec<Freeze> = rows
+        .iter()
+        .filter(|row| used.contains(&row.id))
+        .map(Freeze::of)
+        .collect();
+    serde_json::to_value(kept).map_err(|error| error.to_string())
+}
+
 fn kept<T: DeserializeOwned>(summary: &Value, key: &str) -> Result<Vec<T>, String> {
     let rows = summary
         .get(key)
@@ -214,6 +260,21 @@ pub fn brokerage_of(summary: &Value) -> Result<Vec<BrokeragePlanRow>, String> {
             brokerage
                 .row()
                 .ok_or_else(|| format!("{BROKERAGE_ROWS}: row {id} names no known value"))
+        })
+        .collect()
+}
+
+pub fn freezes_of(summary: &Value) -> Result<Vec<FreezeRow>, String> {
+    if summary.get(FREEZE_ROWS).is_none() {
+        return Ok(Vec::new());
+    }
+    kept::<Freeze>(summary, FREEZE_ROWS)?
+        .into_iter()
+        .map(|freeze| {
+            let id = freeze.id;
+            freeze
+                .row()
+                .ok_or_else(|| format!("{FREEZE_ROWS}: row {id} names no known value"))
         })
         .collect()
 }

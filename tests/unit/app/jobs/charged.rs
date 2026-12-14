@@ -32,3 +32,34 @@ fn the_lot_size_rows_a_run_used_are_kept_with_their_values_verified_or_not() {
     );
     assert_eq!(lots_used(&rows, &BTreeSet::new()), Ok(json!([])));
 }
+
+#[test]
+fn the_freeze_rows_a_run_used_round_trip_and_a_summary_from_before_them_reads_none() {
+    let rows = [
+        FreezeRow {
+            id: 31,
+            underlying: "NIFTY".to_string(),
+            instrument_kind: InstrumentKind::IndexOption,
+            freeze_qty: 1_800,
+            effective_from: date!(2026 - 07 - 01),
+            verified: false,
+        },
+        FreezeRow {
+            id: 32,
+            underlying: "NIFTY".to_string(),
+            instrument_kind: InstrumentKind::IndexOption,
+            freeze_qty: 3_510,
+            effective_from: date!(2026 - 10 - 05),
+            verified: true,
+        },
+    ];
+    let kept = freezes_used(&rows, &BTreeSet::from([32])).unwrap();
+    assert_eq!(
+        kept,
+        json!([{"id": 32, "underlying": "NIFTY", "instrument_kind": "index_option",
+                "freeze_qty": 3510, "effective_from": "2026-10-05", "verified": true}])
+    );
+    let summary = json!({ FREEZE_ROWS: kept });
+    assert_eq!(freezes_of(&summary), Ok(vec![rows[1].clone()]));
+    assert_eq!(freezes_of(&json!({"charge_rows": []})), Ok(Vec::new()));
+}

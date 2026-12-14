@@ -131,6 +131,12 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         };
         rows.charges.extend(totals.charge_rows.iter().copied());
         rows.brokerage.extend(totals.brokerage_rows.iter().copied());
+        let brokerage_orders = totals.brokerage_orders.clone();
+        rows.freeze_quantities.extend(
+            brokerage_orders
+                .values()
+                .filter_map(|slicing| slicing.freeze.map(|freeze| freeze.row)),
+        );
         if let Some(lot) = lot.filter(|_| !result.fills.is_empty()) {
             rows.lot_sizes.insert(lot.row);
         }
@@ -162,6 +168,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 day_range: outcome.day_range,
                 floors: result.floors,
                 entry_ivs: result.entry_ivs,
+                brokerage_orders,
             },
             held,
         ))

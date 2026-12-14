@@ -13,10 +13,10 @@ use crate::jobs::sweep_source::Waved;
 use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
 use ssp_core::backtest::input::AdminRows;
+use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::trials::{Trial, TrialProgress};
 use ssp_core::backtest::{Extras, RunInput, RunSummary};
-use ssp_core::costs::brokerage::Plan;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
@@ -144,7 +144,7 @@ impl Sweeper {
         let before = sweep.trials_done as usize;
         let (document, tables) = (document.clone(), tables.clone());
         let mut task = tokio::task::spawn_blocking(move || {
-            let brokerage = tables.plan.as_ref().map(|(name, rows)| Plan { name, rows });
+            let brokerage = tables.plan(name(&document));
             let input = RunInput {
                 document: &document,
                 strategy: &strategy,

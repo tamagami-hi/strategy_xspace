@@ -9,6 +9,7 @@ use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::Walked;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
+use crate::costs::freeze::Slicing;
 use crate::costs::lots::{Lot, lot_size};
 use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
@@ -97,6 +98,7 @@ pub struct DayOutcome {
     pub day_range: DayRange,
     pub floors: BTreeMap<u32, FillFloor>,
     pub entry_ivs: Vec<EntryIv>,
+    pub brokerage_orders: BTreeMap<u32, Slicing>,
 }
 
 #[derive(Debug)]

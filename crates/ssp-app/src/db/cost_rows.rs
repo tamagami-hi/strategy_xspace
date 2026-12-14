@@ -8,6 +8,7 @@ pub enum CostTable {
     LotSizes,
     ChargeRates,
     MarketSessions,
+    FreezeQuantities,
 }
 
 impl CostTable {
@@ -16,6 +17,7 @@ impl CostTable {
             Self::LotSizes => "lot_sizes",
             Self::ChargeRates => "charge_rates",
             Self::MarketSessions => "market_sessions",
+            Self::FreezeQuantities => "freeze_quantities",
         }
     }
 }

@@ -1,4 +1,5 @@
 use super::brokerage::{Brokerage, Plan, brokerage};
+use super::freeze::Slicing;
 use super::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::fills::{ChargeComponents, Side};
@@ -151,6 +152,7 @@ pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charge
         unverified: used.iter().any(|(_, verified)| !verified),
         rows: used.into_iter().map(|(row, _)| row).collect(),
         brokerage_row: None,
+        brokerage_slicing: None,
     }
 }
 
@@ -174,6 +176,14 @@ pub struct Charged {
     pub unverified: bool,
     pub rows: Vec<i64>,
     pub brokerage_row: Option<i64>,
+    pub brokerage_slicing: Option<Slicing>,
+}
+
+impl Charged {
+    pub fn brokerage_floor(&self) -> bool {
+        self.brokerage_slicing
+            .is_some_and(|slicing| slicing.is_floor())
+    }
 }
 
 enum Levy<'a> {
@@ -235,16 +245,31 @@ pub fn charge(tables: &Tables<'_>, trade: &Trade) -> Charged {
         }
     }
     let mut brokerage_row = None;
+    let mut brokerage_slicing = None;
     let mut brokerage_unverified = false;
-    let brokerage_e18 =
-        match turnover.map(|turnover| brokerage(tables.plan, trade.kind, trade.date, turnover)) {
-            Some(Brokerage::None) => Some(0),
-            Some(Brokerage::Charged { e18, row, verified }) => {
-                (brokerage_row, brokerage_unverified) = (Some(row), !verified);
-                Some(e18)
-            }
-            Some(Brokerage::Unknown) | None => None,
-        };
+    let charged = brokerage(
+        tables.plan,
+        trade.kind,
+        trade.date,
+        trade.price_nano,
+        trade.quantity,
+    );
+    let brokerage_e18 = match charged {
+        Brokerage::None => Some(0),
+        Brokerage::Charged {
+            e18,
+            row,
+            verified,
+            slicing,
+        } => {
+            let freeze_unverified = slicing.freeze.is_some_and(|freeze| !freeze.verified);
+            brokerage_row = Some(row);
+            brokerage_slicing = Some(slicing);
+            brokerage_unverified = !verified || freeze_unverified;
+            Some(e18)
+        }
+        Brokerage::Unknown => None,
+    };
     if brokerage_e18.is_none() {
         unknown.push("brokerage");
     }
@@ -283,6 +308,7 @@ pub fn charge(tables: &Tables<'_>, trade: &Trade) -> Charged {
         unverified: brokerage_unverified || used.iter().any(|(_, verified)| !verified),
         rows: used.into_iter().map(|(row, _)| row).collect(),
         brokerage_row,
+        brokerage_slicing,
     }
 }
 

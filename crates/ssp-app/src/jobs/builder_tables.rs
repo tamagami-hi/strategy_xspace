@@ -1,7 +1,7 @@
 use crate::db::runs::RunRow;
-use crate::db::tables;
+use crate::db::{freeze_rows, tables};
 use crate::jobs::builder::{Builder, run_of, text};
-use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, LOT_SIZE_ROWS};
+use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, FREEZE_ROWS, LOT_SIZE_ROWS};
 use crate::jobs::market;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::transcode::LIMIT_BYTES;
@@ -10,6 +10,8 @@ use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::backtest::RunSummary;
 use ssp_core::backtest::input::RunFields;
 use ssp_core::backtest::matrix;
+use ssp_core::costs::brokerage::Plan;
+use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::metrics::report::UNVERIFIED_RATES;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
@@ -24,6 +26,7 @@ pub(crate) struct Charged {
     pub(crate) charges: Vec<ChargeRow>,
     pub(crate) brokerage: Vec<BrokeragePlanRow>,
     pub(crate) lot_sizes: Vec<LotSizeRow>,
+    pub(crate) freezes: Vec<FreezeRow>,
 }
 
 pub(crate) struct Tables {
@@ -31,6 +34,7 @@ pub(crate) struct Tables {
     pub(crate) lot_sizes: Vec<LotSizeRow>,
     pub(crate) charges: Vec<ChargeRow>,
     pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
+    pub(crate) freezes: Vec<FreezeRow>,
     pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
     pub(crate) market_rows: Vec<MarketRow>,
     pub(crate) minute_rows: Vec<MinuteRow>,
@@ -38,6 +42,10 @@ pub(crate) struct Tables {
 }
 
 impl Tables {
+    pub(crate) fn plan<'a>(&'a self, underlying: &'a str) -> Option<Plan<'a>> {
+        Plan::of(self.plan.as_ref(), Freezes::of(underlying, &self.freezes))
+    }
+
     pub(crate) fn charged(&self) -> Charged {
         Charged {
             charges: self.charges.clone(),
@@ -47,6 +55,7 @@ impl Tables {
                 .map(|(_, rows)| rows.clone())
                 .unwrap_or_default(),
             lot_sizes: self.lot_sizes.clone(),
+            freezes: self.freezes.clone(),
         }
     }
 }
@@ -73,6 +82,7 @@ pub(crate) fn summary_of(
         CHARGE_ROWS: charged::charges_used(&charged.charges, &used.charges)?,
         BROKERAGE_ROWS: charged::brokerage_used(&charged.brokerage, &used.brokerage)?,
         LOT_SIZE_ROWS: charged::lots_used(&charged.lot_sizes, &used.lot_sizes)?,
+        FREEZE_ROWS: charged::freezes_used(&charged.freezes, &used.freeze_quantities)?,
         "unknown_charges": summary.unknown_charges,
         "cost_rows_unverified": unverified,
         "results_bytes": bytes,
@@ -111,6 +121,7 @@ impl Builder {
             lot_sizes: tables::lot_sizes(pool).await.map_err(text)?,
             charges: tables::charges(pool).await.map_err(text)?,
             plan,
+            freezes: freeze_rows::freeze_rows(pool).await.map_err(text)?,
             risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
             market_rows,
             minute_rows,

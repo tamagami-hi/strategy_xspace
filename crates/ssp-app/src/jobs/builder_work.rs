@@ -5,11 +5,11 @@ use crate::jobs::builder::Builder;
 use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
+use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
-use ssp_core::costs::brokerage::Plan;
 use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::document::Document;
@@ -131,7 +131,7 @@ impl Work {
             document: &self.document,
             strategy: &self.strategy,
             fields: self.fields,
-            brokerage: tables.plan.as_ref().map(|(name, rows)| Plan { name, rows }),
+            brokerage: tables.plan(name(&self.document)),
             archive: &self.archive,
             registry,
             tables: AdminRows {

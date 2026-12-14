@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import styles from '../../styles/admin.module.css'
 import { CostTable } from './CostTable'
-import { CHARGES, LOTS, PLANS, SESSIONS } from './costSpecs'
+import { CHARGES, FREEZES, LOTS, PLANS, SESSIONS } from './costSpecs'
 import { LotImport } from './LotImport'
 
 function CostPage({ label, children }: { label: string; children: ReactNode }) {
@@ -45,6 +45,14 @@ export function AdminPlansPage() {
   return (
     <CostPage label="Brokerage plans">
       <CostTable spec={PLANS} />
+    </CostPage>
+  )
+}
+
+export function AdminFreezesPage() {
+  return (
+    <CostPage label="Freeze quantities">
+      <CostTable spec={FREEZES} />
     </CostPage>
   )
 }

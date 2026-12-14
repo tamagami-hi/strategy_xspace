@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use ssp_core::backtest::input::LeftOut;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
+use ssp_core::costs::freeze::Freezes;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::events::{EVENTS_FILE, Event};
@@ -98,6 +99,7 @@ pub(crate) async fn unknowns_of(
         plan: Plan {
             name: &seen.name,
             rows: &seen.rows,
+            freezes: Freezes::NONE,
         },
         run_kind: seen.kind,
     });

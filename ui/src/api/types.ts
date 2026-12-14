@@ -346,6 +346,8 @@ export interface FillRow {
   side: 'buy' | 'sell'
   quantity: number
   reason: string
+  brokerage_orders?: number
+  freeze_qty?: number | null
 }
 export interface EventRow {
   ts: number

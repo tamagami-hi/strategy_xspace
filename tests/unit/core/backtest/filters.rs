@@ -31,6 +31,7 @@ fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
             plan: Some(Plan {
                 name: "flat 20",
                 rows: plans(),
+                freezes: crate::costs::freeze::Freezes::NONE,
             }),
         },
         unverified_rates: simulated.unverified_rates,

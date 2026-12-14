@@ -20,7 +20,11 @@ fn sources(late: &Late) -> Sources<'_> {
 
 fn seen(rows: &[crate::tables::BrokeragePlanRow]) -> PlanSeen<'_> {
     PlanSeen {
-        plan: Plan { name: PLAN, rows },
+        plan: Plan {
+            name: PLAN,
+            rows,
+            freezes: crate::costs::freeze::Freezes::NONE,
+        },
         run_kind: InstrumentKind::IndexOption,
     }
 }

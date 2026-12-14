@@ -5,6 +5,7 @@ use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
 use crate::clock::Clock;
+use crate::costs::freeze::Slicing;
 use crate::costs::ticks::SaleTicks;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
@@ -39,6 +40,7 @@ pub struct Simulated {
     pub special_days: BTreeSet<Date>,
     pub floors: BTreeMap<u32, FillFloor>,
     pub entry_ivs: Vec<EntryIv>,
+    pub brokerage_orders: BTreeMap<u32, Slicing>,
 }
 
 #[derive(Debug, Clone, Copy)]

@@ -240,6 +240,13 @@ brokerage_plans  id bigserial, name text, instrument_kind text, per_order_paise 
                  cap_paise bigint null, effective_from date
                  unique (name, instrument_kind, effective_from)
                  -- the formula combining the three is simulator §6's; entered by the admin, never seeded
+freeze_quantities id bigserial, underlying text, instrument_kind text
+                 check (instrument_kind in ('index_option','index_future','stock_future','stock_option')),
+                 freeze_qty bigint check (freeze_qty >= 1), effective_from date,
+                 source text, verified bool default false, verified_by uuid null, verified_at timestamptz null, note text
+                 unique (underlying, instrument_kind, effective_from)
+                 -- SIM-29, migration 0019: an order's freeze quantity, which slices its brokerage (simulator §6);
+                 -- entered by the admin, never seeded
 risk_free_rates  id bigserial, effective_from date unique,
                  rate_ppb bigint,                        -- the RBI repo rate, annual: 5.50% is 55000000 (ENG-8)
                  entered_by uuid null, entered_at timestamptz, note text,
@@ -293,7 +300,7 @@ Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and
 
 ### Seeds
 
-`migrations/0002_seed_costs.sql` inserts the rows below, and the one-off step `ssp-app admin seed-stock-options` the `stock_option` charge rows and a stock future's delivery rows (Q186, Q228, ENG-13: migration 0018 writes none, and the operator runs the step after the deploy's health gate, [containers-and-deployment](../../manual/containers-and-deployment.md)), every one with `verified = false`, its `source` the circular [the costs reference](../reference/indian-market-costs-and-contracts.md) cites and its `note` that section's number; the admin verifies or corrects each (SIM-4). Rates are in ppb (1% = 10,000,000; ₹1 a crore = 100). Nothing else is seeded: `brokerage_plans`, `risk_free_rates`, `exchange_holidays`, `market_events` and stock lot sizes start empty (rule 7), and stock lot sizes are entered from NSE's `fo_mktlots.csv` on the admin's costs page (the reference §7: "read them, do not type them").
+`migrations/0002_seed_costs.sql` inserts the rows below, and the one-off step `ssp-app admin seed-stock-options` the `stock_option` charge rows and a stock future's delivery rows (Q186, Q228, ENG-13: migration 0018 writes none, and the operator runs the step after the deploy's health gate, [containers-and-deployment](../../manual/containers-and-deployment.md)), every one with `verified = false`, its `source` the circular [the costs reference](../reference/indian-market-costs-and-contracts.md) cites and its `note` that section's number; the admin verifies or corrects each (SIM-4). Rates are in ppb (1% = 10,000,000; ₹1 a crore = 100). Nothing else is seeded: `brokerage_plans`, `freeze_quantities`, `risk_free_rates`, `exchange_holidays`, `market_events` and stock lot sizes start empty (rule 7), and stock lot sizes are entered from NSE's `fo_mktlots.csv` on the admin's costs page (the reference §7: "read them, do not type them").
 
 | Table | Rows (exchange, kind, side, effective from → value) |
 | --- | --- |
@@ -343,6 +350,10 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       instruments.json                        an ohlc run's instruments: each security id its fills carry, with its key as
                                               security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them
+      brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
+                                              its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
+                                              or null where none was in force (one order, its brokerage a floor); a run
+                                              written before has none, and the previous release ignores it (rule 9)
       sale_floors.json                        an ohlc or hybrid run's floor for each option sale (SIM-27, G13): per fill_id,
                                               {tick_paise, source}: dhan (Dhan's TICK_SIZE for the contract that day),
                                               nse_rule (NSE's rule, its start date not known) or unknown (no price of

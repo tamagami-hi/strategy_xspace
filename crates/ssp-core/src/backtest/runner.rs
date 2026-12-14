@@ -188,6 +188,8 @@ impl<'a> Runner<'a> {
             self.out.special_days.insert(outcome.row.date);
         }
         rows.special_sessions.extend(outcome.rows.special_sessions);
+        rows.freeze_quantities
+            .extend(outcome.rows.freeze_quantities);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
         if outcome.row.gross_pnl.is_some() || !self.is_intraday() {
@@ -204,6 +206,7 @@ impl<'a> Runner<'a> {
         self.out.events.extend(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.floors.extend(outcome.floors);
+        self.out.brokerage_orders.extend(outcome.brokerage_orders);
         self.out.entry_ivs.extend(outcome.entry_ivs);
         self.out.trades.extend(outcome.trades);
         Ok(())

@@ -4,7 +4,7 @@ import { menu, signedInAsAdmin } from './support'
 const ADMIN_MENU = [
   ['People', ['Users', 'Usage', 'Audit']],
   ['Market data', ['Registry and archive', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events']],
-  ['Costs and rates', ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Repo rate']],
+  ['Costs and rates', ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate']],
   ['System', ['All jobs', 'Settings', 'Service health']],
 ] as const
 

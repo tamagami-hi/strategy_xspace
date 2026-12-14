@@ -8,6 +8,7 @@ import { UNKNOWN } from '../format/unknown'
 import { longestDrawdown, sessionsOf } from './drawdown'
 import { PSR_BENCHMARK } from './metricList'
 import {
+  BROKERAGE_FLOOR,
   EXCL_BROKERAGE,
   NEEDS_CAPITAL_TEXT,
   SLIPPAGE_UNSET,
@@ -49,12 +50,27 @@ export const NO_BASIS: TileBasis = { capitalPaise: null, days: null, trials: nul
 
 export type TileLine = readonly [key: string, label: string, sample: string]
 
+const FLOORED: Record<string, string> = { charges: 'at least', net_pnl: 'at most', charges_by_component: '' }
+const BROKERAGE_AT_LEAST = 'brokerage at least'
+
+function floored(key: string, metrics: Metrics) {
+  return key in FLOORED && metrics.labels.includes(BROKERAGE_FLOOR)
+}
+
+function boundOf(key: string, metric: Metric, metrics: Metrics, shown: string) {
+  const bound = FLOORED[key]
+  return floored(key, metrics) && bound && typeof metric.value === 'number' ? `${bound} ${shown}` : shown
+}
+
 function detailOf(key: string, metric: Metric, metrics: Metrics) {
   if (key === 'days_traded') {
     return `of ${counted(metrics.days_total.value, 'days')} covered`
   }
   if (key === 'net_pnl' && metrics.labels.includes(EXCL_BROKERAGE)) {
     return EXCL_BROKERAGE
+  }
+  if (floored(key, metrics)) {
+    return BROKERAGE_AT_LEAST
   }
   if (metric.date) {
     return metric.date
@@ -118,7 +134,7 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
   const detail = detailOf(key, metric, metrics)
   const isUndefined = undefinedWhy(key, metric, basis.unknown) !== null
   const units = sample === 'trades' ? tradeUnit(metrics) : sample
-  const shown = key === 'trades' ? counted(metric.value, units) : shownValue(metric)
+  const shown = key === 'trades' ? counted(metric.value, units) : boundOf(key, metric, metrics, shownValue(metric))
   return {
     label,
     tone: isUndefined ? undefined : toneOf(key, metric),

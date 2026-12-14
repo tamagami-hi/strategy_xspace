@@ -9,6 +9,7 @@ use crate::results::equity::EQUITY_FILE;
 use crate::results::events::EVENTS_FILE;
 use crate::results::fills::FILLS_FILE;
 use crate::results::json::write_json;
+use crate::results::orders::{BROKERAGE_ORDERS_FILE, BrokerageOrders};
 use crate::results::path::PATH_FILE;
 use crate::results::positions::POSITIONS_FILE;
 use crate::results::table::write_table;
@@ -57,6 +58,10 @@ pub fn write_run(
     write_table(&folder.join(PATH_FILE), &simulated.path)?;
     write_table(&folder.join(EVENTS_FILE), &simulated.events)?;
     write_table(&folder.join(ENTRY_IV_FILE), &simulated.entry_ivs)?;
+    let orders = BrokerageOrders {
+        fills: simulated.brokerage_orders.clone(),
+    };
+    write_json(&folder.join(BROKERAGE_ORDERS_FILE), &orders)?;
     write_json(&folder.join(RUN_FILE), record)?;
     write_json(&folder.join(METRICS_FILE), &base.metrics)?;
     write_base_view(folder, base)

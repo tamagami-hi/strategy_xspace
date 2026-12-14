@@ -221,6 +221,7 @@ The P&L at fill prices already contains the measured slippage; the decomposition
 | `market_sessions` | as §2 |
 | `charge_rates` | `exchange` (`NSE`, `BSE`), `instrument_kind` (`index_option`, `index_future`, `stock_future`, `stock_option`, `equity_intraday`, `equity_delivery`), `component` (`stt`, `stt_on_exercise`, `exchange_txn`, `sebi_fee`, `stamp_duty`, `ipft`, `clearing`, `gst`), `side` (`buy`, `sell`, `both`), `basis` (`premium_turnover`, `turnover`, `settlement_value`, `charges`), `rate_ppb` (parts per billion, an integer: 0.1% is 1,000,000), `applies_to` (for `gst`: the components it is levied on), `effective_from`, `verified`, `source` |
 | `brokerage_plans` | `name` (e.g. a broker's flat plan), `instrument_kind`, `per_order_paise`, `pct_ppb`, `cap_paise`, `effective_from`, `verified`, `source`; date-effective like the other tables. A run names a plan (`runs.brokerage_plan_id`) or none |
+| `freeze_quantities` | `underlying`, `instrument_kind` (`index_option`, `index_future`, `stock_future`, `stock_option`), `freeze_qty` (the largest quantity one order may carry, in units), `effective_from`, `verified`, `source`, `note`; entered by the admin on the Brokerage plans page, with no seeded row (SIM-29) |
 
 The seed values come from [indian-market-costs-and-contracts.md](../../plans/reference/indian-market-costs-and-contracts.md), every row `verified = false` until the operator confirms it on the admin page.
 
@@ -235,6 +236,8 @@ brokerage = F × 10^9       if P is null                (a flat fee per order)
 brokerage = Q              if F is null
 brokerage = min(F × 10^9, Q)   if both are set         (Zerodha's futures rule: the lower of ₹20 and 0.03%)
 ```
+
+**An order above its freeze quantity** (SIM-29) still fills as one fill, at the price §4 gives, but is charged brokerage as ⌈quantity / freeze⌉ orders: the full slices of `freeze_qty` each pay the formula above on their own turnover, and the remainder pays it on its own. The freeze row is the one in force on the trade date for the run's underlying and the fill's kind; a run with a plan keeps the slices of each fill in `brokerage_orders.json` beside its fills, and `GET …/fills` adds `brokerage_orders` and `freeze_qty` to each. **With no freeze row in force** the fill is one order, its `freeze_qty` is null, and its brokerage is a floor: every view of such a run is labelled "brokerage at least: no freeze quantity in force", and the result shows the charges as at least and the net P&L as at most what they read. An unverified freeze row labels the run like an unverified rate. A run from before SIM-29 has no `brokerage_orders.json`, and its fills read as before.
 
 A plan row with neither F nor P is refused when it is saved. **A run with no plan** books no brokerage, leaves it out of the GST base, and shows its net P&L labelled "excl. brokerage"; it is not an unknown, because the user chose it. With rates held in parts per billion, every published rate is an integer: NSE's ₹3,552.99 per crore on option premium is 355,299 ppb, SEBI's ₹10 per crore is 1,000 ppb, IPFT's ₹0.01 per crore is 1 ppb.
 

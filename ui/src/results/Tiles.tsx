@@ -8,6 +8,7 @@ import styles from '../styles/tiles.module.css'
 import { NEEDS_CAPITAL, PSR_BENCHMARK } from './metricList'
 
 export const EXCL_BROKERAGE = 'excl. brokerage'
+export const BROKERAGE_FLOOR = 'brokerage at least: no freeze quantity in force'
 export const UNVERIFIED = 'charges from unverified rates'
 export const SLIPPAGE_UNSET = 'slippage % not set'
 export const NOT_YET = 'not computed yet'

@@ -12,6 +12,12 @@ export interface LotRow extends CostRow {
   lot_size: number
   first_expiry: string
 }
+export interface FreezeRow extends CostRow {
+  underlying: string
+  instrument_kind: string
+  freeze_qty: number
+  effective_from: string
+}
 export interface ChargeRow extends CostRow {
   exchange: string
   instrument_kind: string
@@ -36,6 +42,13 @@ export interface NewLot {
   instrument_kind: string
   lot_size: number
   first_expiry: string
+  note: string | null
+}
+export interface NewFreeze {
+  underlying: string
+  instrument_kind: string
+  freeze_qty: number
+  effective_from: string
   note: string | null
 }
 export interface NewCharge {

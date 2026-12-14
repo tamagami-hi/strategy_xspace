@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 use ssp_core::adjust::curve::ViewPoint;
+use ssp_core::costs::freeze::Slicing;
 use ssp_core::results::equity::EquityPoint;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::{ChargeComponents, Fill, Side};
@@ -59,6 +60,14 @@ pub fn fill(fill: &Fill) -> Value {
         "settlement_approximate": fill.settlement_approximate,
         "reason": fill.reason.name(),
     })
+}
+
+pub fn sliced(mut fill: Value, slicing: Option<&Slicing>) -> Value {
+    if let Some(slicing) = slicing {
+        fill["brokerage_orders"] = json!(slicing.orders);
+        fill["freeze_qty"] = json!(slicing.freeze.map(|freeze| freeze.qty));
+    }
+    fill
 }
 
 pub fn trade(viewed: &ViewTrade) -> Value {

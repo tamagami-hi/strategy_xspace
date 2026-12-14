@@ -1,5 +1,6 @@
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::{Tables, Trade};
+use crate::costs::freeze::{FreezeRow, Freezes};
 use crate::exchange::Exchange;
 use crate::results::fills::Side;
 use crate::tables::{
@@ -144,6 +145,45 @@ pub fn tables(plan: bool) -> Tables<'static> {
         plan: plan.then(|| Plan {
             name: "flat 20",
             rows: plans(),
+            freezes: Freezes::NONE,
+        }),
+    }
+}
+
+pub fn freezes() -> &'static [FreezeRow] {
+    static ROWS: OnceLock<Vec<FreezeRow>> = OnceLock::new();
+    ROWS.get_or_init(|| {
+        vec![
+            FreezeRow {
+                id: 31,
+                underlying: "NIFTY".to_string(),
+                instrument_kind: InstrumentKind::IndexOption,
+                freeze_qty: 1_800,
+                effective_from: date!(2026 - 07 - 01),
+                verified: false,
+            },
+            FreezeRow {
+                id: 32,
+                underlying: "NIFTY".to_string(),
+                instrument_kind: InstrumentKind::IndexOption,
+                freeze_qty: 3_510,
+                effective_from: date!(2026 - 10 - 05),
+                verified: true,
+            },
+        ]
+    })
+}
+
+pub fn frozen(underlying: &'static str) -> Tables<'static> {
+    Tables {
+        charges: seeded_charges(),
+        plan: Some(Plan {
+            name: "flat 20",
+            rows: plans(),
+            freezes: Freezes {
+                underlying,
+                rows: freezes(),
+            },
         }),
     }
 }

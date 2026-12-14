@@ -56,6 +56,12 @@ impl Sim<'_> {
         let exchange = waiting.order.instrument.charged_on(self.context.exchange);
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
+        let slicing = charged
+            .as_ref()
+            .and_then(|charged| charged.brokerage_slicing);
+        self.totals
+            .brokerage_orders
+            .extend(slicing.map(|slicing| (fill.fill_id, slicing)));
         if let Some(floor) = waiting.floor {
             let recorded = FillFloor {
                 tick_paise: floor.tick_paise,

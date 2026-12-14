@@ -117,6 +117,14 @@ describe('the headline tiles', () => {
     expect(screen.getByRole('group', { name: 'Net P&L' })).not.toHaveTextContent('excl. brokerage')
   })
 
+  it('say brokerage is at least what it shows when no freeze quantity was in force', () => {
+    render(<Tiles metrics={metrics(-346903, 13, ['brokerage at least: no freeze quantity in force'])} />)
+    expect(tile('Charges').getByText('at least ₹289.27')).toBeInTheDocument()
+    expect(tile('Charges').getByText('26 fills · brokerage at least')).toBeInTheDocument()
+    expect(tile('Net P&L').getByText('at most -₹3,469.03')).toBeInTheDocument()
+    expect(tile('Net P&L').getByText('7 days · brokerage at least')).toBeInTheDocument()
+  })
+
   it('name the unverified charge rows a run used, only when the metrics say so', () => {
     const rows = [
       {

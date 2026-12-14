@@ -244,3 +244,34 @@ mod answers;
 
 #[path = "stock_delivery.rs"]
 mod stock_delivery;
+
+#[test]
+fn a_nifty_order_above_the_freeze_quantity_pays_brokerage_on_each_slice() {
+    let sell = trade(
+        date!(2026 - 10 - 01),
+        Exchange::Nse,
+        OPTION,
+        Side::Sell,
+        500,
+        1_950,
+    );
+    let sliced = charge(&crate::costs::support::frozen("NIFTY"), &sell);
+    assert_eq!(sliced.components.brokerage, Some(4_000 * NANO));
+    let slicing = sliced.brokerage_slicing.unwrap();
+    assert_eq!(
+        (slicing.orders, slicing.freeze.map(|freeze| freeze.qty)),
+        (2, Some(1_800))
+    );
+    assert!(!sliced.brokerage_floor());
+    assert!(sliced.unverified);
+    let unsliced = charge(&tables(true), &sell);
+    assert_eq!(unsliced.components.brokerage, Some(2_000 * NANO));
+    assert_eq!(
+        unsliced.brokerage_slicing.map(|slicing| slicing.orders),
+        Some(1)
+    );
+    assert!(unsliced.brokerage_floor());
+    let none = charge(&tables(false), &sell);
+    assert_eq!(none.brokerage_slicing, None);
+    assert!(!none.brokerage_floor());
+}

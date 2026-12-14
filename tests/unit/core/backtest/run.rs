@@ -19,12 +19,13 @@ use serde_json::Value;
 use std::path::Path;
 use time::macros::date;
 
-const ALL_FILES: [&str; 14] = [
+const ALL_FILES: [&str; 15] = [
     "analysis/base/view/daily.parquet",
     "analysis/base/view/metrics.json",
     "analysis/base/view/positions.parquet",
     "analysis/base/view/trades.parquet",
     "analysis/base/view/view.json",
+    "brokerage_orders.json",
     "daily.parquet",
     "entry_iv.parquet",
     "equity.parquet",

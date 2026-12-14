@@ -1,3 +1,4 @@
+use crate::costs::freeze::Slicing;
 use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
@@ -21,6 +22,7 @@ pub struct DayTotals {
     pub unverified_rates: bool,
     pub charge_rows: BTreeSet<i64>,
     pub brokerage_rows: BTreeSet<i64>,
+    pub brokerage_orders: BTreeMap<u32, Slicing>,
 }
 
 impl DayTotals {
@@ -40,6 +42,7 @@ impl DayTotals {
             unverified_rates: false,
             charge_rows: BTreeSet::new(),
             brokerage_rows: BTreeSet::new(),
+            brokerage_orders: BTreeMap::new(),
         }
     }
 }

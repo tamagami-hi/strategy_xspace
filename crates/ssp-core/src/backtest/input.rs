@@ -211,6 +211,8 @@ pub struct RowsUsed {
     pub risk_free_rates: BTreeSet<i64>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub special_sessions: BTreeSet<i64>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub freeze_quantities: BTreeSet<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

@@ -75,6 +75,12 @@ pub struct Booked {
     pub charged: Option<Charged>,
 }
 
+impl Booked {
+    pub fn brokerage_floor(&self) -> bool {
+        self.charged.as_ref().is_some_and(Charged::brokerage_floor)
+    }
+}
+
 impl Run<'_> {
     pub(crate) fn charged_on(&self, fill: &Fill) -> Exchange {
         let elsewhere = self.charged_elsewhere.get(&fill.security_id);
@@ -173,6 +179,7 @@ fn stored_settlement(fill: &Fill) -> Charged {
         unverified: false,
         rows: Vec::new(),
         brokerage_row: None,
+        brokerage_slicing: None,
     }
 }
 

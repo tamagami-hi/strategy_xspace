@@ -11,6 +11,7 @@ use ssp_core::backtest::record::Instruments;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
+use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::exchange::Exchange;
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::{
@@ -40,6 +41,7 @@ pub(super) struct Context {
     rates: Vec<RateUsed>,
     charges: Vec<ChargeRow>,
     plan: Option<(String, Vec<BrokeragePlanRow>)>,
+    freezes: Vec<FreezeRow>,
     unverified: bool,
     carried: Vec<String>,
     kind: InstrumentKind,
@@ -87,6 +89,7 @@ pub(super) async fn context_of(
             Some((name.clone(), rows))
         }
     };
+    let freezes = charged::freezes_of(&summary).map_err(ApiError::internal)?;
     let unverified = base.labels.iter().any(|label| label == UNVERIFIED_RATES);
     let carries = |label: &&String| CARRIED.contains(&label.as_str());
     let carried: Vec<String> = base.labels.iter().filter(carries).cloned().collect();
@@ -98,6 +101,7 @@ pub(super) async fn context_of(
         rates: viewed.risk_free_rates,
         charges,
         plan,
+        freezes,
         unverified,
         carried,
         kind,
@@ -141,10 +145,8 @@ pub(super) fn computed(
     let record = &context.record;
     let exchange = Exchange::from_name(&record.exchange)
         .ok_or_else(|| format!("the run's exchange {} is not known", record.exchange))?;
-    let plan = context
-        .plan
-        .as_ref()
-        .map(|(name, rows)| Plan { name, rows });
+    let freezes = Freezes::of(&record.underlying, &context.freezes);
+    let plan = Plan::of(context.plan.as_ref(), freezes);
     let carried = Instruments::read(folder)?;
     let run = Run {
         exchange,
