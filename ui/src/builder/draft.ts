@@ -142,6 +142,7 @@ export interface Draft {
   dte: number[]
   dteEvery: boolean
   dteMore: string
+  dteBasis: 'calendar' | 'session'
   weekdays: Weekday[]
   vixOp: 'off' | 'above' | 'below'
   vixValue: string
@@ -287,6 +288,7 @@ export function straddle(): Draft {
     dte: [...DTES],
     dteEvery: false,
     dteMore: '',
+    dteBasis: 'calendar',
     weekdays: [...WEEKDAYS],
     vixOp: 'off',
     vixValue: '',

@@ -4,7 +4,7 @@ use crate::exchange::{Exchange, UnderlyingKind};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::results::fills::Fill;
-use crate::results::settings::{SpecialSessions, iso_date, optional_dates};
+use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, optional_dates};
 use crate::results::view::StrategyVersion;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -53,6 +53,12 @@ pub struct RunRecord {
     pub candles: Option<CandlesRecord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chain_expiries: Option<BTreeMap<String, String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "optional_date_map"
+    )]
+    pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
     pub ssp_core_version: String,
 }
 

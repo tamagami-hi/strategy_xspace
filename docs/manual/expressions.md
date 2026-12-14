@@ -65,7 +65,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `bar(s, "5m")` | bars | derived bars of `s`, timeframe `1m` `3m` `5m` `10m` `15m` `30m` `60m` `1d`; `s` is `spot`, a `future(…)`, an `option("strike:…", …)` (a relative strike has no one contract) or a `straddle(ref)` with any `ref` `straddle()` takes. Fields `.open` `.high` `.low` `.close` `.volume`. A bar holds the frames after its start up to and including its end (the 09:15 one-minute bar is 09:15:01 to 09:16:00) and is seen from its end. **A straddle's bars** are of the one series `straddle(ref)` reads each second, even while its strike moves, so a bar's close at its end second is `straddle(ref)` then. Where `straddle(ref)` is unknown at the end second (an `"atm+N"` off the frame's axis, a leg unpriced), the bar closes at the last known value in its window and is flagged gapped, as every derived bar does. A straddle has no volume of its own: its `.volume` is unknown, `vwap()` of it is refused (use `straddle_vwap`), and `candles()`, `pivot()`, `oi_change()`, `iv()` and `delta()` refuse a straddle |
 | `candles(s, "5m")` | bars | broker candles: refused in a `per_second` run and, until C1's later part, in an `ohlc` run ([below](#in-an-ohlc-run)), so not usable today |
 | `time` | time | the second's time of day |
-| `dte` | number | the day's DTE, calendar days to expiry |
+| `dte` | number | the day's DTE, calendar days to expiry, or trading sessions to it when the strategy's `dte_basis` is `session` ([strategies.md](strategies.md)) |
 | `weekday` | string | `"mon"` to `"sun"` |
 | `param("name")` | the parameter's | a declared parameter ([sweeps.md](sweeps.md)): a number, a time, a duration or a string |
 

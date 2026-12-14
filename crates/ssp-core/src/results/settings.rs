@@ -185,6 +185,40 @@ pub mod optional_dates {
     }
 }
 
+pub mod optional_date_map {
+    use super::*;
+
+    type Days = Option<BTreeMap<Date, Option<i16>>>;
+
+    pub fn serialize<S: Serializer>(days: &Days, to: S) -> Result<S::Ok, S::Error> {
+        let format = format_description!("[year]-[month]-[day]");
+        let texts: Option<BTreeMap<String, Option<i16>>> = days
+            .as_ref()
+            .map(|days| {
+                days.iter()
+                    .map(|(date, value)| Ok((date.format(&format)?, *value)))
+                    .collect::<Result<_, time::error::Format>>()
+            })
+            .transpose()
+            .map_err(serde::ser::Error::custom)?;
+        texts.serialize(to)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Days, D::Error> {
+        let format = format_description!("[year]-[month]-[day]");
+        let texts: Option<BTreeMap<String, Option<i16>>> = Option::deserialize(from)?;
+        texts
+            .map(|texts| {
+                texts
+                    .iter()
+                    .map(|(text, value)| Ok((Date::parse(text, &format)?, *value)))
+                    .collect::<Result<_, time::error::Parse>>()
+            })
+            .transpose()
+            .map_err(serde::de::Error::custom)
+    }
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/results/settings.rs"]
 mod tests;

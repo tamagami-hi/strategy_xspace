@@ -5,6 +5,7 @@ pub use super::state::{DayState, NewSince};
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
+use crate::calendar::session_dte::{SESSION_DTE_UNKNOWN, session_dte};
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::Walked;
 use crate::costs::brokerage::Plan;
@@ -30,7 +31,7 @@ use crate::sim::order::Context;
 use crate::sim::proxy::{minute_proxy, spot_proxy};
 use crate::sim::settle::{Counted, ProxySource};
 use crate::spec::breakout::DayRange;
-use crate::spec::document::Document;
+use crate::spec::document::{Document, DteBasis};
 use crate::spec::expressions::ExpressionDay;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::RiskFreeRateRow;
@@ -99,6 +100,7 @@ pub struct DayOutcome {
     pub floors: BTreeMap<u32, FillFloor>,
     pub entry_ivs: Vec<EntryIv>,
     pub brokerage_orders: BTreeMap<u32, Slicing>,
+    pub session_dte: Option<i16>,
 }
 
 #[derive(Debug)]
@@ -107,6 +109,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     pub(super) vix: VixDay,
     pub(super) window: DayWindow,
     pub(super) dte: Option<i16>,
+    pub(super) session_dte: Option<i16>,
     pub(super) lot: Option<Lot>,
     pub(super) view: View<'a, D>,
     pub(super) sim: Sim<'a>,
@@ -154,10 +157,18 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         });
         let nearest = expiry.or_else(|| super::matrix::nearest_expiry(&day, document));
         let dte = nearest.and_then(|expiry| i16::try_from(dte(expiry, date)).ok());
+        let sessions = nearest
+            .filter(|_| document.dte_basis() == DteBasis::Session)
+            .map(|expiry| session_dte(expiry, date, exchange, setup.tables.holidays));
+        let counted = sessions
+            .as_ref()
+            .and_then(|sessions| sessions.as_ref().ok());
+        let session_dte = counted.and_then(|days| i16::try_from(*days).ok());
         let rules = DayRules {
             document,
             date,
             dte,
+            session_dte,
             nearest,
             lot,
             lot_sizes: setup.tables.lot_sizes,
@@ -196,6 +207,9 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             None => strategy,
         };
         strategy.open_expressions(&mut view);
+        if let Some(Err(missing)) = &sessions {
+            strategy.note(window.open, SESSION_DTE_UNKNOWN, missing.cause());
+        }
         note_unread_volume(&mut strategy, &day, window.open);
         Ok(Self {
             view,
@@ -216,6 +230,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix,
             window,
             dte,
+            session_dte,
             lot,
         })
     }
@@ -326,3 +341,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/expiry.rs"]
 mod expiry_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/session_dte.rs"]
+mod session_dte_tests;

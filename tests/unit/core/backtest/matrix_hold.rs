@@ -184,6 +184,7 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
         books: Books::one(),
         special_days: Default::default(),
         floors: crate::results::floors::SaleFloors::default(),
+        session_dte: None,
     };
     let stored = Stored {
         fills: &out.fills,

@@ -122,6 +122,7 @@ async fn expected(done: &Finished, settings: &Settings) -> Value {
         books: Books::one(),
         special_days: Default::default(),
         floors: ssp_core::results::floors::SaleFloors::default(),
+        session_dte: None,
     };
     let stored = Stored {
         fills: &fills,

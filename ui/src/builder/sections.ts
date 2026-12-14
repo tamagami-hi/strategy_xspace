@@ -20,7 +20,7 @@ export const SECTIONS: readonly BuilderSection[] = [
   { key: 'entry', title: 'Entry', prefixes: ['/entry'] },
   { key: 'legs', title: 'Legs', prefixes: ['/legs', '/lazy_legs'] },
   { key: 'exits', title: 'Exits and risk', prefixes: ['/overall_risk', '/overall_reentry', '/leg_settings', '/exit_conditions'] },
-  { key: 'filters', title: 'Filters', prefixes: ['/filters'] },
+  { key: 'filters', title: 'Filters', prefixes: ['/filters', '/dte_basis'] },
   { key: 'parameters', title: 'Parameters', prefixes: ['/parameters'] },
   { key: 'execution', title: 'Execution', prefixes: ['/slippage', '/selection_price', '/on_unresolved_leg', '/unfilled_entry_cancel_seconds', '/ruin_level'] },
 ]

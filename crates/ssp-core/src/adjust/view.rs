@@ -1,4 +1,4 @@
-use super::filters::{SPECIAL_SESSIONS, kept, removed_on};
+use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, sale_floor, trade_kind};
 use crate::costs::charges::Tables;
@@ -51,6 +51,7 @@ pub struct Run<'a> {
     pub books: Books,
     pub special_days: BTreeSet<Date>,
     pub floors: SaleFloors,
+    pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,7 +100,8 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|day| {
             let special = run.special_days.contains(&day.date);
-            (day.date, removed_on(settings, day, special))
+            let dte = dte_of(run.session_dte.as_ref(), day);
+            (day.date, removed_on(settings, day, special, dte))
         })
         .collect();
     let lost = lost_dates(stored.trades, run.intraday);

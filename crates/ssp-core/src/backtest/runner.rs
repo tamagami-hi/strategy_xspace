@@ -16,7 +16,7 @@ use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::settings::Settings;
 use crate::sim::fill::Model;
 use crate::spec::breakout::{DayRange, prior_dates, prior_range};
-use crate::spec::document::{Document, StrategyType};
+use crate::spec::document::{Document, DteBasis, StrategyType};
 use crate::spec::expressions::{ExpressionDay, Expressions};
 use crate::tables::RiskFreeRateRow;
 use crate::view::wave_pricing::WavePricing;
@@ -186,6 +186,10 @@ impl<'a> Runner<'a> {
         rows.risk_free_rates.extend(outcome.rows.risk_free_rates);
         if !outcome.rows.special_sessions.is_empty() {
             self.out.special_days.insert(outcome.row.date);
+        }
+        if self.document.dte_basis() == DteBasis::Session {
+            let session = self.out.session_dte.get_or_insert_default();
+            session.insert(outcome.row.date, outcome.session_dte);
         }
         rows.special_sessions.extend(outcome.rows.special_sessions);
         rows.freeze_quantities

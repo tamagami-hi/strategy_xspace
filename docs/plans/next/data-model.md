@@ -350,7 +350,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               (their ids and values), the days left out and why, the code's hash;
                                               special_sessions only when leave_out, special_days and
                                               rows.special_sessions only when a special session was used (SIM-15);
-                                              candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1)
+                                              candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1);
+                                              session_dte (each traded day's trading sessions to its expiry, null when unknown)
+                                              only when the document's dte_basis is session (SPEC-27); the view's DTE filter reads it
       instruments.json                        an ohlc run's instruments: each security id its fills carry, with its key as
                                               security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them

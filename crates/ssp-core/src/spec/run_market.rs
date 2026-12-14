@@ -240,7 +240,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
     }
 
     fn dte(&self) -> Option<i64> {
-        self.strategy.rules.dte.map(i64::from)
+        self.strategy.rules.chosen_dte().map(i64::from)
     }
 
     fn weekday(&self) -> &'static str {

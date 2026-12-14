@@ -195,6 +195,7 @@ fn adjusted(
         books: Books::one(),
         special_days: Default::default(),
         floors: ssp_core::results::floors::SaleFloors::default(),
+        session_dte: None,
     };
     adjust(
         &Stored {

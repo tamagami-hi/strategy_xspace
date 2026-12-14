@@ -43,7 +43,8 @@ function dteWords(draft: Draft) {
   }
   const numbers = [...new Set([...draft.dte, ...words(draft.dteMore).map(Number)])].sort((one, two) => one - two)
   const run = numbers.length >= SHORTEST_RUN && numbers.every((each, index) => index === 0 || each === numbers[index - 1] + 1)
-  return `DTE ${run ? `${numbers[0]} to ${numbers[numbers.length - 1]}` : listed(numbers.map(String))}`
+  const sessions = draft.dteBasis === 'session' ? ' in trading sessions' : ''
+  return `DTE ${run ? `${numbers[0]} to ${numbers[numbers.length - 1]}` : listed(numbers.map(String))}${sessions}`
 }
 
 export function moreFilters(draft: Draft): string[] {

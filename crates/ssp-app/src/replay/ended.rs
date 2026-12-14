@@ -1,6 +1,6 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
-use ssp_core::adjust::filters::{SPECIAL_SESSIONS, removed_by, without_day_filters};
+use ssp_core::adjust::filters::{SPECIAL_SESSIONS, dte_of, removed_on, without_day_filters};
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
@@ -15,9 +15,9 @@ use ssp_core::results::daily::DailyRow;
 use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::settings::{Settings, SpecialSessions, VixAt};
 use ssp_core::results::view::RateUsed;
-use ssp_core::spec::document::StrategyType;
+use ssp_core::spec::document::{DteBasis, StrategyType};
 use ssp_core::tables::{InstrumentKind, RiskFreeRateRow};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Ended {
     pub end: Value,
@@ -62,6 +62,8 @@ fn run_of<'a>(
         floors: SaleFloors {
             floors: outcome.floors.clone(),
         },
+        session_dte: (document.dte_basis() == DteBasis::Session)
+            .then(|| BTreeMap::from([(outcome.row.date, outcome.session_dte)])),
     })
 }
 
@@ -71,7 +73,12 @@ fn left_out_special(settings: &Settings, special: bool) -> Option<Value> {
         .then(|| json!({ "filter": SPECIAL_SESSIONS, "day": "special", "setting": "leave_out" }))
 }
 
-fn left_out_by(settings: &Settings, day: &DailyRow, special: bool) -> Result<Vec<Value>, String> {
+fn left_out_by(
+    settings: &Settings,
+    day: &DailyRow,
+    special: bool,
+    dte: Option<i16>,
+) -> Result<Vec<Value>, String> {
     let set = serde_json::to_value(settings).map_err(text)?;
     let none = Settings::default;
     let vix = settings.vix.as_ref().and_then(|vix| match vix.at {
@@ -91,7 +98,7 @@ fn left_out_by(settings: &Settings, day: &DailyRow, special: bool) -> Result<Vec
                 dte: settings.dte.clone(),
                 ..none()
             },
-            json!(day.dte_nearest),
+            json!(dte),
         ),
         (
             Settings {
@@ -116,7 +123,7 @@ fn left_out_by(settings: &Settings, day: &DailyRow, special: bool) -> Result<Vec
         ),
     ];
     let named = each.into_iter().filter_map(|(alone, value)| {
-        let filter = removed_by(&alone, day)?;
+        let filter = removed_on(&alone, day, false, dte)?;
         Some(json!({ "filter": filter, "day": value, "setting": set[filter] }))
     });
     Ok(left_out_special(settings, special)
@@ -175,6 +182,7 @@ pub fn ended_of(
     };
     let settings = base_view_settings(document, attached.settings.special_sessions);
     let special = run.special_days.contains(&outcome.row.date);
+    let dte = dte_of(run.session_dte.as_ref(), &outcome.row);
     let base = adjust(&stored, &settings, &run);
     let (summary, unknown) = viewed(attached, outcome, base, run.kind)?;
     let traded = adjust(&stored, &without_day_filters(&settings), &run);
@@ -191,7 +199,7 @@ pub fn ended_of(
             "labels": traded["labels"],
         },
         "traded_unknown": traded_unknown,
-        "left_out_by": left_out_by(&settings, &outcome.row, special)?,
+        "left_out_by": left_out_by(&settings, &outcome.row, special, dte)?,
     });
     let pnl = json!({
         "realised_paise": value("gross_pnl"),

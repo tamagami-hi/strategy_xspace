@@ -77,6 +77,7 @@ pub(super) fn walk_with<T>(
         document: &document,
         date: day.date(),
         dte: None,
+        session_dte: None,
         nearest: None,
         lot: None,
         lot_sizes: &[],

@@ -3,12 +3,13 @@ use super::read_filters::MAX_DTE;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-const CHOICES: [&str; 14] = [
+const CHOICES: [&str; 15] = [
     "Action",
     "BreakevenMode",
     "BreakoutKind",
     "BreakoutSide",
     "Direction",
+    "DteBasis",
     "FutureSlot",
     "HybridMode",
     "MomentumMove",
@@ -19,12 +20,13 @@ const CHOICES: [&str; 14] = [
     "SelectionPrice",
     "SquareOff",
 ];
-pub const OPTIONAL_KEYS: [&str; 19] = [
+pub const OPTIONAL_KEYS: [&str; 20] = [
     "origin",
     "unfilled_entry_cancel_seconds",
     "max_deviation_paise",
     "books",
     "ruin_level",
+    "dte_basis",
     "scaling_factor",
     "trail_distance_paise",
     "trailing",

@@ -2,7 +2,7 @@ use super::books::{SideBook, side_risks};
 use super::breakout::{BreakoutWatch, DayRange, RangeLevel};
 use super::carry::Holding;
 use super::conditions::ConditionDay;
-use super::document::{Document, EntryTime, Leg, OverallRisk, ReentryKind, StrategyType};
+use super::document::{Document, DteBasis, EntryTime, Leg, OverallRisk, ReentryKind, StrategyType};
 use super::expressions::ExpressionDay;
 use super::guard::Guard;
 use super::overall::OverallGuard;
@@ -38,6 +38,7 @@ pub struct DayRules<'a> {
     pub document: &'a Document,
     pub date: Date,
     pub dte: Option<i16>,
+    pub session_dte: Option<i16>,
     pub nearest: Option<Date>,
     pub lot: Option<Lot>,
     pub lot_sizes: &'a [LotSizeRow],
@@ -54,6 +55,15 @@ pub struct DayRules<'a> {
     pub market_rows: &'a [MarketRow],
     pub minute_rows: &'a [MinuteRow],
     pub entries_end: Option<u64>,
+}
+
+impl DayRules<'_> {
+    pub fn chosen_dte(&self) -> Option<i16> {
+        match self.document.dte_basis() {
+            DteBasis::Calendar => self.dte,
+            DteBasis::Session => self.session_dte,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -312,7 +322,7 @@ impl<'a> Strategy<'a> {
     pub(super) fn keys(&self, now: Moment, entering: bool) -> DayKeys<'_> {
         DayKeys {
             date: self.rules.date,
-            dte: self.rules.dte,
+            dte: self.rules.chosen_dte(),
             weekday: DayOfWeek::of(self.rules.date),
             entered: entering,
             vix_open: now.vix_open,

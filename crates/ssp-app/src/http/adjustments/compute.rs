@@ -167,6 +167,7 @@ pub(super) fn computed(
         books: context.books.clone(),
         special_days: record.special_days.iter().flatten().copied().collect(),
         floors,
+        session_dte: record.session_dte.clone(),
     };
     let stored = Stored {
         fills: &fills,

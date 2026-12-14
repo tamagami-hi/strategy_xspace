@@ -57,6 +57,8 @@ pub struct Document {
     pub slippage: Slippage,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ruin_level: Option<ParamOr<Ratio>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dte_basis: Option<DteBasis>,
     #[serde(skip)]
     pub enum_source: Option<Arc<Json>>,
 }
@@ -68,6 +70,10 @@ impl Document {
 
     pub fn leg_at(&self, index: usize) -> Option<&Leg> {
         self.every_leg().nth(index)
+    }
+
+    pub fn dte_basis(&self) -> DteBasis {
+        self.dte_basis.unwrap_or(DteBasis::Calendar)
     }
 
     pub fn lazy_index(&self, id: &str) -> Option<usize> {
@@ -130,6 +136,13 @@ pub struct Capital {
 #[serde(rename_all = "snake_case")]
 pub enum CapitalSource {
     Run,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DteBasis {
+    Calendar,
+    Session,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

@@ -165,6 +165,7 @@ impl Bench {
             document: &self.document,
             date: self.day.date(),
             dte: None,
+            session_dte: None,
             nearest: None,
             lot: Some(Lot {
                 size: 65,

@@ -283,6 +283,7 @@ export function fromDocument(document: unknown): Draft {
     parameters: Object.entries(record(stored.parameters)).map(parameterFrom),
     slippage: text(record(stored.slippage).pct_of_premium),
     ruinLevel: percentOfFraction(stored.ruin_level),
+    dteBasis: choice(stored.dte_basis, ['calendar', 'session'], 'calendar'),
     selectionPrice: choice(stored.selection_price, ['ltp', 'mid'], 'ltp'),
     onUnresolved: choice(stored.on_unresolved_leg, ['skip_day', 'skip_leg'], 'skip_day'),
     unfilledCancel: text(stored.unfilled_entry_cancel_seconds),
@@ -320,9 +321,10 @@ function normal(document: unknown) {
   if (!isRecord(document)) {
     return document
   }
-  const { entry, overall_risk: risk } = document
+  const { entry, overall_risk: risk, dte_basis: basis } = document
   return {
     ...document,
+    dte_basis: basis === 'calendar' ? undefined : basis,
     entry: isRecord(entry) && entry.books === 'shared' ? { ...entry, books: null } : entry,
     overall_risk: risk === null ? NO_OVERALL_RISK : risk,
   }

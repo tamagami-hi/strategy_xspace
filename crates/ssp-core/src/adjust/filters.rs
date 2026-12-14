@@ -46,10 +46,22 @@ fn vix_keeps(filter: &VixFilter, vix: Option<i64>) -> bool {
 }
 
 pub fn removed_by(settings: &Settings, day: &DailyRow) -> Option<&'static str> {
-    removed_on(settings, day, false)
+    removed_on(settings, day, false, day.dte_nearest)
 }
 
-pub fn removed_on(settings: &Settings, day: &DailyRow, special: bool) -> Option<&'static str> {
+pub fn dte_of(sessions: Option<&BTreeMap<Date, Option<i16>>>, day: &DailyRow) -> Option<i16> {
+    match sessions {
+        Some(sessions) => sessions.get(&day.date).copied().flatten(),
+        None => day.dte_nearest,
+    }
+}
+
+pub fn removed_on(
+    settings: &Settings,
+    day: &DailyRow,
+    special: bool,
+    dte: Option<i16>,
+) -> Option<&'static str> {
     if day.status.is_gap() {
         return None;
     }
@@ -57,6 +69,7 @@ pub fn removed_on(settings: &Settings, day: &DailyRow, special: bool) -> Option<
         settings,
         &DayKeys {
             special,
+            dte,
             ..DayKeys::of(day)
         },
     )

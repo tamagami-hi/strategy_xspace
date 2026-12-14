@@ -41,6 +41,7 @@ pub struct Simulated {
     pub floors: BTreeMap<u32, FillFloor>,
     pub entry_ivs: Vec<EntryIv>,
     pub brokerage_orders: BTreeMap<u32, Slicing>,
+    pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
 }
 
 #[derive(Debug, Clone, Copy)]

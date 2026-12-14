@@ -241,5 +241,6 @@ export function toDocument(draft: Draft) {
     exit_conditions: draft.exits,
     slippage: { pct_of_premium: numberOr(draft.slippage) },
     ...ruinLevelOf(draft),
+    ...(draft.dteBasis === 'session' ? { dte_basis: 'session' } : {}),
   }
 }

@@ -1,5 +1,5 @@
 use super::document::{
-    Capital, CapitalSource, Document, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
+    Capital, CapitalSource, Document, DteBasis, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
     SelectionPrice, Session, Slippage, Timing, Underlying,
 };
 use super::holding::read as strategy_type;
@@ -15,7 +15,7 @@ use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 use std::sync::Arc;
 
-pub const DOCUMENT_KEYS: [&str; 23] = [
+pub const DOCUMENT_KEYS: [&str; 24] = [
     "schema_version",
     "name",
     "description",
@@ -39,6 +39,7 @@ pub const DOCUMENT_KEYS: [&str; 23] = [
     "exit_conditions",
     "slippage",
     "ruin_level",
+    "dte_basis",
 ];
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
@@ -87,6 +88,16 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let exit_conditions = reader.optional(&fields, "exit_conditions", exit_conditions);
     let slippage = reader.field(&fields, "slippage", slippage);
     let ruin_level = reader.optional(&fields, "ruin_level", ratio);
+    let dte_basis = reader.optional(&fields, "dte_basis", |reader, value, path| {
+        reader.choice(
+            value,
+            path,
+            &[
+                ("calendar", DteBasis::Calendar),
+                ("session", DteBasis::Session),
+            ],
+        )
+    });
     Some(Document {
         schema_version: schema_version?,
         name: name?,
@@ -111,6 +122,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         exit_conditions: exit_conditions?.unwrap_or_default(),
         slippage: slippage?,
         ruin_level: ruin_level?,
+        dte_basis: dte_basis?,
         enum_source: (!reader.choices.is_empty()).then(|| Arc::new(json.clone())),
     })
 }
@@ -259,3 +271,7 @@ mod entry_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/ruin_level.rs"]
 mod ruin_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/dte_basis.rs"]
+mod dte_basis_tests;

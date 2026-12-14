@@ -230,6 +230,7 @@ fn base_view(
         floors: SaleFloors {
             floors: simulated.floors.clone(),
         },
+        session_dte: simulated.session_dte.clone(),
     };
     let stored = Stored {
         fills: &simulated.fills,
@@ -288,6 +289,7 @@ pub(super) fn record(
             .then(|| simulated.special_days.iter().copied().collect()),
         candles: None,
         chain_expiries: None,
+        session_dte: simulated.session_dte.clone(),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

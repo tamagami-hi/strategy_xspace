@@ -59,6 +59,7 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ dte: [0] }, 'On DTE 0'],
   [{ dteEvery: true }, 'On every DTE'],
   [{ dte: [0], dteMore: '28' }, 'On DTE 0 and 28'],
+  [{ dte: [0], dteBasis: 'session' }, 'On DTE 0 in trading sessions'],
   [{ weekdays: ['mon'] }, 'on mon'],
   [{ vixOp: 'above', vixValue: '15', vixAt: 'day_open' }, "when India VIX is above 15 at the day's open"],
   [{ regimes: { vix_bucket: ['low', 'mid'] } }, 'vix bucket low or mid'],

@@ -31,6 +31,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix,
             window,
             dte,
+            session_dte,
             lot,
             mut view,
             mut sim,
@@ -169,6 +170,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 floors: result.floors,
                 entry_ivs: result.entry_ivs,
                 brokerage_orders,
+                session_dte,
             },
             held,
         ))

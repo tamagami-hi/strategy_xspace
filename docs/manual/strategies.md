@@ -14,7 +14,7 @@ A strategy is one JSON document. The New strategy page writes it for you: its me
 | a duration | digits, then `s`, `m` or `h` | `"90s"`, `"5m"`, `"2h"` |
 | a date | `"YYYY-MM-DD"` | `"2026-08-15"` |
 
-Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `unfilled_entry_cancel_seconds`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
+Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `unfilled_entry_cancel_seconds`, `dte_basis`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
 
 ## A whole document
 
@@ -110,6 +110,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `exit_conditions` | a list of `{"expr":"…","exit":"all"}` | below |
 | `slippage` | `{"pct_of_premium": null}` or a percentage ≥ 0 | a sale books that much less, a purchase that much more. It is applied after the run to the stored fills and can be changed on the result without a rerun; `null` saves with `W_SLIPPAGE_UNSET` and is never read as 0 |
 | `ruin_level` | absent, `null`, or a fraction of the capital above 0 and at most 1 | the level the risk of ruin is measured against (`0.5` is half the capital). It changes no decision; with none, ruin means equity reaching zero |
+| `dte_basis` | absent, `"calendar"` or `"session"` | which DTE the `dte` filter and an expression's `dte` read: calendar days to the expiry (absent is the same), or the trading sessions after the day up to it, counted from the holiday table. A Tuesday expiry moved to Monday by a holiday is session DTE 0 on Monday and 1 on Friday. A day whose span reaches a year with no holiday rows reads it unknown (`session_dte_unknown` names the years), so a DTE filter leaves the day out |
 
 **`strategy_type`:**
 
@@ -119,7 +120,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `btst` | `exit_next_day_at` (a time) | holds overnight and exits at that time on the next trading day; `exit_time` must be `null` |
 | `positional` | `entry_dte`, `exit_dte` (whole numbers 0 to 40), `exit_at` (a time) | enters on the day whose DTE is `entry_dte` and exits at `exit_at` on the day whose DTE is `exit_dte`; `entry_dte` below `exit_dte` is `E_DTE` |
 
-DTE counts calendar days to the chain's expiry, 0 on expiry day, so a DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
+DTE counts calendar days to the chain's expiry, 0 on expiry day, here and in the trade list whatever `dte_basis` says, so a DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
 
 ## Timing
 
@@ -137,7 +138,7 @@ Each key is required, `null` when it is not used.
 
 | Filter | Values | Keeps a day when |
 | --- | --- | --- |
-| `dte` | a list of DTEs 0 to 40, or `null` | its DTE is listed |
+| `dte` | a list of DTEs 0 to 40, or `null` | its DTE, in calendar days or under `dte_basis` `session` in trading sessions, is listed |
 | `weekdays` | `"mon"` to `"sun"`, or `null` | its weekday is listed |
 | `vix` | `{"op":"above"|"below","value_x100":1500,"at":"entry"|"day_open","origin":null}`, or `null` | India VIX × 100 at the day's first entry second (`entry`) or the session's first captured second (`day_open`) is above or below the value. Equal, or VIX unknown, is not kept. `origin` names another index's chain file to read VIX from on a day without NIFTY's; on candles any `origin` reads India VIX's own minute file, for an index and a stock strategy alike (Q219) |
 | `regimes` | `{"vix_bucket":["low","mid"]}`; regimes `vix_bucket` and `realised_vol_tercile` (labels `low`, `mid`, `high`) and `trend` (`up`, `down`, `flat`); or `null` | its label, worked out at the day's first entry decision, is listed. `vix_bucket` places India VIX at that second among the terciles of earlier closes; `realised_vol_tercile` places the previous session's realised variance among its earlier terciles; `trend` compares the previous close with the mean of the last 20 closes. A label needs 20 earlier sessions; a day without one is not kept |

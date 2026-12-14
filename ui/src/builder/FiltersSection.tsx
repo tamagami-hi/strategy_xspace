@@ -13,10 +13,23 @@ const REGIMES = [
   ['trend', ['up', 'down', 'flat']],
 ] as const
 
+const DTE_BASES = [
+  ['calendar', 'calendar days'],
+  ['session', 'trading sessions'],
+] as const
+
 function Dte({ draft, update }: Pick<FormProps, 'draft' | 'update'>) {
   return (
     <>
       <Chips label="DTE" all={DTES} chosen={draft.dte} onChange={(dte) => update({ dte })} disabled={draft.dteEvery} />
+      <Choose
+        label="DTE counts"
+        value={draft.dteBasis}
+        options={DTE_BASES}
+        onChange={(dteBasis) => update({ dteBasis })}
+        path="/dte_basis"
+      />
+      <p className={styles.note}>The filter and an expression's dte read it. Trading sessions count the holiday table's sessions to the expiry.</p>
       <div className={styles.row}>
         <button type="button" disabled={draft.dteEvery} onClick={() => update({ dte: [...DTES], dteMore: '' })}>
           0–6
