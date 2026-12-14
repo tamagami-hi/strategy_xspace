@@ -212,3 +212,24 @@ fn a_level_unknown_at_the_entry_leaves_out_its_leg_alone_under_skip_leg() {
         .collect();
     assert_eq!(legs, [1]);
 }
+
+#[test]
+fn an_entry_that_resolves_no_leg_under_skip_leg_leaves_max_entries_for_the_next_rise() {
+    let warming = json!({
+        "type": "expr_at_entry",
+        "expr": "sma(bar(spot, \"1m\").close, 30) - sma(bar(spot, \"1m\").close, 30) + 100",
+        "as": "points"
+    });
+    let twice = "(time >= 09:20:00 and time < 09:30:00) or time >= 11:42:16";
+    let document = condition(["09:15:00", "14:20:00"], twice, 1, &[], |doc| {
+        doc["on_unresolved_leg"] = json!("skip_leg");
+        for leg in 0..2 {
+            doc["legs"][leg]["risk"]["stop_loss"] = warming.clone();
+        }
+    });
+    let rows = run(&document);
+    assert_eq!(
+        decided(&rows, FillReason::Entry),
+        both(time!(11:42:16), time!(11:42:17))
+    );
+}

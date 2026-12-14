@@ -280,15 +280,14 @@ impl Strategy<'_> {
             return;
         };
         let (found, crossing) = self.resolve_crossed(view, side, t, &opening);
-        if found.is_empty() && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
-            self.close_all();
+        if found.is_empty() {
+            if document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
+                self.close_all();
+            }
             return;
         }
         self.condition_day.entries += 1;
         self.condition_day.count(side);
-        if found.is_empty() && self.per_side() {
-            return;
-        }
         self.start_book(sim);
         self.condition_day.side = Some(side);
         self.condition_day.entered_at = Some(t);

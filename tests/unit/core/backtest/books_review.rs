@@ -94,7 +94,7 @@ fn an_overall_re_entry_reopens_its_side_so_its_later_edge_is_a_leg_open() {
 }
 
 #[test]
-fn a_side_that_resolves_no_leg_counts_its_entry_and_starts_no_book() {
+fn a_side_that_resolves_no_leg_starts_no_book() {
     let put = with(
         side("time >= 09:20:00", &["pe_short"]),
         "exit_conditions",
