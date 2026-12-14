@@ -8,6 +8,12 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+const DAY_MS = 86_400_000
+
+function daysAfter(day: string, count: number) {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10)
+}
+
 const VIEWS: readonly WidthView[] = [
   {
     name: 'Runs',
@@ -73,6 +79,7 @@ const VIEWS: readonly WidthView[] = [
     row: (base, at, again) => ({
       ...base,
       id: at + 1,
+      effective_from: daysAfter(String(base.effective_from), at),
       rate_pct: widest(at, again) ? '0.000000000123' : base.rate_pct,
       source: widest(at, again) ? LONG : base.source,
       note: widest(at, again) ? LONG : base.note,
