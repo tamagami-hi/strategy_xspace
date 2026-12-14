@@ -9,6 +9,7 @@ from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.mean_interval import day_interval
 from ssp_worker.series import Trades, rupees
+from ssp_worker.split_half import halves, split_day, verdict
 
 NAME = "charts"
 TITLES = {
@@ -40,10 +41,12 @@ def breakdown_rows(
 ) -> list[dict]:
     found = {bucket for bucket in buckets if bucket is not None}
     placed = [bucket for bucket in order if bucket in found] if order else sorted(found)
+    split = split_day(dates)
     rows = []
     for bucket in placed:
         chosen = [place for place, label in enumerate(buckets) if label == bucket]
-        mean, low, high = day_interval(nets[chosen], [dates[place] for place in chosen])
+        on = [dates[place] for place in chosen]
+        mean, low, high = day_interval(nets[chosen], on)
         rows.append(
             {
                 "breakdown": name,
@@ -56,6 +59,7 @@ def breakdown_rows(
                 "ci_low": low,
                 "ci_high": high,
             }
+            | halves(nets[chosen], on, split)
         )
     return rows
 
@@ -119,7 +123,11 @@ def breakdown_figures(found: dict[str, list[dict]]) -> dict:
             "with its 95% interval clustered by day",
             TITLES[name],
             "₹",
-            [f"{row['count']} {row['counted']}, {row['days']} days" for row in rows],
+            [
+                f"{row['count']} {row['counted']}, {row['days']} days<br>"
+                + verdict(row["sign_holds_in_halves"])
+                for row in rows
+            ],
         )
         for name, rows in found.items()
         if rows

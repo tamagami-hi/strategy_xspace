@@ -197,3 +197,21 @@ def test_an_entry_day_moves_no_other_position_s_bucket():
     whole = events.compute(view_with(held), NONE, {})
     alone = events.compute(view_with(held[:1]), NONE, {})
     assert rows_of(whole, "kind") == rows_of(alone, "kind")
+
+
+def test_a_kind_of_event_splits_on_the_run_s_days_not_on_its_own():
+    quiet = [date(2026, 2, day) for day in (3, 4, 5, 9, 10, 11, 12, 13, 16, 17)]
+    budgets = [date(2026, 2, day) for day in (18, 19, 20, 23, 24)]
+    listed = {
+        "days": [{"date": day.isoformat(), "kind": "budget"} for day in budgets],
+        "spans": [{"first_day": "2026-02-01", "last_day": "2026-02-28"}],
+    }
+    held = [straddle(day, place + 1, 100) for place, day in enumerate(quiet + budgets)]
+    output = events.compute(view_with(held, listed), NONE, {})
+    budget = next(
+        row
+        for row in output.tables[events.NAME].to_pylist()
+        if row["breakdown"] == "kind"
+    )
+    assert (budget["first_half_count"], budget["second_half_count"]) == (0, 5)
+    assert budget["sign_holds_in_halves"] is None

@@ -181,7 +181,7 @@ def test_the_dte_breakdown_is_left_to_the_breakdown_route_the_weekday_is_per_pos
 def test_a_bar_is_the_mean_with_its_interval_and_says_what_it_rests_on():
     spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_leg_mean"])
     trace = spec["data"][0]
-    assert trace["text"][0] == "2 legs, 2 days"
+    assert trace["text"][0] == ("2 legs, 2 days<br>halves unknown: fewer than 5 in one")
     assert trace["y"][0] == 0.8
     half = stats.t.ppf(0.975, 1) * np.std([1.0, 0.6], ddof=1) / np.sqrt(2)
     assert trace["error_y"]["array"][0] == pytest.approx(half)

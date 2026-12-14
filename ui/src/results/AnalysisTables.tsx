@@ -20,7 +20,8 @@ const LEAST_REM = 4
 const WIDEST_LINE_REM = 24
 const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/
 const MEASURED = ['value', 'low', 'high']
-const SUMMED = ['low', 'high', 'total_net_pnl', 'change']
+const HALVES = ['first_half_mean', 'second_half_mean']
+const SUMMED = ['low', 'high', 'total_net_pnl', 'change', ...HALVES]
 const IN_PERCENT = /_pct_of_/
 
 const MONEY_OF: Record<string, readonly string[]> = {
@@ -34,10 +35,10 @@ const MONEY_OF: Record<string, readonly string[]> = {
   charts_mae_mfe: ['credit', 'mae', 'mfe'],
   exits_mtm_path: ['mean_open_pnl', 'low', 'high'],
   options_rank_buckets: ['mean_net_pnl', 'ci_low', 'ci_high'],
-  charts_breakdowns: ['net_pnl', 'mean_net_pnl', 'ci_low', 'ci_high'],
+  charts_breakdowns: ['net_pnl', 'mean_net_pnl', 'ci_low', 'ci_high', ...HALVES],
   conditional: ['ci_low', 'ci_high'],
   ...Object.fromEntries(
-    ['entry_time', 'entry_dte', 'filters', 'described', 'triggers', 'exits_stop_sweep', 'exits_target_sweep'].map((table) => [
+    ['entry_time', 'entry_dte', 'filters', 'described', 'events', 'triggers', 'exits_stop_sweep', 'exits_target_sweep'].map((table) => [
       table,
       SUMMED,
     ]),

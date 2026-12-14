@@ -6,6 +6,7 @@ from ssp_worker.analyses.decisions.held import Book, Held, book_of
 from ssp_worker.analyses.decisions.stats import grouped, table
 from ssp_worker.inputs import View
 from ssp_worker.report import item
+from ssp_worker.split_half import split_day
 
 NAME = "events"
 EVENT_DAY = f"{NAME}.event_day"
@@ -78,7 +79,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     order = KINDS + tuple(sorted(set(labels) - set(KINDS)))
     rows = {
         EVENT_DAY: grouped({"breakdown": "event_day"}, days, held, nets, DAYS),
-        KIND: grouped({"breakdown": "kind"}, labels, kind_held, kind_nets, order),
+        KIND: grouped(
+            {"breakdown": "kind"},
+            labels,
+            kind_held,
+            kind_nets,
+            order,
+            split_day([row.entry_date for row in held]),
+        ),
     }
     missing = sum(1 for kinds in found if kinds is None)
     params = params_of(missing, book)

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
@@ -141,3 +141,42 @@ def test_every_breakdown_figure_is_declared():
         "charts_holding_mean",
         "charts_weekday_mean",
     } <= declared
+
+
+def ten_mondays_and_tuesdays(late_monday):
+    found = []
+    for week in range(10):
+        monday = date(2026, 8, 3) + timedelta(weeks=week)
+        net = 100 if week < 5 else late_monday
+        found.append(held(monday, 2 * week + 1, net, 60))
+        found.append(held(monday + timedelta(days=1), 2 * week + 2, 50, 60))
+    return positions_view(found)
+
+
+def test_each_bucket_says_whether_its_sign_holds_in_both_halves_of_the_run():
+    view = ten_mondays_and_tuesdays(late_monday=-80)
+    rows = rows_of(view, "weekday")
+    assert (rows["Mon"]["first_half_mean"], rows["Mon"]["second_half_mean"]) == (
+        100,
+        -80,
+    )
+    assert rows["Mon"]["first_half_count"] == 5
+    assert rows["Mon"]["sign_holds_in_halves"] is False
+    assert rows["Tue"]["sign_holds_in_halves"] is True
+    holding = rows_of(view, "holding")["1 to 2 h"]
+    assert (holding["first_half_mean"], holding["second_half_mean"]) == (75, -15)
+
+
+def test_a_bar_says_beside_its_count_whether_its_sign_holds():
+    view = ten_mondays_and_tuesdays(late_monday=-80)
+    spec = figure_spec(compute(view, NONE, {}).figures["charts_weekday_mean"])
+    assert spec["data"][0]["text"] == [
+        "10 positions, 10 days<br>sign differs between halves",
+        "10 positions, 10 days<br>same sign in both halves",
+    ]
+
+
+def test_a_bucket_too_small_to_split_says_its_halves_are_unknown():
+    view = positions_view([straddle(MONDAY, 1, 100), straddle(TUESDAY, 2, 50)])
+    rows = rows_of(view, "weekday")
+    assert rows["Mon"]["sign_holds_in_halves"] is None

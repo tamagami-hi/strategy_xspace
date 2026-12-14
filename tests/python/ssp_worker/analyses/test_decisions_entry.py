@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 from builders import day_row, trade_row, view_of
@@ -128,3 +128,39 @@ def test_an_empty_view_has_no_bucket_and_says_so():
     assert output.items[entry.POSITIONS]["value"] == 0
     assert rows_of(output, entry.TIMES) == []
     assert output.figures == {}
+
+
+def test_each_entry_bucket_says_whether_its_sign_holds_in_both_halves():
+    first = date(2026, 8, 3)
+    held = [
+        straddle(first + timedelta(days=day), day + 1, 100 if day < 5 else -40)
+        for day in range(10)
+    ]
+    output = run_of(held)
+    row = rows_of(output, entry.TIMES)[0]
+    assert (row["first_half_count"], row["second_half_count"]) == (5, 5)
+    assert (row["first_half_mean"], row["second_half_mean"]) == (100.0, -40.0)
+    assert row["sign_holds_in_halves"] is False
+    spec = figure_spec(output.figures[entry.TIME_FIGURE])
+    assert spec["data"][0]["text"] == ["10 positions<br>sign differs between halves"]
+
+
+def test_a_dte_bucket_splits_on_the_run_s_days_not_its_underlying_s():
+    first = date(2026, 8, 3)
+    held = [
+        straddle(first + timedelta(days=day), day + 1, 100, underlying="NIFTY")
+        for day in range(10)
+    ] + [
+        straddle(
+            first + timedelta(days=day),
+            day + 11,
+            100,
+            minute=25,
+            underlying="BANKNIFTY",
+        )
+        for day in range(5)
+    ]
+    rows = rows_of(run_of(held), entry.DTE)
+    banknifty = next(row for row in rows if row["underlying"] == "BANKNIFTY")
+    assert (banknifty["first_half_count"], banknifty["second_half_count"]) == (5, 0)
+    assert banknifty["sign_holds_in_halves"] is None

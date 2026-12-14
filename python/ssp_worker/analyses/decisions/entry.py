@@ -17,6 +17,7 @@ from ssp_worker.analyses.decisions.stats import (
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.report import item
+from ssp_worker.split_half import split_day
 
 NAME = "entry"
 POSITIONS = f"{NAME}.positions"
@@ -62,12 +63,13 @@ def dte_label(dte: float) -> str:
 
 def dte_rows(book: Book) -> list[dict]:
     rows = []
+    split = split_day([row.entry_date for row in book.held])
     names = sorted({row.underlying or UNKNOWN for row in book.held})
     for name in names:
         held = [row for row in book.held if (row.underlying or UNKNOWN) == name]
         labels = [dte_label(row.dte) for row in held]
         nets = [row.net for row in held]
-        rows += grouped({"underlying": name}, labels, held, nets)
+        rows += grouped({"underlying": name}, labels, held, nets, split=split)
     return rows
 
 
