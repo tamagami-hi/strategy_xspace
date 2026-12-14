@@ -6,7 +6,7 @@ import pytest
 from builders import session_dates, sweep_of, trial_of
 
 from ssp_worker.analyses.base import Seeded
-from ssp_worker.analyses.walk_forward import compute, windows_of
+from ssp_worker.analyses.walk_forward import ANALYSIS, compute, windows_of
 from ssp_worker.inputs import InputRefused
 from ssp_worker.report import figure_spec
 
@@ -108,7 +108,7 @@ def counted(counts):
 
 def test_the_trades_dropped_out_of_sample_are_counted_beside_each_figure():
     found = compute(counted({0: 7, 2: 2, 5: 1}), NONE, {})
-    for name in ("net_pnl", "max_drawdown", "efficiency"):
+    for name in ("net_pnl", "max_drawdown"):
         assert found.items[f"walk_forward.{name}"]["params"]["trades_dropped"] == 3
     rows = found.tables["walk_forward"].to_pylist()
     assert [row["trades_dropped"] for row in rows] == [2, 1]
@@ -154,24 +154,35 @@ def test_the_stitched_drawdown_runs_across_the_window_boundary():
     assert found["walk_forward.max_drawdown"]["value"] == 70
 
 
-def test_efficiency_is_the_mean_out_of_sample_over_the_mean_chosen_in_sample():
-    found = compute(walked(), NONE, {}).items["walk_forward.efficiency"]
-    inside = (30 + 40 + 50 + 50) / 4
-    outside = (5 - 15 + 20 + 10) / 4
-    assert found["value"] == pytest.approx(outside / inside)
-    assert found["params"]["in_sample_mean"] == inside
-    assert found["params"]["out_of_sample_mean"] == outside
-    assert found["params"]["reading"].startswith("unstable")
+def test_the_efficiency_is_no_headline_item():
+    found = compute(walked(), NONE, {})
+    assert "walk_forward.efficiency" not in found.items
+    assert "walk_forward.efficiency" not in ANALYSIS.items
 
 
-def test_with_no_in_sample_profit_there_is_no_efficiency():
+def test_each_window_s_efficiency_is_its_mean_out_of_sample_over_its_chosen_in():
+    rows = compute(walked(), NONE, {}).tables["walk_forward"].to_pylist()
+    assert rows[0]["in_sample_mean_daily_net_pnl"] == (30 + 40) / 2
+    assert rows[0]["out_of_sample_mean_daily_net_pnl"] == (5 - 15) / 2
+    assert rows[0]["efficiency"] == pytest.approx(((5 - 15) / 2) / ((30 + 40) / 2))
+    assert rows[1]["efficiency"] == pytest.approx(((20 + 10) / 2) / ((50 + 50) / 2))
+    assert [row["out_of_sample_sessions"] for row in rows] == [2, 2]
+    for row in rows:
+        assert row["efficiency_reading"].startswith(
+            "unstable when the in-sample P&L is small"
+        )
+
+
+def test_with_no_in_sample_profit_a_window_has_no_efficiency_and_says_why():
     rows = [
         trial_of(0, [-5, -5], is_oos=False, window=0),
         trial_of(1, [10], is_oos=True, window=0, start=DAYS[2]),
     ]
-    found = compute(sweep_of(rows, kind="walk_forward"), NONE, {}).items
-    assert found["walk_forward.efficiency"]["value"] is None
-    assert found["walk_forward.net_pnl"]["value"] == 10
+    found = compute(sweep_of(rows, kind="walk_forward"), NONE, {})
+    row = found.tables["walk_forward"].to_pylist()[0]
+    assert row["efficiency"] is None
+    assert "the in-sample mean is not above zero" in row["efficiency_reading"]
+    assert found.items["walk_forward.net_pnl"]["value"] == 10
 
 
 def test_the_table_has_a_row_for_each_window_with_the_frozen_parameters():
@@ -187,7 +198,7 @@ def test_the_table_has_a_row_for_each_window_with_the_frozen_parameters():
 def test_with_a_window_missing_no_total_reads_as_complete():
     kept = [t for t in walked().trials if t.index != 5]
     output = compute(sweep_of(kept, kind="walk_forward"), NONE, {})
-    for key in ("net_pnl", "max_drawdown", "efficiency"):
+    for key in ("net_pnl", "max_drawdown"):
         found = output.items[f"walk_forward.{key}"]
         assert found["value"] is None
         assert found["params"]["incomplete_windows"] == [1]

@@ -12,29 +12,24 @@ from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import InputRefused, SweepView, Trial
-from ssp_worker.report import explained, item
+from ssp_worker.report import item
 from ssp_worker.series import PAISE_PER_RUPEE, Days, days_from
 from ssp_worker.trials import ranked, score_of
 
 NAME = "walk_forward"
 NET = f"{NAME}.net_pnl"
 DRAWDOWN = f"{NAME}.max_drawdown"
-EFFICIENCY = f"{NAME}.efficiency"
 EQUITY = f"{NAME}_equity"
 PARAMETERS = f"{NAME}_parameters"
 SCATTER = f"{NAME}_scatter"
 NET_METHOD = "net P&L of the out-of-sample windows, stitched in order"
 DRAWDOWN_METHOD = "maximum drawdown of the stitched out-of-sample equity"
-EFFICIENCY_METHOD = (
-    "mean daily net P&L out of sample over the same of the trials chosen in sample, "
-    "annualised alike"
-)
 DROPPED = "trades_dropped"
 UNSTABLE = "unstable when the in-sample P&L is small"
 NO_GAIN = "the in-sample mean is not above zero"
 SHORT_WINDOW = 60
 SHORT = (
-    "the shortest out-of-sample window has {} sessions, under {}: "
+    "the window has {} sessions out of sample, under {}: "
     "read the ratio as a note, not a headline"
 )
 NOTHING_TO_PURGE = "no position outlives a session, so nothing is purged"
@@ -110,19 +105,22 @@ def stitched(windows: list[Window]) -> tuple[list, np.ndarray]:
     return dates, np.concatenate(nets) if nets else np.zeros(0)
 
 
-def efficiency(windows: list[Window]) -> tuple[float | None, float, float]:
-    outside = stitched(windows)[1].mean()
-    inside = np.concatenate([window.chosen_days.net for window in windows]).mean()
-    value = float(outside / inside) if inside > 0 else None
-    return value, float(inside), float(outside)
-
-
-def marked(windows: list[Window]) -> dict:
-    shortest = min(len(window.tested_days.dates) for window in windows)
-    found = {"shortest_window_sessions": shortest}
-    if shortest < SHORT_WINDOW:
-        found["short_windows"] = SHORT.format(shortest, SHORT_WINDOW)
-    return found
+def efficiency(window: Window) -> dict:
+    inside = float(window.chosen_days.net.mean())
+    outside = float(window.tested_days.net.mean())
+    sessions = len(window.tested_days.dates)
+    notes = [UNSTABLE]
+    if sessions < SHORT_WINDOW:
+        notes.append(SHORT.format(sessions, SHORT_WINDOW))
+    if inside <= 0:
+        notes.append(NO_GAIN)
+    return {
+        "in_sample_mean_daily_net_pnl": inside,
+        "out_of_sample_mean_daily_net_pnl": outside,
+        "out_of_sample_sessions": sessions,
+        "efficiency": outside / inside if inside > 0 else None,
+        "efficiency_reading": "; ".join(notes),
+    }
 
 
 def row_of(window: Window, objective: str) -> dict:
@@ -135,7 +133,7 @@ def row_of(window: Window, objective: str) -> dict:
         "out_of_sample_net_pnl": float(window.tested_days.net.sum()),
         DROPPED: window.tested.metrics.get(DROPPED),
         "parameters": json.dumps(window.tested.parameters, sort_keys=True),
-    }
+    } | efficiency(window)
 
 
 def table_of(rows: list[dict]) -> pa.Table:
@@ -149,6 +147,11 @@ def table_of(rows: list[dict]) -> pa.Table:
             ("out_of_sample_net_pnl", pa.float64()),
             (DROPPED, pa.int64()),
             ("parameters", pa.string()),
+            ("in_sample_mean_daily_net_pnl", pa.float64()),
+            ("out_of_sample_mean_daily_net_pnl", pa.float64()),
+            ("out_of_sample_sessions", pa.int32()),
+            ("efficiency", pa.float64()),
+            ("efficiency_reading", pa.string()),
         ]
     )
     return pa.Table.from_pylist(rows, schema=schema)
@@ -226,7 +229,6 @@ def unknown(reason: str, incomplete: list[int], purge: dict) -> dict:
     return {
         NET: item(None, 0, "paise", NET_METHOD, params),
         DRAWDOWN: item(None, 0, "paise", DRAWDOWN_METHOD, params),
-        EFFICIENCY: item(None, 0, "ratio", EFFICIENCY_METHOD, params),
     }
 
 
@@ -256,14 +258,7 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
         items = unknown(reason, incomplete, purge)
         return Output(items | {grid.PLATEAU: plateau}, tables, figures)
     dates, nets = stitched(windows)
-    ratio, inside, outside = efficiency(windows)
     params = {"windows": len(windows), "incomplete_windows": incomplete} | purge
-    ratio_params = params | marked(windows)
-    ratio_params |= {
-        "in_sample_mean": inside,
-        "out_of_sample_mean": outside,
-        "reading": UNSTABLE,
-    }
     return Output(
         items={
             NET: item(float(nets.sum()), len(nets), "paise", NET_METHOD, params),
@@ -274,13 +269,6 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
                 DRAWDOWN_METHOD,
                 params,
             ),
-            EFFICIENCY: item(
-                ratio,
-                len(nets),
-                "ratio",
-                EFFICIENCY_METHOD,
-                explained(ratio_params, ratio, NO_GAIN),
-            ),
             grid.PLATEAU: plateau,
         },
         tables=tables,
@@ -290,7 +278,7 @@ def compute(sweep: SweepView, seeded: Seeded, parameters: dict) -> Output:
 
 ANALYSIS = Analysis(
     NAME,
-    (NET, DRAWDOWN, EFFICIENCY, grid.PLATEAU),
+    (NET, DRAWDOWN, grid.PLATEAU),
     (NAME, grid.TABLE),
     (EQUITY, PARAMETERS, SCATTER),
     compute,

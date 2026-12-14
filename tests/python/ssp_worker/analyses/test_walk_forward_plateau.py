@@ -16,25 +16,30 @@ def long_walk(sessions):
     return sweep_of(rows, kind="walk_forward")
 
 
-def test_on_short_windows_the_efficiency_is_kept_but_marked_as_no_headline():
-    found = compute(walked(), NONE, {}).items["walk_forward.efficiency"]
-    assert found["value"] == pytest.approx((20 / 4) / (170 / 4))
-    assert found["params"]["shortest_window_sessions"] == 2
-    assert found["params"]["short_windows"] == (
-        "the shortest out-of-sample window has 2 sessions, under 60: "
-        "read the ratio as a note, not a headline"
-    )
+SHORT = (
+    "the window has {} sessions out of sample, under 60: read the ratio as a note, "
+    "not a headline"
+)
 
 
-def test_on_windows_of_sixty_sessions_or_more_the_efficiency_carries_no_mark():
-    found = compute(long_walk(60), NONE, {}).items["walk_forward.efficiency"]
-    assert found["value"] == pytest.approx(0.5)
-    assert found["params"]["shortest_window_sessions"] == 60
-    assert "short_windows" not in found["params"]
-    short = compute(long_walk(59), NONE, {}).items["walk_forward.efficiency"]
-    assert short["params"]["short_windows"].startswith(
-        "the shortest out-of-sample window has 59 sessions"
-    )
+def window_rows(sweep):
+    return compute(sweep, NONE, {}).tables["walk_forward"].to_pylist()
+
+
+def test_a_short_window_s_efficiency_is_kept_but_marked_as_no_headline():
+    rows = window_rows(walked())
+    assert rows[0]["efficiency"] == pytest.approx((-10 / 2) / (70 / 2))
+    for row in rows:
+        assert SHORT.format(2) in row["efficiency_reading"]
+
+
+def test_a_window_of_sixty_sessions_or_more_carries_no_mark():
+    row = window_rows(long_walk(60))[0]
+    assert row["efficiency"] == pytest.approx(0.5)
+    assert row["out_of_sample_sessions"] == 60
+    assert "out of sample, under 60" not in row["efficiency_reading"]
+    short = window_rows(long_walk(59))[0]
+    assert SHORT.format(59) in short["efficiency_reading"]
 
 
 def grid_walk():

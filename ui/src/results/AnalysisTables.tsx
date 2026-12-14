@@ -44,6 +44,7 @@ const MONEY_OF: Record<string, readonly string[]> = {
   entry_dte_difference: ['difference', 'low', 'high'],
   cost_sensitivity: ['slippage_paise', 'low', 'high'],
   tail_worst_days: ['max_open_loss', 'margin'],
+  walk_forward: ['in_sample_mean_daily_net_pnl', 'out_of_sample_mean_daily_net_pnl'],
 }
 
 const SHARE_OF: Record<string, readonly string[]> = {

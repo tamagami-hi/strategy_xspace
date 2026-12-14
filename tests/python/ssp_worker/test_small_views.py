@@ -1,6 +1,7 @@
 import json
 from dataclasses import replace
 
+import pyarrow.parquet as pq
 import pytest
 from builders import (
     daily_view,
@@ -212,20 +213,26 @@ def test_with_no_forecast_history_no_tercile_blames_its_own_tercile(tmp_path):
         )
 
 
+def window_row(folder, job) -> dict:
+    report = run(folder, job)
+    assert "walk_forward.efficiency" not in report["items"]
+    return pq.read_table(folder / "tables" / "walk_forward.parquet").to_pylist()[0]
+
+
 def test_a_walk_forward_with_no_in_sample_gain_says_why_it_has_no_efficiency(tmp_path):
     folder, sweep = swept(tmp_path, walked([-500], [300]), "walk_forward")
     job = write_job(folder, analyses=("walk_forward",), scope=SWEEP_SCOPE, sweep=sweep)
-    found = run(folder, job)["items"]["walk_forward.efficiency"]
-    assert found["value"] is None
-    assert reason_of(found) == "the in-sample mean is not above zero"
+    row = window_row(folder, job)
+    assert row["efficiency"] is None
+    assert "the in-sample mean is not above zero" in row["efficiency_reading"]
 
 
 def test_a_known_efficiency_gives_no_reason(tmp_path):
     folder, sweep = swept(tmp_path, walked([500], [300]), "walk_forward")
     job = write_job(folder, analyses=("walk_forward",), scope=SWEEP_SCOPE, sweep=sweep)
-    found = run(folder, job)["items"]["walk_forward.efficiency"]
-    assert found["value"] == 0.6
-    assert reason_of(found) is None
+    row = window_row(folder, job)
+    assert row["efficiency"] == 0.6
+    assert "not above zero" not in row["efficiency_reading"]
 
 
 def apart():

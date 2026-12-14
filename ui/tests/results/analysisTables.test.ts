@@ -112,6 +112,10 @@ describe("an analysis's tables", () => {
     ['tail_worst_days', 'mtm_share_of_margin', { mtm_share_of_margin: -0.133 }, '-13.3%'],
     ['walk_forward_plateau', 'chosen', { chosen: true }, 'yes'],
     ['walk_forward_plateau', 'in_sample_objective', { in_sample_objective: 40 }, '40'],
+    ['walk_forward', 'in_sample_mean_daily_net_pnl', { in_sample_mean_daily_net_pnl: 3500 }, '₹35.00'],
+    ['walk_forward', 'out_of_sample_mean_daily_net_pnl', { out_of_sample_mean_daily_net_pnl: -500 }, '-₹5.00'],
+    ['walk_forward', 'efficiency', { efficiency: -0.1428571 }, '-0.1429'],
+    ['walk_forward', 'out_of_sample_sessions', { out_of_sample_sessions: 2 }, '2'],
   ])('reads %s, %s in its own words', (table, column, row, text) => {
     expect(cellText(table, column, row)).toBe(text)
   })

@@ -33,7 +33,7 @@ const TITLES: Record<string, string> = {
   sizing_curve: 'Growth by size',
   charts_breakdowns: 'Breakdowns',
   charts_mae_mfe: 'MAE and MFE by position',
-  walk_forward: 'Walk-forward windows',
+  walk_forward: 'Walk-forward windows, each with its efficiency',
   snooping: 'Trials tested for snooping',
   sweep_surface: 'Trials by parameter',
   entry_time: 'P&L per position by time of entry',

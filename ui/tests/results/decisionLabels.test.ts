@@ -63,15 +63,13 @@ describe("the decision analyses' numbers and figures", () => {
     expect(groupOfFigure(name)).toBe(group)
   })
 
-  it("lists the walk-forward efficiency after the plateau, out of the walk-forward's headline", () => {
+  it("keeps a stored report's walk-forward efficiency after the plateau, out of the walk-forward's headline", () => {
     expect(itemPlace('walk_forward.net_pnl')).toBeLessThan(itemPlace('walk_forward.plateau'))
     expect(itemPlace('walk_forward.plateau')).toBeLessThan(itemPlace('walk_forward.efficiency'))
   })
 
-  it('says beside the efficiency that short windows make it a note, not a headline', () => {
-    const short = 'the shortest out-of-sample window has 2 sessions, under 60: read the ratio as a note, not a headline'
-    const item = { value: 0.12, n: 4, unit: 'ratio', method: 'm', params: { short_windows: short, reading: 'r' } }
-    expect(methodText(item, 'walk_forward.efficiency')).toBe(`m; r; ${short}`)
+  it('titles the window table as holding each window\'s efficiency', () => {
+    expect(tableTitle('walk_forward')).toBe('Walk-forward windows, each with its efficiency')
   })
 
   it('reads a ratio of the plateau as a share, and an unknown margin figure with its reason', () => {
