@@ -35,8 +35,25 @@ fn a_missing_vix_minute_has_no_frame_and_the_reads_never_look_ahead() {
     assert_eq!(vix.last_before(OPEN + 60), Some(1_400));
     let eighth = OPEN + 8 * 60;
     assert_eq!(vix.first_from(eighth + 1), Some((eighth + 75, Some(1_259))));
-    assert_eq!(vix.at_or_before(eighth + 59), Some(1_297));
     assert_eq!(vix.first_from(OPEN + 11 * 60 + 1), None);
+}
+
+#[test]
+fn a_minute_india_vix_s_file_lacks_reads_unknown_never_the_minute_before() {
+    let eighth = OPEN + 8 * 60;
+    let vix = read_at(Timeframe::MINUTE);
+    assert_eq!(vix.at_or_before(eighth), Some(1_297));
+    for second in [
+        eighth + 1,
+        eighth + 15,
+        eighth + 45,
+        eighth + 59,
+        eighth + 60,
+    ] {
+        assert_eq!(vix.at_or_before(second), None, "{second}");
+    }
+    assert_eq!(vix.at_or_before(eighth + 75), Some(1_259));
+    assert_eq!(vix.at_or_before(eighth + 89), Some(1_259));
 }
 
 #[test]

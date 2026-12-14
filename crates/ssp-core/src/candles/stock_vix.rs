@@ -15,6 +15,7 @@ const MILLIS: u64 = 1_000;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CandleVix {
     frames: Vec<(u64, Option<i64>)>,
+    grid: Option<FrameGrid>,
 }
 
 impl CandleVix {
@@ -65,7 +66,10 @@ impl CandleVix {
                     .map(|(stamp, point)| (stamp / MILLIS, point.and_then(|p| p.price(cell))))
             })
             .collect();
-        Ok(Some(Self { frames }))
+        Ok(Some(Self {
+            frames,
+            grid: Some(grid),
+        }))
     }
 
     pub fn frames(&self) -> &[(u64, Option<i64>)] {
@@ -74,7 +78,9 @@ impl CandleVix {
 
     pub fn at_or_before(&self, second: u64) -> Option<i64> {
         let after = self.frames.partition_point(|(at, _)| *at <= second);
-        self.frames.get(after.checked_sub(1)?)?.1
+        let (at, price) = *self.frames.get(after.checked_sub(1)?)?;
+        let bar_start = self.grid?.start_of(second);
+        price.filter(|_| at > bar_start)
     }
 
     pub fn first_from(&self, second: u64) -> Option<(u64, Option<i64>)> {
