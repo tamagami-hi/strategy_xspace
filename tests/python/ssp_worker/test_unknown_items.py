@@ -34,7 +34,7 @@ NEEDS_NO_NET = {
     "options.iv_minus_realised_hold",
     "options.variance_premium_hold",
     "entry.positions",
-    "filters.iv_percentile",
+    "filters.vix_percentile",
     "filters.gap_size",
     "described.day_shape",
     "described.iv_minus_realised",

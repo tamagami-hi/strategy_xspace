@@ -4,7 +4,7 @@ export const BREAKDOWN_CHARTS = [
   'charts_leg',
   'entry_time',
   'entry_dte',
-  'filters_iv_percentile',
+  'filters_vix_percentile',
   'filters_gap_size',
   'events_event_day',
   'events_kind',
@@ -26,7 +26,7 @@ export const SECTION_CHARTS: Record<string, readonly string[]> = {
   Costs: ['charts_costs', 'cost_sensitivity'],
 }
 
-const STORED_CHARTS = ['filters_day_shape', 'filters_iv_minus_realised']
+const STORED_CHARTS = ['filters_iv_percentile', 'filters_day_shape', 'filters_iv_minus_realised']
 
 export const PLACED_CHARTS = [...BREAKDOWN_CHARTS, ...Object.values(SECTION_CHARTS).flat(), ...STORED_CHARTS]
 

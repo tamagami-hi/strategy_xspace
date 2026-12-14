@@ -39,7 +39,7 @@ const TITLES: Record<string, string> = {
   entry_time: 'P&L per position by time of entry',
   entry_dte: 'P&L per position by underlying and days to expiry',
   entry_dte_difference: 'Expiry day less the day before, by underlying',
-  filters: 'P&L per position by opening IV percentile and gap',
+  filters: 'P&L per position by India VIX percentile at entry and opening gap',
   described: 'P&L per position by the shape of the day and IV less realised',
   events: 'P&L per position on event days and by kind of event',
   exits_shares: 'Open P&L and premium kept over the credit, by quantile',

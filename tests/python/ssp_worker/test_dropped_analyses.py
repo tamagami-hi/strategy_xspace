@@ -26,8 +26,9 @@ def test_a_run_s_regimes_holds_the_volatility_thirds_beside_the_labels_and_break
     assert RUN_KINDS["regimes"] == ("conditioning", "conditional", "breaks")
 
 
-def test_p_and_l_by_volatility_rank_gives_way_to_p_and_l_by_iv_percentile():
+def test_p_and_l_by_volatility_rank_gives_way_to_p_and_l_by_vix_percentile():
     options, filters = ANALYSES["options"], ANALYSES["filters"]
     assert [key for key in options.items if "pnl_by" in key] == []
     assert "options_rank_buckets" not in options.tables + options.figures
-    assert "filters.iv_percentile" in filters.items
+    assert "filters.vix_percentile" in filters.items
+    assert "filters.iv_percentile" not in filters.items

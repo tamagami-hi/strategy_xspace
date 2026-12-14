@@ -7,7 +7,7 @@ export const DECISION_GROUPS = [
   {
     name: 'Filters and day types',
     about:
-      'P&L per position by what is known at entry: the opening IV percentile, the opening gap and the events of the entry day.',
+      'P&L per position by what is known at entry: the India VIX percentile at entry, the opening gap and the events of the entry day.',
     analyses: ['filters', 'events'],
   },
   {
@@ -42,6 +42,7 @@ export const DECISION_GROUPS = [
 export const DECISION_ITEMS: Record<string, string> = {
   'entry.positions': 'Positions counted',
   'entry.dte0_less_dte1': 'Expiry day less the day before, mean net P&L per position',
+  'filters.vix_percentile': 'Positions by India VIX percentile at entry',
   'filters.iv_percentile': 'Positions by opening IV percentile',
   'filters.gap_size': 'Positions by opening gap',
   'filters.day_shape': 'Positions by shape of the day',
@@ -75,6 +76,10 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
     'The mean net P&L per position of each five-minute entry bucket, with its 95% interval clustered by day.',
   ],
   entry_dte: ['By days to expiry, per position', 'The mean net P&L per position at each DTE, with its 95% interval clustered by day.'],
+  filters_vix_percentile: [
+    'By India VIX percentile at entry',
+    "The mean net P&L per position by where India VIX at its entry stood against the closes of the sessions before it, in quarters; VIX is a 30-day index, so the quarter carries no expiry-day pattern.",
+  ],
   filters_iv_percentile: [
     'By opening IV percentile',
     "The mean net P&L per position by where the day's opening ATM IV stood against the closes before it.",
@@ -127,6 +132,7 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
 }
 
 export const STORED_AS: Record<string, string> = {
+  filters_iv_percentile: 'filters_vix_percentile',
   'filters.day_shape': 'described.day_shape',
   'filters.iv_minus_realised': 'described.iv_minus_realised',
   filters_day_shape: 'described_day_shape',

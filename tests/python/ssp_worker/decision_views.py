@@ -48,9 +48,11 @@ def position(number, legs, net, **changed):
     return row | changed
 
 
-def straddle(day, number, net, hour=9, minute=20, dte=1, underlying="NIFTY", **changed):
+def straddle(
+    day, number, net, hour=9, minute=20, dte=1, underlying="NIFTY", vix=None, **changed
+):
     entry, exit_ = at(day, hour, minute), at(day, 15, 0)
-    shared = {"dte": dte, "underlying": underlying}
+    shared = {"dte": dte, "underlying": underlying, "vix_entry": vix}
     call = leg(day, 2 * number - 1, net / 2, entry, exit_, option_type="CE", **shared)
     put = leg(day, 2 * number, net / 2, entry, exit_, option_type="PE", leg=2, **shared)
     return (call, put), position(number, (call, put), net, **changed)

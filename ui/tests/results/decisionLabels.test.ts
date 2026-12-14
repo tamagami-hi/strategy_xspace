@@ -16,6 +16,7 @@ import { BREAKDOWN_CHARTS, SECTION_CHARTS, placedInTabs } from '../../src/result
 const ITEMS: [key: string, group: string][] = [
   ['entry.positions', 'Entry and expiry'],
   ['entry.dte0_less_dte1', 'Entry and expiry'],
+  ['filters.vix_percentile', 'Filters and day types'],
   ['filters.iv_percentile', 'Filters and day types'],
   ['filters.gap_size', 'Filters and day types'],
   ['filters.day_shape', 'Describe the day'],
@@ -46,7 +47,7 @@ const ITEMS: [key: string, group: string][] = [
 const FIGURES: [name: string, group: string][] = [
   ['entry_time', 'Entry and expiry'],
   ['entry_dte', 'Entry and expiry'],
-  ['filters_iv_percentile', 'Filters and day types'],
+  ['filters_vix_percentile', 'Filters and day types'],
   ['filters_gap_size', 'Filters and day types'],
   ['events_event_day', 'Filters and day types'],
   ['events_kind', 'Filters and day types'],
@@ -63,6 +64,7 @@ const FIGURES: [name: string, group: string][] = [
 ]
 
 const STORED_FIGURES: [name: string, group: string, newer: string][] = [
+  ['filters_iv_percentile', 'Filters and day types', 'filters_vix_percentile'],
   ['filters_day_shape', 'Describe the day', 'described_day_shape'],
   ['filters_iv_minus_realised', 'Describe the day', 'described_iv_minus_realised'],
 ]
@@ -115,8 +117,16 @@ describe("the decision analyses' numbers and figures", () => {
   it('says the filters group holds what is known at entry, and the described day what is known after', () => {
     expect(groupAbout('Filters and day types')).toContain('known at entry')
     expect(groupAbout('Filters and day types')).not.toContain('shape')
+    expect(groupAbout('Filters and day types')).toContain('India VIX percentile at entry')
     expect(groupAbout('Describe the day')).toContain('cannot filter an entry')
     expect(tableTitle('described')).toBe('P&L per position by the shape of the day and IV less realised')
+  })
+
+  it('reads the VIX percentile at entry, and a stored report\'s IV percentile at the open as it was', () => {
+    expect(itemLabel('filters.vix_percentile')).toBe('Positions by India VIX percentile at entry')
+    expect(figureLine('filters_vix_percentile')).toContain('no expiry-day pattern')
+    expect(itemLabel('filters.iv_percentile')).toBe('Positions by opening IV percentile')
+    expect(tableTitle('filters')).toBe('P&L per position by India VIX percentile at entry and opening gap')
   })
 
   it("names the days the event calendar does not cover beside the event-day counts", () => {
