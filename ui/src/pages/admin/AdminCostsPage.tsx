@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import styles from '../../styles/admin.module.css'
+import { ChargeTies } from './ChargeTies'
 import { CostTable } from './CostTable'
 import { CHARGES, FREEZES, LOTS, PLANS, SESSIONS } from './costSpecs'
 import { LotImport } from './LotImport'
@@ -29,6 +30,7 @@ export function AdminLotsPage() {
 export function AdminChargesPage() {
   return (
     <CostPage label="Charges">
+      <ChargeTies />
       <OneSided />
       <CostTable spec={CHARGES} />
     </CostPage>

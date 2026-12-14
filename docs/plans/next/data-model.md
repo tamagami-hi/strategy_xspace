@@ -236,6 +236,10 @@ charge_rates     id bigserial, exchange text ('NSE','BSE'),
                  unique (exchange, instrument_kind, component, side, basis, effective_from)
                  -- `basis` joined the key in migration 0018, so a stock option's stamp duty on premium and on
                  -- delivery can start on one day (Q216)
+                 -- trigger charge_rates_one_in_force (migration 0020): a row is refused with a unique violation
+                 -- when another of its exchange, kind and component from the same date would charge the same fills
+                 -- (the same side or `both`, and a basis of the same group: premium_turnover and turnover are one);
+                 -- rows already stored are left as they are, and the engine charges such a component as unknown
 brokerage_plans  id bigserial, name text, instrument_kind text, per_order_paise bigint null, pct_ppb bigint null,
                  cap_paise bigint null, effective_from date
                  unique (name, instrument_kind, effective_from)

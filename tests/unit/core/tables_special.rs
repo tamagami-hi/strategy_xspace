@@ -89,3 +89,21 @@ fn a_dated_row_is_in_force_where_no_regular_row_is() {
     );
     assert_eq!(hours(&rows, Exchange::Nse, date!(2026 - 10 - 27)), None);
 }
+
+#[test]
+fn two_rows_in_force_from_one_date_are_neither_picked() {
+    let rate = |id, from| RiskFreeRateRow {
+        id,
+        effective_from: from,
+        rate_ppb: 50_000_000 + id,
+    };
+    let rows = [
+        rate(1, date!(2026 - 06 - 06)),
+        rate(2, date!(2026 - 10 - 01)),
+        rate(3, date!(2026 - 10 - 01)),
+    ];
+    let found = |on| in_force(&rows, |_| true, |row| row.effective_from, on).map(|row| row.id);
+    assert_eq!(found(date!(2026 - 09 - 30)), Some(1));
+    assert_eq!(found(date!(2026 - 10 - 01)), None);
+    assert_eq!(found(date!(2026 - 10 - 29)), None);
+}

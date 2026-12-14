@@ -329,6 +329,18 @@ describe('AdminCostsPage: charges', () => {
     expect(screen.queryByRole('note', { name: 'Charges entered for one side only' })).not.toBeInTheDocument()
   })
 
+  it('names rows that apply to the same fills from one date, which the engine uses neither of', async () => {
+    tables({
+      [`GET ${CHARGES}`]: json({
+        items: [charge, { ...charge, id: 7, side: 'both' }, { ...charge, id: 8, side: 'buy', effective_from: '2026-10-01' }],
+      }),
+    })
+    open('Charges')
+    expect(await screen.findByRole('note', { name: 'Charge rows in force together' })).toHaveTextContent(
+      'NSE index_option stt on sell from 2026-04-01 and NSE index_option stt on both from 2026-04-01 apply to the same fills from one date: neither is used, so stt reads unknown on those fills until one is changed.',
+    )
+  })
+
   it('enters a charge with the rate as typed and what it is levied on', async () => {
     const sent = tables({ [`POST ${CHARGES}`]: json(charge, 201) })
     open('Charges')

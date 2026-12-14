@@ -278,9 +278,16 @@ pub fn in_force<T>(
     from: impl Fn(&T) -> Date,
     on: Date,
 ) -> Option<&T> {
-    rows.iter()
-        .filter(|row| applies(row) && from(row) <= on)
-        .max_by_key(|row| from(row))
+    let mut held = rows.iter().filter(|row| applies(row) && from(row) <= on);
+    let first = held.next()?;
+    let (newest, tied) = held.fold((first, false), |(newest, tied), row| {
+        match from(row).cmp(&from(newest)) {
+            std::cmp::Ordering::Greater => (row, false),
+            std::cmp::Ordering::Equal => (newest, true),
+            std::cmp::Ordering::Less => (newest, tied),
+        }
+    });
+    (!tied).then_some(newest)
 }
 
 pub fn session_in_force(

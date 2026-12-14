@@ -1,6 +1,6 @@
 use super::*;
 use crate::costs::day::DayCharges;
-use crate::costs::support::{NANO, day, tables, trade};
+use crate::costs::support::{NANO, day, seeded_charges, tables, trade};
 use crate::costs::units::E27;
 use time::macros::date;
 
@@ -274,4 +274,42 @@ fn a_nifty_order_above_the_freeze_quantity_pays_brokerage_on_each_slice() {
     let none = charge(&tables(false), &sell);
     assert_eq!(none.brokerage_slicing, None);
     assert!(!none.brokerage_floor());
+}
+
+#[test]
+fn a_sell_row_and_a_both_row_from_one_date_leave_that_component_unknown() {
+    let mut rows = seeded_charges().to_vec();
+    let stt = rows
+        .iter()
+        .filter(|row| {
+            row.exchange == Exchange::Nse
+                && row.instrument_kind == OPTION
+                && row.component == ChargeComponent::Stt
+        })
+        .max_by_key(|row| row.effective_from)
+        .cloned()
+        .expect("a seeded STT row");
+    rows.push(ChargeRow {
+        id: 99,
+        side: ChargeSide::Both,
+        ..stt
+    });
+    let tables = Tables {
+        charges: &rows,
+        plan: None,
+    };
+    let sell = charge(
+        &tables,
+        &trade(
+            date!(2026 - 10 - 29),
+            Exchange::Nse,
+            OPTION,
+            Side::Sell,
+            20_000,
+            75,
+        ),
+    );
+    assert_eq!(sell.components.stt, None);
+    assert!(sell.unknown.contains(&"stt"));
+    assert!(!sell.rows.contains(&99));
 }
