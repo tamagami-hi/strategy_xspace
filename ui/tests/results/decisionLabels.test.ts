@@ -189,10 +189,11 @@ describe("the decision analyses' numbers and figures", () => {
     expect(shownIn('charts_weekday_mean', [])).toBe(true)
   })
 
-  it("names a strategy's adjustments apart from an adjustment of the result, each scored against holding on", () => {
+  it("names a strategy's adjustments apart from an adjustment of the result, each by its added legs' net P&L", () => {
     expect(itemLabel('triggers.adjustments')).toBe('Adjustments, each a stop or target that opened lazy legs')
-    expect(itemLabel('triggers.adjustment_net_pnl')).toBe('Net P&L per adjustment over holding on, mean')
+    expect(itemLabel('triggers.adjustment_net_pnl')).toBe("The added legs' net P&L per adjustment, mean")
     expect(figureLine('triggers_adjustment')).toContain('lazy legs')
+    expect(figureLine('triggers_adjustment')).not.toContain('holding on')
     expect(BREAKDOWN_CHARTS).toContain('triggers_adjustment')
     expect(tableTitle('triggers')).toBe('P&L per leg by exit rule, re-entry and adjustment')
     expect(valueText('triggers.adjustments', { value: 1, n: 2, unit: 'adjustments' })).toBe('1 adjustment')

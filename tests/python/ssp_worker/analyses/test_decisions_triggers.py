@@ -151,7 +151,7 @@ def two_adjustments(third=None):
     )
 
 
-def test_each_adjustment_is_scored_by_what_its_legs_added_over_holding_on():
+def test_each_adjustment_is_scored_by_the_net_p_l_of_the_legs_it_added():
     output = triggers.compute(two_adjustments(), NONE, {})
     count = output.items[triggers.ADJUSTMENTS]
     assert (count["value"], count["n"], count["unit"]) == (2, 3, "adjustments")
@@ -160,6 +160,8 @@ def test_each_adjustment_is_scored_by_what_its_legs_added_over_holding_on():
     assert earned["n"] == 2
     assert earned["ci"][0] < earned["value"] < earned["ci"][1]
     assert earned["params"]["reading"].startswith("fewer than 30 adjustments:")
+    assert "the added legs' net P&L" in earned["method"]
+    assert "holding on" not in earned["method"]
 
 
 def test_each_adjusted_leg_is_counted_under_the_rule_that_opened_it():

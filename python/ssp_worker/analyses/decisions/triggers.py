@@ -36,9 +36,10 @@ ADJUSTED_METHOD = (
     "run's decision log; n counts the legs they opened"
 )
 ADJUSTED_NET_METHOD = (
-    "mean net P&L after costs that each adjustment added over holding on without "
-    "it: the legs it opened, summed, Student 95% interval with the adjustments "
-    "clustered by day; what those legs moved in an overall rule is not undone"
+    "the added legs' net P&L: mean net P&L after costs of the lazy legs each "
+    "adjustment opened, summed per adjustment, Student 95% interval with the "
+    "adjustments clustered by day; the stopped leg's path after its stop is not "
+    "counted, and what those legs moved in an overall rule is not undone"
 )
 NO_ADJUSTMENT = "no adjustment was made"
 NONE_RE_ENTERED = "no leg was re-entered"
