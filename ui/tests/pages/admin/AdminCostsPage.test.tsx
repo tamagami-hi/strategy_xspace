@@ -309,6 +309,26 @@ describe('AdminCostsPage: charges', () => {
     expect(within(row).getByText('premium_turnover')).toBeInTheDocument()
   })
 
+  it('says which component is entered for one side only, naming its rows, and that the other side pays none of it', async () => {
+    const later = { ...charge, id: 4, rate_pct: '0.1', effective_from: '2026-10-01' }
+    tables({ [`GET ${CHARGES}`]: json({ items: [charge, later] }) })
+    open('Charges')
+    expect(await screen.findByRole('note', { name: 'Charges entered for one side only' })).toHaveTextContent(
+      'NSE index_option stt is entered for the sell side only (NSE index_option stt on sell from 2026-10-01, and 1 earlier row): a buy pays none of it.',
+    )
+  })
+
+  it('warns of nothing when both sides have a row', async () => {
+    tables({
+      [`GET ${CHARGES}`]: json({
+        items: [charge, { ...charge, id: 5, side: 'buy' }, { ...charge, id: 6, component: 'gst', side: 'both' }],
+      }),
+    })
+    open('Charges')
+    await screen.findAllByRole('cell', { name: 'stt' })
+    expect(screen.queryByRole('note', { name: 'Charges entered for one side only' })).not.toBeInTheDocument()
+  })
+
   it('enters a charge with the rate as typed and what it is levied on', async () => {
     const sent = tables({ [`POST ${CHARGES}`]: json(charge, 201) })
     open('Charges')

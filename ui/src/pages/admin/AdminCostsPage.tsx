@@ -3,6 +3,7 @@ import styles from '../../styles/admin.module.css'
 import { CostTable } from './CostTable'
 import { CHARGES, FREEZES, LOTS, PLANS, SESSIONS } from './costSpecs'
 import { LotImport } from './LotImport'
+import { OneSided } from './OneSided'
 
 function CostPage({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -28,6 +29,7 @@ export function AdminLotsPage() {
 export function AdminChargesPage() {
   return (
     <CostPage label="Charges">
+      <OneSided />
       <CostTable spec={CHARGES} />
     </CostPage>
   )
