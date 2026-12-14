@@ -8,8 +8,8 @@ from statsmodels.stats.diagnostic import breaks_cusumolsresid
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.lines import level, lines
 from ssp_worker.inputs import View
-from ssp_worker.report import item, known_list
-from ssp_worker.series import PAISE_PER_RUPEE, Days, days_of, excess_returns
+from ssp_worker.report import item
+from ssp_worker.series import PAISE_PER_RUPEE, Days, days_of
 
 NAME = "stability"
 CUSUM = f"{NAME}.cusum"
@@ -26,13 +26,6 @@ def rolling(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return windows.mean(axis=1), windows.std(axis=1, ddof=1)
 
 
-def rolling_sharpe(excess: np.ndarray, sessions: float) -> np.ndarray:
-    mean, deviation = rolling(excess)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        found = mean / deviation * math.sqrt(sessions)
-    return np.where(np.isfinite(found), found, np.nan)
-
-
 def cusum_test(values: np.ndarray) -> dict:
     residuals = values - values.mean()
     statistic, p, _ = breaks_cusumolsresid(residuals, ddof=1)
@@ -45,28 +38,23 @@ def cusum_path(values: np.ndarray) -> np.ndarray:
     return np.cumsum(residuals) / scale
 
 
-def sharpes_of(sharpe: np.ndarray | None, size: int) -> list:
-    return [None] * size if sharpe is None else known_list(sharpe)
-
-
-def table_of(days: Days, mean, deviation, sharpe) -> pa.Table:
+def table_of(days: Days, mean, deviation) -> pa.Table:
     return pa.table(
         {
             "date": list(days.dates[WINDOW - 1 :]),
             "mean": mean.tolist(),
             "volatility": deviation.tolist(),
-            "sharpe": pa.array(sharpes_of(sharpe, len(mean)), pa.float64()),
         }
     )
 
 
-def figures_of(days: Days, mean, deviation, sharpe, values) -> dict:
+def figures_of(days: Days, mean, deviation, values) -> dict:
     ends = [day.isoformat() for day in days.dates[WINDOW - 1 :]]
     series = {
         "mean, ₹ per day": (mean / PAISE_PER_RUPEE).tolist(),
         "volatility, ₹ per day": (deviation / PAISE_PER_RUPEE).tolist(),
     }
-    figures = {
+    return {
         ROLLING: lines(
             ends, series, f"Rolling {WINDOW}-session net P&L", "session", "₹ per day"
         ),
@@ -79,15 +67,6 @@ def figures_of(days: Days, mean, deviation, sharpe, values) -> dict:
             [level(CUSUM_BAND), level(-CUSUM_BAND)],
         ),
     }
-    if sharpe is not None:
-        figures[f"{NAME}_sharpe"] = lines(
-            ends,
-            {"Sharpe": known_list(sharpe)},
-            f"Rolling {WINDOW}-session Sharpe ratio",
-            "session",
-            "annualised",
-        )
-    return figures
 
 
 def unknown(reason: str, size: int) -> Output:
@@ -110,9 +89,6 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         return unknown("the days do not vary", size)
     cusum = cusum_test(values)
     mean, deviation = rolling(values)
-    excess = excess_returns(days, view.record)
-    sessions = view.record["sessions_per_year"]
-    sharpe = None if excess is None else rolling_sharpe(excess.values, sessions)
     return Output(
         items={
             CUSUM: item(
@@ -123,8 +99,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
                 cusum | {"null": "a stable mean"},
             ),
         },
-        tables={ROLLING: table_of(days, mean, deviation, sharpe)},
-        figures=figures_of(days, mean, deviation, sharpe, values),
+        tables={ROLLING: table_of(days, mean, deviation)},
+        figures=figures_of(days, mean, deviation, values),
     )
 
 
@@ -132,6 +108,6 @@ ANALYSIS = Analysis(
     NAME,
     (CUSUM,),
     (ROLLING,),
-    (ROLLING, PATH, f"{NAME}_sharpe"),
+    (ROLLING, PATH),
     compute,
 )

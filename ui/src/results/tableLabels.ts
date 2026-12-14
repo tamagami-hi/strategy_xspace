@@ -9,6 +9,8 @@ const TITLES: Record<string, string> = {
   dependence_follows: 'The day after a loss and after a win',
   clustering_forecast: 'Volatility forecast, day by day',
   stability_rolling: 'Rolling mean and spread, day by day',
+  edge_stability_positions: 'Mean P&L per position or leg, rolling and expanding',
+  edge_stability_ratios: 'Rolling Sharpe and Calmar, day by day',
   breaks_bocpd: 'Run length, day by day',
   breaks_hindsight: 'Change points in hindsight',
   conditional: 'Results by regime label',

@@ -27,6 +27,7 @@ const MONEY_OF: Record<string, readonly string[]> = {
   attribution_days: ['delta', 'gamma', 'theta', 'vega'],
   margin_days: ['span', 'elm', 'premium', 'margin'],
   stability_rolling: ['mean', 'volatility'],
+  edge_stability_positions: ['rolling_mean', 'rolling_low', 'rolling_high', 'expanding_mean', 'expanding_low', 'expanding_high'],
   conditioning_target: ['raw', 'targeted'],
   distribution_qq: ['ordered'],
   montecarlo_fan: ['p5', 'p25', 'p50', 'p75', 'p95'],

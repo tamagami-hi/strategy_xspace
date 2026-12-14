@@ -56,52 +56,19 @@ def test_each_rolling_row_is_the_window_ending_on_its_day():
         assert rows[offset]["volatility"] == pytest.approx(
             window.std(ddof=1), rel=1e-12
         )
-        returns = window / CAPITAL
-        sharpe = returns.mean() / returns.std(ddof=1) * math.sqrt(SESSIONS)
-        assert rows[offset]["sharpe"] == pytest.approx(sharpe, rel=1e-9)
     assert rows[0]["date"] == session_dates(WINDOW)[-1]
 
 
-def test_the_rolling_sharpe_takes_the_rate_off_as_the_plan_s_excess_return():
-    rate = [{"id": 1, "effective_from": "2025-01-01", "rate_ppb": 55_000_000}]
-    view = daily_view(NETS, capital=CAPITAL, sessions=SESSIONS, rates=rate)
-    first = compute(view, NONE, {}).tables["stability_rolling"].to_pylist()[0]
-    excess = values()[:WINDOW] / CAPITAL - 0.055 / SESSIONS
-    expected = excess.mean() / excess.std(ddof=1) * math.sqrt(SESSIONS)
-    assert first["sharpe"] == pytest.approx(expected, rel=1e-9)
-
-
-def test_without_capital_the_rolling_sharpe_is_null_and_not_drawn():
-    output = compute(daily_view(NETS, sessions=SESSIONS), NONE, {})
-    rows = output.tables["stability_rolling"].to_pylist()
-    assert {row["sharpe"] for row in rows} == {None}
-    assert rows[0]["mean"] is not None
+def test_the_rolling_sharpe_is_left_to_edge_stability():
+    output = compute(daily_view(NETS, capital=CAPITAL, sessions=SESSIONS), NONE, {})
+    assert "sharpe" not in output.tables["stability_rolling"].column_names
     assert "stability_sharpe" not in output.figures
-
-
-def test_a_flat_window_has_no_sharpe_and_the_series_still_reads():
-    nets = [0] * WINDOW + NETS
-    view = daily_view(nets, capital=CAPITAL, sessions=SESSIONS)
-    rows = compute(view, NONE, {}).tables["stability_rolling"].to_pylist()
-    assert rows[0]["sharpe"] is None
-    assert rows[-1]["sharpe"] is not None
-
-
-def test_a_constant_earning_window_has_no_sharpe_rather_than_an_infinite_one():
-    view = daily_view([100] * WINDOW + NETS, capital=CAPITAL, sessions=SESSIONS)
-    output = compute(view, NONE, {})
-    assert output.tables["stability_rolling"].to_pylist()[0]["sharpe"] is None
-    assert figure_spec(output.figures["stability_sharpe"])["data"][0]["y"][0] is None
 
 
 def test_every_figure_validates_and_the_band_is_drawn():
     view = daily_view(NETS, capital=CAPITAL, sessions=SESSIONS)
     output = compute(view, NONE, {})
-    assert set(output.figures) == {
-        "stability_rolling",
-        "stability_cusum",
-        "stability_sharpe",
-    }
+    assert set(output.figures) == {"stability_rolling", "stability_cusum"}
     specs = {name: figure_spec(figure) for name, figure in output.figures.items()}
     levels = [shape["y0"] for shape in specs["stability_cusum"]["layout"]["shapes"]]
     assert levels == [1.36, -1.36]
