@@ -10178,8 +10178,15 @@
         {
           "id": "16",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "b059d3d",
+          "also": [
+            "36e36fd",
+            "542a818",
+            "796b8d6",
+            "b4960eb",
+            "c662195"
+          ],
           "brief": "Round 6's second answers on stock options and hold-outs (board row 44): J1 ENG-13 (no stock_option row by migration 0018; the 13 charge rows to a seed step after the health gate; the lot refresh and NSE's imports write stock_option rows only once that step's setting is set; the rollback note), J2 SIM-6 restated (a stock option in the money settles by delivery: 0.1% STT each side, stamp duty, no exercise STT), J3 NSE's imports read OPTSTK, J4 a stock's vwap(bar(spot)) from its EQUITY minutes, J5 India VIX from INDIAVIX's own file whatever the origin, J6 http-api.md: a hold-out's spend purges nothing. docs/engine/reports/2026-12-14/round-6-answers-2.md.",
           "cites": [
             "ENG-13",
@@ -10192,13 +10199,23 @@
           "accept": [
             "The database after every migration holds no stock_option row, and a refresh before the seed step's setting writes none",
             "A stock option in the money at expiry pays delivery STT on each side and no exercise STT"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the seed step's one re-read of the stored NSE files (K1), a stock future held to expiry charged as a delivery (K2), a missing India VIX minute unknown (K3), sim/settle.rs under 400 lines (K6)",
+              "to": "E1:18"
+            }
+          ],
+          "landedAt": "2026-12-14T13:20:25.306Z"
         },
         {
           "id": "17",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "e441a6a",
+          "also": [
+            "dcd49ec"
+          ],
           "brief": "The candle-day replay finished (board row 44, J9, J10): it follows a stock strategy (Q223), a day opened from a hybrid run opens from that day's data_source with no new browser read (Q224, readsOnce at 32), and it shows SPEC-6's filter_not_applied event as its run does (Q225).",
           "cites": [
             "SIM-28",
@@ -10207,7 +10224,14 @@
           "accept": [
             "A stock strategy's candle-day replay equals its minutes run",
             "A hybrid run's candle day opens on candles from the run"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "POST /replays takes an optional run_id and the server checks the picked date against the run's days (K5)",
+              "to": "E1:18"
+            }
+          ],
+          "landedAt": "2026-12-14T13:20:25.769Z"
         },
         {
           "id": "11",
@@ -10283,6 +10307,23 @@
             }
           ],
           "landedAt": "2026-12-14T05:31:45.774Z"
+        },
+        {
+          "id": "18",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Row 44's answers' fixes (board row 45, docs/engine/reports/2026-12-14/row-44-answers.md): K1 the seed step re-reads every stored NSE file once; K2 SIM-6 restated, a stock future held to expiry charged as a delivery; K3 a missing India VIX minute is unknown, no forward fill; K5 POST /replays takes an optional run_id and the server checks the date against the run's days; K6 sim/settle.rs under 400 lines.",
+          "cites": [
+            "SIM-6",
+            "SIM-8",
+            "ENG-13",
+            "SIM-28"
+          ],
+          "accept": [
+            "After the seed an NSE day read before it holds its OPTSTK lots, no earlier row changed",
+            "A stock future held to expiry pays delivery STT on each side"
+          ]
         },
         {
           "id": "6 close",
@@ -11449,15 +11490,25 @@
         {
           "id": "9",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "609bf15",
+          "also": [
+            "5f65a4d"
+          ],
           "brief": "Attribution's legs on candle days and its words (board row 44, J7, J8): a future or equity leg on a candle day reads its own 1MIN FUTURES or EQUITY file, explained as delta (Q222); the docs say an adjustment's slippage stays below the gross beside the charges (Q221).",
           "cites": [
             "ANA-39"
           ],
           "accept": [
             "A future leg and an equity leg on a candle day are explained as delta, not unknown"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "an option's kind by the exchange classifier in Holding::instrument() and margin's kind_of (K4)",
+              "to": "E6:10"
+            }
+          ],
+          "landedAt": "2026-12-14T13:20:26.215Z"
         },
         {
           "id": "5",
@@ -11490,6 +11541,19 @@
             "e3b1df3"
           ],
           "landedAt": "2026-12-14T05:31:47.577Z"
+        },
+        {
+          "id": "10",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "K4 (board row 45, Q233): Holding::instrument() and margin's kind_of take an option's kind from the exchange classifier, so a stock option is never priced or margined as an index's.",
+          "cites": [
+            "ANA-39"
+          ],
+          "accept": [
+            "A stock option's margin reads its own SPAN contract"
+          ]
         },
         {
           "id": "6 close",
@@ -12073,6 +12137,18 @@
     {
       "commit": "90f3842",
       "note": "the automatic follow-up tests count the full analysis only (E6 T5's follow-up, also listed there)"
+    },
+    {
+      "commit": "ddd08a3",
+      "note": "CLAUDE.md's standing block after round 6 landed"
+    },
+    {
+      "commit": "0153816",
+      "note": "row 44's questions report, rows 226 to 235"
+    },
+    {
+      "commit": "cbb6861",
+      "note": "the answers to rows 226 to 235 and the board after round 7"
     }
   ]
 }

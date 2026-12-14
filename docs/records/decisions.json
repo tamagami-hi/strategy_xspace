@@ -859,17 +859,20 @@
       "id": "SIM-6",
       "group": "engine",
       "section": "3. The simulator",
-      "text": "Exercise STT is charged on the intrinsic value for an index option, which settles in cash: a long option settled in the money pays stt_on_exercise on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none. A stock option in the money at expiry settles by delivery of shares: each side of the delivery, the long exercised and the short assigned, pays STT at the equity delivery rate, 0.1% of settlement price × quantity, and the purchaser of the shares pays stamp duty at 0.015%, with no exercise STT; seeded as unverified rows naming their sources, checked against NSE's circular before the live deploy (row 33, Q216).",
-      "since": "2026-12-13",
-      "status": "built in B4 (bf03d30) for index options; a stock option's delivery by J2 of the round-6 second answers (row 44)",
+      "text": "Exercise STT is charged on the intrinsic value for an index option, which settles in cash: a long option settled in the money pays stt_on_exercise on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none. A stock derivative held to expiry settles by delivery of shares, a stock option in the money and a stock future alike: each side of the delivery (the long and the short) pays STT at the equity delivery rate, 0.1% of settlement price × quantity, and the purchaser of the shares pays stamp duty at 0.015%, with no exercise STT; seeded as unverified rows naming their sources, checked against NSE's circular before the live deploy (row 33, Q216, Q228).",
+      "since": "2026-12-14",
+      "status": "built in B4 (bf03d30) for index options; a stock option's delivery in round 7 (796b8d6); a stock future's by K2 (E1 T18)",
       "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T21:37:51.342Z",
-      "said": "Please settle what you can from Tally's decisions and the repo's records, and bring me only the ones that need my call.",
+      "on": "2026-12-14T13:20:16.322Z",
+      "said": "Yes, as a delivery (Recommended)",
       "via": {
-        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-14T13:20:24.636Z"
       }
     },
     {
@@ -4168,6 +4171,9 @@
         "track": "main",
         "agent": "claude-opus"
       },
+      "confirmed": {
+        "at": "2026-12-14T13:20:11.359Z"
+      },
       "accept": [
         "An adjustment's attribution equals the base view's over the adjustment's days and queues no market read",
         "A minutes-only run and a hybrid run's candle days get attribution from the 1MIN files, named as minutes",
@@ -4429,17 +4435,20 @@
     {
       "id": "ENG-13",
       "group": "engine",
-      "text": "Stock-option lot and charge rows are never written by a migration. They are entered only after a deploy has passed its health gate, as ENG-11's rows are, and Dhan's daily import adds stock-option lots from then on; the test stack takes them the same way after its own deploy. The release before (626e890cd) refuses its whole tables read on an instrument kind it does not know, and a failed health gate rolls back automatically while the database stays, so rule 9 holds only if no such row exists at that moment. The deploy doc says a rollback below this release first deletes the stock_option rows (Q215).",
-      "since": "2026-12-13",
-      "status": "decided, not built: J1 of the round-6 second answers (row 44); the seed step in the deploy window is local",
-      "state": "decided, not built",
+      "text": "Stock-option lot and charge rows are never written by a migration. They are entered only after a deploy has passed its health gate, by a seed step, as ENG-11's rows are, and Dhan's daily import and NSE's imports add stock-option lots only once that step's setting is set; the seed step also re-reads every stored NSE file once (Q227); the test stack takes them the same way after its own deploy. The release before (bf7394333, 0.1.1-dev.1281, live; the test stack's b8ba1498a) refuses its whole tables read on an instrument kind it does not know, and a failed health gate rolls back automatically while the database stays, so rule 9 holds only if no such row exists at that moment. The deploy doc says a rollback below this release first deletes the stock_option rows (Q215, Q227, Q229).",
+      "since": "2026-12-14",
+      "status": "built in round 7 (b059d3d, J1); the NSE re-read by K1 (E1 T18); the seed step in the deploy window is local",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T21:37:51.065Z",
+      "on": "2026-12-14T13:20:16.682Z",
       "said": "Hold them (Recommended)",
       "via": {
-        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-14T13:20:25.429Z"
       },
       "accept": [
         "The database after every migration holds no stock_option row",
@@ -4741,6 +4750,20 @@
       "was": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (the IV at each read in the run's candles.iv form, sticky-strike as ANA-13), each day naming its source. An adjustment reads its run's attribution kept to its own days, its slippage deduction in the part the Greeks don't explain, and queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208).",
       "replaced": "2026-12-14, by ANA-39",
       "why": "Round 6's Q221 and Q222: the attribution explains the gross, so an adjustment's slippage percentage stays below it beside the charges; a future or equity leg on a candle day reads its own minute file"
+    },
+    {
+      "id": "SIM-6",
+      "group": "engine",
+      "was": "Exercise STT is charged on the intrinsic value for an index option, which settles in cash: a long option settled in the money pays stt_on_exercise on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none. A stock option in the money at expiry settles by delivery of shares: each side of the delivery, the long exercised and the short assigned, pays STT at the equity delivery rate, 0.1% of settlement price × quantity, and the purchaser of the shares pays stamp duty at 0.015%, with no exercise STT; seeded as unverified rows naming their sources, checked against NSE's circular before the live deploy (row 33, Q216).",
+      "replaced": "2026-12-14, by SIM-6",
+      "why": "Row 44's Q228, the operator: a stock future held to expiry also settles by delivery, so it is charged as a stock option in the money is"
+    },
+    {
+      "id": "ENG-13",
+      "group": "engine",
+      "was": "Stock-option lot and charge rows are never written by a migration. They are entered only after a deploy has passed its health gate, as ENG-11's rows are, and Dhan's daily import adds stock-option lots from then on; the test stack takes them the same way after its own deploy. The release before (626e890cd) refuses its whole tables read on an instrument kind it does not know, and a failed health gate rolls back automatically while the database stays, so rule 9 holds only if no such row exists at that moment. The deploy doc says a rollback below this release first deletes the stock_option rows (Q215).",
+      "replaced": "2026-12-14, by ENG-13",
+      "why": "The release before is bf7394333 (0.1.1-dev.1281, live) and the test stack runs b8ba1498a, not 626e890cd as first written; both refuse an unknown instrument kind the same way"
     }
   ]
 }
