@@ -4156,20 +4156,17 @@
     {
       "id": "ANA-39",
       "group": "engine",
-      "text": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (the IV at each read in the run's candles.iv form, sticky-strike as ANA-13), each day naming its source. An adjustment reads its run's attribution kept to its own days, its slippage deduction in the part the Greeks don't explain, and queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208).",
-      "since": "2026-12-13",
-      "status": "decided, not built: E6 T5 (row 36 with H1 of the round-6 answers)",
-      "state": "decided, not built",
+      "text": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (an option from the chain file with the IV in the run's candles.iv form, sticky-strike as ANA-13; a future or equity leg from its own FUTURES or EQUITY minute file, all delta), each day naming its source. It explains the gross P&L: an adjustment reads its run's attribution kept to its own days, its residual the base view's, and its slippage percentage stays below the gross beside the charges, as adjust moves only the net; it queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208, Q221, Q222).",
+      "since": "2026-12-14",
+      "status": "partly built in round 6: E6 T5 (78eab38, e77cd59, c248366); a future or equity leg on a candle day by E6 T9 (J8)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-13T18:33:39.469Z",
+      "on": "2026-12-14T05:32:09.391Z",
       "said": "both the seconds and minutes data should have these, if any strategy is so required for the higher time frames, we will make it later. but i think the 1min timeframe can contribute the results to the higher timeframes, you should look into it.",
       "via": {
-        "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
+        "session": "21532c89-5c5b-475d-a011-3884a244d708",
         "track": "main",
         "agent": "claude-opus"
-      },
-      "confirmed": {
-        "at": "2026-12-13T18:39:29.088Z"
       },
       "accept": [
         "An adjustment's attribution equals the base view's over the adjustment's days and queues no market read",
@@ -4737,6 +4734,13 @@
       "was": "**Exercise STT is charged on the intrinsic value:** a long option settled in the money pays `stt_on_exercise` on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none (was row 33).",
       "replaced": "2026-12-13, by SIM-6",
       "why": "Round 6's Q216: a stock option settles by delivery, which NSE charges STT at the equity delivery rate (2018, upheld by the Bombay High Court), so the index options' exercise rate does not apply to it"
+    },
+    {
+      "id": "ANA-39",
+      "group": "engine",
+      "was": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (the IV at each read in the run's candles.iv form, sticky-strike as ANA-13), each day naming its source. An adjustment reads its run's attribution kept to its own days, its slippage deduction in the part the Greeks don't explain, and queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208).",
+      "replaced": "2026-12-14, by ANA-39",
+      "why": "Round 6's Q221 and Q222: the attribution explains the gross, so an adjustment's slippage percentage stays below it beside the charges; a future or equity leg on a candle day reads its own minute file"
     }
   ]
 }

@@ -10143,8 +10143,12 @@
         {
           "id": "15",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "031a1dd",
+          "also": [
+            "117646f",
+            "9feb516"
+          ],
           "brief": "A replay follows a strategy on a candle day (SIM-28, the operator's answer to Q210): the same rules as that day's minutes-only run, labelled as minute data; opened from a run it takes the run's candle settings, from the picker it asks for them with no defaults; WAITS_FOR_OHLC and ON_CANDLES go. Board row 43, H3 of docs/engine/reports/2026-12-13/round-6-answers.md.",
           "paths": [
             "crates/ssp-app/src/http/replays/**",
@@ -10162,7 +10166,123 @@
           "accept": [
             "A candle day's replay with a strategy equals that day's minutes-only run: fills, P&L and events",
             "Every part of the replay page that shows the strategy says the day is minute data"
+          ],
+          "deferred": [
+            {
+              "what": "a stock strategy on a candle day, a hybrid run's day from its data_source, the DTE event (J9, J10)",
+              "to": "E1:17"
+            }
+          ],
+          "landedAt": "2026-12-14T05:31:46.124Z"
+        },
+        {
+          "id": "16",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Round 6's second answers on stock options and hold-outs (board row 44): J1 ENG-13 (no stock_option row by migration 0018; the 13 charge rows to a seed step after the health gate; the lot refresh and NSE's imports write stock_option rows only once that step's setting is set; the rollback note), J2 SIM-6 restated (a stock option in the money settles by delivery: 0.1% STT each side, stamp duty, no exercise STT), J3 NSE's imports read OPTSTK, J4 a stock's vwap(bar(spot)) from its EQUITY minutes, J5 India VIX from INDIAVIX's own file whatever the origin, J6 http-api.md: a hold-out's spend purges nothing. docs/engine/reports/2026-12-14/round-6-answers-2.md.",
+          "cites": [
+            "ENG-13",
+            "SIM-6",
+            "SIM-8",
+            "SPEC-25",
+            "VAL-3",
+            "VAL-7"
+          ],
+          "accept": [
+            "The database after every migration holds no stock_option row, and a refresh before the seed step's setting writes none",
+            "A stock option in the money at expiry pays delivery STT on each side and no exercise STT"
           ]
+        },
+        {
+          "id": "17",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The candle-day replay finished (board row 44, J9, J10): it follows a stock strategy (Q223), a day opened from a hybrid run opens from that day's data_source with no new browser read (Q224, readsOnce at 32), and it shows SPEC-6's filter_not_applied event as its run does (Q225).",
+          "cites": [
+            "SIM-28",
+            "SPEC-6"
+          ],
+          "accept": [
+            "A stock strategy's candle-day replay equals its minutes run",
+            "A hybrid run's candle day opens on candles from the run"
+          ]
+        },
+        {
+          "id": "11",
+          "track": "main",
+          "status": "landed",
+          "commit": "96d45a7",
+          "also": [
+            "13d9c93",
+            "29ff4f1",
+            "3834cf5",
+            "5ae1d32",
+            "75f19d2",
+            "b1ffb16",
+            "ccfbc14",
+            "d5cb2a9",
+            "dc4dac0",
+            "f5b24ae"
+          ],
+          "deferred": [
+            {
+              "what": "the stock-option rows held until the health gate (J1, ENG-13), delivery STT for a stock option (J2, SIM-6), NSE's imports reading OPTSTK (J3), a stock's VWAP with an option leg from its EQUITY minutes (J4), India VIX whatever the origin (J5)",
+              "to": "E1:16"
+            }
+          ],
+          "landedAt": "2026-12-14T05:31:44.630Z"
+        },
+        {
+          "id": "12",
+          "track": "main",
+          "status": "landed",
+          "commit": "7b14772",
+          "also": [
+            "0f57edd",
+            "2255acc",
+            "7e07a85",
+            "baf159b",
+            "d6ac038"
+          ],
+          "landedAt": "2026-12-14T05:31:45.001Z"
+        },
+        {
+          "id": "13",
+          "track": "main",
+          "status": "landed",
+          "commit": "5f57f31",
+          "also": [
+            "0e9d065",
+            "186cc9e",
+            "50c91e8",
+            "5ed39a0",
+            "6b6987e",
+            "7776b24"
+          ],
+          "landedAt": "2026-12-14T05:31:45.339Z"
+        },
+        {
+          "id": "14",
+          "track": "main",
+          "status": "landed",
+          "commit": "74a4020",
+          "also": [
+            "6700ba1",
+            "aa0f99c",
+            "d5c5c7d",
+            "d6eb3a7",
+            "e218e42",
+            "edbb55c"
+          ],
+          "deferred": [
+            {
+              "what": "http-api.md says a hold-out's spend purges nothing (J6, Q220)",
+              "to": "E1:16"
+            }
+          ],
+          "landedAt": "2026-12-14T05:31:45.774Z"
         },
         {
           "id": "6 close",
@@ -10774,6 +10894,17 @@
           ]
         },
         {
+          "id": "12",
+          "track": "main",
+          "status": "landed",
+          "commit": "570bc26",
+          "also": [
+            "20a8538",
+            "8c08733"
+          ],
+          "landedAt": "2026-12-14T05:31:46.459Z"
+        },
+        {
           "id": "6 close",
           "track": "main",
           "status": "planned",
@@ -11021,6 +11152,37 @@
             "SID-6",
             "SID-7"
           ]
+        },
+        {
+          "id": "10",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The local parts of ids following the candles: the measured registration on the test stack (row 169, check register --candles) and Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA. Local session.",
+          "cites": [
+            "SID-6",
+            "SID-7"
+          ]
+        },
+        {
+          "id": "9",
+          "track": "main",
+          "status": "landed",
+          "commit": "0285399",
+          "also": [
+            "002ecda",
+            "326b47c",
+            "32dfb11",
+            "d594b38",
+            "f6a8af7"
+          ],
+          "deferred": [
+            {
+              "what": "the measured registration (row 169) and Q184's key form, both local",
+              "to": "E4:10"
+            }
+          ],
+          "landedAt": "2026-12-14T05:31:46.842Z"
         },
         {
           "id": "4 close",
@@ -11283,6 +11445,51 @@
             "ANA-41",
             "ANA-40"
           ]
+        },
+        {
+          "id": "9",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Attribution's legs on candle days and its words (board row 44, J7, J8): a future or equity leg on a candle day reads its own 1MIN FUTURES or EQUITY file, explained as delta (Q222); the docs say an adjustment's slippage stays below the gross beside the charges (Q221).",
+          "cites": [
+            "ANA-39"
+          ],
+          "accept": [
+            "A future leg and an equity leg on a candle day are explained as delta, not unknown"
+          ]
+        },
+        {
+          "id": "5",
+          "track": "main",
+          "status": "landed",
+          "commit": "78eab38",
+          "also": [
+            "242185d",
+            "90f3842",
+            "957a01d",
+            "c248366",
+            "e77cd59"
+          ],
+          "deferred": [
+            {
+              "what": "a future or equity leg's attribution on a candle day from its own minute file (J8), and ANA-39's words on an adjustment's slippage in the docs (J7)",
+              "to": "E6:9"
+            }
+          ],
+          "landedAt": "2026-12-14T05:31:47.241Z"
+        },
+        {
+          "id": "8",
+          "track": "main",
+          "status": "landed",
+          "commit": "dcacfd8",
+          "also": [
+            "070f721",
+            "6c1c6f0",
+            "e3b1df3"
+          ],
+          "landedAt": "2026-12-14T05:31:47.577Z"
         },
         {
           "id": "6 close",
@@ -11826,6 +12033,46 @@
     {
       "commit": "8729155",
       "note": "the answers to round 6's second questions (rows 215 to 220) and the board's row 44"
+    },
+    {
+      "commit": "7380126",
+      "note": "E1's close docs match the code (the close task stays planned until its records)"
+    },
+    {
+      "commit": "674b04e",
+      "note": "E3's close docs match the code (the close task stays planned until its records)"
+    },
+    {
+      "commit": "91df6fc",
+      "note": "E4's close docs match the code (the close task stays planned until its records)"
+    },
+    {
+      "commit": "5c74ba2",
+      "note": "E5's Fibonacci ladder docs match the code (E5 T2, the close, stays planned until its records)"
+    },
+    {
+      "commit": "ec91bbe",
+      "note": "E6's close docs match the code (the close task stays planned until its records)"
+    },
+    {
+      "commit": "bb63c1d",
+      "note": "types.ts and the slippage tests split under 400 lines (rule 14)"
+    },
+    {
+      "commit": "26ad3ac",
+      "note": "round 6's questions report, rows 215 to 225"
+    },
+    {
+      "commit": "b729988",
+      "note": "local fix: four journeys follow round 6's behaviour (SIM-28, ANA-39's automatic attribution, the master's stock-option row)"
+    },
+    {
+      "commit": "f24f2b2",
+      "note": "the answers to rows 221 to 225 and the board after round 6"
+    },
+    {
+      "commit": "90f3842",
+      "note": "the automatic follow-up tests count the full analysis only (E6 T5's follow-up, also listed there)"
     }
   ]
 }
