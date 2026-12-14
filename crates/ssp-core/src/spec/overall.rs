@@ -1,12 +1,8 @@
-use super::document::{CheckOn, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, ReentryOn};
-use super::levels::{ONE, action_of, watched};
-use super::strategy::{Moment, Strategy};
+use super::document::{HybridMode, HybridStopLoss, OverallLevel, OverallRisk, ReentryOn};
+use super::levels::ONE;
 use super::values::Percent;
 use crate::results::fills::FillReason;
-use crate::sim::book::Sim;
-use crate::sim::quote::Quotes;
 use crate::sim::record::Position;
-use crate::view::{Holds, View};
 use serde_json::{Value, json};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -56,7 +52,7 @@ pub(super) struct OverallGuard {
     best: i64,
     hard: bool,
     lowest: Option<i128>,
-    judged: Option<(u64, Marked)>,
+    pub(super) judged: Option<(u64, Marked)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -263,16 +259,6 @@ impl OverallGuard {
         }
     }
 
-    fn judge(
-        &mut self,
-        risk: &OverallRisk,
-        marked: Marked,
-        premium: Option<i128>,
-    ) -> Option<OverallExit> {
-        self.judge_book(risk, marked, premium)
-            .or_else(|| Self::limit(risk, marked.mtm))
-    }
-
     pub(super) fn judge_side(
         &mut self,
         second: u64,
@@ -284,7 +270,7 @@ impl OverallGuard {
         self.judge_book(risk, marked, premium)
     }
 
-    fn judge_book(
+    pub(super) fn judge_book(
         &mut self,
         risk: &OverallRisk,
         marked: Marked,
@@ -329,71 +315,5 @@ impl OverallGuard {
             self.follow(hybrid, marked.premium);
         }
         None
-    }
-}
-
-impl Strategy<'_> {
-    pub(super) fn overall_risk<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-    ) {
-        let Some(risk) = &self.rules.document.overall_risk else {
-            return;
-        };
-        if self.per_side() {
-            self.side_risk(view, sim, now, risk);
-            return;
-        }
-        let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
-        if self.closed_all || !traded {
-            return;
-        }
-        let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
-            return;
-        };
-        let premium = self.first_premium();
-        self.overall.judged = Some((now.second, marked));
-        let Some(exit) = self.overall.judge(risk, marked, premium) else {
-            return;
-        };
-        self.square_off_crossed(view, sim, now, risk.check_on, (&exit, false));
-        self.close_all();
-        self.event(now.second, exit.kind, None, exit.detail);
-        if let Some(on) = exit.on {
-            self.arm_overall(on, now.second);
-        }
-    }
-
-    pub(super) fn first_premium(&self) -> Option<i128> {
-        self.legs
-            .iter()
-            .filter_map(|leg| leg.first_premium)
-            .reduce(|sum, premium| sum + premium)
-            .map(i128::abs)
-            .filter(|premium| *premium > 0)
-    }
-
-    pub(super) fn marked<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &Sim<'_>,
-        now: Moment,
-        check_on: CheckOn,
-    ) -> Option<Marked> {
-        if let CheckOn::CandleClose { timeframe } = check_on {
-            return self.closed_mtm(view, sim, now, timeframe);
-        }
-        let mut marked = Marked::starting(self.cycle_start(now.realised)?);
-        for index in 0..self.legs.len() {
-            let Some(position) = sim.position(index as u16) else {
-                continue;
-            };
-            let quote = Quotes::at(view, &position.instrument, now.second)?;
-            let price = watched(&quote, check_on, action_of(position.side))?;
-            marked = marked.add(position, price, self.in_book(position))?;
-        }
-        Some(marked)
     }
 }

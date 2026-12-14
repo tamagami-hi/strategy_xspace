@@ -25,6 +25,7 @@ mod ohlc;
 #[path = "../../../../tests/unit/core/spec/ohlc_bench.rs"]
 pub(crate) mod ohlc_bench;
 mod overall;
+mod overall_book;
 pub mod params;
 pub mod read;
 pub mod read_choice;

@@ -1,4 +1,4 @@
-use super::leg_risk::{DAY_1, Row, bare, ms, run};
+use super::leg_risk::{DAY_1, Row, bare, fills_of, ms, run};
 use super::overall::events_of;
 use crate::backtest::support::{Bench, fields};
 use crate::results::fills::{FillReason, Side};
@@ -118,17 +118,19 @@ fn a_daily_limit_ends_the_day_so_nothing_re_enters_after_it() {
 
 #[test]
 fn a_daily_limit_reads_the_whole_day_while_the_stop_reads_since_the_re_entry() {
-    let document = stopped_at(-150_000, "stop_loss", "re_asap", |doc| {
-        doc["overall_risk"]["daily_limits"] =
-            json!({ "max_loss_paise": 183_000, "max_profit_paise": null });
-    });
-    let (filled, decided) = (time!(14:10), time!(14:00:01));
+    let bench = Bench::examples();
+    let (folder, _) = bench.run(&limited(-20_000, 180_000), fields(DAY_1, DAY_1));
+    let stops = events_of(folder.path(), "overall_stop");
     assert_eq!(
-        run(&document)[6..],
-        [
-            row(filled, decided, 0, Side::Buy, 13_310, FillReason::OverallSl),
-            row(filled, decided, 1, Side::Buy, 8_010, FillReason::OverallSl),
-        ]
+        stops[1],
+        (ms(time!(13:59:59)), json!({ "mtm_paise": -165_490 }))
+    );
+    assert_eq!(
+        events_of(folder.path(), "daily_limit"),
+        [(
+            ms(time!(13:59:59)),
+            json!({ "limit": "max_loss", "mtm_paise": -195_715 })
+        )]
     );
 }
 
@@ -177,5 +179,45 @@ fn an_overall_exit_fires_once_though_what_it_realised_stays_past_its_level() {
     assert_eq!(
         events_of(folder.path(), "overall_target"),
         [(ms(time!(12:30)), json!({ "mtm_paise": 21_125 }))]
+    );
+}
+
+fn limited(level: i64, max_loss: i64) -> Document {
+    stopped_at(level, "stop_loss", "re_asap", |doc| {
+        doc["overall_risk"]["daily_limits"] =
+            json!({ "max_loss_paise": max_loss, "max_profit_paise": null });
+    })
+}
+
+#[test]
+fn a_stop_filled_past_the_daily_limit_ends_the_day_before_its_re_entry() {
+    let bench = Bench::examples();
+    let (folder, _) = bench.run(&limited(-20_000, 30_000), fields(DAY_1, DAY_1));
+    assert_eq!(
+        events_of(folder.path(), "overall_stop"),
+        [(ms(time!(11:42:16)), json!({ "mtm_paise": -29_185 }))]
+    );
+    let fills = fills_of(folder.path());
+    assert_eq!(fills.len(), 4);
+    assert_eq!(
+        events_of(folder.path(), "daily_limit"),
+        [(
+            ms(time!(11:42:17)),
+            json!({ "limit": "max_loss", "mtm_paise": -30_225 })
+        )]
+    );
+}
+
+#[test]
+fn a_daily_limit_reached_with_the_overall_stop_still_ends_the_day() {
+    let bench = Bench::examples();
+    let (folder, _) = bench.run(&limited(-150_000, 190_000), fields(DAY_1, DAY_1));
+    assert_eq!(fills_of(folder.path())[2..], overall_exits());
+    assert_eq!(
+        events_of(folder.path(), "daily_limit"),
+        [(
+            ms(time!(13:59:59)),
+            json!({ "limit": "max_loss", "mtm_paise": -193_765 })
+        )]
     );
 }
