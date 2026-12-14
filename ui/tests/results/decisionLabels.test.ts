@@ -168,7 +168,8 @@ describe("the decision analyses' numbers and figures", () => {
     const item = { value: -21_000, n: 4, unit: 'paise', method: 'm', params: { reading, counted: 'positions' } }
     expect(valueText('exits.stop_split_half', item)).toBe('-₹210.00')
     expect(methodText(item, 'exits.stop_split_half')).toBe(`m; ${reading}; counted by position`)
-    expect(figureLine('exits_stop_sweep')).toContain('the best level is marked, chosen on the same positions')
+    expect(figureLine('exits_stop_sweep')).toContain('the best of the levels some position reached is marked')
+    expect(figureLine('exits_target_sweep')).toContain('none when no level fired')
   })
 
   it('says each mean bar chart of positions or legs has its interval clustered by day', () => {

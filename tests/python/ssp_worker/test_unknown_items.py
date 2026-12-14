@@ -33,6 +33,7 @@ HELD = {"capital": 5_000_000, "rates": RATES, "sessions": 248.0}
 REPS = {"reps": 99}
 ENTRY_IV = 0.12
 TRADED = next(place for place, net in enumerate(NETS) if net)
+SWEPT = 200_000
 NEEDS_NO_NET = {
     "scorecard.sessions",
     "breaks.bocpd.underlying",
@@ -70,6 +71,7 @@ def in_session(view):
         entry = datetime.combine(row["entry_date"], time(10), IST)
         row["entry_ts"] = int(entry.timestamp() * 1000)
         row["exit_ts"] = row["entry_ts"] + 3_600_000
+        row["mae"], row["mfe"] = -SWEPT, SWEPT
     view = replace(view, trades=table_of(rows, VIEW_TRADES))
     return replace(view, hours=HOURS, closed=frozenset())
 

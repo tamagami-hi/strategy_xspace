@@ -118,11 +118,11 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   ],
   exits_stop_sweep: [
     'A stop at each share of the credit',
-    "The net P&L had every position been stopped when its worst open loss reached each share of its credit, filled at that level less the view's slippage percentage; the best level is marked, chosen on the same positions.",
+    "The net P&L had every position been stopped when its worst open loss reached each share of its credit, filled at that level less the view's slippage percentage; the best of the levels some position reached is marked, chosen on the same positions, and none when no level fired.",
   ],
   exits_target_sweep: [
     'A target at each share of the credit',
-    "The net P&L had every position been closed when its best open P&L reached each share of its credit, filled at that level less the view's slippage percentage; the best level is marked, chosen on the same positions.",
+    "The net P&L had every position been closed when its best open P&L reached each share of its credit, filled at that level less the view's slippage percentage; the best of the levels some position reached is marked, chosen on the same positions, and none when no level fired.",
   ],
   exits_mae: ['Worst open P&L over the credit', "How far each position went against it, as a share of its credit."],
   exits_premium_captured: ['Premium kept', 'The gross P&L of each position as a share of the credit it took.'],

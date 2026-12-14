@@ -182,9 +182,38 @@ def test_a_position_of_unknown_net_leaves_the_picks_unknown_and_counted():
 
 
 def test_the_target_items_pick_among_the_target_levels():
-    items = exits.compute(split_view(), NONE, {}).items
+    held = [
+        straddle(day, place + 1, 1_000, mae=-1, mfe=int(0.6 * CREDIT))
+        for place, day in enumerate(DAYS)
+    ]
+    items = exits.compute(positions_view(held), NONE, {}).items
     assert items[exits.TARGET_IN_SAMPLE]["params"]["level"] in exits.TARGET_LEVELS
     assert items[exits.TARGET_SPLIT_HALF]["params"]["level"] in exits.TARGET_LEVELS
+
+
+def test_when_no_level_fires_the_items_say_so_and_nothing_is_marked_or_picked():
+    output = exits.compute(split_view(), NONE, {})
+    found = output.items[exits.TARGET_IN_SAMPLE]
+    assert found["value"] is None
+    assert found["params"]["reason"] == exits_sweep.NO_FIRED
+    assert "level" not in found["params"]
+    split = output.items[exits.TARGET_SPLIT_HALF]
+    assert split["value"] is None
+    assert split["params"]["reason"] == exits_sweep.NO_FIRED_FIRST
+    rows = output.tables[exits.TARGETS].to_pylist()
+    assert {row["stopped"] for row in rows} == {0}
+    assert not any(row["best_in_sample"] for row in rows)
+    assert "best in sample" not in str(figure_spec(output.figures[exits.TARGET_FIGURE]))
+
+
+def test_a_level_no_position_reached_is_never_the_pick():
+    held = [straddle(DAYS[0], 1, 0.5 * CREDIT, mae=int(-0.25 * CREDIT))]
+    output = exits.compute(positions_view(held), NONE, {})
+    found = output.items[exits.STOP_IN_SAMPLE]
+    assert found["params"]["level"] == pytest.approx(0.1)
+    assert found["value"] == pytest.approx(-0.6 * CREDIT)
+    marked = [r for r in output.tables[exits.STOPS].to_pylist() if r["best_in_sample"]]
+    assert [row["level"] for row in marked] == [pytest.approx(0.1)]
 
 
 def test_the_sweep_figure_marks_the_best_level_in_sample():

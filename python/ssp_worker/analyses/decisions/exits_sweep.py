@@ -23,6 +23,11 @@ BOUGHT = "a bought leg: its closing value at the level is unknown"
 NO_SWEEP = "no position could be swept"
 NO_HALVES = "the view keeps fewer than 2 days, so it has no halves"
 NO_HALF = "a half of the view's days holds no position that could be swept"
+NO_FIRED = "no level fired: no position reached any swept level"
+NO_FIRED_FIRST = (
+    "no level fired in the first half: no position there reached any swept "
+    "level, so none is picked"
+)
 FILL_NONE = (
     "filled at the level: the view sets no slippage percentage, so it fills "
     "better than a stop in a fast move will"
@@ -35,13 +40,14 @@ FILL_SLIPPED = (
 )
 IN_SAMPLE_METHOD = (
     "the change in the positions' net P&L from the run as it was at the swept "
-    "level with the most net P&L, chosen and scored on the same positions, so "
-    "it reads better than it will trade"
+    "level with the most net P&L among those some position reached, chosen and "
+    "scored on the same positions, so it reads better than it will trade"
 )
 SPLIT_METHOD = (
-    "the swept level with the most net P&L over the positions entered in the "
-    "first half of the view's kept days, scored by its change in net P&L from "
-    "the run as it was over those entered in the second half"
+    "the swept level with the most net P&L among those some position reached "
+    "over the positions entered in the first half of the view's kept days, "
+    "scored by its change in net P&L from the run as it was over those entered "
+    "in the second half"
 )
 SWEEP_COLUMNS = (
     ("level", pa.float64()),
@@ -132,11 +138,21 @@ def sweepable(held: list[Held], sweep: Sweep) -> tuple[list[Held], dict]:
     return kept, dict(sorted(left_out.items()))
 
 
-def best(held: list[Held], sweep: Sweep) -> tuple[float, float]:
+def fired(held: list[Held], sweep: Sweep) -> list[float]:
+    return [
+        level
+        for level in sweep.levels
+        if any(reached(row, level, sweep) for row in held)
+    ]
+
+
+def best(held: list[Held], sweep: Sweep) -> tuple[float, float] | None:
     found = [
         (sum(change(row, level, sweep) for row in held), level)
-        for level in sweep.levels
+        for level in fired(held, sweep)
     ]
+    if not found:
+        return None
     top = max(total for total, _ in found)
     return next((level, total) for total, level in found if total == top)
 
@@ -165,8 +181,11 @@ def swept(held: list[Held], sweep: Sweep) -> list[dict]:
                 "change": found["total_net_pnl"] - own,
             }
         )
-    top = best(held, sweep)[0]
-    return [row | {"best_in_sample": row["level"] == top} for row in rows]
+    top = best(held, sweep)
+    return [
+        row | {"best_in_sample": top is not None and row["level"] == top[0]}
+        for row in rows
+    ]
 
 
 def table(rows: list[dict]) -> pa.Table:
@@ -200,7 +219,10 @@ def split_item(view, held, sweep, n, params) -> dict:
     if isinstance(found, str):
         return item(None, n, "paise", SPLIT_METHOD, params | {"reason": found})
     first, second, picked_days, days = found
-    level, first_change = best(first, sweep)
+    picked = best(first, sweep)
+    if picked is None:
+        return item(None, n, "paise", SPLIT_METHOD, params | {"reason": NO_FIRED_FIRST})
+    level, first_change = picked
     scored = sum(change(row, level, sweep) for row in second)
     reading = (
         f"picked at {percent(level)} on the first {picked_days} of {days} days "
@@ -239,7 +261,12 @@ def sweep_items(view: View, held: list[Held], sweep: Sweep, counted: str):
             item(None, n, "paise", IN_SAMPLE_METHOD, params),
             item(None, n, "paise", SPLIT_METHOD, params),
         )
-    level, total = best(kept, sweep)
+    split = split_item(view, kept, sweep, n, params)
+    picked = best(kept, sweep)
+    if picked is None:
+        unfired = params | {"reason": NO_FIRED}
+        return item(None, len(kept), "paise", IN_SAMPLE_METHOD, unfired), split
+    level, total = picked
     reading = f"at {percent(level)}, chosen and scored on the same {counted}; "
     found = item(
         total,
@@ -249,4 +276,4 @@ def sweep_items(view: View, held: list[Held], sweep: Sweep, counted: str):
         params
         | {"level": level, "in_sample": True, "reading": reading + sweep.fill.text},
     )
-    return found, split_item(view, kept, sweep, n, params)
+    return found, split
