@@ -17,8 +17,9 @@ export interface ReplaySearch {
   source?: string
 }
 
-function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment): NewReplay {
-  return { date, underlying, ...(candles ? { source: 'candles' } : {}), ...(strategy ? { strategy } : {}) }
+function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment, run?: string): NewReplay {
+  const fromRun = strategy && run !== undefined ? { run_id: run } : {}
+  return { date, underlying, ...(candles ? { source: 'candles' } : {}), ...(strategy ? { strategy } : {}), ...fromRun }
 }
 
 function barsText(source: ReplaySession['source'], bar: string | null | undefined) {
@@ -68,7 +69,7 @@ export function DayBar({
     event.preventDefault()
     if (entry) {
       const plan = attachment.strategy?.brokerage_plan_id === undefined ? null : choice.covering.name
-      onOpen({ replay: asked(date, underlying, candles, attachment), attached: name, plan })
+      onOpen({ replay: asked(date, underlying, candles, attachment, search.run), attached: name, plan })
     }
   }
   return (

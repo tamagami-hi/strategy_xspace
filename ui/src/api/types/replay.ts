@@ -32,6 +32,7 @@ export interface NewReplay {
   underlying: string
   strategy?: ReplayStrategy
   source?: 'candles'
+  run_id?: string
 }
 export interface ReplayChain {
   expiry: string
@@ -55,6 +56,12 @@ export interface ReplayOpened {
   closed_replay_id?: string | null
   source?: 'candles'
   candles?: CandleFiles
+  run_day?: RunDay
+}
+export interface RunDay {
+  run_id: string
+  held: boolean
+  data_source: 'store' | 'archive' | 'candles' | null
 }
 export interface ReplayPosition {
   leg: number

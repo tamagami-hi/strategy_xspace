@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
-import type { CandleFiles, CandleFuture, DaySource, NewReplay, ReplayChain, ReplayGrid } from '../api/types/replay'
+import type { CandleFiles, CandleFuture, DaySource, NewReplay, ReplayChain, ReplayGrid, RunDay } from '../api/types/replay'
 import { replayStore, useKeptReplay } from './replayStore'
 
 export interface OpenAsked {
@@ -33,6 +33,10 @@ function candleParts(candles: CandleFiles | undefined) {
   return { noChain: candles?.no_chain ?? null, candleFutures: candles?.futures ?? [], noFutures: candles?.no_futures ?? null }
 }
 const ELSEWHERE = 'An older replay of yours was closed first.'
+
+function notInRun(date: string, runDay: RunDay | undefined) {
+  return runDay?.held === false ? `The run holds no day on ${date}, so it opened as the picker opens a day without a run.` : null
+}
 
 function goneAlready(error: unknown) {
   if (!(error instanceof ApiError && error.status === NOT_FOUND)) {
@@ -76,7 +80,7 @@ export function useReplaySession() {
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
       const bar = asked.strategy?.bar_timeframe ?? null
       const session = opened.source === 'candles' ? { ...kept, source: opened.source, bar, ...candleParts(opened.candles) } : kept
-      replayStore.hold(session, opened.closed_replay_id ? ELSEWHERE : said)
+      replayStore.hold(session, notInRun(date, opened.run_day) ?? (opened.closed_replay_id ? ELSEWHERE : said))
     } catch (error) {
       setProblem(error as Error)
       if (isMarketOpen(error as Error)) {

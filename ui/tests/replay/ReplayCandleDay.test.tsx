@@ -287,6 +287,7 @@ describe('candle days in the picker', () => {
         bar_timeframe: '5m',
         candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers' },
       },
+      run_id: 'run1',
     })
   })
 
@@ -314,6 +315,7 @@ describe('candle days in the picker', () => {
         bar_timeframe: '1m',
         candles: { path: 'colour', slippage_paise: 50, iv: 'fyers' },
       },
+      run_id: 'run1',
     })
   })
 
@@ -334,6 +336,7 @@ describe('candle days in the picker', () => {
         capital_paise: 50_000_000,
         include_untrusted_days: false,
       },
+      run_id: 'run1',
     })
   })
 

@@ -1,4 +1,5 @@
 use super::candle_open::{candles_asked, open_candles};
+use super::run_day::as_the_run_s_day;
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
 use crate::db::{settings, tables};
@@ -33,6 +34,7 @@ use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
+use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -41,6 +43,8 @@ pub struct NewReplay {
     pub underlying: String,
     pub source: Option<String>,
     pub strategy: Option<AttachBody>,
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
 }
 
 type DayOpened = (Option<DayColumns>, Option<Attached>);
@@ -168,8 +172,22 @@ pub async fn open(
     Body(body): Body<NewReplay>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let date = parse_date(&body.date).ok_or_else(|| refused("date", "not a date"))?;
+    let (body, run_day) = as_the_run_s_day(&state, &signed, body, date).await?;
+    let (status, Json(mut answer)) = opened_day(&state, &signed, &body, date).await?;
+    if let Some(run_day) = run_day {
+        answer["run_day"] = run_day;
+    }
+    Ok((status, Json(answer)))
+}
+
+async fn opened_day(
+    state: &AppState,
+    signed: &SignedIn,
+    body: &NewReplay,
+    date: Date,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
     if candles_asked(body.source.as_deref())? {
-        return open_candles(&state, &signed, &body, date).await;
+        return open_candles(state, signed, body, date).await;
     }
     let indices = state
         .sources
@@ -177,14 +195,14 @@ pub async fn open(
         .ok_or_else(unconfigured)?
         .archive
         .join(INDICES);
-    let most = most_replays(&state).await?;
+    let most = most_replays(state).await?;
     let index = Underlying::from_name(&body.underlying)
         .filter(|underlying| indices.join(underlying.name()).is_dir());
     let watching = match index {
-        Some(underlying) => index_day(&state, &signed, &body, underlying, date).await?,
-        None => stock_day(&state, &signed, &body, date).await?,
+        Some(underlying) => index_day(state, signed, body, underlying, date).await?,
+        None => stock_day(state, signed, body, date).await?,
     };
-    let answer = session_opened(&state, &signed, most, watching).await?;
+    let answer = session_opened(state, signed, most, watching).await?;
     Ok((StatusCode::CREATED, Json(answer)))
 }
 

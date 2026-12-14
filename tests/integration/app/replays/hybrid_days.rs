@@ -70,7 +70,7 @@ async fn replayed(app: &TestApp, auth: &Auth, body: Value) -> (Vec<Value>, Value
     super::attached::wait_for(&heard, "end").await;
     let fills = heard.rows("fill", "fills").iter().map(fill_of).collect();
     heard.hang_up();
-    (fills, reply.body["source"].clone())
+    (fills, reply.body)
 }
 
 fn strategy_body(strategy: Uuid, settings: Value) -> Value {
@@ -96,8 +96,8 @@ async fn a_hybrid_stock_run_s_candle_day_replays_on_candles_as_the_run_walked_it
         "date": CANDLE_DAY, "underlying": "M&M", "source": "candles",
         "strategy": strategy_body(strategy, candles),
     });
-    let (fills, source) = replayed(&app, &admin, body).await;
-    assert_eq!(source, "candles");
+    let (fills, answer) = replayed(&app, &admin, body).await;
+    assert_eq!(answer["source"], "candles");
     assert_eq!(fills, wanted);
     app.stop().await;
 }
@@ -112,8 +112,66 @@ async fn a_hybrid_stock_run_s_archive_day_replays_per_second_by_the_run_s_fill_m
         "date": SECOND_DAY, "underlying": "M&M",
         "strategy": strategy_body(strategy, seconds),
     });
-    let (fills, source) = replayed(&app, &admin, body).await;
-    assert_eq!(source, Value::Null);
+    let (fills, answer) = replayed(&app, &admin, body).await;
+    assert_eq!(answer["source"], Value::Null);
     assert_eq!(fills, wanted);
+    app.stop().await;
+}
+
+fn as_clicked_on_its_candle_day(strategy: Uuid) -> Value {
+    let candles = json!({
+        "fill_model": "next_bar_open", "fill_delay_seconds": 0, "bar_timeframe": "1m",
+        "candles": { "path": "colour", "slippage_paise": 50 },
+    });
+    json!({ "underlying": "M&M", "source": "candles", "strategy": strategy_body(strategy, candles) })
+}
+
+fn as_clicked_on_its_archive_day(strategy: Uuid) -> Value {
+    let seconds = json!({ "fill_model": "next_touch", "fill_delay_seconds": 1 });
+    json!({ "underlying": "M&M", "strategy": strategy_body(strategy, seconds) })
+}
+
+fn on(mut body: Value, date: &str, run: Uuid) -> Value {
+    body["date"] = json!(date);
+    body["run_id"] = json!(run);
+    body
+}
+
+#[tokio::test]
+async fn a_hybrid_run_s_other_date_opens_from_its_own_source_with_the_run_s_settings() {
+    let (app, admin, strategy, run) = hybrid_run().await;
+    let archive_day = on(as_clicked_on_its_candle_day(strategy), SECOND_DAY, run);
+    let (fills, answer) = replayed(&app, &admin, archive_day).await;
+    assert_eq!(answer["source"], Value::Null);
+    let said = json!({ "run_id": run, "held": true, "data_source": "archive" });
+    assert_eq!(answer["run_day"], said);
+    assert_eq!(fills, run_fills(&app, &admin, run, false).await);
+    let candle_day = on(as_clicked_on_its_archive_day(strategy), CANDLE_DAY, run);
+    let (fills, answer) = replayed(&app, &admin, candle_day).await;
+    assert_eq!(answer["source"], "candles");
+    let said = json!({ "run_id": run, "held": true, "data_source": "candles" });
+    assert_eq!(answer["run_day"], said);
+    assert_eq!(fills, run_fills(&app, &admin, run, true).await);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_date_outside_the_run_opens_as_the_picker_asks_and_says_so() {
+    let (app, admin, strategy, _) = hybrid_run().await;
+    let mut one_day = over_both_days(strategy);
+    one_day["date_from"] = json!(SECOND_DAY);
+    let posted = post_run(&app, &admin, one_day).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let second: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(ended(&app, second).await, ("done".to_string(), None));
+    let outside = on(as_clicked_on_its_archive_day(strategy), CANDLE_DAY, second);
+    let (_, answer) = replayed(&app, &admin, outside).await;
+    assert_eq!(answer["source"], Value::Null);
+    let said = json!({ "run_id": second, "held": false, "data_source": null });
+    assert_eq!(answer["run_day"], said);
+    let without = json!({ "date": CANDLE_DAY, "underlying": "M&M" });
+    let reply = post(&app, &admin, without).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    assert!(reply.body.get("run_day").is_none(), "{}", reply.text);
     app.stop().await;
 }

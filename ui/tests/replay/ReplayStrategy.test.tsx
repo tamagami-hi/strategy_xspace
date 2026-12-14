@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { state, stubFrames } from './fixtures'
-import { DAY, PATH, PICKING, SESSION, UNHELD_SESSION, pickTheStraddle, pressWatch, replayRoutes, sender, watch } from './page'
+import { DAY, PATH, PICKING, SESSION, UNHELD_SESSION, openedReply, pickTheStraddle, pressWatch, replayRoutes, sender, watch } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -217,8 +217,20 @@ describe('a strategy in the replay', () => {
         capital_paise: 50_000_000,
         include_untrusted_days: true,
       },
+      run_id: 'run1',
     })
     expect(await screen.findByText(`Watching ${DAY}, NIFTY, with straddle, version 2, excl. brokerage`)).toBeInTheDocument()
+    expect(screen.queryByText(/holds no day on/)).not.toBeInTheDocument()
+  })
+
+  it("says so when the run holds no day on the date the server opened", async () => {
+    const outside = openedReply('r1', { run_day: { run_id: 'run1', held: false, data_source: null } })
+    const { sent } = renderAt(RUN_PATH, replayRoutes({ ...WITH_RUN, 'POST /api/v1/replays': json(outside, 201) }))
+    await screen.findByText("Attaches the run's strategy: straddle, version 2")
+    await pressWatch()
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ run_id: 'run1' })
+    expect(await screen.findByText(`The run holds no day on ${DAY}, so it opened as the picker opens a day without a run.`)).toBeInTheDocument()
   })
 
   it("watches without a run's strategy during the session, and says so", async () => {
