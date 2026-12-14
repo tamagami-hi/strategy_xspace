@@ -6,6 +6,7 @@ import { tradesText } from '../format/positions'
 import styles from '../styles/results.module.css'
 import { settingsText, withChoice } from './panelState'
 import { valueText } from './Tiles'
+import { netBasis } from './tileViews'
 
 export const BASE_VIEW = 'Base view'
 
@@ -13,7 +14,8 @@ function detailOf(row: AdjustmentRow) {
   const { net_pnl: net, trades, win_rate: rate, max_drawdown: drawdown } = row.metrics
   const analysis = row.analysis_status ? `, analysis ${row.analysis_status}` : ''
   const traded = tradesText({ ...row.metrics, trades })
-  return `net ${valueText(net)}, ${traded}; win rate ${valueText(rate)}, drawdown ${valueText(drawdown)}${analysis}`
+  const basis = netBasis(row.metrics)
+  return `net ${valueText(net)}${basis ? ` ${basis}` : ''}, ${traded}; win rate ${valueText(rate)}, drawdown ${valueText(drawdown)}${analysis}`
 }
 
 export function ViewPicker({ run, view, onView }: { run: string; view: string; onView: (view: string) => void }) {

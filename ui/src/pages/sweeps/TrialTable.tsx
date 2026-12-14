@@ -6,6 +6,7 @@ import { type ListFilter, ListView } from '../../components/ListView'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
 import styles from '../../styles/sweepResult.module.css'
+import { netBasis } from '../../results/tileViews'
 import { MetricCell } from '../runs/runColumns'
 import { useKept } from '../shell/kept'
 import { COUNTS_TRADES, objectiveOf } from './objectives'
@@ -104,7 +105,12 @@ export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[]) {
         key === 'trades' ? (
           counted(trial.metrics?.trades?.value ?? null, unitOf(trial))
         ) : (
-          <MetricCell metric={trial.metrics?.[key]} basis={basis === 'trades' ? unitOf(trial) : basis} toned={key} />
+          <MetricCell
+            metric={trial.metrics?.[key]}
+            basis={basis === 'trades' ? unitOf(trial) : basis}
+            label={key === 'net_pnl' && trial.metrics ? netBasis(trial.metrics) : undefined}
+            toned={key}
+          />
         ),
     })),
     {

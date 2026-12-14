@@ -147,10 +147,10 @@ describe('the sweep result', () => {
       'Maximum drawdown',
       'Run',
     ])
-    expect(table).toHaveTextContent('₹900.00 7 days')
+    expect(table).toHaveTextContent('₹900.00 excl. brokerage, 7 days')
     expect(within(table).getAllByRole('link', { name: 'Open' })[0]).toHaveAttribute('href', '/runs/t2')
     const rows = within(table).getAllByRole('row')
-    expect(rows[3]).toHaveTextContent('unknown 7 days')
+    expect(rows[3]).toHaveTextContent('unknown excl. brokerage, 7 days')
   })
 
   it('adds the objective as a column when it is not a headline one', async () => {

@@ -52,6 +52,14 @@ export type TileLine = readonly [key: string, label: string, sample: string]
 
 const FLOORED: Record<string, string> = { charges: 'at least', net_pnl: 'at most', charges_by_component: '' }
 const BROKERAGE_AT_LEAST = 'brokerage at least'
+const NET_FLOORED = 'with brokerage at least'
+
+export function netBasis(metrics: { labels: string[] }) {
+  if (metrics.labels.includes(EXCL_BROKERAGE)) {
+    return EXCL_BROKERAGE
+  }
+  return metrics.labels.includes(BROKERAGE_FLOOR) ? NET_FLOORED : undefined
+}
 
 function floored(key: string, metrics: Metrics) {
   return key in FLOORED && metrics.labels.includes(BROKERAGE_FLOOR)

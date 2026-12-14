@@ -5,11 +5,11 @@ import type { RunSummary } from '../../api/types/runs'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
 import { tradeUnit, tradesText } from '../../format/positions'
-import { valueText } from '../../results/Tiles'
-import { toneOf } from '../../results/tileViews'
+import { BROKERAGE_FLOOR, EXCL_BROKERAGE, valueText } from '../../results/Tiles'
+import { netBasis, toneOf } from '../../results/tileViews'
 import styles from '../../styles/runs.module.css'
 
-const EXCL_BROKERAGE = 'excl. brokerage'
+const IN_NET = new Set([EXCL_BROKERAGE, BROKERAGE_FLOOR])
 
 export interface Headlined {
   metrics: Metrics | null
@@ -46,17 +46,13 @@ export function MetricCell({ metric, basis, label, toned }: CellOf): ReactNode {
   )
 }
 
-function netLabel(metrics: Metrics) {
-  return metrics.labels.includes(EXCL_BROKERAGE) ? EXCL_BROKERAGE : undefined
-}
-
 export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
   return [
     {
       key: 'net',
       header: 'Net P&L',
       rem: 11,
-      cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netLabel(metrics)} toned="net_pnl" />,
+      cell: ({ metrics }) => metrics && <MetricCell metric={metrics.net_pnl} basis="days" label={netBasis(metrics)} toned="net_pnl" />,
     },
     { key: 'trades', header: 'Trades', rem: 11, text: 'line', cell: ({ metrics }) => metrics && tradesText(metrics) },
     {
@@ -76,7 +72,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
       header: 'Notes',
       rem: 16,
       text: 'wrap',
-      cell: ({ metrics }) => metrics?.labels.filter((label) => label !== EXCL_BROKERAGE).join('; '),
+      cell: ({ metrics }) => metrics?.labels.filter((label) => !IN_NET.has(label)).join('; '),
     },
   ]
 }

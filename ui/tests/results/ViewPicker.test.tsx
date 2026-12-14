@@ -48,7 +48,7 @@ describe('the view picker', () => {
     })
     expect(item).toHaveAttribute('aria-checked', 'false')
     expect(item).toHaveAccessibleDescription(
-      'net -₹10,410.01, 7 positions, 14 legs; win rate 69.2%, drawdown ₹10,408.47, analysis queued',
+      'net -₹10,410.01 excl. brokerage, 7 positions, 14 legs; win rate 69.2%, drawdown ₹10,408.47, analysis queued',
     )
     await userEvent.click(item)
     expect(onView).toHaveBeenCalledWith('a1')
@@ -67,6 +67,14 @@ describe('the view picker', () => {
     picker('base', [{ ...ROW, analysis_status: null }])
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
     expect(await screen.findByRole('menuitemradio', { name: /^slippage/ })).toHaveAccessibleDescription(
+      'net -₹10,410.01 excl. brokerage, 7 positions, 14 legs; win rate 69.2%, drawdown ₹10,408.47',
+    )
+  })
+
+  it("names no brokerage basis when the view's brokerage was charged in full", async () => {
+    picker('base', [{ ...ROW, analysis_status: null, metrics: { ...metrics(-1041001, 7, []), family_trials: 2 } }])
+    await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
+    expect(await screen.findByRole('menuitemradio', { name: /^slippage/ })).toHaveAccessibleDescription(
       'net -₹10,410.01, 7 positions, 14 legs; win rate 69.2%, drawdown ₹10,408.47',
     )
   })
@@ -75,7 +83,7 @@ describe('the view picker', () => {
     picker('base', [{ ...ROW, metrics: { ...metrics(-1041001, 1), family_trials: 1 } }])
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
     expect(await screen.findByRole('menuitemradio', { name: /^slippage/ })).toHaveAccessibleDescription(
-      /^net -₹10,410\.01, 1 position, 2 legs;/,
+      /^net -₹10,410\.01 excl\. brokerage, 1 position, 2 legs;/,
     )
   })
 })
