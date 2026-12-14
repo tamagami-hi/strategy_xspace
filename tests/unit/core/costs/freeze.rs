@@ -22,6 +22,10 @@ fn an_order_above_the_freeze_quantity_counts_as_one_order_per_slice() {
     );
     assert_eq!(sliced.slices(1_950), [(1, 1_800), (1, 150)]);
     assert_eq!(nifty().slicing(OPTION, before, 3_600).orders, 2);
+    assert_eq!(
+        nifty().slicing(OPTION, before, 3_600).slices(3_600),
+        [(2, 1_800), (0, 0)]
+    );
     assert_eq!(nifty().slicing(OPTION, before, 3_601).orders, 3);
     assert_eq!(nifty().slicing(OPTION, before, 1_800).orders, 1);
     let raised = nifty().slicing(OPTION, date!(2026 - 10 - 05), 1_950);

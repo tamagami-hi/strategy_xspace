@@ -95,7 +95,8 @@ impl Slicing {
         match self.freeze {
             Some(freeze) if quantity > freeze.qty => {
                 let full = quantity.div_euclid(freeze.qty);
-                [(full, freeze.qty), (1, quantity.rem_euclid(freeze.qty))]
+                let rest = quantity.rem_euclid(freeze.qty);
+                [(full, freeze.qty), (i64::from(rest != 0), rest)]
             }
             _ => [(1, quantity), (0, 0)],
         }

@@ -277,6 +277,24 @@ fn a_nifty_order_above_the_freeze_quantity_pays_brokerage_on_each_slice() {
 }
 
 #[test]
+fn an_exact_multiple_of_the_freeze_quantity_pays_brokerage_on_its_slices_only() {
+    let sell = trade(
+        date!(2026 - 10 - 01),
+        Exchange::Nse,
+        OPTION,
+        Side::Sell,
+        500,
+        3_600,
+    );
+    let sliced = charge(&crate::costs::support::frozen("NIFTY"), &sell);
+    assert_eq!(sliced.components.brokerage, Some(4_000 * NANO));
+    assert_eq!(
+        sliced.brokerage_slicing.map(|slicing| slicing.orders),
+        Some(2)
+    );
+}
+
+#[test]
 fn a_sell_row_and_a_both_row_from_one_date_leave_that_component_unknown() {
     let mut rows = seeded_charges().to_vec();
     let stt = rows
