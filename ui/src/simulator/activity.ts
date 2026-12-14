@@ -1,4 +1,4 @@
-import type { BookLeg, BookSide, ManualBook } from '../api/types/book'
+import type { BookLeg, BookSide, ManualBook, OrderFilled } from '../api/types/book'
 import type { Mark } from '../charts/fillMarks'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
@@ -27,6 +27,16 @@ function ofLeg(leg: BookLeg, underlying: string): Happened[] {
     return { key: `${leg.id} out ${at}`, ts: exit.ts, side, text: `${DONE[side]} ${lotsText(exit.lots)} of ${name} at ${formatRupees(exit.price_paise)}, realised ${realised}` }
   })
   return [entry, ...exits]
+}
+
+function ageText({ ts, price_ts: priced, price_age_seconds: age }: OrderFilled) {
+  const price = `its last price at ${istSeconds(priced)}`
+  return age === 0 ? `${price}, the order’s own second` : `${price}, ${age} s before the order at ${istSeconds(ts)}`
+}
+
+export function filledText(filled: OrderFilled, underlying: string) {
+  const name = bookName(underlying, filled.instrument)
+  return `${DONE[filled.side]} ${lotsText(filled.lots)} of ${name} at ${formatRupees(filled.price_paise)}, ${ageText(filled)}`
 }
 
 export function activityOf(book: ManualBook | null, underlying: string): Happened[] {

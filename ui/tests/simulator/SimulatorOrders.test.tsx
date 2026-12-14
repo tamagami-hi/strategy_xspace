@@ -66,6 +66,23 @@ describe('the simulator book', () => {
     expect(row).toHaveTextContent('09:15:00')
   })
 
+  it('names the age of the price an order filled at', async () => {
+    const old = filled(bookOf(0, [BOUGHT]), { price_ts: at(0) - 2_000, price_age_seconds: 2 })
+    await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': json(old) }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    expect(await screen.findByRole('status', { name: 'The last fill' })).toHaveTextContent(
+      'Bought 1 lot of NIFTY 25,000 CE 2026-11-03 at ₹101.70, its last price at 09:14:58, 2 s before the order at 09:15:00',
+    )
+  })
+
+  it('says an order filled at a price of its own second', async () => {
+    await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [BOUGHT]))) }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    expect(await screen.findByRole('status', { name: 'The last fill' })).toHaveTextContent('at ₹101.70, its last price at 09:15:00, the order’s own second')
+  })
+
   it('sells as many lots as the strike asks for', async () => {
     const routes = simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [SOLD]))) })
     const { sent } = await simulate(routes)

@@ -38,6 +38,7 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     assert_eq!(bought.body["price_paise"], entry, "{}", bought.text);
     assert_eq!(bought.body["ts"], second * 1_000);
     assert_eq!(bought.body["price_ts"], oracle.second(FRAME) * 1_000);
+    assert_eq!(bought.body["price_age_seconds"], MID_MINUTE);
     assert_eq!(bought.body["quantity"], NIFTY_LOT);
     assert_eq!(bought.body["security_id"], Value::Null);
     let step = json!({"action": "step", "seconds": MINUTE});

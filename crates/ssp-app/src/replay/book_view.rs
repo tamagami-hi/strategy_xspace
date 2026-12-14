@@ -130,6 +130,7 @@ pub fn fill_view(filled: &Filled<'_>, book: Value) -> Value {
     json!({
         "ts": filled.second * MILLIS,
         "price_ts": filled.price_ms,
+        "price_age_seconds": filled.second.saturating_sub(filled.price_ms / MILLIS),
         "instrument": instrument_view(&order.instrument),
         "security_id": order.security_id,
         "side": side_name(order.side),

@@ -68,6 +68,7 @@ export interface OrderAsked {
 export interface OrderFilled {
   ts: number
   price_ts: number
+  price_age_seconds: number
   instrument: BookInstrument
   security_id: number | null
   side: BookSide

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { usePlaceOrder } from '../api/queries/book'
-import type { OrderAsked } from '../api/types/book'
+import type { OrderAsked, OrderFilled } from '../api/types/book'
 import { Tabs } from '../components/Tabs'
 import { Problems } from '../pages/admin/Problems'
 import type { PickerDay } from '../replay/pickerDays'
@@ -12,6 +12,7 @@ import { useReplayMoves } from '../replay/useReplayMoves'
 import type { ReplaySession } from '../replay/useReplaySession'
 import { useReplayStream } from '../replay/useReplayStream'
 import styles from '../styles/simulator.module.css'
+import { filledText } from './activity'
 import { AnalysisSide } from './AnalysisSide'
 import { ChainTab } from './ChainTab'
 import { PositionsTab } from './PositionsTab'
@@ -26,18 +27,24 @@ const LEFT_TABS: readonly (readonly [LeftTab, string])[] = [
 function useOrders(id: string) {
   const placing = usePlaceOrder()
   const [refused, setRefused] = useState<Error | null>(null)
+  const [last, setLast] = useState<OrderFilled | null>(null)
   const flying = useRef(new Map<string, string>())
+  const booked = (filled: OrderFilled) => {
+    setLast(filled)
+    replayStore.booked(id, filled.book)
+  }
   const order = (asked: OrderAsked) => {
     setRefused(null)
+    setLast(null)
     const same = JSON.stringify(asked)
     const key = flying.current.get(same) ?? crypto.randomUUID()
     flying.current.set(same, key)
     placing
       .mutateAsync({ id, order: { ...asked, key } })
-      .then((filled) => replayStore.booked(id, filled.book), setRefused)
+      .then(booked, setRefused)
       .finally(() => flying.current.delete(same))
   }
-  return { order, refused }
+  return { order, refused, last }
 }
 
 function useLeftOut() {
@@ -66,7 +73,7 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
   useKeys(moves, grid.step_seconds ?? 1)
-  const { order, refused } = useOrders(id)
+  const { order, refused, last } = useOrders(id)
   const { left, leave } = useLeftOut()
   const [tab, setTab] = useState<LeftTab>('chain')
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
@@ -96,6 +103,11 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
       <div className={styles.sides}>
         <section className={styles.panel} aria-label="Chain and positions">
           <Problems error={refused} />
+          {last && (
+            <p role="status" aria-label="The last fill" className={styles.note}>
+              {filledText(last, session.underlying)}
+            </p>
+          )}
           <Tabs label="The book" tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
             {tab === 'chain' ? (
               <ChainTab session={session} state={state} onOrder={shown} />
