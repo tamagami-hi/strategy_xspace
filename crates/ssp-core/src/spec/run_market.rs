@@ -196,7 +196,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         let own = filter.and_then(|vix| vix.origin.as_deref());
         let own = own.unwrap_or(CANONICAL_SOURCE);
         let name = origin.unwrap_or(CANONICAL_SOURCE);
-        let scaled = if name == own {
+        let scaled = if name == own || self.strategy.candle_frames.is_some() {
             self.now.vix
         } else {
             let named = self.named_vix.iter().find(|(named, _)| named == name);

@@ -10,7 +10,7 @@ use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
 use super::run::{applied, backtestable, checked, labelled_view, record};
 use super::session::traded_underlying;
-use super::vix::VixSource;
+use super::vix::{VixSource, reads_india_vix_file};
 use super::walk::{Feed, walk_wave};
 use super::write::write_run;
 use crate::candles::names::Timeframe;
@@ -222,7 +222,8 @@ pub(super) fn path_source_on(
         .at(timeframe)
         .with_sessions(sessions.into())
         .with_iv(candles.iv)
-        .with_minutes(reads_volume(document)))
+        .with_minutes(reads_volume(document))
+        .with_vix(reads_india_vix_file(document)))
 }
 
 pub fn candle_timeframe(bar: Option<BarTimeframe>) -> Result<Timeframe, RunError> {
@@ -262,13 +263,6 @@ pub(super) fn reads_volume(document: &Document) -> bool {
     programs(document).iter().any(|program| {
         program.weighs_volume() || program.extra_columns().contains(&ExtraColumn::Volume)
     })
-}
-
-pub(super) fn reads_vix(document: &Document) -> bool {
-    document.filters.vix.is_some()
-        || programs(document)
-            .iter()
-            .any(|program| !program.vix_origins().is_empty())
 }
 
 struct Walking<'a> {

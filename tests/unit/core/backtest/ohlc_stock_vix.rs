@@ -1,5 +1,5 @@
 use crate::backtest::ohlc_stock_support::{
-    DAY, ENTRY_MS, EXIT_MS, equity, fills_of, run_document_in, sids, stock_bench,
+    DAY, ENTRY_MS, EXIT_MS, equity, fills_of, option, run_document_in, sids, stock_bench,
 };
 use crate::backtest::ohlc_support::{SLIPPAGE, ohlc_fields, on_a_stock};
 use crate::candles::support::ohlc;
@@ -81,4 +81,30 @@ fn a_stock_strategy_s_condition_reads_india_vix_and_unknown_without_its_file() {
         Some((Side::Buy, ENTRY_MS - 45_000))
     );
     assert!(entering(&sids(), "vix > 0").is_empty());
+}
+
+#[test]
+fn a_stock_option_strategy_reads_india_vix_from_its_own_minute_file_not_its_chain_s() {
+    let mut document = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
+    document["filters"]["vix"] = json!({ "op": "above", "value_x100": 1_100, "at": "entry" });
+    let read = |root: &Path| {
+        let bench = stock_bench();
+        let run = (ohlc_fields(DAY, DAY), SLIPPAGE);
+        let (folder, result) = run_document_in(root, &bench, ("INFY", document.clone()), run);
+        result.unwrap();
+        vix_of(&read_table(&folder.path().join(DAILY_FILE)).unwrap())
+    };
+    assert_eq!(
+        read(with_india_vix().path()),
+        [(Some(1_250), Some(1_290), Some(1_300))]
+    );
+    assert_eq!(read(&sids()), [(None, None, None)]);
+}
+
+#[test]
+fn a_stock_strategy_s_vix_filter_naming_an_index_reads_india_vix_s_own_minute_file() {
+    let mut document = filtered();
+    document["filters"]["vix"]["origin"] = json!("BANKNIFTY");
+    let (_, daily) = run(with_india_vix().path(), document);
+    assert_eq!(vix_of(&daily), [(Some(1_250), Some(1_290), Some(1_300))]);
 }

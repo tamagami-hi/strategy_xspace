@@ -37,18 +37,6 @@ pub(super) fn refuse_document(
             "an earlier day's value on candles {LATER}"
         )));
     }
-    let named_vix = compiled
-        .iter()
-        .flat_map(|program| program.vix_origins().to_vec())
-        .chain(document.filters.vix.as_ref().map(|vix| vix.origin.clone()))
-        .flatten()
-        .any(|origin| origin != super::matrix::name(document));
-    if named_vix {
-        return Err(unsupported(
-            "an ohlc run reads India VIX from its own chain file's candles, not another's"
-                .to_string(),
-        ));
-    }
     if candles.iv.is_none() && compiled.iter().any(Program::reads_atm_iv) {
         return Err(unsupported(
             "the document reads atm_iv, so the run needs candles.iv: fyers, black76 or black76_frames"

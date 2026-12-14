@@ -4,6 +4,8 @@ use crate::archive::layout::Underlying;
 use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, ClockError, DaySource, Opens};
+use crate::spec::document::{Document, Underlying as Traded};
+use crate::spec::expr_texts::programs;
 use crate::store::day_source::{StoreAccess, StoredDaySource};
 use std::path::Path;
 use std::sync::Arc;
@@ -105,9 +107,9 @@ impl VixDay {
         match self {
             Self::Missing => None,
             Self::Chain(day) => Some(Read::Columns(day)),
-            Self::Sources(day) => match (day.chain(), day.candle_vix()) {
-                (Some(chain), _) => Some(Read::Columns(chain)),
-                (None, vix) => vix.map(Read::Candles),
+            Self::Sources(day) => match day.candle_vix() {
+                Some(vix) => Some(Read::Candles(vix)),
+                None => day.chain().map(Read::Columns),
             },
         }
     }
@@ -137,6 +139,26 @@ impl VixDay {
     }
 }
 
+pub fn reads_vix(document: &Document) -> bool {
+    document.filters.vix.is_some()
+        || programs(document)
+            .iter()
+            .any(|program| !program.vix_origins().is_empty())
+}
+
+pub fn reads_india_vix_file(document: &Document) -> bool {
+    let traded = super::matrix::name(document);
+    match &document.underlying {
+        Traded::Stock { .. } => reads_vix(document),
+        Traded::Index { .. } => programs(document)
+            .iter()
+            .flat_map(|program| program.vix_origins().to_vec())
+            .chain(document.filters.vix.as_ref().map(|vix| vix.origin.clone()))
+            .flatten()
+            .any(|origin| origin != traded),
+    }
+}
+
 enum Read<'a> {
     Columns(&'a DayColumns),
     Candles(&'a CandleVix),
@@ -145,3 +167,7 @@ enum Read<'a> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/vix.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_vix.rs"]
+mod candle_tests;

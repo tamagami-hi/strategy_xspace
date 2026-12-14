@@ -10,6 +10,7 @@ use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
 use crate::candles::read::{ChainDay, read_chain};
+use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
@@ -67,6 +68,7 @@ pub struct PathSource {
     timeframe: Timeframe,
     iv: Option<IvForm>,
     minutes: bool,
+    vix: bool,
     day_budget_bytes: usize,
     sessions: Arc<[SessionRow]>,
 }
@@ -110,6 +112,7 @@ impl PathSource {
             timeframe: Timeframe::MINUTE,
             iv: None,
             minutes: false,
+            vix: false,
             day_budget_bytes: DAY_BUDGET_BYTES,
             sessions: Arc::from([]),
         })
@@ -121,6 +124,10 @@ impl PathSource {
 
     pub fn with_minutes(self, minutes: bool) -> Self {
         Self { minutes, ..self }
+    }
+
+    pub fn with_vix(self, vix: bool) -> Self {
+        Self { vix, ..self }
     }
 
     pub fn with_budget(self, day_budget_bytes: usize) -> Self {
@@ -260,7 +267,16 @@ impl Opens for PathSource {
     type Day = SourceDays;
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let walked = self.walk(&self.read(date)?);
+        let day = self.read(date)?;
+        let walked = self.walk(&day);
+        let walked = match self.vix {
+            true => {
+                let read = (self.timeframe, self.close_of(&day));
+                let vix = CandleVix::read(&self.root, date, read, self.order)?;
+                walked.with_candle_vix(vix.unwrap_or_default())
+            }
+            false => walked,
+        };
         within_budget(walked.heap_bytes(), self.day_budget_bytes)?;
         Ok(walked)
     }

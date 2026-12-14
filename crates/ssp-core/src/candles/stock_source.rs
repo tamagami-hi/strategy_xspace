@@ -302,9 +302,9 @@ impl StockSource {
             }
             false => walked,
         };
-        Ok(match self.own_vix(date)? {
-            Some(vix) => walked.with_candle_vix(vix),
-            None => walked,
+        Ok(match self.vix {
+            true => walked.with_candle_vix(self.india_vix(date)?),
+            false => walked,
         })
     }
 
@@ -322,16 +322,10 @@ impl StockSource {
         }
     }
 
-    fn own_vix(&self, date: Date) -> Result<Option<CandleVix>, PathDayError> {
-        match self.vix && self.chain.is_none() {
-            true => CandleVix::read(
-                &self.root,
-                date,
-                (self.timeframe, self.close_on(date)),
-                self.order,
-            ),
-            false => Ok(None),
-        }
+    fn india_vix(&self, date: Date) -> Result<CandleVix, PathDayError> {
+        let read = (self.timeframe, self.close_on(date));
+        let vix = CandleVix::read(&self.root, date, read, self.order)?;
+        Ok(vix.unwrap_or_default())
     }
 }
 

@@ -303,18 +303,3 @@ fn a_stock_option_strategy_enters_on_its_chain_s_straddle_vwap() {
     );
     assert_eq!(entering(r#"straddle("atm") > 2 * straddle_vwap("atm")"#), 0);
 }
-
-#[test]
-fn a_stock_option_strategy_reads_india_vix_from_its_chain_file() {
-    let mut document = on_a_stock("INFY", json!([option("pe", "PE", "sell")]));
-    document["filters"]["vix"] = json!({ "op": "above", "value_x100": 1_100, "at": "entry" });
-    let fields = ohlc_fields(DAY, DAY);
-    let (folder, result) = run_document(&stock_bench(), ("INFY", document), fields, SLIPPAGE);
-    assert_eq!(result.unwrap().days_traded, 1);
-    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
-    let vix: Vec<_> = days
-        .iter()
-        .map(|day| (day.vix_open, day.vix_entry, day.vix_close))
-        .collect();
-    assert_eq!(vix, [(Some(1_250), Some(1_290), Some(1_292))]);
-}

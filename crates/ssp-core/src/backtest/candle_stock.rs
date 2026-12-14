@@ -1,10 +1,10 @@
 use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
 use super::candle_bars::DayBars;
-use super::candle_run::{candle_timeframe, reads_vix, reads_volume};
+use super::candle_run::{candle_timeframe, reads_volume};
 use super::days::{Simulated, Wave};
 use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
 use super::session::RunDays;
-use super::vix::VixSource;
+use super::vix::{VixSource, reads_india_vix_file};
 use super::walk::{Feed, walk_wave};
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
@@ -106,7 +106,7 @@ pub(super) fn stock_walker(
         .at(timeframe)
         .with_sessions(sessions.clone())
         .with_traded(traded)
-        .with_vix(reads_vix(document))
+        .with_vix(reads_india_vix_file(document))
         .with_chain(|chain| {
             chain
                 .at(timeframe)
