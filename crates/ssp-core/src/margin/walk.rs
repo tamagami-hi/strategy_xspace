@@ -4,7 +4,7 @@ use super::position::Position;
 use super::sessions::sessions_to;
 use super::unknown::Unknown;
 use crate::clock::unix_second;
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::span::folder::SpanFolder;
@@ -19,6 +19,7 @@ const DELIVERY_SESSIONS: usize = 4;
 pub struct Given<'a> {
     pub trades: &'a [Trade],
     pub days: &'a [ViewDay],
+    pub kind: UnderlyingKind,
     pub exchange: Exchange,
     pub sessions: &'a [SessionRow],
     pub holidays: &'a [HolidayRow],
@@ -63,10 +64,13 @@ impl Given<'_> {
     }
 }
 
-pub(super) fn positions_of(trades: &[Trade]) -> Result<Vec<Position>, MarginError> {
+pub(super) fn positions_of(
+    trades: &[Trade],
+    kind: UnderlyingKind,
+) -> Result<Vec<Position>, MarginError> {
     trades
         .iter()
-        .map(|trade| Position::of(trade).ok_or(MarginError::Trade(trade.trade_id)))
+        .map(|trade| Position::of(trade, kind).ok_or(MarginError::Trade(trade.trade_id)))
         .collect()
 }
 
@@ -75,7 +79,7 @@ pub fn margin_days(
     progress: &mut dyn FnMut(usize, usize),
     stop: &AtomicBool,
 ) -> Result<Walked, MarginError> {
-    let positions = positions_of(given.trades)?;
+    let positions = positions_of(given.trades, given.kind)?;
     let held = |date: Date| -> Vec<&Position> {
         positions
             .iter()

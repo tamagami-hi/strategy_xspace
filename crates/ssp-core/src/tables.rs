@@ -1,4 +1,4 @@
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use time::{Date, Time};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -71,6 +71,20 @@ impl InstrumentKind {
 
     pub fn is_option(self) -> bool {
         matches!(self, Self::IndexOption | Self::StockOption)
+    }
+
+    pub fn option_on(underlying: UnderlyingKind) -> Self {
+        match underlying {
+            UnderlyingKind::Index => Self::IndexOption,
+            UnderlyingKind::Stock => Self::StockOption,
+        }
+    }
+
+    pub fn future_on(underlying: UnderlyingKind) -> Self {
+        match underlying {
+            UnderlyingKind::Index => Self::IndexFuture,
+            UnderlyingKind::Stock => Self::StockFuture,
+        }
     }
 
     fn is_index_derivative(self) -> bool {

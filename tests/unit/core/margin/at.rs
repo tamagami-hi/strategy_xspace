@@ -2,7 +2,7 @@ use crate::backtest::support::sessions;
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::margin::at::{Asked, MarginAt, margin_at};
-use crate::margin::store::{Store, amounts, equity, held, of_underlying, read_day};
+use crate::margin::store::{Store, amounts, equity, held, kind_of, of_underlying, read_day};
 use crate::margin::support::{LOT, MONTHLY, short_straddle, wings};
 use crate::margin::unknown::Unknown;
 use crate::margin::walk::MarginError;
@@ -38,6 +38,7 @@ fn at_second(store: &Store, trades: &[Trade], date: Date, second: u64) -> Margin
     let folder = store.folder();
     let sessions = sessions();
     let asked = Asked {
+        kind: kind_of(trades),
         trades,
         date,
         second,
@@ -174,6 +175,7 @@ fn a_day_with_no_session_hours_is_unknown() {
     let folder = store.folder();
     let trades = condor(None, None);
     let asked = Asked {
+        kind: kind_of(&trades),
         trades: &trades,
         date: DAY,
         second: unix_second(DAY, time!(10:00)),
@@ -195,6 +197,7 @@ fn a_trade_that_names_no_contract_is_refused() {
     let folder = store.folder();
     let sessions = sessions();
     let asked = Asked {
+        kind: kind_of(&trades),
         trades: &trades,
         date: DAY,
         second: unix_second(DAY, time!(10:00)),

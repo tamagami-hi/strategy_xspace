@@ -112,6 +112,7 @@ pub fn read_steps(
         .map(|step| {
             Attribution::new(Read {
                 view: BASE,
+                kind: stored.kind,
                 trades: &stored.trades,
                 days: &stored.days,
                 market: Market {

@@ -1,6 +1,6 @@
 use crate::backtest::support::sessions;
 use crate::clock::unix_second;
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::exposure::support::{ms, view_day};
 use crate::margin::day::MarginDay;
 use crate::margin::position::Position;
@@ -183,8 +183,22 @@ pub fn days(dates: &[Date]) -> Vec<ViewDay> {
     dates.iter().map(|date| view_day(*date, Some(0))).collect()
 }
 
+pub const STOCKS: [&str; 2] = ["M&M", "SBIN"];
+
+pub fn kind_of(trades: &[Trade]) -> UnderlyingKind {
+    let stock = trades
+        .first()
+        .is_some_and(|trade| STOCKS.contains(&trade.underlying.as_str()));
+    match stock {
+        true => UnderlyingKind::Stock,
+        false => UnderlyingKind::Index,
+    }
+}
+
 pub fn exchange_of(trades: &[Trade]) -> Exchange {
-    let held = trades.first().and_then(Position::of);
+    let held = trades
+        .first()
+        .and_then(|trade| Position::of(trade, kind_of(trades)));
     let found = held.and_then(|position| position.exchange());
     found.unwrap_or(Exchange::Nse)
 }
@@ -193,6 +207,7 @@ pub fn walked(store: &Store, trades: &[Trade], days: &[ViewDay]) -> Walked {
     let given = Given {
         trades,
         days,
+        kind: kind_of(trades),
         exchange: exchange_of(trades),
         sessions: &sessions(),
         holidays: &[],

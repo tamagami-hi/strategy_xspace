@@ -1,6 +1,9 @@
 use super::support::{attribute, base_of, rates, row_on};
+use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE};
 use crate::backtest::support::{Bench, example, fields};
-use crate::exposure::stored::write_attribution;
+use crate::exchange::UnderlyingKind;
+use crate::exposure::stored::{NO_KIND, StoredView, write_attribution};
+use crate::results::view::VIEW_DIR;
 use crate::results::view::ViewDay;
 use std::fs;
 use time::Date;
@@ -83,4 +86,22 @@ fn the_same_view_writes_the_same_files_byte_for_byte() {
         let bytes = |folder: &tempfile::TempDir| fs::read(folder.path().join(name)).unwrap();
         assert_eq!(bytes(&first), bytes(&second), "{name}");
     }
+}
+
+#[test]
+fn a_stored_view_takes_its_trades_kind_from_the_run_s_document_and_names_a_missing_one() {
+    let (_, folder) = run();
+    assert_eq!(base_of(folder.path()).kind, UnderlyingKind::Index);
+    let run_file = folder.path().join(RUN_FILE);
+    let mut record: serde_json::Value =
+        serde_json::from_slice(&fs::read(&run_file).unwrap()).unwrap();
+    record["document"]["underlying"] = serde_json::json!({ "name": "NIFTY" });
+    fs::write(&run_file, serde_json::to_vec(&record).unwrap()).unwrap();
+    let view = folder
+        .path()
+        .join(ANALYSIS_DIR)
+        .join(BASE_VIEW)
+        .join(VIEW_DIR);
+    let refused = StoredView::read(folder.path(), &view).unwrap_err();
+    assert_eq!(refused.to_string(), NO_KIND);
 }

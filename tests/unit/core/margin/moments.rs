@@ -76,7 +76,10 @@ fn busy_day() -> Vec<Trade> {
 fn moments(trades: &[Trade]) -> (Vec<Moment>, Option<i64>) {
     let store = store();
     let folder = store.folder();
-    let positions: Vec<Position> = trades.iter().map(|t| Position::of(t).unwrap()).collect();
+    let positions: Vec<Position> = trades
+        .iter()
+        .map(|t| Position::of(t, crate::exchange::UnderlyingKind::Index).unwrap())
+        .collect();
     let stays = || -> Vec<Stay<'_>> {
         let stay = |position| Stay::of(position, DAY, hours());
         positions.iter().map(stay).collect()
@@ -142,7 +145,7 @@ fn a_flat_book_blocks_no_span_and_no_elm() {
 #[test]
 fn an_expiring_option_with_no_known_exit_leaves_at_the_close() {
     let open = held(1, call(DAY, ATM), -LOT, (DAY, time!(09:20), 30_000), None);
-    let position = Position::of(&open).unwrap();
+    let position = Position::of(&open, crate::exchange::UnderlyingKind::Index).unwrap();
     let stay = Stay::of(&position, DAY, hours());
     assert_eq!(*held_between(&[stay]).end(), hours().close);
     let carried = held(
@@ -152,7 +155,7 @@ fn an_expiring_option_with_no_known_exit_leaves_at_the_close() {
         (DAY, time!(09:20), 30_000),
         None,
     );
-    let position = Position::of(&carried).unwrap();
+    let position = Position::of(&carried, crate::exchange::UnderlyingKind::Index).unwrap();
     let stay = Stay::of(&position, DAY, hours());
     assert_eq!(*held_between(&[stay]).end(), u64::MAX);
 }

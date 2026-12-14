@@ -1,7 +1,7 @@
 use crate::backtest::support::sessions;
 use crate::exchange::Exchange;
 use crate::margin::store::{
-    Store, amounts, days, equity, held, of_underlying, read_day, reasons, spans,
+    Store, amounts, days, equity, held, kind_of, of_underlying, read_day, reasons, spans,
 };
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::margin::unknown::Unknown;
@@ -228,6 +228,7 @@ fn a_day_with_no_session_row_is_unknown() {
     let store = Store::new();
     store.whole_day(DAY);
     let given = Given {
+        kind: kind_of(&short()),
         trades: &short(),
         days: &days(&[DAY]),
         exchange: Exchange::Nse,
@@ -343,6 +344,7 @@ fn a_view_whose_trades_are_of_two_exchanges_is_refused_and_no_session_is_guessed
     ];
     let walked = |trades: &[Trade], exchange: Exchange| {
         let given = Given {
+            kind: kind_of(trades),
             trades,
             days: &days(&[DAY]),
             exchange,
@@ -379,6 +381,7 @@ fn a_walk_that_is_stopped_or_holds_a_trade_of_no_contract_gives_no_days() {
     let folder = store.folder();
     let walked = |trades: &[Trade], stop: bool| {
         let given = Given {
+            kind: kind_of(trades),
             trades,
             days: &dates,
             exchange: Exchange::Nse,

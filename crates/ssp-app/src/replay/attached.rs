@@ -352,6 +352,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         Ok(MarginBook {
             second,
             date: self.day.date(),
+            kind: self.attached.document.underlying.kind(),
             exchange: exchange(&self.attached.document).map_err(|error| text(&error))?,
             trades,
             sessions: self.attached.sessions.clone(),

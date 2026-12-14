@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::chain::header::IST;
 use crate::archive::layout::MatrixKind;
-use crate::exchange::{UnderlyingKind, exchange_of};
+use crate::exchange::UnderlyingKind;
 use crate::results::trades::{OptionType, Trade};
 use crate::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
@@ -43,14 +43,7 @@ pub struct Holding {
     pub exit: Option<Exit>,
 }
 
-pub fn kind_of(underlying: &str) -> UnderlyingKind {
-    match exchange_of(UnderlyingKind::Index, underlying) {
-        Some(_) => UnderlyingKind::Index,
-        None => UnderlyingKind::Stock,
-    }
-}
-
-fn contract_of(trade: &Trade) -> Option<Contract> {
+fn contract_of(trade: &Trade, run: UnderlyingKind) -> Option<Contract> {
     if let Some(option_type) = trade.option_type {
         let side = match option_type {
             OptionType::Ce => ChainSide::Call,
@@ -62,7 +55,7 @@ fn contract_of(trade: &Trade) -> Option<Contract> {
             expiry: trade.expiry?,
         });
     }
-    let kind = match kind_of(&trade.underlying) {
+    let kind = match run {
         UnderlyingKind::Index => MatrixKind::IndexFno,
         UnderlyingKind::Stock => MatrixKind::Stocks,
     };
@@ -93,12 +86,12 @@ fn exit_of(trade: &Trade) -> Option<Exit> {
 }
 
 impl Holding {
-    pub fn of(trade: &Trade) -> Option<Self> {
+    pub fn of(trade: &Trade, run: UnderlyingKind) -> Option<Self> {
         Some(Self {
             trade: trade.trade_id,
             signed_quantity: (f64::from(trade.side.sign())) * trade.quantity as f64,
-            kind: kind_of(&trade.underlying),
-            contract: contract_of(trade)?,
+            kind: run,
+            contract: contract_of(trade, run)?,
             entry_second: second_of(trade.entry_ts)?,
             entry_date: trade.entry_date,
             entry_price: trade.entry_price,
@@ -127,12 +120,10 @@ impl Holding {
     }
 
     pub fn instrument(&self) -> InstrumentKind {
-        match (&self.contract, self.kind) {
-            (Contract::Option { .. }, UnderlyingKind::Index) => InstrumentKind::IndexOption,
-            (Contract::Option { .. }, UnderlyingKind::Stock) => InstrumentKind::StockOption,
-            (Contract::Quoted { expiry: None, .. }, _) => InstrumentKind::Equity,
-            (Contract::Quoted { .. }, UnderlyingKind::Index) => InstrumentKind::IndexFuture,
-            (Contract::Quoted { .. }, UnderlyingKind::Stock) => InstrumentKind::StockFuture,
+        match &self.contract {
+            Contract::Option { .. } => InstrumentKind::option_on(self.kind),
+            Contract::Quoted { expiry: None, .. } => InstrumentKind::Equity,
+            Contract::Quoted { .. } => InstrumentKind::future_on(self.kind),
         }
     }
 

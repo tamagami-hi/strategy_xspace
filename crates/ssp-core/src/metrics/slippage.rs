@@ -7,6 +7,7 @@ use super::value::{Metric, Unit};
 use crate::adjust::slippage::{Percentage, floored_cost_nano, in_scope, sale_floor};
 use crate::archive::chain::header::IST;
 use crate::costs::units::{NANO, ceil_div};
+use crate::exchange::UnderlyingKind;
 use crate::results::fills::{Fill, Side};
 use crate::results::floors::SaleFloors;
 use crate::results::settings::iso_date;
@@ -23,6 +24,7 @@ const MILLIS: i64 = 1_000;
 
 #[derive(Debug, Clone, Copy)]
 pub struct SlippageInput<'a> {
+    pub kind: UnderlyingKind,
     pub fills: &'a [Fill],
     pub trades: &'a [ViewTrade],
     pub kept: &'a BTreeSet<Date>,
@@ -299,7 +301,7 @@ fn option_floors(input: &SlippageInput<'_>) -> BTreeMap<u32, i64> {
         .iter()
         .filter(|fill| options.contains(&fill.fill_id))
         .filter_map(|fill| {
-            let floor = sale_floor(fill, InstrumentKind::IndexOption, input.floors)?;
+            let floor = sale_floor(fill, InstrumentKind::option_on(input.kind), input.floors)?;
             Some((fill.fill_id, floor))
         })
         .collect()

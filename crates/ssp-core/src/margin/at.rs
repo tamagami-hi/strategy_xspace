@@ -2,7 +2,7 @@ use super::day::FileRead;
 use super::position::Position;
 use super::unknown::Unknown;
 use super::walk::{MarginError, Rows, in_delivery_window, of_one_exchange, on_day, positions_of};
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::trades::Trade;
 use crate::span::folder::SpanFolder;
 use crate::tables::{HolidayRow, SessionRow};
@@ -12,6 +12,7 @@ use time::Date;
 
 pub struct Asked<'a> {
     pub trades: &'a [Trade],
+    pub kind: UnderlyingKind,
     pub date: Date,
     pub second: u64,
     pub exchange: Exchange,
@@ -61,7 +62,7 @@ fn open_at(position: &Position, second: u64) -> bool {
 }
 
 pub fn margin_at(asked: &Asked<'_>) -> Result<MarginAt, MarginError> {
-    let positions = positions_of(asked.trades)?;
+    let positions = positions_of(asked.trades, asked.kind)?;
     of_one_exchange(asked.exchange, &positions)?;
     let held: Vec<&Position> = positions
         .iter()

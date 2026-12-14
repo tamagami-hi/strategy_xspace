@@ -57,15 +57,14 @@ fn a_bse_index_s_book_takes_nse_clearing_s_figure_as_a_nifty_one_does() {
 }
 
 #[test]
-fn an_option_on_a_name_no_index_row_holds_is_margined_as_an_nse_stock_s() {
+fn an_index_with_no_exchange_stays_unknown_though_nse_s_file_holds_it() {
     let store = begin_of_day(UNCLASSIFIED);
-    let trades = short(UNCLASSIFIED, DAY);
-    assert_eq!(exchange_of(&trades), Exchange::Nse);
-    let day = read_day(&store, &trades, DAY);
-    assert!(reasons(&day).is_empty(), "{:?}", reasons(&day));
-    let parts = [day.span, day.elm, day.premium, day.m_t];
-    assert_eq!(parts, [SPAN, ELM, 0, SPAN + ELM].map(Some));
-    assert_eq!(spans(&day), ["nsccl.20261104.i1"]);
+    let day = read_day(&store, &short(UNCLASSIFIED, DAY), DAY);
+    assert_eq!(
+        reasons(&day),
+        ["no_file: no SPAN file was in force for SENSEX50"]
+    );
+    assert_eq!((day.span, day.m_t), (None, None));
 }
 
 #[test]
@@ -92,6 +91,7 @@ fn on_monday(store: &Store, holiday: Exchange) -> MarginDay {
         exchange: holiday,
     }];
     let given = Given {
+        kind: crate::exchange::UnderlyingKind::Index,
         trades: &short(SENSEX, MONDAY),
         days: &days(&[MONDAY]),
         exchange: Exchange::Bse,

@@ -13,6 +13,7 @@ use super::walk::DayPart;
 use crate::archive::chain::day::DayColumns;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
+use crate::exchange::UnderlyingKind;
 use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::trades::Trade;
@@ -42,6 +43,7 @@ pub struct Attributed {
 
 pub struct Given<'a> {
     pub view: &'a str,
+    pub kind: UnderlyingKind,
     pub trades: &'a [Trade],
     pub days: &'a [ViewDay],
     pub market: Market<'a>,
@@ -138,7 +140,12 @@ fn day_row(day: &ViewDay, closed: &[(u32, Closed)]) -> AttributionRow {
 
 impl<'a> Attribution<'a> {
     pub fn new(given: Given<'a>) -> Self {
-        let holdings = given.trades.iter().filter_map(Holding::of).collect();
+        let kind = given.kind;
+        let holdings = given
+            .trades
+            .iter()
+            .filter_map(|trade| Holding::of(trade, kind))
+            .collect();
         let minute_dates = minute_dates(given.days);
         let mut attribution = Self {
             given,

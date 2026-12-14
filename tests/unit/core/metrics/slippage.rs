@@ -134,6 +134,7 @@ fn trades() -> Vec<ViewTrade> {
 fn analysed(fills: &[Fill], percentage: Option<Percentage>) -> SlippageAnalysis {
     let kept = BTreeSet::from([KEPT]);
     slippage_analysis(&SlippageInput {
+        kind: crate::exchange::UnderlyingKind::Index,
         fills,
         trades: &trades(),
         kept: &kept,

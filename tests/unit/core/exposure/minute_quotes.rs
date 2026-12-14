@@ -2,10 +2,11 @@ use super::support::{ms, parts_sum, rates, row_on, view_day};
 use crate::archive::layout::MatrixKind;
 use crate::backtest::support::{session, sessions};
 use crate::candles::support::candle_fixtures;
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
 use crate::exposure::holding::{Contract, Holding};
+use crate::exposure::minute_quotes::quoted_of;
 use crate::exposure::minutes::{MinuteBasis, Mixed, NO_MINUTE_FILE};
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
@@ -46,6 +47,7 @@ fn minute_view(trade: Trade, gross: i64) -> StoredView {
     day.day.data_source = Some(DataSource::Candles);
     StoredView {
         underlying: trade.underlying.clone(),
+        kind: UnderlyingKind::Stock,
         trades: vec![trade],
         days: vec![day],
         exchange: Exchange::Nse,
@@ -72,6 +74,7 @@ fn attribute(stored: &StoredView) -> Attributed {
     };
     let mut part = Attribution::new(Given {
         view: "base",
+        kind: stored.kind,
         trades: &stored.trades,
         days: &stored.days,
         market: Market {
@@ -158,21 +161,24 @@ fn a_leg_whose_own_minute_file_does_not_hold_it_is_unknown_and_says_so() {
 }
 
 #[test]
-fn a_stock_named_in_capitals_alone_is_read_from_the_stocks_matrix() {
-    let holding = Holding::of(&quoted("INFY", None, Side::Buy, (1, 2))).unwrap();
-    assert!(matches!(
-        holding.contract,
-        Contract::Quoted {
-            kind: MatrixKind::Stocks,
-            ..
+fn a_leg_s_matrix_and_minute_file_follow_the_run_s_underlying_type_not_its_name() {
+    let matrix = |symbol: &str, expiry, run| {
+        let holding = Holding::of(&quoted(symbol, expiry, Side::Buy, (1, 2)), run).unwrap();
+        let file = quoted_of(std::slice::from_ref(&holding))[0].kind;
+        match holding.contract {
+            Contract::Quoted { kind, .. } => (kind, file),
+            Contract::Option { .. } => unreachable!(),
         }
-    ));
-    let index = Holding::of(&quoted("NIFTY", Some(MM_FUTURE), Side::Buy, (1, 2))).unwrap();
-    assert!(matches!(
-        index.contract,
-        Contract::Quoted {
-            kind: MatrixKind::IndexFno,
-            ..
-        }
-    ));
+    };
+    let stocks = (MatrixKind::Stocks, MatrixKind::Stocks);
+    let index = (MatrixKind::IndexFno, MatrixKind::IndexFno);
+    assert_eq!(matrix("INFY", None, UnderlyingKind::Stock), stocks);
+    assert_eq!(
+        matrix("NIFTY", Some(MM_FUTURE), UnderlyingKind::Index),
+        index
+    );
+    assert_eq!(
+        matrix("NIFTYNXT50", Some(MM_FUTURE), UnderlyingKind::Index),
+        index
+    );
 }

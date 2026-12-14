@@ -6,7 +6,7 @@ use crate::replay::grid::{MILLIS, crossed_every};
 use crate::replay::history::{SharedHistory, noted, rewound};
 use crate::replay::levels::{SharedLevels, kept};
 use crate::replay::manual::{Manual, ManualRows};
-use crate::replay::margin::Booked;
+use crate::replay::margin::{Booked, manual_book};
 use crate::replay::step_day::StepDay;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
@@ -141,7 +141,7 @@ impl<D: StepDay> Session<'_, D> {
         let second = self.replay.second();
         match (&self.stepper, &self.manual) {
             (Some(stepper), _) => stepper.margin_book(second).map(Booked::Book),
-            (None, Some(manual)) => manual.margin_book(second).map(Booked::Book),
+            (None, Some(manual)) => manual_book(manual, second).map(Booked::Book),
             (None, None) => Ok(Booked::NoStrategy(second)),
         }
     }

@@ -76,6 +76,7 @@ fn attribute(
     let sessions = sessions();
     let mut part = Attribution::new(Given {
         view: "base",
+        kind: stored.kind,
         trades: &stored.trades,
         days: &stored.days,
         market: Market {
@@ -127,7 +128,7 @@ fn a_minute_read_takes_the_strikes_close_and_the_iv_in_the_runs_form() {
     let mut view = View::new(Arc::clone(&day), &registry);
     view.advance(crate::clock::unix_second(MONDAY, time!(09:20:00)));
     let (rates, sessions) = (rates(), sessions());
-    let contract = crate::exposure::holding::Holding::of(&stored.trades[0])
+    let contract = crate::exposure::holding::Holding::of(&stored.trades[0], stored.kind)
         .unwrap()
         .contract;
     let read = |basis: ReadBasis<'_>| {

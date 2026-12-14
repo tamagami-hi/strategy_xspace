@@ -95,11 +95,7 @@ pub fn traded_underlying(document: &Document) -> Result<(Folder, Exchange), RunE
 }
 
 pub fn exchange(document: &Document) -> Result<Exchange, RunError> {
-    let kind = match document.underlying {
-        Underlying::Index { .. } => UnderlyingKind::Index,
-        Underlying::Stock { .. } => UnderlyingKind::Stock,
-    };
-    exchange_of(kind, super::matrix::name(document))
+    exchange_of(document.underlying.kind(), super::matrix::name(document))
         .ok_or_else(|| RunError::Unsupported("unclassified underlying".into()))
 }
 

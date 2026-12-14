@@ -3,6 +3,7 @@ use super::*;
 fn with_trades(trades: &[ViewTrade]) -> SlippageAnalysis {
     let kept = BTreeSet::from([KEPT]);
     slippage_analysis(&SlippageInput {
+        kind: crate::exchange::UnderlyingKind::Index,
         fills: &fills(),
         trades,
         kept: &kept,

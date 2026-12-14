@@ -51,8 +51,8 @@ fn leaving_of(trade: &Trade) -> Option<Leaving> {
 }
 
 impl Position {
-    pub fn of(trade: &Trade) -> Option<Self> {
-        let holding = Holding::of(trade)?;
+    pub fn of(trade: &Trade, run: UnderlyingKind) -> Option<Self> {
+        let holding = Holding::of(trade, run)?;
         Some(Self {
             trade: holding.trade,
             underlying: trade.underlying.clone(),
@@ -75,12 +75,10 @@ impl Position {
     }
 
     pub fn instrument(&self) -> InstrumentKind {
-        match (self.contract, self.kind) {
-            (None, _) => InstrumentKind::Equity,
-            (Some(Contract::Option { .. }), UnderlyingKind::Index) => InstrumentKind::IndexOption,
-            (Some(Contract::Option { .. }), UnderlyingKind::Stock) => InstrumentKind::StockOption,
-            (Some(Contract::Future { .. }), UnderlyingKind::Index) => InstrumentKind::IndexFuture,
-            (Some(Contract::Future { .. }), UnderlyingKind::Stock) => InstrumentKind::StockFuture,
+        match self.contract {
+            None => InstrumentKind::Equity,
+            Some(Contract::Option { .. }) => InstrumentKind::option_on(self.kind),
+            Some(Contract::Future { .. }) => InstrumentKind::future_on(self.kind),
         }
     }
 

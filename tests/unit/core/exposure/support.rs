@@ -55,6 +55,7 @@ pub fn attribute_in(
 ) -> Read {
     let mut part = Attribution::new(Given {
         view: "base",
+        kind: stored.kind,
         trades: &stored.trades,
         days: &stored.days,
         market: Market {
@@ -197,6 +198,7 @@ pub fn hand_view(trades: Vec<Trade>, days: Vec<ViewDay>) -> StoredView {
         trades,
         days,
         underlying: "NIFTY".to_string(),
+        kind: crate::exchange::UnderlyingKind::Index,
         exchange: Exchange::Nse,
         iv: None,
     }

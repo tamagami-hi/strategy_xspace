@@ -55,6 +55,7 @@ fn sold_m_and_m_call() -> crate::results::trades::Trade {
 fn margin_at_ten(store: &Store, trade: crate::results::trades::Trade) -> MarginAt {
     let (folder, sessions, trades) = (store.folder(), sessions(), [trade]);
     let asked = Asked {
+        kind: UnderlyingKind::Stock,
         trades: &trades,
         date: DAY,
         second: unix_second(DAY, time!(10:00)),
@@ -67,16 +68,17 @@ fn margin_at_ten(store: &Store, trade: crate::results::trades::Trade) -> MarginA
 }
 
 #[test]
-fn a_stock_option_is_held_and_margined_as_a_stock_s_option_not_an_index_s() {
+fn a_stock_run_s_option_is_held_and_margined_as_a_stock_s_option() {
     let trade = sold_m_and_m_call();
-    let holding = Holding::of(&trade).unwrap();
+    let holding = Holding::of(&trade, UnderlyingKind::Stock).unwrap();
     assert_eq!(holding.instrument(), InstrumentKind::StockOption);
-    let position = Position::of(&trade).unwrap();
+    let position = Position::of(&trade, UnderlyingKind::Stock).unwrap();
     assert_eq!(position.kind, UnderlyingKind::Stock);
     assert_eq!(position.instrument(), InstrumentKind::StockOption);
     assert_eq!(position.exchange(), Some(Exchange::Nse));
     assert!(position.is_stock_derivative());
-    let nifty = Position::of(&of_underlying(trade, "NIFTY")).unwrap();
+    let nifty = of_underlying(trade, "NIFTY");
+    let nifty = Position::of(&nifty, UnderlyingKind::Index).unwrap();
     assert_eq!(nifty.instrument(), InstrumentKind::IndexOption);
 }
 

@@ -1,6 +1,6 @@
 use super::days::Simulated;
 use super::input::{LeftOut, RowsUsed};
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::results::fills::Fill;
@@ -72,6 +72,16 @@ pub struct InstrumentRecord {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Instruments {
     pub instruments: Vec<InstrumentRecord>,
+}
+
+impl RunRecord {
+    pub fn underlying_kind(&self) -> Option<UnderlyingKind> {
+        match self.document.get("underlying")?.get("type")?.as_str()? {
+            "index" => Some(UnderlyingKind::Index),
+            "stock" => Some(UnderlyingKind::Stock),
+            _ => None,
+        }
+    }
 }
 
 impl Instruments {

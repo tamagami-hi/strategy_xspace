@@ -63,6 +63,7 @@ fn analysed_at(delay_seconds: u64) -> (Day, SlippageAnalysis) {
         .collect();
     let kept = BTreeSet::from([day.fills[0].date]);
     let analysis = slippage_analysis(&SlippageInput {
+        kind: crate::exchange::UnderlyingKind::Index,
         fills: &day.fills,
         trades: &trades,
         kept: &kept,

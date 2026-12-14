@@ -9,7 +9,7 @@ use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::candles::iv::IvForm;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::ResultsError;
 use crate::results::daily::DAILY_FILE;
 use crate::results::json::{read_json, write_json};
@@ -30,6 +30,7 @@ pub struct StoredView {
     pub trades: Vec<Trade>,
     pub days: Vec<ViewDay>,
     pub underlying: String,
+    pub kind: UnderlyingKind,
     pub exchange: Exchange,
     pub iv: Option<IvForm>,
 }
@@ -40,14 +41,21 @@ pub enum StoredError {
     Results(#[from] ResultsError),
     #[error("run.json names the exchange {0}, which is not known")]
     Exchange(String),
+    #[error("{NO_KIND}")]
+    NoKind,
 }
+
+pub const NO_KIND: &str = "run.json's strategy document names no underlying type, index or stock, \
+    so its trades cannot be told an index's from a stock's";
 
 impl StoredView {
     pub fn read(run: &Path, view: &Path) -> Result<Self, StoredError> {
         let record: RunRecord = read_json(&run.join(RUN_FILE))?;
         let exchange = Exchange::from_name(&record.exchange)
             .ok_or_else(|| StoredError::Exchange(record.exchange.clone()))?;
+        let kind = record.underlying_kind().ok_or(StoredError::NoKind)?;
         Ok(Self {
+            kind,
             trades: read_table(&run.join(TRADES_FILE))?,
             days: read_table(&view.join(DAILY_FILE))?,
             underlying: record.underlying,
@@ -59,8 +67,17 @@ impl StoredView {
         })
     }
 
+    fn holdings(&self) -> Vec<Holding> {
+        let kind = self.kind;
+        let held = self
+            .trades
+            .iter()
+            .filter_map(|trade| Holding::of(trade, kind));
+        held.collect()
+    }
+
     pub fn minute_days(&self, root: &Path, iv: Option<IvForm>) -> MinuteDays {
-        let holdings: Vec<Holding> = self.trades.iter().filter_map(Holding::of).collect();
+        let holdings = self.holdings();
         MinuteDays {
             root: PathBuf::from(root),
             exchange: self.exchange,
@@ -73,7 +90,7 @@ impl StoredView {
     }
 
     pub fn sources(&self, archive: &Path) -> Sources {
-        let holdings: Vec<Holding> = self.trades.iter().filter_map(Holding::of).collect();
+        let holdings = self.holdings();
         let columns = COLUMNS.to_vec();
         let chain = holdings
             .iter()

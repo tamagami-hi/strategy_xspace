@@ -1,9 +1,7 @@
 use crate::replay::alert_market::OptionPricing;
 use crate::replay::book::{Contract, Exit, Instrument, Leg, ManualBook, Order};
-use crate::replay::book_trades::trades_of;
 use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
 use crate::replay::futures::{FutureTape, Futures, Quote};
-use crate::replay::margin::MarginBook;
 use crate::replay::payoff::HeldLeg;
 use crate::replay::refusal::{NoPrice, Refusal};
 use crate::replay::refused::{RefusedOrder, RefusedOrders};
@@ -12,7 +10,7 @@ use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
 use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::costs::lots::{Lot, lot_size};
-use ssp_core::exchange::Exchange;
+use ssp_core::exchange::{Exchange, UnderlyingKind};
 use ssp_core::registry::key::{Index, Key};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::fills::Side;
@@ -22,6 +20,7 @@ use time::Date;
 
 pub struct ManualRows {
     pub underlying: String,
+    pub kind: UnderlyingKind,
     pub date: Date,
     pub exchange: Option<Exchange>,
     pub sessions: Vec<SessionRow>,
@@ -168,7 +167,7 @@ impl<'r> Manual<'r> {
     fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
         let rows = &self.rows;
         let kind = match instrument.contract {
-            Contract::Option { .. } => InstrumentKind::IndexOption,
+            Contract::Option { .. } => InstrumentKind::option_on(rows.kind),
             Contract::Future => match self.tape()?.kind() {
                 MatrixKind::IndexFno => InstrumentKind::IndexFuture,
                 MatrixKind::Stocks => InstrumentKind::StockFuture,
@@ -380,19 +379,8 @@ impl<'r> Manual<'r> {
         self.book = ManualBook::replaced(legs).map_err(|_| Refusal::BookFull)?;
         Ok(self.view(view, second))
     }
-
-    pub fn margin_book(&self, second: u64) -> Result<MarginBook, String> {
-        let rows = &self.rows;
-        let exchange = rows
-            .exchange
-            .ok_or_else(|| format!("{} has no exchange classified", rows.underlying))?;
-        Ok(MarginBook {
-            second,
-            date: rows.date,
-            exchange,
-            trades: trades_of(&self.book, &rows.underlying, rows.date),
-            sessions: rows.sessions.clone(),
-            holidays: rows.holidays.clone(),
-        })
-    }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/manual.rs"]
+mod tests;

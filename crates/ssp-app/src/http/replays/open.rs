@@ -254,6 +254,7 @@ async fn manual_rows(
         Watched::Stock(symbol) => (symbol.clone(), UnderlyingKind::Stock),
     };
     Ok(ManualRows {
+        kind,
         exchange: exchange_of(kind, &underlying),
         underlying,
         date,

@@ -1,5 +1,6 @@
 use super::json::Json;
 use super::values::{Clock, ParamOr, ParamValue, Percent, Ratio};
+use crate::exchange::UnderlyingKind;
 use crate::results::settings::{DayOfWeek, VixFilter, optional_dates};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -84,6 +85,15 @@ pub enum Kind {
 pub enum Underlying {
     Index { name: String },
     Stock { symbol: String },
+}
+
+impl Underlying {
+    pub fn kind(&self) -> UnderlyingKind {
+        match self {
+            Self::Index { .. } => UnderlyingKind::Index,
+            Self::Stock { .. } => UnderlyingKind::Stock,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]

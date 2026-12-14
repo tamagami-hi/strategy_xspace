@@ -122,6 +122,7 @@ fn a_long_option_is_carried_on_each_day_after_the_one_its_premium_was_paid() {
 #[test]
 fn a_day_of_no_session_still_says_it_carries_a_long_option() {
     let given = Given {
+        kind: crate::exchange::UnderlyingKind::Index,
         trades: &[held(
             1,
             call(MONTHLY, ATM),
@@ -146,6 +147,7 @@ fn the_walk_reports_each_held_day_as_it_is_read() {
     let store = store();
     let mut seen = Vec::new();
     let given = Given {
+        kind: crate::exchange::UnderlyingKind::Index,
         trades: &[carried()],
         days: &days(&[DAY, SECOND, THIRD]),
         exchange: Exchange::Nse,

@@ -142,7 +142,7 @@ fn the_closing_value_is_the_one_the_run_marked_the_leg_at() {
         .unwrap();
     let detail: Value = serde_json::from_str(&mark.detail).unwrap();
     let stored = base_of(folder.path());
-    let holding = Holding::of(&stored.trades[0]).unwrap();
+    let holding = Holding::of(&stored.trades[0], stored.kind).unwrap();
     let source = stored.sources(&bench.archive);
     let registry = Registry::default();
     let mut view = View::new(Arc::new(source.open(FRIDAY).unwrap()), &registry);

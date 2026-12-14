@@ -54,6 +54,7 @@ fn a_worst_fill_is_named_as_its_trade_traded_it_a_future_or_shares_without_an_op
     future[1].trade.expiry = None;
     let kept = BTreeSet::from([KEPT]);
     let analysis = slippage_analysis(&SlippageInput {
+        kind: crate::exchange::UnderlyingKind::Index,
         fills: &fills(),
         trades: &future,
         kept: &kept,

@@ -1,7 +1,9 @@
 use crate::jobs::market_read::NO_SPAN_FILES;
+use crate::replay::book_trades::trades_of;
 use crate::replay::grid::MILLIS;
+use crate::replay::manual::Manual;
 use serde_json::{Value, json};
-use ssp_core::exchange::Exchange;
+use ssp_core::exchange::{Exchange, UnderlyingKind};
 use ssp_core::margin::at::{Asked, MarginAt, margin_at};
 use ssp_core::margin::rows::DELIVERY_MARGIN;
 use ssp_core::margin::unknown::Unknown;
@@ -20,6 +22,7 @@ pub type Cause = (&'static str, &'static str);
 pub struct MarginBook {
     pub second: u64,
     pub date: Date,
+    pub kind: UnderlyingKind,
     pub exchange: Exchange,
     pub trades: Vec<Trade>,
     pub sessions: Vec<SessionRow>,
@@ -40,12 +43,29 @@ impl Booked {
     }
 }
 
+pub fn manual_book(manual: &Manual<'_>, second: u64) -> Result<MarginBook, String> {
+    let rows = manual.rows();
+    let exchange = rows
+        .exchange
+        .ok_or_else(|| format!("{} has no exchange classified", rows.underlying))?;
+    Ok(MarginBook {
+        second,
+        date: rows.date,
+        kind: rows.kind,
+        exchange,
+        trades: trades_of(manual.book(), &rows.underlying, rows.date),
+        sessions: rows.sessions.clone(),
+        holidays: rows.holidays.clone(),
+    })
+}
+
 pub fn margin_view(
     book: &MarginBook,
     second: u64,
     folder: &SpanFolder,
 ) -> Result<Value, MarginError> {
     let asked = Asked {
+        kind: book.kind,
         trades: &book.trades,
         date: book.date,
         second,

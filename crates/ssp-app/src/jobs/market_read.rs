@@ -118,6 +118,7 @@ fn read_margin(
     let folder = request.span.as_ref().ok_or(NO_SPAN_FILES)?;
     let stored = margins::read_view(&request.run, &request.view).map_err(text)?;
     let given = margin::Given {
+        kind: stored.kind,
         trades: &stored.trades,
         days: &stored.days,
         exchange: stored.exchange,
@@ -181,6 +182,7 @@ fn read_attribution(
 ) -> Result<(), String> {
     let part = Attribution::new(Given {
         view: &request.view_name,
+        kind: stored.kind,
         trades: &stored.trades,
         days: &stored.days,
         market: Market {
