@@ -77,9 +77,17 @@ describe("the performance tab's scorecard", () => {
     const region = await opened({
       [`GET ${FULL}`]: json(detail('full')),
       [`GET ${FULL}/report`]: json(SCORED),
-      [`GET ${MARGIN}/report`]: json(report({ 'margin.return_on_peak_margin': item({ value: 0.0412, unit: 'ratio' }) })),
+      [`GET ${MARGIN}/report`]: json(
+        report({
+          'margin.return_on_peak_margin': item({ value: 0.0412, unit: 'ratio' }),
+          'margin.sharpe_on_peak_margin': item({ value: 1.5, unit: 'annualised', params: { rate_deducted: true } }),
+          'margin.calmar_on_peak_margin': item({ value: 3.25, unit: 'annualised' }),
+        }),
+      ),
     })()
     const cells = await cellsOf(region)
+    expect(cells('Sharpe on the peak margin')[1]).toBe('1.5 annualised')
+    expect(cells('Calmar on the peak margin')[1]).toBe('3.25 annualised')
     expect(cells('Sharpe, block bootstrap 95% interval')[1]).toBe('1.75 annualised')
     expect(cells('Sharpe, block bootstrap 95% interval')[3]).toContain('0.4')
     expect(cells('Calmar, block bootstrap 95% interval')[1]).toBe('3.25 annualised')
