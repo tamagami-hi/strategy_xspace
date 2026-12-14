@@ -7,6 +7,7 @@ use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
 const ROWS: &str = include_str!("stock_option_rows.sql");
+const FUTURE_DELIVERY_ROWS: &str = include_str!("stock_future_rows.sql");
 
 async fn set_true(
     connection: &mut PgConnection,
@@ -37,13 +38,18 @@ pub async fn seed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Option<u64
     )
     .fetch_one(&mut *transaction)
     .await?;
+    let deliveries = sqlx::raw_sql(FUTURE_DELIVERY_ROWS)
+        .execute(&mut *transaction)
+        .await?
+        .rows_affected();
     for key in [STOCK_OPTION_ROWS, NSE_LOTS_REREAD] {
         set_true(&mut transaction, key, now).await?;
     }
+    let detail = json!({ "charge_rates": entered, "stock_future_delivery": deliveries });
     let event = AuditEvent {
         action: "stock_option_rows_seeded",
         target_kind: Some("charge_rates"),
-        detail: Some(json!({ "charge_rates": entered })),
+        detail: Some(detail),
         ..AuditEvent::default()
     };
     audit::record(&mut transaction, &event, now).await?;
@@ -57,7 +63,7 @@ pub fn run_seed_stock_options() -> u8 {
         let seeded = seed(&pool, OffsetDateTime::now_utc()).await?;
         Ok(match seeded {
             Some(rows) => format!(
-                "{rows} stock_option charge rows entered and {STOCK_OPTION_ROWS} set: the lot jobs keep stock option lots from their next look, and read every stored NSE contract file once more for the lots it lacks"
+                "{rows} stock_option charge rows and a stock future's delivery rows entered and {STOCK_OPTION_ROWS} set: the lot jobs keep stock option lots from their next look, and read every stored NSE contract file once more for the lots it lacks"
             ),
             None => format!("{STOCK_OPTION_ROWS} is already set: nothing was entered"),
         })

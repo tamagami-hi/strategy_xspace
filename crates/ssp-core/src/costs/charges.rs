@@ -65,6 +65,13 @@ impl Delivery {
             price_paise: spot_paise,
         })
     }
+
+    pub fn of_future(kind: InstrumentKind, holder: Side, settlement_paise: i64) -> Option<Self> {
+        (kind == InstrumentKind::StockFuture).then_some(Self {
+            side: holder,
+            price_paise: settlement_paise,
+        })
+    }
 }
 
 pub fn charge_settlement(tables: &Tables<'_>, settlement: &Settlement) -> Charged {

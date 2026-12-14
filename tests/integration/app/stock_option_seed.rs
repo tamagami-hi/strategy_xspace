@@ -78,7 +78,8 @@ async fn the_seed_step_enters_the_stock_option_rows_once_and_marks_its_setting()
             .fetch_all(&pool)
             .await
             .unwrap();
-    assert_eq!(audited, [json!({ "charge_rates": expected.len() })]);
+    let detail = json!({ "charge_rates": expected.len(), "stock_future_delivery": 4 });
+    assert_eq!(audited, [detail]);
     assert_eq!(seed(&pool, now).await.unwrap(), None);
     assert_eq!(stock_option_rows(&pool).await.len(), expected.len());
     database.drop(Some(pool)).await;
@@ -101,6 +102,46 @@ async fn every_seeded_stock_option_row_is_unverified_and_cites_its_source() {
         assert!(!verified, "{note}");
         assert!(!source.trim().is_empty(), "{note}");
         assert!(note.starts_with(NOTE_PREFIX), "{note}");
+    }
+    database.drop(Some(pool)).await;
+}
+
+async fn future_deliveries(pool: &PgPool) -> Vec<(String, String, bool, String, String)> {
+    sqlx::query_as(
+        "select exchange, concat_ws(' ', component, side, rate_ppb::text, effective_from::text), \
+         verified, source, note from charge_rates \
+         where instrument_kind = 'stock_future' and basis = 'settlement_value' \
+         order by exchange, component",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn the_seed_step_enters_a_stock_future_s_delivery_rows_unverified_naming_their_sources() {
+    let (database, pool) = TestDatabase::migrated().await;
+    assert_eq!(future_deliveries(&pool).await, []);
+    seed(&pool, datetime!(2026-12-14 16:00:00 UTC))
+        .await
+        .unwrap();
+    let rows = future_deliveries(&pool).await;
+    let expected = [
+        ("BSE", "stamp_duty buy 150000 2020-07-01"),
+        ("BSE", "stt both 1000000 2018-07-01"),
+        ("NSE", "stamp_duty buy 150000 2020-07-01"),
+        ("NSE", "stt both 1000000 2018-07-01"),
+    ];
+    let found: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| (row.0.as_str(), row.1.as_str()))
+        .collect();
+    assert_eq!(found, expected);
+    for (_, _, verified, source, note) in &rows {
+        assert!(!verified, "{note}");
+        assert!(!source.trim().is_empty(), "{note}");
+        assert!(note.starts_with(NOTE_PREFIX), "{note}");
+        assert!(note.contains("stock future held to expiry"), "{note}");
     }
     database.drop(Some(pool)).await;
 }

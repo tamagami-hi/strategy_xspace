@@ -305,11 +305,12 @@ impl Sim<'_> {
                 Some((side, strike, _)) => intrinsic(side, strike, spot),
                 None => Some(spot),
             });
-            let delivery = option.zip(proxy.price_paise).zip(cash).and_then(
-                |(((side, ..), spot), cash_paise)| {
+            let delivery = match option {
+                Some((side, ..)) => proxy.price_paise.zip(cash).and_then(|(spot, cash_paise)| {
                     Delivery::of(kind, side, position.side, spot, cash_paise)
-                },
-            );
+                }),
+                None => cash.and_then(|price| Delivery::of_future(kind, position.side, price)),
+            };
             let charged = cash.map(|cash_paise| {
                 charge_settlement(
                     &context.tables,
@@ -382,7 +383,7 @@ impl Sim<'_> {
                 "age_seconds": proxy.last_second.map(|last| context.close_second.saturating_sub(last)),
                 "unknown": proxy.unknown,
                 "unknown_charges": charged.as_ref().map(|charged| &charged.unknown),
-                "exercise_basis": option.map(|_| delivery.map_or("intrinsic_value", |_| "delivery")),
+                "exercise_basis": delivery.map(|_| "delivery").or(option.map(|_| "intrinsic_value")),
             });
             if proxy.counted == Counted::Bars {
                 detail["from_bar_closes"] = json!(true);
