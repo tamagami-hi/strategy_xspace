@@ -1,7 +1,7 @@
 use super::decimal::PPB_OF_ONE;
 use super::document::{ChainPick, Direction, OptionSide, Selection, SelectionPrice, StrikeRule};
 use super::values::{ParamOr, Ratio};
-use crate::archive::chain::columns::{PriceField, Side};
+use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::greeks::{Unknown, frame_pricing};
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::Snapshot;
@@ -95,7 +95,7 @@ pub fn strike_position(
             direction,
         } => {
             let multiplier = multiplier.literal().ok_or(Unresolved::NoStrike)?;
-            straddle_width(snapshot, selecting.price, multiplier, *direction)
+            straddle_width(snapshot, side, selecting.price, multiplier, *direction)
         }
         StrikeRule::ClosestDelta { target } => {
             let target = target.literal().ok_or(Unresolved::NoStrike)?.value();
@@ -179,13 +179,34 @@ fn priced(
     let chain = chain_side(side);
     let known: Vec<(usize, i64)> = (0..snapshot.strikes().len())
         .filter_map(|position| {
-            selection_price(snapshot, chain, position, price).map(|price| (position, price))
+            ranked_price(snapshot, chain, position, price).map(|price| (position, price))
         })
         .collect();
     if known.is_empty() {
         return Err(Unresolved::NoPrice);
     }
-    Ok(known)
+    Ok(known
+        .into_iter()
+        .filter(|(position, _)| opens(snapshot, chain, *position))
+        .collect())
+}
+
+fn ranked_price(
+    snapshot: &Snapshot<'_>,
+    side: Side,
+    position: usize,
+    price: SelectionPrice,
+) -> Option<i64> {
+    let untraded = snapshot.held_quantity(side, QuantityField::Volume, position) == Some(0);
+    if price == SelectionPrice::Ltp && untraded {
+        return None;
+    }
+    selection_price(snapshot, side, position, price)
+}
+
+fn opens(snapshot: &Snapshot<'_>, side: Side, position: usize) -> bool {
+    snapshot.held_quantity(side, QuantityField::Oi, position) != Some(0)
+        && snapshot.security_id(side, position).is_some()
 }
 
 fn nearest_atm(
@@ -225,12 +246,13 @@ fn closest_premium(
 
 fn straddle_width(
     snapshot: &Snapshot<'_>,
+    side: OptionSide,
     price: SelectionPrice,
     multiplier: Ratio,
     direction: Direction,
 ) -> Result<usize, Unresolved> {
     let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
-    let leg = |side| selection_price(snapshot, side, atm, price).ok_or(Unresolved::NoPrice);
+    let leg = |side| ranked_price(snapshot, side, atm, price).ok_or(Unresolved::NoPrice);
     let straddle = i128::from(leg(Side::Call)?) + i128::from(leg(Side::Put)?);
     let one = i128::from(PPB_OF_ONE);
     let width = straddle * i128::from(multiplier.0);
@@ -248,7 +270,10 @@ fn straddle_width(
     if !inside {
         return Err(Unresolved::NoStrike);
     }
+    let chain = chain_side(side);
     (0..strikes.len())
+        .filter(|position| ranked_price(snapshot, chain, *position, price).is_some())
+        .filter(|position| opens(snapshot, chain, *position))
         .min_by_key(|position| scaled(&strikes[*position]).abs_diff(target))
         .ok_or(Unresolved::NoStrike)
 }
@@ -299,3 +324,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/strike_rules.rs"]
 mod rule_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/strike_traded.rs"]
+mod traded_tests;

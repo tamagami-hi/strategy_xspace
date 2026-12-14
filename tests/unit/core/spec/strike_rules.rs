@@ -4,7 +4,8 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{fixtures, named};
 use crate::backtest::support::sessions;
 use crate::clock::unix_second;
-use crate::registry::log::read_log;
+use crate::registry::log::{LOG_FILE, read_log};
+use crate::registry::support::registered;
 use crate::registry::table::Registry;
 use crate::spec::document::{ChainPick, Direction};
 use crate::spec::values::{ParamOr, Ratio};
@@ -22,8 +23,8 @@ const FIVE_AND_A_QUARTER: RiskFreeRateRow = RiskFreeRateRow {
 };
 
 fn registry() -> Registry {
-    let golden = fixtures().join("registry").join("registry.v1.sensex.log");
-    read_log(&std::fs::read(golden).unwrap()).registry
+    let (folder, _) = registered(&fixtures().join("examples"));
+    read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry
 }
 
 fn view<'r>(ids: &'r Registry, date: Date, at: Time) -> View<'r> {
@@ -173,7 +174,8 @@ fn a_strike_with_no_known_price_is_left_out_of_a_premium_rule() {
 
 #[test]
 fn a_rule_that_needs_atm_on_a_frame_with_no_spot_is_unresolved_but_premium_gte_needs_none() {
-    let ids = registry();
+    let golden = fixtures().join("registry").join("registry.v1.sensex.log");
+    let ids = read_log(&std::fs::read(golden).unwrap()).registry;
     let day = DayColumns::open(
         &fixtures().join("archive"),
         named("NIFTY"),
