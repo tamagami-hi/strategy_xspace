@@ -22,6 +22,7 @@ pub struct StockTraded {
     symbol: String,
     equity: Option<Closed>,
     futures: Vec<(Date, Closed)>,
+    unread: Option<String>,
 }
 
 impl StockTraded {
@@ -35,7 +36,30 @@ impl StockTraded {
                 .take(MAX_FUTURES)
                 .map(|(expiry, minutes)| (*expiry, closed(minutes)))
                 .collect(),
+            unread: None,
         }
+    }
+
+    pub fn with_equity(self, minutes: &Minutes) -> Self {
+        Self {
+            equity: Some(closed(minutes)),
+            ..self
+        }
+    }
+
+    pub fn with_unread(self, why: String) -> Self {
+        Self {
+            unread: Some(why),
+            ..self
+        }
+    }
+
+    pub fn symbol(&self) -> &str {
+        &self.symbol
+    }
+
+    pub fn unread(&self) -> Option<&str> {
+        self.unread.as_deref()
     }
 
     pub fn heap_bytes(&self) -> usize {
@@ -46,6 +70,7 @@ impl StockTraded {
                 .map(|(_, minutes)| minutes.capacity())
                 .sum::<usize>();
         self.symbol.capacity()
+            + self.unread.as_ref().map_or(0, String::capacity)
             + held * size_of::<(u64, Traded)>()
             + self.futures.capacity() * size_of::<(Date, Closed)>()
     }

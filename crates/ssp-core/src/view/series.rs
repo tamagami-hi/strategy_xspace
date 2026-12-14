@@ -2,7 +2,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
-use crate::candles::stock_traded::StockLeg;
+use crate::candles::stock_traded::{StockLeg, StockTraded};
 use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
 use crate::view::candle_bars::{candle_bars, target_grid};
@@ -147,14 +147,22 @@ fn stock_leg(series: &PriceSeries) -> Option<(&str, StockLeg)> {
     }
 }
 
+fn stock_pick<'s>(series: &'s PriceSeries, traded: &'s StockTraded) -> Option<(&'s str, StockLeg)> {
+    match series {
+        PriceSeries::ChainSpot => Some((traded.symbol(), StockLeg::Leg(Leg::Spot))),
+        _ => stock_leg(series),
+    }
+}
+
 fn candle_volumes(series: &PriceSeries, days: &impl Holds) -> Option<Vec<(u64, Option<u64>)>> {
     match series {
         PriceSeries::Option { side, strike_paise } => {
             Some(days.candle_minutes()?.option_volumes(*side, *strike_paise))
         }
         _ => {
-            let (symbol, pick) = stock_leg(series)?;
-            days.stock_traded()?.volumes(symbol, pick)
+            let traded = days.stock_traded()?;
+            let (symbol, pick) = stock_pick(series, traded)?;
+            traded.volumes(symbol, pick)
         }
     }
 }
@@ -165,8 +173,9 @@ fn candle_stamps(series: &PriceSeries, days: &impl Holds) -> Option<Vec<Stamp>> 
             Some(days.candle_minutes()?.option_stamps(*side, *strike_paise))
         }
         _ => {
-            let (symbol, pick) = stock_leg(series)?;
-            days.stock_traded()?.stamps(symbol, pick)
+            let traded = days.stock_traded()?;
+            let (symbol, pick) = stock_pick(series, traded)?;
+            traded.stamps(symbol, pick)
         }
     }
 }

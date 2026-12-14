@@ -296,14 +296,30 @@ impl StockSource {
                 }
             }
         };
-        let walked = match read.filter(|_| self.traded) {
-            Some((minutes, _)) => walked.with_stock_traded(StockTraded::of(&self.symbol, &minutes)),
-            None => walked,
+        let walked = match self.traded {
+            true => {
+                walked.with_stock_traded(self.traded_on(date, read.map(|(minutes, _)| minutes)))
+            }
+            false => walked,
         };
         Ok(match self.own_vix(date)? {
             Some(vix) => walked.with_candle_vix(vix),
             None => walked,
         })
+    }
+
+    fn traded_on(&self, date: Date, read: Option<StockMinutes>) -> StockTraded {
+        let traded = StockTraded::of(&self.symbol, &read.unwrap_or_default());
+        if self.needs.equity {
+            return traded;
+        }
+        match self.equity(date, &mut BTreeSet::new()) {
+            Ok(minutes) => traded.with_equity(&minutes),
+            Err(PathDayError::NoEquity { symbol, date }) => traded.with_unread(format!(
+                "no {symbol} candle in the EQUITY file of {date}, whose minute volume a stock's spot VWAP and bar volume read"
+            )),
+            Err(error) => traded.with_unread(error.to_string()),
+        }
     }
 
     fn own_vix(&self, date: Date) -> Result<Option<CandleVix>, PathDayError> {
