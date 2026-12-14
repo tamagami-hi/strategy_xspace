@@ -21,7 +21,6 @@ from ssp_worker.analyses import ANALYSES, FULL
 from ssp_worker.analyses.margin import (
     ABOVE_CAPITAL,
     ANNUALISED,
-    CALMAR,
     DAILY_RETURN,
     DAYS,
     DRAWDOWN,
@@ -72,10 +71,7 @@ def test_the_figures_by_hand():
     assert money == {PEAK, MEAN}
     days = {name for name, unit in units.items() if unit == "days"}
     assert days == {ABOVE_CAPITAL, HELD, UNKNOWN}
-    assert {name for name, unit in units.items() if unit == "annualised"} == {
-        SHARPE,
-        CALMAR,
-    }
+    assert {name for name, unit in units.items() if unit == "annualised"} == {SHARPE}
     assert set(units.values()) == {"₹", "days", "ratio", "annualised"}
 
 
@@ -162,7 +158,7 @@ def test_a_day_with_no_file_and_no_stored_dates_says_only_the_count():
 def test_with_no_sessions_per_year_only_the_annualised_figures_are_unknown():
     items = computed(sessions=None).items
     unknown = [name for name in ITEMS if items[name]["value"] is None]
-    assert unknown == [ANNUALISED, SHARPE, CALMAR]
+    assert unknown == [ANNUALISED, SHARPE]
     for name in unknown:
         assert items[name]["params"]["reason"] == "the run has no sessions per year"
 

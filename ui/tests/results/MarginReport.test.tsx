@@ -19,6 +19,7 @@ const WORKER = readFileSync(join(ANALYSES, 'margin.py'), 'utf8')
 const KNOWN_DAYS = readFileSync(join(ANALYSES, 'margin_known.py'), 'utf8')
 const LABEL = 'exchange margin, latest published parameters, no broker add-ons'
 const CODE = /_/
+const DROPPED_CALMAR = 'margin.calmar_on_peak_margin'
 
 function named(pattern: RegExp, source = WORKER) {
   return [...source.matchAll(pattern)].map(([, name]) => `margin${name}`)
@@ -51,11 +52,11 @@ const MARGIN = {
   },
 }
 
-async function opened() {
+async function opened(stored = MARGIN) {
   const { region } = await openAnalysis({
     [`GET ${RUN}`]: RUN_WITH([{ ...LISTED, kind: 'margin' }]),
     [`GET ${ANALYSIS}`]: json({ ...DONE, kind: 'margin', figures: ['margin_stack'], tables: ['margin_days', 'margin_files'] }),
-    [`GET ${ANALYSIS}/report`]: json(MARGIN),
+    [`GET ${ANALYSIS}/report`]: json(stored),
     [`GET ${ANALYSIS}/figures/margin_stack`]: json(FIGURE),
   })
   const table = await within(region).findByRole('table', { name: 'Margin in numbers' })
@@ -93,6 +94,16 @@ describe("the margin's report", () => {
       'Days of unknown margin',
       'margin.not_named_here',
     ])
+  })
+
+  it('still reads the Calmar on the peak margin a stored report holds, under its key, last', async () => {
+    const stored = { ...MARGIN, items: { ...MARGIN.items, [DROPPED_CALMAR]: item({ value: 3.25, unit: 'annualised' }) } }
+    const { region, cells } = await opened(stored)
+    expect(cells(DROPPED_CALMAR)[1]).toBe('3.25 annualised')
+    const table = within(region).getByRole('table', { name: 'Margin in numbers' })
+    const rows = within(table).getAllByRole('row')
+    expect(within(rows[rows.length - 1]).getAllByRole('cell')[0].textContent).toBe(DROPPED_CALMAR)
+    expect(itemLabel(DROPPED_CALMAR)).toBe(DROPPED_CALMAR)
   })
 
   it('reads the peak over the known days with the count of days it covers', async () => {

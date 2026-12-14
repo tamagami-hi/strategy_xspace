@@ -15,8 +15,8 @@ from ssp_worker.analyses.margin_known import (
     has_capital,
     known_items,
 )
-from ssp_worker.analyses.margin_ratios import CALMAR, SHARPE, calmar_on, sharpe_on
 from ssp_worker.analyses.margin_ratios import METHOD as RATIOS
+from ssp_worker.analyses.margin_ratios import SHARPE, sharpe_on
 from ssp_worker.figures.lines import drawn
 from ssp_worker.figures.margin import stacked
 from ssp_worker.headline import drawdowns
@@ -46,7 +46,6 @@ FIGURES = (
     DAILY_RETURN,
     DRAWDOWN,
     SHARPE,
-    CALMAR,
     ABOVE_CAPITAL,
 )
 ITEMS = FIGURES + (HELD, UNKNOWN)
@@ -84,7 +83,6 @@ UNITS = {
     HELD: "days",
     UNKNOWN: "days",
     SHARPE: "annualised",
-    CALMAR: "annualised",
 }
 RATIO = "ratio"
 SMALL = "a day with a small margin reads large, and no equity curve follows from it"
@@ -251,7 +249,7 @@ def daily_item(held: Held, params: dict) -> dict:
 
 def return_items(held: Held, params: dict) -> dict:
     found = {DAILY_RETURN: daily_item(held, params)}
-    keys = (RETURN, ANNUALISED, DRAWDOWN, SHARPE, CALMAR)
+    keys = (RETURN, ANNUALISED, DRAWDOWN, SHARPE)
     if not held.returns_known:
         return found | {key: absent(key, held, params, NEEDS_NET) for key in keys}
     if held.peak == 0:
@@ -261,12 +259,10 @@ def return_items(held: Held, params: dict) -> dict:
     deepest, _ = drawdowns(np.asarray([nets], dtype=np.float64))
     yearly = annualised(total, len(nets), held)
     sharpe = sharpe_on(held.view, held.peak)
-    calmar = calmar_on(nets, held.peak, held.view.record["sessions_per_year"])
     return found | {
         SHARPE: figure(
             SHARPE, held, sharpe.value, params | sharpe.params, sharpe.reason
         ),
-        CALMAR: figure(CALMAR, held, calmar.value, params, calmar.reason),
         RETURN: figure(RETURN, held, total / held.peak, params),
         ANNUALISED: figure(ANNUALISED, held, yearly, params, NO_SESSIONS),
         DRAWDOWN: figure(DRAWDOWN, held, float(deepest[0]) / held.peak, params),

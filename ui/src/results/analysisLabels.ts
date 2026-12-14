@@ -175,7 +175,6 @@ export const ITEM_LABELS: Record<string, string> = {
   'margin.mean_daily_return_on_margin': 'Mean daily return on margin',
   'margin.max_drawdown_on_peak_margin': 'Maximum drawdown over the peak margin',
   'margin.sharpe_on_peak_margin': 'Sharpe on the peak margin',
-  'margin.calmar_on_peak_margin': 'Calmar on the peak margin',
   'margin.days_margin_above_capital': 'Days of margin above the capital',
   'margin.peak_margin_known_days': 'Peak margin, known days only',
   'margin.peak_margin_share_of_capital_known_days': 'Peak margin, known days only, share of the capital',

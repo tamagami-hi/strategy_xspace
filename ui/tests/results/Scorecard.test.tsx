@@ -73,7 +73,7 @@ async function cellsOf(region: HTMLElement) {
 describe("the performance tab's scorecard", () => {
   beforeEach(resetCharts)
 
-  it('comes first, with Sharpe and Calmar in their intervals, the enough-data flag and its rule', async () => {
+  it('comes first, with Sharpe and Calmar in their intervals, the enough-data flag and its rule, and no Calmar on margin', async () => {
     const region = await opened({
       [`GET ${FULL}`]: json(detail('full')),
       [`GET ${FULL}/report`]: json(SCORED),
@@ -87,7 +87,8 @@ describe("the performance tab's scorecard", () => {
     })()
     const cells = await cellsOf(region)
     expect(cells('Sharpe on the peak margin')[1]).toBe('1.5 annualised')
-    expect(cells('Calmar on the peak margin')[1]).toBe('3.25 annualised')
+    const table = within(region).getByRole('table', { name: 'Scorecard in numbers' })
+    expect(within(table).queryByRole('cell', { name: /calmar_on_peak_margin|Calmar on the peak margin/ })).toBeNull()
     expect(cells('Sharpe, block bootstrap 95% interval')[1]).toBe('1.75 annualised')
     expect(cells('Sharpe, block bootstrap 95% interval')[3]).toContain('0.4')
     expect(cells('Calmar, block bootstrap 95% interval')[1]).toBe('3.25 annualised')

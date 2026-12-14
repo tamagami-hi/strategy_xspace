@@ -20,7 +20,6 @@ const ON_MARGIN = [
   'margin.return_on_peak_margin',
   'margin.return_on_peak_margin_annualised',
   'margin.sharpe_on_peak_margin',
-  'margin.calmar_on_peak_margin',
 ]
 const KNOWN_DAYS = 'margin.return_on_peak_margin_known_days'
 const NOT_IN_REPORT = 'The analysis of this view is older than the scorecard: ask for the full analysis again to see it.'
