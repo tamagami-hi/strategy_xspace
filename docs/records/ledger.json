@@ -11532,23 +11532,55 @@
         {
           "id": "1",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "R7-R1 to R7-R3: the worker's items dropped or moved (the last day's IV and VIX rank, the walk-forward efficiency to the window table, the described-day group)."
+          "status": "landed",
+          "commit": "f841ad5",
+          "also": [
+            "b5182bd",
+            "f7e149e"
+          ],
+          "brief": "R7-R1 to R7-R3: the worker's items dropped or moved (the last day's IV and VIX rank, the walk-forward efficiency to the window table, the described-day group).",
+          "landedAt": "2026-12-14T14:07:02.084Z"
         },
         {
           "id": "2",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "R7-F1 to R7-F4: a hold's implied variance on a trading-time clock, the filter's percentile from India VIX at entry, the stop and target sweep with slippage and split halves, the volatility-targeted size capped at 2x and in whole lots."
+          "status": "landed",
+          "commit": "14219b2",
+          "also": [
+            "0adfe81",
+            "6ffa63b",
+            "fda96fd"
+          ],
+          "brief": "R7-F1 to R7-F4: a hold's implied variance on a trading-time clock, the filter's percentile from India VIX at entry, the stop and target sweep with slippage and split halves, the volatility-targeted size capped at 2x and in whole lots.",
+          "deferred": [
+            {
+              "what": "the trading clock up to each entry (L2), \"no level fired\" (L5), lots from each leg's own entry fill (L6)",
+              "to": "E7:4"
+            }
+          ],
+          "landedAt": "2026-12-14T14:07:02.500Z"
         },
         {
           "id": "3",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "R7-A1 to R7-A6: the scorecard first on Performance, Sharpe on the peak margin, the edge's stability over time, breakdowns by side, time held and weekday, each bucket's sign in both halves, each adjustment named and scored."
+          "status": "landed",
+          "commit": "69a4e1b",
+          "also": [
+            "2f481ff",
+            "4e07a2e",
+            "c39035b",
+            "dab1016",
+            "e15b62d",
+            "ff49faa"
+          ],
+          "brief": "R7-A1 to R7-A6: the scorecard first on Performance, Sharpe on the peak margin, the edge's stability over time, breakdowns by side, time held and weekday, each bucket's sign in both halves, each adjustment named and scored.",
+          "deferred": [
+            {
+              "what": "the added legs' net P&L named (L1) and ANA-42's holding-on counterfactual, the duplicate Calmar dropped (L3), the edge windows by exit day (L4), analysisLabels.ts under 400 lines (L7)",
+              "to": "E7:4"
+            }
+          ],
+          "landedAt": "2026-12-14T14:07:02.869Z"
         },
         {
           "id": "4",
@@ -12159,6 +12191,14 @@
     {
       "commit": "e386c88",
       "note": "CLAUDE.md's standing block after round 7 landed"
+    },
+    {
+      "commit": "16601b8",
+      "note": "the analytics round's questions report, rows 236 to 243"
+    },
+    {
+      "commit": "db5905e",
+      "note": "the answers to rows 236 to 243 and the board after round 8"
     }
   ]
 }
