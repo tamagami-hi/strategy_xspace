@@ -37,7 +37,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>]... \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
                          | check rates --rates <dir> --admin <file> \
-                         | admin reset-password]";
+                         | admin reset-password | admin seed-stock-options]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -51,6 +51,7 @@ pub enum Command {
     CheckCandles(CandlesArgs),
     CheckRates(RatesArgs),
     AdminResetPassword,
+    AdminSeedStockOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,12 +134,14 @@ pub enum UsageError {
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
     FromAfterTo { from: Date, to: Date },
-    #[error("admin needs what to do: reset-password")]
+    #[error("admin needs what to do: reset-password or seed-stock-options")]
     MissingAdminAction,
     #[error("unknown admin action: {0}")]
     UnknownAdminAction(String),
     #[error("admin reset-password takes no argument: the password is typed at its prompt")]
     PasswordArgument,
+    #[error("admin seed-stock-options takes no argument")]
+    SeedArgument,
 }
 
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, UsageError> {
@@ -173,6 +176,8 @@ fn parse_admin(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         None => Err(UsageError::MissingAdminAction),
         Some("reset-password") if args.next().is_some() => Err(UsageError::PasswordArgument),
         Some("reset-password") => Ok(Command::AdminResetPassword),
+        Some("seed-stock-options") if args.next().is_some() => Err(UsageError::SeedArgument),
+        Some("seed-stock-options") => Ok(Command::AdminSeedStockOptions),
         Some(other) => Err(UsageError::UnknownAdminAction(other.to_string())),
     }
 }

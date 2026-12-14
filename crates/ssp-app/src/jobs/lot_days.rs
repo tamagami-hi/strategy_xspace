@@ -3,6 +3,7 @@ use crate::clock::Clock;
 use crate::db::audit;
 use crate::db::lot_days::{self, LotFile, LotRow, LotSource};
 use crate::db::lot_refresh::{keep_current, lock, system_event};
+use crate::db::settings;
 use crate::db::tables::TablesError;
 use crate::jobs::lot_nse::{NseLots, contract_file, read_nse};
 use crate::jobs::runner::ARCHIVE_POLL;
@@ -204,11 +205,12 @@ pub async fn audit_disagreements(
 impl LotDays {
     pub async fn watch(self: Arc<Self>, tick: Duration) {
         let (mut looked_at, mut planned, mut seen) = (None, BTreeSet::new(), Seens::new());
+        let mut seeded = false;
         loop {
             let now = self.clock.now();
             if looked_at.is_none_or(|at| now - at >= ARCHIVE_POLL) {
                 looked_at = Some(now);
-                if let Err(error) = self.look(&mut planned, &mut seen).await {
+                if let Err(error) = self.look(&mut planned, &mut seen, &mut seeded).await {
                     tracing::warn!("lot_days: the day lots were not kept: {error}");
                 }
             }
@@ -216,18 +218,26 @@ impl LotDays {
         }
     }
 
-    async fn look(&self, planned: &mut BTreeSet<String>, seen: &mut Seens) -> anyhow::Result<()> {
+    async fn look(
+        &self,
+        planned: &mut BTreeSet<String>,
+        seen: &mut Seens,
+        seeded: &mut bool,
+    ) -> anyhow::Result<()> {
         let held = held_underlyings(&self.catalogues).unwrap_or_default();
+        let now_seeded = settings::stock_option_rows_seeded(&self.pool).await?;
+        let newly_seeded = now_seeded && !*seeded;
         let read = match &self.span {
             Some(span) => self.read_new(span, &held, seen).await?,
             None => 0,
         };
-        let grown = !held.is_subset(planned);
-        let changed = match (read, grown) {
+        let replan = !held.is_subset(planned) || newly_seeded;
+        let changed = match (read, replan) {
             (0, true) => self.plan(&held).await?,
             _ => read > 0,
         };
         *planned = held;
+        *seeded = now_seeded;
         if changed {
             let now = self.clock.now();
             if let Err(error) = self

@@ -19,6 +19,7 @@ pub mod sessions;
 pub mod settings;
 pub mod shares;
 pub mod special_sessions;
+pub mod stock_seed;
 pub mod storage;
 pub mod users;
 pub mod withdrawn;

@@ -131,6 +131,8 @@ release_manager/stacks/strategy_space_test/ssp_test.sh up <version>
 
 `load BUNDLE_DIR` checks the bundle's `checksums.sha256`, reads each image's digest from its archive's `index.json`, and asks the box about the tag. A tag already there as the same image is left alone; a tag there as another image is refused, since loading would move a tag the live stack may run on. Otherwise it ships `app.tar.gz` and `worker.tar.gz` to `images/<version>/`, checks their SHA-256 on arrival, refuses a tag that is not `ssp-app` or `ssp-worker` and an archive that carries any tag but its own (its `manifest.json`, its OCI index's image names and reference names, and `repositories`), runs `docker load` and checks the tag now names the digest. A bundle's version must be a plain tag. The feed's image is not shipped. A live deploy's prune removes `ssp-*` tags it does not keep; when `up` then says an image is missing, load the bundle again.
 
+A release with migration 0018 enters its stock option rows as live does, once `up` has answered `ok` (ENG-13, [containers-and-deployment](containers-and-deployment.md#the-stock-option-rows-ssp-app-admin-seed-stock-options-eng-13)): `docker exec ssp-test-app ssp-app admin seed-stock-options`.
+
 ## Driving it
 
 Once, after the first start:

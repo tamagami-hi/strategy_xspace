@@ -16,6 +16,7 @@ use tokio::net::TcpListener;
 
 mod kept;
 mod retry;
+mod seeded;
 
 pub const FILE: &str = include_str!("../../fixtures/lot_master/api-scrip-master-detailed.csv");
 pub const FRIDAY_NINE: OffsetDateTime = datetime!(2026-10-30 09:00:00 +05:30);
@@ -103,7 +104,7 @@ pub async fn lots(app: &TestApp) -> i64 {
 
 type Refreshed = (String, String, i32, Date, String, bool, bool);
 
-async fn refreshed_rows(app: &TestApp) -> Vec<Refreshed> {
+pub async fn refreshed_rows(app: &TestApp) -> Vec<Refreshed> {
     sqlx::query_as(
         "select underlying, instrument_kind, lot_size, first_expiry, source, verified, \
          verified_at is not null from lot_sizes where source like '%api-scrip-master%' \
@@ -133,7 +134,7 @@ pub async fn reminders(app: &TestApp) -> Value {
     me.body["reminders"].clone()
 }
 
-fn row(underlying: &str, kind: &str, lot: i32, from: Date) -> Refreshed {
+pub fn row(underlying: &str, kind: &str, lot: i32, from: Date) -> Refreshed {
     let source = "dhan api-scrip-master-detailed.csv 2026-10-30".to_string();
     let (underlying, kind) = (underlying.to_string(), kind.to_string());
     (underlying, kind, lot, from, source, true, true)
@@ -159,12 +160,11 @@ async fn at_nine_only_the_held_lots_that_differ_are_added_naming_the_file_s_date
             row("SENSEX", "index_option", 20, date!(2027 - 02 - 25)),
             row("RELIANCE", "stock_future", 500, date!(2026 - 11 - 24)),
             row("RELIANCE", "stock_future", 250, date!(2027 - 01 - 26)),
-            row("RELIANCE", "stock_option", 500, date!(2026 - 11 - 24)),
         ]
     );
     let events = audited(&app, "lot_refresh").await;
     assert_eq!(events.len(), 1);
-    assert_eq!(events[0]["added"], 5);
+    assert_eq!(events[0]["added"], 4);
     assert_eq!(events[0]["file_date"], "2026-10-30");
     assert_eq!(events[0]["lots"], 9);
     no_file_left(&app);

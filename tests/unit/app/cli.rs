@@ -314,7 +314,7 @@ fn admin_set_email_is_no_action_since_no_account_holds_an_email() {
 }
 
 #[test]
-fn admin_alone_or_with_another_word_names_its_one_action() {
+fn admin_alone_or_with_another_word_names_its_actions() {
     assert_eq!(parsed(&["admin"]), Err(UsageError::MissingAdminAction));
     assert_eq!(
         parsed(&["admin", "delete"]),
@@ -322,7 +322,20 @@ fn admin_alone_or_with_another_word_names_its_one_action() {
     );
     assert_eq!(
         UsageError::MissingAdminAction.to_string(),
-        "admin needs what to do: reset-password"
+        "admin needs what to do: reset-password or seed-stock-options"
     );
     assert!(USAGE.contains("admin reset-password"));
+    assert!(USAGE.contains("admin seed-stock-options"));
+}
+
+#[test]
+fn admin_seed_stock_options_takes_no_argument() {
+    assert_eq!(
+        parsed(&["admin", "seed-stock-options"]),
+        Ok(Command::AdminSeedStockOptions)
+    );
+    assert_eq!(
+        parsed(&["admin", "seed-stock-options", "now"]),
+        Err(UsageError::SeedArgument)
+    );
 }

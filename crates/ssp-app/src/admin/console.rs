@@ -89,7 +89,7 @@ fn event<'a>(admin: &'a UserRow, action: &'a str) -> AuditEvent<'a> {
     }
 }
 
-async fn connect() -> Result<PgPool, ConsoleError> {
+pub(crate) async fn connect() -> Result<PgPool, ConsoleError> {
     let config =
         AppConfig::from_lookup(|name| std::env::var(name).ok()).map_err(anyhow::Error::from)?;
     let url = config.database_url.ok_or(ConsoleError::NoDatabase)?;
@@ -125,7 +125,7 @@ fn prompt(text: &str, input: &mut impl BufRead) -> Result<String, ConsoleError> 
     Ok(line.trim_end_matches(['\r', '\n']).to_string())
 }
 
-fn block_on(
+pub(crate) fn block_on(
     work: impl Future<Output = Result<String, ConsoleError>>,
 ) -> Result<String, ConsoleError> {
     tokio::runtime::Builder::new_current_thread()
@@ -134,7 +134,7 @@ fn block_on(
         .block_on(work)
 }
 
-fn finish(outcome: Result<String, ConsoleError>) -> u8 {
+pub(crate) fn finish(outcome: Result<String, ConsoleError>) -> u8 {
     match outcome {
         Ok(done) => {
             println!("{done}");

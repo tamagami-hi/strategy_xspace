@@ -142,6 +142,7 @@ mod sharing;
 mod special_runs;
 mod special_sessions;
 mod stock_option_kind;
+mod stock_option_seed;
 mod store_jobs;
 mod stored_metrics;
 mod strategies;

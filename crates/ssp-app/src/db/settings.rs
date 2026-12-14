@@ -19,6 +19,7 @@ pub const MAX_REPLAYS: &str = "max_replays_per_user";
 pub const MAX_TRIALS: &str = "max_trials_per_sweep";
 pub const MAX_QUEUED: &str = "max_queued_jobs_per_user";
 pub const MARKET_HOURS_HOLD: &str = "market_hours_hold";
+pub const STOCK_OPTION_ROWS: &str = "stock_option_rows_seeded";
 pub const DEFAULT_QUEUED: i64 = 50;
 pub const KEYS: [&str; 9] = [
     CACHE_BUDGET,
@@ -45,6 +46,15 @@ pub async fn market_hours_hold<'e>(executor: impl PgExecutor<'e>) -> sqlx::Resul
     let value: Option<Json<Value>> =
         sqlx::query_scalar("select value from settings where key = $1")
             .bind(MARKET_HOURS_HOLD)
+            .fetch_optional(executor)
+            .await?;
+    Ok(value.is_some_and(|value| value.0 == Value::Bool(true)))
+}
+
+pub async fn stock_option_rows_seeded<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
+    let value: Option<Json<Value>> =
+        sqlx::query_scalar("select value from settings where key = $1")
+            .bind(STOCK_OPTION_ROWS)
             .fetch_optional(executor)
             .await?;
     Ok(value.is_some_and(|value| value.0 == Value::Bool(true)))

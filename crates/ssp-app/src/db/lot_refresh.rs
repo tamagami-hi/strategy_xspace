@@ -1,10 +1,11 @@
 use crate::db::audit::AuditEvent;
 use crate::db::lot_days;
+use crate::db::settings;
 use crate::db::tables::{self, TablesError};
 use crate::jobs::lot_plan::{Change, Plan, planned};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use ssp_core::tables::LotSizeRow;
+use ssp_core::tables::{InstrumentKind, LotSizeRow};
 use std::collections::BTreeSet;
 use time::OffsetDateTime;
 
@@ -103,9 +104,13 @@ pub async fn keep_current(
     now: OffsetDateTime,
 ) -> Result<Value, TablesError> {
     let rows = locked_rows(connection).await?;
-    let Some(standing) = lot_days::standing(connection, held).await? else {
+    let Some(mut standing) = lot_days::standing(connection, held).await? else {
         return Ok(json!({ "added": 0, "corrected": 0, "unchanged": 0 }));
     };
+    if !settings::stock_option_rows_seeded(&mut *connection).await? {
+        let contracts = &mut standing.master.contracts;
+        contracts.retain(|contract, _| contract.kind != InstrumentKind::StockOption);
+    }
     let plan = planned(&rows, &standing.master, standing.day);
     let source_of = |change: &Change| standing.source_of(change, &rows);
     Ok(apply(connection, &plan, source_of, now).await?)

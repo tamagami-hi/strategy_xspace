@@ -160,7 +160,20 @@ Without a rollback in between nothing is written to the old copies, and nothing 
 
 **A rollback past the release that registers the candle files** (E4 T3, SID-4; row 171, accepted by the operator on 2026-12-13). The release before reads the registry log and registers the archive after it, but its rebuild check knows no candle source and stops at the first candle batch, naming it. Until the newer release is back, each `registry_check` reports `reproduced: false`, `ssp-app check register` exits 1 (refused), and its feed's `first_date` and `last_date` can be wrong, since they count the candle dates. Nothing is lost: the newer release's rebuild reproduces the log again. A stock option's key (SID-5) reads in the release before as an index option of an unclassified underlying, spelled the same.
 
-**A rollback past the release that adds the `stock_option` kind** (migration 0018, Q186). The migration widens the kind checks of `lot_sizes`, `lot_days` and `charge_rates` and seeds 19 `stock_option` charge rows, and from then on the lot job keeps a `stock_option` lot for every held stock from Dhan's `OPTSTK` rows. The release before starts on that schema, but it knows no `stock_option` kind, so its reads of `lot_sizes` and `charge_rates` refuse those rows as an unknown instrument kind: its catalogue is not rebuilt, and its runs and replays fail when they read the tables. It reads `lot_days` as before, skipping those rows. The newer release reads them all again.
+**A rollback past the release that adds the `stock_option` kind** (migration 0018, Q186, ENG-13). The migration only widens the kind checks of `lot_sizes`, `lot_days` and `charge_rates`; it writes no `stock_option` row, so the release before starts on that schema and reads every table as it did. The rows come only from the seed step below, run after the health gate. From then on the lot jobs keep a `stock_option` lot in `lot_sizes` for every held stock, and the admin may enter `stock_option` rows of their own. The release before knows no `stock_option` kind, so its reads of `lot_sizes`, `charge_rates` and `brokerage_plans` refuse such rows as an unknown instrument kind: its catalogue would not be rebuilt and its runs and replays would fail. **So a rollback below this release first deletes them, and the setting that marks the seed**, while this release still runs, before `--do rollback`:
+
+```bash
+docker exec -i ssp-postgres psql -U <POSTGRES_USER> -d strategy_space -v ON_ERROR_STOP=1 <<'SQL'
+begin;
+delete from lot_sizes where instrument_kind = 'stock_option';
+delete from charge_rates where instrument_kind = 'stock_option';
+delete from brokerage_plans where instrument_kind = 'stock_option';
+delete from settings where key = 'stock_option_rows_seeded';
+commit;
+SQL
+```
+
+`lot_days` keeps its `stock_option` rows, which the release before skips. When this release is deployed again, the seed step enters the charge rows again and the next look of the lot jobs plans the lots again from those day rows and from Dhan's next files.
 
 **The old copies go once no kept release reads them** (DEP-13, DEP-14). Every release from D59 (`0.1.1-dev.1187`) on mounts the drive's folders over them, so at its retention step, after the rollback archives are pruned to `keep_releases` (3), a deploy whose kept rollback releases are all D59 or later empties `/srv/dev_stack/STRATEGY_SPACE/data/market`, `/registry` and `/lots` (Dhan's kept files under `lots/dhan`, when the move found any), in one-off `ssp-old-copy-<name>` containers from the incoming `ssp-app` image: uid 10001, the parent's group added, no network, the app data writable and the drive's parent read-only. It empties an old copy only when it carries `.ssp-moved`, its folder on the drive carries `.ssp-whole`, and nothing in it is newer than the mark, and removes the mark last, logging `removed … : N files, B bytes`. Otherwise it leaves that copy and says why (no mark, so no deploy moved it; a drive folder not marked whole; or the newer files, by name). The folder itself stays, empty: it is the mount point the running release's folder from the drive is mounted on, and a mount point removed under running containers takes their mount with it; the next deploy finds it whole, as an empty old copy is. While a kept release is older than D59, the deploy names it, says a rollback to it reads the old copies, and leaves all three. A failure here only warns, after the health gate, and the next deploy tries again. No `sudo` is used, and nothing outside `strategy_space` and `ssp-*` is touched.
 
@@ -185,6 +198,16 @@ docker exec -it ssp-app ssp-app admin reset-password      # prompts twice, with 
 ```
 
 `reset-password` never takes the password as an argument: given one, it is a usage error. The password must be 12 to 256 characters long, and not the username. It exits 0 when done; 1 when it cannot or may not (no `SSP_DATABASE_URL`, no admin yet, an empty or mismatched entry, a password the rule refuses); and 2 on a usage error, `admin set-email` among them since D1 (ACC-1). Locally: `cargo run -q -p ssp-app -- admin reset-password`.
+
+## The stock option rows (`ssp-app admin seed-stock-options`, ENG-13)
+
+Migration 0018 holds no `stock_option` row (ENG-13, Q215), since the release before refuses every one. The 19 unverified `stock_option` charge rows ([data-model](../plans/next/data-model.md) §5) are entered by a one-off step instead, **run by the operator after the deploy has passed its health gate**, in the live deploy window and on the test stack after its own deploy:
+
+```bash
+docker exec ssp-app ssp-app admin seed-stock-options
+```
+
+In one transaction it enters the rows from `crates/ssp-app/src/admin/stock_option_rows.sql`, sets the admin setting `stock_option_rows_seeded` to `true` and writes the audit event `stock_option_rows_seeded`. Until that setting is set, the lot refresh and NSE's day lots still record Dhan's and NSE's stock option lots in `lot_days`, but write no `stock_option` row to `lot_sizes`. The lot jobs see the setting at their next look, within a minute, and keep the stock option lots in `lot_sizes` from the day rows already recorded. A second run changes nothing and says the setting is already set. It exits 0 when done or already done, 1 when it cannot (no `SSP_DATABASE_URL`, a database error), and 2 on a usage error. Locally: `cargo run -q -p ssp-app -- admin seed-stock-options`. The setting is not one Admin → Settings lists or changes. A rollback below this release deletes the rows and the setting first (above).
 
 ## Checking the archive (`ssp-app check decode`)
 

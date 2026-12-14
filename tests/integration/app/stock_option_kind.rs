@@ -40,6 +40,22 @@ async fn the_kind_tables_take_a_stock_option_and_still_refuse_a_kind_they_do_not
 }
 
 #[tokio::test]
+async fn after_every_migration_no_table_holds_a_stock_option_row() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let counts: (i64, i64, i64, i64) = sqlx::query_as(
+        "select (select count(*) from lot_sizes where instrument_kind = 'stock_option'),
+                (select count(*) from lot_days where instrument_kind = 'stock_option'),
+                (select count(*) from charge_rates where instrument_kind = 'stock_option'),
+                (select count(*) from brokerage_plans where instrument_kind = 'stock_option')",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(counts, (0, 0, 0, 0));
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
 async fn the_admin_enters_a_stock_option_s_lot_and_charge_and_the_tables_read_them() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
@@ -68,6 +84,6 @@ async fn the_admin_enters_a_stock_option_s_lot_and_charge_and_the_tables_read_th
         .iter()
         .filter(|row| row.instrument_kind.name() == "stock_option")
         .count();
-    assert_eq!(stock_options, 20);
+    assert_eq!(stock_options, 1);
     app.stop().await;
 }
