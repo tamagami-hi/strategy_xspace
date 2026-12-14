@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::{Tables, Trade, charge};
 use ssp_core::costs::day::DayCharges;
+use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::costs::units::NANO;
 use ssp_core::exchange::Exchange;
 use ssp_core::results::fills::Side;
@@ -26,10 +27,12 @@ pub struct BookPlan {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Charging {
     pub plan: Option<BookPlan>,
+    pub freezes: Vec<FreezeRow>,
 }
 
 pub struct ChargeMarket<'a> {
     pub date: Date,
+    pub underlying: &'a str,
     pub exchange: Option<Exchange>,
     pub charges: &'a [ChargeRow],
 }
@@ -39,6 +42,7 @@ pub struct BookCharges {
     pub paise: Option<i64>,
     pub unknown: Vec<String>,
     pub unverified: bool,
+    pub brokerage_floor: bool,
 }
 
 struct Filled {
@@ -127,12 +131,14 @@ pub fn charges_of(
 ) -> BookCharges {
     let mut unknown = Vec::new();
     let mut unverified = false;
+    let mut brokerage_floor = false;
     let Some(exchange) = market.exchange else {
         noted(&mut unknown, NO_EXCHANGE.to_string());
         return BookCharges {
             paise: None,
             unknown,
             unverified,
+            brokerage_floor,
         };
     };
     let plan = charging.plan.as_ref();
@@ -141,6 +147,7 @@ pub fn charges_of(
         plan: plan.map(|plan| Plan {
             name: &plan.name,
             rows: &plan.rows,
+            freezes: Freezes::of(market.underlying, &charging.freezes),
         }),
     };
     let mut day = DayCharges::default();
@@ -165,6 +172,7 @@ pub fn charges_of(
         };
         let charged = charge(&tables, &trade);
         unverified |= charged.unverified;
+        brokerage_floor |= charged.brokerage_floor();
         let why = Unknown {
             plan,
             brokerage: charged.unknown.contains(&BROKERAGE),
@@ -180,6 +188,7 @@ pub fn charges_of(
         paise: day.total_paise().filter(|_| known),
         unknown,
         unverified,
+        brokerage_floor,
     }
 }
 
@@ -195,6 +204,7 @@ pub fn charges_view(charging: &Charging, charges: &BookCharges, total: Option<i6
         "net_paise": net,
         "unknown": charges.unknown,
         "unverified": charges.unverified,
+        "brokerage_at_least": charges.brokerage_floor,
     })
 }
 

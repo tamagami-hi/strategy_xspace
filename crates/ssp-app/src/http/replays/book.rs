@@ -1,5 +1,6 @@
 use super::{answered, refused, session_of};
 use crate::auth::session::SignedIn;
+use crate::db::freeze_rows::freeze_rows;
 use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
@@ -267,7 +268,12 @@ async fn charging_of(state: &AppState, body: &ChargesBody) -> Result<Option<Char
         name,
         rows,
     };
-    Ok(Some(Charging { plan: Some(plan) }))
+    let freezes = freeze_rows(state.pool()?).await;
+    let freezes = freezes.map_err(ApiError::internal)?;
+    Ok(Some(Charging {
+        plan: Some(plan),
+        freezes,
+    }))
 }
 
 pub async fn book_charges(

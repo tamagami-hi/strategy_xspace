@@ -14,9 +14,17 @@ import styles from '../styles/simulator.module.css'
 const NO_BROKERAGE = 'excl. brokerage'
 const UNKNOWN_WITH_CHARGES = 'the charges or the total are unknown'
 
+const FLOOR = 'no freeze quantity in force'
+
 function basisOf(shown: BookChargesShown) {
-  const plan = shown.plan === null ? NO_BROKERAGE : `brokerage by ${shown.plan}`
+  const by = shown.brokerage_at_least === true ? `brokerage at least, by ${shown.plan}: ${FLOOR}` : `brokerage by ${shown.plan}`
+  const plan = shown.plan === null ? NO_BROKERAGE : by
   return shown.unverified ? `${plan}, from unverified rates` : plan
+}
+
+function netNote(shown: BookChargesShown) {
+  if (shown.net_paise === null) return UNKNOWN_WITH_CHARGES
+  return shown.brokerage_at_least === true ? 'at most: gross at LTP less the charges' : 'gross at LTP less the charges'
 }
 
 function Figure({ label, paise, note }: { label: string; paise: number | null; note: string }) {
@@ -34,7 +42,7 @@ function Shown({ shown }: { shown: BookChargesShown }) {
   return (
     <div className={styles.foot}>
       <Figure label="Charges" paise={shown.charges_paise} note={charges} />
-      <Figure label="Net" paise={shown.net_paise} note={shown.net_paise === null ? UNKNOWN_WITH_CHARGES : 'gross at LTP less the charges'} />
+      <Figure label="Net" paise={shown.net_paise} note={netNote(shown)} />
     </div>
   )
 }

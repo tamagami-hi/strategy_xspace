@@ -44,6 +44,7 @@ export interface BookChargesShown {
   net_paise: number | null
   unknown: string[]
   unverified: boolean
+  brokerage_at_least?: boolean
 }
 export interface ManualBook {
   ts: number

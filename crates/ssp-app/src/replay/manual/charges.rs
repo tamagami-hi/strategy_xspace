@@ -8,6 +8,7 @@ impl Manual<'_> {
         let rows = &self.rows;
         let market = ChargeMarket {
             date: rows.date,
+            underlying: &rows.underlying,
             exchange: rows.exchange,
             charges: &rows.charges,
         };

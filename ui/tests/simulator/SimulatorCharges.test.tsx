@@ -71,6 +71,14 @@ describe('the manual book’s charges', () => {
     expect(figure('Net')).toHaveTextContent('unknown')
   })
 
+  it('marks the brokerage a floor and the net a ceiling when no freeze quantity is in force', async () => {
+    const floored = charged({ plan_id: 7, plan: 'Flat', charges_paise: 5_370, net_paise: 70_680, unverified: false, brokerage_at_least: true })
+    await positions(simRoutes({ [`PUT ${CHARGES_PATH}`]: json(floored), [`GET ${PLANS_PATH}`]: json({ items: [plan(7, 'Flat')] }) }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show charges' }))
+    await waitFor(() => expect(figure('Charges')).toHaveTextContent('brokerage at least, by Flat: no freeze quantity in force'))
+    expect(figure('Net')).toHaveTextContent('at most')
+  })
+
   it('turns the charges off again', async () => {
     const routes = simRoutes({ [`PUT ${CHARGES_PATH}`]: (body) => json((body as { on: boolean }).on ? charged() : bookOf(0, [leg()]))(body) })
     const { sent } = await positions(routes)
