@@ -1,8 +1,9 @@
 use super::between::Between;
 use super::day::DayTotals;
+use super::fill::Model;
 use super::intent::{Intent, evaluate};
 use super::order::{Context, Order, Pending, Refusal, decision_prices};
-use super::quote::Quotes;
+use super::quote::{Quote, Quotes, TOUCH_CROSSED};
 use super::record::Position;
 use super::seen::Unseen;
 use crate::costs::day::DayCharges;
@@ -200,6 +201,7 @@ impl<'a> Sim<'a> {
             due: None,
             crossed: moved.is_some(),
             floor,
+            met_crossed_touch: false,
         };
         let model = self.context.model;
         let mut crossed = None;
@@ -207,6 +209,9 @@ impl<'a> Sim<'a> {
             crossed = moved.map(|(at, _)| at);
             let at = moved.map_or(quote, |(_, moved)| Some(moved));
             waiting.priced = evaluate(model, &mut waiting, at, now);
+            if waiting.priced.is_none() {
+                self.note_crossed(&mut waiting, at, now);
+            }
         }
         if opens && self.totals.first_entry_ts.is_none() {
             self.totals.first_entry_ts = Some((now * 1000) as i64);
@@ -302,9 +307,25 @@ impl<'a> Sim<'a> {
             }
             match evaluate(model, &mut waiting, quote, now) {
                 Some(filled) => self.filled(waiting, filled),
-                None => self.pending.push(waiting),
+                None => {
+                    self.note_crossed(&mut waiting, quote, now);
+                    self.pending.push(waiting);
+                }
             }
         }
+    }
+
+    fn note_crossed(&mut self, waiting: &mut Pending, quote: Option<Quote>, now: u64) {
+        let Some(quote) = quote.filter(Quote::crossed) else {
+            return;
+        };
+        let due = now >= self.context.model.due(waiting);
+        if waiting.met_crossed_touch || !due || !matches!(self.context.model, Model::Touch { .. }) {
+            return;
+        }
+        waiting.met_crossed_touch = true;
+        let detail = json!({ "bid_paise": quote.bid, "ask_paise": quote.ask, "second": now });
+        self.event(now, TOUCH_CROSSED, Some(&waiting.order), detail);
     }
 
     pub(super) fn event(
@@ -332,3 +353,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/held.rs"]
 mod held_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/sim/crossed.rs"]
+mod crossed_tests;

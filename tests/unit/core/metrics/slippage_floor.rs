@@ -20,6 +20,7 @@ fn bought_back_on(kind: crate::exchange::UnderlyingKind) -> SlippageAnalysis {
             scope: SlippageScope::EveryFill,
         }),
         floors: &crate::results::floors::SaleFloors::default(),
+        events: &[],
     })
 }
 

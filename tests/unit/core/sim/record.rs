@@ -22,6 +22,7 @@ fn pending() -> Pending {
         due: None,
         crossed: false,
         floor: None,
+        met_crossed_touch: false,
     }
 }
 

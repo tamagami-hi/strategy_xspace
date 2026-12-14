@@ -60,6 +60,7 @@ fn a_worst_fill_is_named_as_its_trade_traded_it_a_future_or_shares_without_an_op
         kept: &kept,
         percentage: None,
         floors: &crate::results::floors::SaleFloors::default(),
+        events: &[],
     });
     let kinds: Vec<_> = analysis
         .worst

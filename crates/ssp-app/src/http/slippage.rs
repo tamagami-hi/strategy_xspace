@@ -12,6 +12,7 @@ use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::exposure::stored::NO_KIND;
 use ssp_core::metrics::slippage::{SlippageInput, slippage_analysis};
 use ssp_core::results::daily::DAILY_FILE;
+use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::json::read_json;
@@ -32,6 +33,7 @@ pub async fn slippage(
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
     let trades: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
     let fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
+    let events: Vec<Event> = table(&opened.folder.join(EVENTS_FILE))?;
     let floors = SaleFloors::read(&opened.folder).map_err(ApiError::internal)?;
     let run: RunRecord = read_json(&opened.folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let kind = run
@@ -54,6 +56,7 @@ pub async fn slippage(
         kept: &kept,
         percentage,
         floors: &floors,
+        events: &events,
     });
     Ok(Json(json!({ "view": opened.name(), "slippage": analysis })))
 }

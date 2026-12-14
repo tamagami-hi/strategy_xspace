@@ -1,4 +1,4 @@
-use super::fill_quality::past_displayed;
+use super::fill_quality::{crossed_label, crossed_touches, past_displayed};
 use super::report::SLIPPAGE_UNSET;
 use super::slippage_rows::{Distribution, distribution};
 use super::slippage_split::{
@@ -9,6 +9,7 @@ use crate::adjust::slippage::{Percentage, floored_cost_nano, in_scope, sale_floo
 use crate::archive::chain::header::IST;
 use crate::costs::units::{NANO, ceil_div};
 use crate::exchange::UnderlyingKind;
+use crate::results::events::Event;
 use crate::results::fills::{Fill, Side};
 use crate::results::floors::SaleFloors;
 use crate::results::settings::iso_date;
@@ -31,6 +32,7 @@ pub struct SlippageInput<'a> {
     pub kept: &'a BTreeSet<Date>,
     pub percentage: Option<Percentage>,
     pub floors: &'a SaleFloors,
+    pub events: &'a [Event],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -123,6 +125,7 @@ pub struct SlippageAnalysis {
     pub worst: Vec<WorstFill>,
     pub fill_delays: Vec<Delay>,
     pub past_displayed: Metric,
+    pub crossed_touches: u64,
     pub labels: Vec<String>,
 }
 
@@ -358,6 +361,9 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
     })
     .collect();
     let unknown = fills.len() - known.len();
+    let crossed = crossed_touches(input.events, input.kept);
+    let mut labels = labels(&fills, unknown, unknown_trades, percentage);
+    labels.extend(crossed_label(crossed));
     SlippageAnalysis {
         total: Metric::paise(total_of(&fills), fills.len()),
         per_trade: mean(&per_trade),
@@ -377,7 +383,8 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         worst: worst(&fills, input.trades),
         fill_delays,
         past_displayed: past_displayed(&fills),
-        labels: labels(&fills, unknown, unknown_trades, percentage),
+        crossed_touches: crossed,
+        labels,
     }
 }
 

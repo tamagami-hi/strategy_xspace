@@ -101,6 +101,13 @@ describe('the slippage section of Performance, Costs', () => {
     expect(await within(unshown).findByRole('group', { name: 'Past the displayed size' })).toHaveTextContent('unknown')
   })
 
+  it('names the orders that met a crossed touch and waited', async () => {
+    const line = '2 orders met a crossed touch (ask under bid) and waited for a sound one'
+    const crossed = { ...SLIPPAGE, crossed_touches: 2, labels: [line] }
+    const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: crossed }) })
+    expect(await within(section).findByText(line)).toBeInTheDocument()
+  })
+
   it('says how many trades had no seen price beside the per-trade average', async () => {
     const left = { ...SLIPPAGE, unknown_trades: 2, labels: ['2 trades with no seen price, left out of the per-trade average'] }
     const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: left }) })

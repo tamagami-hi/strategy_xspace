@@ -73,6 +73,7 @@ pub struct Pending {
     pub due: Option<u64>,
     pub crossed: bool,
     pub floor: Option<SaleFloor>,
+    pub met_crossed_touch: bool,
 }
 
 impl Pending {
@@ -110,6 +111,10 @@ pub fn decision_prices(quote: Option<Quote>) -> DecisionPrices {
 }
 
 pub fn decision_touch(pending: &Pending) -> Option<i64> {
+    let decision = pending.decision;
+    if matches!((decision.bid, decision.ask), (Some(bid), Some(ask)) if ask < bid) {
+        return None;
+    }
     match pending.order.side {
         Side::Buy => pending.decision.ask,
         Side::Sell => pending.decision.bid,

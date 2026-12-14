@@ -9,6 +9,8 @@ use crate::view::matrix::MatrixSnapshot;
 use crate::view::{Holds, Snapshot, View};
 use time::Date;
 
+pub const TOUCH_CROSSED: &str = "touch_crossed";
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instrument {
     pub security_id: u32,
@@ -156,7 +158,14 @@ pub struct Quote {
 }
 
 impl Quote {
+    pub fn crossed(&self) -> bool {
+        matches!((self.bid, self.ask), (Some(bid), Some(ask)) if ask < bid)
+    }
+
     pub fn touch(&self, side: Side) -> Option<(i64, u64)> {
+        if self.crossed() {
+            return None;
+        }
         match side {
             Side::Buy => self.ask.map(|ask| (ask, self.ask_qty)),
             Side::Sell => self.bid.map(|bid| (bid, self.bid_qty)),

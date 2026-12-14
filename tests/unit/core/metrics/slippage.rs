@@ -140,6 +140,7 @@ fn analysed(fills: &[Fill], percentage: Option<Percentage>) -> SlippageAnalysis 
         kept: &kept,
         percentage,
         floors: &crate::results::floors::SaleFloors::default(),
+        events: &[],
     })
 }
 
