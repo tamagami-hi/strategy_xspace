@@ -38,6 +38,7 @@ After each round the local session replies with what was tested, what landed, an
 | 5 (Sun 13) | the cloud's 38 commits to `85f1d48` on `4106864` (rows 14, 16, 29 to 35 and the questions); the first run (`all-cw5`) failed one fixture test, the second (`all-cw5b`) all green on `4bfa7fb` | E1 T3 `7df64b6`, T5 `39038d7`, T7 `f15b258`, T8 `fb9e617`, T9 `e01fcef`, T10 `d197513`; E4 T7 `e98b159`; E3 T11 `15091b5`; E6 T7 `cb1fb2e`; by fast-forward, the cloud's hashes kept | `4bfa7fb`: the candle fixtures regenerated with Python 3.14 and tickvault (Q192) |
 | 6 (Mon 14) | the cloud's 58 commits to `92af6b5` on `264879b` (rows 36 to 43 and the questions), rebased onto `main` (`32529a7`); the first run (`all-cw6`) failed 2 Rust tests, 6 fixture tests and 40 journeys, the second (`all-cw6b`, on `f5b24ae`) 4 journeys, which then passed (`journeys-cw6c`) on `b729988` | E1 T11 `96d45a7`, T12 `7b14772`, T13 `5f57f31`, T14 `74a4020`, T15 `031a1dd`; E3 T12 `570bc26`; E4 T9 `0285399`; E6 T5 `78eab38`, T8 `dcacfd8`; the closes' docs of E1, E3, E4, E5 and E6 | `0f57edd`: the hybrid seam's candle files generated (Q204); `f5b24ae`: the journeys' Dhan master lists a stock option, which the refresh now requires (40 journeys failed on its alert); `b729988`: four journeys follow SIM-28, ANA-39's automatic attribution and the master's new row |
 | 7 (Mon 14) | the cloud's 11 commits to `0153816` on `ddd08a3` (row 44, J1 to J10, and its questions); `all-cw7` all green on `0153816`, 217 journeys | E1 T16 `b059d3d`, T17 `e441a6a`; E6 T9 `609bf15`; by fast-forward, the cloud's hashes kept | none needed |
+| 8 (Mon 14) | the cloud's 15 analytics commits (R7) to `9b4fd5d` on `0153816`, rebased onto `main` (`e386c88`); `all-cw8` all green on `52f24e2`, 217 journeys | E7 T1 `f841ad5`, T2 `14219b2`, T3 `69a4e1b` | none needed; the review's findings are row 47, fixed locally |
 
 **Round 2's note:** the local session rebased the cloud's three commits itself, so they landed with new hashes. Rebase your branch onto `main`: your copies of them drop out, since their changes are already there.
 
@@ -63,7 +64,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (236 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (244 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -131,8 +132,12 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 43 | H3: a replay follows a strategy on a candle day by that day's minutes run's rules, labelled as minute data (SIM-28) | cloud | 38 | landed: E1 T15 `031a1dd`; a stock strategy, a hybrid run's day and the DTE event (J9, J10) left to E1 T17 | [round-6 answers](../../../engine/reports/2026-12-13/round-6-answers.md) |
 | 44 | Round 6's second answers' fixes: J1 (ENG-13: no `stock_option` row in migration 0018; the rows entered after the health gate), J2 (SIM-6 restated: a stock option in the money settles by delivery, STT 0.1% each side), J3 (NSE's imports read stock options), J4 (a stock's VWAP from its EQUITY minutes), J5 (India VIX from its own file whatever the origin), J6 (http-api.md: a hold-out's spend purges nothing), J7 to J10 (Q221 to Q225: the residual stays as built, a future or equity leg's attribution from its own minute file, the candle replay for a stock strategy and from a hybrid run's day, the DTE event in the replay) | cloud; the seed step and NSE's STT circular local | 39 | landed (round 7): J1 `b059d3d`, J2 `796b8d6`, J3 `c662195`, J4 `36e36fd`, J5 `b4960eb`, J6 `542a818`, J7 `5f65a4d`, J8 `609bf15`, J9 `e441a6a`, J10 `dcd49ec` | [round-6 answers 2](../../../engine/reports/2026-12-14/round-6-answers-2.md) |
 | 45 | Row 44's answers' fixes: K1 (the seed step re-reads every stored NSE file once), K2 (SIM-6 restated: a stock future held to expiry charged as a delivery), K3 (a missing India VIX minute is unknown, no forward fill), K4 (an option's kind by the exchange classifier in the holding and margin), K5 (`POST /replays` takes an optional `run_id`; the date checked against the run's days), K6 (`sim/settle.rs` under 400 lines) | cloud | | | [row-44 answers](../../../engine/reports/2026-12-14/row-44-answers.md) |
+| 46 | The second analytics review of 2026-12-14 (the cloud's R7): R7-R1 to R7-R3, R7-F1 to R7-F4, R7-A1 to R7-A6 (tally E7) | cloud | | landed (round 8): E7 T1 `f841ad5`, T2 `14219b2`, T3 `69a4e1b` | [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md) |
+| 47 | The local review's fixes L1 to L8 (the added legs' net P&L named, the trading clock up to each entry, the duplicate Calmar dropped, the edge windows by exit day, "no level fired", lots from each leg's own entry fill, `analysisLabels.ts` under 400 lines, the docs), then ANA-42's holding-on counterfactual (a market read for the stopped leg) | local (L1 to L8), then whoever the next message names (ANA-42) | 46 | | [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md) |
 
 ## Answers of 2026-12-13
+
+The analytics round's questions, rows 236 to 243, are answered in [round-7 answers](../../../engine/reports/2026-12-14/round-7-answers.md): the operator's Q243 (ANA-42: holding on keeps the stopped leg, read from the market), the rest from the records. Rows 46 and 47 above name the work.
 
 Row 44's questions, rows 226 to 235, are answered in [row-44 answers](../../../engine/reports/2026-12-14/row-44-answers.md): the operator's Q228 (SIM-6 restated: a stock future held to expiry is a delivery too), the rest from the records and beonedge's running stacks. Row 45 above names the work.
 
@@ -159,7 +164,7 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None open. A new question goes in your report; the local session gives it the next row, 236.
+None open. A new question goes in your report; the local session gives it the next row, 244.
 
 ## Where things are
 
