@@ -216,13 +216,21 @@ fn nearest_atm(
     atm: i64,
     keep: impl Fn(&(usize, i64)) -> bool,
 ) -> Result<usize, Unresolved> {
-    let distance = |position: usize| snapshot.strikes()[position].abs_diff(atm);
     priced(snapshot, side, selecting.price)?
         .into_iter()
         .filter(keep)
         .map(|(position, _)| position)
-        .min_by_key(|position| distance(*position))
+        .min_by_key(|position| from_atm(snapshot, side, atm, *position))
         .ok_or(Unresolved::NoStrike)
+}
+
+fn from_atm(snapshot: &Snapshot<'_>, side: OptionSide, atm: i64, position: usize) -> (u64, i64) {
+    let strike = snapshot.strikes()[position];
+    let inward = match side {
+        OptionSide::Ce => -strike,
+        OptionSide::Pe => strike,
+    };
+    (strike.abs_diff(atm), inward)
 }
 
 fn closest_premium(
@@ -237,7 +245,7 @@ fn closest_premium(
         .min_by_key(|(position, price)| {
             (
                 price.abs_diff(target),
-                snapshot.strikes()[*position].abs_diff(atm),
+                from_atm(snapshot, side, atm, *position),
             )
         })
         .map(|(position, _)| position)

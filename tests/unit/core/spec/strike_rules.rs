@@ -168,7 +168,7 @@ fn a_strike_with_no_known_price_is_left_out_of_a_premium_rule() {
     );
     assert_eq!(
         strike_position(&snapshot, &closest(10_200), OptionSide::Ce, &on_ltp()),
-        Ok(4)
+        Ok(6)
     );
 }
 

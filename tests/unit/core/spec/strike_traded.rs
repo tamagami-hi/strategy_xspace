@@ -254,3 +254,26 @@ fn a_straddle_width_needs_both_atm_legs_traded_and_lands_on_a_strike_with_an_id(
     let listed = chain_of(&rows, &[], &WIRE_ORDER);
     assert_eq!(on_ltp(&listed, &width, OptionSide::Pe), Ok(2_380_000));
 }
+
+#[test]
+fn a_premium_rule_breaks_a_tie_around_atm_toward_out_of_the_money() {
+    let rows = vec![
+        (2_390_000, traded(300), traded(300)),
+        (2_395_000, traded(500), traded(500)),
+        (2_400_000, traded(9_000), traded(9_000)),
+        (2_405_000, traded(500), traded(500)),
+        (2_410_000, traded(300), traded(300)),
+    ];
+    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let range = StrikeRule::PremiumRange {
+        lower_paise: ParamOr::Literal(400),
+        upper_paise: ParamOr::Literal(600),
+    };
+    let lte = StrikeRule::PremiumLte {
+        threshold_paise: ParamOr::Literal(600),
+    };
+    for rule in [range, lte, closest(500)] {
+        assert_eq!(on_ltp(&chain, &rule, OptionSide::Ce), Ok(2_405_000));
+        assert_eq!(on_ltp(&chain, &rule, OptionSide::Pe), Ok(2_395_000));
+    }
+}

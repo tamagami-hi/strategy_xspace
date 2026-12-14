@@ -167,10 +167,10 @@ A stock's options are traded only on candles, from its candle chain: the archive
 | `type` | Fields | Resolves to |
 | --- | --- | --- |
 | `strike_type` | `selection`: `"ATM"`, `"ITM1"` to `"ITM20"`, `"OTM1"` to `"OTM20"` | ATM is the listed strike nearest the spot (a tie takes the lower); ITM*n* and OTM*n* are *n* listed strikes away on the frame's own axis, ITM below ATM for a CE and above it for a PE |
-| `premium_range` | `lower_paise`, `upper_paise` | among strikes priced inside the range, the one nearest ATM |
-| `closest_premium` | `target_paise` | the strike priced nearest the target; a tie takes the one nearer ATM |
+| `premium_range` | `lower_paise`, `upper_paise` | among strikes priced inside the range, the one nearest ATM, a tie the one further out of the money |
+| `closest_premium` | `target_paise` | the strike priced nearest the target; a tie takes the one nearer ATM, then the one further out of the money |
 | `premium_gte` | `threshold_paise` | the farthest-OTM strike priced at or above the threshold |
-| `premium_lte` | `threshold_paise` | the nearest-ATM strike priced at or below the threshold |
+| `premium_lte` | `threshold_paise` | the nearest-ATM strike priced at or below the threshold, a tie the one further out of the money |
 | `straddle_width` | `multiplier` (a ratio), `direction`: `"up"` or `"down"` | ATM ± multiplier × (ATM CE + ATM PE), at the nearest listed strike |
 | `closest_delta` | `target` (at most 1; a PE's delta is compared as its absolute value) | the strike whose delta is nearest the target |
 | `delta_range` | `lower`, `upper` | among strikes whose absolute delta lies in the range, the one nearest its middle |
