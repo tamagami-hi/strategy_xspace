@@ -77,6 +77,7 @@ fn tape(fixture: &Fixture, second: u32, value: Option<i64>) -> Tape {
     tape.time = second;
     tape.straddles = value.map(|paise| vec![(ATM, paise)]).unwrap_or_default();
     tape.today = Some(fixture.date);
+    tape.open = Some(OPEN);
     tape.minute_rows = fixture.rows.clone();
     tape.today_minutes = vec![(SERIES, fixture.today_minutes.clone())];
     tape.minutes = Some(fixture.json["minutes"].as_u64().unwrap() as u32);
@@ -216,6 +217,32 @@ fn a_spike_is_unknown_before_settle_and_with_fewer_earlier_sessions_than_days() 
         }
     }
     assert!(settling.level.value().is_some());
+}
+
+#[test]
+fn a_spike_settles_from_the_session_s_own_open_and_is_unknown_without_one() {
+    let fixture = fixture();
+    let later = OPEN + 3_600;
+    let mut late = Spike::new(rule(&fixture, 3), SpikePart::Up);
+    let mut usual = Spike::new(rule(&fixture, 3), SpikePart::Up);
+    let mut unopened = Spike::new(rule(&fixture, 3), SpikePart::Up);
+    let mut known_before = false;
+    for (second, value) in &fixture.today {
+        let mut tape = tape(&fixture, *second, *value);
+        let found = usual.push(&sample(*value), u64::from(*second), &tape);
+        known_before |= *second < later + 600 && found.is_some();
+        tape.open = Some(later);
+        let settled = late.push(&sample(*value), u64::from(*second), &tape);
+        if *second < later + 600 {
+            assert_eq!(settled, None, "{second}");
+        } else {
+            assert_eq!(settled, found, "{second}");
+        }
+        tape.open = None;
+        let none = unopened.push(&sample(*value), u64::from(*second), &tape);
+        assert_eq!(none, None, "{second}");
+    }
+    assert!(known_before);
 }
 
 #[test]

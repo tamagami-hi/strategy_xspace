@@ -39,6 +39,7 @@ pub struct Tape {
     pub minute_rows: Vec<MinuteRow>,
     pub today_minutes: Vec<(MinuteSeries, Vec<Option<f64>>)>,
     pub minutes: Option<u32>,
+    pub open: Option<u32>,
     pub asked: RefCell<Vec<(u32, u32)>>,
 }
 
@@ -211,6 +212,10 @@ impl Market for Tape {
 
     fn session_minutes(&self) -> Option<u32> {
         self.minutes
+    }
+
+    fn session_open(&self) -> Option<u32> {
+        self.open
     }
 }
 

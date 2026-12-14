@@ -2,9 +2,14 @@ use super::lookback::{Extreme, Reach};
 use super::profile::{move_between, profile};
 use crate::expr::market::{Market, MinuteSeries};
 use crate::expr::value::Value;
+use crate::view::bars::BAR_ORIGIN;
 
-const OPEN: u32 = 33_300;
 const MINUTE: u32 = 60;
+
+fn first_minute() -> u32 {
+    let (hour, minute, second) = BAR_ORIGIN.as_hms();
+    u32::from(hour) * 3_600 + u32::from(minute) * MINUTE + u32::from(second)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SpikePart {
@@ -56,7 +61,7 @@ fn fitted(market: &dyn Market, rule: SpikeRule) -> Option<Vec<f64>> {
 }
 
 fn completed(time: u32, minutes: usize) -> usize {
-    let since = time.saturating_sub(OPEN) / MINUTE;
+    let since = time.saturating_sub(first_minute()) / MINUTE;
     usize::try_from(since).map_or(minutes, |done| done.min(minutes))
 }
 
@@ -66,7 +71,7 @@ fn minute_from(seconds: i64) -> usize {
 }
 
 fn spread(shape: &[f64], time: u32, window: u32) -> Option<f64> {
-    let to = i64::from(time) - i64::from(OPEN);
+    let to = i64::from(time) - i64::from(first_minute());
     let first = minute_from(to - i64::from(window));
     let end = minute_from(to).min(shape.len());
     let squares: f64 = shape.get(first..end)?.iter().map(|s| s * s).sum();
@@ -111,7 +116,7 @@ impl Spike {
         let time = market.time();
         let done = completed(time, shape.len());
         self.level.reach(market, rule.series, shape, done);
-        if time < OPEN.saturating_add(rule.settle) {
+        if time < market.session_open()?.saturating_add(rule.settle) {
             return None;
         }
         let level = self.level.value()?;

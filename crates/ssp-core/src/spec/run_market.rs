@@ -344,6 +344,13 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
         session_minutes(rules.sessions, name, rules.date).map(u32::from)
     }
 
+    fn session_open(&self) -> Option<u32> {
+        let rules = &self.strategy.rules;
+        let midnight = unix_second(rules.date, time!(00:00));
+        let open = rules.session_open.checked_sub(midnight)?;
+        u32::try_from(open).ok()
+    }
+
     fn session_seconds_per_year(&self) -> Option<f64> {
         let rules = &self.strategy.rules;
         let close = unix_second(rules.date, rules.session_close);

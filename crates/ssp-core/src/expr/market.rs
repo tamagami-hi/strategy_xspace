@@ -124,4 +124,5 @@ pub trait Market {
     fn minute(&self, series: MinuteSeries, minute: u32) -> Option<f64>;
     fn earlier_minutes(&self, series: MinuteSeries, days: usize) -> Option<Vec<Vec<Option<f64>>>>;
     fn session_minutes(&self) -> Option<u32>;
+    fn session_open(&self) -> Option<u32>;
 }
