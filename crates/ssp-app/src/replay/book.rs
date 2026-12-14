@@ -157,11 +157,29 @@ impl ManualBook {
             .map_or(Some(1), |leg| leg.id.checked_add(1))
     }
 
-    fn closing(&self, order: &Order) -> Vec<(usize, i64)> {
+    pub fn as_of(&self, second: u64) -> Self {
+        let placed = self.legs.iter().filter(|leg| leg.entry_second <= second);
+        let legs = placed.map(|leg| Leg {
+            exits: leg
+                .exits
+                .iter()
+                .filter(|exit| exit.second <= second)
+                .copied()
+                .collect(),
+            ..leg.clone()
+        });
+        Self {
+            legs: legs.collect(),
+        }
+    }
+
+    fn closing(&self, order: &Order, second: u64) -> Vec<(usize, i64)> {
         let mut left = order.lots;
         let mut closing = Vec::new();
         for (at, leg) in self.legs.iter().enumerate() {
-            let opposite = leg.instrument == order.instrument && leg.side != order.side;
+            let opposite = leg.instrument == order.instrument
+                && leg.side != order.side
+                && leg.entry_second <= second;
             let lots = leg.open_lots().min(left);
             if opposite && lots > 0 {
                 closing.push((at, lots));
@@ -172,7 +190,7 @@ impl ManualBook {
     }
 
     pub fn place(&mut self, order: &Order, second: u64, price: i64) -> Result<Placed, BookFull> {
-        let closing = self.closing(order);
+        let closing = self.closing(order, second);
         let left = order.lots - closing.iter().map(|(_, lots)| lots).sum::<i64>();
         let opened = match left > 0 {
             true => Some(self.next_id().ok_or(BookFull)?),

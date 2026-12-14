@@ -57,7 +57,7 @@ The **Positions** tab lists every leg: whether it is included in the payoff, its
 
 The foot shows **Realised**, **Unrealised** and **Total**. When a leg has no price at the second, Unrealised and Total say "unknown" and why, rather than a number made up.
 
-Moving the time moves the prices, never the legs: a leg stays in the book if you move back before it was placed.
+Moving the time moves the prices, and the book shows what was placed by the second shown: move back before a leg was placed, or before an exit, and the leg or the exit is hidden until the time reaches it again; nothing is removed. An order placed after moving back closes only lots of legs placed by that second, so it never closes a leg placed later.
 
 The include switch is for the payoff and the Greeks only: a leg left out still counts in the MTM.
 

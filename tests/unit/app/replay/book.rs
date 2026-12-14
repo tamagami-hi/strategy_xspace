@@ -102,3 +102,45 @@ fn a_replaced_book_numbers_its_legs_from_one() {
     let ids: Vec<u16> = replaced.legs().iter().map(|leg| leg.id).collect();
     assert_eq!(ids, [1, 2]);
 }
+
+#[test]
+fn a_buy_after_seeking_back_leaves_a_short_sold_later_open_and_opens_its_own_leg() {
+    let mut book = ManualBook::default();
+    let strike = call(2_450_000);
+    let (ten, eleven) = (36_000, 39_600);
+    book.place(&order(strike, Side::Sell, 1), eleven, 12_000)
+        .unwrap();
+    let placed = book
+        .place(&order(strike, Side::Buy, 1), ten, 9_000)
+        .unwrap();
+    assert_eq!(
+        placed,
+        Placed {
+            closed: Vec::new(),
+            opened: Some(2)
+        }
+    );
+    assert_eq!(book.legs()[0].open_lots(), 1);
+    assert_eq!(book.realised(), Some(0));
+}
+
+#[test]
+fn the_book_as_of_a_second_holds_only_the_legs_and_exits_placed_by_it() {
+    let mut book = ManualBook::default();
+    let strike = call(2_450_000);
+    book.place(&order(strike, Side::Sell, 2), 100, 10_000)
+        .unwrap();
+    book.place(&order(strike, Side::Buy, 1), 200, 9_000)
+        .unwrap();
+    book.place(&order(call(2_500_000), Side::Buy, 1), 300, 4_000)
+        .unwrap();
+    let early = book.as_of(150);
+    assert_eq!(early.legs().len(), 1);
+    assert_eq!(early.legs()[0].open_lots(), 2);
+    assert_eq!(early.realised(), Some(0));
+    let middle = book.as_of(250);
+    assert_eq!(middle.legs().len(), 1);
+    assert_eq!(middle.realised(), Some(1_000 * 65));
+    assert_eq!(book.as_of(300).legs().len(), 2);
+    assert_eq!(book.as_of(99), ManualBook::default());
+}

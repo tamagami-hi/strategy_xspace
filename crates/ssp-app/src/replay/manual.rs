@@ -146,6 +146,10 @@ impl<'r> Manual<'r> {
         &self.book
     }
 
+    pub fn book_at(&self, second: u64) -> ManualBook {
+        self.book.as_of(second)
+    }
+
     pub fn rows(&self) -> &ManualRows {
         &self.rows
     }
@@ -300,7 +304,7 @@ impl<'r> Manual<'r> {
     }
 
     pub fn view<D: Holds>(&self, view: &View<'_, D>, second: u64) -> Value {
-        let mut book = book_view(&self.book, second, |instrument| {
+        let mut book = book_view(&self.book_at(second), second, |instrument| {
             self.price(view, second, instrument)
         });
         book["refused"] = self.refused.view();

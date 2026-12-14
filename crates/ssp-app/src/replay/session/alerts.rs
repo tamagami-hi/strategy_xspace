@@ -15,7 +15,7 @@ impl<D: StepDay> Session<'_, D> {
         let price = |instrument: &_| manual.price(view, second, instrument);
         let chain = || self.quotes.as_ref().and_then(View::latest);
         Readings {
-            mtm_paise: manual.book().total(price),
+            mtm_paise: manual.book_at(second).total(price),
             spot_paise: self.priced.spot_and_vix(view).0,
             delta: delta.then(|| book_delta(manual, chain(), second)).flatten(),
         }

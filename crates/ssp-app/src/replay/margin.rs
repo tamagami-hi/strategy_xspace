@@ -53,7 +53,7 @@ pub fn manual_book(manual: &Manual<'_>, second: u64) -> Result<MarginBook, Strin
         date: rows.date,
         kind: rows.kind,
         exchange,
-        trades: trades_of(manual.book(), &rows.underlying, rows.date),
+        trades: trades_of(&manual.book_at(second), &rows.underlying, rows.date),
         sessions: rows.sessions.clone(),
         holidays: rows.holidays.clone(),
     })
