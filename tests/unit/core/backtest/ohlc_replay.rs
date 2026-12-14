@@ -24,7 +24,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use time::Date;
 
-type Ran = (Vec<Fill>, Vec<Event>, Vec<DailyRow>);
+pub(super) type Ran = (Vec<Fill>, Vec<Event>, Vec<DailyRow>);
 
 fn ask<'a>(
     bench: &'a OhlcBench,
@@ -59,7 +59,28 @@ fn run_of(bench: &OhlcBench, document: &Document, candles: &CandleRun<'_>, at: A
     )
 }
 
-fn stepped(bench: &OhlcBench, document: &Document, minute: &MinuteDay, bar: BarTimeframe) -> Ran {
+fn minutes_of(minute: &MinuteDay) -> BTreeSet<u64> {
+    let day = &minute.day;
+    let chain = day
+        .chain()
+        .into_iter()
+        .flat_map(|chain| (0..chain.len()).map(|frame| chain.second(frame)));
+    let matrices = day
+        .matrices()
+        .iter()
+        .flat_map(|matrix| (0..matrix.len()).map(|frame| matrix.second(frame)));
+    chain
+        .chain(matrices)
+        .map(|second| second - second % 60)
+        .collect()
+}
+
+pub(super) fn stepped(
+    bench: &OhlcBench,
+    document: &Document,
+    minute: &MinuteDay,
+    bar: BarTimeframe,
+) -> Ran {
     let state = Expressions::of_run(document, (DataMode::Ohlc, Some(bar)))
         .unwrap()
         .map(Mutex::new);
@@ -94,14 +115,8 @@ fn stepped(bench: &OhlcBench, document: &Document, minute: &MinuteDay, bar: BarT
     let day = Arc::clone(&minute.day);
     let mut run = DayRun::open_with_days(&setup, day, vix, Start::DAY, dates).unwrap();
     let quiet = AtomicBool::new(false);
-    let chain = minute.day.chain().unwrap();
-    let seconds: BTreeSet<u64> = (0..chain.len()).map(|frame| chain.second(frame)).collect();
-    for minute in seconds
-        .iter()
-        .map(|second| second - second % 60)
-        .collect::<BTreeSet<u64>>()
-    {
-        run.step_to(minute, &quiet).unwrap();
+    for second in minutes_of(minute) {
+        run.step_to(second, &quiet).unwrap();
     }
     let outcome = run.finish(&quiet).unwrap();
     let mut events = minute.events.clone();
@@ -202,25 +217,6 @@ fn a_five_minute_candle_day_stepped_gives_its_five_minute_run() {
         (five_day, BarTimeframe::M5),
     );
     assert!(!fills.is_empty(), "{days:?}");
-}
-
-#[test]
-fn a_stock_strategy_on_a_candle_day_is_refused_for_now() {
-    let bench = OhlcBench::new();
-    let root = run_week();
-    let mut document = read_only(&put_credit());
-    document.underlying = crate::spec::document::Underlying::Stock {
-        symbol: "RELIANCE".to_string(),
-    };
-    let on = candles(&root, PathOrder::Colour);
-    let refused = minute_day(
-        &ask(&bench, &document, on, WEDNESDAY),
-        &AtomicBool::new(false),
-    );
-    assert!(
-        matches!(refused, Err(RunError::Unsupported(ref why)) if why.contains("stock")),
-        "{refused:?}"
-    );
 }
 
 fn date_without_candles() -> Date {

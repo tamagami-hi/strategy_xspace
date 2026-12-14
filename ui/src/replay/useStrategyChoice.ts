@@ -51,19 +51,24 @@ function runPlan(run: RunToAttach | undefined) {
   return plan === null || plan === undefined ? '' : String(plan)
 }
 
-export function runOnCandles(run: RunToAttach | undefined) {
-  return run?.data_mode === 'ohlc'
+export function runOnCandles(run: RunToAttach | undefined, source?: string) {
+  return run?.data_mode === 'ohlc' || (run?.data_mode === 'hybrid' && source === 'candles')
 }
 
 function runCandles(run: RunToAttach) {
-  if (!runOnCandles(run) || !run.candles || !run.bar_timeframe) {
+  if (!run.candles || !run.bar_timeframe) {
     return {}
   }
   const { path, slippage_paise: slippage, iv } = run.candles
-  return { bar_timeframe: run.bar_timeframe, candles: { path, slippage_paise: slippage, iv } }
+  return {
+    fill_model: 'next_bar_open' as const,
+    fill_delay_seconds: 0,
+    bar_timeframe: run.bar_timeframe,
+    candles: { path, slippage_paise: slippage, iv },
+  }
 }
 
-function runAttachment(run: RunToAttach | undefined): Attachment {
+function runAttachment(run: RunToAttach | undefined, candles: boolean): Attachment {
   if (!run) {
     return { strategy: null, name: null, ready: false }
   }
@@ -78,7 +83,7 @@ function runAttachment(run: RunToAttach | undefined): Attachment {
       ...planOf(runPlan(run)),
       include_untrusted_days: run.include_untrusted_days,
       ...specialChosen(run.special_sessions ?? 'include'),
-      ...runCandles(run),
+      ...(candles ? runCandles(run) : {}),
     },
     name: `${strategy.name}, version ${strategy.version}`,
     ready: true,
@@ -149,7 +154,7 @@ function usePicked(underlying: string) {
   return { strategies, detail, versions, latest, picked: { ...asked, strategy, version }, onPicked: setAsked }
 }
 
-export function useStrategyChoice(runId: string | undefined, underlying: string) {
+export function useStrategyChoice(runId: string | undefined, underlying: string, source?: string) {
   const market = useMarketStatus(true)
   const run = useRunToAttach(runId)
   const { strategies, detail, versions, latest, picked, onPicked } = usePicked(underlying)
@@ -159,13 +164,14 @@ export function useStrategyChoice(runId: string | undefined, underlying: string)
     if (held) {
       return NOTHING_ATTACHED
     }
-    return runId ? runAttachment(run.data) : pickedAttachment(picked, detail.data?.name, latest, candles)
+    return runId ? runAttachment(run.data, candles) : pickedAttachment(picked, detail.data?.name, latest, candles)
   }
   return {
     held,
     statusKnown: market.data !== undefined,
     closes: closeText(market.data?.closes_ts),
     run,
+    runOnMinutes: runOnCandles(run.data, source),
     strategies,
     picked,
     onPicked,

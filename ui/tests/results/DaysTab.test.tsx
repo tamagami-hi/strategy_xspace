@@ -152,6 +152,21 @@ describe('the days tab', () => {
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
   })
 
+  it("opens a day the run walked on candles from its candles, and a per-second day from the archive, by the day's own row", async () => {
+    const candleDay = { ...DAY, date: '2026-10-20', data_source: 'candles' as const }
+    const secondDay = { ...DAY, date: '2026-10-21', data_source: 'store' as const }
+    for (const [day, search] of [
+      [candleDay, { date: '2026-10-20', underlying: 'NIFTY', run: 'r1', source: 'candles' }],
+      [secondDay, { date: '2026-10-21', underlying: 'NIFTY', run: 'r1' }],
+    ] as const) {
+      const { table, router, view } = await openDays({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [day] }) })
+      await userEvent.click(await within(table).findByRole('cell', { name: day.date }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+      expect(router.state.location.search).toEqual(search)
+      view.unmount()
+    }
+  })
+
   it('with the hold off, opens a day with the run attached while the session is open', async () => {
     const { table, router } = await openDays({
       'GET /api/v1/market/status': json({ ...CLOSED, session_open: true, closes_ts: 1792403400000 }),

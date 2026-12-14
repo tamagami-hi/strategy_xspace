@@ -1,7 +1,8 @@
-use super::candle::{CandleRun, Profile, candle_days, sale_ticks, survey};
+use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
 use super::candle_bars::with_bar_events;
 use super::candle_refusals::refuse_document;
 use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads, path_source_on};
+use super::candle_stock::{Walker, stock_run_days, stock_survey, stock_walker_on};
 use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
 use crate::clock::Opens;
@@ -18,8 +19,6 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use time::Date;
-
-const STOCK_LATER: &str = "a stock strategy does not follow a candle day in the replay yet: only an index strategy does (SIM-28)";
 
 #[derive(Debug, Clone, Copy)]
 pub struct MinuteAsk<'a> {
@@ -62,27 +61,17 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
         return Err(RunError::Unsupported(ONE_FRAME.to_string()));
     }
     let model = fill.on_candles(candles.slippage_paise)?;
-    if matches!(document.underlying, Underlying::Stock { .. }) {
-        return Err(RunError::Unsupported(STOCK_LATER.to_string()));
-    }
     refuse_document(document, candles, ask.bar)?;
-    let source = path_source_on(document, candles, ask.bar, ask.sessions)?;
+    let walked = match &document.underlying {
+        Underlying::Stock { symbol } => stock_walked(ask, symbol, stop)?,
+        Underlying::Index { .. } => index_walked(ask, stop)?,
+    };
+    let Walked {
+        source,
+        mut days,
+        surveyed,
+    } = walked;
     let date = ask.date;
-    let mut days = candle_days(
-        candles.root,
-        source.underlying(),
-        source.timeframe(),
-        (date, date),
-    )?;
-    let reads = minute_reads(document);
-    let profile = (!reads.is_empty()).then_some(Profile {
-        reads: &reads,
-        pricing: Pricing {
-            rates: ask.risk_free_rates,
-            sessions: ask.sessions,
-        },
-    });
-    let surveyed = survey(&source, (&mut days, ask.registry), profile, stop)?;
     kept(&mut days, date)?;
     let ticks = sale_ticks(candles, document, &[date])?;
     let day = match source.open(date) {
@@ -106,6 +95,50 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
     })
 }
 
+struct Walked {
+    source: Walker,
+    days: RunDays,
+    surveyed: Survey,
+}
+
+fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<Walked, RunError> {
+    let (document, candles) = (ask.document, &ask.candles);
+    let source = stock_walker_on((document, symbol), candles, (ask.bar, ask.sessions))?;
+    let range = (ask.date, ask.date);
+    let mut days = stock_run_days(candles.root, (document, symbol), range)?;
+    let surveyed = stock_survey(&source, (&mut days, ask.registry), stop)?;
+    Ok(Walked {
+        source: Walker::Stock(source),
+        days,
+        surveyed,
+    })
+}
+
+fn index_walked(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<Walked, RunError> {
+    let (document, candles) = (ask.document, &ask.candles);
+    let source = path_source_on(document, candles, ask.bar, ask.sessions)?;
+    let range = (ask.date, ask.date);
+    let mut days = candle_days(candles.root, source.underlying(), source.timeframe(), range)?;
+    let reads = minute_reads(document);
+    let profile = (!reads.is_empty()).then_some(Profile {
+        reads: &reads,
+        pricing: Pricing {
+            rates: ask.risk_free_rates,
+            sessions: ask.sessions,
+        },
+    });
+    let surveyed = survey(&source, (&mut days, ask.registry), profile, stop)?;
+    Ok(Walked {
+        source: Walker::Index(source),
+        days,
+        surveyed,
+    })
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_replay.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_replay.rs"]
+mod stock_tests;

@@ -21,6 +21,8 @@ use crate::clock::{Clock, ClockError, Opens};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::spec::document::{Document, Instrument};
+use crate::spec::series::BarTimeframe;
+use crate::tables::SessionRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -99,9 +101,18 @@ pub(super) fn stock_walker(
     (document, symbol): (&Document, &str),
     candles: &CandleRun<'_>,
 ) -> Result<StockSource, RunError> {
+    let walked = (input.fields.bar_timeframe, input.tables.sessions);
+    stock_walker_on((document, symbol), candles, walked)
+}
+
+pub(super) fn stock_walker_on(
+    (document, symbol): (&Document, &str),
+    candles: &CandleRun<'_>,
+    (bar, sessions): (Option<BarTimeframe>, &[SessionRow]),
+) -> Result<StockSource, RunError> {
     let traded = reads_volume(document);
-    let timeframe = candle_timeframe(input.fields.bar_timeframe)?;
-    let sessions: std::sync::Arc<[_]> = input.tables.sessions.into();
+    let timeframe = candle_timeframe(bar)?;
+    let sessions: std::sync::Arc<[_]> = sessions.into();
     Ok(stock_source(candles.root, symbol, candles.path, document)?
         .at(timeframe)
         .with_sessions(sessions.clone())

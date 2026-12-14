@@ -11,7 +11,7 @@ import styles from '../styles/replay.module.css'
 import { CandleFields } from '../pages/runs/DataFields'
 import type { CandleForm } from '../pages/runs/dataChoice'
 import { DelayField } from './DelayField'
-import { type StrategyChoice, runOnCandles, tradesIt } from './useStrategyChoice'
+import { type StrategyChoice, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 
 const FILL_MODELS: [FillModel, string][] = [
@@ -31,12 +31,12 @@ function Covered({ choice, range }: { choice: StrategyChoice; range: Range | nul
   )
 }
 
-function attachesText({ run, covering }: StrategyChoice) {
+function attachesText({ run, runOnMinutes, covering }: StrategyChoice) {
   const strategy = run.data?.strategy
   if (!strategy) {
     return 'Reading the run…'
   }
-  const bars = runOnCandles(run.data) ? `, on its ${run.data?.bar_timeframe ?? 'minute'} minute bars` : ''
+  const bars = runOnMinutes ? `, on its ${run.data?.bar_timeframe ?? 'minute'} minute bars` : ''
   const attaches = `Attaches the run's strategy: ${strategy.name}, version ${strategy.version}${bars}`
   return covering.name === null ? attaches : `${attaches}, with its brokerage plan, ${covering.name}`
 }

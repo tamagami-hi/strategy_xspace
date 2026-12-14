@@ -67,13 +67,15 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
   const navigate = useNavigate()
   const market = useMarketStatus(true)
   const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
-  const [asked, setAsked] = useState<string | null>(null)
+  const [asked, setAsked] = useState<DayRow | null>(null)
   const held = market.data?.work_held === true
   const read = trades.data !== undefined
   const underlying = trades.data?.items.at(0)?.underlying
   useEffect(() => {
     if (asked !== null && read) {
-      void navigate({ to: '/replay', search: { date: asked, underlying, run: held ? undefined : run } })
+      const attached = held ? undefined : run
+      const source = attached && asked.data_source === 'candles' ? 'candles' : undefined
+      void navigate({ to: '/replay', search: { date: asked.date, underlying, run: attached, source } })
     }
   }, [asked, read, underlying, held, run, navigate])
   return (
@@ -89,7 +91,7 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
         columns={DAY_COLUMNS}
         rows={days ?? []}
         rowKey={(day) => day.date}
-        onRow={(day) => setAsked(day.date)}
+        onRow={setAsked}
         empty={days ? 'No days in this view' : 'Reading the days…'}
       />
     </section>

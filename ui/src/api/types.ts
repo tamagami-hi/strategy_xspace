@@ -283,6 +283,7 @@ export interface DayRow {
   vix_entry_x100: number | null
   regime_labels: Record<string, string>
   gaps: number | null
+  data_source?: 'store' | 'archive' | 'candles' | null
   kept: boolean
   removed_by: string | null
   unknown?: string[]

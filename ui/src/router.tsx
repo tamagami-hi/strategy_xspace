@@ -74,10 +74,11 @@ const replayRoute = createRoute({
   getParentRoute: () => signedRoute,
   path: '/replay',
   component: ReplayPage,
-  validateSearch: (search: Record<string, unknown>): { date?: string; underlying?: string; run?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { date?: string; underlying?: string; run?: string; source?: string } => ({
     date: textOf(search.date),
     underlying: textOf(search.underlying),
     run: textOf(search.run),
+    source: textOf(search.source),
   }),
 })
 const simulatorRoute = createRoute({

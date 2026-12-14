@@ -34,6 +34,30 @@ const OPENED = {
   candles: FILES,
 }
 
+const HYBRID = {
+    id: 'run1',
+    name: 'straddle both ways',
+    strategy: { id: 's1', name: 'straddle', version: 2 },
+    date_from: OLD,
+    date_to: DAY,
+    data_mode: 'hybrid',
+    bar_timeframe: '1m',
+    fill_model: 'next_touch',
+    fill_delay_seconds: 1,
+    capital_paise: 50_000_000,
+    include_untrusted_days: false,
+    special_sessions: 'include',
+    candles: { path: 'colour', slippage_paise: 50, iv: 'fyers', prefer: 'seconds' },
+    status: 'done',
+    current_adjustment_id: null,
+    days_done: 2,
+    days_total: 2,
+    shared_by: null,
+    error: null,
+    job: null,
+}
+const HYBRID_RUN = { ...PICKING, 'GET /api/v1/runs/run1': json(HYBRID) }
+
 function candleRoutes(overrides: Record<string, Route> = {}) {
   return replayRoutes({ [CANDLE_DAYS]: json(CANDLES), ...overrides })
 }
@@ -262,6 +286,53 @@ describe('candle days in the picker', () => {
         include_untrusted_days: false,
         bar_timeframe: '5m',
         candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers' },
+      },
+    })
+  })
+
+  it("opens a hybrid run's candle day from its candles, with the run's candle settings", async () => {
+    const onCandles = renderAt(
+      `/replay?date=${OLD}&underlying=NIFTY&run=run1&source=candles`,
+      candleRoutes({ ...HYBRID_RUN, 'POST /api/v1/replays': json(OPENED, 201) }),
+    )
+    await screen.findByText(/Attaches the run's strategy: straddle, version 2, on its 1m minute bars/)
+    await screen.findByRole('option', { name: new RegExp(`^${OLD}`) })
+    expect(onCandles.sent.filter((each) => each.path.startsWith('/api/v1/market/days'))).toEqual([])
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(opened(onCandles.sent)[0].body).toEqual({
+      date: OLD,
+      underlying: 'NIFTY',
+      source: 'candles',
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 2,
+        fill_model: 'next_bar_open',
+        fill_delay_seconds: 0,
+        capital_paise: 50_000_000,
+        include_untrusted_days: false,
+        bar_timeframe: '1m',
+        candles: { path: 'colour', slippage_paise: 50, iv: 'fyers' },
+      },
+    })
+  })
+
+  it("opens a hybrid run's per-second day from the archive, with the run's fill model", async () => {
+    const perSecond = renderAt(`/replay?date=${DAY}&underlying=NIFTY&run=run1`, candleRoutes(HYBRID_RUN))
+    await screen.findByRole('option', { name: /^2026-10-28/ })
+    expect(perSecond.sent.filter((each) => each.path.startsWith('/api/v1/market/candle-days'))).toEqual([])
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(opened(perSecond.sent)[0].body).toEqual({
+      date: DAY,
+      underlying: 'NIFTY',
+      strategy: {
+        strategy_id: 's1',
+        strategy_version: 2,
+        fill_model: 'next_touch',
+        fill_delay_seconds: 1,
+        capital_paise: 50_000_000,
+        include_untrusted_days: false,
       },
     })
   })

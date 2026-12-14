@@ -13,7 +13,7 @@ use std::path::Path;
 use time::macros::date;
 use uuid::Uuid;
 
-async fn stock_app() -> TestApp {
+pub(crate) async fn stock_app() -> TestApp {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
     let archive = fixtures.join("examples/matrix-runs/regular");
     let candles = fixtures.join("candles/SIDS");
@@ -24,7 +24,7 @@ async fn stock_app() -> TestApp {
     TestApp::start_at(START, &changes).await
 }
 
-fn equity_from_0915(instrument: Value) -> Value {
+pub(crate) fn equity_from_0915(instrument: Value) -> Value {
     edited(|spec| {
         spec["underlying"] = json!({ "type": "stock", "symbol": "M&M" });
         spec["legs"].as_array_mut().unwrap().truncate(1);
@@ -43,7 +43,7 @@ fn equity_from_0915(instrument: Value) -> Value {
     })
 }
 
-fn over_both_days(strategy: Uuid) -> Value {
+pub(crate) fn over_both_days(strategy: Uuid) -> Value {
     let mut body = first_body(strategy, colour(), "minutes");
     body["date_from"] = json!("2026-10-29");
     body["date_to"] = json!("2026-10-30");

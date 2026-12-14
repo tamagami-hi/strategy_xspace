@@ -32,6 +32,7 @@ mod day_end;
 mod expressions;
 mod heard;
 mod hold_switch;
+mod hybrid_days;
 mod iv;
 mod lagging;
 mod left_out_by;

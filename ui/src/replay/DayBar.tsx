@@ -8,12 +8,13 @@ import { StrategySelect, StrategySettings } from './StrategyPicker'
 import { UnderlyingOptions, canReplay } from './UnderlyingOptions'
 import { useDayChoice } from './useDayChoice'
 import type { OpenAsked, ReplaySession } from './useReplaySession'
-import { type Attachment, runOnCandles, useStrategyChoice } from './useStrategyChoice'
+import { type Attachment, useStrategyChoice } from './useStrategyChoice'
 
 export interface ReplaySearch {
   date?: string
   underlying?: string
   run?: string
+  source?: string
 }
 
 function asked(date: string, underlying: string, candles: boolean, { strategy }: Attachment): NewReplay {
@@ -54,9 +55,9 @@ export function DayBar({
   const entry = offered?.find((each) => each.name === underlying)
   const stock = entry?.kind === 'stock'
   const fromRun = search.run !== undefined
-  const choice = useStrategyChoice(search.run, underlying)
+  const choice = useStrategyChoice(search.run, underlying, search.source)
   const run = choice.run.data
-  const onMinutes = runOnCandles(run)
+  const onMinutes = choice.runOnMinutes
   const reads = { candles: !fromRun || onMinutes, archive: !fromRun || (run !== undefined && !onMinutes) }
   const day = useDayChoice(entry, search.date ?? session?.date ?? '', reads.candles, reads.archive)
   const { date, source } = day
