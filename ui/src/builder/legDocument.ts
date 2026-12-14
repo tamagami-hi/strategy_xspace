@@ -79,7 +79,11 @@ const STRIKE_RULES: Record<StrikeKind, (draft: LegDraft) => object> = {
     lower_paise: paiseOr(draft.premiumFrom),
     upper_paise: paiseOr(draft.premiumTo),
   }),
-  closest_premium: (draft) => ({ type: 'closest_premium', target_paise: paiseOr(draft.premiumRupees) }),
+  closest_premium: (draft) => ({
+    type: 'closest_premium',
+    target_paise: paiseOr(draft.premiumRupees),
+    ...(draft.premiumDeviation.trim() === '' ? {} : { max_deviation_paise: paiseOr(draft.premiumDeviation) }),
+  }),
   premium_gte: (draft) => ({ type: 'premium_gte', threshold_paise: paiseOr(draft.premiumRupees) }),
   premium_lte: (draft) => ({ type: 'premium_lte', threshold_paise: paiseOr(draft.premiumRupees) }),
   straddle_width: (draft) => ({

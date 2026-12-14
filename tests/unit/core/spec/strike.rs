@@ -34,6 +34,7 @@ const SELECTING: Selecting<'static> = Selecting {
     price: SelectionPrice::Ltp,
     rates: &[],
     sessions: &[],
+    wing: false,
 };
 
 fn by_type(selection: Selection) -> StrikeRule {

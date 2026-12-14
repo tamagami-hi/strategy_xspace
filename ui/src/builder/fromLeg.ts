@@ -49,7 +49,7 @@ function strikeFrom(value: unknown): Partial<LegDraft> {
     case 'premium_range':
       return { strike: 'premium_range', premiumFrom: rupees(rule.lower_paise), premiumTo: rupees(rule.upper_paise) }
     case 'closest_premium':
-      return { strike: 'closest_premium', premiumRupees: rupees(rule.target_paise) }
+      return { strike: 'closest_premium', premiumRupees: rupees(rule.target_paise), premiumDeviation: rupees(rule.max_deviation_paise) }
     case 'premium_gte':
     case 'premium_lte':
       return { strike: rule.type, premiumRupees: rupees(rule.threshold_paise) }

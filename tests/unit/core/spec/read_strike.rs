@@ -40,6 +40,14 @@ fn every_strike_rule_reads_with_its_own_fields() {
             json!({ "type": "closest_premium", "target_paise": 150 }),
             StrikeRule::ClosestPremium {
                 target_paise: literal(150),
+                max_deviation_paise: None,
+            },
+        ),
+        (
+            json!({ "type": "closest_premium", "target_paise": 150, "max_deviation_paise": 0 }),
+            StrikeRule::ClosestPremium {
+                target_paise: literal(150),
+                max_deviation_paise: Some(literal(0)),
             },
         ),
         (
@@ -105,6 +113,8 @@ fn every_strike_rule_reads_with_its_own_fields() {
 #[test]
 fn a_strike_rule_serialises_to_the_json_it_was_read_from() {
     let texts = [
+        json!({ "type": "closest_premium", "target_paise": 500 }),
+        json!({ "type": "closest_premium", "target_paise": 500, "max_deviation_paise": 200 }),
         json!({ "type": "straddle_width", "multiplier": 0.125, "direction": "up" }),
         json!({ "type": "delta_range", "lower": 0.2, "upper": 1 }),
         json!({

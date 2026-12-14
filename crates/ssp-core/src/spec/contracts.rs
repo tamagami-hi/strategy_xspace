@@ -2,6 +2,7 @@ use super::document::{
     Action, Document, Entry, FutureSlot, Instrument, Leg, OptionSide, SelectionPrice, StrategyType,
     Underlying,
 };
+use super::hedge::is_hedge;
 use super::levels::watched;
 use super::strategy::Strategy;
 use super::strike::{Selecting, Unresolved, chain_side, selection_price, strike_position};
@@ -92,6 +93,7 @@ impl Strategy<'_> {
                     price: self.rules.document.selection_price,
                     rates: self.rules.risk_free_rates,
                     sessions: self.rules.sessions,
+                    wing: is_hedge(self.rules.document, &leg.id),
                 };
                 let position = strike_position(&snapshot, rule, side, &selecting)?;
                 if rule.reads_delta() {

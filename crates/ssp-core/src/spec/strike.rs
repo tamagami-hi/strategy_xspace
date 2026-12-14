@@ -11,6 +11,7 @@ pub struct Selecting<'a> {
     pub price: SelectionPrice,
     pub rates: &'a [RiskFreeRateRow],
     pub sessions: &'a [SessionRow],
+    pub wing: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,12 +70,17 @@ pub fn strike_position(
             let inside = |(_, price): &(usize, i64)| bounds.contains(price);
             nearest_atm(snapshot, side, selecting, atm, inside)
         }
-        StrikeRule::ClosestPremium { target_paise } => {
-            closest_premium(snapshot, side, selecting, paise(target_paise)?)
+        StrikeRule::ClosestPremium {
+            target_paise,
+            max_deviation_paise,
+        } => {
+            let target = paise(target_paise)?;
+            let deviation = max_deviation_paise.as_ref().map(paise).transpose()?;
+            closest_premium(snapshot, side, selecting, target, deviation)
         }
         StrikeRule::PremiumGte { threshold_paise } => {
             let threshold = paise(threshold_paise)?;
-            let priced = priced(snapshot, side, selecting.price)?;
+            let priced = priced(snapshot, side, selecting)?;
             let mut at_or_above = priced.iter().filter(|(_, price)| *price >= threshold);
             let farthest = match side {
                 OptionSide::Ce => at_or_above.next_back(),
@@ -174,20 +180,32 @@ fn atm_strike(snapshot: &Snapshot<'_>) -> Result<i64, Unresolved> {
 fn priced(
     snapshot: &Snapshot<'_>,
     side: OptionSide,
-    price: SelectionPrice,
+    selecting: &Selecting<'_>,
 ) -> Result<Vec<(usize, i64)>, Unresolved> {
     let chain = chain_side(side);
     let known: Vec<(usize, i64)> = (0..snapshot.strikes().len())
         .filter_map(|position| {
-            ranked_price(snapshot, chain, position, price).map(|price| (position, price))
+            let price = ranked_price(snapshot, chain, position, selecting.price)?;
+            Some((position, price))
         })
         .collect();
     if known.is_empty() {
         return Err(Unresolved::NoPrice);
     }
+    let atm = match selecting.wing {
+        true => Some(atm_strike(snapshot)?),
+        false => None,
+    };
+    let beyond = |position: usize| {
+        let strike = snapshot.strikes()[position];
+        atm.is_none_or(|atm| match side {
+            OptionSide::Ce => strike > atm,
+            OptionSide::Pe => strike < atm,
+        })
+    };
     Ok(known
         .into_iter()
-        .filter(|(position, _)| opens(snapshot, chain, *position))
+        .filter(|(position, _)| opens(snapshot, chain, *position) && beyond(*position))
         .collect())
 }
 
@@ -216,7 +234,7 @@ fn nearest_atm(
     atm: i64,
     keep: impl Fn(&(usize, i64)) -> bool,
 ) -> Result<usize, Unresolved> {
-    priced(snapshot, side, selecting.price)?
+    priced(snapshot, side, selecting)?
         .into_iter()
         .filter(keep)
         .map(|(position, _)| position)
@@ -238,9 +256,12 @@ fn closest_premium(
     side: OptionSide,
     selecting: &Selecting<'_>,
     target: i64,
+    deviation: Option<i64>,
 ) -> Result<usize, Unresolved> {
     let atm = atm_strike(snapshot)?;
-    priced(snapshot, side, selecting.price)?
+    let near =
+        |price: i64| deviation.is_none_or(|most| price.abs_diff(target) <= most.unsigned_abs());
+    priced(snapshot, side, selecting)?
         .into_iter()
         .min_by_key(|(position, price)| {
             (
@@ -248,6 +269,7 @@ fn closest_premium(
                 from_atm(snapshot, side, atm, *position),
             )
         })
+        .filter(|(_, price)| near(*price))
         .map(|(position, _)| position)
         .ok_or(Unresolved::NoStrike)
 }

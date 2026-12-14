@@ -15,6 +15,8 @@ pub enum StrikeRule {
     },
     ClosestPremium {
         target_paise: ParamOr<i64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        max_deviation_paise: Option<ParamOr<i64>>,
     },
     PremiumGte {
         threshold_paise: ParamOr<i64>,

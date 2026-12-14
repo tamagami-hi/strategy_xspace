@@ -168,7 +168,7 @@ A stock's options are traded only on candles, from its candle chain: the archive
 | --- | --- | --- |
 | `strike_type` | `selection`: `"ATM"`, `"ITM1"` to `"ITM20"`, `"OTM1"` to `"OTM20"` | ATM is the listed strike nearest the spot (a tie takes the lower); ITM*n* and OTM*n* are *n* listed strikes away on the frame's own axis, ITM below ATM for a CE and above it for a PE |
 | `premium_range` | `lower_paise`, `upper_paise` | among strikes priced inside the range, the one nearest ATM, a tie the one further out of the money |
-| `closest_premium` | `target_paise` | the strike priced nearest the target; a tie takes the one nearer ATM, then the one further out of the money |
+| `closest_premium` | `target_paise`; `max_deviation_paise`, optional | the strike priced nearest the target; a tie takes the one nearer ATM, then the one further out of the money. With `max_deviation_paise`, a nearest price further than that from the target leaves the leg unresolved; without it, any distance is taken |
 | `premium_gte` | `threshold_paise` | the farthest-OTM strike priced at or above the threshold |
 | `premium_lte` | `threshold_paise` | the nearest-ATM strike priced at or below the threshold, a tie the one further out of the money |
 | `straddle_width` | `multiplier` (a ratio), `direction`: `"up"` or `"down"` | ATM ± multiplier × (ATM CE + ATM PE), at the nearest listed strike |
@@ -178,6 +178,8 @@ A stock's options are traded only on candles, from its candle chain: the archive
 | `chain_pick` | `mode`: `"offset"` with `steps` (signed, counted up the axis), or `"exact"` with `strike_paise`; `picked_on`: `"YYYY-MM-DDTHH:MM:SS"` | a strike clicked on the option chain panel |
 
 Every rule reads the frame's own strike axis at *t*, inside ATM ± 50 listed strikes, at `selection_price`. A strike whose price or delta is unknown is left out; a rule that finds nothing leaves the leg unresolved.
+
+**A hedge** is a bought leg of `legs` that opens in the same entry as a sold leg (with sides, a bought leg of a side that also sells). A hedge chosen by a premium rule (`premium_range`, `closest_premium`, `premium_gte`, `premium_lte`) is always strictly further out of the money than ATM, above it for a CE and below it for a PE, so a wing never lands on the ATM strike.
 
 ### Leg risk
 

@@ -334,8 +334,12 @@ fn resolve_strike(rule: &StrikeRule, values: &ParamValues) -> Option<StrikeRule>
             lower_paise: money(lower_paise)?,
             upper_paise: money(upper_paise)?,
         },
-        StrikeRule::ClosestPremium { target_paise } => StrikeRule::ClosestPremium {
+        StrikeRule::ClosestPremium {
+            target_paise,
+            max_deviation_paise,
+        } => StrikeRule::ClosestPremium {
             target_paise: money(target_paise)?,
+            max_deviation_paise: optional(max_deviation_paise, values, paise)?,
         },
         StrikeRule::PremiumGte { threshold_paise } => StrikeRule::PremiumGte {
             threshold_paise: money(threshold_paise)?,

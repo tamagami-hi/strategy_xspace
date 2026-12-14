@@ -124,6 +124,16 @@ fn pick(
     side: OptionSide,
     price: SelectionPrice,
 ) -> Result<i64, Unresolved> {
+    picked(chain, rule, side, price, false)
+}
+
+fn picked(
+    chain: &Chain,
+    rule: &StrikeRule,
+    side: OptionSide,
+    price: SelectionPrice,
+    wing: bool,
+) -> Result<i64, Unresolved> {
     let mut view = View::new(Arc::clone(&chain.day), &chain.ids);
     view.advance(FIRST_MS / 1000);
     let snapshot = view.latest().unwrap();
@@ -131,6 +141,7 @@ fn pick(
         price,
         rates: &[],
         sessions: &[],
+        wing,
     };
     strike_position(&snapshot, rule, side, &selecting).map(|position| snapshot.strikes()[position])
 }
@@ -142,6 +153,14 @@ fn on_ltp(chain: &Chain, rule: &StrikeRule, side: OptionSide) -> Result<i64, Unr
 fn closest(target: i64) -> StrikeRule {
     StrikeRule::ClosestPremium {
         target_paise: ParamOr::Literal(target),
+        max_deviation_paise: None,
+    }
+}
+
+fn within(target: i64, deviation: i64) -> StrikeRule {
+    StrikeRule::ClosestPremium {
+        target_paise: ParamOr::Literal(target),
+        max_deviation_paise: Some(ParamOr::Literal(deviation)),
     }
 }
 
@@ -276,4 +295,81 @@ fn a_premium_rule_breaks_a_tie_around_atm_toward_out_of_the_money() {
         assert_eq!(on_ltp(&chain, &rule, OptionSide::Ce), Ok(2_405_000));
         assert_eq!(on_ltp(&chain, &rule, OptionSide::Pe), Ok(2_395_000));
     }
+}
+
+#[test]
+fn closest_premium_past_its_maximum_deviation_leaves_the_leg_unresolved() {
+    let rows = vec![
+        (2_390_000, NONE, traded(3_000)),
+        (2_395_000, NONE, traded(5_200)),
+        (2_400_000, traded(9_000), traded(8_800)),
+    ];
+    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_390_000));
+    assert_eq!(
+        on_ltp(&chain, &within(500, 2_499), OptionSide::Pe),
+        Err(Unresolved::NoStrike)
+    );
+    assert_eq!(
+        on_ltp(&chain, &within(500, 2_500), OptionSide::Pe),
+        Ok(2_390_000)
+    );
+}
+
+#[test]
+fn a_wing_chosen_by_premium_is_strictly_out_of_the_money_never_atm() {
+    let rows = vec![
+        (2_390_000, traded(900), traded(100)),
+        (2_395_000, traded(700), traded(250)),
+        (2_400_000, traded(480), traded(490)),
+        (2_405_000, traded(300), traded(700)),
+        (2_410_000, traded(150), traded(900)),
+    ];
+    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let ltp = SelectionPrice::Ltp;
+    let lte = StrikeRule::PremiumLte {
+        threshold_paise: ParamOr::Literal(500),
+    };
+    let gte = StrikeRule::PremiumGte {
+        threshold_paise: ParamOr::Literal(480),
+    };
+    let range = StrikeRule::PremiumRange {
+        lower_paise: ParamOr::Literal(200),
+        upper_paise: ParamOr::Literal(500),
+    };
+    for side in [OptionSide::Ce, OptionSide::Pe] {
+        assert_eq!(
+            picked(&chain, &closest(500), side, ltp, false),
+            Ok(2_400_000)
+        );
+        assert_eq!(picked(&chain, &lte, side, ltp, false), Ok(2_400_000));
+    }
+    assert_eq!(
+        picked(&chain, &closest(500), OptionSide::Ce, ltp, true),
+        Ok(2_405_000)
+    );
+    assert_eq!(
+        picked(&chain, &closest(500), OptionSide::Pe, ltp, true),
+        Ok(2_395_000)
+    );
+    assert_eq!(
+        picked(&chain, &lte, OptionSide::Ce, ltp, true),
+        Ok(2_405_000)
+    );
+    assert_eq!(
+        picked(&chain, &lte, OptionSide::Pe, ltp, true),
+        Ok(2_395_000)
+    );
+    assert_eq!(
+        picked(&chain, &range, OptionSide::Pe, ltp, true),
+        Ok(2_395_000)
+    );
+    assert_eq!(
+        picked(&chain, &gte, OptionSide::Ce, ltp, true),
+        Err(Unresolved::NoStrike)
+    );
+    assert_eq!(
+        picked(&chain, &gte, OptionSide::Ce, ltp, false),
+        Ok(2_400_000)
+    );
 }

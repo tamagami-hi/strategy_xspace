@@ -44,6 +44,7 @@ export interface LegDraft {
   offset: string
   strikeRupees: string
   premiumRupees: string
+  premiumDeviation: string
   premiumFrom: string
   premiumTo: string
   widthMultiplier: string
@@ -204,6 +205,7 @@ export function leg(id: string, side: 'CE' | 'PE'): LegDraft {
     offset: '0',
     strikeRupees: '',
     premiumRupees: '',
+    premiumDeviation: '',
     premiumFrom: '',
     premiumTo: '',
     widthMultiplier: '',

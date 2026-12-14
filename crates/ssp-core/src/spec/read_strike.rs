@@ -4,6 +4,7 @@ use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Reader, UseKind};
 use super::read_legs::positive_paise;
+use super::read_risk::whole_paise;
 use super::values::{ParamOr, Ratio};
 
 pub const STRIKES: [&str; 10] = [
@@ -50,9 +51,14 @@ pub fn strike(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Strike
             })
         }
         "closest_premium" => {
-            let fields = reader.object(json, path, &["type", "target_paise"], &[])?;
-            let target_paise = reader.field(&fields, "target_paise", positive_paise)?;
-            Some(StrikeRule::ClosestPremium { target_paise })
+            let keys = ["type", "target_paise", "max_deviation_paise"];
+            let fields = reader.object(json, path, &keys, &[])?;
+            let target_paise = reader.field(&fields, "target_paise", positive_paise);
+            let deviation = reader.optional(&fields, "max_deviation_paise", whole_paise);
+            Some(StrikeRule::ClosestPremium {
+                target_paise: target_paise?,
+                max_deviation_paise: deviation?,
+            })
         }
         "premium_gte" | "premium_lte" => {
             let tag = reader.tag(json, path)?;

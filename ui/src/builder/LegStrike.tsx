@@ -50,7 +50,17 @@ function Premium({ draft, change, path }: StrikeProps) {
       <Numeric label="Premium to, ₹" value={draft.premiumTo} onChange={(premiumTo) => change({ premiumTo })} path={`${path}/upper_paise`} />
     </>
   ) : (
-    <Numeric label="Premium, ₹" value={draft.premiumRupees} onChange={(premiumRupees) => change({ premiumRupees })} path={path} />
+    <>
+      <Numeric label="Premium, ₹" value={draft.premiumRupees} onChange={(premiumRupees) => change({ premiumRupees })} path={path} />
+      {draft.strike === 'closest_premium' && (
+        <Numeric
+          label="Allowed difference, ₹ (optional)"
+          value={draft.premiumDeviation}
+          onChange={(premiumDeviation) => change({ premiumDeviation })}
+          path={`${path}/max_deviation_paise`}
+        />
+      )}
+    </>
   )
 }
 

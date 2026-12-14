@@ -45,6 +45,7 @@ fn on_ltp<'a>() -> Selecting<'a> {
         price: SelectionPrice::Ltp,
         rates: &[],
         sessions: &[],
+        wing: false,
     }
 }
 
@@ -66,6 +67,7 @@ fn range(lower: i64, upper: i64) -> StrikeRule {
 fn closest(target: i64) -> StrikeRule {
     StrikeRule::ClosestPremium {
         target_paise: paise(target),
+        max_deviation_paise: None,
     }
 }
 
@@ -283,6 +285,7 @@ fn delta_view<'a>(
         price: SelectionPrice::Ltp,
         rates,
         sessions: rows,
+        wing: false,
     }
 }
 

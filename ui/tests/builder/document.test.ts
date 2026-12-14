@@ -111,6 +111,7 @@ describe('the leg document', () => {
   it.each<[Partial<LegDraft>, unknown]>([
     [{ strike: 'premium_range', premiumFrom: '90', premiumTo: '110.5' }, { type: 'premium_range', lower_paise: 9000, upper_paise: 11050 }],
     [{ strike: 'closest_premium', premiumRupees: '102' }, { type: 'closest_premium', target_paise: 10200 }],
+    [{ strike: 'closest_premium', premiumRupees: '5', premiumDeviation: '2.5' }, { type: 'closest_premium', target_paise: 500, max_deviation_paise: 250 }],
     [{ strike: 'premium_gte', premiumRupees: '50' }, { type: 'premium_gte', threshold_paise: 5000 }],
     [{ strike: 'premium_lte', premiumRupees: '50' }, { type: 'premium_lte', threshold_paise: 5000 }],
     [{ strike: 'straddle_width', widthMultiplier: '0.5', widthDirection: 'down' }, { type: 'straddle_width', multiplier: 0.5, direction: 'down' }],

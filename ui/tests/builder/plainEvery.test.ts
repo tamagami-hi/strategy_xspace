@@ -21,6 +21,7 @@ const LEGS: readonly Row<LegDraft>[] = [
   [{ strike: 'offset', offset: '-2' }, 'ATM − 2 CE'],
   [{ strike: 'premium_range', premiumFrom: '90', premiumTo: '110' }, 'CE priced ₹90 to ₹110'],
   [{ strike: 'closest_premium', premiumRupees: '102' }, 'CE closest to ₹102'],
+  [{ strike: 'closest_premium', premiumRupees: '5', premiumDeviation: '2' }, 'CE closest to ₹5, at most ₹2 off'],
   [{ strike: 'straddle_width', widthMultiplier: '0.5', widthDirection: 'down' }, 'CE at 0.5 × the straddle down'],
   [{ strike: 'closest_delta', delta: '0.25' }, 'CE of delta closest to 0.25'],
   [{ strike: 'delta_range', deltaFrom: '0.2', deltaTo: '0.3' }, 'CE of delta 0.2 to 0.3'],

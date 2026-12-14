@@ -14,6 +14,7 @@ mod entry_iv;
 pub mod expr_texts;
 pub mod expressions;
 mod guard;
+pub mod hedge;
 mod holding;
 pub mod in_force;
 pub mod in_force_lines;

@@ -22,7 +22,9 @@ function priceRule(each: LegDraft) {
     case 'premium_range':
       return `priced ${rupees(each.premiumFrom)} to ${rupees(each.premiumTo)}`
     case 'closest_premium':
-      return `closest to ${rupees(each.premiumRupees)}`
+      return each.premiumDeviation.trim() === ''
+        ? `closest to ${rupees(each.premiumRupees)}`
+        : `closest to ${rupees(each.premiumRupees)}, at most ${rupees(each.premiumDeviation)} off`
     case 'premium_gte':
       return `priced at least ${rupees(each.premiumRupees)}`
     case 'premium_lte':
