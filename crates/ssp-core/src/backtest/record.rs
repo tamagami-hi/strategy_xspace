@@ -3,9 +3,11 @@ use super::input::{LeftOut, RowsUsed};
 use crate::exchange::{Exchange, UnderlyingKind};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
+use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, optional_dates};
 use crate::results::view::StrategyVersion;
+use crate::spec::cross_events::CROSS_FIRED;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -59,7 +61,40 @@ pub struct RunRecord {
         with = "optional_date_map"
     )]
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crosses_after_gaps: Option<Vec<GapDay>>,
     pub ssp_core_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GapDay {
+    #[serde(with = "iso_date")]
+    pub date: Date,
+    pub longest_gap_seconds: u64,
+}
+
+pub fn crosses_after_gaps(events: &[Event]) -> Vec<GapDay> {
+    let mut longest: BTreeMap<Date, u64> = BTreeMap::new();
+    for event in events.iter().filter(|event| event.kind == CROSS_FIRED) {
+        let Ok(detail) = serde_json::from_str::<serde_json::Value>(&event.detail) else {
+            continue;
+        };
+        let across = detail["across_unknown"].as_bool() == Some(true);
+        let Some(gap) = detail["gap_seconds"].as_u64().filter(|_| across) else {
+            continue;
+        };
+        let day = longest.entry(event.date).or_default();
+        *day = (*day).max(gap);
+    }
+    let mut days: Vec<GapDay> = longest
+        .into_iter()
+        .map(|(date, longest_gap_seconds)| GapDay {
+            date,
+            longest_gap_seconds,
+        })
+        .collect();
+    days.sort_by_key(|day| std::cmp::Reverse(day.longest_gap_seconds));
+    days
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -154,3 +189,7 @@ pub(super) fn instruments(simulated: &Simulated, registry: &Registry) -> Instrum
             .collect(),
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/cross_gaps.rs"]
+mod cross_gaps_tests;

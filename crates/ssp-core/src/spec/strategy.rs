@@ -251,6 +251,7 @@ impl<'a> Strategy<'a> {
         }
         self.exit_late(view, sim);
         self.close_expressions(view, sim, now);
+        self.note_crosses();
         let filtered_by = self.aside.or_else(|| {
             let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
             filtered_by(settings, &self.keys(now, false))

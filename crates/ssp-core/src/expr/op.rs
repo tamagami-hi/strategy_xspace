@@ -1,4 +1,5 @@
-use super::ast::{Arith, Comparison, Direction, Logic};
+use super::ast::{Arith, Comparison, Logic};
+pub(super) use super::cross::Cross;
 use super::indicators::{
     BarIndicator, Indicator, Lookback, Memory, OpeningRange, PcrScope, PivotKind, PivotLevel,
     RealisedVol, Spike, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
@@ -51,52 +52,6 @@ impl BarPart {
             Self::Close => Value::Price(bar.close),
             Self::Volume => Value::from_number(bar.volume.map(|volume| volume as f64)),
         }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct Cross {
-    pub(super) direction: Direction,
-    pub(super) left: usize,
-    pub(super) right: usize,
-    pub(super) previous: Option<(Value, Value)>,
-}
-
-impl Cross {
-    fn crossed(&self, now: (&Value, &Value), before: &(Value, Value)) -> Value {
-        let (Some(a_now), Some(b_now)) = (now.0.number(), now.1.number()) else {
-            return Value::Unknown;
-        };
-        let (Some(a_before), Some(b_before)) = (before.0.number(), before.1.number()) else {
-            return Value::Unknown;
-        };
-        Value::Bool(match self.direction {
-            Direction::Above => a_before <= b_before && a_now > b_now,
-            Direction::Below => a_before >= b_before && a_now < b_now,
-        })
-    }
-
-    fn run(&mut self, frame: &Frame) -> Value {
-        let now = (&frame.values[self.left], &frame.values[self.right]);
-        if !frame.fresh[self.left] && !frame.fresh[self.right] {
-            let before = self
-                .previous
-                .get_or_insert_with(|| (now.0.clone(), now.1.clone()));
-            let known = [&before.0, &before.1, now.0, now.1]
-                .iter()
-                .all(|v| v.is_known());
-            return if known {
-                Value::Bool(false)
-            } else {
-                Value::Unknown
-            };
-        }
-        let result = match &self.previous {
-            Some(before) => self.crossed(now, before),
-            None => Value::Unknown,
-        };
-        self.previous = Some((now.0.clone(), now.1.clone()));
-        result
     }
 }
 

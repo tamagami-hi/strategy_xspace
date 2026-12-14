@@ -1,6 +1,7 @@
 mod ast;
 mod check;
 mod compared;
+mod cross;
 mod env;
 mod error;
 mod evaluator;
@@ -13,6 +14,7 @@ mod tokens;
 mod value;
 
 pub use compared::{Above, Anchor, Compared, Operand, OperandClock, Relation, Rung};
+pub use cross::CrossFired;
 pub use env::{DataMode, Env, Param, ParamValue, Underlying};
 pub use error::{E_EXPR_PARSE, E_EXPR_TYPE, E_INDICATOR_INPUT, E_SERIES_FOR_MODE, ExprError};
 pub use evaluator::Evaluator;

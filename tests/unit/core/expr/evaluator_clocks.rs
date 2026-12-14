@@ -142,11 +142,11 @@ fn touching_the_level_is_not_a_cross_below() {
 }
 
 #[test]
-fn a_cross_needs_all_four_values_known() {
+fn a_cross_compares_the_last_fully_known_pair_across_an_unknown_second() {
     let mut run = evaluator("spot crosses_above 1");
     assert_eq!(run.step(&spot_at(1, 90), 1), Value::Unknown);
     assert_eq!(run.step(&unknown_at(2), 2), Value::Unknown);
-    assert_eq!(run.step(&spot_at(3, 110), 3), Value::Unknown);
+    assert_eq!(run.step(&spot_at(3, 110), 3), BOTH_KNOWN);
     assert_eq!(run.step(&spot_at(4, 120), 4), Value::Bool(false));
 }
 

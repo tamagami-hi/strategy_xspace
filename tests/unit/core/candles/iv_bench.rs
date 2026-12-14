@@ -13,6 +13,7 @@ use crate::exchange::Exchange;
 use crate::expr::{DataMode, Env, Underlying, Value, compile};
 use crate::greeks::priced::{number, reference};
 use crate::registry::table::Registry;
+use crate::results::events::Event;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
@@ -256,6 +257,21 @@ impl Bench {
             .filter(|event| event.kind == kind)
             .map(|event| event.ts / 1_000)
             .collect()
+    }
+
+    pub(super) fn ended_events(&self, form: IvForm) -> Vec<Event> {
+        let mut strategy = self.strategy(form);
+        let mut sim = self.sim();
+        let mut view = View::new(Arc::clone(&self.days), &self.registry);
+        strategy.open_expressions(&mut view);
+        for second in self.seconds.iter().copied() {
+            view.advance(second);
+            strategy.step(&mut view, &mut sim, moment(second));
+        }
+        let last = self.seconds.last().copied().unwrap_or_default();
+        strategy
+            .end_session(&mut view, &mut sim, moment(last))
+            .events
     }
 
     pub(super) fn rate_reports(&self, form: IvForm) -> usize {

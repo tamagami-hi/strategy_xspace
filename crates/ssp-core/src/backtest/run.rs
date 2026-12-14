@@ -1,6 +1,6 @@
 use super::days::{Simulated, simulate};
 use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
-use super::record::{RunRecord, fills_elsewhere};
+use super::record::{RunRecord, crosses_after_gaps, fills_elsewhere};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
@@ -290,6 +290,7 @@ pub(super) fn record(
         candles: None,
         chain_expiries: None,
         session_dte: simulated.session_dte.clone(),
+        crosses_after_gaps: Some(crosses_after_gaps(&simulated.events)),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

@@ -4,6 +4,7 @@ mod candle_iv;
 mod carry;
 mod conditions;
 mod contracts;
+pub mod cross_events;
 mod crossed_entry;
 mod crossing;
 mod crossing_walk;

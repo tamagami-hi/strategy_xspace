@@ -157,6 +157,12 @@ pub fn opening_frames(day: &DayColumns, inside: Range<usize>) -> Range<usize> {
     inside.start..end.min(inside.end)
 }
 
+pub fn ist_date(second: u64) -> Option<Date> {
+    let second = i64::try_from(second).ok()?;
+    let instant = time::OffsetDateTime::from_unix_timestamp(second).ok()?;
+    Some(instant.to_offset(IST).date())
+}
+
 pub fn unix_second(date: Date, time: Time) -> u64 {
     PrimitiveDateTime::new(date, time)
         .assume_offset(IST)

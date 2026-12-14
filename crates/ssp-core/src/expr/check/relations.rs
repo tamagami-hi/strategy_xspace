@@ -60,12 +60,7 @@ impl Checker<'_> {
         if !first.is_numeric() || !second.is_numeric() || !series {
             return self.refuse_type(offset, "a crossing needs a series of prices or numbers");
         }
-        let op = Op::Crosses(Cross {
-            direction,
-            left: first.slot,
-            right: second.slot,
-            previous: None,
-        });
+        let op = Op::Crosses(Cross::new(direction, first.slot, second.slot));
         let needs = first.needs.max(second.needs);
         let (left, right) = Self::spans((left, &first), (right, &second));
         let scalar = self.push(op, Clock::Second, ValueType::Bool, needs);

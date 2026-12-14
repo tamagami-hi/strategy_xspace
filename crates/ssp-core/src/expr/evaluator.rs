@@ -1,5 +1,6 @@
 use super::ast::{Comparison, Logic};
 use super::compared::{Compared, Relation};
+use super::cross::CrossFired;
 use super::market::{Bar, Market};
 use super::op::{Clock, Frame, Op, Slot};
 use super::value::{self, Value};
@@ -37,6 +38,7 @@ pub struct Evaluator {
     seconds: Vec<Paced>,
     daily: Vec<usize>,
     feeds: Vec<FeedPlan>,
+    fired: Vec<CrossFired>,
 }
 
 impl Evaluator {
@@ -70,6 +72,7 @@ impl Evaluator {
                 .collect(),
             daily,
             feeds,
+            fired: Vec::new(),
         };
         for index in on(Clock::Constant) {
             evaluator.run(index, None, None, 0);
@@ -98,6 +101,15 @@ impl Evaluator {
     ) {
         self.run(index, market, bar, second);
         self.fresh[index] = true;
+        if let (Some(_), Op::Crosses(cross)) = (market, &self.slots[index].op)
+            && let Some(fired) = cross.fired
+        {
+            self.fired.push(fired);
+        }
+    }
+
+    pub fn take_fired(&mut self) -> Vec<CrossFired> {
+        std::mem::take(&mut self.fired)
     }
 
     fn tick(&mut self, feed: usize, market: Option<&dyn Market>, bar: &Bar) {
@@ -166,6 +178,7 @@ impl Evaluator {
         for feed in &mut self.feeds {
             feed.taken = 0;
         }
+        self.fired.clear();
     }
 
     pub fn warm_up(&mut self, feed: usize, bars: &[Bar]) {

@@ -67,6 +67,9 @@ impl Strategy<'_> {
 }
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/cross_gap.rs"]
+mod cross_gap_tests;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/run_iv_frames.rs"]
 mod frames_tests;
 #[cfg(test)]

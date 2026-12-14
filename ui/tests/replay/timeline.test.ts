@@ -75,6 +75,7 @@ describe('what happened', () => {
 
   it.each([
     ['re_entry_armed', 'Re-entry armed', 'plain'],
+    ['cross_fired', 'A crossing fired', 'plain'],
     ['adjustment', 'A stop or target opened a lazy leg', 'plain'],
     ['skip_day', 'The strategy stays out today', 'alert'],
     ['unresolved_leg', 'A leg could not be chosen', 'alert'],

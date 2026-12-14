@@ -124,7 +124,7 @@ fn an_expression_over_a_second_read_takes_a_sample_every_second_as_before() {
         ),
         (
             r#"spot crosses_above bar(spot, "1m").close"#.to_string(),
-            [U, U, U, T, U, U, F, F],
+            [U, U, U, T, U, F, F, F],
         ),
         (
             r#"spot > 1 and bar(spot, "1m").close > 1"#.to_string(),

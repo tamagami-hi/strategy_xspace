@@ -1,6 +1,7 @@
 export const EVENTS = [
   ['adjustment', 'Lazy leg opened by a stop or target'],
   ['condition_true', 'A condition held'],
+  ['cross_fired', 'A crossing fired'],
   ['entry_missed', 'Entry missed'],
   ['entry_unfilled', 'Entry not filled'],
   ['expiry_session_missing', 'Expiry session missing'],
