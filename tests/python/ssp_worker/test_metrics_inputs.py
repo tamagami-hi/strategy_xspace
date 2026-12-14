@@ -35,7 +35,15 @@ def test_the_view_s_metrics_json_gives_its_headline_figures_and_is_hashed(folder
     view = read_metrics(folder, read_view(folder))
     rust = json.loads(WRITTEN.read_text())
     assert view.metrics == {name: rust[name]["value"] for name in HEADLINE}
-    assert set(view.metrics) == {"net_pnl", "es_95", "max_drawdown", "sharpe"}
+    assert set(view.metrics) == {
+        "net_pnl",
+        "es_95",
+        "max_drawdown",
+        "sharpe",
+        "calmar",
+        "psr_0",
+        "min_trl",
+    }
     assert METRICS_FILE in view.hashes
 
 

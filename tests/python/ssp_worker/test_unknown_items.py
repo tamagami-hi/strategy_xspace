@@ -33,6 +33,7 @@ REPS = {"reps": 99}
 ENTRY_IV = 0.12
 TRADED = next(place for place, net in enumerate(NETS) if net)
 NEEDS_NO_NET = {
+    "scorecard.sessions",
     "breaks.bocpd.underlying",
     "options.iv_minus_realised_hold",
     "options.variance_premium_hold",

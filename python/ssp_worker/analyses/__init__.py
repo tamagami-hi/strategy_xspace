@@ -13,6 +13,7 @@ from ssp_worker.analyses import (
     options,
     pair,
     pbo,
+    scorecard,
     smile,
     snooped,
     stability,
@@ -32,6 +33,7 @@ from ssp_worker.analyses.decisions import (
 )
 
 BUILT = (
+    scorecard.ANALYSIS,
     bootstrap.ANALYSIS,
     montecarlo.ANALYSIS,
     distribution.ANALYSIS,

@@ -9,6 +9,11 @@ export interface AnalysisGroup {
 export const EDGE_ANALYSES = ['permutation', 'sign_tests', 'bootstrap']
 
 export const ANALYSIS_GROUPS: readonly AnalysisGroup[] = [
+  {
+    name: 'Scorecard',
+    about: "The figures that say whether the strategy is worth running: the engine's own, with block bootstrap intervals.",
+    analyses: ['scorecard'],
+  },
   ...DECISION_GROUPS,
   {
     name: 'Uncertainty',
@@ -80,6 +85,14 @@ function smileLabels() {
 }
 
 export const ITEM_LABELS: Record<string, string> = {
+  'scorecard.net_pnl': 'Net P&L',
+  'scorecard.sharpe': 'Sharpe, block bootstrap 95% interval',
+  'scorecard.calmar': 'Calmar, block bootstrap 95% interval',
+  'scorecard.max_drawdown': 'Maximum drawdown',
+  'scorecard.psr_0': 'Probabilistic Sharpe against zero',
+  'scorecard.min_trl': 'Minimum track record length',
+  'scorecard.sessions': 'Sessions run',
+  'scorecard.enough_data': 'Enough data',
   'permutation.p_value': 'Mean daily net P&L, permutation p-value',
   'permutation.mean_daily_net_pnl': 'Mean daily net P&L',
   'sign_tests.wilcoxon': 'Daily net P&L above zero, Wilcoxon signed-rank',

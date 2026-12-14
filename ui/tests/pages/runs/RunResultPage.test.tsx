@@ -187,7 +187,7 @@ describe('the run result', () => {
       within(panel)
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Returns', 'Trade statistics', 'Risk-adjusted ratios', 'Costs', 'Greek attribution'])
+    ).toEqual(['Scorecard', 'Returns', 'Trade statistics', 'Risk-adjusted ratios', 'Costs', 'Greek attribution'])
     expect(
       within(screen.getByLabelText('Costs', { selector: 'div' })).getByRole('group', { name: 'Measured slippage' }),
     ).toBeInTheDocument()

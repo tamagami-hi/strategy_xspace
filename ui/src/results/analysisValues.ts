@@ -16,6 +16,7 @@ const SHARE_UNITS = new Set(['ratio', PROBABILITY_UNIT, 'fraction'])
 const NAMED_UNITS = new Set(['persistence', 'correlation', 'p-value'])
 const COUNTED_UNITS = new Set(['days', 'regimes', 'breaks', 'sessions since the likeliest break', 'positions', 'legs'])
 const PLAIN_RATIOS = new Set(['bootstrap.calmar', 'bootstrap.profit_factor'])
+const FLAG_UNIT = 'flag'
 const PROMISED = 'interval'
 const PAISE_PER_RUPEE = 100
 const PERCENT = 100
@@ -67,6 +68,9 @@ function wordedOf(unit: string, n: number | undefined): Shown | null {
   }
   if (unit === 'count') {
     return { show: wholeOr }
+  }
+  if (unit === FLAG_UNIT) {
+    return { show: (value) => (value ? 'yes' : 'no') }
   }
   if (COUNTED_UNITS.has(unit)) {
     return { show: wholeOr, after: (value) => ` ${unitOf(value, unit)}` }

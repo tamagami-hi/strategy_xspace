@@ -16,6 +16,7 @@ COMPLETE = {
         "exits_shares",
         "exits_stop_sweep",
         "exits_target_sweep",
+        "scorecard",
         "tail_worst_days",
         "triggers",
     ],

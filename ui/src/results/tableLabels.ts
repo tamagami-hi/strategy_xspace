@@ -1,4 +1,5 @@
 const TITLES: Record<string, string> = {
+  scorecard: 'Scorecard',
   bootstrap: 'Bootstrap intervals',
   permutation: 'Permutation quantiles',
   montecarlo: 'Monte Carlo percentiles',

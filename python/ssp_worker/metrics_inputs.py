@@ -10,6 +10,9 @@ HEADLINE = {
     "es_95": "paise",
     "max_drawdown": "paise",
     "sharpe": "number",
+    "calmar": "number",
+    "psr_0": "ratio",
+    "min_trl": "days",
 }
 
 
