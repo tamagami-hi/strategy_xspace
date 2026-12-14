@@ -113,8 +113,16 @@ export function simRoutes(overrides: Record<string, Route> = {}): Record<string,
   })
 }
 
+function ordersSent(sent: Sent[]) {
+  return sent.filter((each) => each.method === 'POST' && each.path.endsWith('/orders')).map((each) => each.body as Record<string, unknown>)
+}
+
 export function orders(sent: Sent[]) {
-  return sent.filter((each) => each.method === 'POST' && each.path.endsWith('/orders')).map((each) => each.body)
+  return ordersSent(sent).map(({ key: _key, ...order }) => order)
+}
+
+export function orderKeys(sent: Sent[]) {
+  return ordersSent(sent).map((order) => order.key)
 }
 
 export async function pressOpen() {

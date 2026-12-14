@@ -43,6 +43,8 @@ pub struct OrderBody {
     pub lots: i64,
     #[serde(default)]
     pub ts: Option<u64>,
+    #[serde(default)]
+    pub key: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -149,6 +151,7 @@ pub async fn place_order(
         side: side_of(&body.side, "side")?,
         lots: lots_of(body.lots, "lots")?,
         second: body.ts.map(|ts| second_of(ts, "ts")).transpose()?,
+        key: body.key,
     };
     let answer = served(&handle, BookAsked::Place(asked), ORDER_REFUSED).await?;
     Ok(Json(answer))

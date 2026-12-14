@@ -63,6 +63,7 @@ export interface OrderAsked {
   side: BookSide
   lots: number
   ts?: number
+  key?: string
 }
 export interface OrderFilled {
   ts: number
@@ -76,6 +77,7 @@ export interface OrderFilled {
   closed: { leg: number; lots: number; realised_paise: number | null }[]
   opened_leg: number | null
   book: ManualBook
+  repeated?: boolean
 }
 export type AlertWatching = 'rising' | 'falling'
 export type AlertCrosses = 'above' | 'below'

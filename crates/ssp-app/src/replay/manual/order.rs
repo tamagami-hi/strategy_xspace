@@ -1,0 +1,98 @@
+use super::{Asked, Manual};
+use crate::replay::book::Order;
+use crate::replay::book_view::{Filled, fill_view};
+use crate::replay::keyed::{Ordered, Seen};
+use crate::replay::refusal::Refusal;
+use crate::replay::refused::RefusedOrder;
+use serde_json::{Value, json};
+use ssp_core::view::{Holds, View};
+
+impl Manual<'_> {
+    pub(super) fn order<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        second: u64,
+        asked: &Asked,
+    ) -> Result<Value, Refusal> {
+        let ordered = Ordered {
+            instrument: asked.instrument,
+            side: asked.side,
+            lots: asked.lots,
+            second: asked.second,
+        };
+        if let Some(key) = asked.key {
+            match self.keyed.seen(key, &ordered) {
+                Seen::New => {}
+                Seen::Reused => return Err(Refusal::KeyReused),
+                Seen::Repeated(answer) => {
+                    return answer.map(|fill| self.repeated(view, second, fill));
+                }
+            }
+        }
+        let placed = self.placed(view, second, asked);
+        if let Some(key) = asked.key {
+            self.keyed.keep(key, ordered, &placed);
+        }
+        placed
+    }
+
+    fn repeated<D: Holds>(&self, view: &View<'_, D>, second: u64, mut fill: Value) -> Value {
+        fill["book"] = self.view(view, second);
+        fill["repeated"] = json!(true);
+        fill
+    }
+
+    fn placed<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        second: u64,
+        asked: &Asked,
+    ) -> Result<Value, Refusal> {
+        let at = asked.second.unwrap_or(second);
+        let placed = match at > second {
+            true => Err(Refusal::AheadOfReplay {
+                asked: at,
+                reached: second,
+            }),
+            false => self.place(view, at, asked),
+        };
+        if let Err(refusal) = &placed {
+            self.refused.keep(RefusedOrder {
+                second: at,
+                instrument: asked.instrument,
+                side: asked.side,
+                lots: asked.lots,
+                refusal: refusal.clone(),
+            });
+        }
+        placed
+    }
+
+    fn place<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        second: u64,
+        asked: &Asked,
+    ) -> Result<Value, Refusal> {
+        self.in_day(view, second, &asked.instrument)?;
+        let lot = self.lot_of(&asked.instrument, asked.lots)?;
+        let quote = self.quote(view, second, &asked.instrument)?;
+        let order = Order {
+            instrument: asked.instrument,
+            security_id: self.security_of(&asked.instrument),
+            side: asked.side,
+            lots: asked.lots,
+            lot,
+        };
+        let placed = self.book.place(&order, second, quote.price_paise);
+        let placed = placed.map_err(|_| Refusal::BookFull)?;
+        let filled = Filled {
+            order: &order,
+            placed: &placed,
+            second,
+            price_paise: quote.price_paise,
+            price_ms: quote.price_ms,
+        };
+        Ok(fill_view(&filled, self.view(view, second)))
+    }
+}

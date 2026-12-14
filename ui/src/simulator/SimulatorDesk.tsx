@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { usePlaceOrder } from '../api/queries/book'
 import type { OrderAsked } from '../api/types/book'
 import { Tabs } from '../components/Tabs'
@@ -26,9 +26,16 @@ const LEFT_TABS: readonly (readonly [LeftTab, string])[] = [
 function useOrders(id: string) {
   const placing = usePlaceOrder()
   const [refused, setRefused] = useState<Error | null>(null)
+  const flying = useRef(new Map<string, string>())
   const order = (asked: OrderAsked) => {
     setRefused(null)
-    placing.mutateAsync({ id, order: asked }).then((filled) => replayStore.booked(id, filled.book), setRefused)
+    const same = JSON.stringify(asked)
+    const key = flying.current.get(same) ?? crypto.randomUUID()
+    flying.current.set(same, key)
+    placing
+      .mutateAsync({ id, order: { ...asked, key } })
+      .then((filled) => replayStore.booked(id, filled.book), setRefused)
+      .finally(() => flying.current.delete(same))
   }
   return { order, refused }
 }

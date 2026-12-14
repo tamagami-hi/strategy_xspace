@@ -1,11 +1,12 @@
 use crate::replay::alert_market::OptionPricing;
-use crate::replay::book::{Contract, Exit, Instrument, ManualBook, Order};
+use crate::replay::book::{Contract, Exit, Instrument, ManualBook};
 use crate::replay::book_charges::Charging;
-use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
+use crate::replay::book_view::{Exported, book_view, export_view};
 use crate::replay::futures::{FutureTape, Futures, Quote};
+use crate::replay::keyed::KeyedOrders;
 use crate::replay::payoff::HeldLeg;
 use crate::replay::refusal::{NoPrice, Refusal};
-use crate::replay::refused::{RefusedOrder, RefusedOrders};
+use crate::replay::refused::RefusedOrders;
 use crate::replay::series::held_strike;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
@@ -21,9 +22,11 @@ use ssp_core::tables::{
 };
 use ssp_core::view::{Holds, Snapshot, View};
 use time::Date;
+use uuid::Uuid;
 
 mod charges;
 mod import;
+mod order;
 
 pub struct ManualRows {
     pub underlying: String,
@@ -44,6 +47,7 @@ pub struct Asked {
     pub side: Side,
     pub lots: i64,
     pub second: Option<u64>,
+    pub key: Option<Uuid>,
 }
 
 pub struct ImportedLeg {
@@ -83,6 +87,7 @@ pub struct Manual<'r> {
     registry: &'r Registry,
     book: ManualBook,
     refused: RefusedOrders,
+    keyed: KeyedOrders,
     charging: Option<Charging>,
 }
 
@@ -157,6 +162,7 @@ impl<'r> Manual<'r> {
             registry,
             book: ManualBook::default(),
             refused: RefusedOrders::default(),
+            keyed: KeyedOrders::default(),
             charging: None,
         }
     }
@@ -300,26 +306,7 @@ impl<'r> Manual<'r> {
         asked: BookAsked,
     ) -> Result<Value, Refusal> {
         match asked {
-            BookAsked::Place(asked) => {
-                let at = asked.second.unwrap_or(second);
-                let placed = match at > second {
-                    true => Err(Refusal::AheadOfReplay {
-                        asked: at,
-                        reached: second,
-                    }),
-                    false => self.place(view, at, &asked),
-                };
-                if let Err(refusal) = &placed {
-                    self.refused.keep(RefusedOrder {
-                        second: at,
-                        instrument: asked.instrument,
-                        side: asked.side,
-                        lots: asked.lots,
-                        refusal: refusal.clone(),
-                    });
-                }
-                placed
-            }
+            BookAsked::Place(asked) => self.order(view, second, &asked),
             BookAsked::Read => Ok(self.view(view, second)),
             BookAsked::Export => {
                 let rows = &self.rows;
@@ -345,34 +332,6 @@ impl<'r> Manual<'r> {
         book["refused"] = self.refused.view();
         book["charges"] = self.charges_view(second, book["total_paise"].as_i64());
         book
-    }
-
-    fn place<D: Holds>(
-        &mut self,
-        view: &View<'_, D>,
-        second: u64,
-        asked: &Asked,
-    ) -> Result<Value, Refusal> {
-        self.in_day(view, second, &asked.instrument)?;
-        let lot = self.lot_of(&asked.instrument, asked.lots)?;
-        let quote = self.quote(view, second, &asked.instrument)?;
-        let order = Order {
-            instrument: asked.instrument,
-            security_id: self.security_of(&asked.instrument),
-            side: asked.side,
-            lots: asked.lots,
-            lot,
-        };
-        let placed = self.book.place(&order, second, quote.price_paise);
-        let placed = placed.map_err(|_| Refusal::BookFull)?;
-        let filled = Filled {
-            order: &order,
-            placed: &placed,
-            second,
-            price_paise: quote.price_paise,
-            price_ms: quote.price_ms,
-        };
-        Ok(fill_view(&filled, self.view(view, second)))
     }
 }
 

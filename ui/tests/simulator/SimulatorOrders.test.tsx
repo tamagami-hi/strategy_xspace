@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
 import { ATM, at } from '../replay/fixtures'
-import { EXPIRY, bookOf, filled, leg, orders, simRoutes, simState, simulate } from './page'
+import { EXPIRY, bookOf, filled, leg, orderKeys, orders, simRoutes, simState, simulate } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
 
@@ -27,7 +27,30 @@ async function showPositions() {
   await userEvent.click(screen.getByRole('tab', { name: 'Positions' }))
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
 describe('the simulator book', () => {
+  it('sends one key for a click made twice while the order is on its way, and a new key for a later order', async () => {
+    const waiting: ((value: unknown) => void)[] = []
+    const later = () => new Promise<Response>((resolve) => waiting.push((value) => resolve(Response.json(value))))
+    const { sent } = await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': later as never }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    const buy = within(chain).getByRole('button', { name: 'Buy 25,000 CE' })
+    await userEvent.dblClick(buy)
+    await waitFor(() => expect(orderKeys(sent)).toHaveLength(2))
+    const [first, second] = orderKeys(sent)
+    expect(first).toMatch(UUID)
+    expect(second).toBe(first)
+    waiting.forEach((answer) => answer(filled(bookOf(0, [BOUGHT]))))
+    await showPositions()
+    await within(legsTable()).findByRole('row', { name: /25,000 CE/ })
+    await userEvent.click(screen.getByRole('tab', { name: 'Option Chain' }))
+    await userEvent.click(within(await screen.findByRole('table', { name: 'Option chain' })).getByRole('button', { name: 'Buy 25,000 CE' }))
+    await waitFor(() => expect(orderKeys(sent)).toHaveLength(3))
+    expect(orderKeys(sent)[2]).toMatch(UUID)
+    expect(orderKeys(sent)[2]).not.toBe(first)
+  })
+
   it('buys a strike at the second shown, and lists the leg with its entry in Positions', async () => {
     const routes = simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [BOUGHT]))) })
     const { sent } = await simulate(routes)

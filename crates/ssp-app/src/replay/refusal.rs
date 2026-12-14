@@ -13,6 +13,7 @@ const NO_FUTURE: &str = "the replay's day holds no future";
 const OFF_AXIS: &str = "its strike is not on that second's frame";
 const NO_FRAME: &str = "the futures file has no frame at or before it";
 const NO_CHAIN_FRAME: &str = "the chain has no frame at or before it";
+const KEY_REUSED: &str = "the key was sent before with another order";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoPrice {
@@ -74,6 +75,7 @@ pub enum Refusal {
         asked: u64,
         reached: u64,
     },
+    KeyReused,
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -165,6 +167,7 @@ impl Refusal {
             Self::AlertFired { .. } => "alert_fired",
             Self::AlertsFull => "alerts_full",
             Self::AheadOfReplay { .. } => "ahead_of_replay",
+            Self::KeyReused => "key_reused",
         }
     }
 
@@ -222,6 +225,7 @@ impl Refusal {
                 clock(*asked),
                 clock(*reached)
             ),
+            Self::KeyReused => KEY_REUSED.to_string(),
         }
     }
 }

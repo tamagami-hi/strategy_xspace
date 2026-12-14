@@ -20,6 +20,7 @@ mod book_candles;
 mod book_charges;
 mod book_futures;
 mod book_import;
+mod book_keyed;
 mod book_margin;
 mod book_seek;
 mod book_shown;
