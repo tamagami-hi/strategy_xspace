@@ -55,5 +55,6 @@ pub(crate) mod support;
 pub mod underlying;
 pub mod validate;
 mod validate_entry;
+mod validate_sweep;
 pub mod values;
 mod watch;

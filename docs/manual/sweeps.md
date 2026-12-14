@@ -45,6 +45,7 @@ A plain run uses each `value`. **A value is a JSON number or a string, and its u
 - `{"param":"x"}` naming nothing is `E_PARAM_UNKNOWN`; `param("x")` inside an expression naming nothing is `E_EXPR_TYPE`.
 - A parameter used as two kinds (a percentage in one field, paise in another; a count and paise are the same kind) is `E_PARAM_TYPE`, and so is a value or a sweep value that does not fit its use: an enum value the field does not list, a time without seconds, `0` lots.
 - A swept value that an expression reading it refuses is `E_PARAM_TYPE` at `/parameters/<name>/sweep`.
+- Every swept value, a range's included, is held to the limits of the fields that read it, as the strategy's own value is: a value a field refuses (`0` lots, a `pct` stop or target of `0` or below, which would exit at the entry, a ruin level above 1) is `E_PARAM_TYPE` at `/parameters/<name>/sweep`, naming the first such value, the field and why, and how many of the sweep's values are refused.
 
 ## Sweep values
 

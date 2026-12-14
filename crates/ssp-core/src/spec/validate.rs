@@ -12,6 +12,7 @@ use super::read::Reader;
 use super::read_document::document;
 use super::read_params::defaults;
 use super::resolve::resolve;
+use super::validate_sweep::swept_limits;
 use super::values::{ParamOr, Percent, Ratio};
 use std::collections::BTreeSet;
 
@@ -51,8 +52,10 @@ pub fn validate(text: &str) -> Validation {
         .as_ref()
         .filter(|_| issues.is_empty())
         .and_then(|read| resolve(read, &defaults(&read.parameters)));
-    if let Some(resolved) = &resolved {
+    if let (Some(read), Some(resolved)) = (&read, &resolved) {
         issues.extend(semantics(resolved));
+        let swept = swept_limits(read, &issues);
+        issues.extend(swept);
     }
     let errors = issues.iter().any(|issue| !issue.is_warning());
     Validation {
@@ -73,6 +76,13 @@ pub fn dte_has_no_expiry(document: &Document) -> bool {
 }
 
 pub fn semantics(document: &Document) -> Vec<Issue> {
+    let mut issues = field_rules(document);
+    issues.extend(expression_issues(document));
+    issues.extend(sweep_issues(document));
+    issues
+}
+
+pub(super) fn field_rules(document: &Document) -> Vec<Issue> {
     let mut issues = Vec::new();
     let mut error = |code: Code, path: Pointer, message: &str| {
         issues.push(Issue::new(code, &path, message));
@@ -125,8 +135,6 @@ pub fn semantics(document: &Document) -> Vec<Issue> {
         ),
         Some(_) => {}
     }
-    issues.extend(expression_issues(document));
-    issues.extend(sweep_issues(document));
     issues
 }
 
@@ -227,16 +235,15 @@ fn leg_rules(
     if let Some(rule) = &leg.strike {
         strike_rule(rule, &at.key("strike"), error);
     }
-    let negative = |level: &Option<LegLevel>| matches!(level, Some(LegLevel::Pct { value }) if literal(value).is_some_and(|pct| pct.0 < 0));
     for (key, level) in [
         ("stop_loss", &leg.risk.stop_loss),
         ("target", &leg.risk.target),
     ] {
-        if negative(level) {
+        if not_above_zero(level) {
             error(
                 Code::Type,
                 at.key("risk").key(key),
-                "a percentage of the entry is not negative",
+                "a stop or target away from the entry is above 0; at 0 it exits at the entry",
             );
         }
     }
@@ -251,6 +258,16 @@ fn leg_rules(
             at.key("momentum"),
             "a momentum percentage is not negative",
         );
+    }
+}
+
+fn not_above_zero(level: &Option<LegLevel>) -> bool {
+    match level {
+        Some(LegLevel::Pct { value }) => literal(value).is_some_and(|pct| pct.0 <= 0),
+        Some(LegLevel::Points { value_paise }) => {
+            literal(value_paise).is_some_and(|paise| paise <= 0)
+        }
+        _ => false,
     }
 }
 

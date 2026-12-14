@@ -1,5 +1,6 @@
 use super::*;
 use crate::spec::support::{codes, edited, found};
+use crate::spec::validate::Validation;
 use serde_json::json;
 
 #[test]
@@ -78,4 +79,66 @@ fn values_are_read_exactly_for_their_use() {
     assert!(fits(UseKind::Clock, &time));
     assert!(!fits(UseKind::Percent, &time));
     assert!(!fits(UseKind::Clock, &number));
+}
+
+fn said(validation: &Validation, path: &str) -> Vec<String> {
+    let at = validation.issues.iter().filter(|issue| issue.path == path);
+    at.filter(|issue| !issue.is_warning())
+        .map(|issue| issue.message.clone())
+        .collect()
+}
+
+#[test]
+fn a_swept_value_is_held_to_its_field_s_limits_as_the_document_s_own_value_is() {
+    let lots = edited(|doc| {
+        doc["parameters"]["lots"] =
+            json!({ "value": 2, "sweep": { "from": 0, "to": 3, "step": 1 } });
+        doc["legs"][0]["lots"] = json!({ "param": "lots" });
+    });
+    let refused = said(&lots, "/parameters/lots/sweep");
+    assert_eq!(refused.len(), 1, "{:?}", lots.issues);
+    assert!(refused[0].contains("the value 0 "), "{refused:?}");
+    let from_zero = edited(|doc| {
+        doc["parameters"]["sl_pct"]["sweep"] = json!({ "from": 0, "to": 40, "step": 10 });
+    });
+    let refused = said(&from_zero, "/parameters/sl_pct/sweep");
+    assert_eq!(refused.len(), 1, "{:?}", from_zero.issues);
+    assert!(refused[0].contains("the value 0 "), "{refused:?}");
+    assert!(refused[0].contains("/legs/0/risk/stop_loss"), "{refused:?}");
+    let negative = edited(|doc| {
+        doc["parameters"]["sl_pct"]["sweep"] = json!({ "values": [10, -5] });
+    });
+    let refused = said(&negative, "/parameters/sl_pct/sweep");
+    assert!(refused[0].contains("the value -5 "), "{refused:?}");
+    let fine = edited(|doc| {
+        doc["parameters"]["sl_pct"]["sweep"] = json!({ "from": 5, "to": 40, "step": 5 });
+    });
+    assert!(fine.valid(), "{:?}", fine.issues);
+}
+
+#[test]
+fn a_stop_or_target_of_zero_exits_at_the_entry_and_is_refused() {
+    for key in ["stop_loss", "target"] {
+        for level in [
+            json!({ "type": "pct", "value": 0 }),
+            json!({ "type": "points", "value_paise": 0 }),
+            json!({ "type": "points", "value_paise": -100 }),
+        ] {
+            let zero = edited(|doc| doc["legs"][1]["risk"][key] = level.clone());
+            let path = format!("/legs/1/risk/{key}");
+            let refused = zero
+                .issues
+                .iter()
+                .any(|issue| issue.path.starts_with(&path));
+            assert!(refused && !zero.valid(), "{key} {level} {:?}", zero.issues);
+        }
+    }
+    let swept = edited(|doc| {
+        doc["parameters"]["points"] =
+            json!({ "value": 2000, "sweep": { "from": 0, "to": 2000, "step": 1000 } });
+        doc["legs"][1]["risk"]["target"] =
+            json!({ "type": "points", "value_paise": { "param": "points" } });
+    });
+    let refused = said(&swept, "/parameters/points/sweep");
+    assert!(refused[0].contains("the value 0 "), "{:?}", swept.issues);
 }
