@@ -96,14 +96,14 @@ describe("the margin's report", () => {
     ])
   })
 
-  it('still reads the Calmar on the peak margin a stored report holds, under its key, last', async () => {
+  it('still reads the Calmar on the peak margin a stored report holds, by its name', async () => {
     const stored = { ...MARGIN, items: { ...MARGIN.items, [DROPPED_CALMAR]: item({ value: 3.25, unit: 'annualised' }) } }
     const { region, cells } = await opened(stored)
-    expect(cells(DROPPED_CALMAR)[1]).toBe('3.25 annualised')
-    const table = within(region).getByRole('table', { name: 'Margin in numbers' })
-    const rows = within(table).getAllByRole('row')
-    expect(within(rows[rows.length - 1]).getAllByRole('cell')[0].textContent).toBe(DROPPED_CALMAR)
-    expect(itemLabel(DROPPED_CALMAR)).toBe(DROPPED_CALMAR)
+    expect(itemLabel(DROPPED_CALMAR)).toBe('Calmar on the peak margin')
+    expect(groupOfItem(DROPPED_CALMAR)).toBe('Margin')
+    expect(cells('Calmar on the peak margin')[1]).toBe('3.25 annualised')
+    expect(within(region).queryByRole('cell', { name: DROPPED_CALMAR })).toBeNull()
+    expect(ITEMS).not.toContain(DROPPED_CALMAR)
   })
 
   it('reads the peak over the known days with the count of days it covers', async () => {
