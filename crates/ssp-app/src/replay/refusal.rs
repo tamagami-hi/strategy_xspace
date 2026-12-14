@@ -12,11 +12,13 @@ const NO_CHAIN: &str = "the day has no option chain: a stock's day holds its las
 const NO_FUTURE: &str = "the replay's day holds no future";
 const OFF_AXIS: &str = "its strike is not on that second's frame";
 const NO_FRAME: &str = "the futures file has no frame at or before it";
+const NO_CHAIN_FRAME: &str = "the chain has no frame at or before it";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoPrice {
     OffAxis,
     NoFrame,
+    NoChainFrame,
     NoTrade,
 }
 
@@ -68,6 +70,10 @@ pub enum Refusal {
         second: u64,
     },
     AlertsFull,
+    AheadOfReplay {
+        asked: u64,
+        reached: u64,
+    },
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -158,6 +164,7 @@ impl Refusal {
             Self::NoAlert { .. } => "no_alert",
             Self::AlertFired { .. } => "alert_fired",
             Self::AlertsFull => "alerts_full",
+            Self::AheadOfReplay { .. } => "ahead_of_replay",
         }
     }
 
@@ -184,6 +191,9 @@ impl Refusal {
                 match why {
                     NoPrice::OffAxis => format!("{name} has no price at {at}: {OFF_AXIS}"),
                     NoPrice::NoFrame => format!("{name} has no price at {at}: {NO_FRAME}"),
+                    NoPrice::NoChainFrame => {
+                        format!("{name} has no price at {at}: {NO_CHAIN_FRAME}")
+                    }
                     NoPrice::NoTrade => format!("{name} has no last traded price at {at}"),
                 }
             }
@@ -207,6 +217,11 @@ impl Refusal {
                 clock(*second)
             ),
             Self::AlertsFull => format!("the book has held {} alerts, as many as it can", u16::MAX),
+            Self::AheadOfReplay { asked, reached } => format!(
+                "the order was placed at {}, after the replay's {}",
+                clock(*asked),
+                clock(*reached)
+            ),
         }
     }
 }

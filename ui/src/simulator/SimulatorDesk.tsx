@@ -64,6 +64,7 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
   const [tab, setTab] = useState<LeftTab>('chain')
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const { state } = view
+  const shown = (asked: OrderAsked) => state !== null && order({ ...asked, ts: state.ts })
   if (state === null) {
     return (
       <p role="status" aria-label="Opening the day" className={styles.opening}>
@@ -90,9 +91,9 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
           <Problems error={refused} />
           <Tabs label="The book" tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
             {tab === 'chain' ? (
-              <ChainTab session={session} state={state} onOrder={order} />
+              <ChainTab session={session} state={state} onOrder={shown} />
             ) : (
-              <PositionsTab session={session} book={state.book ?? null} left={left} onLeave={leave} onOrder={order} />
+              <PositionsTab session={session} book={state.book ?? null} left={left} onLeave={leave} onOrder={shown} />
             )}
           </Tabs>
         </section>

@@ -34,7 +34,7 @@ describe('the simulator book', () => {
     const chain = await screen.findByRole('table', { name: 'Option chain' })
     await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
     await waitFor(() =>
-      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 1 }]),
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 1, ts: at(0) }]),
     )
     await showPositions()
     const row = within(legsTable()).getByRole('row', { name: /25,000 CE/ })
@@ -52,7 +52,7 @@ describe('the simulator book', () => {
     await userEvent.type(lots, '3')
     await userEvent.click(within(chain).getByRole('button', { name: 'Sell 25,000 PE' }))
     await waitFor(() =>
-      expect(orders(sent)).toEqual([{ instrument: { kind: 'PE', expiry: EXPIRY, strike_paise: ATM }, side: 'sell', lots: 3 }]),
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'PE', expiry: EXPIRY, strike_paise: ATM }, side: 'sell', lots: 3, ts: at(0) }]),
     )
   })
 
@@ -73,7 +73,7 @@ describe('the simulator book', () => {
     expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹0.00')
     await userEvent.click(within(legsTable()).getByRole('button', { name: 'Exit leg 1' }))
     await waitFor(() =>
-      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 2 }]),
+      expect(orders(sent)).toEqual([{ instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM }, side: 'buy', lots: 2, ts: at(120) }]),
     )
     await waitFor(() => expect(screen.getByRole('group', { name: 'Realised' })).toHaveTextContent('₹1,521.00'))
     expect(screen.getByRole('group', { name: 'Unrealised' })).toHaveTextContent('₹0.00')

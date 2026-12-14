@@ -39,6 +39,8 @@ pub struct OrderBody {
     pub instrument: InstrumentBody,
     pub side: String,
     pub lots: i64,
+    #[serde(default)]
+    pub ts: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +138,7 @@ pub async fn place_order(
         instrument: instrument_of(&body.instrument, "instrument")?,
         side: side_of(&body.side, "side")?,
         lots: lots_of(body.lots, "lots")?,
+        second: body.ts.map(|ts| second_of(ts, "ts")).transpose()?,
     };
     let answer = served(&handle, BookAsked::Place(asked), ORDER_REFUSED).await?;
     Ok(Json(answer))

@@ -40,7 +40,7 @@ The **Option Chain** tab shows the underlying, its spot and its change since the
 
 Each strike's call and put has a lots field (whole lots, 1 or more) with **B** to buy and **S** to sell.
 
-**An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. The book charges nothing: every figure is gross.
+**An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. While the day plays, that is the second the page showed when you pressed, even when the replay has moved on by the time the order arrives. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. The book charges nothing: every figure is gross.
 
 An order is refused, with the reason in words, and nothing is placed when:
 

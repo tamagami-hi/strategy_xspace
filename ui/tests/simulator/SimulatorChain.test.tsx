@@ -74,7 +74,7 @@ describe('the simulator option chain', () => {
     const routes = simRoutes({ ...WITH_FUTURE, 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [future]))) })
     const { sent } = await simulate(routes)
     await userEvent.click(await within(underlying()).findByRole('button', { name: 'Buy the 2026-11-24 future' }))
-    await waitFor(() => expect(orders(sent)).toEqual([{ instrument: { kind: 'FUT', expiry: '2026-11-24' }, side: 'buy', lots: 1 }]))
+    await waitFor(() => expect(orders(sent)).toEqual([{ instrument: { kind: 'FUT', expiry: '2026-11-24' }, side: 'buy', lots: 1, ts: at(0) }]))
   })
 
   it('shows the expiry as a tab with its days to expiry, and the synthetic future at the ATM', async () => {

@@ -49,6 +49,7 @@ export interface OrderAsked {
   instrument: { kind: BookKind; expiry: string; strike_paise?: number }
   side: BookSide
   lots: number
+  ts?: number
 }
 export interface OrderFilled {
   ts: number

@@ -1,5 +1,5 @@
 use crate::replay::alert_market::OptionPricing;
-use crate::replay::book::{Contract, Exit, Instrument, Leg, ManualBook, Order};
+use crate::replay::book::{Contract, Exit, Instrument, ManualBook, Order};
 use crate::replay::book_view::{Exported, Filled, book_view, export_view, fill_view};
 use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::payoff::HeldLeg;
@@ -8,6 +8,7 @@ use crate::replay::refused::{RefusedOrder, RefusedOrders};
 use crate::replay::series::held_strike;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
+use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::costs::lots::{Lot, lot_size};
 use ssp_core::exchange::{Exchange, UnderlyingKind};
@@ -17,6 +18,8 @@ use ssp_core::results::fills::Side;
 use ssp_core::tables::{HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow};
 use ssp_core::view::{Holds, Snapshot, View};
 use time::Date;
+
+mod import;
 
 pub struct ManualRows {
     pub underlying: String,
@@ -35,6 +38,7 @@ pub struct Asked {
     pub instrument: Instrument,
     pub side: Side,
     pub lots: i64,
+    pub second: Option<u64>,
 }
 
 pub struct ImportedLeg {
@@ -95,7 +99,8 @@ struct Strike {
 }
 
 fn quoted(
-    snapshot: &Snapshot<'_>,
+    day: &DayColumns,
+    frame: usize,
     instrument: &Instrument,
     strike: &Strike,
     second: u64,
@@ -105,12 +110,12 @@ fn quoted(
         second,
         why,
     };
-    if snapshot.expiry_date() != instrument.expiry {
+    if day.expiry_date() != instrument.expiry {
         return Err(no_price(NoPrice::OffAxis));
     }
-    let position = snapshot.position_of(strike.strike_paise);
-    let position = position.ok_or_else(|| no_price(NoPrice::OffAxis))?;
-    let price = snapshot.price(strike.side, PriceField::Ltp, position);
+    let position = day.strikes(frame).binary_search(&strike.strike_paise);
+    let position = position.map_err(|_| no_price(NoPrice::OffAxis))?;
+    let price = day.price(frame, strike.side, PriceField::Ltp, position);
     price.ok_or_else(|| no_price(NoPrice::NoTrade))
 }
 
@@ -121,10 +126,16 @@ fn option_quote<D: Holds>(
     second: u64,
 ) -> Result<Quote, Refusal> {
     let snapshot = view.latest().ok_or(Refusal::NoChain)?;
-    let price_paise = quoted(&snapshot, instrument, strike, second)?;
+    let day = snapshot.columns();
+    let frame = day.at_or_before(second).ok_or(Refusal::NoPrice {
+        instrument: *instrument,
+        second,
+        why: NoPrice::NoChainFrame,
+    })?;
+    let price_paise = quoted(day, frame, instrument, strike, second)?;
     Ok(Quote {
         price_paise,
-        price_ms: snapshot.timestamp_ms(),
+        price_ms: day.timestamp_ms(frame),
     })
 }
 
@@ -264,7 +275,8 @@ impl<'r> Manual<'r> {
             Contract::Option { side, strike_paise } => {
                 let strike = Strike { side, strike_paise };
                 let snapshot = view.latest()?;
-                quoted(&snapshot, instrument, &strike, snapshot.second()).ok()
+                let (day, frame) = (snapshot.columns(), snapshot.frame());
+                quoted(day, frame, instrument, &strike, snapshot.second()).ok()
             }
         }
     }
@@ -277,10 +289,17 @@ impl<'r> Manual<'r> {
     ) -> Result<Value, Refusal> {
         match asked {
             BookAsked::Place(asked) => {
-                let placed = self.place(view, second, &asked);
+                let at = asked.second.unwrap_or(second);
+                let placed = match at > second {
+                    true => Err(Refusal::AheadOfReplay {
+                        asked: at,
+                        reached: second,
+                    }),
+                    false => self.place(view, at, &asked),
+                };
                 if let Err(refusal) = &placed {
                     self.refused.keep(RefusedOrder {
-                        second,
+                        second: at,
                         instrument: asked.instrument,
                         side: asked.side,
                         lots: asked.lots,
@@ -337,51 +356,6 @@ impl<'r> Manual<'r> {
             price_ms: quote.price_ms,
         };
         Ok(fill_view(&filled, self.view(view, second)))
-    }
-
-    fn imported_leg<D: Holds>(
-        &self,
-        view: &View<'_, D>,
-        second: u64,
-        leg: ImportedLeg,
-    ) -> Result<Leg, Refusal> {
-        self.in_day(view, second, &leg.instrument)?;
-        let lot = self.lot_of(&leg.instrument, leg.lots)?;
-        Ok(Leg {
-            id: 0,
-            instrument: leg.instrument,
-            security_id: self.security_of(&leg.instrument),
-            side: leg.side,
-            lots: leg.lots,
-            lot,
-            entry_paise: leg.entry_paise,
-            entry_second: leg.entry_second,
-            exits: leg.exits,
-        })
-    }
-
-    fn import<D: Holds>(
-        &mut self,
-        view: &View<'_, D>,
-        second: u64,
-        imported: Imported,
-    ) -> Result<Value, Refusal> {
-        if imported.underlying != self.rows.underlying {
-            return Err(Refusal::AnotherUnderlying {
-                book: imported.underlying,
-                replay: self.rows.underlying.clone(),
-            });
-        }
-        let legs = imported.legs.into_iter().enumerate().map(|(at, leg)| {
-            let refused = |refusal| Refusal::InLeg {
-                leg: at,
-                refusal: Box::new(refusal),
-            };
-            self.imported_leg(view, second, leg).map_err(refused)
-        });
-        let legs = legs.collect::<Result<Vec<Leg>, Refusal>>()?;
-        self.book = ManualBook::replaced(legs).map_err(|_| Refusal::BookFull)?;
-        Ok(self.view(view, second))
     }
 }
 
