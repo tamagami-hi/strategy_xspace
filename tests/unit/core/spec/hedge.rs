@@ -1,6 +1,7 @@
 use super::*;
 use crate::spec::support::example_a;
 use crate::spec::validate::validate;
+use crate::spec::values::ParamOr;
 use serde_json::{Value, json};
 
 fn read(edit: impl FnOnce(&mut Value)) -> Document {
@@ -56,4 +57,57 @@ fn with_sides_a_hedge_is_bought_beside_a_sold_leg_of_its_own_side() {
         });
     });
     assert_eq!(hedges(&sides), ["ce_wing"]);
+}
+
+fn warned(document: Value) -> Vec<(String, String)> {
+    let validation = validate(&document.to_string());
+    let warnings = validation.issues.iter().filter(|issue| issue.is_warning());
+    warnings
+        .map(|issue| (issue.code.to_string(), issue.path.clone()))
+        .collect()
+}
+
+#[test]
+fn skip_leg_on_a_document_with_a_hedge_is_a_warning() {
+    let mut fly = example_a();
+    let wings = [bought("ce_wing", "CE"), bought("pe_wing", "PE")];
+    fly["legs"].as_array_mut().unwrap().extend(wings);
+    let skipping = |mut doc: Value| {
+        doc["on_unresolved_leg"] = json!("skip_leg");
+        doc
+    };
+    let hedge = (
+        "W_SKIP_LEG_HEDGE".to_string(),
+        "/on_unresolved_leg".to_string(),
+    );
+    assert!(warned(skipping(fly.clone())).contains(&hedge));
+    assert!(!warned(fly).contains(&hedge));
+    assert!(!warned(skipping(example_a())).contains(&hedge));
+}
+
+#[test]
+fn an_unfilled_entry_cancel_is_optional_whole_seconds_above_zero() {
+    let mut doc = example_a();
+    doc["unfilled_entry_cancel_seconds"] = json!(30);
+    let read = validate(&doc.to_string());
+    let document = read.document.unwrap_or_else(|| panic!("{:?}", read.issues));
+    assert_eq!(
+        document.unfilled_entry_cancel_seconds,
+        Some(ParamOr::Literal(30))
+    );
+    let written = serde_json::to_value(&document).unwrap();
+    assert_eq!(written["unfilled_entry_cancel_seconds"], json!(30));
+    let plain = validate(&example_a().to_string()).document.unwrap();
+    assert_eq!(plain.unfilled_entry_cancel_seconds, None);
+    let written = serde_json::to_value(&plain).unwrap();
+    assert!(written.get("unfilled_entry_cancel_seconds").is_none());
+    doc["unfilled_entry_cancel_seconds"] = json!(0);
+    let zero = validate(&doc.to_string());
+    assert!(!zero.valid());
+    let at = "/unfilled_entry_cancel_seconds";
+    assert!(
+        zero.issues.iter().any(|issue| issue.path == at),
+        "{:?}",
+        zero.issues
+    );
 }

@@ -35,6 +35,7 @@ pub enum Code {
     DteNoSession,
     DteNoExpiry,
     FuturesFrom,
+    SkipLegHedge,
 }
 
 impl Code {
@@ -73,6 +74,7 @@ impl Code {
             Self::DteNoSession => "W_DTE_NO_SESSION",
             Self::DteNoExpiry => "W_DTE_NO_EXPIRY",
             Self::FuturesFrom => "W_FUTURES_FROM",
+            Self::SkipLegHedge => "W_SKIP_LEG_HEDGE",
         }
     }
 }

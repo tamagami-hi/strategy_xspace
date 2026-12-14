@@ -189,6 +189,7 @@ export interface Draft {
   ruinLevel: string
   selectionPrice: 'ltp' | 'mid'
   onUnresolved: 'skip_day' | 'skip_leg'
+  unfilledCancel: string
   squareOff: 'partial' | 'complete'
 }
 
@@ -333,6 +334,7 @@ export function straddle(): Draft {
     ruinLevel: '',
     selectionPrice: 'ltp',
     onUnresolved: 'skip_day',
+    unfilledCancel: '',
     squareOff: 'partial',
   }
 }

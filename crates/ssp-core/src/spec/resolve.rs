@@ -122,6 +122,8 @@ fn fix_numbers(document: &Document, values: &ParamValues) -> Option<Document> {
     };
     resolved.entry = resolve_entry(&document.entry, values)?;
     resolved.ruin_level = optional(&document.ruin_level, values, ratio)?;
+    resolved.unfilled_entry_cancel_seconds =
+        optional(&document.unfilled_entry_cancel_seconds, values, count)?;
     resolved.slippage.pct_of_premium =
         optional(&document.slippage.pct_of_premium, values, percent)?;
     Some(resolved)

@@ -285,6 +285,7 @@ export function fromDocument(document: unknown): Draft {
     ruinLevel: percentOfFraction(stored.ruin_level),
     selectionPrice: choice(stored.selection_price, ['ltp', 'mid'], 'ltp'),
     onUnresolved: choice(stored.on_unresolved_leg, ['skip_day', 'skip_leg'], 'skip_day'),
+    unfilledCancel: text(stored.unfilled_entry_cancel_seconds),
   }
 }
 

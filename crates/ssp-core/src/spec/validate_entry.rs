@@ -1,7 +1,8 @@
 use super::document::{
     BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, EntrySide,
-    EntryTime, RangeBreakout,
+    EntryTime, OnUnresolvedLeg, RangeBreakout,
 };
+use super::hedge::hedges;
 use super::issue::{Code, Pointer};
 use super::validate::{MTM_STOP_ABOVE_ZERO, mtm_stop_above_zero, premium_not_above_zero};
 
@@ -226,3 +227,19 @@ mod book_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_side_stop.rs"]
 mod side_stop_tests;
+
+pub(super) fn skip_leg_hedges(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
+    let hedges = hedges(document);
+    if document.on_unresolved_leg != OnUnresolvedLeg::SkipLeg || hedges.is_empty() {
+        return;
+    }
+    let message = format!(
+        "skip_leg can open the sold legs of an entry without their hedge ({}); skip_day, or unfilled_entry_cancel_seconds, keeps them together",
+        hedges.join(", ")
+    );
+    error(
+        Code::SkipLegHedge,
+        Pointer::root().key("on_unresolved_leg"),
+        &message,
+    );
+}

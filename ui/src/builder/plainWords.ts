@@ -64,7 +64,11 @@ function filterSentence(draft: Draft) {
 export function choiceWords(draft: Draft) {
   const price = draft.selectionPrice === 'mid' ? 'the mid' : 'LTP'
   const unresolved = draft.onUnresolved === 'skip_leg' ? 'is skipped' : 'skips the day'
-  return `strikes are chosen by ${price}; a leg that cannot be resolved ${unresolved}`
+  const chosen = `strikes are chosen by ${price}; a leg that cannot be resolved ${unresolved}`
+  if (draft.unfilledCancel.trim() === '') {
+    return chosen
+  }
+  return `${chosen}; an entry with a leg unfilled after ${plain(draft.unfilledCancel)} seconds is cancelled and what filled is closed`
 }
 
 function slippageSentence(draft: Draft) {

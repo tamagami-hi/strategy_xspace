@@ -111,6 +111,7 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ slippage: '0.5' }, 'Slippage 0.5% of the premium'],
   [{ selectionPrice: 'mid' }, 'Strikes are chosen by the mid'],
   [{ onUnresolved: 'skip_leg' }, 'a leg that cannot be resolved is skipped'],
+  [{ unfilledCancel: '30' }, 'an entry with a leg unfilled after 30 seconds is cancelled and what filled is closed'],
 ]
 
 const NO_TRADE_CHANGES = ['name', 'description', 'underlyingKind', 'ruinLevel']

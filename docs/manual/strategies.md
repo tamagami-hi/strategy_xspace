@@ -14,7 +14,7 @@ A strategy is one JSON document. The New strategy page writes it for you: its me
 | a duration | digits, then `s`, `m` or `h` | `"90s"`, `"5m"`, `"2h"` |
 | a date | `"YYYY-MM-DD"` | `"2026-08-15"` |
 
-Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
+Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `unfilled_entry_cancel_seconds`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
 
 ## A whole document
 
@@ -99,7 +99,8 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `strategy_type` | below | |
 | `capital` | `{"source":"run"}` | the capital is entered for each run |
 | `selection_price` | `"ltp"` or `"mid"` | the price the premium strike rules read, and the price every leg needs known to resolve. A delta rule reads delta, priced from mids, whatever this says |
-| `on_unresolved_leg` | `"skip_day"` or `"skip_leg"` | skip the strategy for the day, or enter the other legs |
+| `on_unresolved_leg` | `"skip_day"` or `"skip_leg"` | skip the strategy for the day, or enter the other legs; `skip_leg` with a hedge warns `W_SKIP_LEG_HEDGE` |
+| `unfilled_entry_cancel_seconds` | absent, `null`, or whole seconds, at least 1 | when any leg of an entry has not filled that many seconds after the entry was decided (or was left out under `skip_leg`), cancel the whole entry: the waiting legs are withdrawn and the filled ones closed at the next touch (fill reason `signal`, event `entry_cancelled`). Absent, nothing is cancelled |
 | `parameters` | an object | [sweeps.md](sweeps.md) |
 | `timing`, `filters` | below | |
 | `legs`, `lazy_legs` | lists of legs | ten at most, lazy legs counted |
@@ -179,7 +180,7 @@ A stock's options are traded only on candles, from its candle chain: the archive
 
 Every rule reads the frame's own strike axis at *t*, inside ATM ± 50 listed strikes, at `selection_price`. A strike whose price or delta is unknown is left out; a rule that finds nothing leaves the leg unresolved.
 
-**A hedge** is a bought leg of `legs` that opens in the same entry as a sold leg (with sides, a bought leg of a side that also sells). A hedge chosen by a premium rule (`premium_range`, `closest_premium`, `premium_gte`, `premium_lte`) is always strictly further out of the money than ATM, above it for a CE and below it for a PE, so a wing never lands on the ATM strike.
+**A hedge** is a bought leg of `legs` that opens in the same entry as a sold leg (with sides, a bought leg of a side that also sells). A hedge chosen by a premium rule (`premium_range`, `closest_premium`, `premium_gte`, `premium_lte`) is always strictly further out of the money than ATM, above it for a CE and below it for a PE, so a wing never lands on the ATM strike. `skip_leg` on a strategy with a hedge warns `W_SKIP_LEG_HEDGE`, since a hedge left unresolved would leave its sold legs open alone; `skip_day` or `unfilled_entry_cancel_seconds` keeps the entry together.
 
 ### Leg risk
 
@@ -355,4 +356,5 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_FILTER` | a VIX filter with a negative value or an unknown `op`, `at` or `origin`; an unknown regime or label; a weekday or date that is not one |
 | `E_SLIPPAGE`, `W_SLIPPAGE_UNSET` | a negative slippage percentage; no percentage set |
 | `W_DTE_NO_EXPIRY` | a `dte` filter on an equity-only strategy |
+| `W_SKIP_LEG_HEDGE` | `on_unresolved_leg` is `skip_leg` on a strategy with a hedge, which could open its sold legs without their wing |
 | `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since the archive's index futures start on 2026-08-10; an option hold that could reach its expiry; a positional DTE that falls on a weekend before some expiry the archive holds |

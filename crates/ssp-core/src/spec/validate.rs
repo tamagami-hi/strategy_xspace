@@ -103,6 +103,7 @@ pub(super) fn field_rules(document: &Document) -> Vec<Issue> {
         overall_risk(risk, &root.key("overall_risk"), &mut error);
     }
     super::validate_entry::entry_rules(document, &mut error);
+    super::validate_entry::skip_leg_hedges(document, &mut error);
     if document.overall_reentry.is_some() && document.overall_risk.is_none() {
         let message = "overall_reentry follows an overall exit, and there is no overall risk";
         error(Code::Type, root.key("overall_reentry"), message);

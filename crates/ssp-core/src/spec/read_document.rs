@@ -6,7 +6,7 @@ use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Reader, UseKind};
-use super::read_entry::{entry, exit_conditions};
+use super::read_entry::{count, entry, exit_conditions};
 use super::read_filters::filters;
 use super::read_legs::{leg_settings, legs, reentry};
 use super::read_overall::overall_risk;
@@ -15,7 +15,7 @@ use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 use std::sync::Arc;
 
-pub const DOCUMENT_KEYS: [&str; 22] = [
+pub const DOCUMENT_KEYS: [&str; 23] = [
     "schema_version",
     "name",
     "description",
@@ -26,6 +26,7 @@ pub const DOCUMENT_KEYS: [&str; 22] = [
     "capital",
     "selection_price",
     "on_unresolved_leg",
+    "unfilled_entry_cancel_seconds",
     "parameters",
     "timing",
     "filters",
@@ -73,6 +74,8 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
             ],
         )
     });
+    let unfilled_entry_cancel_seconds =
+        reader.optional(&fields, "unfilled_entry_cancel_seconds", count);
     let timing = reader.field(&fields, "timing", timing);
     let filters = reader.field(&fields, "filters", filters);
     let lazy_legs = reader.optional(&fields, "lazy_legs", legs);
@@ -95,6 +98,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         capital: capital?,
         selection_price: selection_price?,
         on_unresolved_leg: on_unresolved_leg?,
+        unfilled_entry_cancel_seconds: unfilled_entry_cancel_seconds?,
         parameters: parameters?,
         timing: timing?,
         filters: filters?,

@@ -15,13 +15,17 @@ impl Sim<'_> {
     }
 
     pub fn withdraw(&mut self, leg: u16, now: u64) {
+        self.withdraw_for(leg, now, "entry_condition_false");
+    }
+
+    pub fn withdraw_for(&mut self, leg: u16, now: u64, reason: &str) {
         let opening = |waiting: &super::order::Pending| waiting.order.leg == leg && waiting.opens;
         let Some(at) = self.pending.iter().position(opening) else {
             return;
         };
         let withdrawn = self.pending.remove(at);
         let detail = json!({
-            "reason": "entry_condition_false",
+            "reason": reason,
             "decided_ms": withdrawn.decided * MILLIS,
         });
         self.event(now, "order_withdrawn", Some(&withdrawn.order), detail);

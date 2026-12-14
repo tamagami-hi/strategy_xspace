@@ -42,6 +42,8 @@ pub struct Document {
     pub capital: Capital,
     pub selection_price: SelectionPrice,
     pub on_unresolved_leg: OnUnresolvedLeg,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unfilled_entry_cancel_seconds: Option<ParamOr<u32>>,
     pub parameters: BTreeMap<String, Parameter>,
     pub timing: Timing,
     pub filters: Filters,

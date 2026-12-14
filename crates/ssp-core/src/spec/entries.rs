@@ -324,6 +324,9 @@ impl Strategy<'_> {
             Ok(()) => {
                 self.begin_holding(contract.expiry(), sim);
                 self.legs[index].entered = true;
+                if reason == FillReason::Entry {
+                    self.note_entered(now.second, index);
+                }
                 true
             }
             Err(refusal) => {

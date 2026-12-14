@@ -193,6 +193,10 @@ function underlyingOf(draft: Draft) {
     : { type: 'index', name: draft.underlying }
 }
 
+function unfilledCancelOf({ unfilledCancel }: Draft) {
+  return isBlank(unfilledCancel) ? {} : { unfilled_entry_cancel_seconds: numberOr(unfilledCancel) }
+}
+
 function ruinLevelOf({ ruinLevel }: Draft) {
   const fraction = fractionOfPercent(ruinLevel)
   return fraction === null ? {} : { ruin_level: fraction }
@@ -211,6 +215,7 @@ export function toDocument(draft: Draft) {
     capital: { source: 'run' },
     selection_price: draft.selectionPrice,
     on_unresolved_leg: draft.onUnresolved,
+    ...unfilledCancelOf(draft),
     parameters: parametersOf(draft),
     timing: {
       entry,

@@ -30,7 +30,12 @@ fn the_document_s_schema_lists_every_key_the_reader_knows_and_refuses_others() {
         .map(|key| key.as_str().unwrap().to_string())
         .collect();
     let mut known: BTreeSet<String> = DOCUMENT_KEYS.iter().map(|key| key.to_string()).collect();
-    for optional in ["ruin_level", "lazy_legs", "overall_reentry"] {
+    for optional in [
+        "ruin_level",
+        "lazy_legs",
+        "overall_reentry",
+        "unfilled_entry_cancel_seconds",
+    ] {
         known.remove(optional);
     }
     assert_eq!(required, known);

@@ -22,7 +22,7 @@ export const SECTIONS: readonly BuilderSection[] = [
   { key: 'exits', title: 'Exits and risk', prefixes: ['/overall_risk', '/overall_reentry', '/leg_settings', '/exit_conditions'] },
   { key: 'filters', title: 'Filters', prefixes: ['/filters'] },
   { key: 'parameters', title: 'Parameters', prefixes: ['/parameters'] },
-  { key: 'execution', title: 'Execution', prefixes: ['/slippage', '/selection_price', '/on_unresolved_leg', '/ruin_level'] },
+  { key: 'execution', title: 'Execution', prefixes: ['/slippage', '/selection_price', '/on_unresolved_leg', '/unfilled_entry_cancel_seconds', '/ruin_level'] },
 ]
 
 export function sectionOf(key: SectionKey): BuilderSection {

@@ -16,7 +16,7 @@ const UNRESOLVED = [
 ] as const
 
 export function ExecutionSection({ draft, update, issues }: FormProps) {
-  const moreSet = draft.selectionPrice !== 'ltp' || draft.onUnresolved !== 'skip_day'
+  const moreSet = draft.selectionPrice !== 'ltp' || draft.onUnresolved !== 'skip_day' || draft.unfilledCancel.trim() !== ''
   return (
     <SectionFor of="execution" issues={issues}>
       <div className={styles.pair}>
@@ -44,7 +44,7 @@ export function ExecutionSection({ draft, update, issues }: FormProps) {
           {!isRuinLevel(draft.ruinLevel) && <p className={styles.problem}>Type a percentage above 0, at most 100.</p>}
         </div>
       </div>
-      <MoreOptions holds="the price strikes are chosen by, a leg that cannot be resolved" isSet={moreSet} says={[choiceWords(draft)]}>
+      <MoreOptions holds="the price strikes are chosen by, a leg that cannot be resolved, an entry left unfilled" isSet={moreSet} says={[choiceWords(draft)]}>
         <div className={styles.row}>
           <Choose
             label="Strikes chosen by"
@@ -58,6 +58,16 @@ export function ExecutionSection({ draft, update, issues }: FormProps) {
             options={UNRESOLVED}
             onChange={(onUnresolved) => update({ onUnresolved })}
           />
+        </div>
+        <div className={styles.noted}>
+          <Text
+            label="Cancel the entry when a leg has not filled after, seconds (optional)"
+            figure
+            value={draft.unfilledCancel}
+            onChange={(unfilledCancel) => update({ unfilledCancel })}
+            path="/unfilled_entry_cancel_seconds"
+          />
+          <p className={styles.note}>Empty never cancels. Counted from the entry's decision; the legs that filled are closed.</p>
         </div>
       </MoreOptions>
     </SectionFor>

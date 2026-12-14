@@ -128,6 +128,7 @@ pub struct Strategy<'a> {
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
     pub(super) risk_suspended: Option<u64>,
+    pub(super) unfilled: super::unfilled::Unfilled,
 }
 
 impl<'a> Strategy<'a> {
@@ -183,6 +184,7 @@ impl<'a> Strategy<'a> {
             rate_unknown: Cell::new(false),
             atm_spot: None,
             risk_suspended: None,
+            unfilled: Default::default(),
         }
     }
 
@@ -195,6 +197,7 @@ impl<'a> Strategy<'a> {
         self.check_source(view, now.second);
         self.restart_after_held_exit(sim);
         self.note_first_fills(sim);
+        self.cancel_unfilled(view, sim, now.second);
         self.evaluate(view, sim, now);
         self.report_unknown_rate(now.second);
         let acting = self.aside.is_none() && !self.time_exited;

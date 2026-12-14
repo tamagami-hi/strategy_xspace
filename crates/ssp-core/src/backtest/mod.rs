@@ -124,6 +124,7 @@ mod day_failures;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/entry.rs"]
 mod entry;
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/example_a.rs"]
 mod example_a;
@@ -178,6 +179,9 @@ mod resolution;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/strikes.rs"]
 mod strikes;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/unfilled.rs"]
+mod unfilled;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/usable_days.rs"]
 mod usable_days;

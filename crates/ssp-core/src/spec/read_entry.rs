@@ -142,7 +142,7 @@ fn leg_ids(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Vec<Strin
     read.into_iter().collect()
 }
 
-fn count(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<u32>> {
+pub fn count(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<ParamOr<u32>> {
     reader.param_or(json, path, LOTS, |reader, value, path| {
         reader
             .integer(value, path, 1, i64::from(u32::MAX))

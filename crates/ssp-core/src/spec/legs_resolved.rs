@@ -59,19 +59,23 @@ impl Strategy<'_> {
 
     pub(super) fn settle_legs(&mut self, second: u64, tried: Tried) -> Vec<(usize, Found)> {
         let mut resolved = Vec::new();
-        let mut unresolved = false;
+        let mut unresolved = Vec::new();
         for (index, found) in tried {
             match found {
                 Ok(found) => resolved.push((index, found)),
                 Err(why) => {
-                    unresolved = true;
+                    unresolved.push(index);
                     self.report_unresolved(second, index, why);
                 }
             }
         }
-        if unresolved && self.rules.document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
+        let skips_day = self.rules.document.on_unresolved_leg == OnUnresolvedLeg::SkipDay;
+        if !unresolved.is_empty() && skips_day {
             self.event(second, "skip_day", None, json!({}));
             return Vec::new();
+        }
+        for index in unresolved {
+            self.note_skipped(second, index);
         }
         resolved
     }
