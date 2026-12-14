@@ -306,7 +306,7 @@ The `greeks` module (ENG-7) prices index options as **Black-76** through the `bl
 
 ## 9. Positions, expiry settlement and P&L
 
-**A position** is one entry of one leg (a re-entry opens a new one): its security id (SID-2), side, quantity, entry fill and, once closed, exit fill. **Realised P&L** is from fills; **MTM** marks an open position at its LTP at *t*, and when that LTP is old, at its last LTP with its age shown, never as a fill.
+**A position** is one entry of one leg (a re-entry opens a new one): its security id (SID-2), side, quantity, entry fill and, once closed, exit fill. **Realised P&L** is from fills; **MTM** marks an open position at its LTP at *t*, and when that LTP is old, at its last LTP with its age shown, never as a fill. An LTP read while the contract's day volume is 0 is the previous close and marks nothing (RA-E1, `Sim::mark`): the equity curve, MAE and MFE wait for the contract's first trade, and until then its unrealised P&L is unknown.
 
 **Expiry settlement.** An index option still open at the close of its expiry day is cash-settled at the final settlement price: the closing value of the index, **by the rule in force on that date** (the [costs reference](../../plans/reference/indian-market-costs-and-contracts.md) §8):
 

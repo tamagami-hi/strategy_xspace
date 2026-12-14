@@ -364,3 +364,20 @@ fn marks_follow_the_ltp_for_adverse_and_favourable_excursions_and_the_day_s_extr
     assert_eq!(day.totals.max_open_loss, -10_400);
     assert_eq!(day.totals.max_loss_ts, Some(((OPEN + 3) * 1000) as i64));
 }
+
+#[test]
+fn an_untraded_ltp_marks_nothing_so_the_excursions_wait_for_a_trade() {
+    let mut script = Script::default();
+    let mut sim = sim();
+    short_ce(&mut script, &mut sim);
+    let mut unrealised = Vec::new();
+    for (second, ltp, volume) in [(OPEN + 2, 15_000, 0), (OPEN + 3, 10_300, 4)] {
+        script.quote(CE, second, ltp, ltp - 10, ltp + 10);
+        script.trading(CE, second, 1, volume);
+        script.at_now(second);
+        unrealised.push(sim.mark(&script, second).unrealised);
+    }
+    assert_eq!(unrealised, [None, Some(-10_400)]);
+    let position = sim.position(0).unwrap();
+    assert_eq!((position.mae, position.mfe), (-10_400, 0));
+}

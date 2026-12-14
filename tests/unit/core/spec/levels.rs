@@ -46,6 +46,24 @@ fn a_leg_watches_its_ltp_or_the_touch_its_exit_would_trade_at() {
 }
 
 #[test]
+fn an_untraded_wing_s_ltp_is_yesterday_s_close_so_no_target_reads_it() {
+    let untraded = Quote {
+        volume: Some(0),
+        ..quote(1_500, 400, 600)
+    };
+    let doubled = pct(1_000_000_000);
+    let price = watched(&untraded, CheckOn::Ltp, Action::Buy);
+    assert_eq!(price, None);
+    assert!(!price.is_some_and(|price| breached(&doubled, Bound::Target, Action::Buy, 500, price)));
+    assert_eq!(watched(&untraded, CheckOn::Touch, Action::Buy), Some(400));
+    let traded = Quote {
+        volume: Some(3),
+        ..untraded
+    };
+    assert_eq!(watched(&traded, CheckOn::Ltp, Action::Buy), Some(1_500));
+}
+
+#[test]
 fn a_percentage_stop_is_exact_and_a_price_at_the_level_breaches_it() {
     let stop = pct(QUARTER);
     assert!(!breached(&stop, Bound::Stop, Action::Sell, 9_685, 12_106));

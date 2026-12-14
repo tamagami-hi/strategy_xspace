@@ -17,6 +17,7 @@ impl Sim<'_> {
         for position in &mut self.open {
             if let Some(ltp) = quotes
                 .latest(&position.instrument)
+                .filter(|quote| !quote.untraded())
                 .and_then(|quote| Some((quote.second, quote.ltp?)))
             {
                 position.last_ltp = Some(ltp);
