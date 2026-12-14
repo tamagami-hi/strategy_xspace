@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -11,14 +12,17 @@ from builders import (
     gap_row,
     session_dates,
     view_of,
+    with_fills,
 )
 
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.analyses.conditioning import (
     ANALYSIS,
+    CAP,
     compute,
     forecast_by_day,
     scaled_sizes,
+    whole_lots,
 )
 from ssp_worker.report import figure_spec
 from ssp_worker.series import market_of
@@ -33,7 +37,8 @@ SESSIONS = 248.0
 def view_over(rows=MARKET, nets=NETS, offset=0):
     start = MARKET[len(MARKET) - offset - len(nets)]["date"]
     held = rows[0]["date"]
-    return daily_view(nets, market=rows, start=start, held_from=held, sessions=SESSIONS)
+    view = daily_view(nets, market=rows, start=start, held_from=held, sessions=SESSIONS)
+    return with_fills(view)
 
 
 def test_terciles_are_nearest_rank_of_the_days_before_and_unknown_below_twenty():
@@ -123,7 +128,11 @@ def test_the_target_table_is_the_raw_day_times_its_size():
     rows = output.tables["conditioning_target"].to_pylist()
     assert len(rows) == len(NETS)
     for row in rows:
+        if row["size"] is None:
+            assert (row["raw"], row["targeted"], row["lots"]) == (0, 0, None)
+            continue
         assert row["targeted"] == pytest.approx(row["raw"] * row["size"], rel=1e-12)
+        assert row["size"] == row["lots"] / row["lot_step"]
     targeted = output.items["conditioning.targeted"]
     assert targeted["value"] == pytest.approx(sum(row["targeted"] for row in rows))
     raw = output.items["conditioning.raw"]
@@ -196,3 +205,59 @@ def test_the_figures_validate_and_no_har_forecast_is_written():
     assert set(output.tables) == {"conditioning_terciles", "conditioning_target"}
     assert "conditioning.har" not in output.items
     assert "conditioning.har" not in ANALYSIS.items
+
+
+def test_the_targeted_size_is_capped_at_twice_the_run_s():
+    assert CAP == 2.0
+    assert whole_lots(3.7, 1) == 2
+    assert whole_lots(3.7, 3) == 6
+    output = compute(view_over(), NONE, {})
+    rows = output.tables["conditioning_target"].to_pylist()
+    assert max(row["size"] for row in rows if row["size"] is not None) <= CAP
+    targeted = output.items["conditioning.targeted"]
+    assert targeted["params"]["cap"] == CAP
+    capped = sum(1 for row in rows if row["wanted_size"] > CAP)
+    assert targeted["params"]["capped_days"] == capped
+    assert "capped at twice the run's size" in targeted["method"]
+
+
+def test_the_targeted_size_is_rounded_half_up_to_whole_lots():
+    assert whole_lots(1.4, 1) == 1
+    assert whole_lots(1.5, 1) == 2
+    assert whole_lots(0.4, 1) == 0
+    assert whole_lots(1.3, 2) == 3
+    assert whole_lots(1.25, 2) == 3
+    output = compute(view_over(), NONE, {})
+    for row in output.tables["conditioning_target"].to_pylist():
+        if row["size"] is not None:
+            assert row["lots"] == whole_lots(row["wanted_size"], row["lot_step"])
+    targeted = output.items["conditioning.targeted"]
+    assert "rounded half up to whole lots" in targeted["method"]
+    assert "whole lots" in targeted["params"]["rounding"]
+
+
+def test_a_day_s_lot_step_keeps_each_leg_whole_and_in_ratio():
+    view = view_over()
+    lots = [2 if place % 2 else 4 for place in range(view.trades.num_rows)]
+    rows = [
+        {"date": row["date"], "lots": found}
+        for row, found in zip(view.fills.to_pylist(), lots)
+    ]
+    extra = [{"date": row["date"], "lots": 6} for row in rows]
+    fills = view.fills.from_pylist(rows + extra, schema=view.fills.schema)
+    output = compute(replace(view, fills=fills), NONE, {})
+    steps = {
+        row["date"]: row["lot_step"]
+        for row in output.tables["conditioning_target"].to_pylist()
+        if row["size"] is not None
+    }
+    assert set(steps.values()) == {2}
+
+
+def test_without_the_fills_the_targeted_p_and_l_is_unknown_saying_why():
+    output = compute(replace(view_over(), fills=None), NONE, {})
+    targeted = output.items["conditioning.targeted"]
+    assert targeted["value"] is None
+    assert "fills" in targeted["params"]["reason"]
+    assert output.items["conditioning.raw"]["value"] == sum(NETS)
+    assert "conditioning_target" not in output.tables

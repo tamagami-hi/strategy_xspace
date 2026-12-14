@@ -29,3 +29,10 @@ describe('a stored report from before the rank table was dropped', () => {
     expect(ITEM_LABELS['options.pnl_by_atm_iv_rank']).toBeDefined()
   })
 })
+
+describe('the volatility-targeted equity', () => {
+  it('says the size is capped at twice the run and rounded to whole lots', () => {
+    expect(figureLine('conditioning_target')).toContain('capped at twice the run')
+    expect(figureLine('conditioning_target')).toContain('whole lots')
+  })
+})

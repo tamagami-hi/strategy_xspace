@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from builders import daily_view, fixed_market, fixed_series
+from builders import daily_view, fixed_market, fixed_series, with_fills
 
 from ssp_worker.analyses import breaks, conditioning, options
 from ssp_worker.analyses.base import Seeded
@@ -13,7 +13,7 @@ HELD = {"capital": 5_000_000, "sessions": 248.0}
 
 
 def run_view(market=MARKET, nets=NETS, start=FIRST):
-    return daily_view(nets, market=market, start=start, **HELD)
+    return with_fills(daily_view(nets, market=market, start=start, **HELD))
 
 
 def test_a_63_session_run_has_garch_forecasts_and_terciles_from_its_first_day():

@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pyarrow as pa
 
@@ -34,10 +36,17 @@ FORECAST_RULE = (
     f"refitted every {REFIT_SESSIONS} sessions"
 )
 TERCILE_METHOD = f"mean daily net P&L by the tercile of {FORECAST_RULE}"
+CAP = 2.0
+ROUNDING = (
+    "rounded half up to whole lots of the day's lot step, the greatest common "
+    "divisor of its fills' lots, so each leg's lots stay whole and in ratio"
+)
 TARGET_METHOD = (
     "net P&L had each day's size been the mean forecast before it over the day's "
-    "forecast, with no cap and no rounding to lots"
+    "forecast, capped at twice the run's size and " + ROUNDING
 )
+NO_FILLS = "the run's fills, which give each day's lots, were not read"
+NO_LOTS = "a day of P&L with no fill to give its lots"
 RAW_METHOD = "net P&L of the same days at the run's own size"
 NO_HISTORY = f"fewer than {FEWEST_HISTORY} forecasts before any day"
 UNKNOWN_DAY = "a day of unknown P&L"
@@ -54,6 +63,35 @@ def forecast_by_day(market: Market) -> dict:
 
 def scaled_sizes(forecasts: np.ndarray) -> np.ndarray:
     return expanding_mean_before(forecasts) / forecasts
+
+
+def whole_lots(wanted: float, step: int) -> int:
+    return math.floor(min(wanted, CAP) * step + 0.5)
+
+
+def lot_steps(view: View) -> dict | None:
+    if view.fills is None:
+        return None
+    steps = {}
+    for day, lots in zip(
+        view.fills.column("date").to_pylist(), view.fills.column("lots").to_pylist()
+    ):
+        steps[day] = math.gcd(steps.get(day, 0), lots)
+    return steps
+
+
+def sized_rows(dates: list, raw: np.ndarray, wanted: np.ndarray, steps: dict):
+    rows = []
+    for day, net, size in zip(dates, raw.tolist(), wanted.tolist()):
+        step = steps.get(day)
+        if step is None:
+            if net != 0:
+                return None
+            rows.append((day, size, None, None, None, 0.0))
+            continue
+        lots = whole_lots(size, step)
+        rows.append((day, size, step, lots, lots / step, net * lots / step))
+    return rows
 
 
 def tercile_rows(days: Days, labels: list) -> list[dict]:
@@ -112,29 +150,60 @@ def tercile_items(rows: list[dict]) -> dict:
     }
 
 
-def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray):
+def unsized(count: int, reason: str, raw: dict | None = None):
+    params = {"reason": reason}
+    return (
+        raw or item(None, count, "paise", RAW_METHOD, params),
+        item(None, count, "paise", TARGET_METHOD, params),
+        {},
+        {},
+    )
+
+
+def target_table(rows: list, forecast: np.ndarray, raw: np.ndarray) -> pa.Table:
+    day, wanted, step, lots, size, targeted = (list(found) for found in zip(*rows))
+    return pa.table(
+        {
+            "date": day,
+            "forecast": forecast.tolist(),
+            "wanted_size": wanted,
+            "lot_step": pa.array(step, pa.int32()),
+            "lots": pa.array(lots, pa.int32()),
+            "size": pa.array(size, pa.float64()),
+            "raw": raw.tolist(),
+            "targeted": targeted,
+        }
+    )
+
+
+def targeted_params(rows: list, targeted: np.ndarray) -> dict:
+    sizes = [row[4] for row in rows if row[4] is not None]
+    return {
+        "max_drawdown": deepest(targeted),
+        "mean_size": float(np.mean(sizes)) if sizes else None,
+        "cap": CAP,
+        "capped_days": sum(1 for row in rows if row[1] > CAP),
+        "rounding": ROUNDING,
+        "no_lot_days": sum(1 for row in rows if row[3] == 0),
+    }
+
+
+def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray, steps):
     sized = np.isfinite(sizes)
     count = int(sized.sum())
     if count == 0:
-        params = {"reason": NO_HISTORY}
-        return (
-            item(None, 0, "paise", RAW_METHOD, params),
-            item(None, 0, "paise", TARGET_METHOD, params),
-            {},
-            {},
-        )
+        return unsized(0, NO_HISTORY)
     raw = days.net[sized]
-    targeted = raw * sizes[sized]
-    dates = [day for day, kept in zip(days.dates, sized) if kept]
-    table = pa.table(
-        {
-            "date": dates,
-            "forecast": forecast[sized].tolist(),
-            "size": sizes[sized].tolist(),
-            "raw": raw.tolist(),
-            "targeted": targeted.tolist(),
-        }
+    raw_item = item(
+        float(raw.sum()), count, "paise", RAW_METHOD, {"max_drawdown": deepest(raw)}
     )
+    if steps is None:
+        return unsized(count, NO_FILLS, raw_item)
+    dates = [day for day, kept in zip(days.dates, sized) if kept]
+    rows = sized_rows(dates, raw, sizes[sized], steps)
+    if rows is None:
+        return unsized(count, NO_LOTS, raw_item)
+    targeted = np.array([row[5] for row in rows], dtype=np.float64)
     figure = lines(
         [day.isoformat() for day in dates],
         {
@@ -146,29 +215,20 @@ def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray):
         "₹",
     )
     return (
-        item(
-            float(raw.sum()),
-            count,
-            "paise",
-            RAW_METHOD,
-            {"max_drawdown": deepest(raw)},
-        ),
+        raw_item,
         item(
             float(targeted.sum()),
             count,
             "paise",
             TARGET_METHOD,
-            {
-                "max_drawdown": deepest(targeted),
-                "mean_size": float(sizes[sized].mean()),
-            },
+            targeted_params(rows, targeted),
         ),
-        {TARGET: table},
+        {TARGET: target_table(rows, forecast[sized], raw)},
         {TARGET: figure},
     )
 
 
-def pnl_outputs(days: Days, market: Market):
+def pnl_outputs(days: Days, market: Market, steps: dict | None):
     by_day = forecast_by_day(market)
     history = np.array([by_day.get(day, np.nan) for day in market.dates])
     labels_of = dict(zip(market.dates, causal_terciles(history)))
@@ -177,7 +237,7 @@ def pnl_outputs(days: Days, market: Market):
     forecast = np.array([by_day.get(day, np.nan) for day in days.dates])
     sizes = np.array([sizes_of.get(day, np.nan) for day in days.dates])
     rows = tercile_rows(days, labels)
-    raw, targeted, tables, figures = target_outputs(days, forecast, sizes)
+    raw, targeted, tables, figures = target_outputs(days, forecast, sizes, steps)
     items = tercile_items(rows) | {RAW: raw, TARGETED: targeted}
     if any(row["days"] for row in rows):
         tables = tables | {TERCILES: pa.Table.from_pylist(rows)}
@@ -203,7 +263,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     if not days.known:
         items = no_pnl_items(size, {"reason": UNKNOWN_DAY})
         return Output(items=with_warm_up(items, market))
-    found, tables, figures = pnl_outputs(days, market)
+    found, tables, figures = pnl_outputs(days, market, lot_steps(view))
     return Output(items=with_warm_up(found, market), tables=tables, figures=figures)
 
 

@@ -9,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ssp_worker.entry_iv_inputs import ENTRY_IV
+from ssp_worker.fills_inputs import FILLS
 from ssp_worker.inputs import (
     MARKET,
     SUMMARY,
@@ -132,6 +133,13 @@ def with_entry_ivs(view, entries):
         for place, (_, ts, iv) in enumerate(entries)
     ]
     return replace(view, entry_iv=table_of(rows, ENTRY_IV))
+
+
+def with_fills(view, lots=1):
+    rows = [
+        {"date": row["entry_date"], "lots": lots} for row in view.trades.to_pylist()
+    ]
+    return replace(view, fills=table_of(rows, FILLS))
 
 
 def with_smile_entries(view, entries):

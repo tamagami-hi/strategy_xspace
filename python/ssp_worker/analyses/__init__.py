@@ -63,6 +63,7 @@ ASKED_FOR = (attribution.ANALYSIS, smile.ANALYSIS, margin.ANALYSIS)
 READS_MARKET = tuple(analysis.name for analysis in ASKED_FOR)
 READS_EQUITY = (exits.NAME,)
 READS_ENTRY_IV = (options.NAME, described.NAME)
+READS_FILLS = (conditioning.NAME,)
 ANALYSES = {
     analysis.name: analysis
     for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR

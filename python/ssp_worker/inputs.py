@@ -180,6 +180,7 @@ class View:
     metrics: dict | None = None
     events: EventDays | None = None
     entry_iv: pa.Table | None = None
+    fills: pa.Table | None = None
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,7 @@ from builders import (
     session_dates,
     trade_row,
     view_of,
+    with_fills,
 )
 
 from ssp_worker.analyses import ANALYSES, FULL
@@ -60,7 +61,8 @@ CALENDAR = {
 
 def known_view():
     view = daily_view(NETS, market=MARKET, start=FIRST, held_from=HISTORY, **HELD)
-    return read_events(CALENDAR, every_entry_at(replace(view, hours=HOURS), ENTRY_IV))
+    view = every_entry_at(replace(view, hours=HOURS), ENTRY_IV)
+    return read_events(CALENDAR, with_fills(view))
 
 
 def view_with_an_unknown_day():

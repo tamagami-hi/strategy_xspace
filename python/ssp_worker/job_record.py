@@ -6,6 +6,7 @@ from ssp_worker.analyses import (
     COMPARE_KINDS,
     READS_ENTRY_IV,
     READS_EQUITY,
+    READS_FILLS,
     RUN_KINDS,
     SWEEP_KINDS,
     WALK_FORWARD_KINDS,
@@ -54,7 +55,7 @@ def job_record(
 ) -> dict:
     scope = {"subject_kind": row["subject_kind"]}
     analyses = analyses_of(row, sweep)
-    read = {"equity": READS_EQUITY, "entry_iv": READS_ENTRY_IV}
+    read = {"equity": READS_EQUITY, "entry_iv": READS_ENTRY_IV, "fills": READS_FILLS}
     inputs = {
         key: path
         for key, path in (inputs or {}).items()

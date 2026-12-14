@@ -195,7 +195,10 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   breaks_run_length: ['Run length', 'How long the current regime has lasted, day by day.'],
   breaks_equity: ['Equity with change points', 'The equity curve with the changes the tests found.'],
   conditioning_terciles: ['P&L by volatility third', 'Daily net P&L on low, middle and high volatility days.'],
-  conditioning_target: ['Volatility targeted', 'The equity unconditioned and scaled to a volatility target.'],
+  conditioning_target: [
+    'Volatility targeted',
+    "The equity unconditioned and scaled to a volatility target, each day's size capped at twice the run's and rounded half up to whole lots; an older report's size has no cap and no rounding.",
+  ],
   conditioning_har: ['HAR forecast', 'Realised volatility and its HAR forecast.'],
   regimes_markov_equity: [
     'Equity by Markov regime',
