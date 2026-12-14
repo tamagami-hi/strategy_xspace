@@ -73,9 +73,6 @@ impl<'a> Sim<'a> {
     }
 
     fn floor_of(&self, quotes: &impl Quotes, now: u64, order: &Order) -> Option<SaleFloor> {
-        if order.side != Side::Sell {
-            return None;
-        }
         let context = &self.context;
         let ticks = self.ticks.unwrap_or(&NO_TICKS);
         let price = ticks.price_of(context.date, now, quotes.spot(now));
@@ -184,7 +181,12 @@ impl<'a> Sim<'a> {
             Some(_) => false,
         };
         let quote = quotes.at(&order.instrument, now);
-        let floor = self.floor_of(quotes, now, &order);
+        let ticked = self.floor_of(quotes, now, &order);
+        let floor = ticked.filter(|_| order.side == Side::Sell);
+        let on_candles = matches!(self.context.model, Model::Candle { .. });
+        let tick_paise = ticked
+            .filter(|_| on_candles)
+            .map(|ticked| ticked.tick_paise);
         let moved = self
             .between
             .and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
@@ -201,6 +203,7 @@ impl<'a> Sim<'a> {
             due: None,
             crossed: moved.is_some(),
             floor,
+            tick_paise,
             met_crossed_touch: false,
         };
         let model = self.context.model;

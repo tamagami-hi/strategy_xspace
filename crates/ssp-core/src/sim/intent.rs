@@ -1,4 +1,4 @@
-use super::fill::Model;
+use super::fill::{Model, on_tick};
 use super::order::Pending;
 use super::quote::Quote;
 use super::record::Filled;
@@ -43,6 +43,9 @@ pub fn crossed(on: TriggerOn, side: Side, quote: &Quote, trigger: i64) -> bool {
 
 fn priced_at(model: Model, quote: &Quote, pending: &Pending, now: u64) -> Option<Filled> {
     let (moved, displayed) = model.price(quote, pending.order.side)?;
+    let moved = pending
+        .tick_paise
+        .map_or(moved, |tick| on_tick(moved, tick, pending.order.side));
     let tick = pending.floor.map(|floor| floor.tick_paise);
     let floor = model.sale_floor(tick, quote.ltp);
     let floor = floor.filter(|floor| moved < *floor);

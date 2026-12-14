@@ -46,6 +46,7 @@ fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
         due: None,
         crossed: false,
         floor: None,
+        tick_paise: None,
         met_crossed_touch: false,
     };
     assert_eq!(decision_touch(&pending), Some(10_150));

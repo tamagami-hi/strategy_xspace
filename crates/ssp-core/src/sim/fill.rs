@@ -68,6 +68,17 @@ impl Model {
     }
 }
 
+pub fn on_tick(price: i64, tick_paise: i64, side: Side) -> i64 {
+    if tick_paise <= 1 {
+        return price;
+    }
+    let below = price.div_euclid(tick_paise) * tick_paise;
+    match side {
+        Side::Buy if below < price => below + tick_paise,
+        Side::Buy | Side::Sell => below,
+    }
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/fill.rs"]
 mod tests;

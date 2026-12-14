@@ -51,6 +51,14 @@ fn entries(date: Date) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
     ]
 }
 
+fn bought_on_tick(paise: i64) -> i64 {
+    sold_on_tick(paise + 4)
+}
+
+fn sold_on_tick(paise: i64) -> i64 {
+    paise.div_euclid(5) * 5
+}
+
 fn stopped(clock: Time, (short, hedge): (i64, i64)) -> [(i64, u16, Side, i64, i64, FillReason); 2] {
     let frame = at(WEDNESDAY, clock);
     [
@@ -58,7 +66,7 @@ fn stopped(clock: Time, (short, hedge): (i64, i64)) -> [(i64, u16, Side, i64, i6
             frame,
             SHORT,
             Side::Buy,
-            short + 50,
+            bought_on_tick(short + 50),
             LOT,
             FillReason::OverallSl,
         ),
@@ -66,7 +74,7 @@ fn stopped(clock: Time, (short, hedge): (i64, i64)) -> [(i64, u16, Side, i64, i6
             frame,
             HEDGE,
             Side::Sell,
-            hedge - 50,
+            sold_on_tick(hedge - 50),
             LOT,
             FillReason::OverallSl,
         ),
@@ -180,9 +188,9 @@ fn a_trail_fires_at_the_minutes_second_extreme_and_fills_where_its_line_was_cros
     let spot_75_over_a_highest_of_25110_50_to_25_under_25150 = along(5_000, 7_000, 114.5, -25.0);
     let expected = (
         at(FRIDAY, time!(10:30:45)),
-        spot_75_over_a_highest_of_25110_50_to_25_under_25150 + 50,
+        bought_on_tick(spot_75_over_a_highest_of_25110_50_to_25_under_25150 + 50),
     );
-    assert_eq!(expected.1, 6_642 + 50);
+    assert_eq!(expected.1, 6_695);
     assert_eq!(trail_exit(PathOrder::HighFirst), expected);
     assert_eq!(trail_exit(PathOrder::Colour), expected);
 }
@@ -195,7 +203,7 @@ fn a_trail_fires_at_the_close_at_the_earliest_and_fills_where_its_line_was_cross
         trail_exit(PathOrder::LowFirst),
         (
             at(FRIDAY, time!(10:31:00)),
-            spot_75_over_a_highest_of_25110_50_to_5_under_25150 + 50
+            bought_on_tick(spot_75_over_a_highest_of_25110_50_to_5_under_25150 + 50)
         )
     );
 }
@@ -225,7 +233,7 @@ fn the_first_days_spike_reads_only_earlier_candle_days() {
             at(WEDNESDAY, time!(09:45:45)),
             SHORT,
             Side::Sell,
-            spike_up_0_4472_to_22_7856_against_8_pe_25000_from_79_90_to_69_90 - 50,
+            sold_on_tick(spike_up_0_4472_to_22_7856_against_8_pe_25000_from_79_90_to_69_90 - 50),
             LOT,
             FillReason::Entry
         )]
@@ -264,8 +272,13 @@ fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
 }
 
 #[test]
-fn the_put_credit_stop_lost_half_its_premium_to_the_paisa_before_slippage() {
-    for path in [PathOrder::Colour, PathOrder::LowFirst] {
+fn the_put_credit_stop_lost_half_its_premium_before_slippage_and_the_ticks_it_was_rounded_by() {
+    for (path, (short, hedge)) in [
+        (PathOrder::Colour, (12_464, 3_014)),
+        (PathOrder::LowFirst, (12_459, 3_009)),
+    ] {
+        let rounded =
+            bought_on_tick(short + 50) - (short + 50) + (hedge - 50) - sold_on_tick(hedge - 50);
         let fills = put_credit_fills(path);
         let paid = |fill: &Fill| match fill.side {
             Side::Buy => fill.fill_price,
@@ -275,8 +288,8 @@ fn the_put_credit_stop_lost_half_its_premium_to_the_paisa_before_slippage() {
         let loss: i64 = fills[..4].iter().map(unslipped).sum();
         let premium: i64 = fills[..2].iter().map(|fill| -paid(fill)).sum();
         assert_eq!(
-            (loss * 2, fills[2].reason),
-            (premium, FillReason::OverallSl)
+            ((loss - rounded) * 2, rounded, fills[2].reason),
+            (premium, 5, FillReason::OverallSl)
         );
     }
 }

@@ -41,10 +41,10 @@ fn exit_and_candle() -> (Exit, FillFrame, CandlePoint, Option<FillBetween>) {
 }
 
 #[test]
-fn a_crossing_inside_the_jump_minute_fills_where_it_crossed_and_says_so() {
+fn a_crossing_inside_the_jump_minute_fills_where_it_crossed_on_the_tick_and_says_so() {
     let (exit, frame, point, between) = exit_and_candle();
     let ts = (unix_second(WEDNESDAY, time!(09:45:45)) * 1_000) as i64;
-    assert_eq!(exit, (ts, Side::Buy, 7_386 + 50, FillReason::Signal));
+    assert_eq!(exit, (ts, Side::Buy, 7_440, FillReason::Signal));
     assert_eq!((frame, point), (FillFrame::Extreme2, CandlePoint::Low));
     assert_eq!(between.map(|at| at.from), Some(FillFrame::Extreme1));
     let fraction = between.map_or(0.0, |at| at.fraction);

@@ -130,7 +130,7 @@ fn timed_out() -> [Seen; 2] {
 fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme2, FillFrame::Extreme1, (12_514, 2_964)),
+        stopped(FillFrame::Extreme2, FillFrame::Extreme1, (12_515, 2_960)),
         opened(THURSDAY),
         timed_out(),
     ]
@@ -142,7 +142,7 @@ fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
 fn low_first_names_the_first_extreme_where_the_put_reads_its_high() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme1, FillFrame::Open, (12_509, 2_959)),
+        stopped(FillFrame::Extreme1, FillFrame::Open, (12_510, 2_955)),
         opened(THURSDAY),
         timed_out(),
     ]

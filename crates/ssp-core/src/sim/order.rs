@@ -73,6 +73,7 @@ pub struct Pending {
     pub due: Option<u64>,
     pub crossed: bool,
     pub floor: Option<SaleFloor>,
+    pub tick_paise: Option<i64>,
     pub met_crossed_touch: bool,
 }
 

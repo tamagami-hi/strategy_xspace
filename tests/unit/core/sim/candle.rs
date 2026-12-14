@@ -326,3 +326,6 @@ mod ticks;
 
 #[path = "candle_identity.rs"]
 mod identity;
+
+#[path = "candle_round.rs"]
+mod round;
