@@ -17,6 +17,7 @@ use time::{Date, Duration, OffsetDateTime};
 mod nse_days;
 mod reading;
 mod rederived;
+mod reread;
 mod routes;
 mod standing;
 

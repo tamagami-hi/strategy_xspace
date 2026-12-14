@@ -168,7 +168,7 @@ begin;
 delete from lot_sizes where instrument_kind = 'stock_option';
 delete from charge_rates where instrument_kind = 'stock_option';
 delete from brokerage_plans where instrument_kind = 'stock_option';
-delete from settings where key = 'stock_option_rows_seeded';
+delete from settings where key in ('stock_option_rows_seeded', 'nse_lots_reread');
 commit;
 SQL
 ```
@@ -207,7 +207,7 @@ Migration 0018 holds no `stock_option` row (ENG-13, Q215), since the release bef
 docker exec ssp-app ssp-app admin seed-stock-options
 ```
 
-In one transaction it enters the rows from `crates/ssp-app/src/admin/stock_option_rows.sql`, sets the admin setting `stock_option_rows_seeded` to `true` and writes the audit event `stock_option_rows_seeded`. Until that setting is set, the lot refresh and NSE's day lots still record Dhan's and NSE's stock option lots in `lot_days`, but write no `stock_option` row to `lot_sizes`, and the `fo_mktlots.csv` import enters each stock's lot for its futures alone; once it is set, the import enters the same lot for the stock's options too (Q217). The lot jobs see the setting at their next look, within a minute, and keep the stock option lots in `lot_sizes` from the day rows already recorded. A second run changes nothing and says the setting is already set. It exits 0 when done or already done, 1 when it cannot (no `SSP_DATABASE_URL`, a database error), and 2 on a usage error. Locally: `cargo run -q -p ssp-app -- admin seed-stock-options`. The setting is not one Admin → Settings lists or changes. A rollback below this release deletes the rows and the setting first (above).
+In one transaction it enters the rows from `crates/ssp-app/src/admin/stock_option_rows.sql`, sets the admin settings `stock_option_rows_seeded` and `nse_lots_reread` to `true` and writes the audit event `stock_option_rows_seeded`. Until that setting is set, the lot refresh and NSE's day lots still record Dhan's and NSE's stock option lots in `lot_days`, but write no `stock_option` row to `lot_sizes`, and the `fo_mktlots.csv` import enters each stock's lot for its futures alone; once it is set, the import enters the same lot for the stock's options too (Q217). The lot jobs see the setting at their next look, within a minute, and keep the stock option lots in `lot_sizes` from the day rows already recorded. **At that look they also read every stored NSE contract file once more** (Q227, ENG-13), since a day the release before read holds no `OPTSTK` lot: each file whose `lot_files` row was read without error and whose SHA-256 is unchanged is read again, and only the `lot_days` rows it lacks are added (a row already written is never changed, and the day's `lot_files.lots` counts the added ones). A file the reader now refuses changes nothing. The look writes one audit event `nse_lots_reread` (each day's `added`, the `refused` days with why, and the `lot_sizes` plan) and deletes `nse_lots_reread` in the same transaction, so the re-read happens once. A second run changes nothing and says the setting is already set. It exits 0 when done or already done, 1 when it cannot (no `SSP_DATABASE_URL`, a database error), and 2 on a usage error. Locally: `cargo run -q -p ssp-app -- admin seed-stock-options`. The setting is not one Admin → Settings lists or changes. A rollback below this release deletes the rows and the setting first (above).
 
 ## Checking the archive (`ssp-app check decode`)
 

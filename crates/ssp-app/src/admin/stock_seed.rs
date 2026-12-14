@@ -1,12 +1,29 @@
 use crate::admin::console::{block_on, connect, finish};
 use crate::db::audit::{self, AuditEvent};
 use crate::db::lot_refresh::lock;
-use crate::db::settings::{self, STOCK_OPTION_ROWS};
+use crate::db::settings::{self, NSE_LOTS_REREAD, STOCK_OPTION_ROWS};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 
 const ROWS: &str = include_str!("stock_option_rows.sql");
+
+async fn set_true(
+    connection: &mut PgConnection,
+    key: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "insert into settings (key, value, updated_at) values ($1, 'true'::jsonb, $2) \
+         on conflict (key) do update set value = excluded.value, updated_by = null, \
+         updated_at = excluded.updated_at",
+    )
+    .bind(key)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
 
 pub async fn seed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Option<u64>> {
     let mut transaction = pool.begin().await?;
@@ -20,15 +37,9 @@ pub async fn seed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Option<u64
     )
     .fetch_one(&mut *transaction)
     .await?;
-    sqlx::query(
-        "insert into settings (key, value, updated_at) values ($1, 'true'::jsonb, $2) \
-         on conflict (key) do update set value = excluded.value, updated_by = null, \
-         updated_at = excluded.updated_at",
-    )
-    .bind(STOCK_OPTION_ROWS)
-    .bind(now)
-    .execute(&mut *transaction)
-    .await?;
+    for key in [STOCK_OPTION_ROWS, NSE_LOTS_REREAD] {
+        set_true(&mut transaction, key, now).await?;
+    }
     let event = AuditEvent {
         action: "stock_option_rows_seeded",
         target_kind: Some("charge_rates"),
@@ -46,7 +57,7 @@ pub fn run_seed_stock_options() -> u8 {
         let seeded = seed(&pool, OffsetDateTime::now_utc()).await?;
         Ok(match seeded {
             Some(rows) => format!(
-                "{rows} stock_option charge rows entered and {STOCK_OPTION_ROWS} set: the lot jobs keep stock option lots from their next look"
+                "{rows} stock_option charge rows entered and {STOCK_OPTION_ROWS} set: the lot jobs keep stock option lots from their next look, and read every stored NSE contract file once more for the lots it lacks"
             ),
             None => format!("{STOCK_OPTION_ROWS} is already set: nothing was entered"),
         })

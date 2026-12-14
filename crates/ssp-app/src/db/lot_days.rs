@@ -146,15 +146,41 @@ pub async fn record(
         .bind(file.source.name())
         .execute(&mut *connection)
         .await?;
+    insert_missing(connection, file, rows).await?;
+    Ok(())
+}
+
+pub async fn add_missing(
+    connection: &mut PgConnection,
+    file: &LotFile<'_>,
+    rows: &[LotRow],
+) -> sqlx::Result<u64> {
+    let added = insert_missing(connection, file, rows).await?;
+    if added > 0 {
+        sqlx::query("update lot_files set lots = lots + $3 where source = $1 and day = $2")
+            .bind(file.source.name())
+            .bind(file.day)
+            .bind(i32::try_from(added).unwrap_or(i32::MAX))
+            .execute(connection)
+            .await?;
+    }
+    Ok(added)
+}
+
+async fn insert_missing(
+    connection: &mut PgConnection,
+    file: &LotFile<'_>,
+    rows: &[LotRow],
+) -> sqlx::Result<u64> {
     let underlyings: Vec<&str> = rows.iter().map(|row| row.underlying.as_str()).collect();
     let kinds: Vec<&str> = rows.iter().map(|row| row.kind.name()).collect();
     let expiries: Vec<Option<Date>> = rows.iter().map(|row| row.expiry).collect();
     let lots: Vec<i32> = rows.iter().map(|row| row.lot).collect();
-    sqlx::query(
+    let inserted = sqlx::query(
         "insert into lot_days (day, source, underlying, instrument_kind, expiry, lot_size, \
          file_name, file_sha256) select $1, $2, rows.underlying, rows.kind, rows.expiry, \
          rows.lot, $3, $4 from unnest($5::text[], $6::text[], $7::date[], $8::int4[]) \
-         as rows (underlying, kind, expiry, lot)",
+         as rows (underlying, kind, expiry, lot) on conflict do nothing",
     )
     .bind(file.day)
     .bind(file.source.name())
@@ -166,7 +192,7 @@ pub async fn record(
     .bind(lots)
     .execute(connection)
     .await?;
-    Ok(())
+    Ok(inserted.rows_affected())
 }
 
 pub async fn refuse(
@@ -187,6 +213,17 @@ pub async fn days_read(
             .bind(source.name())
             .fetch_all(pool)
             .await?;
+    Ok(days.into_iter().collect())
+}
+
+pub async fn days_kept(pool: &PgPool, source: LotSource) -> sqlx::Result<BTreeMap<Date, String>> {
+    let days: Vec<(Date, String)> = sqlx::query_as(
+        "select day, file_sha256 from lot_files where source = $1 and error is null \
+         and file_sha256 is not null",
+    )
+    .bind(source.name())
+    .fetch_all(pool)
+    .await?;
     Ok(days.into_iter().collect())
 }
 

@@ -13,6 +13,7 @@ pub mod lot_master;
 pub mod lot_nse;
 pub mod lot_plan;
 pub mod lot_refresh;
+pub mod lot_reread;
 pub mod market;
 pub mod market_read;
 pub mod queue;

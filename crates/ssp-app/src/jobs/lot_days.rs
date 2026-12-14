@@ -50,7 +50,7 @@ pub struct Recorded {
     pub lot_sizes: Value,
 }
 
-type Seens = HashMap<PathBuf, Seen>;
+pub type Seens = HashMap<PathBuf, Seen>;
 
 pub fn hex(digest: &Digest) -> String {
     digest
@@ -115,28 +115,33 @@ fn found_on(folder: &SpanFolder, day: Date, seen: &mut Seens) -> Option<Found> {
     })
 }
 
-pub fn files_to_read(
-    span: &Path,
-    read: &BTreeMap<Date, Option<String>>,
-    seen: &mut Seens,
-) -> io::Result<Vec<Found>> {
+pub fn stored_files(span: &Path, seen: &mut Seens) -> io::Result<Vec<Found>> {
     let folder = SpanFolder::new(span.to_path_buf(), PathBuf::new());
     let dates = match folder.dates() {
         Ok(dates) => dates,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(error),
     };
+    Ok(dates
+        .into_iter()
+        .filter_map(|day| found_on(&folder, day, seen))
+        .collect())
+}
+
+pub fn files_to_read(
+    span: &Path,
+    read: &BTreeMap<Date, Option<String>>,
+    seen: &mut Seens,
+) -> io::Result<Vec<Found>> {
     let unchanged = |file: &Found| {
         read.get(&file.day)
             .is_some_and(|known| known.as_deref() == Some(file.sha256.as_str()))
     };
-    let found = dates
-        .into_iter()
-        .filter_map(|day| found_on(&folder, day, seen));
-    Ok(found.filter(|file| !unchanged(file)).collect())
+    let found = stored_files(span, seen)?;
+    Ok(found.into_iter().filter(|file| !unchanged(file)).collect())
 }
 
-fn read_file(path: &Path) -> Result<(String, NseLots), String> {
+pub fn read_file(path: &Path) -> Result<(String, NseLots), String> {
     let bytes = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let sha256 = hex(&digest(&SHA256, &bytes));
     let lots =
@@ -144,7 +149,7 @@ fn read_file(path: &Path) -> Result<(String, NseLots), String> {
     Ok((sha256, lots))
 }
 
-fn rows_of(lots: &NseLots) -> Vec<LotRow> {
+pub fn rows_of(lots: &NseLots) -> Vec<LotRow> {
     lots.contracts
         .iter()
         .map(|(contract, lot)| LotRow {
@@ -228,7 +233,9 @@ impl LotDays {
         let now_seeded = settings::stock_option_rows_seeded(&self.pool).await?;
         let newly_seeded = now_seeded && !*seeded;
         let read = match &self.span {
-            Some(span) => self.read_new(span, &held, seen).await?,
+            Some(span) => {
+                self.read_new(span, &held, seen).await? + self.reread(span, &held, seen).await?
+            }
             None => 0,
         };
         let replan = !held.is_subset(planned) || newly_seeded;
