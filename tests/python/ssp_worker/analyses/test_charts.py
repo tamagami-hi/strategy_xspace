@@ -34,6 +34,9 @@ def test_every_figure_of_the_fixture_view_validates(folder):
         "charts_costs",
         "charts_mae_mfe_credit",
         "charts_leg_mean",
+        "charts_direction_mean",
+        "charts_holding_mean",
+        "charts_weekday_mean",
         "charts_dte_weekday",
     }
     assert output.items["charts.days"]["value"] == 8
@@ -158,20 +161,20 @@ def test_each_breakdown_counts_and_means_its_p_and_l_with_an_interval():
         None,
         None,
     )
-    assert sum(row["net_pnl"] for row in rows) == 120
+    assert sum(row["net_pnl"] for row in rows if row["breakdown"] == "leg") == 120
 
 
 def test_the_entry_time_is_left_to_the_entry_analysis_s_five_minute_chart():
     output = compute(trades_view(), NONE, {})
     rows = output.tables["charts_breakdowns"].to_pylist()
-    assert {row["breakdown"] for row in rows} == {"leg"}
+    assert "time_of_day" not in {row["breakdown"] for row in rows}
     assert "charts_time_of_day_mean" not in output.figures
 
 
-def test_the_dte_and_weekday_breakdowns_are_left_to_the_breakdown_route():
+def test_the_dte_breakdown_is_left_to_the_breakdown_route_the_weekday_is_per_position():
     output = compute(trades_view(), NONE, {})
     kinds = {row["breakdown"] for row in output.tables["charts_breakdowns"].to_pylist()}
-    assert kinds == {"leg"}
+    assert "dte" not in kinds and "weekday" in kinds
     assert not {"charts_dte", "charts_weekday"} & set(output.figures)
 
 

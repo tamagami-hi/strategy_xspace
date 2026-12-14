@@ -290,6 +290,22 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
     'The mean net P&L per position by the time of entry, in 15-minute buckets, with its 95% interval.',
   ],
   charts_leg_mean: ['By leg, mean', 'The mean net P&L per leg by leg, with its 95% interval clustered by day.'],
+  charts_book_mean: [
+    'By side, mean',
+    'The mean net P&L per position of each side of a per-side strategy, with its 95% interval clustered by day.',
+  ],
+  charts_direction_mean: [
+    'Sold or bought, mean',
+    'The mean net P&L per position whose legs were all sold, all bought, or both, with its 95% interval clustered by day.',
+  ],
+  charts_holding_mean: [
+    'By time held, mean',
+    'The mean net P&L per position by how long it was held, a position closed on a later day apart, with its 95% interval clustered by day; known only at the exit, so it describes the run and is no filter.',
+  ],
+  charts_weekday_mean: [
+    'By weekday, mean',
+    'The mean net P&L per position by the weekday of its entry, with its 95% interval clustered by day; weekday and DTE are confounded.',
+  ],
   ...DECISION_FIGURES,
 }
 
@@ -299,7 +315,7 @@ const NEWER: Record<string, string> = {
   charts_leg: 'charts_leg_mean',
 }
 
-const STORED_ONLY = new Set(['charts_time_of_day', 'charts_time_of_day_mean'])
+const STORED_ONLY = new Set(['charts_time_of_day', 'charts_time_of_day_mean', 'charts_book_mean'])
 
 export function shownIn(name: string, figures: readonly string[]) {
   return !STORED_ONLY.has(name) || figures.includes(name)

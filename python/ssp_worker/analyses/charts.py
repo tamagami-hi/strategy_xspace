@@ -4,6 +4,7 @@ import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.analyses.charts_breakdowns import (
+    TITLES,
     breakdown_figures,
     breakdowns,
 )
@@ -204,12 +205,13 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     found = cost_lines(view)
     if found is not None:
         figures[COSTS] = costs_figure(found)
-    if len(trades.net) and trades.known:
-        rows = breakdowns(trades)
+    rows = breakdowns(view, trades)
+    if rows:
         tables[BREAKDOWNS] = pa.Table.from_pylist(
             [row for group in rows.values() for row in group]
         )
         figures |= breakdown_figures(rows)
+    if len(trades.net) and trades.known:
         figures[DTE_WEEKDAY] = dte_weekday(trades)
     items, found_tables, found_figures = excursions(view)
     return Output(
@@ -231,6 +233,7 @@ ANALYSIS = Analysis(
         COSTS,
         MAE_MFE_CREDIT,
         DTE_WEEKDAY,
+        *(f"{NAME}_{name}_mean" for name in TITLES),
     ),
     compute,
 )

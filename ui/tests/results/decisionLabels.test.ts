@@ -8,6 +8,7 @@ import {
   groupOfItem,
   itemLabel,
   itemPlace,
+  shownIn,
 } from '../../src/results/analysisLabels'
 import { methodText, valueText } from '../../src/results/analysisValues'
 import { tableTitle } from '../../src/results/tableLabels'
@@ -171,6 +172,18 @@ describe("the decision analyses' numbers and figures", () => {
     for (const name of ['charts_leg_mean', 'entry_time', 'entry_dte']) {
       expect(figureLine(name)).toContain('with its 95% interval clustered by day')
     }
+  })
+
+  it('breaks positions down by side, sold or bought, time held and weekday in the Breakdowns tab', () => {
+    const names = ['charts_book_mean', 'charts_direction_mean', 'charts_holding_mean', 'charts_weekday_mean']
+    for (const name of names) {
+      expect(BREAKDOWN_CHARTS).toContain(name)
+      expect(figureLine(name)).toContain('with its 95% interval clustered by day')
+    }
+    expect(figureLine('charts_holding_mean')).toContain('known only at the exit')
+    expect(shownIn('charts_book_mean', [])).toBe(false)
+    expect(shownIn('charts_book_mean', ['charts_book_mean'])).toBe(true)
+    expect(shownIn('charts_weekday_mean', [])).toBe(true)
   })
 
   it('titles each window of the plateau map by its window', () => {
