@@ -59,6 +59,9 @@ impl Strategy<'_> {
         }
         let level = level? as f64 / ONE as f64;
         let from = now.second.checked_sub(grid.point_seconds_at(now.second))?;
+        if book_changed_since(sim, from) {
+            return None;
+        }
         let earlier = Moment {
             second: from,
             ..now
@@ -69,6 +72,16 @@ impl Strategy<'_> {
         let after = gap(self.marked(view, sim, now, CheckOn::Ltp)?);
         Between::crossing(from, before, after)
     }
+}
+
+fn book_changed_since(sim: &Sim<'_>, from: u64) -> bool {
+    let after = i64::try_from(from.saturating_mul(1_000)).unwrap_or(i64::MAX);
+    let filled = sim.fills().iter().any(|fill| fill.ts > after);
+    let leaving = sim
+        .positions()
+        .iter()
+        .any(|position| sim.has_pending(position.leg));
+    filled || leaving
 }
 
 #[cfg(test)]

@@ -138,3 +138,62 @@ fn an_overall_stop_on_a_candle_close_fills_at_the_close() {
     assert_eq!(done.seen, bought_back(OPEN + 120, 16_000));
     assert!(done.between.is_empty());
 }
+
+fn leg_stopped() -> Document {
+    edited(|doc: &mut Value| {
+        for leg in 0..2 {
+            doc["legs"][leg]["reentry"] = Value::Null;
+            doc["legs"][leg]["risk"]["stop_loss"] = Value::Null;
+            doc["legs"][leg]["risk"]["target"] = Value::Null;
+        }
+        doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "pct", "value": 30 });
+        doc["overall_risk"] = json!({
+            "stop_loss": { "type": "mtm", "value_paise": -600_000 },
+            "target": null,
+            "check_on": ltp()
+        });
+        doc["parameters"] = json!({});
+        doc["timing"]["entry"] = json!({ "between": ["09:15:00", "15:00:00"] });
+        doc["entry"] = json!({ "type": "condition", "expr": "spot > 25000", "max_entries": 1 });
+        doc["exit_conditions"] = json!([]);
+    })
+}
+
+#[test]
+fn an_overall_stop_in_a_point_whose_book_changed_has_no_crossing_and_fills_at_the_frame() {
+    let flat = (BELOW, PREMIUM);
+    let rising = [
+        (ABOVE, PREMIUM),
+        (ABOVE, 12_000),
+        (ABOVE, 12_500),
+        (ABOVE, 20_000),
+    ];
+    let minutes = [[flat, flat, flat, (ABOVE, PREMIUM)], rising, [rising[3]; 4]];
+    let bench = Bench::new(leg_stopped(), &minutes);
+    let mut strategy = bench.strategy(Judged::EveryFrame);
+    let (mut sim, mut view) = (bench.sim(), bench.view());
+    strategy.open_expressions(&mut view);
+    for second in bench.seconds.iter().copied() {
+        view.advance(second);
+        sim.fill_pending(&view, second);
+        let mark = sim.mark(&view, second);
+        strategy.step(&mut view, &mut sim, moment(second, mark.realised));
+    }
+    let seen: Vec<Seen> = sim
+        .fills()
+        .iter()
+        .map(|fill| {
+            let second = (fill.ts / 1_000) as u64;
+            (second, fill.leg, fill.side, fill.fill_price, fill.reason)
+        })
+        .collect();
+    let stopped_out = seen
+        .iter()
+        .find(|fill| fill.4 == FillReason::OverallSl)
+        .copied();
+    assert_eq!(
+        stopped_out,
+        Some((OPEN + 120, PUT, Side::Buy, 20_000, FillReason::OverallSl)),
+        "{seen:?}"
+    );
+}
