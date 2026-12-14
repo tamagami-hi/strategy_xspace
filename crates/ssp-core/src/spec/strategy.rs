@@ -127,6 +127,7 @@ pub struct Strategy<'a> {
     pub(super) candle_iv: Option<IvForm>,
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
+    pub(super) risk_suspended: Option<u64>,
 }
 
 impl<'a> Strategy<'a> {
@@ -181,6 +182,7 @@ impl<'a> Strategy<'a> {
             candle_iv: None,
             rate_unknown: Cell::new(false),
             atm_spot: None,
+            risk_suspended: None,
         }
     }
 

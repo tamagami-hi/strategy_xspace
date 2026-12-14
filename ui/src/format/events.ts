@@ -13,6 +13,8 @@ export const EVENTS = [
   ['order', 'Order'],
   ['order_lapsed', 'Order lapsed'],
   ['order_refused', 'Order refused'],
+  ['overall_risk_resumed', 'Overall risk resumed'],
+  ['overall_risk_suspended', 'Overall risk suspended: a leg has no price'],
   ['re_entry_armed', 'Re-entry armed'],
   ['settlement', 'Expiry settlement'],
   ['skip_filter', 'Day skipped by a filter'],

@@ -16,7 +16,7 @@ impl Strategy<'_> {
         if self.closed_all {
             return;
         }
-        let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
+        let Some(marked) = self.judged_mtm(view, sim, now, risk.check_on) else {
             return;
         };
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());

@@ -5,6 +5,7 @@ use super::strategy::{Moment, Strategy};
 use crate::sim::book::Sim;
 use crate::sim::quote::Quotes;
 use crate::view::{Holds, View};
+use serde_json::json;
 
 impl Strategy<'_> {
     pub(super) fn overall_risk<D: Holds>(
@@ -24,7 +25,7 @@ impl Strategy<'_> {
         if ended {
             return;
         }
-        let Some(marked) = self.marked(view, sim, now, risk.check_on) else {
+        let Some(marked) = self.judged_mtm(view, sim, now, risk.check_on) else {
             return;
         };
         let traded = self.legs.iter().any(|leg| leg.first_premium.is_some());
@@ -72,6 +73,58 @@ impl Strategy<'_> {
         self.event(now.second, limit.kind, None, limit.detail);
     }
 
+    pub(super) fn judged_mtm<D: Holds>(
+        &mut self,
+        view: &mut View<'_, D>,
+        sim: &Sim<'_>,
+        now: Moment,
+        check_on: CheckOn,
+    ) -> Option<Marked> {
+        let marked = self.marked(view, sim, now, check_on);
+        if let Some(since) = self.risk_suspended.filter(|_| marked.is_some()) {
+            self.risk_suspended = None;
+            let seconds = now.second.saturating_sub(since);
+            self.event(
+                now.second,
+                "overall_risk_resumed",
+                None,
+                json!({ "seconds": seconds }),
+            );
+        } else if marked.is_none() && self.risk_suspended.is_none() {
+            let unpriced = self.unpriced_legs(view, sim, now.second, check_on);
+            if !unpriced.is_empty() {
+                self.risk_suspended = Some(now.second);
+                let detail = json!({ "legs": unpriced, "check_on": check_on });
+                self.event(now.second, "overall_risk_suspended", None, detail);
+            }
+        }
+        marked
+    }
+
+    fn unpriced_legs<D: Holds>(
+        &self,
+        view: &View<'_, D>,
+        sim: &Sim<'_>,
+        second: u64,
+        check_on: CheckOn,
+    ) -> Vec<String> {
+        if matches!(check_on, CheckOn::CandleClose { .. }) {
+            return Vec::new();
+        }
+        sim.positions()
+            .iter()
+            .filter(|position| {
+                Quotes::at(view, &position.instrument, second)
+                    .and_then(|quote| watched(&quote, check_on, action_of(position.side)))
+                    .is_none()
+            })
+            .filter_map(|position| {
+                let leg = self.rules.document.leg_at(usize::from(position.leg))?;
+                Some(leg.id.clone())
+            })
+            .collect()
+    }
+
     pub(super) fn first_premium(&self) -> Option<i128> {
         self.legs
             .iter()
@@ -103,3 +156,7 @@ impl Strategy<'_> {
         Some(marked)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/overall_suspended.rs"]
+mod tests;

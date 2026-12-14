@@ -81,6 +81,8 @@ describe('what happened', () => {
     ['level_unknown', 'A stop or target level is not known', 'alert'],
     ['entry_missed', 'Entry missed', 'alert'],
     ['square_off', 'Squared off', 'plain'],
+    ['overall_risk_suspended', 'A leg has no price: the overall stops wait', 'alert'],
+    ['overall_risk_resumed', 'The overall stops judge again', 'plain'],
     ['a_kind_to_come', 'a kind to come', 'plain'],
   ])('says %s as "%s"', (kind, title, mood) => {
     expect(one({ events: [event(5, { kind })] })).toMatchObject({ title, mood })
