@@ -30,9 +30,9 @@ export function AdminLotsPage() {
 export function AdminChargesPage() {
   return (
     <CostPage label="Charges">
+      <CostTable spec={CHARGES} />
       <ChargeTies />
       <OneSided />
-      <CostTable spec={CHARGES} />
     </CostPage>
   )
 }
