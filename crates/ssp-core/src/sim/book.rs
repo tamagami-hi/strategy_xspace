@@ -268,7 +268,19 @@ impl<'a> Sim<'a> {
             .count()
     }
 
+    pub fn has_pending_exit(&self) -> bool {
+        self.pending.iter().any(|pending| !pending.opens)
+    }
+
     pub fn fill_pending(&mut self, quotes: &impl Quotes, now: u64) {
+        self.fill_where(quotes, now, false);
+    }
+
+    pub fn fill_exits(&mut self, quotes: &impl Quotes, now: u64) {
+        self.fill_where(quotes, now, true);
+    }
+
+    fn fill_where(&mut self, quotes: &impl Quotes, now: u64, exits_only: bool) {
         if now >= self.context.close_second {
             return;
         }
@@ -276,6 +288,10 @@ impl<'a> Sim<'a> {
         let model = self.context.model;
         let pending = std::mem::take(&mut self.pending);
         for mut waiting in pending {
+            if exits_only && waiting.opens {
+                self.pending.push(waiting);
+                continue;
+            }
             let quote = (waiting.decided < now)
                 .then(|| quotes.at(&waiting.order.instrument, now))
                 .flatten();

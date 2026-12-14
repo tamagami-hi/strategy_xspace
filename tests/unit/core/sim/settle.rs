@@ -220,7 +220,7 @@ fn a_long_call_settles_at_intrinsic_with_exercise_stt_and_explicit_proxy_coverag
 }
 
 #[test]
-fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option_ltp() {
+fn an_expiry_exit_pending_at_the_close_fills_at_its_decision_touch_before_settlement() {
     let date = date!(2026 - 11 - 03);
     let (mut sim, mut script, open, close) = expiry_book(date, Side::Sell);
     let instrument = sim.position(0).unwrap().instrument.clone();
@@ -231,7 +231,8 @@ fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option
     let proxy = proxy_at(date, open, close, Some(2_520_000));
     assert_eq!(sim.settle_expiry(close - 1, &proxy), 0);
     assert!(sim.has_pending(0));
-    assert_eq!(sim.settle_expiry(close, &proxy), 1);
+    assert_eq!(sim.settle_expiry(close, &proxy), 0);
+    assert!(!sim.has_pending(0));
     assert_eq!(
         sim.decide(
             &script,
@@ -244,10 +245,12 @@ fn an_unfilled_expiry_exit_settles_instead_of_using_its_decision_touch_or_option
     );
     let day = sim.close_day();
     assert_eq!(day.fills.len(), 2);
-    assert_eq!(day.fills[1].fill_price, 20_000);
-    assert_eq!(day.fills[1].charges.total(), Some(0));
-    assert!(!day.fills[1].filled_at_decision_touch);
-    assert_eq!(day.totals.net_pnl, Some(-651_249));
+    assert_eq!(day.fills[1].fill_price, 100_000);
+    assert_eq!(day.fills[1].reason, FillReason::TimeExit);
+    assert!(day.fills[1].filled_at_decision_touch);
+    assert!(!day.fills[1].settlement_approximate);
+    assert_eq!(day.trades[0].gross_pnl, Some(-5_850_000));
+    assert!(day.events.iter().all(|event| event.kind != "settlement"));
     assert!(day.events.iter().any(|event| event.kind == "order_refused"));
 }
 

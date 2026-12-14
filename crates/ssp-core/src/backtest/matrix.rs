@@ -307,6 +307,15 @@ pub(super) fn seconds(days: &impl Holds, window: DayWindow) -> Vec<u64> {
         .collect()
 }
 
+pub(super) fn closing_seconds(days: &impl Holds, window: DayWindow) -> Vec<u64> {
+    let all = DayWindow {
+        start: window.end,
+        end: window.close,
+        ..window
+    };
+    seconds(days, all)
+}
+
 pub(super) fn captured(days: &impl Holds, document: &Document, window: DayWindow) -> usize {
     match source_kind(document).filter(|_| !trades_options(document)) {
         None => days.chain().map_or(0, |day| {

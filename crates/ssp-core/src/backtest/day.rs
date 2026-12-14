@@ -117,6 +117,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     pub(super) frames: (usize, usize),
     pub(super) seconds: Vec<u64>,
     next: usize,
+    pub(super) closing: (Vec<u64>, usize),
     pub(super) taken: (usize, usize, usize),
     expiry_closed: bool,
     pub(super) levels: Option<super::level_book::LevelBook>,
@@ -185,6 +186,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             model: setup.model,
         };
         let seconds = super::matrix::seconds(&day, window);
+        let closing = super::matrix::closing_seconds(&day, window);
         let after = seconds.len();
         let mut view = View::new(day.clone(), setup.registry);
         view.share_pricing(setup.pricing.and_then(WavePricing::current));
@@ -206,6 +208,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             frames: (0, after),
             seconds,
             next: 0,
+            closing: (closing, 0),
             taken: (0, 0, 0),
             expiry_closed: false,
             levels: None,
@@ -239,22 +242,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             self.strategy.recheck(&self.view, &mut self.sim, before);
             let fills_before = self.sim.fill_count();
             self.sim.fill_pending(&self.view, t);
-            let mark = self.sim.mark(&self.view, t);
-            let realised = self
-                .realised_before
-                .zip(mark.realised)
-                .and_then(|(before, now)| before.checked_add(now));
-            if let (Some(realised), Some(unrealised)) = (realised, mark.unrealised) {
-                let point = EquityPoint {
-                    ts: (t * 1000) as i64,
-                    date: self.day.date(),
-                    realised,
-                    unrealised,
-                    equity: realised.saturating_add(unrealised),
-                    open_positions: mark.open_positions,
-                };
-                self.curve.push(point, self.sim.fill_count() > fills_before);
-            }
+            let mark = self.mark_at(t, fills_before);
             let now = Moment {
                 realised: mark.realised,
                 ..before
@@ -262,6 +250,9 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             self.strategy.step(&mut self.view, &mut self.sim, now);
             self.note_entry_ivs(fills_before, now);
             self.keep_levels(t, &mark);
+        }
+        if self.next >= self.frames.1 {
+            self.step_closing(second, stop)?;
         }
         if self.sim.holds_expiring() && second >= self.window.close && !self.expiry_closed {
             if stop.load(Ordering::Relaxed) {

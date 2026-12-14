@@ -239,11 +239,7 @@ impl<'a> Strategy<'a> {
         if !self.started && self.entry_day() {
             self.missed();
         }
-        if !self.time_exited && self.exit < self.rules.session_end {
-            view.advance(self.exit);
-            sim.square_off(view, self.exit, FillReason::TimeExit);
-            self.time_exited = true;
-        }
+        self.exit_late(view, sim);
         self.close_expressions(view, sim, now);
         let filtered_by = self.aside.or_else(|| {
             let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
@@ -256,6 +252,14 @@ impl<'a> Strategy<'a> {
             risk_free_rate: self.risk_free_rate.take(),
             day_range: self.breakout.own_range(),
             regime_labels: std::mem::take(&mut self.labels),
+        }
+    }
+
+    pub fn exit_late<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>) {
+        if !self.time_exited && self.exit < self.rules.session_end {
+            view.advance(self.exit);
+            sim.square_off(view, self.exit, FillReason::TimeExit);
+            self.time_exited = true;
         }
     }
 

@@ -154,15 +154,17 @@ impl Sim<'_> {
                 .filter(|priced| priced.second < context.close_second)
             {
                 self.filled(waiting, priced);
-            } else {
-                let kind = if waiting.opens {
-                    "entry_unfilled"
-                } else {
-                    "order_lapsed"
-                };
+            } else if waiting.opens {
                 self.event(
                     context.close_second,
-                    kind,
+                    "entry_unfilled",
+                    Some(&waiting.order),
+                    json!({ "reason": "expiry" }),
+                );
+            } else if let Some((waiting, _)) = self.at_close(waiting) {
+                self.event(
+                    context.close_second,
+                    "order_lapsed",
                     Some(&waiting.order),
                     json!({ "reason": "expiry" }),
                 );

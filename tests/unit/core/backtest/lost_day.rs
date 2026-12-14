@@ -19,8 +19,8 @@ const KNOWN_GROSS: i64 = -695_500;
 
 fn exits_after_the_data_ends() -> Document {
     edited(|json| {
-        json["session"]["end"] = Value::from("15:20:00");
-        json["timing"]["exit_time"] = Value::from("15:19:00");
+        json["session"]["end"] = Value::from("15:40:00");
+        json["timing"]["exit_time"] = Value::from("15:39:00");
     })
 }
 

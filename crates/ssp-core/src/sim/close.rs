@@ -18,11 +18,7 @@ impl Sim<'_> {
         self.settle_expiry(self.context.close_second, &proxy);
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
-            if let Some(priced) = waiting.priced {
-                self.filled(waiting, priced);
-                continue;
-            }
-            if waiting.opens {
+            if waiting.priced.is_none() && waiting.opens {
                 self.event(
                     waiting.decided,
                     "entry_unfilled",
@@ -31,58 +27,17 @@ impl Sim<'_> {
                 );
                 continue;
             }
-            if let Some(last) = waiting.last_touch {
-                let detail = json!({
-                    "delay_seconds": self.context.model.latency(),
-                    "waited_seconds": last.second.saturating_sub(waiting.ready()),
-                });
-                self.event(
-                    last.second,
-                    "filled_before_its_delay",
-                    Some(&waiting.order),
-                    detail,
-                );
-                self.filled(waiting, last);
-                continue;
-            }
-            let touch = match waiting.intent {
-                Intent::Market => Some(decision_touch(&waiting)),
-                Intent::StopMarket { .. } => waiting.triggered.map(|triggered| triggered.touch),
-                Intent::Limit { .. } => None,
-            };
-            let Some(touch) = touch else {
-                self.event(
-                    waiting.decided,
-                    "order_lapsed",
-                    Some(&waiting.order),
-                    json!({}),
-                );
+            if let Some((waiting, lapsed)) = self.at_close(waiting) {
+                if lapsed {
+                    self.event(
+                        waiting.decided,
+                        "order_lapsed",
+                        Some(&waiting.order),
+                        json!({}),
+                    );
+                }
                 self.unfilled(waiting);
-                continue;
-            };
-            let fallback = touch.filter(|_| self.context.model.falls_back_to_decision_touch());
-            if let Some(price) = fallback {
-                let second = waiting.ready();
-                self.event(
-                    waiting.ready(),
-                    "filled_at_decision_touch",
-                    Some(&waiting.order),
-                    json!({}),
-                );
-                self.filled(
-                    waiting,
-                    Filled {
-                        second,
-                        price,
-                        displayed: None,
-                        at_decision_touch: true,
-                        unfilled_at_close: false,
-                        floored_from: None,
-                    },
-                );
-                continue;
             }
-            self.unfilled(waiting);
         }
         self.book_held_entries();
         self.unseen_at_close();
@@ -92,6 +47,58 @@ impl Sim<'_> {
             .gross_pnl
             .zip(self.totals.charges)
             .and_then(|(gross, charges)| gross.checked_sub(charges));
+    }
+
+    pub(super) fn at_close(&mut self, waiting: Pending) -> Option<(Pending, bool)> {
+        if let Some(priced) = waiting.priced {
+            self.filled(waiting, priced);
+            return None;
+        }
+        if let Some(last) = waiting.last_touch {
+            let detail = json!({
+                "delay_seconds": self.context.model.latency(),
+                "waited_seconds": last.second.saturating_sub(waiting.ready()),
+            });
+            self.event(
+                last.second,
+                "filled_before_its_delay",
+                Some(&waiting.order),
+                detail,
+            );
+            self.filled(waiting, last);
+            return None;
+        }
+        let touch = match waiting.intent {
+            Intent::Market => Some(decision_touch(&waiting)),
+            Intent::StopMarket { .. } => waiting.triggered.map(|triggered| triggered.touch),
+            Intent::Limit { .. } => None,
+        };
+        let Some(touch) = touch else {
+            return Some((waiting, true));
+        };
+        let Some(price) = touch.filter(|_| self.context.model.falls_back_to_decision_touch())
+        else {
+            return Some((waiting, false));
+        };
+        let second = waiting.ready();
+        self.event(
+            second,
+            "filled_at_decision_touch",
+            Some(&waiting.order),
+            json!({}),
+        );
+        self.filled(
+            waiting,
+            Filled {
+                second,
+                price,
+                displayed: None,
+                at_decision_touch: true,
+                unfilled_at_close: false,
+                floored_from: None,
+            },
+        );
+        None
     }
 
     pub(super) fn into_day(self) -> Day {

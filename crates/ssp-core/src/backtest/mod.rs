@@ -8,6 +8,7 @@ mod candle_run;
 mod candle_stock;
 pub mod candle_trials;
 mod carry;
+mod closing;
 pub mod day;
 mod day_reads;
 pub mod days;

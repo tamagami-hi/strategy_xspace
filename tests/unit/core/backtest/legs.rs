@@ -159,8 +159,8 @@ fn a_leg_stop_and_the_overall_stop_in_one_second_queue_one_exit_for_the_leg() {
 fn an_exit_due_after_the_window_s_last_captured_second_leaves_the_trade_and_the_day_unknown() {
     let bench = Bench::examples();
     let late = edited(|json| {
-        json["session"]["end"] = Value::from("15:20:00");
-        json["timing"]["exit_time"] = Value::from("15:19:00");
+        json["session"]["end"] = Value::from("15:40:00");
+        json["timing"]["exit_time"] = Value::from("15:39:00");
     });
     let (folder, summary) = bench.run(&late, fields(DAY_1, DAY_1));
     assert_eq!(summary.unwrap().days_traded, 1);
@@ -185,6 +185,6 @@ fn an_exit_due_after_the_window_s_last_captured_second_leaves_the_trade_and_the_
         .collect();
     assert_eq!(
         unfilled,
-        [(ms(time!(15:19:00)), Some(0), r#"{"valued":false}"#)]
+        [(ms(time!(15:39:00)), Some(0), r#"{"valued":false}"#)]
     );
 }
