@@ -168,7 +168,7 @@ fn sessions_before() -> Vec<MarketRow> {
 
 #[test]
 fn a_regime_filter_after_the_run_gives_exactly_the_same_filter_inside_it() {
-    use DayStatus::{Filtered, NoTrade, Traded};
+    use DayStatus::{Filtered, Traded};
     let bench = Bench::examples();
     let rows = sessions_before();
     let extras = Extras {
@@ -182,7 +182,7 @@ fn a_regime_filter_after_the_run_gives_exactly_the_same_filter_inside_it() {
     let (after, inside) = both_ways_with(&bench, &document, &extras);
     let want = [
         (date!(2026 - 10 - 19), Traded),
-        (date!(2026 - 10 - 20), NoTrade),
+        (date!(2026 - 10 - 20), Traded),
         (date!(2026 - 10 - 21), Traded),
         (date!(2026 - 10 - 22), Filtered),
         (date!(2026 - 10 - 23), Filtered),
@@ -200,7 +200,7 @@ fn a_regime_filter_after_the_run_gives_exactly_the_same_filter_inside_it() {
         labels,
         [
             Some("high"),
-            None,
+            Some("mid"),
             Some("mid"),
             None,
             Some("low"),
@@ -233,7 +233,7 @@ fn a_regime_filter_with_no_market_rows_keeps_no_entered_day() {
 #[test]
 fn a_vix_filter_at_the_entry_and_a_dte_filter_after_the_run_give_exactly_the_same_filters_inside_it()
  {
-    use DayStatus::{Filtered, NoTrade, Traded};
+    use DayStatus::{Filtered, Traded};
     let bench = Bench::examples();
     let document = filtered(json!({
         "dte": [0, 1, 2, 3, 4, 5, 6], "weekdays": null, "regimes": null, "excluded_dates": null,
@@ -242,7 +242,7 @@ fn a_vix_filter_at_the_entry_and_a_dte_filter_after_the_run_give_exactly_the_sam
     let (after, inside) = both_ways(&bench, &document);
     let want = [
         (date!(2026 - 10 - 19), Traded),
-        (date!(2026 - 10 - 20), NoTrade),
+        (date!(2026 - 10 - 20), Filtered),
         (date!(2026 - 10 - 21), Filtered),
         (date!(2026 - 10 - 22), Filtered),
         (date!(2026 - 10 - 23), Filtered),
@@ -251,7 +251,7 @@ fn a_vix_filter_at_the_entry_and_a_dte_filter_after_the_run_give_exactly_the_sam
     ];
     assert_eq!(statuses(&after), want);
     assert_eq!(statuses(&inside), want);
-    assert_eq!(after.record.removed_days.get("vix"), Some(&3));
+    assert_eq!(after.record.removed_days.get("vix"), Some(&4));
     assert_eq!(after.metrics.days_total.n, 7);
 }
 

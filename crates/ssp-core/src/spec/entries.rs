@@ -1,9 +1,9 @@
 use super::contracts::Found;
-use super::document::{Action, Entry, MomentumMove, OnUnresolvedLeg};
+use super::document::{Action, Entry, MomentumMove};
+use super::legs_resolved::Tried;
 use super::levels::{moved, moved_by};
 use super::recheck::{Recheck, Trigger};
 use super::strategy::{EntrySeconds, Moment, Strategy};
-use super::strike::Unresolved::{self, LevelUnknown};
 use super::watch::Watch;
 use crate::adjust::filters::filtered_by;
 use crate::registry::attributes::LOT_SIZE;
@@ -13,7 +13,6 @@ use crate::sim::order::Order;
 use crate::view::{Holds, View};
 use serde_json::json;
 
-pub(super) const NO_RISK_FREE_RATE: &str = "no_risk_free_rate";
 const PURGED: &str = "purged";
 
 fn side_of(action: Action) -> Side {
@@ -54,27 +53,35 @@ impl Strategy<'_> {
                 if self.started || t < at {
                     return;
                 }
-                self.started = true;
                 if t > at + self.entry_window() {
+                    self.started = true;
                     self.missed();
                     return;
                 }
+                let Some(tried) = self.captured_legs(view, t) else {
+                    return;
+                };
+                self.started = true;
                 if t > at {
                     self.event(t, "entry_delayed", None, json!({ "seconds": t - at }));
                 }
-                self.start(view, sim, now);
+                self.start(view, sim, now, tried);
             }
             EntrySeconds::Between(start, end) => {
                 if t < start {
                     return;
                 }
                 if !self.started {
-                    self.started = true;
                     if t > end {
+                        self.started = true;
                         self.missed();
                         return;
                     }
-                    self.start(view, sim, now);
+                    let Some(tried) = self.captured_legs(view, t) else {
+                        return;
+                    };
+                    self.started = true;
+                    self.start(view, sim, now, tried);
                 }
                 if t <= end {
                     self.momentum(view, sim, now);
@@ -92,46 +99,16 @@ impl Strategy<'_> {
         self.event(at, "entry_missed", None, detail);
     }
 
-    pub(super) fn resolve_legs<D: Holds>(
+    fn start<D: Holds>(
         &mut self,
         view: &View<'_, D>,
-        second: u64,
-        indices: &[usize],
-    ) -> Vec<(usize, Found)> {
+        sim: &mut Sim<'_>,
+        now: Moment,
+        tried: Tried,
+    ) {
         let document = self.rules.document;
-        let mut resolved = Vec::new();
-        let mut unresolved = false;
-        for index in indices {
-            let Some(leg) = document.leg_at(*index) else {
-                continue;
-            };
-            let found = self
-                .resolve(view, leg, leg.action, second)
-                .and_then(|found| {
-                    self.levels_known(*index)
-                        .then_some(found)
-                        .ok_or(LevelUnknown)
-                });
-            match found {
-                Ok(found) => resolved.push((*index, found)),
-                Err(why) => {
-                    unresolved = true;
-                    self.report_unresolved(second, *index, why);
-                }
-            }
-        }
-        if unresolved && document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
-            self.event(second, "skip_day", None, json!({}));
-            return Vec::new();
-        }
-        resolved
-    }
-
-    fn start<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
-        let document = self.rules.document;
-        let every: Vec<usize> = (0..document.legs.len()).collect();
         let waits = matches!(document.entry, Entry::OverallMomentum { .. });
-        for (index, found) in self.resolve_legs(view, now.second, &every) {
+        for (index, found) in self.settle_legs(now.second, tried) {
             let leg = &document.legs[index];
             let watched_price = self.adopt(index, found, now.second);
             if leg.momentum.is_some() || waits {
@@ -242,19 +219,6 @@ impl Strategy<'_> {
             self.event(second, "lot_disagreement", Some(index), detail);
         }
         watched_price
-    }
-
-    pub(super) fn report_unresolved(&mut self, second: u64, index: usize, why: Unresolved) {
-        let detail = json!({ "reason": why.name() });
-        self.event(second, "unresolved_leg", Some(index), detail);
-        let reported = self
-            .events
-            .iter()
-            .any(|event| event.kind == NO_RISK_FREE_RATE);
-        if why == Unresolved::NoRiskFreeRate && !reported {
-            let detail = json!({ "date": self.rules.date.to_string() });
-            self.event(second, NO_RISK_FREE_RATE, None, detail);
-        }
     }
 
     fn momentum<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {

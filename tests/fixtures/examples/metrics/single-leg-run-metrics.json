@@ -2,17 +2,17 @@
   "avg_day": {
     "n": 7,
     "unit": "paise",
-    "value": -43518.142857142855
+    "value": -45575.57142857143
   },
   "avg_holding_seconds": {
-    "n": 7,
+    "n": 8,
     "unit": "seconds",
-    "value": 14927.142857142857
+    "value": 13061.375
   },
   "avg_loss": {
-    "n": 2,
+    "n": 3,
     "unit": "paise",
-    "value": -435922.192637407
+    "value": -295415.02109715634
   },
   "avg_win": {
     "n": 5,
@@ -28,55 +28,55 @@
   "beta_index": {
     "n": 7,
     "unit": "number",
-    "value": 235794632.23284498
+    "value": 234952494.82058504
   },
   "calmar": {
     "n": 7,
     "unit": "number",
-    "value": -13.69437440229813
+    "value": -14.341810053576241
   },
   "cf_var_95": {
     "n": 7,
     "unit": "paise",
-    "value": 657717.2389330197
+    "value": 658237.9913046501
   },
   "charges": {
-    "n": 14,
+    "n": 16,
     "unit": "paise",
-    "value": 48628
+    "value": 54576
   },
   "charges_by_component": {
-    "n": 14,
+    "n": 16,
     "unit": "paise",
     "value": {
-      "brokerage": 28000,
+      "brokerage": 32000,
       "clearing": 0,
-      "exchange_txn": 4728,
-      "gst": 5894,
+      "exchange_txn": 5098,
+      "gst": 6681,
       "ipft": 1,
-      "sebi_fee": 14,
-      "stamp_duty": 204,
-      "stt": 9788,
+      "sebi_fee": 15,
+      "stamp_duty": 220,
+      "stt": 10562,
       "stt_on_exercise": 0
     }
   },
   "corr_index_oc": {
     "n": 7,
     "unit": "number",
-    "value": 0.9784730416818611
+    "value": 0.9759447568812899
   },
   "corr_vix_change": {
     "n": 7,
     "unit": "number",
-    "value": 0.5008489021328788
+    "value": 0.49455081805078066
   },
   "cost_per_trade": {
-    "n": 7,
+    "n": 8,
     "unit": "paise",
-    "value": 20359.571428571428
+    "value": 37408.625
   },
   "cost_share_of_gross": {
-    "n": 14,
+    "n": 16,
     "unit": "ratio",
     "value": null
   },
@@ -88,7 +88,7 @@
   "days_traded": {
     "n": 7,
     "unit": "count",
-    "value": 6
+    "value": 7
   },
   "drawdowns_top5": {
     "n": 7,
@@ -102,13 +102,22 @@
         "start": "2026-10-23",
         "trading_days": 2,
         "trough": "2026-10-28"
+      },
+      {
+        "calendar_days": 2,
+        "censored": false,
+        "depth": 14402,
+        "recovery": "2026-10-21",
+        "start": "2026-10-19",
+        "trading_days": 2,
+        "trough": "2026-10-20"
       }
     ]
   },
   "edge_ratio": {
-    "n": 7,
+    "n": 8,
     "unit": "number",
-    "value": 0.8201761044481555
+    "value": 0.8189328482643626
   },
   "es_95": {
     "n": 7,
@@ -123,17 +132,17 @@
   "excess_kurtosis": {
     "n": 7,
     "unit": "number",
-    "value": 1.2466722217525206
+    "value": 1.2144301278220064
   },
   "expectancy_day": {
     "n": 7,
     "unit": "paise",
-    "value": -43518.142857142855
+    "value": -45575.57142857143
   },
   "expectancy_trade": {
-    "n": 7,
+    "n": 8,
     "unit": "paise",
-    "value": -43517.46086929014
+    "value": -39877.86301271075
   },
   "gain_to_pain": {
     "n": 7,
@@ -143,7 +152,7 @@
   "gross_pnl": {
     "n": 7,
     "unit": "paise",
-    "value": -189475
+    "value": -192725
   },
   "intraday_max_drawdown": {
     "n": 65,
@@ -158,7 +167,7 @@
   "jarque_bera_p": {
     "n": 7,
     "unit": "number",
-    "value": 0.1584281328704786
+    "value": 0.1655713110439694
   },
   "labels": [
     "charges from unverified rates",
@@ -167,12 +176,12 @@
     "brokerage at least: no freeze quantity in force"
   ],
   "largest_loss_trade": {
-    "n": 7,
+    "n": 8,
     "unit": "paise",
     "value": -691014.719336313
   },
   "largest_win_trade": {
-    "n": 7,
+    "n": 8,
     "unit": "paise",
     "value": 126965.565072344
   },
@@ -199,22 +208,22 @@
     "value": 2
   },
   "mc_loss_streak_p95": {
-    "n": 7,
+    "n": 8,
     "seed": "20261104",
     "unit": "count",
-    "value": 2.0
+    "value": 3.0
   },
   "mc_max_drawdown_p50": {
-    "n": 7,
+    "n": 8,
     "seed": "20261104",
     "unit": "paise",
     "value": 744878.82020247
   },
   "mc_max_drawdown_p95": {
-    "n": 7,
+    "n": 8,
     "seed": "20261104",
     "unit": "paise",
-    "value": 871844.385274814
+    "value": 886245.063291469
   },
   "min_trl": {
     "n": 7,
@@ -224,52 +233,52 @@
   "net_pnl": {
     "n": 7,
     "unit": "paise",
-    "value": -304627
+    "value": -319029
   },
   "net_pnl_per_lot": {
-    "n": 7,
+    "n": 8,
     "unit": "paise",
-    "value": -43518.142857142855
+    "value": -39878.625
   },
   "omega_0": {
     "n": 7,
     "unit": "number",
-    "value": 0.6250684626338637
+    "value": 0.614181589064554
   },
   "payoff_ratio": {
-    "n": 7,
+    "n": 8,
     "unit": "ratio",
-    "value": 0.260240092736728
+    "value": 0.3840171410940099
   },
   "pi": {
     "n": 7,
     "unit": "ratio",
-    "value": 0.8571428571428571
+    "value": 1.0
   },
   "pnl_by_month": {
     "n": 7,
     "unit": "paise",
     "value": {
-      "2026-10": -304627
+      "2026-10": -319029
     }
   },
   "pnl_by_week": {
     "n": 7,
     "unit": "paise",
     "value": {
-      "2026-W43": 507860,
+      "2026-W43": 493458,
       "2026-W44": -812487
     }
   },
   "profit_factor": {
-    "n": 7,
+    "n": 8,
     "unit": "ratio",
-    "value": 0.6506002318418199
+    "value": 0.6400285684900165
   },
   "psr_0": {
     "n": 7,
     "unit": "ratio",
-    "value": 0.34384778873201394
+    "value": 0.3359728936824337
   },
   "psr_benchmark": {
     "n": 7,
@@ -280,57 +289,57 @@
   "recovery_factor": {
     "n": 7,
     "unit": "number",
-    "value": -0.3749315373661363
+    "value": -0.39265735944082797
   },
   "runs_test_p": {
-    "n": 7,
+    "n": 8,
     "unit": "number",
-    "value": 0.8792572071248309
+    "value": 0.3030769972966254
   },
   "sharpe": {
     "n": 7,
     "unit": "number",
-    "value": -2.312051718608651
+    "value": -2.4237595743622644
   },
   "sharpe_lo": {
     "n": 7,
     "unit": "number",
-    "value": -2.1180924484724653
+    "value": -2.238671250413161
   },
   "sharpe_se_lo": {
     "n": 7,
     "unit": "number",
-    "value": 0.37993493119507155
+    "value": 0.38012938276855046
   },
   "sharpe_se_mo": {
     "n": 7,
     "unit": "number",
-    "value": 0.35970321212465245
+    "value": 0.35794267944284486
   },
   "skew": {
     "n": 7,
     "unit": "number",
-    "value": -1.664315181197051
+    "value": -1.6474772314682693
   },
   "slippage_measured": {
-    "n": 14,
+    "n": 16,
     "unit": "paise",
-    "value": 27365
+    "value": 172965
   },
   "slippage_pct": {
-    "n": 14,
+    "n": 16,
     "unit": "paise",
-    "value": 66524
+    "value": 71728
   },
   "sortino": {
     "n": 7,
     "unit": "number",
-    "value": -2.6240189975780313
+    "value": -2.7474972492056304
   },
   "sqn": {
-    "n": 7,
+    "n": 8,
     "unit": "number",
-    "value": -0.37521793863187414
+    "value": -0.39676773674365656
   },
   "ssp_schema": 1,
   "streak_loss_days": {
@@ -339,7 +348,7 @@
     "value": 2
   },
   "streak_loss_trades": {
-    "n": 7,
+    "n": 8,
     "unit": "count",
     "value": 1
   },
@@ -349,14 +358,14 @@
     "value": 3
   },
   "streak_win_trades": {
-    "n": 7,
+    "n": 8,
     "unit": "count",
-    "value": 4
+    "value": 3
   },
   "t_stat_nw": {
     "n": 7,
     "unit": "number",
-    "value": -0.3773795533818978
+    "value": -0.3974539958596228
   },
   "tail_ratio": {
     "n": 7,
@@ -366,22 +375,22 @@
   "time_under_water": {
     "n": 7,
     "unit": "ratio",
-    "value": 0.2857142857142857
+    "value": 0.42857142857142855
   },
   "trades": {
-    "n": 7,
+    "n": 8,
     "unit": "count",
-    "value": 7
+    "value": 8
   },
   "ulcer_index": {
     "n": 7,
     "unit": "number",
-    "value": 0.6210085479098841
+    "value": 0.6211039694948711
   },
   "ulcer_performance": {
     "n": 7,
     "unit": "number",
-    "value": -35.83364902930319
+    "value": -37.52200854384082
   },
   "var_95": {
     "n": 7,
@@ -394,23 +403,23 @@
     "value": 656843.3
   },
   "win_days_share": {
-    "n": 6,
-    "unit": "ratio",
-    "value": 0.6666666666666666
-  },
-  "win_rate": {
     "n": 7,
     "unit": "ratio",
-    "value": 0.7142857142857143
+    "value": 0.5714285714285714
+  },
+  "win_rate": {
+    "n": 8,
+    "unit": "ratio",
+    "value": 0.625
   },
   "win_rate_ci": {
     "ci": [
-      0.29042086373734244,
-      0.9633074338239145
+      0.24486321636655134,
+      0.9147665858627463
     ],
-    "n": 7,
+    "n": 8,
     "unit": "ratio",
-    "value": 0.7142857142857143
+    "value": 0.625
   },
   "worst_day": {
     "date": "2026-10-28",

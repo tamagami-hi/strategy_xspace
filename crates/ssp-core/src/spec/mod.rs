@@ -19,6 +19,7 @@ pub mod in_force;
 pub mod in_force_lines;
 pub mod issue;
 pub mod json;
+mod legs_resolved;
 pub mod levels;
 mod ohlc;
 #[cfg(test)]

@@ -119,7 +119,7 @@ fn a_stock_future_runs_without_a_chain_and_never_uses_an_index_lot_or_charge() {
 
 #[test]
 fn zero_selection_prices_and_missing_slots_do_not_fabricate_whole_run_fills() {
-    for (case, slot) in [("zero", "current"), ("slot", "far"), ("missing", "current")] {
+    for (case, slot) in [("slot", "far"), ("missing", "current")] {
         let bench = Bench::new(case);
         let (folder, result) = bench.run(&document(false, slot), FIRST);
         assert!(result.is_ok(), "{case}: {result:?}");
@@ -127,6 +127,16 @@ fn zero_selection_prices_and_missing_slots_do_not_fabricate_whole_run_fills() {
         assert!(fills.is_empty() && trades.is_empty());
         assert_eq!(days[0].trades, 0);
     }
+    let bench = Bench::new("zero");
+    let (folder, result) = bench.run(&document(false, "current"), FIRST);
+    assert!(result.is_ok(), "zero: {result:?}");
+    let (fills, _, _) = rows(&folder);
+    let retried = unix_second(FIRST, time!(09:15:02)) as i64 * 1000;
+    let entry = fills
+        .iter()
+        .find(|f| f.reason == FillReason::Entry)
+        .unwrap();
+    assert_eq!((entry.decision_ts, entry.fill_price), (retried, 10_020));
 }
 
 #[test]

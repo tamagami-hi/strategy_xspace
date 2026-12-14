@@ -67,7 +67,7 @@ fn a_single_leg_s_open_p_and_l_read_from_the_second_path_is_its_own_excursion() 
         path: &path,
         intraday: true,
     };
-    assert_eq!(trades.len(), 7);
+    assert_eq!(trades.len(), 8);
     let joined = Joined::of(&files);
     for trade in &trades {
         assert_eq!(

@@ -135,9 +135,42 @@ fn an_entry_at_a_second_not_captured_waits_at_most_a_minute_and_says_so() {
 }
 
 #[test]
-fn an_unresolved_leg_skips_the_day_or_only_itself() {
+fn an_entry_at_a_frame_with_an_atm_price_unknown_tries_again_at_the_next_frame() {
     let bench = Bench::examples();
     let (folder, summary) = bench.run(&example(), fields(NO_ENTRY_PRICE, NO_ENTRY_PRICE));
+    assert_eq!(summary.unwrap().days_traded, 1);
+    let retried = ms(NO_ENTRY_PRICE, time!(09:20:01));
+    let events = events_of(folder.path());
+    assert_eq!(
+        events[0],
+        (
+            retried,
+            "entry_delayed".to_string(),
+            None,
+            r#"{"seconds":1}"#.to_string()
+        )
+    );
+    assert!(
+        events
+            .iter()
+            .all(|e| e.1 != "unresolved_leg" && e.1 != "skip_day")
+    );
+    let entries: Vec<(i64, Side)> = fills_of(folder.path())
+        .into_iter()
+        .filter(|fill| fill.4 == FillReason::Entry)
+        .map(|fill| (fill.1, fill.2))
+        .collect();
+    assert_eq!(entries, [(retried, Side::Sell), (retried, Side::Sell)]);
+}
+
+fn unlisted_ce(json: &mut Value) {
+    json["legs"][0]["strike"] = json!({ "type": "exact_strike", "strike_paise": 2_499_900 });
+}
+
+#[test]
+fn an_unresolved_leg_skips_the_day_or_only_itself() {
+    let bench = Bench::examples();
+    let (folder, summary) = bench.run(&edited(unlisted_ce), fields(NO_ENTRY_PRICE, NO_ENTRY_PRICE));
     assert_eq!(summary.unwrap().days_traded, 0);
     assert_eq!(fills_of(folder.path()), []);
     let at = ms(NO_ENTRY_PRICE, time!(09:20:00));
@@ -148,12 +181,15 @@ fn an_unresolved_leg_skips_the_day_or_only_itself() {
                 at,
                 "unresolved_leg".to_string(),
                 Some(0),
-                r#"{"reason":"price_unknown"}"#.to_string()
+                r#"{"reason":"strike_not_listed"}"#.to_string()
             ),
             (at, "skip_day".to_string(), None, "{}".to_string()),
         ]
     );
-    let others = edited(|json| json["on_unresolved_leg"] = Value::from("skip_leg"));
+    let others = edited(|json| {
+        unlisted_ce(json);
+        json["on_unresolved_leg"] = Value::from("skip_leg");
+    });
     let (folder, _) = bench.run(&others, fields(NO_ENTRY_PRICE, NO_ENTRY_PRICE));
     assert_eq!(
         fills_of(folder.path()),
