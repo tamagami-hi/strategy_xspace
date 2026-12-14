@@ -10290,8 +10290,14 @@
         {
           "id": "18",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "13cab3d",
+          "also": [
+            "13d0b2b",
+            "93fc82b",
+            "9d061c6",
+            "d32717a"
+          ],
           "brief": "Row 44's answers' fixes (board row 45, docs/engine/reports/2026-12-14/row-44-answers.md): K1 the seed step re-reads every stored NSE file once; K2 SIM-6 restated, a stock future held to expiry charged as a delivery; K3 a missing India VIX minute is unknown, no forward fill; K5 POST /replays takes an optional run_id and the server checks the date against the run's days; K6 sim/settle.rs under 400 lines.",
           "cites": [
             "SIM-6",
@@ -10302,7 +10308,8 @@
           "accept": [
             "After the seed an NSE day read before it holds its OPTSTK lots, no earlier row changed",
             "A stock future held to expiry pays delivery STT on each side"
-          ]
+          ],
+          "landedAt": "2026-12-14T16:00:36.242Z"
         },
         {
           "id": "6 close",
@@ -11502,15 +11509,20 @@
         {
           "id": "10",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "801611f",
+          "also": [
+            "4eacae6",
+            "e997515"
+          ],
           "brief": "K4 (board row 45, Q233): Holding::instrument() and margin's kind_of take an option's kind from the exchange classifier, so a stock option is never priced or margined as an index's.",
           "cites": [
             "ANA-39"
           ],
           "accept": [
             "A stock option's margin reads its own SPAN contract"
-          ]
+          ],
+          "landedAt": "2026-12-14T16:00:36.633Z"
         },
         {
           "id": "6 close",
@@ -11585,16 +11597,80 @@
         {
           "id": "4",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "83b5cdb",
+          "also": [
+            "42ae0cb",
+            "512f14a",
+            "63e3868",
+            "884a732",
+            "895316a",
+            "a9e2efa",
+            "e92bbfe",
+            "fd75ebd"
+          ],
           "brief": "The local review's fixes L1 to L8 and ANA-42 (board row 47, docs/engine/reports/2026-12-14/round-7-answers.md): the adjustment scored against holding on with the stopped leg's prices from a market read; the trading clock's share from nights before the entry; the duplicate Calmar dropped; the edge windows by exit day; 'no level fired'; lots from each position's own entry fills; analysisLabels.ts under 400 lines; the docs.",
           "cites": [
             "ANA-42",
             "ANA-12"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read",
+              "to": "E7:6 the holding-on counterfactual"
+            }
+          ],
+          "landedAt": "2026-12-14T16:00:43.513Z"
         },
         {
           "id": "5",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "close"
+        },
+        {
+          "id": "6 the holding-on counterfactual",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ANA-42 (Q243): an adjustment scored against holding on, the original position held to its own exit with no stop and no added leg; the stopped leg's prices after its stop from a market read, as the attribution's are. Board row 47's last part.",
+          "cites": [
+            "ANA-42"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E8",
+      "stage": "E",
+      "group": "engine",
+      "name": "the Rust audit of 2026-12-14",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 the audit's fix round",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The Duet Rust audit's fixes (review of claude/strategy-space-work at 9b4fd5d), after board rows 45 and 47 land. Board row 48."
+        },
+        {
+          "id": "2 the audit's answers",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Rows 244 to 248 (docs/engine/reports/2026-12-14/rust-audit-answers.md): a trading-session DTE beside calendar DTE (SPEC-27); a crossing compares with the last fully known pair, each cross carrying its gap, the report listing days with gaps (SPEC-28); an order above the freeze quantity charged per slice (SIM-29, C2's freeze table); the manual book's charges as an option (PRJ-19). Board row 48.",
+          "cites": [
+            "SPEC-27",
+            "SPEC-28",
+            "SIM-29",
+            "PRJ-19"
+          ]
+        },
+        {
+          "id": "3 close",
           "track": "main",
           "status": "planned",
           "also": [],
@@ -12199,6 +12275,22 @@
     {
       "commit": "db5905e",
       "note": "the answers to rows 236 to 243 and the board after round 8"
+    },
+    {
+      "commit": "88ee7f8",
+      "note": "CLAUDE.md's standing block after round 8 landed"
+    },
+    {
+      "commit": "40ce00d",
+      "note": "the second analytics review of 2026-12-14, as the operator's copy (the cloud's, taken onto main)"
+    },
+    {
+      "commit": "c199504",
+      "note": "the answers to the Rust audit's questions, rows 244 to 248, and the board's row 48"
+    },
+    {
+      "commit": "1cae587",
+      "note": "the board: rows 45 and 47 landed, and round 9's line"
     }
   ]
 }

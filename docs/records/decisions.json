@@ -877,10 +877,10 @@
       "section": "3. The simulator",
       "text": "Exercise STT is charged on the intrinsic value for an index option, which settles in cash: a long option settled in the money pays stt_on_exercise on (settlement price − strike) × quantity for a call and (strike − settlement price) × quantity for a put, NSE's definition and the statute's wording, not its procedure note's settlement price; shorts and worthless options pay none. A stock derivative held to expiry settles by delivery of shares, a stock option in the money and a stock future alike: each side of the delivery (the long and the short) pays STT at the equity delivery rate, 0.1% of settlement price × quantity, and the purchaser of the shares pays stamp duty at 0.015%, with no exercise STT; seeded as unverified rows naming their sources, checked against NSE's circular before the live deploy (row 33, Q216, Q228).",
       "since": "2026-12-14",
-      "status": "built in B4 (bf03d30) for index options; a stock option's delivery in round 7 (796b8d6); a stock future's by K2 (E1 T18)",
-      "state": "partly built",
+      "status": "built: index options in B4 (bf03d30); a stock option's delivery in E1 T16 (796b8d6); a stock future's in E1 T18 (9d061c6); the rows stay unverified until NSE's circular is read",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T13:20:16.322Z",
+      "on": "2026-12-14T16:01:00.057Z",
       "said": "Yes, as a delivery (Recommended)",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
@@ -889,6 +889,12 @@
       },
       "confirmed": {
         "at": "2026-12-14T13:20:24.636Z"
+      },
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T16:01:00.057Z"
       }
     },
     {
@@ -1026,10 +1032,10 @@
       "section": "3. The simulator",
       "text": "**Lot sizes are kept day by day** for every contract of the underlyings StrategySpace holds, each day's row naming its source file. **Dhan's `api-scrip-master-detailed.csv` is the authority for lots** (no credential, SAF-1 stands): it is downloaded at 09:00 IST each market day, tried again until it succeeds or the session closes, and kept whole and compressed under `/srv/data/STRATEGY_SPACE/lots/dhan/`, and on every day it was downloaded its lot stands for every contract it lists, NSE's and BSE's, and for each stock's cash lot. **NSE's own contract file** (`NSE_FO_contract_DDMMYYYY.csv.gz`, stored each trading day with the SPAN files since 2026-09-01) is matched against it: where both give a contract's lot for a day and differ, Dhan's stands and the admin is shown the disagreement. Dhan keeps no past files, so on a day with no Dhan file (every day before the first download) or a contract Dhan does not list, NSE's file gives the lot, and then only when its MinLot and NewBrdLotQty agree; a contract whose two columns differ gets no NSE lot that day and is named in that day's `nse_lots_read` event under \"unequal\". `lot_sizes`, by first expiry, stays the authority a run reads and is kept current from these rows. The admin sees each day's lots by date with their sources, the downloads and the disagreements, and can download Dhan's file at once. An equity's lot comes from Dhan's row for that stock; the earliest row also stands for earlier archived days. A failed download changes nothing and tells the admin.",
       "since": "2026-12-03",
-      "status": "replaced 2026-12-03: D59 built NSE first (fa8b54d to b4267c7); Dhan first, NSE matched against it, is not built",
-      "state": "partly built",
+      "status": "built: lots day by day in D59, Dhan first with NSE matched in D64, stock options' lots in E1 T11 and T16 (c662195), the seed's one re-read of NSE's files in E1 T18 (13cab3d)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T03:11:55.841Z",
+      "on": "2026-12-14T16:01:00.375Z",
       "said": "Asked which of NSE's MinLot and NewBrdLotQty is a contract's lot when they differ (Q-84), recommended neither: \"Yes, all four\", then \"well for 84, as we are downloading dhan instrument csv take that as authoritative for lots.\" and \"and we can match what the nse side says.\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -1053,7 +1059,13 @@
         "docs/engine/next/simulator.md",
         "docs/plans/next/data-model.md",
         "docs/manual/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T16:01:00.375Z"
+      }
     },
     {
       "id": "ENG-10",
@@ -4369,10 +4381,10 @@
       "group": "engine",
       "text": "Greek P&L attribution runs with every run, a minutes-only run too, worked out once per run on its base view: a per-second day from the archive, a candle day from the 1MIN files whatever the run's timeframe (an option from the chain file with the IV in the run's candles.iv form, sticky-strike as ANA-13; a future or equity leg from its own FUTURES or EQUITY minute file, all delta), each day naming its source. It explains the gross P&L: an adjustment reads its run's attribution kept to its own days, its residual the base view's, and its slippage percentage stays below the gross beside the charges, as adjust moves only the net; it queues no market read. A day only a coarse timeframe's own file holds, or a strike the day's chain file doesn't list, is unknown and says why; a candle day never reads \"no market data\". Coarse-timeframe attribution from its own files is built later, only if a strategy needs it (Q149, Q207, Q208, Q221, Q222).",
       "since": "2026-12-14",
-      "status": "partly built in round 6: E6 T5 (78eab38, e77cd59, c248366); a future or equity leg on a candle day by E6 T9 (J8)",
-      "state": "partly built",
+      "status": "built in E6 T5 (78eab38, e77cd59, c248366), T9 (609bf15, a leg's own minute file) and T10 (801611f, e997515: the kind from the run); a coarse timeframe's own-file attribution only if a strategy needs it",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T05:32:09.391Z",
+      "on": "2026-12-14T16:01:00.722Z",
       "said": "both the seconds and minutes data should have these, if any strategy is so required for the higher time frames, we will make it later. but i think the 1min timeframe can contribute the results to the higher timeframes, you should look into it.",
       "via": {
         "session": "21532c89-5c5b-475d-a011-3884a244d708",
@@ -4386,7 +4398,13 @@
         "An adjustment's attribution equals the base view's over the adjustment's days and queues no market read",
         "A minutes-only run and a hybrid run's candle days get attribution from the 1MIN files, named as minutes",
         "A strike outside the day's chain file is unknown and says why"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T16:01:00.722Z"
+      }
     },
     {
       "id": "ANA-40",
@@ -4681,10 +4699,10 @@
       "group": "engine",
       "text": "A replay follows a strategy on a candle day by the same rules as that day's minutes-only run (SIM-19's crossing walk, SIM-20, SIM-25 to SIM-27, SPEC-25's VWAP), so it equals that day's minutes run, and every part of the page that shows the strategy says the day is minute data. Opened from a run it takes the run's candle settings (bar_timeframe, candles.path, candles.slippage_paise, candles.iv); from the picker, the picker asks for them as run setup does, with no defaults (UI-17, rule 7). SIM-16's refusal of a strategy on a candle day in the replay ends (Q210).",
       "since": "2026-12-13",
-      "status": "decided, not built: E1 T15 (row 43, H3 of the round-6 answers)",
-      "state": "decided, not built",
+      "status": "built in E1 T15 (031a1dd), T17 (e441a6a, a stock strategy and a hybrid run's day) and T18 (93fc82b, a run's other date checked)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T18:33:39.190Z",
+      "on": "2026-12-14T16:01:01.068Z",
       "said": "Yes, the replay should follow strategies on candle days, using the same rules as that day's minutes-only run, and it should be clearly labelled as minute data.",
       "via": {
         "session": "1e23c65f-1b35-4873-a6bc-2935014fbf44",
@@ -4698,17 +4716,23 @@
         "A candle day's replay with a strategy gives the same fills, P&L and events as that day's minutes-only run",
         "The replay page says the day is minute data wherever it shows the strategy",
         "The WAITS_FOR_OHLC and ON_CANDLES refusals are gone"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T16:01:01.068Z"
+      }
     },
     {
       "id": "ENG-13",
       "group": "engine",
       "text": "Stock-option lot and charge rows are never written by a migration. They are entered only after a deploy has passed its health gate, by a seed step, as ENG-11's rows are, and Dhan's daily import and NSE's imports add stock-option lots only once that step's setting is set; the seed step also re-reads every stored NSE file once (Q227); the test stack takes them the same way after its own deploy. The release before (bf7394333, 0.1.1-dev.1281, live; the test stack's b8ba1498a) refuses its whole tables read on an instrument kind it does not know, and a failed health gate rolls back automatically while the database stays, so rule 9 holds only if no such row exists at that moment. The deploy doc says a rollback below this release first deletes the stock_option rows (Q215, Q227, Q229).",
       "since": "2026-12-14",
-      "status": "built in round 7 (b059d3d, J1); the NSE re-read by K1 (E1 T18); the seed step in the deploy window is local",
-      "state": "partly built",
+      "status": "built in E1 T16 (b059d3d) and T18 (13cab3d, the NSE re-read); the seed step itself runs after the health gate, on the test stack and in the live deploy window (local)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T13:20:16.682Z",
+      "on": "2026-12-14T16:01:01.449Z",
       "said": "Hold them (Recommended)",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
@@ -4721,7 +4745,13 @@
       "accept": [
         "The database after every migration holds no stock_option row",
         "The deploy doc names the seed step after the health gate and the rollback's deletion of the stock_option rows"
-      ]
+      ],
+      "statusVia": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-14T16:01:01.449Z"
+      }
     },
     {
       "id": "ANA-42",
@@ -4744,6 +4774,70 @@
       "accept": [
         "A stop at -2R that opens a leg making +0.5R reads -1.5R against holding on when the stopped leg would have recovered"
       ]
+    },
+    {
+      "id": "SPEC-27",
+      "group": "engine",
+      "text": "Strategies may use a trading-session DTE: the trading sessions left to the expiry, counted from the holiday table, for filters and conditions; calendar DTE (ENG-9) stays for IV and Greeks. Each strategy chooses which DTE it uses; stored runs stay on calendar DTE so their results don't change. When Tuesday's expiry moves to Monday because of a holiday, Monday is session DTE 0 and Friday is session DTE 1. A day whose sessions the holiday table doesn't cover reads its session DTE unknown, naming the missing year (row 244).",
+      "since": "2026-12-14",
+      "status": "decided, not built: board row 48",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-14T15:19:40.395Z",
+      "said": "Row 244: Add a trading-session DTE, counted from the holiday table, for filters and conditions, and keep calendar DTE for IV and Greeks. Each strategy chooses which DTE it uses. Stored runs stay on calendar DTE so their results don't change. Example: when Tuesday's expiry moves to Monday because of a holiday, Monday is session DTE0 and Friday is session DTE1.",
+      "via": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "id": "SPEC-28",
+      "group": "engine",
+      "text": "A crossing compares with the last fully known pair: a cross fires at the first fully known second after a gap if the two sides swapped since the last second where both were known, within the same session; nothing is filled in (rule 5). Each fired cross carries its gap length, and the run report lists the days on which a cross fired across a gap with each day's longest such gap, longest first, with no invented threshold (row 245).",
+      "since": "2026-12-14",
+      "status": "decided, not built: board row 48",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-14T15:19:40.865Z",
+      "said": "Row 245: Go with the recommended answer, the last known pair. A cross fires at the first fully known second after a gap if the sides swapped, within the same session, and nothing is filled in. Also tag each fired cross with its gap length, and have the run report flag days with long gaps.",
+      "via": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "id": "SIM-29",
+      "group": "engine",
+      "text": "An order above the exchange's freeze quantity fills as now, at the same touch, and counts for brokerage as ceil(quantity / freeze quantity) orders, as a broker's auto-slicing does; the fill says how many slices it was charged as. A contract with no freeze quantity in force for the day is charged as one order, its brokerage marked a floor and its freeze quantity named unknown (row 246; it decides C2's freeze-table fix).",
+      "since": "2026-12-14",
+      "status": "decided, not built: board row 48",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-14T15:19:41.329Z",
+      "said": "Split, charge per slice (Recommended)",
+      "via": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "id": "PRJ-19",
+      "group": "plans",
+      "text": "The option simulator's manual book keeps PRJ-11's fills (the last traded price of the second, no delay, no slippage) and can show charges (STT, the exchange's, SEBI's, stamp duty, GST and a chosen brokerage plan, from the tables a run reads), off until turned on, so its P&L can read net of costs (row 248).",
+      "since": "2026-12-14",
+      "status": "decided, not built: board row 48",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-14T15:19:41.827Z",
+      "said": "Keep PRJ-11, add charges as an option (Recommended)",
+      "via": {
+        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "track": "main",
+        "agent": "claude-opus"
+      }
     }
   ],
   "replaced": [
