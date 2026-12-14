@@ -28,8 +28,17 @@ function percentageText(pnl: ReplayPnl | null) {
   return pnl.slippage_pct_paise === null ? 'unset' : formatRupees(pnl.slippage_pct_paise)
 }
 
-function chargesBasis(fills: number, plan: string | null) {
-  return `${counted(fills, 'fills')} · ${plan === null ? 'excl. brokerage' : `brokerage by ${plan}`}`
+const FLOOR = 'no freeze quantity in force'
+
+function brokerageText(plan: string | null, atLeast: boolean) {
+  if (plan === null) {
+    return 'excl. brokerage'
+  }
+  return atLeast ? `brokerage at least, by ${plan}: ${FLOOR}` : `brokerage by ${plan}`
+}
+
+function chargesBasis(fills: number, plan: string | null, atLeast: boolean) {
+  return `${counted(fills, 'fills')} · ${brokerageText(plan, atLeast)}`
 }
 
 export function netSoFar(pnl: ReplayPnl | null): number | null | undefined {
@@ -42,7 +51,10 @@ export function netSoFar(pnl: ReplayPnl | null): number | null | undefined {
 
 function netBasis(pnl: ReplayPnl | null, plan: string | null) {
   const taken = typeof pnl?.slippage_pct_paise === 'number' ? 'after charges and slippage %' : 'after charges'
-  return plan === null ? `${taken}, excl. brokerage` : taken
+  if (plan === null) {
+    return `${taken}, excl. brokerage`
+  }
+  return pnl?.brokerage_at_least === true ? `at most, ${taken}` : taken
 }
 
 export function PnlCard({ pnl, fills, plan }: { pnl: ReplayPnl | null; fills: number; plan: string | null }) {
@@ -59,7 +71,7 @@ export function PnlCard({ pnl, fills, plan }: { pnl: ReplayPnl | null; fills: nu
       <div className={styles.figures}>
         <Figure label="Realised" value={money(pnl?.realised_paise)} tone={toneOf(pnl?.realised_paise)} />
         <Figure label="Unrealised" value={money(pnl?.unrealised_paise)} tone={toneOf(pnl?.unrealised_paise)} />
-        <Figure label="Charges" value={money(pnl?.charges_paise)} basis={chargesBasis(fills, plan)} />
+        <Figure label="Charges" value={money(pnl?.charges_paise)} basis={chargesBasis(fills, plan, pnl?.brokerage_at_least === true)} />
       </div>
     </div>
   )

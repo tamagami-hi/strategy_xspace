@@ -1,5 +1,5 @@
 use super::as_a_run::{Setup, the_same_end};
-use super::attached::{attached_on, post};
+use super::attached::{attached_on, post, seek};
 use crate::limits::support::{Ready, ready};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -113,5 +113,29 @@ async fn a_plan_that_does_not_exist_is_refused() {
     assert_eq!(reply.status, 400, "{}", reply.text);
     let field = &reply.body["error"]["details"][0]["path"];
     assert_eq!(field, "brokerage_plan_id", "{}", reply.text);
+    ready.work.app.stop().await;
+}
+
+async fn pnl_at_middle(ready: &Ready, plan: Value) -> Value {
+    let work = &ready.work;
+    let mut asked = attached_on(work.strategy, DAY);
+    asked["strategy"]["brokerage_plan_id"] = plan;
+    let reply = post(&work.app, &work.owner, asked).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    let id = reply.body["replay_id"].as_str().unwrap().to_string();
+    let grid = &reply.body["grid"];
+    let first = grid["first_ts"].as_u64().unwrap();
+    let middle = first + (grid["last_ts"].as_u64().unwrap() - first) / 2;
+    seek(work, &id, middle).await["pnl"].clone()
+}
+
+#[tokio::test]
+async fn the_state_says_a_plan_s_brokerage_is_at_least_while_no_freeze_is_in_force() {
+    let ready = ready().await;
+    let plan = plan_from(&ready, "Flat", "2026-10-01").await;
+    let planned = pnl_at_middle(&ready, plan).await;
+    assert_eq!(planned["brokerage_at_least"], json!(true), "{planned}");
+    let unplanned = pnl_at_middle(&ready, Value::Null).await;
+    assert_eq!(unplanned["brokerage_at_least"], json!(false), "{unplanned}");
     ready.work.app.stop().await;
 }

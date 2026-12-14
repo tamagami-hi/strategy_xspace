@@ -70,6 +70,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             charges: self.sim.charges_paise(),
             slippage: self.sim.spread_slippage(),
             pct_slippage: self.pct_slippage(),
+            brokerage_floor: self.sim.brokerage_floor(),
         }
     }
 

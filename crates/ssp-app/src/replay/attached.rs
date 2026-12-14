@@ -375,6 +375,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
             "charges_paise": state.charges,
             "slippage_paise": state.slippage,
             "slippage_pct_paise": state.pct_slippage,
+            "brokerage_at_least": state.brokerage_floor,
         })
     }
 

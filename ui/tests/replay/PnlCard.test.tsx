@@ -69,6 +69,12 @@ describe('PnlCard', () => {
     expect(figure('Net so far')).not.toHaveTextContent('excl. brokerage')
   })
 
+  it('says the brokerage is at least and the net at most while no freeze quantity is in force', () => {
+    render(<PnlCard pnl={{ ...PNL, brokerage_at_least: true }} fills={3} plan="the flat plan" />)
+    expect(figure('Charges')).toHaveTextContent('3 fills · brokerage at least, by the flat plan: no freeze quantity in force')
+    expect(figure('Net so far')).toHaveTextContent('at most, after charges and slippage %')
+  })
+
   it('names no slippage % in the net of a version that sets none', () => {
     render(<PnlCard pnl={{ ...PNL, slippage_pct_paise: null }} fills={3} plan={null} />)
     expect(figure('Net so far')).toHaveTextContent('after charges, excl. brokerage')

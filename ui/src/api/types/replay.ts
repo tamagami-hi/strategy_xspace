@@ -88,6 +88,7 @@ export interface ReplayPnl {
   charges_paise: number | null
   slippage_paise: number | null
   slippage_pct_paise: number | null
+  brokerage_at_least?: boolean
 }
 export interface ReplayState {
   ts: number

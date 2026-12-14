@@ -9,6 +9,7 @@ use ssp_core::backtest::run::base_view_settings;
 use ssp_core::backtest::session::exchange;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::positions::Books;
+use ssp_core::metrics::report::BROKERAGE_FLOOR;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, Unknowns, unknowns};
 use ssp_core::registry::table::Registry;
 use ssp_core::results::daily::DailyRow;
@@ -132,6 +133,12 @@ fn left_out_by(
         .collect())
 }
 
+fn floored(metrics: &Value) -> bool {
+    metrics["labels"]
+        .as_array()
+        .is_some_and(|labels| labels.contains(&json!(BROKERAGE_FLOOR)))
+}
+
 pub fn unended_pnl() -> Value {
     json!({
         "realised_paise": null,
@@ -207,6 +214,7 @@ pub fn ended_of(
         "charges_paise": value("charges"),
         "slippage_paise": value("slippage_measured"),
         "slippage_pct_paise": value("slippage_pct"),
+        "brokerage_at_least": floored(&traded),
     });
     Ok(Ended { end, pnl })
 }

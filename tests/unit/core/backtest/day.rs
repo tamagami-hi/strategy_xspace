@@ -287,3 +287,13 @@ fn the_trades_so_far_are_those_closed_then_each_open_position_with_no_exit() {
         assert_eq!(named(trade), named(ended));
     }
 }
+
+#[test]
+fn the_state_says_brokerage_is_a_floor_once_a_fill_is_charged_with_no_freeze_in_force() {
+    let fixture = fixture();
+    let mut day = fixture.open();
+    day.step_to(at(time!(09:20:00)), &go()).unwrap();
+    assert!(!day.state().brokerage_floor);
+    day.step_to(at(time!(09:20:01)), &go()).unwrap();
+    assert!(day.state().brokerage_floor);
+}

@@ -11,6 +11,7 @@ pub struct DayState {
     pub charges: Option<i64>,
     pub slippage: Option<i64>,
     pub pct_slippage: Option<i64>,
+    pub brokerage_floor: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

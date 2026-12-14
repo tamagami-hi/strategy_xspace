@@ -7,6 +7,7 @@ use super::quote::{Quote, Quotes, TOUCH_CROSSED};
 use super::record::Position;
 use super::seen::Unseen;
 use crate::costs::day::DayCharges;
+use crate::costs::freeze::Slicing;
 use crate::costs::ticks::{SaleFloor, SaleTicks};
 use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
@@ -132,6 +133,10 @@ impl<'a> Sim<'a> {
 
     pub fn charges_paise(&self) -> Option<i64> {
         self.charges.total_paise()
+    }
+
+    pub fn brokerage_floor(&self) -> bool {
+        self.totals.brokerage_orders.values().any(Slicing::is_floor)
     }
 
     pub fn spread_slippage(&self) -> Option<i64> {
