@@ -6,7 +6,7 @@ const DAY: Date = date!(2026 - 10 - 29);
 const OPEN: u64 = 1_793_245_500;
 
 fn read_at(timeframe: Timeframe) -> CandleVix {
-    CandleVix::read(&ohlc(), DAY, (timeframe, None), PathOrder::Colour)
+    CandleVix::read(&ohlc(), DAY, (timeframe, None), PathOrder::Adverse)
         .unwrap()
         .unwrap()
 }
@@ -73,6 +73,6 @@ fn india_vix_at_five_minutes_walks_the_bar_built_from_its_minutes() {
 #[test]
 fn a_day_without_india_vix_s_file_has_no_vix() {
     let root = candle_fixtures().join("SIDS");
-    let read = CandleVix::read(&root, DAY, (Timeframe::MINUTE, None), PathOrder::Colour);
+    let read = CandleVix::read(&root, DAY, (Timeframe::MINUTE, None), PathOrder::Adverse);
     assert_eq!(read.unwrap(), None);
 }

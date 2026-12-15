@@ -35,7 +35,7 @@ function routes(oneMinuteOnly: string | null = null) {
 
 async function chooseCandles(timeframe = '5m') {
   await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), timeframe)
-  await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'colour')
+  await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'adverse')
   await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '25')
   await userEvent.selectOptions(screen.getByLabelText('IV form'), 'fyers')
 }
@@ -45,7 +45,7 @@ const CANDLE_RUN = {
   bar_timeframe: '5m',
   fill_model: 'next_bar_open',
   fill_delay_seconds: null,
-  candles: { path: 'colour', slippage_paise: 25, iv: 'fyers' },
+  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers' },
 }
 
 const FIRST = (prefer: string) => ({
@@ -53,7 +53,7 @@ const FIRST = (prefer: string) => ({
   bar_timeframe: '5m',
   fill_model: 'next_touch',
   fill_delay_seconds: 1,
-  candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer },
+  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', prefer },
 })
 
 describe('the data a run reads', () => {
@@ -87,7 +87,7 @@ describe('the data a run reads', () => {
     expect(screen.getByText(/Seconds come first/)).toBeInTheDocument()
     const start = screen.getByRole('button', { name: 'Start' })
     expect(start).toBeEnabled()
-    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'colour')
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'adverse')
     expect(start).toBeDisabled()
     await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '5m')
     await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '25')

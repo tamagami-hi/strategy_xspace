@@ -86,8 +86,8 @@ pub fn ohlc_body(strategy: Uuid, candles: Value) -> Value {
     body
 }
 
-pub fn colour() -> Value {
-    json!({ "path": "colour", "slippage_paise": 50 })
+pub fn adverse() -> Value {
+    json!({ "path": "adverse", "slippage_paise": 50 })
 }
 
 pub async fn candle_app(candles: Option<&Path>) -> TestApp {
@@ -116,14 +116,14 @@ async fn an_ohlc_run_runs_over_the_candle_files_and_echoes_its_candles() {
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let posted = post_run(&app, &ann, ohlc_body(strategy, colour())).await;
+    let posted = post_run(&app, &ann, ohlc_body(strategy, adverse())).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
     let read = app
         .call(Method::GET, &format!("{RUNS}/{run}"), &ann, None)
         .await;
-    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null });
+    let stored = json!({ "path": "adverse", "slippage_paise": 50, "iv": null });
     assert_eq!(read.body["candles"], stored, "{}", read.text);
     let fields = [
         "data_mode",
@@ -179,7 +179,7 @@ async fn without_a_candle_root_an_ohlc_run_has_no_candle_data() {
     let app = candle_app(None).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let refused = post_run(&app, &admin, ohlc_body(strategy, colour())).await;
+    let refused = post_run(&app, &admin, ohlc_body(strategy, adverse())).await;
     assert_eq!(
         code(&refused),
         (422, Some("unconfigured")),
@@ -188,5 +188,38 @@ async fn without_a_candle_root_an_ohlc_run_has_no_candle_data() {
     );
     assert_eq!(refused.body["error"]["message"], "no candle data");
     assert_eq!(builder_jobs(&app).await, 0);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_stored_with_colour_before_sim_33_runs_adverse_and_keeps_its_stored_path() {
+    let archive = examples();
+    let week = candle_week();
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.to_str()),
+        ("SSP_CANDLES_DIR", week.to_str()),
+    ];
+    let app = TestApp::start_held(datetime!(2026-10-30 10:00 +05:30), &changes).await;
+    let admin = app.admin().await;
+    let strategy = strategy_of(&app, &admin, put_credit()).await;
+    let posted = post_run(&app, &admin, ohlc_body(strategy, adverse())).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null });
+    sqlx::query("update runs set candles = $1 where id = $2")
+        .bind(&stored)
+        .bind(run)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    app.clock.advance(time::Duration::hours(6));
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let read = app
+        .call(Method::GET, &format!("{RUNS}/{run}"), &admin, None)
+        .await;
+    assert_eq!(read.body["candles"], stored, "{}", read.text);
+    let folder = run_folder(app.data_path(), caller_of(&app, "admin").await.id, run);
+    let fills: Vec<Fill> = read_table(&folder.join(FILLS_FILE)).unwrap();
+    assert_eq!(fills.len(), 8);
     app.stop().await;
 }

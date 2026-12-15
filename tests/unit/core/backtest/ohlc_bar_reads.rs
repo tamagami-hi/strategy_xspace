@@ -13,7 +13,7 @@ use time::macros::time;
 fn entries(condition: &str, fields: RunFields) -> Vec<i64> {
     let root = run_week();
     let document = read_only(&entering_on(condition));
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (folder, result) = OhlcBench::new().run(&document, fields, &run);
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
@@ -44,7 +44,7 @@ fn a_vwap_of_a_bar_of_an_option_runs_on_candles() {
     let above = format!(r#"{call} > vwap(bar({call}, "1m"))"#);
     let below = format!(r#"{call} < vwap(bar({call}, "1m"))"#);
     assert_eq!(entries(&above, fields), [ms(time!(09:20:45))]);
-    assert_eq!(entries(&below, fields), [ms(time!(09:21:45))]);
+    assert_eq!(entries(&below, fields), [ms(time!(09:20:00))]);
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn a_bar_that_is_no_whole_number_of_the_runs_bars_is_refused_at_the_run() {
         bar_timeframe: Some(BarTimeframe::M5),
         ..ohlc_fields(THURSDAY, THURSDAY)
     };
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (_folder, result) = OhlcBench::new().run(&document, fields, &run);
     let refused = format!("{:?}", result.unwrap_err());
     assert!(refused.contains("E_SERIES_FOR_MODE"), "{refused}");
@@ -83,7 +83,7 @@ fn first_entry(session_start: &str, bar: BarTimeframe) -> Vec<(i64, i64)> {
     json["session"]["start"] = serde_json::json!(session_start);
     json["timing"]["entry"] = serde_json::json!({ "between": [session_start, "15:00:00"] });
     let document = read_only(&json);
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fields = RunFields {
         bar_timeframe: Some(bar),
         ..ohlc_fields(THURSDAY, THURSDAY)

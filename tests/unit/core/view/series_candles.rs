@@ -23,7 +23,7 @@ fn every(minutes: u16) -> Timeframe {
 
 fn source(minutes: u32) -> PathSource {
     let nifty = Underlying::from_name("NIFTY").unwrap();
-    PathSource::new(candle_fixtures().join("RUN_5M"), nifty, PathOrder::Colour)
+    PathSource::new(candle_fixtures().join("RUN_5M"), nifty, PathOrder::Adverse)
         .unwrap()
         .at(CandleTimeframe::of_minutes(minutes).unwrap())
         .with_sessions(sessions().into())

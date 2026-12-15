@@ -90,7 +90,7 @@ impl Builder {
     pub(crate) fn candle_files(&self, run: &RunRow) -> Result<(PathBuf, RunCandles, u64), String> {
         let root = self.candles.clone().ok_or(NO_CANDLE_ROOT)?;
         let stored = run.candles.as_ref().ok_or("the run stores no candles")?;
-        let candles = RunCandles::parse(&stored.0).map_err(|refused| {
+        let candles = RunCandles::parse_stored(&stored.0).map_err(|refused| {
             let members: Vec<&str> = refused.iter().map(|refusal| refusal.member).collect();
             format!("the run's candles are refused at {}", members.join(", "))
         })?;

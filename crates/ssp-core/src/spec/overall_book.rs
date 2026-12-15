@@ -114,7 +114,7 @@ impl Strategy<'_> {
         sim.positions()
             .iter()
             .filter(|position| {
-                Quotes::at(view, &position.instrument, second)
+                Quotes::held_at(view, &position.instrument, second, position.side)
                     .and_then(|quote| watched(&quote, check_on, action_of(position.side)))
                     .is_none()
             })
@@ -149,7 +149,7 @@ impl Strategy<'_> {
             let Some(position) = sim.position(index as u16) else {
                 continue;
             };
-            let quote = Quotes::at(view, &position.instrument, now.second)?;
+            let quote = Quotes::held_at(view, &position.instrument, now.second, position.side)?;
             let price = watched(&quote, check_on, action_of(position.side))?;
             marked = marked.add(position, price, self.in_book(position))?;
         }

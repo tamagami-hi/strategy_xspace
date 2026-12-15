@@ -5,7 +5,7 @@ use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
 use crate::runs_ohlc::{
-    WEDNESDAY, candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of,
+    WEDNESDAY, adverse, candle_app, candle_week, ohlc_body, put_credit, strategy_of,
 };
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -41,7 +41,7 @@ fn on_candles(strategy: Uuid, candles: Value) -> Value {
 }
 
 fn with_iv() -> Value {
-    let mut candles = colour();
+    let mut candles = adverse();
     candles["iv"] = Value::Null;
     candles
 }

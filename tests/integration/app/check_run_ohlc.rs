@@ -37,7 +37,7 @@ fn on_candles_with(
         "--candles",
         root.as_str(),
         "--path",
-        "colour",
+        "adverse",
         "--slippage-paise",
         "50",
     ];
@@ -52,7 +52,7 @@ async fn check_run_on_candles_runs_the_fixture_week_and_reports_its_peak_and_lar
     let (code, report, stderr) = on_candles(&files, &rows, (WEDNESDAY, THURSDAY));
     assert_eq!(code, Some(0), "{stderr} {report}");
     let root = candle_week().display().to_string();
-    let candles = json!({ "root": root, "path": "colour", "slippage_paise": 50, "iv": null });
+    let candles = json!({ "root": root, "path": "adverse", "slippage_paise": 50, "iv": null });
     assert_eq!(report["candles"], candles);
     assert_eq!(report["underlying"], "NIFTY");
     assert_eq!(

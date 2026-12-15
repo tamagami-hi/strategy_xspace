@@ -2,6 +2,7 @@ use super::document::CheckOn;
 use super::levels::ONE;
 use super::overall::{Marked, OverallExit};
 use super::strategy::{Moment, Strategy};
+use crate::results::fills::Side;
 use crate::sim::between::Between;
 use crate::sim::book::Sim;
 use crate::sim::quote::{Instrument, Quotes};
@@ -11,7 +12,7 @@ impl Strategy<'_> {
     pub(super) fn level_crossing<D: Holds>(
         &self,
         view: &View<'_, D>,
-        instrument: &Instrument,
+        (instrument, held): (&Instrument, Side),
         second: u64,
         level: Option<i128>,
     ) -> Option<Between> {
@@ -21,8 +22,8 @@ impl Strategy<'_> {
         }
         let level = level? as f64 / ONE as f64;
         let from = second.checked_sub(grid.point_seconds_at(second))?;
-        let before = Quotes::at(view, instrument, from)?.ltp? as f64;
-        let now = Quotes::at(view, instrument, second)?.ltp? as f64;
+        let before = Quotes::held_at(view, instrument, from, held)?.ltp? as f64;
+        let now = Quotes::held_at(view, instrument, second, held)?.ltp? as f64;
         Between::crossing(from, before - level, now - level)
     }
 

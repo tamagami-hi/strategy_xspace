@@ -6,6 +6,7 @@ use super::order::{Context, Order, Pending, Refusal, decision_prices};
 use super::quote::{Quote, Quotes, TOUCH_CROSSED};
 use super::record::Position;
 use super::seen::Unseen;
+use crate::candles::path::held_by;
 use crate::costs::day::DayCharges;
 use crate::costs::freeze::Slicing;
 use crate::costs::ticks::{SaleFloor, SaleTicks};
@@ -185,7 +186,8 @@ impl<'a> Sim<'a> {
             }
             Some(_) => false,
         };
-        let quote = quotes.at(&order.instrument, now);
+        let held = held_by(order.side, opens);
+        let quote = quotes.held_at(&order.instrument, now, held);
         let ticked = self.floor_of(quotes, now, &order);
         let floor = ticked.filter(|_| order.side == Side::Sell);
         let on_candles = matches!(self.context.model, Model::Candle { .. });
@@ -194,7 +196,7 @@ impl<'a> Sim<'a> {
             .map(|ticked| ticked.tick_paise);
         let moved = self
             .between
-            .and_then(|at| Some((at, at.quote(quotes, &order.instrument, quote)?)));
+            .and_then(|at| Some((at, at.quote(quotes, (&order.instrument, held), quote)?)));
         let mut waiting = Pending {
             order: order.clone(),
             decided: now,
@@ -306,7 +308,7 @@ impl<'a> Sim<'a> {
                 continue;
             }
             let quote = (waiting.decided < now)
-                .then(|| quotes.at(&waiting.order.instrument, now))
+                .then(|| quotes.held_at(&waiting.order.instrument, now, waiting.held()))
                 .flatten();
             waiting.see(quote);
             if let Some(priced) = waiting.priced {

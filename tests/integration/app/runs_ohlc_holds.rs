@@ -1,7 +1,7 @@
 use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
-use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{adverse, candle_app, candle_week, ohlc_body, put_credit, strategy_of};
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::results::fills::{FILLS_FILE, Fill, FillReason};
@@ -21,7 +21,7 @@ async fn a_btst_ohlc_run_is_accepted_and_exits_on_the_next_candle_day() {
     spec["overall_risk"] = Value::Null;
     spec["filters"]["weekdays"] = json!(["wed"]);
     let strategy = strategy_of(&app, &ann, spec).await;
-    let posted = post_run(&app, &ann, ohlc_body(strategy, colour())).await;
+    let posted = post_run(&app, &ann, ohlc_body(strategy, adverse())).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));

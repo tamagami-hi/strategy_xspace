@@ -54,6 +54,8 @@ describe('the run fields', () => {
     await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '50')
     await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76')
     expect(screen.getByRole('status')).toHaveTextContent('5m low_first 50 black76')
+    const paths = within(screen.getByLabelText('Candle path')).getAllByRole('option')
+    expect(paths.map((option) => option.getAttribute('value'))).toEqual(['', 'adverse', 'low_first', 'high_first'])
   })
 
   it('asks the fill model and the candles both when both are chosen, and says what Both does', async () => {

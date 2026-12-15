@@ -77,7 +77,7 @@ async fn a_candle_day_s_replay_says_the_dte_filter_is_not_applied_once_at_its_st
         "strategy": {
             "strategy_id": strategy, "strategy_version": 1, "capital_paise": 50_000_000,
             "fill_model": "next_bar_open", "fill_delay_seconds": 0, "bar_timeframe": "1m",
-            "candles": { "path": "colour", "slippage_paise": 50 },
+            "candles": { "path": "adverse", "slippage_paise": 50 },
         },
     });
     let events = heard_events(&app, &admin, body).await;

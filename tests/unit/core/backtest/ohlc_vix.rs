@@ -40,7 +40,7 @@ fn run(root: &Path, document: &Value) -> (Vec<Vix>, usize) {
     let run = OhlcBench::new().run(
         &read_only(document),
         fields,
-        &candles(root, PathOrder::Colour),
+        &candles(root, PathOrder::Adverse),
     );
     let (folder, result) = run;
     result.unwrap();

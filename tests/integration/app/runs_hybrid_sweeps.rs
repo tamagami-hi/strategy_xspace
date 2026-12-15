@@ -3,7 +3,7 @@ use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
 use crate::runs_hybrid::{FROM, TO, first_body, sources, walked};
-use crate::runs_ohlc::{candle_app, candle_week, colour, put_credit, strategy_of};
+use crate::runs_ohlc::{adverse, candle_app, candle_week, put_credit, strategy_of};
 use crate::runs_ohlc_sweeps::{bytes_of, posted, same_trades, swept, trial_at};
 use crate::sweeps::{SWEEPS, grid_body};
 use crate::walk_forward;
@@ -16,7 +16,7 @@ use time::macros::date;
 use uuid::Uuid;
 
 fn hybrid_sweep(mut body: Value, first: &str) -> Value {
-    let run = first_body(Uuid::nil(), colour(), first);
+    let run = first_body(Uuid::nil(), adverse(), first);
     for field in [
         "date_from",
         "date_to",
@@ -31,7 +31,7 @@ fn hybrid_sweep(mut body: Value, first: &str) -> Value {
 }
 
 async fn hybrid_run(app: &TestApp, auth: &Auth, strategy: Uuid, first: &str) -> Uuid {
-    let reply = post_run(app, auth, first_body(strategy, colour(), first)).await;
+    let reply = post_run(app, auth, first_body(strategy, adverse(), first)).await;
     assert_eq!(reply.status, 202, "{}", reply.text);
     let run = reply.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(app, run).await, ("done".to_string(), None));
@@ -56,7 +56,8 @@ async fn a_hybrid_sweeps_trial_writes_byte_for_byte_the_hybrid_run_of_its_value(
     let alone = hybrid_run(&app, &ann, strategy, "minutes").await;
     let body = hybrid_sweep(grid_body(strategy), "minutes");
     let sweep = posted(&app, &ann, SWEEPS, body).await;
-    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null, "prefer": "minutes" });
+    let stored =
+        json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "prefer": "minutes" });
     assert_eq!(stored_candles(&app, sweep).await, vec![Some(stored); 3]);
     let modes: Vec<String> =
         sqlx::query_scalar("select data_mode from trial_ledger where sweep_id = $1")
@@ -123,7 +124,7 @@ async fn a_hybrid_walk_forward_spans_both_sources_and_a_window_equals_its_hybrid
     .fetch_one(&app.pool)
     .await
     .unwrap();
-    let mut alone = first_body(strategy, colour(), "seconds");
+    let mut alone = first_body(strategy, adverse(), "seconds");
     alone["date_from"] = json!(tested.1);
     alone["date_to"] = json!(tested.2);
     let reply = post_run(&app, &ann, alone).await;
@@ -152,7 +153,7 @@ async fn a_hybrid_holdout_spend_walks_both_sources_once_and_is_charged_to_the_ho
     let locked = app.call(Method::POST, &lock, &ann, Some(range)).await;
     assert_eq!(locked.status, 201, "{}", locked.text);
     let holdout = locked.body["holdout_id"].as_str().unwrap();
-    let mut candles = colour();
+    let mut candles = adverse();
     candles["prefer"] = json!("minutes");
     let spend = json!({
         "strategy_version": 1, "name": "the last look", "data_mode": "hybrid",

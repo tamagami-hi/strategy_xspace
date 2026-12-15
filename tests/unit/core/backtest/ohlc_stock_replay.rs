@@ -31,7 +31,7 @@ fn the_same(symbol: &str, legs: Value) -> Ran {
     let root = sids();
     let ask = MinuteAsk {
         document: &document,
-        candles: candles(&root, PathOrder::Colour),
+        candles: candles(&root, PathOrder::Adverse),
         bar: Some(BarTimeframe::M1),
         fill: (FillModel::NextBarOpen, None),
         sessions: &bench.sessions,

@@ -60,7 +60,7 @@ impl CandleVix {
         let frames = bars
             .iter()
             .flat_map(|(start_ms, cell)| {
-                let walk = order.walk(cell);
+                let walk = order.walk();
                 grid.stamps(*start_ms)
                     .zip(walk)
                     .map(|(stamp, point)| (stamp / MILLIS, point.and_then(|p| p.price(cell))))

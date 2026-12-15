@@ -16,7 +16,7 @@ impl Sim<'_> {
         let mut unrealised = Some(0i64);
         for position in &mut self.open {
             if let Some(ltp) = quotes
-                .latest(&position.instrument)
+                .held_latest(&position.instrument, position.side)
                 .filter(|quote| !quote.untraded())
                 .and_then(|quote| Some((quote.second, quote.ltp?)))
             {

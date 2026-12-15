@@ -7,7 +7,7 @@ import type { FillModel } from '../api/types'
 import type { ReplayStrategy, RunToAttach } from '../api/types/replay'
 import { paise } from '../builder/draft'
 import { istTime } from '../format/time'
-import { type CandleForm, EMPTY_CANDLES, candleProblems, candlesOf, timeframeOf } from '../pages/runs/dataChoice'
+import { type CandleForm, EMPTY_CANDLES, candleProblems, candlesOf, storedPath, timeframeOf } from '../pages/runs/dataChoice'
 import { kindsTraded } from '../pages/runs/planCover'
 import { delayOf, specialChosen } from '../pages/runs/setup'
 
@@ -64,7 +64,7 @@ function runCandles(run: RunToAttach) {
     fill_model: 'next_bar_open' as const,
     fill_delay_seconds: 0,
     bar_timeframe: run.bar_timeframe,
-    candles: { path, slippage_paise: slippage, iv },
+    candles: { path: storedPath(path), slippage_paise: slippage, iv },
   }
 }
 

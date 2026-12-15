@@ -1,4 +1,5 @@
 use super::quote::{Instrument, Quote, Quotes};
+use crate::results::fills::Side;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Between {
@@ -21,11 +22,11 @@ impl Between {
     pub(super) fn quote(
         self,
         quotes: &impl Quotes,
-        instrument: &Instrument,
+        (instrument, held): (&Instrument, Side),
         now: Option<Quote>,
     ) -> Option<Quote> {
         let now = now?;
-        let from = quotes.at(instrument, self.from)?.ltp?;
+        let from = quotes.held_at(instrument, self.from, held)?.ltp?;
         let to = now.ltp?;
         let moved = self.fraction * (to - from) as f64;
         let price = (from as f64 + moved).round() as i64;

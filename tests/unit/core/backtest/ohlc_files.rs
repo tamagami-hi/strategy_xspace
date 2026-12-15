@@ -56,7 +56,7 @@ fn fills_carry_the_registrys_ids_and_instruments_json_spells_each() {
     let before = fs::read(&stored).unwrap();
     let document = read_only(&put_credit());
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
-    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     let (short, long) = (
@@ -90,7 +90,7 @@ fn a_candle_day_whose_contracts_have_no_registry_id_is_left_out_naming_why() {
     bench.registry = other_ids();
     let document = read_only(&put_credit());
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
-    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     let summary = result.unwrap();
     assert_eq!(summary.days_traded, 0);
     let details: Vec<(time::Date, String)> = summary
@@ -165,9 +165,9 @@ fn the_same_ohlc_run_twice_writes_the_same_bytes() {
     let document = read_only(&put_credit());
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
     let bench = OhlcBench::new();
-    let (first, done) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (first, done) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     done.unwrap();
-    let (second, done) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (second, done) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     done.unwrap();
     assert_eq!(bytes_of(first.path()), bytes_of(second.path()));
 }
@@ -200,9 +200,9 @@ fn on_dates_the_archive_also_holds_only_the_candle_files_are_read() {
     let mut beside = OhlcBench::new();
     beside.archive = archived.archive.clone();
     let alone = OhlcBench::new();
-    let (with_archive, done) = beside.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (with_archive, done) = beside.run(&document, fields, &candles(&root, PathOrder::Adverse));
     done.unwrap();
-    let (without, done) = alone.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (without, done) = alone.run(&document, fields, &candles(&root, PathOrder::Adverse));
     done.unwrap();
     let fills: Vec<Fill> = read_table(&with_archive.path().join(FILLS_FILE)).unwrap();
     assert!(!fills.is_empty());
@@ -213,7 +213,7 @@ fn gaps_of(root: &Path, from: time::Date, to: time::Date) -> Vec<Option<i32>> {
     let document = read_only(&put_credit());
     let fields = ohlc_fields(from, to);
     let (folder, result) =
-        OhlcBench::new().run(&document, fields, &candles(root, PathOrder::Colour));
+        OhlcBench::new().run(&document, fields, &candles(root, PathOrder::Adverse));
     result.unwrap();
     let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
     days.iter()

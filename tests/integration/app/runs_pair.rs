@@ -1,7 +1,9 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::builder::ended;
 use crate::runs::{builder_jobs, run_body};
-use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{
+    adverse, candle_app, candle_week, code, ohlc_body, put_credit, strategy_of,
+};
 use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -17,7 +19,7 @@ fn seconds(strategy: Uuid) -> Value {
 }
 
 fn minutes(strategy: Uuid) -> Value {
-    let mut body = ohlc_body(strategy, colour());
+    let mut body = ohlc_body(strategy, adverse());
     body["name"] = json!("put credit, 1m candles");
     body["date_from"] = json!(FROM);
     body["date_to"] = json!(TO);

@@ -207,18 +207,18 @@ fn a_candle_run_takes_no_default_and_no_attribution() {
         Err(UsageError::MissingRunFlag("--path"))
     );
     assert_eq!(
-        with_candles(&[&root[..], &["--path", "colour"]].concat()),
+        with_candles(&[&root[..], &["--path", "adverse"]].concat()),
         Err(UsageError::MissingRunFlag("--slippage-paise"))
     );
     assert_eq!(
-        with_candles(&["--path", "colour", "--slippage-paise", "50"]),
+        with_candles(&["--path", "adverse", "--slippage-paise", "50"]),
         Err(UsageError::MissingRunFlag("--candles"))
     );
     let named = [
         "--candles",
         "k",
         "--path",
-        "colour",
+        "adverse",
         "--slippage-paise",
         "50",
     ];
@@ -257,7 +257,7 @@ fn check_run_takes_hybrid_once_and_only_with_a_candle_root() {
         "--candles",
         "k",
         "--path",
-        "colour",
+        "adverse",
         "--slippage-paise",
         "50",
         "--hybrid",
@@ -286,7 +286,7 @@ fn check_run_names_the_type_a_hybrid_run_takes_first() {
         "--candles",
         "k",
         "--path",
-        "colour",
+        "adverse",
         "--slippage-paise",
         "50",
         "--hybrid",

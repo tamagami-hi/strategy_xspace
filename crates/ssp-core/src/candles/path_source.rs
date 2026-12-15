@@ -56,6 +56,7 @@ impl PathDayError {
 pub struct Walked {
     pub iv: Option<IvForm>,
     pub grid: FrameGrid,
+    pub path: PathOrder,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -200,7 +201,11 @@ impl PathSource {
             true => walked.with_candle_minutes(CandleMinutes::of(day)),
             false => walked,
         };
-        walked.with_walked(Walked { iv: self.iv, grid })
+        walked.with_walked(Walked {
+            iv: self.iv,
+            grid,
+            path: self.order,
+        })
     }
 
     pub fn place(&self, date: Date) -> Place {

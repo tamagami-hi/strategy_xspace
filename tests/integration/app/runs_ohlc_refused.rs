@@ -1,7 +1,10 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::runs::{builder_jobs, post_run, run_body};
-use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{
+    adverse, candle_app, candle_week, code, ohlc_body, put_credit, strategy_of,
+};
 use serde_json::{Value, json};
+use ssp_app::run_candles::PATH_WITHDRAWN;
 
 fn paths(reply: &Reply) -> Vec<&str> {
     let details = reply.body["error"]["details"].as_array().unwrap();
@@ -54,25 +57,34 @@ async fn candles_name_every_member_but_iv_and_only_an_ohlc_run_takes_them() {
         refused_at(&app, &admin, ohlc(zigzag)).await,
         ["candles.path"]
     );
-    let negative = json!({ "path": "colour", "slippage_paise": -1 });
+    let withdrawn = post_run(
+        &app,
+        &admin,
+        ohlc(json!({ "path": "colour", "slippage_paise": 50 })),
+    )
+    .await;
+    let details = &withdrawn.body["error"]["details"];
+    assert_eq!(details[0]["path"], "candles.path", "{}", withdrawn.text);
+    assert_eq!(details[0]["problem"], PATH_WITHDRAWN);
+    let negative = json!({ "path": "adverse", "slippage_paise": -1 });
     let at = refused_at(&app, &admin, ohlc(negative)).await;
     assert_eq!(at, ["candles.slippage_paise"]);
-    let mut touch = ohlc(colour());
+    let mut touch = ohlc(adverse());
     touch["fill_model"] = json!("next_touch");
     assert_eq!(refused_at(&app, &admin, touch).await, ["fill_model"]);
     let mut per_second = run_body(strategy, "2026-10-26", "2026-10-28");
-    per_second["candles"] = colour();
+    per_second["candles"] = adverse();
     assert_eq!(refused_at(&app, &admin, per_second).await, ["candles"]);
     let iv_read = strategy_of(&app, &admin, reads_atm_iv()).await;
-    let unnamed = ohlc_body(iv_read, colour());
+    let unnamed = ohlc_body(iv_read, adverse());
     assert_eq!(refused_at(&app, &admin, unnamed).await, ["candles.iv"]);
     assert_eq!(builder_jobs(&app).await, 0);
-    let misnamed = json!({ "path": "colour", "slippage_paise": 50, "iv": "black76_frame" });
+    let misnamed = json!({ "path": "adverse", "slippage_paise": 50, "iv": "black76_frame" });
     let at = refused_at(&app, &admin, ohlc_body(iv_read, misnamed)).await;
     assert_eq!(at, ["candles.iv"]);
     assert_eq!(builder_jobs(&app).await, 0);
     for form in ["fyers", "black76_frames"] {
-        let named = json!({ "path": "colour", "slippage_paise": 50, "iv": form });
+        let named = json!({ "path": "adverse", "slippage_paise": 50, "iv": form });
         let accepted = post_run(&app, &admin, ohlc_body(iv_read, named)).await;
         assert_eq!(accepted.status, 202, "{form}: {}", accepted.text);
     }
@@ -84,7 +96,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let mut daily = ohlc_body(strategy, colour());
+    let mut daily = ohlc_body(strategy, adverse());
     daily["bar_timeframe"] = json!("1d");
     let refused = post_run(&app, &admin, daily).await;
     assert_eq!(
@@ -95,7 +107,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     );
     let message = refused.body["error"]["message"].as_str().unwrap();
     assert!(message.contains("one file per instrument"), "{message}");
-    let mut five = ohlc_body(strategy, colour());
+    let mut five = ohlc_body(strategy, adverse());
     five["bar_timeframe"] = json!("5m");
     five["date_from"] = json!("2026-06-01");
     five["date_to"] = json!("2026-06-05");
@@ -113,14 +125,14 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         spec["legs"][0]["strike"] = Value::Null;
     });
     let stock = strategy_of(&app, &admin, stock).await;
-    let unheld = post_run(&app, &admin, ohlc_body(stock, colour())).await;
+    let unheld = post_run(&app, &admin, ohlc_body(stock, adverse())).await;
     assert_eq!(
         code(&unheld),
         (422, Some("not_backtestable")),
         "{}",
         unheld.text
     );
-    let mut coarse = ohlc_body(stock, colour());
+    let mut coarse = ohlc_body(stock, adverse());
     coarse["bar_timeframe"] = json!("5m");
     let unheld = post_run(&app, &admin, coarse).await;
     assert_eq!(
@@ -132,7 +144,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
     let mut quoted = put_credit();
     quoted["selection_price"] = json!("mid");
     let quoted = strategy_of(&app, &admin, quoted).await;
-    let refused = post_run(&app, &admin, ohlc_body(quoted, colour())).await;
+    let refused = post_run(&app, &admin, ohlc_body(quoted, adverse())).await;
     assert_eq!(
         code(&refused),
         (422, Some("validation_failed")),
@@ -143,7 +155,7 @@ async fn what_candles_cannot_back_answers_unconfigured_or_not_backtestable() {
         refused.body["error"]["details"][0]["problem"],
         "E_SERIES_FOR_MODE"
     );
-    let mut august = ohlc_body(strategy, colour());
+    let mut august = ohlc_body(strategy, adverse());
     august["date_from"] = json!("2026-08-03");
     august["date_to"] = json!("2026-08-04");
     let refused = post_run(&app, &admin, august).await;

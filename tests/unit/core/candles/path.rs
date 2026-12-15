@@ -26,35 +26,58 @@ fn candle(open: i64, high: i64, low: i64, close: i64) -> Cell {
 }
 
 #[test]
-fn a_green_minute_walks_low_before_high_and_a_red_one_high_before_low() {
-    let green = candle(100, 180, 60, 140);
-    let red = candle(100, 170, 50, 80);
-    assert_eq!(PathOrder::Colour.walk(&green), OPEN_LOW_HIGH_CLOSE);
-    assert_eq!(PathOrder::Colour.walk(&red), OPEN_HIGH_LOW_CLOSE);
+fn a_fixed_order_walks_every_minute_alike_and_reads_no_close() {
+    assert_eq!(PathOrder::LowFirst.walk(), OPEN_LOW_HIGH_CLOSE);
+    assert_eq!(PathOrder::HighFirst.walk(), OPEN_HIGH_LOW_CLOSE);
 }
 
 #[test]
-fn a_doji_is_walked_as_green() {
-    let doji = candle(100, 140, 60, 100);
-    assert_eq!(PathOrder::Colour.walk(&doji), OPEN_LOW_HIGH_CLOSE);
+fn adverse_walks_what_no_leg_reads_low_first() {
+    assert_eq!(PathOrder::Adverse.walk(), OPEN_LOW_HIGH_CLOSE);
+    assert!(PathOrder::Adverse.is_adverse());
+    assert!(!PathOrder::LowFirst.is_adverse() && !PathOrder::HighFirst.is_adverse());
 }
 
 #[test]
-fn a_fixed_order_ignores_the_colour() {
-    let green = candle(100, 180, 60, 140);
-    let red = candle(100, 170, 50, 80);
-    for guide in [green, red, Cell::default()] {
-        assert_eq!(PathOrder::LowFirst.walk(&guide), OPEN_LOW_HIGH_CLOSE);
-        assert_eq!(PathOrder::HighFirst.walk(&guide), OPEN_HIGH_LOW_CLOSE);
+fn a_sold_leg_meets_its_high_before_its_low_and_a_bought_leg_its_low_first() {
+    let read = |held| {
+        (0..POINTS)
+            .map(|point| held_point(point, held))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(read(Held::Sell), OPEN_HIGH_LOW_CLOSE);
+    assert_eq!(read(Held::Buy), OPEN_LOW_HIGH_CLOSE);
+    assert_eq!(held_point(POINTS, Held::Sell), None);
+}
+
+#[test]
+fn under_adverse_a_legs_extremes_are_its_own_by_its_side_whatever_the_option() {
+    for side in [Side::Call, Side::Put] {
+        let read = |held| {
+            (0..POINTS)
+                .map(|point| PathOrder::Adverse.read_point(point, held, side))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(read(Held::Sell), OPEN_HIGH_LOW_CLOSE, "{side:?}");
+        assert_eq!(read(Held::Buy), OPEN_LOW_HIGH_CLOSE, "{side:?}");
     }
+    let fixed = PathOrder::LowFirst.read_point(1, Held::Sell, Side::Put);
+    assert_eq!(fixed, Some(Point::High));
 }
 
 #[test]
-fn without_the_spots_candle_the_colour_orders_no_extreme() {
-    assert_eq!(
-        PathOrder::Colour.walk(&Cell::default()),
-        [Some(Point::Open), None, None, Some(Point::Close)]
-    );
+fn an_extreme_is_read_from_its_own_column_and_an_end_from_the_last_price() {
+    assert_eq!(Point::High.held_field(), PriceField::OhlcHigh);
+    assert_eq!(Point::Low.held_field(), PriceField::OhlcLow);
+    assert_eq!(Point::Open.held_field(), PriceField::Ltp);
+    assert_eq!(Point::Close.held_field(), PriceField::Ltp);
+}
+
+#[test]
+fn an_exit_is_held_by_the_other_side_and_an_entry_by_its_own() {
+    assert_eq!(held_by(Held::Buy, false), Held::Sell);
+    assert_eq!(held_by(Held::Sell, true), Held::Sell);
+    assert_eq!(held_by(Held::Buy, true), Held::Buy);
 }
 
 #[test]

@@ -2,7 +2,7 @@ use crate::app::Auth;
 use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
-use crate::runs_ohlc::{candle_app, code, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{adverse, candle_app, code, ohlc_body, put_credit, strategy_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
@@ -25,7 +25,7 @@ async fn a_five_minute_run_reads_the_5min_folder_and_builds_a_minute_only_days_b
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let mut body = ohlc_body(strategy, colour());
+    let mut body = ohlc_body(strategy, adverse());
     body["bar_timeframe"] = json!("5m");
     body["date_from"] = json!("2026-07-24");
     body["date_to"] = json!("2026-07-27");
@@ -78,7 +78,7 @@ async fn a_version_that_counts_minutes_names_why_its_run_takes_1m_alone() {
     let reason = "spike() counts one-minute candles";
     assert_eq!(one_minute_only(&app, &ann, spiked).await, json!(reason));
     assert_eq!(one_minute_only(&app, &ann, plain).await, Value::Null);
-    let mut body = ohlc_body(spiked, colour());
+    let mut body = ohlc_body(spiked, adverse());
     body["bar_timeframe"] = json!("5m");
     let refused = post_run(&app, &ann, body).await;
     assert_eq!(

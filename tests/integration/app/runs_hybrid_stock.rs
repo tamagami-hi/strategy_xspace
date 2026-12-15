@@ -3,7 +3,7 @@ use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
 use crate::runs_hybrid::{first_body, sources};
-use crate::runs_ohlc::{code, colour, strategy_of};
+use crate::runs_ohlc::{adverse, code, strategy_of};
 use crate::store_jobs::settled;
 use crate::strategy::edited;
 use serde_json::{Value, json};
@@ -44,7 +44,7 @@ pub(crate) fn equity_from_0915(instrument: Value) -> Value {
 }
 
 pub(crate) fn over_both_days(strategy: Uuid) -> Value {
-    let mut body = first_body(strategy, colour(), "minutes");
+    let mut body = first_body(strategy, adverse(), "minutes");
     body["date_from"] = json!("2026-10-29");
     body["date_to"] = json!("2026-10-30");
     body

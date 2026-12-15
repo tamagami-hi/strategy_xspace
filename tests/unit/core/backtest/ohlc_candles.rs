@@ -93,12 +93,24 @@ fn opened(date: Date) -> [Seen; 2] {
     ]
 }
 
-fn stopped(frame: FillFrame, from: FillFrame, (short, hedge): (i64, i64)) -> [Seen; 2] {
+fn stopped(
+    frame: FillFrame,
+    from: FillFrame,
+    (short, hedge): (i64, i64),
+    hedge_point: CandlePoint,
+) -> [Seen; 2] {
     let minute = at(WEDNESDAY, time!(10:00:00));
-    let point = CandlePoint::High;
     [
-        (minute, 0, short, SHORT_1000, frame, point, Some(from)),
-        (minute, 1, hedge, HEDGE_1000, frame, point, Some(from)),
+        (
+            minute,
+            0,
+            short,
+            SHORT_1000,
+            frame,
+            CandlePoint::High,
+            Some(from),
+        ),
+        (minute, 1, hedge, HEDGE_1000, frame, hedge_point, Some(from)),
     ]
 }
 
@@ -127,22 +139,32 @@ fn timed_out() -> [Seen; 2] {
 }
 
 #[test]
-fn each_candle_fill_names_its_legs_candle_and_the_frame_it_filled_at() {
+fn adverse_stops_the_short_put_at_its_high_first_and_sells_the_hedge_at_its_low() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme2, FillFrame::Extreme1, (12_515, 2_960)),
+        stopped(
+            FillFrame::Extreme1,
+            FillFrame::Open,
+            (10_500, 950),
+            CandlePoint::Low,
+        ),
         opened(THURSDAY),
         timed_out(),
     ]
     .concat();
-    assert_eq!(seen(PathOrder::Colour), expected);
+    assert_eq!(seen(PathOrder::Adverse), expected);
 }
 
 #[test]
 fn low_first_names_the_first_extreme_where_the_put_reads_its_high() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
-        stopped(FillFrame::Extreme1, FillFrame::Open, (12_510, 2_955)),
+        stopped(
+            FillFrame::Extreme1,
+            FillFrame::Open,
+            (12_510, 2_955),
+            CandlePoint::High,
+        ),
         opened(THURSDAY),
         timed_out(),
     ]
@@ -180,7 +202,7 @@ fn a_candle_sale_floored_at_5_paise_is_marked_on_its_candle_and_in_the_events() 
     let document = read_only(&put_credit());
     let costly = CandleRun {
         slippage_paise: 2_000,
-        ..candles(&root, PathOrder::Colour)
+        ..candles(&root, PathOrder::Adverse)
     };
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
     let (folder, result) = OhlcBench::new().run(&document, fields, &costly);

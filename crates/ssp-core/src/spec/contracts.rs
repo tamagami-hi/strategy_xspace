@@ -3,7 +3,7 @@ use super::document::{
     Underlying,
 };
 use super::hedge::is_hedge;
-use super::levels::watched;
+use super::levels::{side_of, watched};
 use super::strategy::Strategy;
 use super::strike::{Selecting, Unresolved, chain_side, selection_price, strike_position};
 use crate::archive::layout::MatrixKind;
@@ -170,7 +170,8 @@ impl Strategy<'_> {
                 )
             }
         };
-        let quote = Quotes::at(view, &contract, second).ok_or(Unresolved::NoPrice)?;
+        let quote = Quotes::held_at(view, &contract, second, side_of(action));
+        let quote = quote.ok_or(Unresolved::NoPrice)?;
         let selected = match self.rules.document.selection_price {
             SelectionPrice::Ltp => quote.ltp,
             SelectionPrice::Mid => quote

@@ -28,7 +28,7 @@ fn prices(day: &crate::archive::matrix::day::MatrixDay, leg: Leg) -> Vec<Option<
 }
 
 #[test]
-fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour() {
+fn each_minute_is_four_frames_and_every_leg_walks_the_paths_fixed_order() {
     let minutes = StockMinutes {
         equity: Some([(START_MS, candle(100, 130, 90, 95))].into()),
         futures: vec![
@@ -43,7 +43,7 @@ fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour()
         ],
         futures_exchange: None,
     };
-    let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::Colour, FrameGrid::MINUTE);
+    let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::LowFirst, FrameGrid::MINUTE);
     let seconds: Vec<u64> = (0..day.len()).map(|frame| day.second(frame)).collect();
     let first = START_MS / 1_000;
     let expected: Vec<u64> = (1..=8).map(|point| first + 15 * point).collect();
@@ -52,8 +52,8 @@ fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour()
         prices(&day, Leg::Spot),
         [
             Some(100),
-            Some(130),
             Some(90),
+            Some(130),
             Some(95),
             None,
             None,
@@ -65,8 +65,8 @@ fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour()
         prices(&day, Leg::FutCurrent),
         [
             Some(200),
-            Some(240),
             Some(180),
+            Some(240),
             Some(230),
             None,
             None,
@@ -92,7 +92,7 @@ fn each_minute_is_four_frames_and_every_leg_follows_the_equity_candle_s_colour()
 }
 
 #[test]
-fn a_day_without_its_equity_walks_by_the_nearest_future_and_knows_no_spot() {
+fn a_day_without_its_equity_knows_no_spot() {
     let minutes = StockMinutes {
         equity: None,
         futures: vec![(
@@ -101,10 +101,45 @@ fn a_day_without_its_equity_walks_by_the_nearest_future_and_knows_no_spot() {
         )],
         futures_exchange: None,
     };
-    let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::Colour, FrameGrid::MINUTE);
+    let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::LowFirst, FrameGrid::MINUTE);
     assert_eq!(prices(&day, Leg::Spot), [None, None, None, None]);
     assert_eq!(
         prices(&day, Leg::FutCurrent),
-        [Some(200), Some(240), Some(180), Some(190)]
+        [Some(200), Some(180), Some(240), Some(190)]
+    );
+}
+
+#[test]
+fn under_adverse_each_extreme_frame_holds_every_legs_own_high_and_low() {
+    let minutes = StockMinutes {
+        equity: Some([(START_MS, candle(100, 130, 90, 95))].into()),
+        futures: vec![(
+            date!(2026 - 11 - 24),
+            [(START_MS, candle(200, 240, 180, 230))].into(),
+        )],
+        futures_exchange: None,
+    };
+    let day = walked_matrix(DAY, "M&M", &minutes, PathOrder::Adverse, FrameGrid::MINUTE);
+    let read = |leg, field| {
+        (0..day.len())
+            .map(|frame| day.price(frame, 0, leg, field))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(prices(&day, Leg::Spot), [100, 90, 130, 95].map(Some));
+    assert_eq!(
+        read(Leg::Spot, PriceField::OhlcHigh),
+        [None, Some(130), Some(130), None]
+    );
+    assert_eq!(
+        read(Leg::Spot, PriceField::OhlcLow),
+        [None, Some(90), Some(90), None]
+    );
+    assert_eq!(
+        read(Leg::FutCurrent, PriceField::OhlcHigh),
+        [None, Some(240), Some(240), None]
+    );
+    assert_eq!(
+        read(Leg::FutCurrent, PriceField::OhlcLow),
+        [None, Some(180), Some(180), None]
     );
 }

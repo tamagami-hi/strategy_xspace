@@ -2,7 +2,7 @@ use crate::builder::ended;
 use crate::limits::support::{Ready, adjustment, ready, send};
 use crate::market_read::{ask_for, asked, job_ended, rate};
 use crate::runs::post_run;
-use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{adverse, candle_app, candle_week, ohlc_body, put_credit, strategy_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -187,7 +187,7 @@ async fn candle_rows(iv: Value) -> Vec<AttributionRow> {
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let mut candles = colour();
+    let mut candles = adverse();
     candles["iv"] = iv;
     let posted = post_run(&app, &ann, ohlc_body(strategy, candles)).await;
     assert_eq!(posted.status, 202, "{}", posted.text);

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 fn refusal(document: Value, timeframe: Option<BarTimeframe>) -> Result<(), String> {
     let root = candle_fixtures().join("SIDS");
-    let candles = candles(&root, PathOrder::Colour);
+    let candles = candles(&root, PathOrder::Adverse);
     refuse_document(&read_only(&document), &candles, timeframe).map_err(|error| match error {
         RunError::Unsupported(message) => message,
         other => panic!("not refused as unsupported: {other}"),

@@ -4,10 +4,23 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::candles::chain::ChainFrame;
 use crate::candles::names::Timeframe;
-use crate::candles::path::{POINTS, PathOrder, price_at};
+use crate::candles::path::{POINTS, PathOrder, Point, price_at};
 use crate::candles::read::ChainDay;
 
 pub const PATH_COLUMNS: [Column; 1] = [Column::Price(PriceField::Ltp)];
+pub const ADVERSE_COLUMNS: [Column; 3] = [
+    Column::Price(PriceField::Ltp),
+    Column::Price(PriceField::OhlcHigh),
+    Column::Price(PriceField::OhlcLow),
+];
+const EXTREMES: [usize; 2] = [1, 2];
+
+pub fn path_columns_of(order: PathOrder) -> &'static [Column] {
+    match order.is_adverse() {
+        true => &ADVERSE_COLUMNS,
+        false => &PATH_COLUMNS,
+    }
+}
 const MILLIS: u64 = 1_000;
 const NINE_FIFTEEN_IST_AFTER_UTC_MIDNIGHT: u64 = 13_500;
 
@@ -85,6 +98,14 @@ impl FrameGrid {
         start_ms.is_multiple_of(MILLIS) && self.offset(start_ms / MILLIS) == 0
     }
 
+    pub fn point_of(self, second: u64) -> Option<usize> {
+        let start = self.start_of(second);
+        let step = self.point_seconds_at(second);
+        let into = second.checked_sub(start)?;
+        let whole = step > 0 && into > 0 && into.is_multiple_of(step);
+        whole.then(|| usize::try_from(into / step).ok()?.checked_sub(1))?
+    }
+
     pub fn start_of(self, stamp: u64) -> u64 {
         match self.offset(stamp) {
             0 => stamp.saturating_sub(self.bar_seconds),
@@ -128,7 +149,8 @@ pub fn walked_columns(
         .iter()
         .flat_map(|frame| grid.stamps(frame.timestamp_ms))
         .map(|stamp| (stamp, 0));
-    let mut assembly = DayAssembly::new(identity, &PATH_COLUMNS, stamps, &[&axis]);
+    let columns = path_columns_of(order);
+    let mut assembly = DayAssembly::new(identity, columns, stamps, &[&axis]);
     assembly.allocate();
     for (minute, frame) in frames.iter().enumerate() {
         walk_minute(&mut assembly, minute * POINTS, frame, order);
@@ -137,15 +159,20 @@ pub fn walked_columns(
 }
 
 fn walk_minute(assembly: &mut DayAssembly, first: usize, frame: &ChainFrame, order: PathOrder) {
-    let walk = order.walk(&frame.spot);
-    let vix_walk = order.walk(&frame.vix);
+    let walk = order.walk();
     for (point, at) in (first..first + POINTS).enumerate() {
         assembly.set_spot(at, walk[point].and_then(|p| p.price(&frame.spot)));
-        assembly.set_vix(at, vix_walk[point].and_then(|p| p.price(&frame.vix)));
+        assembly.set_vix(at, walk[point].and_then(|p| p.price(&frame.vix)));
         for (side, cells) in [(Side::Call, &frame.calls), (Side::Put, &frame.puts)] {
             for (position, cell) in cells.iter().enumerate() {
                 let price = price_at(cell, walk[point], side);
                 assembly.set_price(at, side, PriceField::Ltp, position, price);
+                if order.is_adverse() && EXTREMES.contains(&point) {
+                    for extreme in [Point::High, Point::Low] {
+                        let own = extreme.price(cell);
+                        assembly.set_price(at, side, extreme.held_field(), position, own);
+                    }
+                }
             }
         }
     }

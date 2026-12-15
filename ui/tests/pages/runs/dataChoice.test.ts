@@ -38,7 +38,7 @@ function withMinutes(read: string[] | undefined, sources = ['seconds', 'minutes'
   } as Catalogue
 }
 
-const CHOSEN: CandleForm = { data: 'minutes', barTimeframe: '5m', candlePath: 'colour', candleSlippage: '25', candleIv: 'fyers' }
+const CHOSEN: CandleForm = { data: 'minutes', barTimeframe: '5m', candlePath: 'adverse', candleSlippage: '25', candleIv: 'fyers' }
 const RANGE = { from: '2026-10-19', to: '2026-10-28' }
 
 describe('the data a run may read', () => {
@@ -78,7 +78,7 @@ describe('the candle fields', () => {
     ])
     expect(candlesOf({ ...EMPTY_CANDLES, data: 'minutes' })).toBeNull()
     expect(candleProblems(CHOSEN, null)).toEqual([])
-    expect(candlesOf(CHOSEN)).toEqual({ path: 'colour', slippage_paise: 25, iv: 'fyers' })
+    expect(candlesOf(CHOSEN)).toEqual({ path: 'adverse', slippage_paise: 25, iv: 'fyers' })
   })
 
   it('takes a slippage of whole paise from 0 alone', () => {
@@ -114,7 +114,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_bar_open',
           fill_delay_seconds: null,
-          candles: { path: 'colour', slippage_paise: 25, iv: 'fyers' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers' },
         }),
       },
     ])
@@ -133,7 +133,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_touch',
           fill_delay_seconds: 1,
-          candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer: 'seconds' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', prefer: 'seconds' },
         }),
       },
     ])
@@ -146,7 +146,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_touch',
           fill_delay_seconds: 1,
-          candles: { path: 'colour', slippage_paise: 25, iv: 'fyers', prefer: 'minutes' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', prefer: 'minutes' },
         }),
       },
     ])

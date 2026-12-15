@@ -125,7 +125,7 @@ const SESSION_TO_15_40: u16 = 385;
 const SPOT_TO_15_29: usize = 375;
 
 fn cas_rows(on: Date) -> Vec<MinuteRow> {
-    let source = PathSource::new(cas_week(), named("NIFTY"), PathOrder::Colour)
+    let source = PathSource::new(cas_week(), named("NIFTY"), PathOrder::Adverse)
         .unwrap()
         .with_iv(Some(IvForm::Fyers));
     let walked = Arc::new(source.walk(&source.read(on).unwrap()));

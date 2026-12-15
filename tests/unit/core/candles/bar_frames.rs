@@ -30,7 +30,7 @@ fn a_five_minute_bar_is_four_frames_at_75_150_225_and_300_seconds() {
     let day = path_columns(
         &chain(FIVE_CHAIN),
         Underlying::from_name("NIFTY").unwrap(),
-        PathOrder::Colour,
+        PathOrder::Adverse,
     );
     let open = unix_second(FIVE_DAY, time!(09:15));
     let seconds: Vec<u64> = (0..8).map(|frame| day.second(frame)).collect();

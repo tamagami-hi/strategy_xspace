@@ -3,7 +3,7 @@ import type { RunCandles, SetupSpec } from '../../api/types/runs'
 import { type Backing, tradedBy, underlyingOf } from './setup'
 
 export type DataChoice = 'seconds' | 'minutes' | 'both'
-export type CandlePath = '' | 'colour' | 'low_first' | 'high_first'
+export type CandlePath = '' | 'adverse' | 'low_first' | 'high_first'
 export type CandleIv = '' | 'fyers' | 'black76' | 'black76_frames'
 
 export interface CandleForm {
@@ -25,10 +25,13 @@ export const EMPTY_CANDLES: CandleForm = {
 export const ONE_MINUTE = '1m'
 export const TIMEFRAMES = [ONE_MINUTE, '3m', '5m', '10m', '15m', '30m', '60m']
 export const CANDLE_PATHS: [Exclude<CandlePath, ''>, string][] = [
-  ['colour', "by each minute's colour: a green one low then high, a red one high then low"],
+  ['adverse', 'adverse first: a sold leg meets its high before its low, a bought leg its low first'],
   ['low_first', 'low first, every minute'],
   ['high_first', 'high first, every minute'],
 ]
+export function storedPath(path: string) {
+  return path === 'colour' ? 'adverse' : path
+}
 export const CANDLE_IVS: [Exclude<CandleIv, ''>, string][] = [
   ['fyers', "FYERS' own IV, at each minute's close"],
   ['black76', "Black-76 on each minute's close"],

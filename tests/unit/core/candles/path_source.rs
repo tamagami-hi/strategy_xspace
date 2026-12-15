@@ -16,7 +16,7 @@ fn nifty() -> Underlying {
 }
 
 fn source(root: PathBuf) -> PathSource {
-    PathSource::new(root, nifty(), PathOrder::Colour).unwrap()
+    PathSource::new(root, nifty(), PathOrder::Adverse).unwrap()
 }
 
 fn broken(case: &str) -> PathBuf {
@@ -142,7 +142,7 @@ fn the_clock_opens_each_date_in_turn_and_names_the_one_without_a_chain() {
 #[test]
 fn an_underlying_with_no_exchange_opens_no_source() {
     let unknown = Underlying::from_name("NIFTY100").unwrap();
-    let error = PathSource::new(path_week(), unknown, PathOrder::Colour).unwrap_err();
+    let error = PathSource::new(path_week(), unknown, PathOrder::Adverse).unwrap_err();
     assert_eq!(error.name, "NIFTY100");
 }
 

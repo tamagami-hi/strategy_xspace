@@ -90,7 +90,7 @@ async fn a_hybrid_stock_run_s_candle_day_replays_on_candles_as_the_run_walked_it
     assert_eq!(wanted.len(), 2, "{wanted:?}");
     let candles = json!({
         "fill_model": "next_bar_open", "fill_delay_seconds": 0, "bar_timeframe": "1m",
-        "candles": { "path": "colour", "slippage_paise": 50 },
+        "candles": { "path": "adverse", "slippage_paise": 50 },
     });
     let body = json!({
         "date": CANDLE_DAY, "underlying": "M&M", "source": "candles",
@@ -121,7 +121,7 @@ async fn a_hybrid_stock_run_s_archive_day_replays_per_second_by_the_run_s_fill_m
 fn as_clicked_on_its_candle_day(strategy: Uuid) -> Value {
     let candles = json!({
         "fill_model": "next_bar_open", "fill_delay_seconds": 0, "bar_timeframe": "1m",
-        "candles": { "path": "colour", "slippage_paise": 50 },
+        "candles": { "path": "adverse", "slippage_paise": 50 },
     });
     json!({ "underlying": "M&M", "source": "candles", "strategy": strategy_body(strategy, candles) })
 }
@@ -173,5 +173,29 @@ async fn a_date_outside_the_run_opens_as_the_picker_asks_and_says_so() {
     let reply = post(&app, &admin, without).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
     assert!(reply.body.get("run_day").is_none(), "{}", reply.text);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_stored_with_colour_replays_its_candle_day_adverse_and_a_new_colour_is_refused() {
+    let (app, admin, strategy, run) = hybrid_run().await;
+    let wanted = run_fills(&app, &admin, run, true).await;
+    sqlx::query(
+        "update runs set candles = jsonb_set(candles, '{path}', '\"colour\"') where id = $1",
+    )
+    .bind(run)
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let candle_day = on(as_clicked_on_its_archive_day(strategy), CANDLE_DAY, run);
+    let (fills, answer) = replayed(&app, &admin, candle_day).await;
+    assert_eq!(answer["source"], "candles");
+    assert_eq!(fills, wanted);
+    let mut asked = as_clicked_on_its_candle_day(strategy);
+    asked["date"] = json!(CANDLE_DAY);
+    asked["strategy"]["candles"]["path"] = json!("colour");
+    let refused = post(&app, &admin, asked).await;
+    let details = &refused.body["error"]["details"];
+    assert_eq!(details[0]["path"], "candles.path", "{}", refused.text);
     app.stop().await;
 }

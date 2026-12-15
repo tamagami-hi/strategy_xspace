@@ -106,10 +106,10 @@ fn time_exits() -> [(i64, u16, Side, i64, i64, FillReason); 2] {
 #[test]
 fn a_put_credit_enters_at_the_next_open_stops_at_its_level_in_the_red_minute_and_exits_at_the_1510_open()
  {
-    let fills = put_credit_fills(PathOrder::Colour);
+    let fills = put_credit_fills(PathOrder::Adverse);
     let expected: Vec<_> = [
         entries(WEDNESDAY),
-        stopped(time!(10:00:45), (12_464, 3_014)),
+        stopped(time!(10:00:30), (10_450, 1_000)),
         entries(THURSDAY),
         time_exits(),
     ]
@@ -137,7 +137,7 @@ fn the_runs_iv_form_reaches_the_strategy_at_close_frames() {
     json["overall_risk"] = serde_json::Value::Null;
     json["exit_conditions"] = serde_json::json!([{ "exit": "all", "expr": "atm_iv > 0.1" }]);
     let fields = ohlc_fields(THURSDAY, THURSDAY);
-    let run = with_fyers_iv(candles(&root, PathOrder::Colour));
+    let run = with_fyers_iv(candles(&root, PathOrder::Adverse));
     let fills = OhlcBench::new().fills(&read_only(&json), fields, &run);
     let exits: Vec<_> = seen(&fills[2..]);
     let frame = at(THURSDAY, time!(09:21:00));
@@ -192,25 +192,23 @@ fn a_trail_fires_at_the_minutes_second_extreme_and_fills_where_its_line_was_cros
     );
     assert_eq!(expected.1, 6_695);
     assert_eq!(trail_exit(PathOrder::HighFirst), expected);
-    assert_eq!(trail_exit(PathOrder::Colour), expected);
 }
 
 #[test]
 fn a_trail_fires_at_the_close_at_the_earliest_and_fills_where_its_line_was_crossed_when_the_low_comes_first()
  {
     let spot_75_over_a_highest_of_25110_50_to_5_under_25150 = along(5_000, 6_600, 114.5, -5.0);
-    assert_eq!(
-        trail_exit(PathOrder::LowFirst),
-        (
-            at(FRIDAY, time!(10:31:00)),
-            bought_on_tick(spot_75_over_a_highest_of_25110_50_to_5_under_25150 + 50)
-        )
+    let expected = (
+        at(FRIDAY, time!(10:31:00)),
+        bought_on_tick(spot_75_over_a_highest_of_25110_50_to_5_under_25150 + 50),
     );
+    assert_eq!(trail_exit(PathOrder::LowFirst), expected);
+    assert_eq!(trail_exit(PathOrder::Adverse), expected);
 }
 
 fn spike_fills(root: &std::path::Path) -> Vec<Fill> {
     let fields = ohlc_fields(WEDNESDAY, FRIDAY);
-    OhlcBench::new().fills(&spiked(8), fields, &candles(root, PathOrder::Colour))
+    OhlcBench::new().fills(&spiked(8), fields, &candles(root, PathOrder::Adverse))
 }
 
 #[test]
@@ -251,7 +249,7 @@ fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
         date!(2026 - 08 - 14),
     ];
     let fields = ohlc_fields(days[0], days[2]);
-    let run = with_fyers_iv(candles(&root, PathOrder::Colour));
+    let run = with_fyers_iv(candles(&root, PathOrder::Adverse));
     let fills = OhlcBench::new().fills(&spiked_on("atm_iv", 0), fields, &run);
     let entries: Vec<_> = fills
         .iter()
@@ -273,9 +271,9 @@ fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
 
 #[test]
 fn the_put_credit_stop_lost_half_its_premium_before_slippage_and_the_ticks_it_was_rounded_by() {
-    for (path, (short, hedge)) in [
-        (PathOrder::Colour, (12_464, 3_014)),
-        (PathOrder::LowFirst, (12_459, 3_009)),
+    for (path, (short, hedge), ticks) in [
+        (PathOrder::Adverse, (10_450, 1_000), 0),
+        (PathOrder::LowFirst, (12_459, 3_009), 5),
     ] {
         let rounded =
             bought_on_tick(short + 50) - (short + 50) + (hedge - 50) - sold_on_tick(hedge - 50);
@@ -289,7 +287,7 @@ fn the_put_credit_stop_lost_half_its_premium_before_slippage_and_the_ticks_it_wa
         let premium: i64 = fills[..2].iter().map(|fill| -paid(fill)).sum();
         assert_eq!(
             ((loss - rounded) * 2, rounded, fills[2].reason),
-            (premium, 5, FillReason::OverallSl)
+            (premium, ticks, FillReason::OverallSl)
         );
     }
 }

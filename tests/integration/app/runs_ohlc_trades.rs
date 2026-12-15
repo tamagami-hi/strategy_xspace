@@ -1,7 +1,7 @@
 use crate::app::{Auth, TestApp};
 use crate::builder::ended;
 use crate::runs::{RUNS, post_run, run_body};
-use crate::runs_ohlc::{candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{adverse, candle_app, candle_week, ohlc_body, put_credit, strategy_of};
 use reqwest::Method;
 use serde_json::{Value, json};
 use time::macros::datetime;
@@ -30,7 +30,7 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let run = done_run(&app, &admin, ohlc_body(strategy, colour())).await;
+    let run = done_run(&app, &admin, ohlc_body(strategy, adverse())).await;
     let trades = trades_of(&app, &admin, run).await;
     let short = trades
         .iter()
@@ -46,9 +46,13 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
     assert_eq!(short["exit_reason"], "overall_sl", "{short}");
     assert_eq!(beyond, Some(json!(32_950 - exit_price)), "{short}");
     assert!(exit_price < 32_950 - 10_000, "{short}");
-    assert_eq!(between["from"], "extreme_1", "{short}");
+    assert_eq!(
+        (between["from"].as_str(), exit_price),
+        (Some("open"), 10_500),
+        "{short}"
+    );
     let fraction = between["fraction"].as_f64().unwrap_or(-1.0);
-    assert!((fraction - 5_474.0 / 25_960.0).abs() < 1e-3, "{short}");
+    assert!((fraction - 3_450.0 / 25_950.0).abs() < 1e-3, "{short}");
     assert_eq!(
         (&short["entry_candle"], &exit),
         (
@@ -60,7 +64,7 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
             &json!({
                 "minute_start": WEDNESDAY_1000,
                 "open": 7_000, "high": 32_950, "low": 6_990, "close": 32_900,
-                "frame": "extreme_2", "point": "high"
+                "frame": "extreme_1", "point": "high"
             })
         ),
         "{short}"
@@ -81,7 +85,7 @@ async fn only_a_candle_runs_stop_exit_says_how_far_its_bar_went_past_the_fill() 
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let run = done_run(&app, &admin, ohlc_body(strategy, colour())).await;
+    let run = done_run(&app, &admin, ohlc_body(strategy, adverse())).await;
     let trades = trades_of(&app, &admin, run).await;
     let stops = ["stop_loss", "trail", "overall_sl"];
     let (stopped, others): (Vec<&Value>, Vec<&Value>) = trades
@@ -112,7 +116,7 @@ async fn a_candle_sale_floored_at_5_paise_says_so_on_its_trades_exit_candle() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;
     let strategy = strategy_of(&app, &admin, put_credit()).await;
-    let costly = json!({ "path": "colour", "slippage_paise": 2_000 });
+    let costly = json!({ "path": "adverse", "slippage_paise": 2_000 });
     let run = done_run(&app, &admin, ohlc_body(strategy, costly)).await;
     let trades = trades_of(&app, &admin, run).await;
     let floored = |end: &str| -> Vec<(Value, Value)> {

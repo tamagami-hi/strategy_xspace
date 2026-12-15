@@ -53,7 +53,7 @@ fn a_btst_run_on_candles_exits_at_the_next_candle_days_close_frame() {
         |document| document["filters"]["weekdays"] = json!(["mon"]),
     );
     let root = run_week();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fills = OhlcBench::new().fills(&document, ohlc_fields(MONDAY, TUESDAY), &run);
     let entered = at(MONDAY, time!(09:20:15));
     let exited = at(TUESDAY, time!(09:16:15));
@@ -84,7 +84,7 @@ fn to_expiry() -> Document {
 #[test]
 fn a_positional_run_on_candles_settles_at_expiry_on_the_rounded_proxy() {
     let root = held_week();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (folder, result) = OhlcBench::new().run(&to_expiry(), ohlc_fields(MONDAY, TUESDAY), &run);
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
@@ -124,7 +124,7 @@ fn a_positional_run_on_candles_settles_at_expiry_on_the_rounded_proxy() {
 #[test]
 fn a_five_minute_run_settles_on_the_30_minute_closes_of_the_1min_file_that_holds_the_day() {
     let root = held_week();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fields = crate::backtest::input::RunFields {
         bar_timeframe: Some(BarTimeframe::M5),
         ..ohlc_fields(MONDAY, TUESDAY)
@@ -148,7 +148,7 @@ fn a_five_minute_run_settles_on_the_30_minute_closes_of_the_1min_file_that_holds
 fn an_intraday_run_on_candles_still_squares_off_the_same_day() {
     let document = read_only(&put_credit());
     let root = run_week();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fills = OhlcBench::new().fills(&document, ohlc_fields(MONDAY, TUESDAY), &run);
     let dates: Vec<(Date, FillReason)> =
         fills.iter().map(|fill| (fill.date, fill.reason)).collect();

@@ -128,7 +128,7 @@ type At = (Date, BarTimeframe);
 
 fn the_same_on(root: &Path, document: &Document, at: At) -> Ran {
     let bench = OhlcBench::new();
-    let on = candles(root, PathOrder::Colour);
+    let on = candles(root, PathOrder::Adverse);
     let ran = run_of(&bench, document, &on, at);
     let quiet = AtomicBool::new(false);
     let asked = MinuteAsk {
@@ -162,7 +162,7 @@ fn a_candle_day_takes_the_minutes_run_s_labels() {
     let bench = OhlcBench::new();
     let root = run_week();
     let document = read_only(&put_credit());
-    let on = candles(&root, PathOrder::Colour);
+    let on = candles(&root, PathOrder::Adverse);
     let quiet = AtomicBool::new(false);
     let minute = minute_day(&ask(&bench, &document, on, WEDNESDAY), &quiet).unwrap();
     let (folder, result) = bench.run(&document, ohlc_fields(WEDNESDAY, WEDNESDAY), &on);
@@ -182,7 +182,7 @@ fn a_candle_day_refuses_what_its_minutes_run_refuses() {
     let bench = OhlcBench::new();
     let root = run_week();
     let document = read_only(&put_credit());
-    let on = candles(&root, PathOrder::Colour);
+    let on = candles(&root, PathOrder::Adverse);
     let quiet = AtomicBool::new(false);
     let asked = |fill, bar| MinuteAsk {
         fill,

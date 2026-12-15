@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side as ChainSide};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
+use crate::candles::path::{Point, held_point};
 use crate::exchange::Exchange;
 use crate::results::fills::Side;
 use crate::results::trades::OptionType;
@@ -189,6 +190,14 @@ pub trait Quotes {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote>;
     fn latest(&self, instrument: &Instrument) -> Option<Quote>;
     fn spot(&self, second: u64) -> Option<i64>;
+
+    fn held_at(&self, instrument: &Instrument, second: u64, _held: Side) -> Option<Quote> {
+        self.at(instrument, second)
+    }
+
+    fn held_latest(&self, instrument: &Instrument, _held: Side) -> Option<Quote> {
+        self.latest(instrument)
+    }
 }
 
 fn chain_side(option_type: OptionType) -> ChainSide {
@@ -199,6 +208,10 @@ fn chain_side(option_type: OptionType) -> ChainSide {
 }
 
 pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quote> {
+    quote_read(snapshot, instrument, PriceField::Ltp)
+}
+
+fn quote_read(snapshot: &Snapshot<'_>, instrument: &Instrument, last: PriceField) -> Option<Quote> {
     let (option_type, strike_paise, expiry) = instrument.option_details()?;
     let position = snapshot.position_of(strike_paise)?;
     let side = chain_side(option_type);
@@ -211,7 +224,7 @@ pub fn quote_of(snapshot: &Snapshot<'_>, instrument: &Instrument) -> Option<Quot
     let quantity = |field| snapshot.held_quantity(side, field, position);
     Some(Quote {
         second: snapshot.second(),
-        ltp: price(PriceField::Ltp),
+        ltp: price(last),
         bid: price(PriceField::Bid),
         ask: price(PriceField::Ask),
         bid_qty: quantity(QuantityField::BidQty).unwrap_or(0),
@@ -232,17 +245,52 @@ fn held_price(
         .flatten()
 }
 
+fn held_field<D: Holds>(view: &View<'_, D>, second: u64, held: Option<Side>) -> PriceField {
+    let adverse = view.walked().filter(|walked| walked.path.is_adverse());
+    let point = adverse.and_then(|walked| walked.grid.point_of(second));
+    let read = point
+        .zip(held)
+        .and_then(|(point, held)| held_point(point, held));
+    read.map_or(PriceField::Ltp, Point::held_field)
+}
+
+fn read_at<D: Holds>(
+    view: &View<'_, D>,
+    instrument: &Instrument,
+    second: u64,
+    held: Option<Side>,
+) -> Option<Quote> {
+    if let Some((kind, symbol)) = instrument.source() {
+        let snapshot = view.matrix_at(kind, second)?;
+        let last = held_field(view, snapshot.second(), held);
+        return matrix_quote(&snapshot, instrument, symbol, last);
+    }
+    let snapshot = View::at(view, second)?;
+    quote_read(
+        &snapshot,
+        instrument,
+        held_field(view, snapshot.second(), held),
+    )
+}
+
 impl<D: Holds> Quotes for View<'_, D> {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote> {
-        if let Some((kind, symbol)) = instrument.source() {
-            return matrix_quote(&self.matrix_at(kind, second)?, instrument, symbol);
-        }
-        quote_of(&View::at(self, second)?, instrument)
+        read_at(self, instrument, second, None)
+    }
+
+    fn held_at(&self, instrument: &Instrument, second: u64, held: Side) -> Option<Quote> {
+        read_at(self, instrument, second, Some(held))
+    }
+
+    fn held_latest(&self, instrument: &Instrument, held: Side) -> Option<Quote> {
+        let second = Quotes::latest(self, instrument)?.second;
+        read_at(self, instrument, second, Some(held))
     }
 
     fn latest(&self, instrument: &Instrument) -> Option<Quote> {
         if let Some((kind, symbol)) = instrument.source() {
-            return matrix_quote(&self.matrix_latest(kind)?, instrument, symbol);
+            let last = PriceField::Ltp;
+            return matrix_quote(&self.matrix_latest(kind)?, instrument, symbol, last);
         }
         quote_of(&View::latest(self)?, instrument)
     }
@@ -256,6 +304,7 @@ fn matrix_quote(
     snapshot: &MatrixSnapshot<'_>,
     instrument: &Instrument,
     symbol: &str,
+    last: PriceField,
 ) -> Option<Quote> {
     let row = snapshot.row_of(symbol)?;
     let leg = match instrument.expiry() {
@@ -269,7 +318,7 @@ fn matrix_quote(
     }
     Some(Quote {
         second: snapshot.second(),
-        ltp: snapshot.price(row, leg, PriceField::Ltp),
+        ltp: snapshot.price(row, leg, last),
         bid: snapshot.price(row, leg, PriceField::Bid),
         ask: snapshot.price(row, leg, PriceField::Ask),
         bid_qty: snapshot.quantity(row, leg, QuantityField::BidQty)?,

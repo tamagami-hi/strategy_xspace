@@ -174,7 +174,7 @@ impl HybridBench {
     }
 
     fn candles_run(&self) -> CandleRun<'_> {
-        candles(&self.root, PathOrder::Colour)
+        candles(&self.root, PathOrder::Adverse)
     }
 
     fn per_second(&self, document: &Document) -> (TempDir, Result<RunSummary, RunError>) {

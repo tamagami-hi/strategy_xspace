@@ -63,11 +63,16 @@ fn read_minutes(
         futures: wanted.futures,
         options: false,
     };
-    let source = StockSource::new(root.to_path_buf(), &wanted.symbol, PathOrder::Colour, needs)
-        .ok_or_else(|| PathDayError::NoFutures {
-            name: wanted.symbol.clone(),
-            date,
-        })?;
+    let source = StockSource::new(
+        root.to_path_buf(),
+        &wanted.symbol,
+        PathOrder::Adverse,
+        needs,
+    )
+    .ok_or_else(|| PathDayError::NoFutures {
+        name: wanted.symbol.clone(),
+        date,
+    })?;
     source.minutes(date)
 }
 

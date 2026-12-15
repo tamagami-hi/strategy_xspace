@@ -12,7 +12,7 @@ use time::macros::date;
 fn refused(bench: &OhlcBench, document: Value, fields: RunFields) -> RunError {
     let root = run_week();
     let document = read_only(&document);
-    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Colour));
+    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     assert!(
         files_in(folder.path()).is_empty(),
         "{:?}",

@@ -116,7 +116,7 @@ pub fn run_document_in(
 ) -> (TempDir, Result<RunSummary, RunError>) {
     let candles = CandleRun {
         slippage_paise,
-        ..candles(root, PathOrder::Colour)
+        ..candles(root, PathOrder::Adverse)
     };
     let inputs = CandleInputs {
         root,

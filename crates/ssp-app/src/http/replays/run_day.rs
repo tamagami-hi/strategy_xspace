@@ -5,6 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::results::{opened, table};
 use crate::replay::attach::AttachBody;
+use crate::run_candles::{PATH, WITHDRAWN_PATH, stored_path_named};
 use serde_json::{Value, json};
 use ssp_core::backtest::record::BASE_VIEW;
 use ssp_core::results::daily::{DAILY_FILE, DataSource};
@@ -37,6 +38,10 @@ fn candles_of(run: &RunRow) -> Option<Value> {
     let mut candles = run.candles.as_ref()?.0.clone();
     if let Some(members) = candles.as_object_mut() {
         members.remove(PREFER);
+        if members.get(PATH).and_then(Value::as_str) == Some(WITHDRAWN_PATH) {
+            let read = stored_path_named(WITHDRAWN_PATH).map(|path| path.name());
+            members.insert(PATH.to_string(), json!(read));
+        }
     }
     Some(candles)
 }

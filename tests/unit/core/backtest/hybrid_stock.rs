@@ -153,7 +153,7 @@ impl StockBench {
         let input = self.input(document, fields, (&seconds, folder));
         let root = sids();
         let hybrid = HybridRun {
-            candles: candles(&root, PathOrder::Colour),
+            candles: candles(&root, PathOrder::Adverse),
             candle_catalogue: &on_candles,
             prefer,
         };
@@ -186,7 +186,7 @@ impl StockBench {
         let fields = ohlc_fields(day, day);
         let catalogue = self.candle_catalogue(&fields);
         let root = sids();
-        let run = candles(&root, PathOrder::Colour);
+        let run = candles(&root, PathOrder::Adverse);
         self.bench
             .run_with_catalogue(document, fields, &run, &catalogue)
     }

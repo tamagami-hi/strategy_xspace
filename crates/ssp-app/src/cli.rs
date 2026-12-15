@@ -22,7 +22,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
-                         [--candles <dir> --path <colour|low_first|high_first> \
+                         [--candles <dir> --path <adverse|low_first|high_first> \
                          --slippage-paise <n> [--iv <fyers|black76|black76_frames>] [--hybrid [--minutes-first]]] \
                          | check store --archive <dir> --registry <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \

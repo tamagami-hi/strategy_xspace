@@ -253,6 +253,7 @@ impl StockSource {
         let walked = Walked {
             iv: None,
             grid: self.grid_on(date),
+            path: self.order,
         };
         SourceDays::new(date, None, vec![self.matrix(date, minutes)]).with_walked(walked)
     }
@@ -288,6 +289,7 @@ impl StockSource {
                 let walked = Walked {
                     iv: None,
                     grid: self.grid_on(date),
+                    path: self.order,
                 };
                 let days = SourceDays::new(date, None, matrices).with_walked(walked);
                 match built {

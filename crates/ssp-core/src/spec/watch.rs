@@ -1,5 +1,5 @@
 use super::document::{Action, CheckOn, Leg};
-use super::levels::watched;
+use super::levels::{side_of, watched};
 use super::overall::Marked;
 use super::series::{BarTimeframe, Series, series};
 use super::strategy::{Moment, Strategy};
@@ -153,7 +153,7 @@ impl Strategy<'_> {
             action,
         } = watch;
         let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
-            return Quotes::at(view, instrument, second)
+            return Quotes::held_at(view, instrument, second, side_of(action))
                 .and_then(|quote| watched(&quote, leg.risk.check_on, action))
                 .into_iter()
                 .collect();

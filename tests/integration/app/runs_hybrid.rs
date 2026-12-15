@@ -4,7 +4,9 @@ use crate::check_run::{DUMP, Files, check_run_with};
 use crate::db::TestDatabase;
 use crate::isolation::caller_of;
 use crate::runs::{RUNS, builder_jobs, post_run};
-use crate::runs_ohlc::{candle_app, candle_week, code, colour, ohlc_body, put_credit, strategy_of};
+use crate::runs_ohlc::{
+    adverse, candle_app, candle_week, code, ohlc_body, put_credit, strategy_of,
+};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
@@ -63,7 +65,7 @@ async fn a_hybrid_run_is_accepted_and_each_day_names_its_source() {
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let posted = post_run(&app, &ann, hybrid_body(strategy, colour())).await;
+    let posted = post_run(&app, &ann, hybrid_body(strategy, adverse())).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
@@ -79,7 +81,8 @@ async fn a_hybrid_run_is_accepted_and_each_day_names_its_source() {
     let echoed: Vec<&Value> = fields.iter().map(|field| &read.body[field]).collect();
     let want = [json!("hybrid"), json!("1m"), json!("next_touch"), json!(1)];
     assert_eq!(echoed, want.iter().collect::<Vec<_>>(), "{}", read.text);
-    let stored = json!({ "path": "colour", "slippage_paise": 50, "iv": null, "prefer": "seconds" });
+    let stored =
+        json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "prefer": "seconds" });
     assert_eq!(read.body["candles"], stored);
     let folder = run_folder(app.data_path(), caller_of(&app, "ann").await.id, run);
     assert_eq!(sources(&folder), walked());
@@ -104,7 +107,7 @@ async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_a_remembering_ex
         "{text}"
     );
     assert!(text.contains("\"candles\""), "{text}");
-    let mut bar_open = hybrid_body(strategy, colour());
+    let mut bar_open = hybrid_body(strategy, adverse());
     bar_open["fill_model"] = json!("next_bar_open");
     let (status, found, text) = refused(&app, &admin, bar_open).await;
     assert_eq!(
@@ -118,7 +121,7 @@ async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_a_remembering_ex
     spec["entry"] = json!({ "type": "condition", "expr": "ema(spot, 4) > 0", "max_entries": 1 });
     assert_eq!(builder_jobs(&app).await, 0);
     let remembering = strategy_of(&app, &admin, spec).await;
-    let posted = post_run(&app, &admin, hybrid_body(remembering, colour())).await;
+    let posted = post_run(&app, &admin, hybrid_body(remembering, adverse())).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
@@ -140,7 +143,7 @@ async fn a_hybrid_run_names_the_type_it_takes_first_and_runs_minutes_first() {
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;
-    let mut unnamed = hybrid_body(strategy, colour());
+    let mut unnamed = hybrid_body(strategy, adverse());
     unnamed["candles"]["prefer"] = Value::Null;
     let (status, found, text) = refused(&app, &ann, unnamed).await;
     assert_eq!(
@@ -149,12 +152,12 @@ async fn a_hybrid_run_names_the_type_it_takes_first_and_runs_minutes_first() {
         "{text}"
     );
     assert!(text.contains("\"candles.prefer\""), "{text}");
-    let mut on_candles = colour();
+    let mut on_candles = adverse();
     on_candles["prefer"] = json!("minutes");
     let (status, _, text) = refused(&app, &ann, ohlc_body(strategy, on_candles)).await;
     assert_eq!(status, 400, "{text}");
     assert!(text.contains("only a hybrid run takes prefer"), "{text}");
-    let posted = post_run(&app, &ann, first_body(strategy, colour(), "minutes")).await;
+    let posted = post_run(&app, &ann, first_body(strategy, adverse(), "minutes")).await;
     assert_eq!(posted.status, 202, "{}", posted.text);
     let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
@@ -191,7 +194,7 @@ async fn check_run_walks_a_hybrid_range_over_the_archive_and_the_candles() {
         "--candles",
         root.as_str(),
         "--path",
-        "colour",
+        "adverse",
         "--slippage-paise",
         "50",
         "--hybrid",

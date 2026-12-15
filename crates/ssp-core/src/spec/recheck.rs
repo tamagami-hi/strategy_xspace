@@ -1,5 +1,5 @@
 use super::document::{BreakoutSide, CheckOn, Leg};
-use super::levels::{came_back, moved, moved_by, watched};
+use super::levels::{came_back, moved, moved_by, side_of, watched};
 use super::reentry::Armed;
 use super::run_market::RunMarket;
 use super::strategy::{Moment, Strategy};
@@ -139,7 +139,7 @@ impl Strategy<'_> {
             Trigger::CameBack { .. } => leg.action,
             Trigger::Moved { .. } => armed.map_or(leg.action, |armed| armed.action(leg)),
         };
-        let quote = Quotes::at(view, contract, second)?;
+        let quote = Quotes::held_at(view, contract, second, side_of(leg.action))?;
         let price = watched(&quote, leg.risk.check_on, action)?;
         match trigger {
             Trigger::CameBack { first } => Some(came_back(leg.action, price, first)),
@@ -156,7 +156,7 @@ impl Strategy<'_> {
             if !judged_price(leg) {
                 return None;
             }
-            let quote = Quotes::at(view, contract, second)?;
+            let quote = Quotes::held_at(view, contract, second, side_of(leg.action))?;
             let price = watched(&quote, leg.risk.check_on, leg.action)?;
             combined = combined.checked_add(Self::signed(leg.action, price))?;
         }

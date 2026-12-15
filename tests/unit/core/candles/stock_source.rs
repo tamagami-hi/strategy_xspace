@@ -13,7 +13,7 @@ fn sids(symbol: &str, needs: StockNeeds) -> StockSource {
     StockSource::new(
         candle_fixtures().join("SIDS"),
         symbol,
-        PathOrder::Colour,
+        PathOrder::Adverse,
         needs,
     )
     .unwrap()
@@ -113,7 +113,7 @@ fn a_stock_s_options_walk_its_candle_chain_beside_its_equity() {
     let unkeyed = StockSource::new(
         candle_fixtures().join("SIDS"),
         "M&M",
-        PathOrder::Colour,
+        PathOrder::Adverse,
         options,
     );
     assert!(unkeyed.is_none());

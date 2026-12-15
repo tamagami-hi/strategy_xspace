@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::chain::ChainFrame;
 use crate::candles::frame::Cell;
-use crate::candles::path::{POINTS, Point};
+use crate::candles::path::{POINTS, Point, held_by};
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
@@ -126,7 +126,8 @@ pub(super) fn candle_of(
         .ok()?;
     let frame = &frames[at];
     let cell = cell_of(frame, strike_paise, side)?;
-    let used = source.order().walk(&frame.spot)[point]?.for_side(side);
+    let held = held_by(fill.side, fill.opens);
+    let used = source.order().read_point(point, held, side)?;
     named(
         grid,
         fill,

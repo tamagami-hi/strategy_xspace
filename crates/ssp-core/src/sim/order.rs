@@ -2,6 +2,7 @@ use super::fill::Model;
 use super::intent::{Intent, Triggered};
 use super::quote::{Instrument, Quote};
 use super::record::Filled;
+use crate::candles::path::held_by;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
 use crate::costs::ticks::SaleFloor;
@@ -78,6 +79,10 @@ pub struct Pending {
 }
 
 impl Pending {
+    pub fn held(&self) -> Side {
+        held_by(self.order.side, self.opens)
+    }
+
     pub fn ready(&self) -> u64 {
         self.triggered
             .map_or(self.decided, |triggered| triggered.second)

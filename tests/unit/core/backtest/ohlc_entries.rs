@@ -54,7 +54,7 @@ fn an_entry_that_turns_true_between_two_frames_fills_where_it_crossed_not_at_the
     let root = run_week();
     let open_25110_to_high_25150_a_quarter_along = 6_600 + (5_800 - 6_600) / 4;
     assert_eq!(
-        entered_on(ONLY_AT_THE_HIGH, &candles(&root, PathOrder::Colour)),
+        entered_on(ONLY_AT_THE_HIGH, &candles(&root, PathOrder::HighFirst)),
         sold_at(
             time!(10:30:30),
             open_25110_to_high_25150_a_quarter_along,
@@ -62,23 +62,25 @@ fn an_entry_that_turns_true_between_two_frames_fills_where_it_crossed_not_at_the
         )
     );
     let low_25050_to_high_25150_seven_tenths_along = 11_800 + (5_800 - 11_800) * 7 / 10;
-    assert_eq!(
-        entered_on(ONLY_AT_THE_HIGH, &candles(&root, PathOrder::LowFirst)),
-        sold_at(
-            time!(10:30:45),
-            low_25050_to_high_25150_seven_tenths_along,
-            PE_25100
-        )
-    );
+    for low_first in [PathOrder::LowFirst, PathOrder::Adverse] {
+        assert_eq!(
+            entered_on(ONLY_AT_THE_HIGH, &candles(&root, low_first)),
+            sold_at(
+                time!(10:30:45),
+                low_25050_to_high_25150_seven_tenths_along,
+                PE_25100
+            )
+        );
+    }
 }
 
 #[test]
 fn an_entry_takes_its_atm_strike_from_the_spot_where_it_crossed_not_from_its_frame() {
     let root = run_week();
-    let colour = candles(&root, PathOrder::Colour);
-    let below_the_midpoint = entered_on("spot > 25120", &colour);
+    let high_first = candles(&root, PathOrder::HighFirst);
+    let below_the_midpoint = entered_on("spot > 25120", &high_first);
     assert_eq!(below_the_midpoint[0].4, PE_25100);
-    let above_the_midpoint = entered_on("spot > 25130", &colour);
+    let above_the_midpoint = entered_on("spot > 25130", &high_first);
     let open_25110_to_high_25150_halfway = (10_200 + 6_200) / 2;
     assert_eq!(
         above_the_midpoint,
@@ -89,14 +91,14 @@ fn an_entry_takes_its_atm_strike_from_the_spot_where_it_crossed_not_from_its_fra
 #[test]
 fn a_run_whose_iv_is_known_at_closes_only_still_judges_entries_at_closes() {
     let root = run_week();
-    let fyers = with_fyers_iv(candles(&root, PathOrder::Colour));
+    let fyers = with_fyers_iv(candles(&root, PathOrder::Adverse));
     assert_eq!(entered_on(ONLY_AT_THE_HIGH, &fyers), Vec::new());
 }
 
 #[test]
 fn an_ohlc_run_reads_a_window_under_15_s_as_the_previous_frame_and_a_duration_length_in_frames() {
     let root = run_week();
-    let colour = candles(&root, PathOrder::Colour);
+    let colour = candles(&root, PathOrder::Adverse);
     let previous_frame = entered_on("last_when(spot > 25120, 1, 15s) > 0", &colour);
     assert!(!previous_frame.is_empty());
     let brief = tried("last_when(spot > 25120, 1, 1s) > 0", &colour);

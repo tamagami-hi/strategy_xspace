@@ -61,7 +61,7 @@ fn unsupported(error: RunError) -> String {
 fn a_five_minute_run_fills_on_its_bars_frames() {
     let root = bar_root();
     let document = read_only(&put_credit());
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fills = OhlcBench::new().fills(&document, five(FIVE_DAY, FIVE_DAY), &run);
     let entered = at(time!(09:21:15));
     let exited = at(time!(15:11:15));
@@ -80,7 +80,7 @@ fn a_five_minute_run_fills_on_its_bars_frames() {
 fn a_five_minute_run_names_its_timeframe_in_its_basis() {
     let root = bar_root();
     let document = read_only(&put_credit());
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (_folder, result) = OhlcBench::new().run(&document, five(FIVE_DAY, FIVE_DAY), &run);
     let labels = result.unwrap().metrics.labels;
     assert!(
@@ -117,7 +117,7 @@ fn ms_on(date: Date, clock: Time) -> i64 {
 fn a_day_with_only_one_minute_candles_runs_on_five_minute_bars_built_from_them_and_says_so() {
     let root = bar_root();
     let document = read_only(&put_credit());
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (folder, result) = OhlcBench::new().run(&document, five(FIVE_DAY, MINUTE_DAY), &run);
     let summary = result.unwrap();
     assert_eq!((summary.days_total, summary.days_traded), (2, 2));
@@ -149,7 +149,7 @@ fn a_day_with_only_one_minute_candles_runs_on_five_minute_bars_built_from_them_a
 fn a_built_five_minute_bar_opens_at_its_first_minutes_open() {
     let root = bar_root();
     let document = read_only(&put_credit());
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let bench = OhlcBench::new();
     let built = bench.fills(&document, five(MINUTE_DAY, MINUTE_DAY), &run);
     let minute = bench.fills(&document, ohlc_fields(MINUTE_DAY, MINUTE_DAY), &run);
@@ -179,7 +179,7 @@ fn a_sixty_minute_run_ends_on_a_short_bar_stamped_inside_the_session() {
     held["timing"]["entry"] = json!({ "at": "10:15:00" });
     held["overall_risk"] = json!(null);
     let document = read_only(&held);
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fields = RunFields {
         bar_timeframe: Some(BarTimeframe::M60),
         ..ohlc_fields(MINUTE_DAY, MINUTE_DAY)
@@ -218,7 +218,7 @@ fn a_built_bars_missing_minutes_are_counted_in_the_days_gaps() {
     let source = PathSource::new(
         bar_root(),
         crate::archive::layout::Underlying::from_name("NIFTY").unwrap(),
-        PathOrder::Colour,
+        PathOrder::Adverse,
     )
     .unwrap()
     .at(crate::candles::names::Timeframe::of_minutes(5).unwrap())
@@ -274,7 +274,7 @@ fn a_day_held_only_at_a_timeframe_other_than_its_own_or_1min_is_left_out_and_nam
     held_only_at(root.path(), "3MIN", THREE_DAY);
     held_only_at(root.path(), "15MIN", FIFTEEN_DAY);
     let document = read_only(&put_credit());
-    let run = candles(root.path(), PathOrder::Colour);
+    let run = candles(root.path(), PathOrder::Adverse);
     let fields = five(FIVE_DAY, FIFTEEN_DAY);
     let (_folder, result) = OhlcBench::new().run(&document, fields, &run);
     let summary = result.unwrap();
@@ -301,7 +301,7 @@ fn a_day_held_only_at_a_timeframe_other_than_its_own_or_1min_is_left_out_and_nam
 #[test]
 fn a_length_that_is_no_whole_number_of_75_s_frames_is_refused_naming_it() {
     let root = bar_root();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let bench = OhlcBench::new();
     let odd = exiting_on("spot > ema(spot, 89m)");
     let (_folder, result) = bench.run(&odd, five(FIVE_DAY, FIVE_DAY), &run);
@@ -317,7 +317,7 @@ fn a_length_that_is_no_whole_number_of_75_s_frames_is_refused_naming_it() {
 #[test]
 fn spike_and_vwap_are_refused_on_bars_other_than_one_minute() {
     let root = bar_root();
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let bench = OhlcBench::new();
     let spiked = read_only(&entering_on("spike(\"spot\", 5m, 2, 5m).up >= 1"));
     let (_folder, result) = bench.run(&spiked, five(FIVE_DAY, FIVE_DAY), &run);
@@ -355,7 +355,7 @@ fn a_one_minute_run_over_the_same_root_reads_only_the_one_minute_day_and_names_t
     let root = bar_root();
     let mut document = put_credit();
     document["overall_risk"] = json!(null);
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let fields = ohlc_fields(FIVE_DAY, MINUTE_DAY);
     let (_folder, result) = OhlcBench::new().run(&read_only(&document), fields, &run);
     let summary = result.unwrap();

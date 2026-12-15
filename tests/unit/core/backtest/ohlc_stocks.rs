@@ -232,7 +232,7 @@ fn a_stock_option_run_reads_an_indicator_on_its_chain_s_spot() {
         include_untrusted_days: false,
     };
     let catalogue = stock_candle_catalogue(&inputs, "INFY", &query, 0);
-    let candles = candles(&root, PathOrder::Colour);
+    let candles = candles(&root, PathOrder::Adverse);
     let (_folder, result) = bench.run_with_catalogue(&document, fields, &candles, &catalogue);
     assert_eq!(result.unwrap().days_traded, 1);
 }

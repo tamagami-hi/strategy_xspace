@@ -1,26 +1,19 @@
 use super::contracts::Found;
 use super::document::{Action, Entry, MomentumMove};
 use super::legs_resolved::Tried;
-use super::levels::{moved, moved_by};
+use super::levels::{moved, moved_by, side_of};
 use super::recheck::{Recheck, Trigger};
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::watch::Watch;
 use crate::adjust::filters::filtered_by;
 use crate::registry::attributes::LOT_SIZE;
-use crate::results::fills::{FillReason, Side};
+use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
 use crate::view::{Holds, View};
 use serde_json::json;
 
 const PURGED: &str = "purged";
-
-fn side_of(action: Action) -> Side {
-    match action {
-        Action::Buy => Side::Buy,
-        Action::Sell => Side::Sell,
-    }
-}
 
 impl Strategy<'_> {
     pub(super) fn entries<D: Holds>(

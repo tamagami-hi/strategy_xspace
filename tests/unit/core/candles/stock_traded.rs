@@ -27,7 +27,7 @@ fn mm() -> StockSource {
     StockSource::new(
         candle_fixtures().join("SIDS"),
         "M&M",
-        PathOrder::Colour,
+        PathOrder::Adverse,
         BOTH,
     )
     .unwrap()

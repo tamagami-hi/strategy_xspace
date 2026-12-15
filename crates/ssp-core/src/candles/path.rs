@@ -1,5 +1,6 @@
-use crate::archive::chain::columns::Side;
+use crate::archive::chain::columns::{PriceField, Side};
 use crate::candles::frame::Cell;
+use crate::results::fills::Side as Held;
 
 pub const POINTS: usize = 4;
 
@@ -28,6 +29,14 @@ impl Point {
             _ => self,
         }
     }
+
+    pub fn held_field(self) -> PriceField {
+        match self {
+            Self::High => PriceField::OhlcHigh,
+            Self::Low => PriceField::OhlcLow,
+            Self::Open | Self::Close => PriceField::Ltp,
+        }
+    }
 }
 
 pub type Walk = [Option<Point>; POINTS];
@@ -44,11 +53,10 @@ const HIGH_FIRST: Walk = [
     Some(Point::Low),
     Some(Point::Close),
 ];
-const ENDS_ONLY: Walk = [Some(Point::Open), None, None, Some(Point::Close)];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PathOrder {
-    Colour,
+    Adverse,
     LowFirst,
     HighFirst,
 }
@@ -56,22 +64,50 @@ pub enum PathOrder {
 impl PathOrder {
     pub fn name(self) -> &'static str {
         match self {
-            Self::Colour => "colour",
+            Self::Adverse => "adverse",
             Self::LowFirst => "low_first",
             Self::HighFirst => "high_first",
         }
     }
 
-    pub fn walk(self, guide: &Cell) -> Walk {
+    pub fn walk(self) -> Walk {
         match self {
-            Self::LowFirst => LOW_FIRST,
+            Self::Adverse | Self::LowFirst => LOW_FIRST,
             Self::HighFirst => HIGH_FIRST,
-            Self::Colour => match (guide.open(), guide.close()) {
-                (Some(open), Some(close)) if close >= open => LOW_FIRST,
-                (Some(_), Some(_)) => HIGH_FIRST,
-                _ => ENDS_ONLY,
-            },
         }
+    }
+
+    pub fn is_adverse(self) -> bool {
+        self == Self::Adverse
+    }
+
+    pub fn read_point(self, point: usize, held: Held, side: Side) -> Option<Point> {
+        match (self, point) {
+            (Self::Adverse, 1 | 2) => held_point(point, held),
+            _ => self
+                .walk()
+                .get(point)
+                .copied()
+                .flatten()
+                .map(|p| p.for_side(side)),
+        }
+    }
+}
+
+pub fn held_by(side: Held, opens: bool) -> Held {
+    match opens {
+        true => side,
+        false => side.opposite(),
+    }
+}
+
+pub fn held_point(point: usize, held: Held) -> Option<Point> {
+    match (point, held) {
+        (0, _) => Some(Point::Open),
+        (1, Held::Sell) | (2, Held::Buy) => Some(Point::High),
+        (1, Held::Buy) | (2, Held::Sell) => Some(Point::Low),
+        (3, _) => Some(Point::Close),
+        _ => None,
     }
 }
 

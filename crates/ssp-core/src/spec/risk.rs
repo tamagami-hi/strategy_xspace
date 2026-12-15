@@ -70,8 +70,12 @@ impl Strategy<'_> {
                     (FillReason::Target, ReentryOn::Target, Some(level))
                 }
             };
-            let instrument = sim.position(id).map(|held| held.instrument.clone());
-            let between = instrument.and_then(|held| self.level_crossing(view, &held, t, level));
+            let instrument = sim
+                .position(id)
+                .map(|held| (held.instrument.clone(), held.side));
+            let between = instrument.and_then(|(instrument, side)| {
+                self.level_crossing(view, (&instrument, side), t, level)
+            });
             sim.fill_between(between);
             let exited = sim.exit(view, t, id, reason);
             if exited.is_ok() && document.leg_settings.square_off == SquareOff::Complete {

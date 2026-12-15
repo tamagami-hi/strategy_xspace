@@ -9,10 +9,16 @@ pub const SLIPPAGE: &str = "slippage_paise";
 pub const IV: &str = "iv";
 pub const PREFER: &str = "prefer";
 pub const PREFER_NAMES: &str = "seconds or minutes";
-pub const PATH_NAMES: &str = "colour, low_first or high_first";
+pub const PATH_NAMES: &str = "adverse, low_first or high_first";
+pub const WITHDRAWN_PATH: &str = "colour";
+pub const PATH_WITHDRAWN: &str = "colour is withdrawn, since it read each minute's close (SIM-33): adverse, low_first or high_first";
 pub const SLIPPAGE_WORDS: &str = "a whole number of paise, 0 or more";
 pub const IV_NAMES: &str = "fyers, black76 or black76_frames";
-const PATHS: [PathOrder; 3] = [PathOrder::Colour, PathOrder::LowFirst, PathOrder::HighFirst];
+const PATHS: [PathOrder; 3] = [
+    PathOrder::Adverse,
+    PathOrder::LowFirst,
+    PathOrder::HighFirst,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunCandles {
@@ -32,6 +38,10 @@ pub fn path_named(name: &str) -> Option<PathOrder> {
     PATHS.into_iter().find(|path| path.name() == name)
 }
 
+pub fn stored_path_named(name: &str) -> Option<PathOrder> {
+    path_named(name).or((name == WITHDRAWN_PATH).then_some(PathOrder::Adverse))
+}
+
 pub fn iv_named(name: &str) -> Option<IvForm> {
     IvForm::from_name(name)
 }
@@ -49,7 +59,16 @@ fn named_or_absent<T>(value: Option<&Value>, named: fn(&str) -> Option<T>) -> Op
 
 impl RunCandles {
     pub fn parse(value: &Value) -> Result<Self, Vec<Refusal>> {
-        let path = value.get(PATH).and_then(Value::as_str).and_then(path_named);
+        Self::parse_by(value, path_named)
+    }
+
+    pub fn parse_stored(value: &Value) -> Result<Self, Vec<Refusal>> {
+        Self::parse_by(value, stored_path_named)
+    }
+
+    fn parse_by(value: &Value, named: fn(&str) -> Option<PathOrder>) -> Result<Self, Vec<Refusal>> {
+        let given = value.get(PATH).and_then(Value::as_str);
+        let path = given.and_then(named);
         let slippage_paise = value.get(SLIPPAGE).and_then(slippage_of);
         let iv = named_or_absent(value.get(IV), iv_named);
         let prefer = named_or_absent(value.get(PREFER), Prefer::from_name);
@@ -63,8 +82,12 @@ impl RunCandles {
                 prefer,
             });
         }
+        let path_problem = match given {
+            Some(WITHDRAWN_PATH) => PATH_WITHDRAWN,
+            _ => PATH_NAMES,
+        };
         let refused = [
-            (path.is_none(), PATH, PATH_NAMES),
+            (path.is_none(), PATH, path_problem),
             (slippage_paise.is_none(), SLIPPAGE, SLIPPAGE_WORDS),
             (iv.is_none(), IV, IV_NAMES),
             (prefer.is_none(), PREFER, PREFER_NAMES),

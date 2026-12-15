@@ -203,7 +203,7 @@ async fn the_data_mode_and_bar_timeframe_are_checked_before_a_job_is_made() {
         body["bar_timeframe"] = timeframe;
         if mode == "ohlc" {
             body["fill_model"] = json!("next_bar_open");
-            body["candles"] = json!({ "path": "colour", "slippage_paise": 50 });
+            body["candles"] = json!({ "path": "adverse", "slippage_paise": 50 });
         }
         body
     };

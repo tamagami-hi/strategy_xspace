@@ -18,7 +18,7 @@ type Exit = (i64, Side, i64, FillReason);
 fn exit_and_candle() -> (Exit, FillFrame, CandlePoint, Option<FillBetween>) {
     let root = run_week();
     let fields = ohlc_fields(WEDNESDAY, WEDNESDAY);
-    let run = candles(&root, PathOrder::Colour);
+    let run = candles(&root, PathOrder::Adverse);
     let (folder, result) = OhlcBench::new().run(&exiting_on(JUMP), fields, &run);
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();

@@ -20,7 +20,7 @@ const ABOVE: i64 = 2_505_000;
 fn source(minutes: bool) -> PathSource {
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let root = candle_fixtures().join("RUN");
-    PathSource::new(root, nifty, PathOrder::Colour)
+    PathSource::new(root, nifty, PathOrder::Adverse)
         .unwrap()
         .with_minutes(minutes)
 }

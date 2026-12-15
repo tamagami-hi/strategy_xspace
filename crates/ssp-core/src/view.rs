@@ -176,6 +176,10 @@ impl<'r, D: Holds> View<'r, D> {
         self.now
     }
 
+    pub fn walked(&self) -> Option<Walked> {
+        self.days.walked()
+    }
+
     pub fn candle_iv(&self) -> Option<SeenIv<'_>> {
         Some(SeenIv::new(self.days.candle_iv()?, self.now?))
     }

@@ -2,6 +2,7 @@ use super::candle_fills::{
     Marks, by_day, candle_dates, candle_of, crossings, floors, frame_of, named,
 };
 use crate::archive::chain::columns::Side;
+use crate::candles::path::held_by;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::{Minutes, StockMinutes};
@@ -72,7 +73,8 @@ fn candle_of_stock(
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let start = u64::try_from(minute_start).ok()?;
     let cell = candles.get(&start)?;
-    let used = source.order().walk(&minutes?.guide(start))[point]?.for_side(Side::Call);
+    let held = held_by(fill.side, fill.opens);
+    let used = source.order().read_point(point, held, Side::Call)?;
     named(grid, fill, (minute_start, point), (cell, used), marks)
 }
 

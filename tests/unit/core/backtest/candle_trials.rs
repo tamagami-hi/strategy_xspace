@@ -95,7 +95,7 @@ fn run(
     let mut seen = Vec::new();
     let result = run_trials_on_candles(
         &input,
-        &candles(&root, PathOrder::Colour),
+        &candles(&root, PathOrder::Adverse),
         &extras,
         &trials,
         &mut |_| {},
@@ -121,7 +121,7 @@ fn each_candle_trial_writes_byte_for_byte_the_ohlc_run_of_its_own_values() {
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
     for (values, folder) in picks.iter().zip(&ran.folders) {
         let alone = trial_document(&document, values).unwrap();
-        let (own, result) = bench.run(&alone, fields, &candles(&root, PathOrder::Colour));
+        let (own, result) = bench.run(&alone, fields, &candles(&root, PathOrder::Adverse));
         result.unwrap();
         let written = bytes_of(folder.path());
         assert!(!written.is_empty());

@@ -3,7 +3,7 @@ use crate::builder::ended;
 use crate::isolation::caller_of;
 use crate::runs::post_run;
 use crate::runs_ohlc::{
-    THURSDAY, WEDNESDAY, candle_app, candle_week, colour, ohlc_body, put_credit, strategy_of,
+    THURSDAY, WEDNESDAY, adverse, candle_app, candle_week, ohlc_body, put_credit, strategy_of,
 };
 use crate::sweeps::{SWEEPS, grid_body};
 use crate::walk_forward;
@@ -23,7 +23,7 @@ use std::time::Duration as Wait;
 use uuid::Uuid;
 
 const MONDAY: &str = "2026-07-27";
-const STORED: &str = r#"{"iv": null, "path": "colour", "slippage_paise": 50}"#;
+const STORED: &str = r#"{"iv": null, "path": "adverse", "slippage_paise": 50}"#;
 
 fn stored() -> Value {
     serde_json::from_str(STORED).unwrap()
@@ -44,7 +44,7 @@ fn on_candles(mut body: Value, from: &str, to: &str) -> Value {
     body["data_mode"] = json!("ohlc");
     body["bar_timeframe"] = json!("1m");
     body["fill_model"] = json!("next_bar_open");
-    body["candles"] = colour();
+    body["candles"] = adverse();
     body
 }
 
@@ -76,7 +76,7 @@ pub(crate) async fn posted(app: &TestApp, auth: &Auth, path: &str, body: Value) 
 }
 
 async fn single(app: &TestApp, auth: &Auth, strategy: Uuid, from: &str, to: &str) -> Uuid {
-    let body = on_candles(ohlc_body(strategy, colour()), from, to);
+    let body = on_candles(ohlc_body(strategy, adverse()), from, to);
     let reply = post_run(app, auth, body).await;
     assert_eq!(reply.status, 202, "{}", reply.text);
     let run = reply.body["run_id"].as_str().unwrap().parse().unwrap();
@@ -276,7 +276,7 @@ async fn a_holdout_spend_on_candles_reads_candles_and_is_charged_to_the_holdout(
     let spend = json!({
         "strategy_version": 1, "name": "the last look", "data_mode": "ohlc",
         "bar_timeframe": "1m", "fill_model": "next_bar_open", "capital_paise": 50_000_000,
-        "brokerage_plan_id": null, "include_untrusted_days": false, "candles": colour(),
+        "brokerage_plan_id": null, "include_untrusted_days": false, "candles": adverse(),
     });
     let path = format!("/api/v1/holdouts/{holdout}/spend");
     let reply = app

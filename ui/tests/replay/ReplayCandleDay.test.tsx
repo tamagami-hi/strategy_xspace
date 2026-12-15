@@ -153,7 +153,7 @@ describe('candle days in the picker', () => {
     expect(screen.getByLabelText('Candle slippage, paise')).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
     await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '5m')
-    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'colour')
+    await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'adverse')
     await userEvent.type(screen.getByLabelText('Candle slippage, paise'), '50')
     expect(screen.getByRole('button', { name: 'Watch the day' })).toBeDisabled()
     await userEvent.selectOptions(screen.getByLabelText('IV form'), 'fyers')
@@ -170,7 +170,7 @@ describe('candle days in the picker', () => {
         fill_delay_seconds: 0,
         capital_paise: null,
         bar_timeframe: '5m',
-        candles: { path: 'colour', slippage_paise: 50, iv: 'fyers' },
+        candles: { path: 'adverse', slippage_paise: 50, iv: 'fyers' },
       },
     })
     expect(screen.getByText(/minute candles, with straddle, version 3, on 5m minute bars, excl\. brokerage$/)).toBeInTheDocument()
@@ -313,7 +313,7 @@ describe('candle days in the picker', () => {
         capital_paise: 50_000_000,
         include_untrusted_days: false,
         bar_timeframe: '1m',
-        candles: { path: 'colour', slippage_paise: 50, iv: 'fyers' },
+        candles: { path: 'adverse', slippage_paise: 50, iv: 'fyers' },
       },
       run_id: 'run1',
     })

@@ -13,7 +13,7 @@ fn ran(condition: &str) -> (Vec<Fill>, Vec<String>) {
     let document = read_only(&entering_on(condition));
     let fields = ohlc_fields(THURSDAY, THURSDAY);
     let (folder, result) =
-        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Colour));
+        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Adverse));
     let summary = result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     (fills, summary.metrics.labels)
@@ -32,7 +32,7 @@ fn a_run_that_reads_no_vwap_keeps_its_basis_as_it_was() {
     let document = read_only(&put_credit());
     let fields = ohlc_fields(THURSDAY, THURSDAY);
     let (_folder, result) =
-        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Colour));
+        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Adverse));
     let labels = result.unwrap().metrics.labels;
     assert!(!labels.contains(&MINUTE_VWAP.to_string()));
 }
