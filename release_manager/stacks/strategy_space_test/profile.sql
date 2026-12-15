@@ -6,7 +6,7 @@
 -- Market hours are 09:00 to 16:00 IST on a trading day, and a special session
 -- from 15 minutes before it opens to 30 minutes after it closes: 2 builder, 2
 -- per-user and 2 analysis jobs. Every other moment, weekends and holidays
--- included, takes the after-hours limits: 4, 4 and 1. A row is written only
+-- included, takes the after-hours limits: 6, 6 and 1. A row is written only
 -- when its value changes, and each change is printed.
 with clock as (
     select (:now)::timestamptz at time zone 'Asia/Kolkata' as ist
@@ -33,8 +33,8 @@ with clock as (
 ), wanted as (
     select w.key, w.value::jsonb as value
     from market, lateral (values
-        ('max_builder_jobs', case when market.open then '2' else '4' end),
-        ('max_jobs_per_user', case when market.open then '2' else '4' end),
+        ('max_builder_jobs', case when market.open then '2' else '6' end),
+        ('max_jobs_per_user', case when market.open then '2' else '6' end),
         ('max_analysis_jobs', case when market.open then '2' else '1' end)
     ) as w (key, value)
 )

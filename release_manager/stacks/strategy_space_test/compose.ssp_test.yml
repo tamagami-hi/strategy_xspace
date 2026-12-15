@@ -32,7 +32,7 @@
 # CPU weight 256 and first for the OOM killer, so the capture and the live
 # stack win any contention. ssp-test-profile sets the job limits by the clock
 # (DEP-17, profile.sql): 2 builder, 2 per-user and 2 analysis jobs in market
-# hours on a trading day, 4, 4 and 1 at every other time, weekends and the
+# hours on a trading day, 6, 6 and 1 at every other time, weekends and the
 # admin's holidays included. The market-hours hold is off.
 #
 # No env_file on purpose, as live: a key listed with no value takes its value

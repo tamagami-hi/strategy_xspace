@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The test stack's resources by the clock (DEP-16, DEP-17): profile.sql writes
-# 2/2/2 job limits in market hours on a trading day and 4/4/1 at every other
+# 2/2/2 job limits in market hours on a trading day and 6/6/1 at every other
 # moment, weekends, the admin's holidays and the evening included, the way the
 # app's calendar names a trading day; it writes a row only when it changes.
 # The compose file runs it as ssp-test-profile, and the gate holds the caps
@@ -58,26 +58,26 @@ check "a trading Wednesday at 10:00: 2 builder, 2 per user, 2 analysis" "$(limit
 check "and no other setting is touched" "$(sql -c "select value from settings where key = 'market_hours_hold'")" "false"
 check "an unchanged minute writes nothing" "$(at "2026-12-09 10:01")" ""
 at "2026-12-09 08:59" >/dev/null
-check "08:59 is after hours: 4, 4 and 1" "$(limits)" "4/4/1"
+check "08:59 is after hours: 6, 6 and 1" "$(limits)" "6/6/1"
 at "2026-12-09 09:00" >/dev/null
 check "09:00 is market hours" "$(limits)" "2/2/2"
-holds "the change from 4/4/1 is printed" "$(at "2026-12-09 16:00")" "profile: max_builder_jobs = 4"
-check "16:00 is after hours" "$(limits)" "4/4/1"
+holds "the change from 6/6/1 is printed" "$(at "2026-12-09 16:00")" "profile: max_builder_jobs = 6"
+check "16:00 is after hours" "$(limits)" "6/6/1"
 at "2026-12-12 10:00" >/dev/null
-check "a Saturday at 10:00 is after hours" "$(limits)" "4/4/1"
+check "a Saturday at 10:00 is after hours" "$(limits)" "6/6/1"
 sql -c "insert into exchange_holidays values ('2026-12-25', 'NSE'), ('2026-12-25', 'BSE')" >/dev/null
 at "2026-12-25 10:00" >/dev/null
-check "a holiday of both exchanges at 10:00 is after hours" "$(limits)" "4/4/1"
+check "a holiday of both exchanges at 10:00 is after hours" "$(limits)" "6/6/1"
 sql -c "insert into exchange_holidays values ('2026-12-28', 'NSE')" >/dev/null
 at "2026-12-28 10:00" >/dev/null
 check "an NSE holiday with BSE open is a trading day, as the app's calendar says" "$(limits)" "2/2/2"
 sql -c "insert into special_sessions values ('2026-11-08', 'NSE', 'fo', '18:00', '19:15')" >/dev/null
 at "2026-11-08 10:00" >/dev/null
-check "a Sunday with an evening special session is after hours at 10:00" "$(limits)" "4/4/1"
+check "a Sunday with an evening special session is after hours at 10:00" "$(limits)" "6/6/1"
 at "2026-11-08 17:50" >/dev/null
 check "and in market hours from 15 minutes before it" "$(limits)" "2/2/2"
 at "2026-11-08 19:45" >/dev/null
-check "until 30 minutes after it closes" "$(limits)" "4/4/1"
+check "until 30 minutes after it closes" "$(limits)" "6/6/1"
 
 # ── the compose file ────────────────────────────────────────────────────────
 
