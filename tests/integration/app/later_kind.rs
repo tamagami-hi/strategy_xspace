@@ -105,7 +105,7 @@ async fn a_finished_analysis_of_a_kind_a_release_does_not_know_lists_reads_and_g
 
 #[tokio::test]
 async fn one_with_only_its_view_goes_and_its_run_s_delete_takes_what_is_left() {
-    let ready = ready().await;
+    let ready = crate::attribution_follow::settled_ready().await;
     for kind in KINDS {
         let (id, _) = left_by_a_later_release(&ready, kind, "failed").await;
         deleted(&ready, &format!("{ANALYSES}/{id}")).await;
