@@ -44,7 +44,28 @@ pub fn one_frame_day(
     root
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Cell {
+    pub ltp: i64,
+    pub oi: i64,
+    pub volume: i64,
+    pub bid: i64,
+    pub ask: i64,
+}
+
 pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<u8> {
+    let cell = |ltp| Cell {
+        ltp,
+        ..Cell::default()
+    };
+    let cells: Vec<_> = rows
+        .iter()
+        .map(|(strike, call, put)| (*strike, cell(*call), cell(*put)))
+        .collect();
+    cell_frame(timestamp_ms, spot, &cells)
+}
+
+pub fn cell_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
     let mut frame = 1u32.to_le_bytes().to_vec();
     frame.extend(timestamp_ms.to_le_bytes());
     frame.extend(0u64.to_le_bytes());
@@ -54,9 +75,13 @@ pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<
         for vector in 0..15 {
             frame.extend((rows.len() as u64).to_le_bytes());
             for (_, call, put) in rows {
-                let value = match (vector, side) {
-                    (0, 0) => *call,
-                    (0, _) => *put,
+                let cell = if side == 0 { call } else { put };
+                let value = match vector {
+                    0 => cell.ltp,
+                    1 => cell.oi,
+                    2 => cell.volume,
+                    5 => cell.bid,
+                    7 => cell.ask,
                     _ => 0,
                 };
                 frame.extend(value.to_le_bytes());

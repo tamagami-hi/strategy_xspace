@@ -1,6 +1,6 @@
 use super::tests::walk_with;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{ltp_day, ltp_frame};
+use crate::archive::support::{Cell, cell_frame, ltp_day};
 use crate::backtest::support::edited;
 use crate::expr::Value;
 use crate::spec::expressions::Expressions;
@@ -26,7 +26,15 @@ fn rows(low: (i64, i64), mid: (i64, i64), high: (i64, i64)) -> Rows {
 }
 
 fn flipping_day() -> (tempfile::TempDir, Arc<DayColumns>) {
-    let frame = |after: u64, spot: i64, rows: Rows| ltp_frame((OPEN + after) * 1_000, spot, &rows);
+    let traded = |ltp| Cell {
+        ltp,
+        volume: 50,
+        ..Cell::default()
+    };
+    let frame = |after: u64, spot: i64, rows: Rows| {
+        let cells = rows.map(|(strike, call, put)| (strike, traded(call), traded(put)));
+        cell_frame((OPEN + after) * 1_000, spot, &cells)
+    };
     ltp_day(&[
         frame(
             0,

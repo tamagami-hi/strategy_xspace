@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
-use crate::archive::support::fixtures;
+use crate::archive::support::{Cell, cell_frame, fixtures, ltp_day};
 use crate::clock::Opens;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::registry::support::three_roots;
@@ -226,5 +226,45 @@ fn a_matrix_future_series_resolves_its_expiry_in_each_frame() {
             .map(|s| s.ltp)
             .collect::<Vec<_>>(),
         [None, None]
+    );
+}
+
+#[test]
+fn an_untraded_option_s_sample_has_no_ltp_since_it_is_yesterday_s_close() {
+    let open = crate::clock::unix_second(date!(2026 - 10 - 28), time!(09:15));
+    let at = |seconds: u64| (open + seconds) * 1_000;
+    let call = |ltp, volume| Cell {
+        ltp,
+        oi: 1_000,
+        volume,
+        bid: ltp - 10,
+        ask: ltp + 10,
+    };
+    let row = |ltp, volume| [(2_500_000, call(ltp, volume), call(9_000, 40))];
+    let (_root, day) = ltp_day(&[
+        cell_frame(at(0), 2_500_100, &row(5_000, 0)),
+        cell_frame(at(1), 2_500_100, &row(10_000, 12)),
+    ]);
+    let ids = Registry::default();
+    let mut view = View::new(day, &ids);
+    view.advance(open + 1);
+    let option = |side| PriceSeries::Option {
+        side,
+        strike_paise: 2_500_000,
+    };
+    let read = |side| {
+        option(side)
+            .samples(&view)
+            .iter()
+            .map(|s| (s.ltp, s.volume))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        read(Side::Call),
+        [(None, Some(0)), (Some(10_000), Some(12))]
+    );
+    assert_eq!(
+        read(Side::Put),
+        [(Some(9_000), Some(40)), (Some(9_000), Some(40))]
     );
 }

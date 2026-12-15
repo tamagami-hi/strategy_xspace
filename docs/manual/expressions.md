@@ -69,7 +69,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `weekday` | string | `"mon"` to `"sun"` |
 | `param("name")` | the parameter's | a declared parameter ([sweeps.md](sweeps.md)): a number, a time, a duration or a string |
 
-A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the ATM call's LTP with ₹150. A contract read by name is unknown on a day the archive lacks its source; the run goes on.
+A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the ATM call's LTP with ₹150. An option's LTP is unknown until the contract first trades that day (its day volume 0, so the LTP is the previous close; SPEC-30), and its bars hold only the seconds it traded. A contract read by name is unknown on a day the archive lacks its source; the run goes on.
 
 ## Indicators and functions
 

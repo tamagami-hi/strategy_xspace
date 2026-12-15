@@ -137,7 +137,12 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
             Source::Option(option) => {
                 let snapshot = self.view.latest()?;
                 let at = position(&snapshot, option)?;
-                snapshot.price(chain_side(option.side), chain_price(field), at)
+                let side = chain_side(option.side);
+                let volume = snapshot.held_quantity(side, ChainQuantity::Volume, at);
+                let untraded = field == PriceField::Ltp && volume == Some(0);
+                snapshot
+                    .price(side, chain_price(field), at)
+                    .filter(|_| !untraded)
             }
             _ => {
                 let (matrix, row) = self.matrix()?;

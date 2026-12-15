@@ -65,6 +65,9 @@ mod breakeven;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/breakout.rs"]
 mod breakout;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/untraded_reads.rs"]
+mod untraded_reads;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/conditions.rs"]

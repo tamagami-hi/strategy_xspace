@@ -1,7 +1,7 @@
 use super::RunMarket;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{fixtures, ltp_day, ltp_frame, named};
+use crate::archive::support::{Cell, cell_frame, fixtures, ltp_day, ltp_frame, named};
 use crate::backtest::support::example;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -351,5 +351,40 @@ fn straddle_vwap_in_an_expression_is_the_replay_s_line_at_every_second() {
     assert_eq!(
         minute,
         [Value::Number(119_650.0 / 6.0), Value::Number(20_411.0)]
+    );
+}
+
+#[test]
+fn an_option_s_ltp_is_unknown_to_an_expression_until_the_contract_trades_that_day() {
+    let quoted = |ltp, volume| Cell {
+        ltp,
+        oi: 1_000,
+        volume,
+        bid: ltp - 10,
+        ask: ltp + 10,
+    };
+    let start = SIX_DAYS_MS - 3_600 * SECOND_MS;
+    let frame = |at: u64, call| cell_frame(at, 2_500_100, &[(2_500_000, call, quoted(9_000, 30))]);
+    let (_root, day) = ltp_day(&[
+        frame(start, quoted(5_000, 0)),
+        frame(start + SECOND_MS, quoted(10_000, 12)),
+    ]);
+    let at = start / SECOND_MS;
+    let read = |text| read_at(&day, text, &[at, at + 1]);
+    assert_eq!(
+        read(r#"option("atm", "CE").ltp"#),
+        [Value::Unknown, Value::Price(10_000)]
+    );
+    assert_eq!(
+        read(r#"option("strike:25000", "CE").ltp"#),
+        [Value::Unknown, Value::Price(10_000)]
+    );
+    assert_eq!(
+        read(r#"option("atm", "CE").bid"#),
+        [Value::Price(4_990), Value::Price(9_990)]
+    );
+    assert_eq!(
+        read(r#"option("atm", "PE").ltp"#),
+        [Value::Price(9_000), Value::Price(9_000)]
     );
 }

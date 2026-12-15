@@ -195,7 +195,11 @@ impl Strategy<'_> {
 
     fn feed_price<D: Holds>(&self, view: &View<'_, D>, feed: &Feed, t: u64) -> Option<i64> {
         match (feed, &self.rules.document.underlying) {
-            (Feed::Contract(contract), _) => Quotes::at(view, contract, t)?.ltp,
+            (Feed::Contract(contract), _) => {
+                let quote = Quotes::at(view, contract, t)?;
+                let option = contract.option_details().is_some();
+                quote.ltp.filter(|_| !(option && quote.untraded()))
+            }
             (Feed::Spot, Underlying::Index { .. }) => view.at(t)?.spot(),
             (Feed::Spot, Underlying::Stock { symbol }) => {
                 let snapshot = view.matrix_at(MatrixKind::Stocks, t)?;

@@ -119,6 +119,12 @@ impl Bench {
         Self::fixture(fixtures().join("examples"))
     }
 
+    pub fn written(archive: TempDir) -> Self {
+        let mut bench = Self::fixture(archive.path().to_path_buf());
+        bench._archive = Some(archive);
+        bench
+    }
+
     pub fn sides() -> Self {
         Self::fixture(fixtures().join("examples/sides"))
     }

@@ -68,12 +68,15 @@ impl PriceSeries {
                 (0..day.len())
                     .map(|frame| {
                         let position = day.strikes(frame).binary_search(strike_paise).ok();
+                        let volume = position
+                            .filter(|_| day.holds(VOLUME))
+                            .map(|p| day.quantity(frame, *side, QuantityField::Volume, p));
                         Sample {
                             second: day.second(frame),
-                            ltp: position.and_then(|p| day.price(frame, *side, PriceField::Ltp, p)),
-                            volume: position
-                                .filter(|_| day.holds(VOLUME))
-                                .map(|p| day.quantity(frame, *side, QuantityField::Volume, p)),
+                            ltp: position
+                                .and_then(|p| day.price(frame, *side, PriceField::Ltp, p))
+                                .filter(|_| volume != Some(0)),
+                            volume,
                         }
                     })
                     .collect()
