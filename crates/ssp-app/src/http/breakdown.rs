@@ -1,6 +1,7 @@
 use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
+use crate::http::cancelled::Cancelled;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::{self, DayAsked, TradeAsked, TradesQuery};
@@ -161,11 +162,12 @@ pub async fn breakdown(
     if let Some(sessions) = &sessions {
         sessions.on_trades(&mut viewed);
     }
+    let fills = fills_of(&opened)?;
+    Cancelled::read(&opened)?.on_trades(&mut viewed, &fills);
     let mut groups: BTreeMap<(i64, String), Vec<ViewTrade>> = BTreeMap::new();
     for trade in viewed.into_iter().filter(|trade| filter.holds(trade)) {
         groups.entry(key_of(by, &trade)).or_default().push(trade);
     }
-    let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
     let rows: Vec<Value> = groups
         .iter()

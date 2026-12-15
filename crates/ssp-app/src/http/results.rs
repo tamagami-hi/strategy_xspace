@@ -5,6 +5,7 @@ use crate::db::caller::{self, Caller};
 use crate::db::runs;
 use crate::http::AppState;
 use crate::http::arrow::{DAY_COLUMNS, Format, format_of, rows_reply};
+use crate::http::cancelled::Cancelled;
 use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Ids, Params};
 use crate::http::fill_candles::{candles_of, with_candles};
@@ -37,7 +38,7 @@ use uuid::Uuid;
 pub(crate) struct Opened {
     pub(crate) folder: PathBuf,
     pub(crate) view: Option<Uuid>,
-    trial: bool,
+    pub(crate) trial: bool,
 }
 
 impl Opened {
@@ -235,13 +236,14 @@ pub async fn trades(
     if let Some(sessions) = &sessions {
         sessions.on_trades(&mut viewed);
     }
+    let fills = fills_of(&opened)?;
+    Cancelled::read(&opened)?.on_trades(&mut viewed, &fills);
     let positions = positions_of(&opened, &viewed);
     let mut kept: Vec<ViewTrade> = viewed
         .into_iter()
         .filter(|trade| filter.holds(trade))
         .collect();
     let metrics = shown_figures(&kept, positions.as_ref());
-    let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
     let candles = candles_of(&opened)?;
     let unpriced = kept
@@ -292,7 +294,8 @@ pub async fn fills(
     });
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
-    let fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
+    let mut fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
+    Cancelled::read(&opened)?.on_fills(&mut fills);
     let chosen: Vec<Fill> = match trade_id {
         None => fills,
         Some(trade_id) => {

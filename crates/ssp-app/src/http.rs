@@ -5,6 +5,7 @@ pub mod analysis_list;
 mod analysis_subject;
 pub mod arrow;
 pub mod breakdown;
+mod cancelled;
 pub mod candle_days;
 pub mod compare;
 pub mod copies;

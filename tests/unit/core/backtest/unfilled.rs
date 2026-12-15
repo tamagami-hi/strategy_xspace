@@ -93,21 +93,14 @@ fn an_entry_with_a_leg_unfilled_after_its_seconds_is_cancelled_and_what_filled_i
         cancelled,
         [
             entered,
-            (
-                closed.0,
-                closed.1,
-                closed.2,
-                closed.3,
-                closed.4,
-                "entry_cancelled"
-            )
+            (closed.0, closed.1, closed.2, closed.3, closed.4, "signal")
         ]
     );
     assert_eq!(
         events,
         [(
             ms(time!(15:15:00)),
-            r#"{"after_seconds":30,"legs":["ce_short","pe_short"],"unfilled":["ce_short"]}"#
+            r#"{"after_seconds":30,"closed_legs":[1],"legs":["ce_short","pe_short"],"unfilled":["ce_short"]}"#
                 .to_string()
         )]
     );
@@ -198,11 +191,11 @@ fn a_cancelled_entry_counts_toward_max_entries_and_a_later_one_may_still_open() 
     let at = |clock: Time| on_day(clock) as i64 * 1_000;
     let cancelled = vec![
         (at(time!(09:16)), 0, true, "entry"),
-        (at(time!(09:16:10)), 0, false, "entry_cancelled"),
+        (at(time!(09:16:10)), 0, false, "signal"),
     ];
     let (one, one_trades) = entries(1);
     assert_eq!(one, cancelled);
-    assert_eq!(one_trades, [(0, "entry_cancelled")]);
+    assert_eq!(one_trades, [(0, "signal")]);
     let (two, two_trades) = entries(2);
     let later = [
         (at(time!(09:18)), 0, true, "entry"),
@@ -213,6 +206,6 @@ fn a_cancelled_entry_counts_toward_max_entries_and_a_later_one_may_still_open() 
     assert_eq!(two, [cancelled, later.to_vec()].concat());
     assert_eq!(
         two_trades,
-        [(0, "entry_cancelled"), (0, "time_exit"), (1, "time_exit")]
+        [(0, "signal"), (0, "time_exit"), (1, "time_exit")]
     );
 }

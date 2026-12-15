@@ -98,11 +98,13 @@ impl Strategy<'_> {
         if unfilled.is_empty() || !opened {
             return;
         }
+        let mut closed = Vec::new();
         for &index in &entry.legs {
             let leg = index as u16;
             sim.withdraw_for(leg, second, "entry_cancelled");
             if sim.position(leg).is_some() && !sim.has_pending(leg) {
-                let _ = sim.exit(view, second, leg, FillReason::EntryCancelled);
+                let _ = sim.exit(view, second, leg, FillReason::Signal);
+                closed.push(leg);
             }
             self.legs[index].armed = None;
         }
@@ -115,6 +117,7 @@ impl Strategy<'_> {
             "after_seconds": after,
             "legs": ids(&entry.legs),
             "unfilled": ids(&unfilled),
+            "closed_legs": closed,
         });
         self.event(second, "entry_cancelled", None, detail);
     }
