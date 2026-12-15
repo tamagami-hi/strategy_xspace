@@ -47,7 +47,8 @@ An order is refused, with the reason in words, and nothing is placed when:
 - the contract has no price at that second (its strike is not on that second's chain, or it has not traded);
 - the day does not hold the contract (another expiry, a strike off the chain, no futures file for the day);
 - no lot size is in force for it;
-- the day has no option chain (a stock's day, or a candle day with only the spot).
+- the day has no option chain (a stock's day, or a candle day with only the spot);
+- after moving back, it is on the other side of a leg placed earlier whose lots are closed after the second shown ("leg 1 is closed later, at 10:30:00, so it cannot be closed again at 10:15:00", PRJ-21).
 
 **An order on the other side of a contract you hold is an exit:** it closes that many lots, the oldest first, each realised at the fill, and any lots left over open a new leg on the order's side.
 

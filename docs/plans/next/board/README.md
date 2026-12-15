@@ -191,5 +191,5 @@ Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/re
 | the expression language | `docs/manual/expressions.md`, `docs/engine/next/strategy-spec.md` |
 | candles and the FYERS files | `docs/market_data/next/candles-plan.md`, `docs/market_data/reference/fyers-historical-data.md` |
 | security ids | `docs/market_data/next/security-id-plan.md` |
-| the option simulator | `docs/plans/next/option-simulator.md` |
+| the option simulator | `docs/completed/option-simulator/option-simulator.md` (built) |
 | every decision, in full | `docs/records/decisions.json` (search the id) |

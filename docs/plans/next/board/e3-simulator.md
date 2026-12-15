@@ -4,7 +4,7 @@
 
 **Changed by [the answers of 2026-12-13](../../../engine/reports/2026-12-13/answers.md):** T3 to T7 landed in round 3. T10, the fixes F8 to F10, landed in round 4. New: T11, the simulator's answers (PRJ-18, UI-18 to UI-20, Q121 to Q130): the README's row 34.
 
-**The plan is `docs/plans/next/option-simulator.md`.** Read §1 to §8 first; this file adds the per-task detail. The operator's example is AlgoTest's option simulator, screen by screen as §5 lists it. Build an original page in this app's own look (UI-2), not a copy.
+**The plan is `docs/completed/option-simulator/option-simulator.md`.** Read §1 to §8 first; this file adds the per-task detail. The operator's example is AlgoTest's option simulator, screen by screen as §5 lists it. Build an original page in this app's own look (UI-2), not a copy.
 
 **The decisions** (2026-12-11, Q-110 to Q-115):
 - **PRJ-11:** a hand-placed order fills at once, at the last traded price of the second it is placed, with no delay and no slippage.
