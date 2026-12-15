@@ -88,6 +88,11 @@ pub enum Refusal {
         second: u64,
         reached: u64,
     },
+    ClosedLater {
+        leg: u16,
+        exit_second: u64,
+        second: u64,
+    },
     OtherPrice {
         exit: bool,
         second: u64,
@@ -194,6 +199,7 @@ impl Refusal {
             Self::KeyReused => "key_reused",
             Self::AnotherDay { .. } | Self::OffDay { .. } => "another_day",
             Self::AfterReplay { .. } => "after_replay",
+            Self::ClosedLater { .. } => "closed_later",
             Self::OtherPrice { .. } => "other_price",
         }
     }
@@ -265,6 +271,15 @@ impl Refusal {
                 "{} is after the replay's {}: move the replay there first",
                 clock(*second),
                 clock(*reached)
+            ),
+            Self::ClosedLater {
+                leg,
+                exit_second,
+                second,
+            } => format!(
+                "leg {leg} is closed later, at {}, so it cannot be closed again at {}",
+                clock(*exit_second),
+                clock(*second)
             ),
             Self::OtherPrice {
                 exit,

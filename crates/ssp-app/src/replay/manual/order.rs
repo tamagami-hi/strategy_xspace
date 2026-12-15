@@ -1,5 +1,5 @@
 use super::{Asked, Manual};
-use crate::replay::book::Order;
+use crate::replay::book::{NotPlaced, Order};
 use crate::replay::book_view::{Filled, fill_view};
 use crate::replay::keyed::{Ordered, Seen};
 use crate::replay::refusal::Refusal;
@@ -90,7 +90,14 @@ impl Manual<'_> {
             lot,
         };
         let placed = self.book.place(&order, second, quote.price_paise);
-        let placed = placed.map_err(|_| Refusal::BookFull)?;
+        let placed = placed.map_err(|refused| match refused {
+            NotPlaced::Full => Refusal::BookFull,
+            NotPlaced::ClosedLater { leg, exit_second } => Refusal::ClosedLater {
+                leg,
+                exit_second,
+                second,
+            },
+        })?;
         let filled = Filled {
             order: &order,
             placed: &placed,

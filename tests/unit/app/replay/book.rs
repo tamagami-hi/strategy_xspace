@@ -144,3 +144,37 @@ fn the_book_as_of_a_second_holds_only_the_legs_and_exits_placed_by_it() {
     assert_eq!(book.as_of(300).legs().len(), 2);
     assert_eq!(book.as_of(99), ManualBook::default());
 }
+
+#[test]
+fn an_opposite_order_before_a_legs_later_exit_is_refused_naming_that_exit() {
+    let mut book = ManualBook::default();
+    let strike = call(2_450_000);
+    book.place(&order(strike, Side::Sell, 2), 100, 10_000)
+        .unwrap();
+    book.place(&order(strike, Side::Buy, 2), 200, 9_000)
+        .unwrap();
+    let refused = book.place(&order(strike, Side::Buy, 2), 150, 9_500);
+    assert_eq!(
+        refused,
+        Err(NotPlaced::ClosedLater {
+            leg: 1,
+            exit_second: 200
+        })
+    );
+    assert_eq!(book.legs().len(), 1);
+    assert_eq!(book.legs()[0].exits.len(), 1);
+}
+
+#[test]
+fn an_opposite_order_after_a_legs_exit_still_opens_its_own_leg() {
+    let mut book = ManualBook::default();
+    let strike = call(2_450_000);
+    book.place(&order(strike, Side::Sell, 2), 100, 10_000)
+        .unwrap();
+    book.place(&order(strike, Side::Buy, 2), 200, 9_000)
+        .unwrap();
+    let placed = book
+        .place(&order(strike, Side::Buy, 1), 250, 9_500)
+        .unwrap();
+    assert_eq!(placed.opened, Some(2));
+}

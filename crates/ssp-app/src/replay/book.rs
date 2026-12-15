@@ -127,6 +127,12 @@ pub struct Placed {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BookFull;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotPlaced {
+    Full,
+    ClosedLater { leg: u16, exit_second: u64 },
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ManualBook {
     legs: Vec<Leg>,
@@ -173,6 +179,20 @@ impl ManualBook {
         }
     }
 
+    fn closed_later(&self, order: &Order, second: u64) -> Option<NotPlaced> {
+        self.legs.iter().find_map(|leg| {
+            let opposite = leg.instrument == order.instrument
+                && leg.side != order.side
+                && leg.entry_second <= second;
+            let later = leg.exits.iter().map(|exit| exit.second);
+            let exit_second = later.filter(|at| *at > second).min()?;
+            opposite.then_some(NotPlaced::ClosedLater {
+                leg: leg.id,
+                exit_second,
+            })
+        })
+    }
+
     fn closing(&self, order: &Order, second: u64) -> Vec<(usize, i64)> {
         let mut left = order.lots;
         let mut closing = Vec::new();
@@ -189,11 +209,14 @@ impl ManualBook {
         closing
     }
 
-    pub fn place(&mut self, order: &Order, second: u64, price: i64) -> Result<Placed, BookFull> {
+    pub fn place(&mut self, order: &Order, second: u64, price: i64) -> Result<Placed, NotPlaced> {
+        if let Some(refused) = self.closed_later(order, second) {
+            return Err(refused);
+        }
         let closing = self.closing(order, second);
         let left = order.lots - closing.iter().map(|(_, lots)| lots).sum::<i64>();
         let opened = match left > 0 {
-            true => Some(self.next_id().ok_or(BookFull)?),
+            true => Some(self.next_id().ok_or(NotPlaced::Full)?),
             false => None,
         };
         let exit = |lots| Exit {
