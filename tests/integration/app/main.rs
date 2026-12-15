@@ -147,6 +147,7 @@ mod special_sessions;
 mod stock_option_kind;
 mod stock_option_seed;
 mod store_jobs;
+mod stored_document;
 mod stored_metrics;
 mod strategies;
 mod strategy_delete;

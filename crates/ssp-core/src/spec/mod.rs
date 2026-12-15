@@ -31,6 +31,7 @@ mod overall;
 mod overall_book;
 pub mod params;
 pub mod read;
+pub mod read_alone;
 pub mod read_choice;
 pub mod read_document;
 mod read_entry;

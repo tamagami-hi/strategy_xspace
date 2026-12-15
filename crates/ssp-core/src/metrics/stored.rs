@@ -12,14 +12,14 @@ use crate::results::table::read_table;
 use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::{VIEW_FILE, ViewDay, ViewRecord, ViewTrade};
 use crate::spec::document::{Document, StrategyType};
-use crate::spec::validate::validate;
+use crate::spec::read_alone::read_alone;
 use std::path::Path;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoredError {
     #[error(transparent)]
     Results(#[from] ResultsError),
-    #[error("the run's strategy document no longer validates, so its books are not known")]
+    #[error("the run's strategy document cannot be read, so its books are not known")]
     Document,
 }
 
@@ -32,7 +32,7 @@ pub struct StoredView {
 
 fn document_of(run: &Path) -> Result<Document, StoredError> {
     let record: RunRecord = read_json(&run.join(RUN_FILE))?;
-    validate(&record.document.to_string())
+    read_alone(&record.document.to_string())
         .document
         .ok_or(StoredError::Document)
 }

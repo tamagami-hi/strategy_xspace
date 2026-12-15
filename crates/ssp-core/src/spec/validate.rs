@@ -6,10 +6,7 @@ use super::document::{
 use super::expr_texts::{expression_issues, sweep_issues};
 use super::holding;
 use super::issue::{Code, Issue, Pointer};
-use super::json::parse;
-use super::params::check_params;
-use super::read::Reader;
-use super::read_document::document;
+use super::read_alone::read_text;
 use super::read_params::defaults;
 use super::resolve::resolve;
 use super::validate_sweep::swept_limits;
@@ -29,25 +26,15 @@ impl Validation {
 }
 
 pub fn validate(text: &str) -> Validation {
-    let json = match parse(text) {
-        Ok(json) => json,
-        Err(error) => {
-            let message = format!(
-                "not JSON: expected {} at byte {}",
-                error.expected, error.offset
-            );
+    let (read, mut issues) = match read_text(text) {
+        Ok(parts) => parts,
+        Err(issue) => {
             return Validation {
                 document: None,
-                issues: vec![Issue::new(Code::Type, &Pointer::root(), message)],
+                issues: vec![issue],
             };
         }
     };
-    let mut reader = Reader::default();
-    let read = document(&mut reader, &json);
-    if let Some(read) = &read {
-        check_params(&mut reader, &read.parameters);
-    }
-    let mut issues = reader.issues;
     let resolved = read
         .as_ref()
         .filter(|_| issues.is_empty())

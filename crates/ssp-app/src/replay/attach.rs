@@ -7,7 +7,7 @@ use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
-use crate::http::run_setup::{capital_refused, fill_of, issues_of};
+use crate::http::run_setup::{capital_refused, fill_of, issues_of, saved_document};
 use crate::jobs::hold;
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::replay::attach_candles::Walked;
@@ -41,7 +41,6 @@ use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
 use ssp_core::spec::series::{DataMode, RunData, check_run};
-use ssp_core::spec::validate::validate;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -80,8 +79,7 @@ fn refused(path: &str, problem: &str) -> ApiError {
 }
 
 fn resolved(spec: &serde_json::Value) -> Result<Document, ApiError> {
-    let given = validate(&spec.to_string()).document;
-    let given = given.ok_or_else(|| ApiError::internal("a saved version no longer validates"))?;
+    let given = saved_document(spec)?;
     resolve(&given, &defaults(&given.parameters))
         .ok_or_else(|| ApiError::internal("a saved version's parameters do not fit their use"))
 }

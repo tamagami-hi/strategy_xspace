@@ -98,14 +98,34 @@ fn a_run_the_release_before_positions_kept_reads_by_position_as_a_run_made_now_w
     assert_eq!(read["legs"]["value"], 5);
 }
 
-#[test]
-fn a_run_whose_document_no_longer_validates_says_so() {
-    let folder = example_run();
-    let run = folder.path();
+fn with_document(run: &Path, edit: impl FnOnce(&mut Value)) {
     let path = run.join(RUN_FILE);
     let mut record: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    record["document"]["legs"] = Value::Array(Vec::new());
+    edit(&mut record["document"]);
     std::fs::write(&path, record.to_string()).unwrap();
+}
+
+#[test]
+fn a_run_whose_document_a_later_rule_refuses_still_reads_its_positions() {
+    let folder = example_run();
+    let run = folder.path();
+    let written = stored_view(run, &view_of(run)).unwrap();
+    with_document(run, |document| {
+        document["overall_risk"]["stop_loss"]["value_paise"] = Value::from(600_000);
+    });
+    let refused = std::fs::read_to_string(run.join(RUN_FILE)).unwrap();
+    let refused: Value = serde_json::from_str(&refused).unwrap();
+    let text = refused["document"].to_string();
+    assert!(crate::spec::validate::validate(&text).document.is_none());
+    assert_eq!(stored_view(run, &view_of(run)).unwrap(), written);
+    assert_eq!(stored_books(run).unwrap(), Books::of(&example()));
+}
+
+#[test]
+fn a_run_whose_document_cannot_be_read_says_so() {
+    let folder = example_run();
+    let run = folder.path();
+    with_document(run, |document| document["legs"] = Value::from("none"));
     assert!(matches!(stored_books(run), Err(StoredError::Document)));
     assert!(matches!(
         stored_view(run, &view_of(run)),

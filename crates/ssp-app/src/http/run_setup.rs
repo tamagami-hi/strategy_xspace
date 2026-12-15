@@ -171,10 +171,12 @@ async fn checked_fields(state: &AppState, body: &NewRunBody) -> Result<Asked, Ap
     }
 }
 
-fn document_of(spec: &Value) -> Result<Document, ApiError> {
-    validate(&spec.to_string())
-        .document
-        .ok_or_else(|| ApiError::internal("a saved strategy version no longer validates"))
+pub(crate) fn saved_document(spec: &Value) -> Result<Document, ApiError> {
+    let validation = validate(&spec.to_string());
+    validation.document.ok_or_else(|| {
+        let issues = issues_of(&validation.issues);
+        ApiError::cannot_run("the saved strategy version no longer validates", issues)
+    })
 }
 
 pub(crate) fn issues_of(issues: &[Issue]) -> Vec<Value> {
@@ -271,7 +273,7 @@ pub(crate) async fn prepared_for(
     let version = strategies::version(pool, body.strategy_id, body.strategy_version)
         .await?
         .ok_or_else(ApiError::not_found)?;
-    let document = document_of(&version.spec.0)?;
+    let document = saved_document(&version.spec.0)?;
     let accepted = accepted_in(&body.accepted_warnings)?;
     let not_applied = dte_has_no_expiry(&document);
     if not_applied && !accepted.dte_filter_not_applied {

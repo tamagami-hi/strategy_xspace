@@ -7,7 +7,7 @@ use ssp_core::exchange::Exchange;
 use ssp_core::metrics::positions::Books;
 use ssp_core::results::settings::iso_date;
 use ssp_core::spec::document::{Document, StrategyType};
-use ssp_core::spec::validate::validate;
+use ssp_core::spec::read_alone::read_alone;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind,
     LotSizeRow,
@@ -20,22 +20,23 @@ pub const BROKERAGE_ROWS: &str = "brokerage_rows";
 pub const LOT_SIZE_ROWS: &str = "lot_size_rows";
 pub const FREEZE_ROWS: &str = "freeze_rows";
 
-fn validated(document: &Value) -> Result<Document, String> {
-    let validated = validate(&document.to_string());
-    let no_longer = || "the run's document no longer validates".to_string();
-    validated.document.ok_or_else(no_longer)
+fn read(document: &Value) -> Result<Document, String> {
+    let unread = || "the run's document cannot be read".to_string();
+    read_alone(&document.to_string())
+        .document
+        .ok_or_else(unread)
 }
 
 pub fn run_kind(document: &Value) -> Result<InstrumentKind, String> {
-    kind(&validated(document)?).map_err(|error| error.to_string())
+    kind(&read(document)?).map_err(|error| error.to_string())
 }
 
 pub fn run_books(document: &Value) -> Result<Books, String> {
-    Ok(Books::of(&validated(document)?))
+    Ok(Books::of(&read(document)?))
 }
 
 pub fn is_intraday(document: &Value) -> Result<bool, String> {
-    Ok(validated(document)?.strategy_type == StrategyType::Intraday)
+    Ok(read(document)?.strategy_type == StrategyType::Intraday)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
