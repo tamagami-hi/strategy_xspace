@@ -6,6 +6,7 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::exposure::held_on::row::{HELD_ON_FILE, HeldOnRow};
 use ssp_core::exposure::rows::{
     ATTRIBUTION_FILE, AttributionRecord, AttributionRow, BOOK_FILE, RECORD_FILE,
 };
@@ -158,6 +159,9 @@ async fn an_attribution_reads_the_market_and_hands_the_worker_a_view() {
         "{rows:?}"
     );
     assert!(view.join(BOOK_FILE).is_file());
+    assert!(view.join(HELD_ON_FILE).is_file());
+    let held: Vec<HeldOnRow> = read_table(&view.join(HELD_ON_FILE)).unwrap();
+    assert_eq!(held, []);
     let record: AttributionRecord = read_json(&view.join(RECORD_FILE)).unwrap();
     assert_eq!(record.risk_free_rates[0].id, row);
     for name in ["view.json", "daily.parquet", "trades.parquet"] {

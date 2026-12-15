@@ -123,7 +123,7 @@ def viewed(days, book=(HELD,), percentage=5_000_000, kept=None):
 def test_it_is_asked_for_and_never_part_of_a_full_analysis():
     assert NAME in ANALYSES
     assert NAME not in FULL
-    assert analyses_of({"kind": NAME}, None) == [NAME]
+    assert analyses_of({"kind": NAME}, None) == [NAME, "holding"]
 
 
 def test_totals_are_rupees_by_hand_and_name_the_convention_and_the_row():

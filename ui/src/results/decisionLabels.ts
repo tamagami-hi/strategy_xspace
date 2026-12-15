@@ -25,8 +25,8 @@ export const DECISION_GROUPS = [
   {
     name: 'Triggers and costs',
     about:
-      'What each exit rule, each re-entry and each adjustment earned after costs, and the net P&L at other slippage percentages.',
-    analyses: ['triggers', 'cost_sensitivity'],
+      "What each exit rule, each re-entry and each adjustment earned after costs, each adjustment against holding the stopped leg to the position's own exit, and the net P&L at other slippage percentages.",
+    analyses: ['triggers', 'holding', 'cost_sensitivity'],
   },
   {
     name: 'Tail and margin',
@@ -64,6 +64,7 @@ export const DECISION_ITEMS: Record<string, string> = {
   'triggers.re_entry_net_pnl': 'Net P&L per re-entered leg, mean',
   'triggers.adjustments': 'Adjustments, each a stop or target that opened lazy legs',
   'triggers.adjustment_net_pnl': "The added legs' net P&L per adjustment, mean",
+  'holding.over_holding_on': 'Each adjustment over holding on, mean',
   'cost_sensitivity.net_pnl_at_0pct': 'Net P&L at 0% slippage, charges as run',
   'cost_sensitivity.net_pnl_at_0_5pct': 'Net P&L at 0.5% slippage, charges as run',
   'cost_sensitivity.net_pnl_at_1pct': 'Net P&L at 1% slippage, charges as run',

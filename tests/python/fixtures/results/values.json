@@ -89,6 +89,30 @@
       "vega": null
     }
   ],
+  "run/analysis/base-attribution/view/held_on.parquet": [
+    {
+      "by": "ce_short",
+      "date": "2026-10-29",
+      "held_to_price": 8010,
+      "held_to_ts": 1793180101000,
+      "on": "stop_loss",
+      "price_basis": "ask",
+      "stop_ts": 1793164200000,
+      "trade_id": 1,
+      "unknown": null
+    },
+    {
+      "by": "pe_short",
+      "date": "2026-10-30",
+      "held_to_price": null,
+      "held_to_ts": null,
+      "on": "target",
+      "price_basis": null,
+      "stop_ts": 1793250600000,
+      "trade_id": null,
+      "unknown": "no_stopped_trade"
+    }
+  ],
   "run/analysis/base-margin/view/margin.parquet": [
     {
       "carries_long_option": false,

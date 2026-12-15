@@ -38,6 +38,7 @@ const ITEMS: [key: string, group: string][] = [
   ['triggers.re_entry_net_pnl', 'Triggers and costs'],
   ['triggers.adjustments', 'Triggers and costs'],
   ['triggers.adjustment_net_pnl', 'Triggers and costs'],
+  ['holding.over_holding_on', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_0pct', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_0_5pct', 'Triggers and costs'],
   ['cost_sensitivity.net_pnl_at_1pct', 'Triggers and costs'],
@@ -92,6 +93,12 @@ describe("the decision analyses' numbers and figures", () => {
   it("keeps a stored report's walk-forward efficiency after the plateau, out of the walk-forward's headline", () => {
     expect(itemPlace('walk_forward.net_pnl')).toBeLessThan(itemPlace('walk_forward.plateau'))
     expect(itemPlace('walk_forward.plateau')).toBeLessThan(itemPlace('walk_forward.efficiency'))
+  })
+
+  it("names each adjustment against holding on, its table and its group's line", () => {
+    expect(itemLabel('holding.over_holding_on')).toBe('Each adjustment over holding on, mean')
+    expect(tableTitle('holding')).toContain('holding the stopped leg')
+    expect(groupAbout('Triggers and costs')).toContain('holding the stopped leg')
   })
 
   it('titles the window table as holding each window\'s efficiency', () => {

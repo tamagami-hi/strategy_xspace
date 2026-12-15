@@ -33,6 +33,11 @@ def test_every_kind_the_api_takes_names_analyses_the_child_has(kind, sweep):
     assert [name for name in names if name not in ANALYSES] == []
 
 
+def test_the_attribution_scores_the_adjustments_from_the_same_market_read():
+    assert analyses_of({"kind": "attribution"}, None) == ["attribution", "holding"]
+    assert "holding" not in analyses_of({"kind": "full"}, None)
+
+
 def test_a_sweep_s_validation_leaves_out_only_its_charts():
     found = analyses_of({"kind": "validation"}, SWEEP)
     assert found == [name for name in SWEEP_FULL if name != "sweep_charts"]

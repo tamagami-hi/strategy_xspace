@@ -9,7 +9,10 @@ use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::exposure::attribution::{Attribution, Given, STEP_SECONDS};
+use ssp_core::exposure::both::Both;
 use ssp_core::exposure::day::Market;
+use ssp_core::exposure::held_on::run::HeldOnRun;
+use ssp_core::exposure::held_on::{HeldOn, HeldOnGiven};
 use ssp_core::exposure::minutes::MinuteBasis;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
@@ -196,6 +199,14 @@ fn read_attribution(
             iv: stored.iv,
         },
     });
+    let run = HeldOnRun::read(&request.run).map_err(text)?;
+    let held_on = HeldOn::new(HeldOnGiven {
+        trades: &stored.trades,
+        days: &stored.days,
+        run: &run,
+        kind: stored.kind,
+        candle_folder: request.candles.is_some(),
+    });
     let candles = request.candles.as_deref();
     let place = Place {
         view: &request.view,
@@ -204,7 +215,7 @@ fn read_attribution(
         store: request.store.as_ref(),
         minutes: candles.map(|root| stored.minute_days(root, stored.iv)),
     };
-    read_market(part, place, progress, stop).map_err(text)
+    read_market(Both::new(part, held_on), place, progress, stop).map_err(text)
 }
 
 impl MarketRead {

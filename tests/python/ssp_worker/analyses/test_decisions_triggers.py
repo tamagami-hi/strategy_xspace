@@ -186,6 +186,22 @@ def test_an_adjustment_matches_its_own_leg_entered_at_or_after_its_decision():
     assert output.items[triggers.ADJUSTMENTS]["n"] == 1
 
 
+def test_one_stop_whose_lazy_legs_entered_at_different_seconds_is_one_adjustment():
+    view = adjusted_view(
+        [(-50, lazy(DAYS[0], 21, 2, 7)), (90, lazy(DAYS[0], 80, 3, 8))],
+        [
+            armed(DAYS[0], 19, "stop_loss"),
+            armed(DAYS[0], 19, "stop_loss", leg=3),
+            adjustment(DAYS[0], 20, 2, 7, "stop_loss"),
+            adjustment(DAYS[0], 79, 3, 8, "stop_loss"),
+        ],
+    )
+    output = triggers.compute(view, NONE, {})
+    count = output.items[triggers.ADJUSTMENTS]
+    assert (count["value"], count["n"]) == (1, 2)
+    assert output.items[triggers.ADJUSTMENT_NET]["value"] == 40.0
+
+
 def test_an_adjusted_leg_of_unknown_p_l_leaves_the_score_unknown():
     output = triggers.compute(two_adjustments({"net_pnl": None}), NONE, {})
     found = output.items[triggers.ADJUSTMENT_NET]

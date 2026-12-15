@@ -36,4 +36,3 @@ def sharpe_on(view: View, peak: int) -> Ratio:
         return Ratio(None, params, FLAT)
     daily = excess.values.mean() / spread
     return Ratio(float(daily * np.sqrt(record["sessions_per_year"])), params, FLAT)
-

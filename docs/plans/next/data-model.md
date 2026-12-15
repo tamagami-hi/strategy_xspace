@@ -429,8 +429,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
         figures/<name>.json                   Plotly figure specifications (the engine's ANA-3)
         manifest.json                         inputs and their hashes, seeds, library versions, wall times
       analysis/<adjustment_id|base>-attribution/   laid out as a view's, the base view's after every run (ANA-39) or asked for (ANA-11): report.json, tables/, figures/, manifest.json
-        view/                                 while its job runs: a copy of the view's three files, beside attribution.parquet, book.parquet
-                                              and attribution.json; gone once the job is done (ANA-12)
+        view/                                 while its job runs: a copy of the view's three files, beside attribution.parquet, book.parquet,
+                                              attribution.json and held_on.parquet (ANA-42); gone once the job is done (ANA-12)
       analysis/<adjustment_id|base>-smile/    laid out as a view's, asked for (ANA-11): report.json, tables/, figures/, manifest.json
         view/                                 while its job runs: a copy of the view's three files, beside smile.parquet and smile.json;
                                               gone once the job is done

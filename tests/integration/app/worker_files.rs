@@ -118,6 +118,12 @@ fn write_attribution_view(root: &Path, values: &mut Map<String, Value>) {
         &format!("{ATTRIBUTED}/book.parquet"),
         &worker_attribution::book(),
     );
+    table(
+        root,
+        values,
+        &format!("{ATTRIBUTED}/held_on.parquet"),
+        &worker_attribution::held_on(),
+    );
     let folder = root.join(view);
     write_json(
         &folder.join("attribution.json"),
@@ -235,7 +241,7 @@ fn the_worker_s_fixtures_are_the_bytes_ssp_core_writes_today() {
     let mut files = Vec::new();
     files_under(fresh.path(), fresh.path(), &mut files);
     files.sort();
-    assert_eq!(files.len(), 25, "{files:?}");
+    assert_eq!(files.len(), 26, "{files:?}");
     if std::env::var_os(REWRITE).is_some() {
         for file in &files {
             let target = committed().join(file);

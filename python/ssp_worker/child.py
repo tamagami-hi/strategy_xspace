@@ -21,6 +21,7 @@ from ssp_worker.equity_inputs import read_equity
 from ssp_worker.event_days import read_events
 from ssp_worker.event_log_inputs import read_event_log
 from ssp_worker.fills_inputs import read_fills
+from ssp_worker.held_on_inputs import read_held_on
 from ssp_worker.inputs import (
     INPUT_REFUSED,
     MEMORY_EXCEEDED,
@@ -92,6 +93,7 @@ def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
     view = read_events(job.get("events"), read_entry_iv(job.get("entry_iv"), view))
     view = read_fills(job.get("fills"), view)
     view = read_event_log(job.get("event_log"), view)
+    view = read_held_on(folder, view)
     return read_margin(folder, read_smile(folder, view))
 
 

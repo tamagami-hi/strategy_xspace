@@ -90,6 +90,29 @@ describe("the performance tab's Greek attribution", () => {
     expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
   })
 
+  it('scores the adjustments against holding on beside the Greeks when the read gave them', async () => {
+    const held = { 'holding.over_holding_on': item({ value: -9_750, n: 1, unit: 'paise' }) }
+    const { group } = opened({
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/report`]: json({ ...REPORT, items: { ...REPORT.items, ...held } }),
+    })
+    const found = await group()
+    const tile = await tileOf(found, 'Each adjustment over holding on, mean')
+    expect(tile).toContain('-₹97.50')
+    expect(tile).toContain('over 1 adjustment')
+  })
+
+  it.each([
+    ['a report from before it was read', {}],
+    ['a run that made no adjustment', { 'holding.over_holding_on': item({ n: 0, unit: 'paise' }) }],
+  ])('shows no holding-on tile for %s', async (_, held) => {
+    const report = { ...REPORT, items: { ...REPORT.items, ...held } }
+    const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(report) })
+    const found = await group()
+    await tileOf(found, 'Theta P&L')
+    expect(within(found).queryByRole('group', { name: 'Each adjustment over holding on, mean' })).not.toBeInTheDocument()
+  })
+
   it('says the attribution is being worked out while it is queued, with when it starts', async () => {
     const queued = { ...DONE, status: 'queued', starts_after_ts: Date.parse('2026-10-19T15:40:00+05:30') }
     const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(queued) }, [{ ...LISTED, status: 'queued' }])

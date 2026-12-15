@@ -146,7 +146,11 @@ pub fn read_contract<D: Holds>(
     }
 }
 
-fn leg_of(snapshot: &MatrixSnapshot<'_>, row: usize, expiry: Option<Date>) -> Option<Leg> {
+pub(super) fn leg_of(
+    snapshot: &MatrixSnapshot<'_>,
+    row: usize,
+    expiry: Option<Date>,
+) -> Option<Leg> {
     match expiry {
         Some(expiry) => snapshot.leg_of(row, expiry),
         None => Some(Leg::Spot),

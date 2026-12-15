@@ -1,3 +1,4 @@
+use ssp_core::exposure::held_on::row::HeldOnRow;
 use ssp_core::exposure::rows::{
     AttributionRecord, AttributionRow, BookRow, CONVENTION, DAY_END, FILL, RateRead, TIME_BASIS,
 };
@@ -91,4 +92,30 @@ pub fn record() -> AttributionRecord {
         }],
         ssp_core_version: "0.1.0".to_string(),
     }
+}
+
+pub fn held_on() -> Vec<HeldOnRow> {
+    let read = HeldOnRow {
+        date: date!(2026 - 10 - 29),
+        stop_ts: 1_793_164_200_000,
+        by: "ce_short".to_string(),
+        on: "stop_loss".to_string(),
+        trade_id: Some(1),
+        held_to_ts: Some(1_793_180_101_000),
+        held_to_price: Some(8_010),
+        price_basis: Some("ask".to_string()),
+        unknown: None,
+    };
+    let unread = HeldOnRow {
+        date: date!(2026 - 10 - 30),
+        stop_ts: 1_793_250_600_000,
+        by: "pe_short".to_string(),
+        on: "target".to_string(),
+        trade_id: None,
+        held_to_ts: None,
+        held_to_price: None,
+        price_basis: None,
+        unknown: Some("no_stopped_trade".to_string()),
+    };
+    vec![read, unread]
 }

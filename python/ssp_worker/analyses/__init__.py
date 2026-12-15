@@ -29,6 +29,7 @@ from ssp_worker.analyses.decisions import (
     events,
     exits,
     filters,
+    holding,
     tail,
     triggers,
 )
@@ -68,10 +69,15 @@ READS_MARKET = tuple(analysis.name for analysis in ASKED_FOR)
 READS_EQUITY = (exits.NAME,)
 READS_ENTRY_IV = (options.NAME, described.NAME)
 READS_FILLS = (conditioning.NAME,)
-READS_EVENT_LOG = (triggers.NAME,)
+READS_EVENT_LOG = (triggers.NAME, holding.NAME)
 ANALYSES = {
     analysis.name: analysis
-    for analysis in BUILT + SWEEP_BUILT + WALK_FORWARD_BUILT + COMPARE_BUILT + ASKED_FOR
+    for analysis in BUILT
+    + SWEEP_BUILT
+    + WALK_FORWARD_BUILT
+    + COMPARE_BUILT
+    + ASKED_FOR
+    + (holding.ANALYSIS,)
 }
 FULL = tuple(analysis.name for analysis in BUILT)
 SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
@@ -82,6 +88,7 @@ RUN_KINDS = {
     "monte_carlo": (montecarlo.NAME,),
     "regimes": (conditioning.NAME, conditional.NAME, breaks.NAME),
     "margin": (margin.NAME, tail.NAME),
+    "attribution": (attribution.NAME, holding.NAME),
 }
 SWEEP_KINDS = {
     "full": SWEEP_FULL,

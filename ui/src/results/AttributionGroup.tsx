@@ -15,6 +15,7 @@ import { FigureBody } from './AnalysisView'
 import { KEPT_PARTS, KEPT_SHARES, keptItems, keptRows } from './keptAttribution'
 
 const ATTRIBUTION = 'attribution'
+const HOLDING = 'holding.over_holding_on'
 const PARTS = ['delta', 'gamma', 'theta', 'vega', 'execution', 'residual', 'unread']
 const SHARES = ['residual_share', 'coverage']
 const FIGURES = ['attribution_stack', 'attribution_book']
@@ -24,7 +25,8 @@ const DAYS_TABLE = 'attribution_days'
 const ABOUT =
   "The view's gross P&L split into delta, gamma, theta, vega, execution and a residual, from the market read again " +
   'at each fill and every 300 seconds while a position was held: a per-second day from the archive, a candle day from ' +
-  "the 1-minute files. Every run works it out once, on its base view, after it ends; an adjustment keeps it to its own days."
+  "the 1-minute files. Every run works it out once, on its base view, after it ends; an adjustment keeps it to its own days. " +
+  "The same read scores each stop or target that opened lazy legs against holding the stopped leg to the position's own exit."
 
 export interface AttributionView extends ReadView {
   attribution: RunAnalysis | null
@@ -52,6 +54,16 @@ function tileOf(name: string, report: Pick<AnalysisReport, 'items'>): TileView {
   return { label, value: valueText(key, item), tone: toneOf(item), sample }
 }
 
+function heldOnTile(report: Pick<AnalysisReport, 'items'>): TileView | null {
+  const item = report.items[HOLDING]
+  if (item === undefined || item.n === 0) {
+    return null
+  }
+  const tone = item.value === null ? 'unknown' : item.value > 0 ? 'gain' : item.value < 0 ? 'loss' : undefined
+  const sample = item.n === undefined ? '' : `over ${counted(item.n, 'adjustments')}`
+  return { label: itemLabel(HOLDING), value: valueText(HOLDING, item), tone, sample }
+}
+
 function AttributionTiles({ id }: { id: string }) {
   const report = useReport(id)
   const analysis = useAnalysis(id)
@@ -60,10 +72,12 @@ function AttributionTiles({ id }: { id: string }) {
     return report.error ? <ReadFailure what="The attribution" query={report} /> : <p className={styles.note}>Reading the attribution…</p>
   }
   const figures = FIGURES.filter((name) => analysis.data?.figures.includes(name))
+  const held = heldOnTile(found)
   return (
     <>
       <TileGrid label="The gross by Greek" views={PARTS.map((name) => tileOf(name, found))} />
       <TileGrid label="How much was read" views={SHARES.map((name) => tileOf(name, found))} />
+      {held && <TileGrid label="Adjustments against holding on" views={[held]} />}
       {figures.length > 0 && (
         <div className={styles.figures}>
           {figures.map((name) => (

@@ -1,5 +1,7 @@
 pub mod attribution;
+pub mod both;
 pub mod day;
+pub mod held_on;
 pub mod holding;
 pub mod leg;
 pub mod minute_quotes;
@@ -15,11 +17,21 @@ pub mod walk;
 pub(crate) mod support;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/held_on_support.rs"]
+pub(crate) mod held_on_support;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/attribution.rs"]
 mod attribution_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/carried.rs"]
 mod carried;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/held_on_stops.rs"]
+mod held_on_stops;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/held_on.rs"]
+mod held_on_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/minute_quotes.rs"]
 mod minute_quotes_tests;

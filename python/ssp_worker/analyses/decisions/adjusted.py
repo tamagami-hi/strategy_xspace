@@ -1,5 +1,5 @@
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ssp_worker.inputs import View
 
@@ -13,6 +13,7 @@ class Adjusted:
     labels: list
     groups: list
     reason: str | None = None
+    stops: list = field(default_factory=list)
 
 
 def unnamed(log) -> str | None:
@@ -43,14 +44,31 @@ def opened(event: dict, legs: list, taken: set) -> int | None:
     return min(found, key=lambda place: legs[place]["entry_ts"], default=None)
 
 
+def stop_of(event: dict, detail: dict, armed: list) -> tuple:
+    by, on = detail.get("by"), detail.get("on")
+    found = [
+        row["ts"]
+        for row, named in armed
+        if row["date"] == event["date"]
+        and row["leg"] == event["leg"]
+        and (named.get("by"), named.get("on")) == (by, on)
+        and row["ts"] <= event["ts"]
+    ]
+    return (event["date"], max(found, default=event["ts"]), by, on)
+
+
 def adjusted(view: View, legs: list) -> Adjusted:
     labels = [None] * len(legs)
     reason = unnamed(view.event_log)
     if reason is not None:
         return Adjusted(labels, [], reason)
-    events = [
-        event for event in view.event_log.to_pylist() if event["kind"] == "adjustment"
+    logged = view.event_log.to_pylist()
+    armed = [
+        (row, json.loads(row["detail"]))
+        for row in logged
+        if row["kind"] == "lazy_armed"
     ]
+    events = [event for event in logged if event["kind"] == "adjustment"]
     taken, groups = set(), {}
     for event in sorted(events, key=lambda event: event["ts"]):
         place = opened(event, legs, taken)
@@ -59,6 +77,5 @@ def adjusted(view: View, legs: list) -> Adjusted:
         taken.add(place)
         detail = json.loads(event["detail"])
         labels[place] = label_of(detail)
-        key = (event["date"], event["ts"], detail.get("by"), detail.get("on"))
-        groups.setdefault(key, []).append(place)
-    return Adjusted(labels, list(groups.values()))
+        groups.setdefault(stop_of(event, detail, armed), []).append(place)
+    return Adjusted(labels, list(groups.values()), stops=list(groups))
