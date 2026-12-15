@@ -1,7 +1,7 @@
 use super::*;
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::layout::Underlying;
-use ssp_core::view::nearest_strike;
+use ssp_core::view::atm::atm_of;
 use std::path::Path;
 use time::macros::date;
 
@@ -86,7 +86,7 @@ fn the_atm_straddle_follows_the_strike_nearest_the_spot_in_each_frame() {
     for (frame, strike) in strikes.iter().enumerate() {
         let nearest = day
             .spot(frame)
-            .and_then(|spot| nearest_strike(day.strikes(frame), spot))
+            .and_then(|spot| atm_of(day.strikes(frame), spot).ok())
             .map(|position| day.strikes(frame)[position]);
         assert_eq!(strike.as_i64(), nearest);
         let expected = nearest.and_then(|strike| {

@@ -1,10 +1,11 @@
 use crate::archive::chain::columns::{Column, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::clock::unix_second;
+use crate::view::atm::atm_of;
 use crate::view::bars::BAR_ORIGIN;
 use crate::view::straddle::straddle_at;
 use crate::view::vwap::{Legs, MinuteVwap, Stamp, stamp_by};
-use crate::view::{Holds, View, nearest_strike};
+use crate::view::{Holds, View};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -20,7 +21,9 @@ const VOLUME: Column = Column::Quantity(QuantityField::Volume);
 
 pub fn atm_strike(day: &DayColumns, frame: usize) -> Option<i64> {
     let strikes = day.strikes(frame);
-    nearest_strike(strikes, day.spot(frame)?).map(|position| strikes[position])
+    atm_of(strikes, day.spot(frame)?)
+        .ok()
+        .map(|position| strikes[position])
 }
 
 fn priced(day: &DayColumns, of: StraddleOf) -> Vec<Option<i64>> {

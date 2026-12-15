@@ -302,30 +302,21 @@ fn a_btst_range_is_the_previous_day_s_and_the_run_s_first_day_warms_it_from_the_
 #[test]
 fn a_positional_range_spans_its_range_days_before_the_day_it_trades() {
     let from = date!(2026 - 10 - 23);
-    let (_folder, rows) = fills_in(&drawn_earlier("positional", Some(2)), from, DAY_2);
-    let [entry, exit] = first_day_breakout();
+    let (folder, rows) = fills_in(&drawn_earlier("positional", Some(2)), from, DAY_2);
+    assert_eq!(rows, first_day_breakout());
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let fired: Vec<(i64, Option<u16>, &str)> = events
+        .iter()
+        .filter(|event| event.date == DAY_2 && event.kind == "unresolved_leg")
+        .map(|event| (event.ts, event.leg, event.detail.as_str()))
+        .collect();
     assert_eq!(
-        rows,
-        [
-            entry,
-            exit,
-            (
-                at(DAY_2, time!(10:10)),
-                at(DAY_2, time!(10:09:59)),
-                0,
-                Side::Sell,
-                39_900,
-                FillReason::Entry
-            ),
-            (
-                at(DAY_2, time!(15:15:01)),
-                at(DAY_2, time!(15:15)),
-                0,
-                Side::Buy,
-                28_040,
-                FillReason::TimeExit
-            ),
-        ]
+        fired,
+        [(
+            at(DAY_2, time!(10:09:59)),
+            Some(0),
+            r#"{"reason":"atm_off_axis"}"#
+        )]
     );
 }
 

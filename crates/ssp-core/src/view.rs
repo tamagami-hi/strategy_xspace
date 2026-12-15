@@ -1,3 +1,4 @@
+pub mod atm;
 pub mod bars;
 mod candle_bars;
 pub mod matrix;
@@ -20,6 +21,7 @@ use crate::candles::stock_traded::StockTraded;
 use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
+use atm::{NoAtm, atm_of};
 use matrix::MatrixSnapshot;
 use series::TrackedBars;
 use std::sync::Arc;
@@ -328,7 +330,12 @@ impl Snapshot<'_> {
     }
 
     pub fn atm(&self) -> Option<usize> {
-        nearest_strike(self.strikes(), self.atm_spot.or_else(|| self.spot())?)
+        self.atm_or_why().ok()
+    }
+
+    pub fn atm_or_why(&self) -> Result<usize, NoAtm> {
+        let spot = self.atm_spot.or_else(|| self.spot()).ok_or(NoAtm::NoSpot)?;
+        atm_of(self.strikes(), spot)
     }
 
     pub fn with_atm_spot(self, atm_spot: Option<i64>) -> Self {
@@ -378,17 +385,6 @@ impl Snapshot<'_> {
             },
         };
         self.ids.id(&key)
-    }
-}
-
-pub fn nearest_strike(strikes: &[i64], spot: i64) -> Option<usize> {
-    let above = strikes.partition_point(|strike| *strike < spot);
-    let below = above.checked_sub(1);
-    match (below, strikes.get(above)) {
-        (Some(below), Some(upper)) if upper - spot < spot - strikes[below] => Some(above),
-        (Some(below), _) => Some(below),
-        (None, Some(_)) => Some(above),
-        (None, None) => None,
     }
 }
 

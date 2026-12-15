@@ -84,7 +84,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 - Every order queued at steps 3 to 7 is decided at *t* and priced at the touch `fill_delay_seconds` later. Even with a delay of 0 it is applied at the next captured second's step 1, so no later step of second *t* sees it filled. Nothing at *t* reads data after *t*.
 - The expressions are read once at each second, before step 3, so every step of one second sees the same values.
 - A leg has at most one pending order: once its exit is queued it is no longer open, so no leg is exited twice.
-- A leg that cannot be resolved (no strike fits its rule, its price is unknown, no lot size) is not entered. The event `unresolved_leg` names why: `no_spot`, `no_strike`, `strike_not_listed`, `price_unknown`, `no_security_id`, `lot_size_unknown`, `too_many_lots`, `no_risk_free_rate`, `delta_unknown` or `level_unknown`. `on_unresolved_leg` decides the rest.
+- A leg that cannot be resolved (no strike fits its rule, its price is unknown, no lot size) is not entered. The event `unresolved_leg` names why: `no_spot`, `atm_off_axis`, `no_strike`, `strike_not_listed`, `price_unknown`, `no_security_id`, `lot_size_unknown`, `too_many_lots`, `no_risk_free_rate`, `delta_unknown` or `level_unknown`. `on_unresolved_leg` decides the rest.
 - Stops and targets compare the leg's `check_on` price with its entry fill exactly; a price at the level breaches it. The exit then fills after the run's fill delay, so it can fill worse than its level.
 
 ## The top level
@@ -168,7 +168,7 @@ A stock's options are traded only on candles, from its candle chain: the archive
 
 | `type` | Fields | Resolves to |
 | --- | --- | --- |
-| `strike_type` | `selection`: `"ATM"`, `"ITM1"` to `"ITM20"`, `"OTM1"` to `"OTM20"` | ATM is the listed strike nearest the spot (a tie takes the lower); ITM*n* and OTM*n* are *n* listed strikes away on the frame's own axis, ITM below ATM for a CE and above it for a PE |
+| `strike_type` | `selection`: `"ATM"`, `"ITM1"` to `"ITM20"`, `"OTM1"` to `"OTM20"` | ATM is the listed strike nearest the spot (a tie takes the lower); when the spot lies beyond the outermost listed strike by more than half the gap between the two outermost strikes on that side, no strike is ATM and the leg is not entered (`atm_off_axis`, SPEC-29); ITM*n* and OTM*n* are *n* listed strikes away on the frame's own axis, ITM below ATM for a CE and above it for a PE |
 | `premium_range` | `lower_paise`, `upper_paise` | among strikes priced inside the range, the one nearest ATM, a tie the one further out of the money |
 | `closest_premium` | `target_paise`; `max_deviation_paise`, optional | the strike priced nearest the target; a tie takes the one nearer ATM, then the one further out of the money. With `max_deviation_paise`, a nearest price further than that from the target leaves the leg unresolved; without it, any distance is taken |
 | `premium_gte` | `threshold_paise` | the farthest-OTM strike priced at or above the threshold |

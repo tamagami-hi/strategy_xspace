@@ -10,12 +10,12 @@ use ssp_core::candles::minutes::{Traded, straddle_bar};
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::registry::minutes::Pricing;
 use ssp_core::registry::table::Registry;
+use ssp_core::view::atm::NoAtm;
 use ssp_core::view::vwap::{Bar, bar_stamps, stamp_by};
 use ssp_core::view::{Snapshot, View};
 
 const MINUTES: &str = "minutes";
 const HUNDREDTHS_OF_A_PERCENT: f64 = 10_000.0;
-const NO_ATM: &str = "no_atm";
 const NO_FRAME: &str = "no_frame";
 const NO_STRIKE: &str = "no_strike";
 
@@ -74,7 +74,7 @@ fn iv_of(snapshot: &Snapshot<'_>, of: IvOf, pricing: Pricing<'_>) -> Result<f64,
     let side_iv = |side, position| close_iv(snapshot, side, position, pricing);
     let iv = match of {
         IvOf::Atm => {
-            let atm = snapshot.atm().ok_or(NO_ATM)?;
+            let atm = snapshot.atm_or_why().map_err(NoAtm::code)?;
             let call = side_iv(Side::Call, atm).map_err(|unknown| unknown.code())?;
             let put = side_iv(Side::Put, atm).map_err(|unknown| unknown.code())?;
             (call + put) / 2.0

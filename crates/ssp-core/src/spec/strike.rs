@@ -5,6 +5,7 @@ use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::greeks::{Unknown, frame_pricing};
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::Snapshot;
+use crate::view::atm::NoAtm;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Selecting<'a> {
@@ -17,6 +18,7 @@ pub struct Selecting<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unresolved {
     NoSpot,
+    AtmOffAxis,
     NoStrike,
     NotListed,
     NoPrice,
@@ -32,6 +34,7 @@ impl Unresolved {
     pub fn name(self) -> &'static str {
         match self {
             Self::NoSpot => "no_spot",
+            Self::AtmOffAxis => "atm_off_axis",
             Self::NoStrike => "no_strike",
             Self::NotListed => "strike_not_listed",
             Self::NoPrice => "price_unknown",
@@ -129,7 +132,7 @@ pub fn strike_position(
         StrikeRule::ExactStrike { strike_paise } => listed(snapshot, strike_paise),
         StrikeRule::ChainPick { pick, .. } => match pick {
             ChainPick::Offset { steps } => {
-                let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+                let atm = atm_position(snapshot)?;
                 let steps = paise(steps)?;
                 let moved = i64::try_from(atm)
                     .ok()
@@ -149,7 +152,7 @@ fn by_selection(
     selection: Selection,
     side: OptionSide,
 ) -> Result<usize, Unresolved> {
-    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    let atm = atm_position(snapshot)?;
     let width = snapshot.strikes().len();
     let below = |steps: u8| atm.checked_sub(usize::from(steps));
     let above = |steps: u8| Some(atm + usize::from(steps)).filter(|at| *at < width);
@@ -172,8 +175,15 @@ fn listed(snapshot: &Snapshot<'_>, strike_paise: &ParamOr<i64>) -> Result<usize,
         .ok_or(Unresolved::NotListed)
 }
 
+fn atm_position(snapshot: &Snapshot<'_>) -> Result<usize, Unresolved> {
+    snapshot.atm_or_why().map_err(|no_atm| match no_atm {
+        NoAtm::OffAxis => Unresolved::AtmOffAxis,
+        NoAtm::NoSpot | NoAtm::NoStrikes => Unresolved::NoSpot,
+    })
+}
+
 fn atm_strike(snapshot: &Snapshot<'_>) -> Result<i64, Unresolved> {
-    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    let atm = atm_position(snapshot)?;
     Ok(snapshot.strikes()[atm])
 }
 
@@ -281,7 +291,7 @@ fn straddle_width(
     multiplier: Ratio,
     direction: Direction,
 ) -> Result<usize, Unresolved> {
-    let atm = snapshot.atm().ok_or(Unresolved::NoSpot)?;
+    let atm = atm_position(snapshot)?;
     let leg = |side| ranked_price(snapshot, side, atm, price).ok_or(Unresolved::NoPrice);
     let straddle = i128::from(leg(Side::Call)?) + i128::from(leg(Side::Put)?);
     let one = i128::from(PPB_OF_ONE);

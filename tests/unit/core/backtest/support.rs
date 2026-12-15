@@ -313,6 +313,18 @@ pub fn opening_second(underlying: &str) -> Document {
     })
 }
 
+pub fn opening_at_strike(underlying: &str, strike_paise: i64) -> Document {
+    edited(|json| {
+        json["underlying"]["name"] = Value::from(underlying);
+        json["timing"]["entry"]["at"] = Value::from("09:15:00");
+        json["timing"]["exit_time"] = Value::from("09:15:01");
+        for leg in json["legs"].as_array_mut().unwrap() {
+            leg["strike"] =
+                serde_json::json!({ "type": "exact_strike", "strike_paise": strike_paise });
+        }
+    })
+}
+
 pub fn files_in(folder: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut pending = vec![folder.to_path_buf()];

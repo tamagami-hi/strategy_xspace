@@ -168,15 +168,7 @@ fn a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value() {
 }
 
 #[test]
-fn atm_is_the_listed_strike_nearest_the_spot_and_a_tie_takes_the_lower() {
-    let strikes = [2_450_000, 2_455_000, 2_460_000];
-    assert_eq!(nearest_strike(&strikes, 2_456_706), Some(1));
-    assert_eq!(nearest_strike(&strikes, 2_457_500), Some(1));
-    assert_eq!(nearest_strike(&strikes, 2_457_501), Some(2));
-    assert_eq!(nearest_strike(&strikes, 2_455_000), Some(1));
-    assert_eq!(nearest_strike(&strikes, 2_400_000), Some(0));
-    assert_eq!(nearest_strike(&strikes, 2_600_000), Some(2));
-    assert_eq!(nearest_strike(&[], 2_456_706), None);
+fn a_snapshot_s_atm_is_the_listed_strike_nearest_its_spot() {
     let ids = registry("registry.v1.log");
     let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")), &ids);
     view.advance(FIRST_09_01);

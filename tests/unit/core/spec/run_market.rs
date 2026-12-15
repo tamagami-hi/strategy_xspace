@@ -16,9 +16,10 @@ use crate::sim::fill::Model;
 use crate::sim::order::Context;
 use crate::spec::strategy::{DayRules, Moment, Strategy};
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow};
+use crate::view::View;
+use crate::view::atm::atm_of;
 use crate::view::straddle::{cheapest_straddle, straddle_at};
 use crate::view::straddle_vwap::{StraddleOf, straddle_vwap_line};
-use crate::view::{View, nearest_strike};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use time::macros::{date, time};
@@ -205,7 +206,7 @@ fn straddles_follow_each_frame_s_own_axis_and_read_nothing_after_t() {
     ]);
     let atm = |frame: usize| {
         let strikes = day.strikes(frame);
-        let position = nearest_strike(strikes, day.spot(frame).unwrap()).unwrap();
+        let position = atm_of(strikes, day.spot(frame).unwrap()).unwrap();
         straddle_at(&day, frame, position)
     };
     let price = |paise: Option<i64>| paise.map_or(Value::Unknown, Value::Price);

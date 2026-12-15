@@ -333,3 +333,26 @@ fn strikes_are_all_or_atm_and_nothing_else() {
     assert_eq!(Strikes::parse("atm+-5"), Ok(Strikes::Atm(5)));
     assert_eq!(Strikes::parse("atm").unwrap_err().code(), "bad_request");
 }
+
+#[test]
+fn atm_strikes_of_a_spot_off_the_axis_are_refused_naming_why() {
+    let banknifty = Underlying::from_name("BANKNIFTY").unwrap();
+    let day = DayColumns::open(
+        &fixtures().join("archive"),
+        banknifty,
+        date!(2026 - 09 - 01),
+        &WIRE_ORDER,
+    )
+    .unwrap();
+    let mut asked = query(day.timestamp_ms(0));
+    asked.underlying = banknifty;
+    asked.strikes = Strikes::Atm(1);
+    let refused = feed(None).chain(&asked, &[], &[]);
+    let Err(FeedError::NoData(words)) = refused else {
+        panic!("not refused: {refused:?}");
+    };
+    assert!(words.contains("more than half a strike gap beyond the listed strikes"));
+    asked.strikes = Strikes::All;
+    let all = feed(None).chain(&asked, &[], &[]).unwrap();
+    assert_eq!(all.strikes.len(), day.width(0));
+}

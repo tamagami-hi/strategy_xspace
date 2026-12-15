@@ -89,7 +89,7 @@ Errors:
 | --- | --- |
 | 400 | `bad_request`, `bad_time`, `bad_timeframe`, `unknown_field` |
 | 401 | `access_required` (no or invalid Access JWT) |
-| 404 | `unknown_security`, `no_data` (the source has no archived file that day, or `chain` found no frame by `ts`, or no spot to centre `atm±N`; a security the archived day does not list answers no rows) |
+| 404 | `unknown_security`, `no_data` (the source has no archived file that day, or `chain` found no frame by `ts`, or no spot to centre `atm±N`, or a spot more than half a strike gap beyond the listed strikes, so no strike is ATM (SPEC-29); a security the archived day does not list answers no rows) |
 | 409 | `axis_untrusted` (a schema-1 index day, row 28, without `allow_untrusted=1`) |
 | 413 | `span_too_large`: a span past its limit, or a `candles` read that ran out of its 15 minutes |
 | 422 | `unconfigured` (candles before tickvault has written them, BAR-4: "no candle data"; derived candles with no session in force; no archive configured; `underlyings` before the first reload) |
@@ -131,7 +131,7 @@ The old ongoing-capture section and its tailer, latency target and raw/archive h
 
 The SSE route reads a finished archived range, one trading day at most, in timestamp order, with a reader of its own per stream, so a slow consumer delays nobody else.
 
-- **`frame`:** `id` is the frame's `timestamp_unix_ms`; `data` is `{"ts","rows":[…]}` for securities, each row as `seconds` answers it (rows of one timestamp share one event), or the chain route's object, without Greeks, for an `underlying`. With `atm±N`, a frame with no spot carries an empty `strikes`.
+- **`frame`:** `id` is the frame's `timestamp_unix_ms`; `data` is `{"ts","rows":[…]}` for securities, each row as `seconds` answers it (rows of one timestamp share one event), or the chain route's object, without Greeks, for an `underlying`. With `atm±N`, a frame with no spot, or one whose spot lies more than half a strike gap beyond the listed strikes (SPEC-29), carries an empty `strikes`.
 - **`gap`:** `data` is `{"from_ts","to_ts"}`, sent before the next frame for the seconds missing since the last one. It has no id.
 - **`end`:** `data` is `{"reason":"range"}` when the range is delivered, or `"shutdown"`.
 - **`error`:** `data` is `{"code","message"}`, the last event: `too_slow`, or a refusal met while reading.

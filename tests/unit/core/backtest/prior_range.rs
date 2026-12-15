@@ -69,6 +69,13 @@ fn on(day: Date, rows: &[Row]) -> Vec<Row> {
     within.copied().collect()
 }
 
+fn unresolved_on(day: Date, events: &[Event]) -> Vec<(i64, String)> {
+    let kept = events
+        .iter()
+        .filter(|event| event.date == day && event.kind == "unresolved_leg");
+    kept.map(|event| (event.ts, event.detail.clone())).collect()
+}
+
 fn entries(rows: &[Row]) -> Vec<i64> {
     let entered = rows.iter().filter(|row| row.5 == FillReason::Entry);
     entered.map(|row| row.1).collect()
@@ -77,13 +84,19 @@ fn entries(rows: &[Row]) -> Vec<i64> {
 #[test]
 fn a_run_s_first_day_has_the_range_a_longer_run_gives_that_day() {
     let bench = Bench::examples();
-    for document in [
-        drawn_earlier("btst", None),
-        drawn_earlier("positional", Some(2)),
+    let off_axis = (
+        unix_second(WEDNESDAY, time!(10:09:59)) as i64 * 1000,
+        r#"{"reason":"atm_off_axis"}"#.to_string(),
+    );
+    for (document, fired) in [
+        (drawn_earlier("btst", None), vec![]),
+        (drawn_earlier("positional", Some(2)), vec![off_axis]),
     ] {
-        let (alone, _) = ran(&bench, &document, WEDNESDAY, WEDNESDAY);
-        let (longer, _) = ran(&bench, &document, FRIDAY, WEDNESDAY);
-        assert!(!alone.is_empty());
+        let (alone, alone_events) = ran(&bench, &document, WEDNESDAY, WEDNESDAY);
+        let (longer, longer_events) = ran(&bench, &document, FRIDAY, WEDNESDAY);
+        assert_eq!(unresolved_on(WEDNESDAY, &alone_events), fired);
+        assert_eq!(unresolved_on(WEDNESDAY, &longer_events), fired);
+        assert_eq!(alone.is_empty(), !fired.is_empty());
         assert_eq!(alone, on(WEDNESDAY, &longer));
     }
 }

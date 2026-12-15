@@ -9,6 +9,7 @@ use crate::archive::layout::Underlying;
 use crate::greeks::{Greeks, Unknown, frame_pricing};
 use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, SessionRow};
+use crate::view::atm::NoAtm;
 use crate::view::{Snapshot, View};
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -97,14 +98,14 @@ fn cell(
     }
 }
 
-fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Option<std::ops::Range<usize>> {
+fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Result<std::ops::Range<usize>, NoAtm> {
     let width = chain.strikes().len();
     match strikes {
-        Strikes::All => Some(0..width),
+        Strikes::All => Ok(0..width),
         Strikes::Atm(count) => {
-            let atm = chain.atm()?;
+            let atm = chain.atm_or_why()?;
             let past_atm = atm.saturating_add(count).saturating_add(1);
-            Some(atm.saturating_sub(count)..past_atm.min(width))
+            Ok(atm.saturating_sub(count)..past_atm.min(width))
         }
     }
 }
@@ -134,9 +135,12 @@ fn answer(
         })
     };
     let positions = match (window(&chain, query.strikes), strict) {
-        (Some(positions), _) => positions,
-        (None, false) => 0..0,
-        (None, true) => {
+        (Ok(positions), _) => positions,
+        (Err(_), false) => 0..0,
+        (Err(NoAtm::OffAxis), true) => {
+            return Err(FeedError::NoData(NoAtm::OffAxis.words().to_string()));
+        }
+        (Err(_), true) => {
             return Err(FeedError::NoData(
                 "no spot to find the money by".to_string(),
             ));

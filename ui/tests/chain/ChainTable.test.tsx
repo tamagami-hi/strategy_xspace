@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Chain, ChainSide } from '../../src/api/types/market'
-import { ChainTable, atmStrike } from '../../src/chain/ChainTable'
+import { atmStrike } from '../../src/chain/atm'
+import { ChainTable } from '../../src/chain/ChainTable'
 
 function side(id: number, ltp: number | null): ChainSide {
   return { security_id: id, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10100, oi: 1500, volume: 20, iv: 0.1234, delta: 0.5 }
@@ -52,6 +53,15 @@ describe('ChainTable', () => {
     render(<ChainTable chain={CHAIN} />)
     expect(screen.getByRole('rowheader', { name: /^₹25,000\.00 ATM/ }).closest('tr')).toHaveAttribute('data-atm', 'true')
     expect(screen.getByRole('rowheader', { name: '₹24,900.00' }).closest('tr')).toHaveAttribute('data-atm', 'false')
+  })
+
+  it('marks no strike ATM when the spot is more than half a strike gap beyond the listed strikes, and says so', () => {
+    expect(atmStrike({ ...CHAIN, spot_paise: 2_485_000 })).toBe(2_490_000)
+    expect(atmStrike({ ...CHAIN, spot_paise: 2_484_999 })).toBeNull()
+    expect(atmStrike({ ...CHAIN, spot_paise: 2_515_001 })).toBeNull()
+    render(<ChainTable chain={{ ...CHAIN, spot_paise: 2_600_000 }} />)
+    expect(screen.queryByText('ATM')).not.toBeInTheDocument()
+    expect(screen.getByText('No strike is ATM: the spot lies more than half a strike gap beyond the listed strikes.')).toBeInTheDocument()
   })
 
   it('opens with the ATM strike in the middle of its window, and leaves it where it is scrolled to after', () => {

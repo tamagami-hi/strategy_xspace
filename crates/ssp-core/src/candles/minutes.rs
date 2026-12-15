@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::frame::Cell;
 use crate::candles::read::ChainDay;
-use crate::view::nearest_strike;
+use crate::view::atm::atm_of;
 use crate::view::straddle_vwap::StraddleOf;
 use crate::view::vwap::{Bar, Stamp, bar_stamps};
 
@@ -29,7 +29,7 @@ pub fn straddle_bar(
 ) -> Bar {
     let position = match of {
         StraddleOf::Strike(strike) => strikes.binary_search(&strike).ok(),
-        StraddleOf::Atm => spot.and_then(|spot| nearest_strike(strikes, spot)),
+        StraddleOf::Atm => spot.and_then(|spot| atm_of(strikes, spot).ok()),
     };
     let legs =
         position.and_then(|position| Some((leg(Side::Call, position)?, leg(Side::Put, position)?)));

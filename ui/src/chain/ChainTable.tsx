@@ -4,6 +4,7 @@ import { formatRupees } from '../format/rupees'
 import styles from '../styles/chain.module.css'
 import { type ChainPick, SideCells, type TradeAsk } from './ChainCells'
 import { ChainNotes } from './ChainNotes'
+import { OFF_AXIS, atmOf } from './atm'
 import { maxPain } from './maxPain'
 
 export type { ChainPick, OptionSide, TradeAsk } from './ChainCells'
@@ -15,18 +16,6 @@ const TRADE = 'Trade'
 
 function headerText(name: string, fyers: boolean) {
   return fyers && FYERS_GREEKS.includes(name) ? `${name}, FYERS` : name
-}
-
-export function atmStrike(chain: Chain) {
-  const { spot_paise: spot, strikes } = chain
-  if (spot === null || strikes.length === 0) {
-    return null
-  }
-  const nearer = (best: number, strike: number) => {
-    const gap = Math.abs(strike - spot) - Math.abs(best - spot)
-    return gap < 0 || (gap === 0 && strike < best) ? strike : best
-  }
-  return strikes.map((row) => row.strike_paise).reduce(nearer)
 }
 
 interface Marks {
@@ -132,14 +121,14 @@ export function ChainTable({
   onPick?: (pick: ChainPick) => void
   onTrade?: (ask: TradeAsk) => void
 }) {
-  const atm = atmStrike(chain)
+  const { strike: atm, why } = atmOf(chain)
   const pain = useMemo(() => maxPain(chain), [chain])
   const fyers = chain.greeks_source === 'fyers'
   const rateEntered = chain.risk_free_rate_ppb !== null || fyers
   const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain}>
-      <ChainNotes spot={chain.spot_paise} pain={pain} />
+      <ChainNotes spot={chain.spot_paise} pain={pain} offAxis={why === OFF_AXIS} />
       <div ref={scroller} className={styles.scroller} data-tall={tall}>
         <table aria-label="Option chain" className={styles.table}>
           <ChainHead fyers={fyers} trading={onTrade !== undefined} />

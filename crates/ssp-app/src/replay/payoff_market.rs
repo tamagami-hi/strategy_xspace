@@ -4,7 +4,8 @@ use ssp_core::exchange::Exchange;
 use ssp_core::feed::chain::{Cell, ChainAnswer};
 use ssp_core::greeks::{Unknown, expiry_instant_ms, frame_pricing, years_between};
 use ssp_core::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
-use ssp_core::view::{Snapshot, nearest_strike};
+use ssp_core::view::Snapshot;
+use ssp_core::view::atm::{NoAtm, atm_of};
 use time::Date;
 
 const PAISE: f64 = 100.0;
@@ -224,7 +225,10 @@ impl Market {
 
     fn atm(&self, strikes: &[i64], spot_paise: Option<i64>) -> Result<f64, Cause> {
         let spot = spot_paise.ok_or(Cause::of(Unknown::NoForward))?;
-        let position = nearest_strike(strikes, spot).ok_or(Cause::of(Unknown::NoQuote))?;
+        let position = atm_of(strikes, spot).map_err(|no_atm| match no_atm {
+            NoAtm::OffAxis => Cause::new(no_atm.code(), no_atm.words()),
+            NoAtm::NoSpot | NoAtm::NoStrikes => Cause::of(Unknown::NoQuote),
+        })?;
         let strike = strikes[position];
         let call = self.iv(Side::Call, strike)?;
         let put = self.iv(Side::Put, strike)?;

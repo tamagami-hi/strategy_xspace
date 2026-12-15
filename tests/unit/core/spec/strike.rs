@@ -74,16 +74,39 @@ fn atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strike
     );
     assert_eq!(at(&exact(2_500_000), Pe), Ok(30));
     assert_eq!(at(&exact(2_500_010), Ce), Err(Unresolved::NotListed));
+    let past_the_top = u8::try_from(snapshot.strikes().len() - 21).unwrap();
+    assert_eq!(
+        (at(&by_type(Itm(22)), Ce), at(&by_type(Otm(22)), Pe)),
+        (Err(Unresolved::NoStrike), Err(Unresolved::NoStrike))
+    );
+    assert_eq!(
+        at(&by_type(Otm(past_the_top - 1)), Ce),
+        Ok(snapshot.strikes().len() - 1)
+    );
+    assert_eq!(
+        at(&by_type(Otm(past_the_top)), Ce),
+        Err(Unresolved::NoStrike)
+    );
+}
+
+#[test]
+fn a_spot_more_than_half_a_strike_gap_beyond_the_axis_leaves_every_atm_rule_unresolved() {
+    let ids = registry();
     let bank = view(&ids, "BANKNIFTY", date!(2026 - 09 - 01), time!(09:15:00));
     let snapshot = bank.latest().unwrap();
     let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side, &SELECTING);
-    assert_eq!(at(&by_type(Atm), Ce), Ok(0));
-    assert_eq!(at(&by_type(Itm(1)), Ce), Err(Unresolved::NoStrike));
-    assert_eq!(at(&by_type(Otm(1)), Pe), Err(Unresolved::NoStrike));
-    assert_eq!(
-        (at(&by_type(Otm(6)), Ce), at(&by_type(Otm(7)), Ce)),
-        (Ok(6), Err(Unresolved::NoStrike))
-    );
+    use OptionSide::{Ce, Pe};
+    use Selection::{Atm, Itm, Otm};
+    assert!(snapshot.spot().unwrap() < snapshot.strikes()[0]);
+    for (rule, side) in [
+        (by_type(Atm), Ce),
+        (by_type(Itm(1)), Pe),
+        (by_type(Otm(6)), Ce),
+    ] {
+        assert_eq!(at(&rule, side), Err(Unresolved::AtmOffAxis));
+    }
+    assert_eq!(Unresolved::AtmOffAxis.name(), "atm_off_axis");
+    assert_eq!(at(&exact(snapshot.strikes()[0]), Ce), Ok(0));
 }
 
 #[test]

@@ -191,6 +191,15 @@ describe('a leg from the chain', () => {
     expect(choices.getByText('the delta is unknown at this second')).toBeInTheDocument()
   })
 
+  it('says no strike is ATM when the spot lies more than half a strike gap beyond the listed strikes', async () => {
+    await open({ [`GET ${AT_0920}`]: json({ ...CHAIN, spot_paise: 9_000_000 }) })
+    const choices = await pick('CE ₹25,200.00 LTP ₹40.00')
+    expect(choices.getByRole('button', { name: 'Its offset from ATM' })).toBeDisabled()
+    expect(
+      choices.getByText('the spot lies more than half a strike gap beyond the listed strikes, so no strike is ATM'),
+    ).toBeInTheDocument()
+  })
+
   it('names the cause the server gives for an unknown delta', async () => {
     const deep = { ...side(3, 10250, null), iv: null, greeks_unknown: 'under_intrinsic' as const }
     await open({ [`GET ${AT_0920}`]: json({ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: deep, pe: null }] }) })

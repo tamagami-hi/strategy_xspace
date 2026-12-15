@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::WIRE_ORDER;
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
-use ssp_core::view::nearest_strike;
+use ssp_core::view::atm::atm_of;
 use std::path::{Path, PathBuf};
 use time::macros::date;
 
@@ -41,7 +41,7 @@ async fn a_manual_short_straddle_s_margin_is_worked_out_by_the_span_files() {
     let expiry = day.expiry_date();
     let frame = day.at_or_before(day.second(0)).unwrap();
     let strikes = day.strikes(frame);
-    let strike = strikes[nearest_strike(strikes, day.spot(frame).unwrap()).unwrap()];
+    let strike = strikes[atm_of(strikes, day.spot(frame).unwrap()).unwrap()];
     let held = [(strike, "CE"), (strike, "PE")];
     let text = nifty_of(&expiry.to_string(), &held);
     span.span(DAY, "i1", "202610252225", "2026-10-25T22:26", &text);

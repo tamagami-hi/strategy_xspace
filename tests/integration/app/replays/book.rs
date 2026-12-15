@@ -8,7 +8,7 @@ use ssp_core::archive::chain::columns::{PriceField, Side, WIRE_ORDER};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::Underlying;
-use ssp_core::view::nearest_strike;
+use ssp_core::view::atm::atm_of;
 use std::collections::BTreeSet;
 use time::macros::date;
 use time::{Date, OffsetDateTime};
@@ -55,7 +55,7 @@ pub fn ltp(day: &DayColumns, second: u64, side: Side, strike: i64) -> Option<i64
 pub fn atm(day: &DayColumns, second: u64) -> i64 {
     let frame = day.at_or_before(second).unwrap();
     let strikes = day.strikes(frame);
-    strikes[nearest_strike(strikes, day.spot(frame).unwrap()).unwrap()]
+    strikes[atm_of(strikes, day.spot(frame).unwrap()).unwrap()]
 }
 
 pub fn clock(second: u64) -> String {

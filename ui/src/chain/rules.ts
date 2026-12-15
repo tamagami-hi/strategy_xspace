@@ -2,7 +2,8 @@ import type { Chain, ChainSide } from '../api/types/market'
 import type { Draft, LegDraft } from '../builder/draft'
 import { rupeesText } from '../builder/reading'
 import { formatRupees } from '../format/rupees'
-import { type ChainPick, atmStrike } from './ChainTable'
+import { atmOf } from './atm'
+import type { ChainPick } from './ChainTable'
 import { causeOf } from './greeksUnknown'
 
 export interface RuleChoice {
@@ -25,12 +26,12 @@ function premiumOf(cell: ChainSide, selection: Draft['selectionPrice']) {
 }
 
 function stepsFromAtm(chain: Chain, strike: number) {
-  const atm = atmStrike(chain)
-  if (atm === null) {
-    return null
+  const atm = atmOf(chain)
+  if (atm.strike === null) {
+    return { steps: null, why: atm.why }
   }
   const listed = chain.strikes.map((row) => row.strike_paise).sort((left, right) => left - right)
-  return listed.indexOf(strike) - listed.indexOf(atm)
+  return { steps: listed.indexOf(strike) - listed.indexOf(atm.strike), why: null }
 }
 
 function offsetText(steps: number) {
@@ -46,9 +47,9 @@ function exactChoice(pick: ChainPick, pickedOn: string): RuleChoice {
 }
 
 function offsetChoice(chain: Chain, pick: ChainPick, pickedOn: string): RuleChoice {
-  const steps = stepsFromAtm(chain, pick.strikePaise)
+  const { steps, why } = stepsFromAtm(chain, pick.strikePaise)
   if (steps === null) {
-    return { text: 'Its offset from ATM', patch: null, why: 'the spot is unknown at this second, so no strike is ATM' }
+    return { text: 'Its offset from ATM', patch: null, why }
   }
   return {
     text: `Its offset from ATM: ${offsetText(steps)}`,

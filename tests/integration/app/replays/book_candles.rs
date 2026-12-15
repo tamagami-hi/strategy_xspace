@@ -6,7 +6,7 @@ use crate::market_candle_days::{candle_app, candle_root};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::replay_day::CandleReplayDay;
-use ssp_core::view::nearest_strike;
+use ssp_core::view::atm::atm_of;
 use time::macros::date;
 
 const MINUTE: u64 = 60;
@@ -30,7 +30,7 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
     let strikes = oracle.strikes();
     let spot = oracle.spot(FRAME).close().unwrap();
-    let position = nearest_strike(strikes, spot).unwrap();
+    let position = atm_of(strikes, spot).unwrap();
     let strike = strikes[position];
     let entry = close(&oracle, FRAME, position);
     let expiry = oracle.expiry().unwrap().to_string();
@@ -67,7 +67,7 @@ async fn on_a_candle_day_the_payoff_prices_at_fyers_iv_and_the_minute_s_spot() {
     assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
     let strikes = oracle.strikes();
     let spot = oracle.spot(FRAME).close().unwrap();
-    let position = nearest_strike(strikes, spot).unwrap();
+    let position = atm_of(strikes, spot).unwrap();
     let (strike, entry) = (strikes[position], close(&oracle, FRAME, position));
     let expiry = oracle.expiry().unwrap().to_string();
     let bought = order(app, &held.ann, &id, option("CE", &expiry, strike, "buy", 1)).await;
@@ -127,7 +127,7 @@ async fn after_seeking_back_the_payoff_neither_prices_nor_names_a_leg_placed_lat
     assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
     let strikes = oracle.strikes();
     let spot = oracle.spot(FRAME).close().unwrap();
-    let strike = strikes[nearest_strike(strikes, spot).unwrap()];
+    let strike = strikes[atm_of(strikes, spot).unwrap()];
     let expiry = oracle.expiry().unwrap().to_string();
     let bought = order(app, &held.ann, &id, option("CE", &expiry, strike, "buy", 1)).await;
     assert_eq!(bought.status, 200, "{}", bought.text);

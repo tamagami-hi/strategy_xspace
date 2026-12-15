@@ -1,7 +1,9 @@
 use super::*;
 use crate::backtest::input::{FillModel, LeftOut, RunFields};
 use crate::backtest::record::RunRecord;
-use crate::backtest::support::{Bench, edited, fields, files_in, opening_second, strategy};
+use crate::backtest::support::{
+    Bench, edited, fields, files_in, opening_at_strike, opening_second, strategy,
+};
 use crate::costs::support::seeded_charges;
 use crate::exchange::Exchange;
 use crate::metrics::report::{METRICS_FILE, Metrics};
@@ -324,7 +326,7 @@ fn schema_1_days_are_left_out_unless_asked_for_and_a_day_without_its_file_is_no_
     let summary = summary.unwrap();
     assert_eq!((summary.days_total, summary.days_traded), (3, 3));
     assert_eq!(summary.left_out, []);
-    let (_, summary) = bench.run(&opening_second("BANKNIFTY"), range);
+    let (_, summary) = bench.run(&opening_at_strike("BANKNIFTY", 5_470_000), range);
     let summary = summary.unwrap();
     let missing = |date| {
         LeftOut::new(

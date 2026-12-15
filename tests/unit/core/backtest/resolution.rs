@@ -1,11 +1,13 @@
 use crate::archive::support::write_day_file;
 use crate::backtest::input::RunError;
-use crate::backtest::support::{Bench, fields, files_in, opening_second};
+use crate::backtest::support::{Bench, fields, files_in, opening_at_strike, opening_second};
 use crate::costs::support::seeded_charges;
 use crate::exchange::Exchange;
 use crate::results::daily::{DAILY_FILE, DailyRow};
+use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
+use crate::spec::document::Document;
 use std::collections::BTreeSet;
 use time::Date;
 use time::macros::date;
@@ -13,6 +15,7 @@ use time::macros::date;
 struct Expected {
     underlying: &'static str,
     date: Date,
+    strike: Option<i64>,
     keys: [&'static str; 4],
     prices: [i64; 4],
     lot: i32,
@@ -29,6 +32,7 @@ fn expected() -> [Expected; 3] {
         Expected {
             underlying: "NIFTY",
             date: date!(2026 - 10 - 29),
+            strike: None,
             keys: [
                 "OPT:NFO:NIFTY:2026-11-03:2455000:CE",
                 "OPT:NFO:NIFTY:2026-11-03:2455000:PE",
@@ -52,6 +56,7 @@ fn expected() -> [Expected; 3] {
         Expected {
             underlying: "BANKNIFTY",
             date: date!(2026 - 09 - 01),
+            strike: Some(5_470_000),
             keys: [
                 "OPT:NFO:BANKNIFTY:2026-09-29:5470000:CE",
                 "OPT:NFO:BANKNIFTY:2026-09-29:5470000:PE",
@@ -75,6 +80,7 @@ fn expected() -> [Expected; 3] {
         Expected {
             underlying: "SENSEX",
             date: date!(2026 - 10 - 29),
+            strike: None,
             keys: [
                 "OPT:BFO:SENSEX:2026-10-29:8200000:CE",
                 "OPT:BFO:SENSEX:2026-10-29:8200000:PE",
@@ -98,12 +104,19 @@ fn expected() -> [Expected; 3] {
     ]
 }
 
+fn opening_at(underlying: &str, strike: Option<i64>) -> Document {
+    match strike {
+        Some(strike) => opening_at_strike(underlying, strike),
+        None => opening_second(underlying),
+    }
+}
+
 #[test]
 fn one_document_over_each_underlying_reads_its_own_chain_keys_lot_charges_and_session() {
     let bench = Bench::archive();
     for want in expected() {
         let (folder, summary) = bench.run(
-            &opening_second(want.underlying),
+            &opening_at(want.underlying, want.strike),
             fields(want.date, want.date),
         );
         let summary = summary.unwrap();
@@ -202,4 +215,28 @@ fn a_name_the_catalogue_lacks_is_e_underlying_and_one_it_cannot_back_is_not_back
     let codes: Vec<(&str, Option<&str>)> = reasons.iter().map(|r| (r.code, r.instrument)).collect();
     assert_eq!(codes, [("unclassified", Some("options"))]);
     assert_eq!(files_in(folder.path()), Vec::<String>::new());
+}
+
+#[test]
+fn an_atm_leg_on_a_day_whose_spot_is_off_the_axis_enters_nothing_and_names_why() {
+    let bench = Bench::archive();
+    let day = fields(date!(2026 - 09 - 01), date!(2026 - 09 - 01));
+    let (folder, summary) = bench.run(&opening_at("BANKNIFTY", None), day);
+    assert_eq!(summary.unwrap().days_traded, 0);
+    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    assert!(fills.is_empty());
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let named: Vec<(&str, Option<u16>, &str)> = events
+        .iter()
+        .filter(|event| event.kind != "order")
+        .map(|event| (event.kind.as_str(), event.leg, event.detail.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("unresolved_leg", Some(0), r#"{"reason":"atm_off_axis"}"#),
+            ("unresolved_leg", Some(1), r#"{"reason":"atm_off_axis"}"#),
+            ("skip_day", None, "{}"),
+        ]
+    );
 }

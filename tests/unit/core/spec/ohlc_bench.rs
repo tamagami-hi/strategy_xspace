@@ -27,6 +27,7 @@ use time::macros::{date, time};
 
 pub(crate) const OPEN: u64 = 1_793_159_100;
 const STRIKE: i64 = 2_500_000;
+const AXIS: [i64; 3] = [2_400_000, STRIKE, 2_600_000];
 pub(crate) const PREMIUM: i64 = 10_000;
 pub(crate) const BELOW: i64 = 2_490_000;
 pub(crate) const ABOVE: i64 = 2_510_000;
@@ -48,20 +49,25 @@ fn frame(second: u64, spot: i64, premium: i64) -> Vec<u8> {
     frame.extend(0u64.to_le_bytes());
     frame.extend(spot.to_le_bytes());
     frame.extend(1_234i64.to_le_bytes());
+    let width = AXIS.len() as u64;
     for side in 0..2 {
         for vector in 0..15 {
-            frame.extend(1u64.to_le_bytes());
+            frame.extend(width.to_le_bytes());
             let value: i64 = match vector {
                 0 => premium,
                 1 => 4_000,
                 2 => 900,
                 _ => 0,
             };
-            frame.extend(value.to_le_bytes());
+            for _ in AXIS {
+                frame.extend(value.to_le_bytes());
+            }
         }
         if side == 0 {
-            frame.extend(1u64.to_le_bytes());
-            frame.extend(STRIKE.to_le_bytes());
+            frame.extend(width.to_le_bytes());
+            for strike in AXIS {
+                frame.extend(strike.to_le_bytes());
+            }
         }
     }
     frame

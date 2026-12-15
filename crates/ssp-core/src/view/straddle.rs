@@ -1,4 +1,4 @@
-use super::nearest_strike;
+use super::atm::atm_of;
 use crate::archive::chain::columns::{PriceField, Side};
 use crate::archive::chain::day::DayColumns;
 
@@ -13,7 +13,7 @@ pub fn straddle_by(day: &DayColumns, frame: usize, pick: StraddlePick) -> Option
     let strikes = day.strikes(frame);
     let position = match pick {
         StraddlePick::Atm(offset) => {
-            let atm = nearest_strike(strikes, day.spot(frame)?)?;
+            let atm = atm_of(strikes, day.spot(frame)?).ok()?;
             let found = i64::try_from(atm).ok()? + i64::from(offset);
             usize::try_from(found)
                 .ok()
