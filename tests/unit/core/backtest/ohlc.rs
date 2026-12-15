@@ -107,9 +107,10 @@ fn time_exits() -> [(i64, u16, Side, i64, i64, FillReason); 2] {
 fn a_put_credit_enters_at_the_next_open_stops_at_its_level_in_the_red_minute_and_exits_at_the_1510_open()
  {
     let fills = put_credit_fills(PathOrder::Adverse);
+    let both_puts_at_the_spots_low_first = (12_459, 3_009);
     let expected: Vec<_> = [
         entries(WEDNESDAY),
-        stopped(time!(10:00:30), (10_450, 1_000)),
+        stopped(time!(10:00:30), both_puts_at_the_spots_low_first),
         entries(THURSDAY),
         time_exits(),
     ]
@@ -272,7 +273,7 @@ fn spike_on_atm_iv_is_known_from_settle_when_the_spot_ends_before_the_chain() {
 #[test]
 fn the_put_credit_stop_lost_half_its_premium_before_slippage_and_the_ticks_it_was_rounded_by() {
     for (path, (short, hedge), ticks) in [
-        (PathOrder::Adverse, (10_450, 1_000), 0),
+        (PathOrder::Adverse, (12_459, 3_009), 5),
         (PathOrder::LowFirst, (12_459, 3_009), 5),
     ] {
         let rounded =

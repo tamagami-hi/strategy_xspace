@@ -48,11 +48,11 @@ async fn a_candle_runs_trade_gives_its_entry_and_exit_candle_and_a_per_second_tr
     assert!(exit_price < 32_950 - 10_000, "{short}");
     assert_eq!(
         (between["from"].as_str(), exit_price),
-        (Some("open"), 10_500),
+        (Some("open"), 12_510),
         "{short}"
     );
     let fraction = between["fraction"].as_f64().unwrap_or(-1.0);
-    assert!((fraction - 3_450.0 / 25_950.0).abs() < 1e-3, "{short}");
+    assert!((fraction - 3_450.0 / 16_400.0).abs() < 1e-3, "{short}");
     assert_eq!(
         (&short["entry_candle"], &exit),
         (

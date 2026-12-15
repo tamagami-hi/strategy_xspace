@@ -30,6 +30,7 @@ use crate::sim::fill::Model;
 use crate::sim::order::Context;
 use crate::sim::proxy::{minute_proxy, spot_proxy};
 use crate::sim::settle::{Counted, ProxySource};
+use crate::sim::together::walk_together;
 use crate::spec::breakout::DayRange;
 use crate::spec::document::{Document, DteBasis};
 use crate::spec::expressions::ExpressionDay;
@@ -245,6 +246,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             let t = self.seconds[self.next];
             self.next += 1;
             self.view.advance(t);
+            walk_together(&mut self.view, &self.sim, t);
             let vix = self.vix.at_or_before(t);
             let vix_open = self
                 .opening

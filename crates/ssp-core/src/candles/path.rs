@@ -37,6 +37,50 @@ impl Point {
             Self::Open | Self::Close => PriceField::Ltp,
         }
     }
+
+    pub fn other(self) -> Self {
+        match self {
+            Self::High => Self::Low,
+            Self::Low => Self::High,
+            point => point,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Low => "low",
+            Self::High => "high",
+            Self::Close => "close",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Self> {
+        [Self::Open, Self::Low, Self::High, Self::Close]
+            .into_iter()
+            .find(|point| point.name() == name)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Together {
+    pub minute: Option<(u64, Point)>,
+    pub joined: bool,
+}
+
+impl Together {
+    pub fn spot_at(self, start: u64, point: usize) -> Option<Point> {
+        let (chosen, first) = self.minute.filter(|_| self.joined)?;
+        (chosen == start).then(|| spot_of(first, point)).flatten()
+    }
+}
+
+pub fn spot_of(first: Point, point: usize) -> Option<Point> {
+    match point {
+        1 => Some(first),
+        2 => Some(first.other()),
+        _ => None,
+    }
 }
 
 pub type Walk = [Option<Point>; POINTS];

@@ -1,6 +1,7 @@
 pub mod atm;
 pub mod bars;
 mod candle_bars;
+mod holds;
 pub mod matrix;
 pub mod series;
 pub mod straddle;
@@ -16,9 +17,9 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::candles::built::Built;
 use crate::candles::iv::{CandleIv, SeenIv};
 use crate::candles::minutes::CandleMinutes;
+use crate::candles::path::Together;
 use crate::candles::path_source::Walked;
 use crate::candles::stock_traded::StockTraded;
-use crate::clock::sources::SourceDays;
 use crate::registry::key::{Index, Key};
 use crate::registry::table::Registry;
 use atm::{NoAtm, atm_of};
@@ -62,58 +63,6 @@ pub trait Holds {
     }
 }
 
-impl Holds for Arc<DayColumns> {
-    fn date(&self) -> Date {
-        DayColumns::date(self)
-    }
-
-    fn chain(&self) -> Option<&DayColumns> {
-        Some(self)
-    }
-
-    fn matrices(&self) -> &[MatrixDay] {
-        &[]
-    }
-}
-
-impl Holds for Arc<SourceDays> {
-    fn date(&self) -> Date {
-        SourceDays::date(self)
-    }
-
-    fn chain(&self) -> Option<&DayColumns> {
-        SourceDays::chain(self)
-    }
-
-    fn matrices(&self) -> &[MatrixDay] {
-        SourceDays::matrices(self)
-    }
-
-    fn is_from_store(&self) -> bool {
-        SourceDays::is_from_store(self)
-    }
-
-    fn candle_iv(&self) -> Option<&CandleIv> {
-        SourceDays::candle_iv(self)
-    }
-
-    fn candle_minutes(&self) -> Option<&CandleMinutes> {
-        SourceDays::candle_minutes(self)
-    }
-
-    fn stock_traded(&self) -> Option<&StockTraded> {
-        SourceDays::stock_traded(self)
-    }
-
-    fn walked(&self) -> Option<Walked> {
-        SourceDays::walked(self)
-    }
-
-    fn built(&self) -> Option<&Built> {
-        SourceDays::built(self)
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct View<'r, D = Arc<DayColumns>> {
     days: D,
@@ -125,6 +74,7 @@ pub struct View<'r, D = Arc<DayColumns>> {
     tracked: Vec<TrackedBars>,
     straddle_vwaps: Vec<(Date, StraddleOf, Vec<Stamp>)>,
     pricing: Option<Arc<DayPricing>>,
+    together: Together,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -153,6 +103,7 @@ impl<'r, D: Holds> View<'r, D> {
             tracked: Vec::new(),
             straddle_vwaps: Vec::new(),
             pricing: None,
+            together: Together::default(),
         }
     }
 
@@ -178,6 +129,14 @@ impl<'r, D: Holds> View<'r, D> {
 
     pub fn walked(&self) -> Option<Walked> {
         self.days.walked()
+    }
+
+    pub fn together(&self) -> Together {
+        self.together
+    }
+
+    pub fn set_together(&mut self, together: Together) {
+        self.together = together;
     }
 
     pub fn candle_iv(&self) -> Option<SeenIv<'_>> {

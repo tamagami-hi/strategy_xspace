@@ -17,3 +17,4 @@ pub mod settle;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/sim/support.rs"]
 pub(crate) mod support;
+pub mod together;

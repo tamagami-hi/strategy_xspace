@@ -250,6 +250,9 @@ impl<'a> Sim<'a> {
             }
         }
         self.event(now, "order", Some(&order), detail);
+        if waiting.priced.is_some() {
+            self.note_together(quotes, now, &order);
+        }
         self.pending.push(waiting);
         Ok(())
     }
@@ -324,7 +327,10 @@ impl<'a> Sim<'a> {
                 continue;
             }
             match evaluate(model, &mut waiting, quote, now) {
-                Some(filled) => self.filled(waiting, filled),
+                Some(filled) => {
+                    self.note_together(quotes, now, &waiting.order);
+                    self.filled(waiting, filled)
+                }
                 None => {
                     self.note_crossed(&mut waiting, quote, now);
                     self.pending.push(waiting);

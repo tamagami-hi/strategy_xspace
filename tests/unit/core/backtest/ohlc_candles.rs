@@ -139,14 +139,14 @@ fn timed_out() -> [Seen; 2] {
 }
 
 #[test]
-fn adverse_stops_the_short_put_at_its_high_first_and_sells_the_hedge_at_its_low() {
+fn adverse_moves_the_spread_with_the_spot_so_both_puts_are_stopped_from_their_highs() {
     let expected: Vec<Seen> = [
         opened(WEDNESDAY),
         stopped(
             FillFrame::Extreme1,
             FillFrame::Open,
-            (10_500, 950),
-            CandlePoint::Low,
+            (12_510, 2_955),
+            CandlePoint::High,
         ),
         opened(THURSDAY),
         timed_out(),
@@ -170,6 +170,37 @@ fn low_first_names_the_first_extreme_where_the_put_reads_its_high() {
     ]
     .concat();
     assert_eq!(seen(PathOrder::LowFirst), expected);
+}
+
+fn together(path: PathOrder) -> Vec<(i64, Option<u16>, serde_json::Value)> {
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (folder, result) = OhlcBench::new().run(&document, fields, &candles(&root, path));
+    result.unwrap();
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    events
+        .iter()
+        .filter(|event| event.kind == "legs_together")
+        .map(|event| {
+            (
+                event.ts,
+                event.leg,
+                serde_json::from_str(&event.detail).unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn each_fill_read_with_the_legs_together_names_the_spot_s_extreme_in_the_events() {
+    let frame = at(WEDNESDAY, time!(10:00:30));
+    let low = serde_json::json!({ "spot": "low" });
+    assert_eq!(
+        together(PathOrder::Adverse),
+        [(frame, Some(0), low.clone()), (frame, Some(1), low)]
+    );
+    assert_eq!(together(PathOrder::LowFirst), []);
 }
 
 #[test]

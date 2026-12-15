@@ -1,8 +1,8 @@
 use super::candle_fills::{
-    Marks, by_day, candle_dates, candle_of, crossings, floors, frame_of, named,
+    Marks, by_day, candle_dates, candle_of, crossings, floors, frame_of, named, togethers,
+    used_point,
 };
 use crate::archive::chain::columns::Side;
-use crate::candles::path::held_by;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::{Minutes, StockMinutes};
@@ -28,6 +28,7 @@ pub(super) fn stock_fill_candles(
 ) -> CandleFills {
     let crossed = crossings(events);
     let floored = floors(events);
+    let together = togethers(events);
     let on_candles = candle_dates(days);
     let mut found = Vec::new();
     for (date, day_fills) in by_day(fills) {
@@ -43,7 +44,7 @@ pub(super) fn stock_fill_candles(
             chain: source.read_chain(date).ok().flatten(),
             grid: source.grid_on(date),
         };
-        let marks = (&crossed, &floored);
+        let marks = (&crossed, &floored, &together);
         found.extend(
             day_fills
                 .into_iter()
@@ -73,8 +74,7 @@ fn candle_of_stock(
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let start = u64::try_from(minute_start).ok()?;
     let cell = candles.get(&start)?;
-    let held = held_by(fill.side);
-    let used = source.order().read_point(point, held, Side::Call)?;
+    let used = used_point(source.order(), (point, Side::Call), fill, marks.2)?;
     named(grid, fill, (minute_start, point), (cell, used), marks)
 }
 

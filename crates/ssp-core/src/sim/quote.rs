@@ -1,3 +1,4 @@
+use super::together::{spot_side, together_spot};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side as ChainSide};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
@@ -198,6 +199,10 @@ pub trait Quotes {
     fn held_latest(&self, instrument: &Instrument, _held: Side) -> Option<Quote> {
         self.latest(instrument)
     }
+
+    fn walked_spot(&self, _second: u64) -> Option<Point> {
+        None
+    }
 }
 
 fn chain_side(option_type: OptionType) -> ChainSide {
@@ -259,13 +264,32 @@ pub fn walked_side<D: Holds>(view: &View<'_, D>, held: Side, entered: u64, secon
     }
 }
 
-fn held_field<D: Holds>(view: &View<'_, D>, second: u64, held: Option<Side>) -> PriceField {
+fn held_field<D: Holds>(
+    view: &View<'_, D>,
+    second: u64,
+    held: Option<Side>,
+    side: ChainSide,
+) -> PriceField {
+    let Some(held) = held else {
+        return PriceField::Ltp;
+    };
+    if let Some(spot) = together_spot(view, second) {
+        return spot.for_side(side).held_field();
+    }
     let adverse = view.walked().filter(|walked| walked.path.is_adverse());
     let point = adverse.and_then(|walked| walked.grid.point_of(second));
-    let read = point
-        .zip(held)
-        .and_then(|(point, held)| held_point(point, held));
+    let read = point.and_then(|point| held_point(point, held));
     read.map_or(PriceField::Ltp, Point::held_field)
+}
+
+pub fn spot_read<D: Holds>(
+    view: &View<'_, D>,
+    instrument: &Instrument,
+    second: u64,
+    spot: Point,
+) -> Option<Quote> {
+    let field = spot.for_side(spot_side(instrument)).held_field();
+    read_with(view, instrument, second, |_| field)
 }
 
 fn read_at<D: Holds>(
@@ -274,17 +298,25 @@ fn read_at<D: Holds>(
     second: u64,
     held: Option<Side>,
 ) -> Option<Quote> {
+    let side = spot_side(instrument);
+    read_with(view, instrument, second, |at| {
+        held_field(view, at, held, side)
+    })
+}
+
+fn read_with<D: Holds>(
+    view: &View<'_, D>,
+    instrument: &Instrument,
+    second: u64,
+    field: impl Fn(u64) -> PriceField,
+) -> Option<Quote> {
     if let Some((kind, symbol)) = instrument.source() {
         let snapshot = view.matrix_at(kind, second)?;
-        let last = held_field(view, snapshot.second(), held);
+        let last = field(snapshot.second());
         return matrix_quote(&snapshot, instrument, symbol, last);
     }
     let snapshot = View::at(view, second)?;
-    quote_read(
-        &snapshot,
-        instrument,
-        held_field(view, snapshot.second(), held),
-    )
+    quote_read(&snapshot, instrument, field(snapshot.second()))
 }
 
 impl<D: Holds> Quotes for View<'_, D> {
@@ -311,6 +343,10 @@ impl<D: Holds> Quotes for View<'_, D> {
 
     fn spot(&self, second: u64) -> Option<i64> {
         View::at(self, second)?.spot()
+    }
+
+    fn walked_spot(&self, second: u64) -> Option<Point> {
+        together_spot(self, second)
     }
 }
 
