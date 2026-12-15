@@ -12652,6 +12652,10 @@
     {
       "commit": "d6ccb00",
       "note": "CLAUDE.md's standing block written by tally views claude after round 11's landings"
+    },
+    {
+      "commit": "9399fa7",
+      "note": "CLAUDE.md's standing block written by tally views claude after the ledger was put right"
     }
   ]
 }
