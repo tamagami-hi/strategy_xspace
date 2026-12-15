@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The test stack's resources by the clock (DEP-16, DEP-17, DEP-18):
+# The test stack's resources by the clock (DEP-16, DEP-17, DEP-20):
 # profile/profile.sql writes 2/2/2 job limits with job_room off in market hours
 # on a trading day, and job_room on at every other moment, weekends, the
 # admin's holidays and the evening included, the way the app's calendar names a

@@ -31,7 +31,7 @@
 # cores, the memory caps within 0.8 x its memory, and the app and the worker at
 # CPU weight 256 and first for the OOM killer, so the capture and the live
 # stack win any contention. ssp-test-profile sets the job settings by the clock
-# (DEP-17, DEP-18, profile/profile.sql): 2 builder, 2 per-user and 2 analysis
+# (DEP-17, DEP-20, profile/profile.sql): 2 builder, 2 per-user and 2 analysis
 # jobs in market hours on a trading day; at every other time, weekends and the
 # admin's holidays included, no fixed count of builder jobs and no per-user
 # limit: a builder job starts when the app has room for it, judged at each
@@ -117,7 +117,7 @@ services:
       TZ: Asia/Kolkata
       SSP_LOG: info
       # No builder or per-user count: ssp-test-profile writes the settings in
-      # force every minute (DEP-17, DEP-18), so the start has nothing of the
+      # force every minute (DEP-17, DEP-20), so the start has nothing of the
       # test's to hold to the live figure. Two analyses; one replay at a time.
       SSP_MAX_ANALYSIS_JOBS: "2"
       SSP_MAX_REPLAYS_PER_USER: "1"
@@ -226,7 +226,7 @@ services:
     memswap_limit: 5g
     pids_limit: 512
 
-  # The job settings by the clock (DEP-17, DEP-18): profile/profile.sql every
+  # The job settings by the clock (DEP-17, DEP-20): profile/profile.sql every
   # minute, through the app's own database login, in the pinned Postgres image
   # for its psql. Its folder is mounted, not the file: ssp_test.sh ships the
   # file anew on every command, as a new inode, which a bound file would never

@@ -1,4 +1,4 @@
--- The test stack's job settings by the clock (DEP-17, DEP-18), run every minute
+-- The test stack's job settings by the clock (DEP-17, DEP-20), run every minute
 -- by ssp-test-profile. :now is the moment judged: now() in the container, a
 -- fixed time in tests/release/test_stack_profile.sh. A day is a trading day as
 -- the app's calendar says (ssp_core::calendar::market::market_at): NSE or BSE
@@ -9,7 +9,7 @@
 -- In market hours job_room is false and the counts hold: 2 builder, 2 per-user
 -- and 2 analysis jobs. Every other moment, weekends and holidays included,
 -- job_room is true: a builder job starts whenever the test app has room for it,
--- judged by ssp-app at each claim (DEP-18), and the builder and per-user counts
+-- judged by ssp-app at each claim (DEP-20), and the builder and per-user counts
 -- are not read; analyses keep their count of 2, the worker's own 5 GiB over the
 -- 2 GiB an analysis may take. The live stack has no job_room row, so its claim
 -- never judges room.

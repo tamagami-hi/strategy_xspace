@@ -23,7 +23,7 @@ const MEANINGS: Record<string, string> = {
   [BUDGET]: "The replay store's budget, in GiB",
   [QUOTA]: 'Storage of a user with no quota of their own, in bytes; empty means no quota',
   [ROOM]:
-    "Builder jobs start by free room, judged at each claim from the test app's memory and cores and the box's memory (the test stack's profile, DEP-18); on, the builder and per-user counts are not used",
+    "Builder jobs start by free room, judged at each claim from the test app's memory and cores and the box's memory (the test stack's profile, DEP-20); on, the builder and per-user counts are not used",
   [BUILDER_MEMORY]:
     "A builder job's memory budget in MiB, kept free for each builder job that runs (the test stack's profile); unset, no builder job starts while jobs start by free room",
   [HOLD]:

@@ -78,7 +78,7 @@ on_server() {
 
 # The profile goes in a folder of its own, which ssp-test-profile mounts: tar
 # replaces a file with a new inode, so a mounted file would keep the old one.
-# The old top-level copy, mounted by name before DEP-18, is removed.
+# The old top-level copy, mounted by name before DEP-20, is removed.
 sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
         -C "$HERE" ssp_test.sh _ssp_test_up.sh _ssp_test_ops.sh "$COMPOSE_NAME" gate.jq pg_hba.conf \

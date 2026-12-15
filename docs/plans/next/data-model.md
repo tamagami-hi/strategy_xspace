@@ -306,7 +306,7 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
                  -- 'nse_lots_reread' (true from that step until the lot job's next look has read every stored NSE file
                  -- once more, adding only the lot_days rows it lacks; then deleted, Q227),
                  -- 'job_room' and 'builder_job_memory_mib' (the test stack's alone, written each minute by its profile,
-                 -- DEP-18: true after hours, when a builder job starts by the app's free room and the count rows are
+                 -- DEP-20: true after hours, when a builder job starts by the app's free room and the count rows are
                  -- not read, with that budget in MiB, null until measured; listed read-only by Admin → Settings where
                  -- present, never changed there; the live stack has neither, so its claim counts as before)
 ```

@@ -22,7 +22,7 @@
 | Admin tables | copied once, at the first start, from the newest live pre-deploy dump | entered by the admin |
 | Lots by day | NSE's contract file from the SPAN folder, and Dhan's public scrip master (`SSP_LOT_MASTER_URL` set in the compose file, no credential) downloaded by the app's own `lot_refresh` each market day from 09:00 IST into its `lots/`; Dhan's lot stands where it was read (SIM-8, D64). Before 2026-12-07 the test stack had no `SSP_LOT_MASTER_URL`, so it never read Dhan's file and showed NSE's days only | the same, `SSP_LOT_MASTER_URL` from the `.env` |
 | Analysis limits | the live `.env`'s `SSP_WORKER_CPU_SECONDS` and `SSP_WORKER_WALL_SECONDS`, read at each `up` (DEP-11): 120 and 300 seconds on 2026-11-30; one unset on live stays unset, the worker's default | the same `.env` |
-| Jobs | by the clock ([below](#resources-by-the-clock)): 2 builder, 2 per-user and 2 analysis jobs in market hours on a trading day; at every other time a builder job starts whenever the test app has room for it, with no per-user limit, and 2 analyses (DEP-18); the market-hours hold off | the admin's settings, counted (DEP-6, DEP-17) |
+| Jobs | by the clock ([below](#resources-by-the-clock)): 2 builder, 2 per-user and 2 analysis jobs in market hours on a trading day; at every other time a builder job starts whenever the test app has room for it, with no per-user limit, and 2 analyses (DEP-20); the market-hours hold off | the admin's settings, counted (DEP-6, DEP-17) |
 | Its folder | `/srv/backup/STRATEGY_SPACE/test` (`beonedge`, 750) | `/srv/dev_stack/STRATEGY_SPACE/strategy_space` |
 
 The candle files are read-only and `beonedge`'s own; nothing here writes them. It never touches the live stack: no docker command of `ssp_test.sh` names the project `strategy_space` or a container that is not `ssp-test-*`, and none edits `/srv/dev_stack` or restarts anything it did not start. Of the live stack it reads only a copy of `paths.json`, for the archive and SPAN paths, the uid, the dump folder and the `.env`'s path; the newest pre-deploy dump, for the admin tables; and two keys of the live `.env`, the worker's CPU and wall-clock seconds per analysis (DEP-11, the operator's answer of 2026-11-30), nothing else of it. No market data leaves the server: the driver runs inside `ssp-test-worker`, and only its JSON answers come back over SSH.
@@ -66,7 +66,7 @@ The app queues `registry_check` at its start, as live does, and it registers the
 
 ### Resources by the clock
 
-The test stack is the operator's own and has no fixed job caps after market hours (DEP-16, DEP-17, DEP-18); the live stack's caps, settings and figures are its own and never apply here. The caps above are fixed, so a deploy or an `up` keeps them, and only the job settings change with the clock. `ssp-test-profile` runs `profile/profile.sql` every minute through the app's own database login and writes the settings the claim reads:
+The test stack is the operator's own and has no fixed job caps after market hours (DEP-16, DEP-17, DEP-20); the live stack's caps, settings and figures are its own and never apply here. The caps above are fixed, so a deploy or an `up` keeps them, and only the job settings change with the clock. `ssp-test-profile` runs `profile/profile.sql` every minute through the app's own database login and writes the settings the claim reads:
 
 | When | `job_room` | Builder jobs | Per user | Analyses |
 | --- | --- | --- | --- | --- |
