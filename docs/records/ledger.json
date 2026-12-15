@@ -11731,19 +11731,44 @@
         {
           "id": "4 round 10's review findings",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "dd332c4",
+          "also": [
+            "0b8ecca",
+            "2197816",
+            "35a4507",
+            "35e08a2",
+            "a114886"
+          ],
           "brief": "The local review of round 10 (board row 49), for the cloud: N1 a stored run read by the reader alone, never re-validated against later rules, and a new run or replay attach of a saved version that no longer validates refused with its issues (422), not 500; N2 the replay's options_held and held_legs read the book as of the second (RA-R1's class); N3 a kept key repeats only an answer that booked; N5 a test that a crossing never fires across a day boundary (SPEC-28); N6 crossed_label's words, note_crossed under every model, session_dte's covered years; and a child killed by signal 11 under its address-space limit named as the memory limit (D4).",
           "cites": [
             "SPEC-28",
             "SIM-29"
-          ]
+          ],
+          "landedAt": "2026-12-15T07:17:47.096Z"
         },
         {
           "id": "5 row 48's answers",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "a8344d9",
+          "also": [
+            "0d60389",
+            "1f47d2d",
+            "2ad6b36",
+            "363c4a3",
+            "3df7dc2",
+            "6189334",
+            "62131e7",
+            "6c80118",
+            "8aa6390",
+            "9b3cb47",
+            "9f1c551",
+            "be309f0",
+            "c3ed527",
+            "f060be4",
+            "f68fa8b"
+          ],
           "brief": "The operator's answers to Q249 to Q275 (docs/engine/reports/2026-12-15/row-48-answers.md), for the cloud after row 49: ATM unknown beyond half a strike gap past the outermost listed strike, with the audit's item 5 and its fixtures (SPEC-29); an untraded contract's LTP unknown to breakouts and conditions, and a cancelled entry's exit reason and max_entries (SPEC-30); session DTE for positional DTE and the DTE columns, full weekend sessions counted and part sessions not (SPEC-31); freeze quantities from NSE's contract file and an equity leg as one order (SIM-30); a decision frame older than 5 s unknown on per-second runs (SIM-31); a pending priced exit in the overall MTM (SIM-32); the candle path adverse first per leg and percentage slippage on the tick (SIM-33); the manual book's price-age warning and an import clearing its keys (PRJ-20); the Days tab's gap marks and the builder's words on the entry wait (UI-21). Board row 50.",
           "cites": [
             "SPEC-29",
@@ -11755,7 +11780,153 @@
             "SIM-33",
             "PRJ-20",
             "UI-21"
+          ],
+          "landedAt": "2026-12-15T07:17:47.451Z"
+        },
+        {
+          "id": "6 round 11's local fixes",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The local review's fixes to rows 49 and 50: the one-time freeze pass sets its flag only after reading files; a child ended by a signal names its last line of standard error; what the journeys found.",
+          "accept": [
+            "the freeze flag stays unset when no stored NSE file is listed",
+            "a signal end's message carries the child's last stderr line",
+            "the whole journey suite passes"
           ]
+        },
+        {
+          "id": "7 an exit order after a seek back is refused",
+          "track": "main",
+          "status": "landed",
+          "commit": "f23d085",
+          "also": [],
+          "brief": "PRJ-21 (row 306): an opposite order on a leg placed by the replay's second whose lots are closed later is refused, naming the later exit.",
+          "cites": [
+            "PRJ-21"
+          ],
+          "accept": [
+            "the 10:00/10:30/10:15 case is refused with the later exit's second",
+            "a leg with no later exit still closes"
+          ],
+          "landedAt": "2026-12-15T08:43:35.592Z"
+        },
+        {
+          "id": "8 crossings on daily bars",
+          "track": "main",
+          "status": "landed",
+          "commit": "13a24a5",
+          "also": [],
+          "brief": "SPEC-32 (row 278): a crossing on 1d bars compares consecutive days; the same-session guard stays for intraday timeframes.",
+          "cites": [
+            "SPEC-32"
+          ],
+          "accept": [
+            "a 1d crossing fires from one day's bar to the next",
+            "an intraday crossing still never fires across a session boundary"
+          ],
+          "landedAt": "2026-12-15T08:43:35.955Z"
+        },
+        {
+          "id": "9 a cancelled entry stored as signal",
+          "track": "main",
+          "status": "landed",
+          "commit": "507a20a",
+          "also": [],
+          "brief": "SPEC-34 (row 283): stored reason signal, shown as entry cancelled from the entry_cancelled event; the reader still accepts entry_cancelled.",
+          "cites": [
+            "SPEC-34"
+          ],
+          "accept": [
+            "fills and trades of a cancelled entry store signal",
+            "the result routes and tables show entry cancelled",
+            "a table holding entry_cancelled still reads"
+          ],
+          "landedAt": "2026-12-15T08:43:36.328Z"
+        },
+        {
+          "id": "10 untraded contracts unknown everywhere",
+          "track": "main",
+          "status": "landed",
+          "commit": "fc7c770",
+          "also": [],
+          "brief": "SPEC-33 (rows 284, 285): futures and stocks at day volume 0, straddle(), straddle bars and spike's minute rows unknown while a leg is untraded.",
+          "cites": [
+            "SPEC-33"
+          ],
+          "accept": [
+            "a future's LTP at day volume 0 reads unknown to conditions and breakouts",
+            "straddle() is unknown until both legs have traded"
+          ],
+          "landedAt": "2026-12-15T08:43:36.635Z"
+        },
+        {
+          "id": "11 India VIX held when stale, no held_decisions on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "852df11",
+          "also": [],
+          "brief": "SIM-34 (rows 293, 294).",
+          "cites": [
+            "SIM-34"
+          ],
+          "accept": [
+            "a decision reading VIX waits on a VIX frame over 5 s old",
+            "a candle run's record has no held_decisions"
+          ],
+          "landedAt": "2026-12-15T08:43:36.992Z"
+        },
+        {
+          "id": "13 an entry walks its bar adversely",
+          "track": "main",
+          "status": "landed",
+          "commit": "cc61a8d",
+          "also": [
+            "4d6aaea"
+          ],
+          "brief": "SIM-37 (row 305).",
+          "cites": [
+            "SIM-37"
+          ],
+          "accept": [
+            "a sale entered at the first extreme frame fills at the low",
+            "a buy entered there fills at the high"
+          ],
+          "landedAt": "2026-12-15T08:43:37.732Z"
+        },
+        {
+          "id": "14 one session calendar",
+          "track": "main",
+          "status": "landed",
+          "commit": "be5573e",
+          "also": [],
+          "brief": "SPEC-35 (rows 286, 287).",
+          "cites": [
+            "SPEC-35"
+          ],
+          "accept": [
+            "a full weekend session counts in the hold, is_trading_day, margin, annualisation, lot coverage and the test stack copy",
+            "the worker's DTE charts follow dte_basis"
+          ],
+          "landedAt": "2026-12-15T08:43:38.094Z"
+        },
+        {
+          "id": "15 each fill's tick from NSE",
+          "track": "main",
+          "status": "landed",
+          "commit": "f1ce7b5",
+          "also": [],
+          "brief": "SIM-35 (rows 295, 300, 301).",
+          "cites": [
+            "SIM-35"
+          ],
+          "accept": [
+            "the lot import enters each underlying and kind's BidIntrvl tick day by day",
+            "fills round on the tick in force, not a fixed fallback",
+            "per-second runs write sale_floors.json",
+            "cost_sensitivity reads each fill's tick from the view"
+          ],
+          "landedAt": "2026-12-15T08:43:38.534Z"
         },
         {
           "id": "3 close",
@@ -11763,6 +11934,21 @@
           "status": "planned",
           "also": [],
           "brief": "close"
+        },
+        {
+          "id": "12 candle minute VWAP from the close",
+          "track": "main",
+          "status": "landed",
+          "commit": "4a9b8aa",
+          "also": [],
+          "brief": "SIM-36 (row 299).",
+          "cites": [
+            "SIM-36"
+          ],
+          "accept": [
+            "a candle minute's VWAP price is its close under every path order"
+          ],
+          "landedAt": "2026-12-15T08:43:37.394Z"
         }
       ]
     }
@@ -12403,6 +12589,14 @@
     {
       "commit": "31fa3e8",
       "note": "docs: CLAUDE.md's standing block after Q249 to Q275 were answered"
+    },
+    {
+      "commit": "ce9cb9d",
+      "note": "The cloud's questions from board rows 49 and 50, rows 276 to 304 (docs/engine/reports/2026-12-15/row-49-50-questions.md); answered the same day in row-49-50-answers.md"
+    },
+    {
+      "commit": "fb12739",
+      "note": "the board and answers of rows 276 to 306: rows 49 and 50 landed, row 51 built locally"
     }
   ]
 }

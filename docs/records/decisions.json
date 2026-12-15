@@ -4790,6 +4790,9 @@
         "track": "main",
         "agent": "claude-opus"
       },
+      "confirmed": {
+        "at": "2026-12-15T07:08:28.775Z"
+      },
       "statusVia": {
         "session": "5e45d67d-0259-4555-9c15-d1a9237befca",
         "track": "main",
@@ -4802,15 +4805,24 @@
       "group": "engine",
       "text": "A crossing compares with the last fully known pair: a cross fires at the first fully known second after a gap if the two sides swapped since the last second where both were known, within the same session; nothing is filled in (rule 5). Each fired cross carries its gap length, and the run report lists the days on which a cross fired across a gap with each day's longest such gap, longest first, with no invented threshold (row 245).",
       "since": "2026-12-14",
-      "status": "decided, not built: board row 48",
-      "state": "decided, not built",
+      "status": "built: E8 T2 and T4 (round 11, a114886a); SPEC-32 limits its guard to intraday timeframes",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T15:19:40.865Z",
+      "on": "2026-12-15T07:18:09.507Z",
       "said": "Row 245: Go with the recommended answer, the last known pair. A cross fires at the first fully known second after a gap if the sides swapped, within the same session, and nothing is filled in. Also tag each fired cross with its gap length, and have the run report flag days with long gaps.",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:30.005Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:09.507Z"
       }
     },
     {
@@ -4818,15 +4830,24 @@
       "group": "engine",
       "text": "An order above the exchange's freeze quantity fills as now, at the same touch, and counts for brokerage as ceil(quantity / freeze quantity) orders, as a broker's auto-slicing does; the fill says how many slices it was charged as. A contract with no freeze quantity in force for the day is charged as one order, its brokerage marked a floor and its freeze quantity named unknown (row 246; it decides C2's freeze-table fix).",
       "since": "2026-12-14",
-      "status": "decided, not built: board row 48",
-      "state": "decided, not built",
+      "status": "built: E8 T2 and T4 (round 10's 2dae80c, round 11)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-14T15:19:41.329Z",
+      "on": "2026-12-15T07:18:09.781Z",
       "said": "Split, charge per slice (Recommended)",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
         "track": "main",
         "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:31.181Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:09.781Z"
       }
     },
     {
@@ -4844,6 +4865,9 @@
         "track": "main",
         "agent": "claude-opus"
       },
+      "confirmed": {
+        "at": "2026-12-15T07:08:32.772Z"
+      },
       "statusVia": {
         "session": "5e45d67d-0259-4555-9c15-d1a9237befca",
         "track": "main",
@@ -4856,15 +4880,24 @@
       "group": "engine",
       "text": "ATM off the strike axis (row 249): while the spot is inside the listed strikes, ATM is the nearest listed strike; when the spot lies beyond the outermost listed strike by more than half the gap between the two outermost strikes on that side, ATM is unknown, nothing enters on it and the reason is named. The audit's item 5; the fixtures whose spot sits off their short axes are reworked with it.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 1f47d2d0)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:48.720Z",
+      "on": "2026-12-15T07:18:10.158Z",
       "said": "Yes (batch 1 as picked: ATM unknown, named, when the spot is more than half a strike gap beyond the outermost listed strike; the nearest strike inside the range)",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:34.138Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:10.158Z"
       }
     },
     {
@@ -4872,15 +4905,24 @@
       "group": "engine",
       "text": "Entries (rows 255 and 259): a breakout or condition reading an option contract's LTP reads it unknown while the contract's day volume is 0, as the strike rules do. An entry cancelled by unfilled_entry_cancel_seconds closes its filled legs with the exit reason entry_cancelled, counts toward max_entries, and later entries may still open within max_entries.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 9b3cb476, 2ad6b361); widened by SPEC-33 and stored per SPEC-34 (board row 51)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:49.010Z",
+      "on": "2026-12-15T07:18:10.553Z",
       "said": "other than this all the questions of batch 2 are accepted as you have recommended",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:35.326Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:10.553Z"
       }
     },
     {
@@ -4888,15 +4930,24 @@
       "group": "engine",
       "text": "Session DTE everywhere a strategy chooses days (rows 262 to 264): under dte_basis session, a positional entry_dte and exit_dte and the days' and trades' DTE columns count sessions, the days table labelling its column Session DTE; IV and Greeks stay calendar (SPEC-27). A full trading session counts as a trading day on any weekday, a Saturday or Sunday included; a special session that is not full, such as Muhurat, does not. Full weekend sessions are entered beside the holidays, never guessed (rule 7).",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 8aa63904, 6c801183); widened by SPEC-35 (board row 51)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:49.275Z",
+      "on": "2026-12-15T07:18:10.880Z",
       "said": "Yes as you have picked,  but one change, a full trading session to be counted as trading day regardless of the weekday (Saturday or Sunday) but special sessions not full like the muhrat session is not something to include in trading day",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:36.435Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:10.880Z"
       }
     },
     {
@@ -4904,15 +4955,24 @@
       "group": "engine",
       "text": "Freeze quantities and cash legs (rows 250 and 275): the lot import fills freeze_quantities day by day from NSE's F&O contract file (MaxTradQty; whether the freeze is that figure or one less is settled from NSE's circular and written with the source); rows entered by hand still stand. An equity (cash) leg counts as one order, its brokerage not marked a floor, since the cash market has no freeze quantity.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 61893341, be309f07)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:49.581Z",
+      "on": "2026-12-15T07:18:11.175Z",
       "said": "Yes (batch 1 as picked: the lot import fills freeze rows from NSE's contract file; an equity leg is one order with no 'at least')",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:39.315Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:11.175Z"
       }
     },
     {
@@ -4920,15 +4980,24 @@
       "group": "engine",
       "text": "A stale decision frame (row 260): on per-second runs a decision frame older than 5 s reads unknown and the decision waits; each held decision is counted and named. Measured on beonedge first: the chain and the INDICES_FnO file gap at the same seconds on all 426 trusted days, so it changes no result on today's archive.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 3df7dc28); widened by SIM-34 (board row 51)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:49.863Z",
+      "on": "2026-12-15T07:18:11.488Z",
       "said": "For Q260: i would like to go with what you have recommended and both as well.",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:40.515Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:11.488Z"
       }
     },
     {
@@ -4936,15 +5005,24 @@
       "group": "engine",
       "text": "A priced exit not yet filled (row 261): at expiry a pending exit fills at its decision touch before settlement (confirmed); a position whose priced exit has not filled stays in the overall MTM, at its mark, until the exit fills.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, f68fa8ba; it was already true)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:50.160Z",
+      "on": "2026-12-15T07:18:11.802Z",
       "said": "other than this all the questions of batch 2 are accepted as you have recommended",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:41.528Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:11.802Z"
       }
     },
     {
@@ -4952,15 +5030,24 @@
       "group": "engine",
       "text": "Candle paths and the tick (rows 269 and 271): the path inside a candle is adverse first, per leg (a sold leg meets its bar's high before its low, a bought leg its low first), replacing colour, so it never reads the close. A fill moved by the percentage slippage lands on the contract's tick, a purchase rounded up and a sale down, both roundings recorded.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, f060be4a, 0d60389e); amended by SIM-35, SIM-36 and SIM-37 (board row 51)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:50.479Z",
+      "on": "2026-12-15T07:18:12.163Z",
       "said": "Yes as picked.",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:47.007Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:12.163Z"
       }
     },
     {
@@ -4968,15 +5055,24 @@
       "group": "plans",
       "text": "The manual book (rows 272 and 273): an order whose price is more than 5 s old is warned about, never refused; an imported leg timed after the replay's second is still refused, and an import, which replaces the whole book, clears the order keys already used.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, 9f1c5514, 363c4a30)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:50.851Z",
+      "on": "2026-12-15T07:18:12.478Z",
       "said": "Yes as picked.",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:45.721Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:12.478Z"
       }
     },
     {
@@ -4984,15 +5080,249 @@
       "group": "plans",
       "text": "Say where it matters (row 266 and the live case of 2026-11-05): the Days tab marks each day on which a crossing fired across a gap with its longest gap, and a one-line note on the result points there. The builder explains the entry wait where unfilled_entry_cancel_seconds sits: empty, an entry waits for OI and a quote with no time limit up to the close; a number, the entry is cancelled if any leg has not filled that many seconds after its decision, and its filled legs are closed. The setting itself does not change.",
       "since": "2026-12-15",
-      "status": "decided, not built: board row 50",
-      "state": "decided, not built",
+      "status": "built: E8 T5 (round 11, c3ed5279, 62131e76)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T03:33:51.186Z",
+      "on": "2026-12-15T07:18:12.753Z",
       "said": "No if the feature is already there no need to change it, it just that I must have a notice or indication about the behaviour, explained in there.",
       "via": {
         "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
         "track": "main",
         "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:08:44.644Z"
+      },
+      "statusVia": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T07:18:12.753Z"
+      }
+    },
+    {
+      "id": "SPEC-32",
+      "group": "engine",
+      "text": "Crossings on daily bars (row 278): a crossing on daily or longer bars compares one bar with the next across sessions; SPEC-28's same-session guard applies to intraday timeframes only.",
+      "since": "2026-12-15",
+      "status": "built: E8 T8 (round 11, 13a24a58)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:50.670Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:00.711Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:50.670Z"
+      }
+    },
+    {
+      "id": "SPEC-33",
+      "group": "engine",
+      "text": "Every untraded contract (rows 284 and 285): SPEC-30 covers every contract a strategy reads. A future's or a stock's LTP is unknown while its day volume is 0, and so are straddle(), straddle bars and spike's minute rows while either leg's day volume is 0.",
+      "since": "2026-12-15",
+      "status": "built: E8 T10 (round 11, fc7c7708)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:50.966Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:01.660Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:50.966Z"
+      }
+    },
+    {
+      "id": "SPEC-34",
+      "group": "engine",
+      "text": "A cancelled entry and rule 9 (row 283): a cancelled entry's exits are stored with the reason signal, which the previous release reads; the result shows them as \"entry cancelled\" from the run's entry_cancelled event. The reader keeps accepting entry_cancelled so a later release can store it.",
+      "since": "2026-12-15",
+      "status": "built: E8 T9 (round 11, 507a20aa)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:51.240Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:02.516Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:51.240Z"
+      }
+    },
+    {
+      "id": "SPEC-35",
+      "group": "engine",
+      "text": "One session calendar (rows 286 and 287): a full weekend session counts wherever sessions are counted (the market-hours hold, is_trading_day, margin's session counts, SPEC-23's annualisation, lot coverage, the test stack's copy). The worker's DTE x weekday and conditional mean_dte follow the run's dte_basis, labelled Session DTE on a session run.",
+      "since": "2026-12-15",
+      "status": "built: E8 T14 (round 11, be5573e1)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:51.599Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:03.588Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:51.599Z"
+      }
+    },
+    {
+      "id": "SIM-34",
+      "group": "engine",
+      "text": "SIM-31 and India VIX, candle runs (rows 293 and 294): a decision that reads India VIX waits on a VIX frame older than 5 s, as on a stale chain or index frame. Candle runs leave held_decisions out, since the check does not run there.",
+      "since": "2026-12-15",
+      "status": "built: E8 T11 (round 11, 852df116)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:51.984Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:04.636Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:51.984Z"
+      }
+    },
+    {
+      "id": "SIM-35",
+      "group": "engine",
+      "text": "Each fill's tick from NSE (rows 295, 300 and 301): the lot import reads BidIntrvl day by day, giving each F&amp;O underlying and kind its tick in force (contracts that disagree listed, the earlier row standing). The tick replaces the fixed 5-paise and 1-paisa fallbacks; an equity leg stays unrounded until a cash-market source. Per-second runs write sale_floors.json too. The view carries each fill's tick in a file the previous release does not read, and the worker's cost_sensitivity reads it.",
+      "since": "2026-12-15",
+      "status": "built: E8 T15 (round 11, f1ce7b5b)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:52.348Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:05.498Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:52.348Z"
+      }
+    },
+    {
+      "id": "SIM-36",
+      "group": "engine",
+      "text": "Minute VWAP on candles (row 299): a candle minute's price in the minute VWAP is the candle's close, as the per-second VWAP takes the minute's last price, never the extreme frame at s + 45.",
+      "since": "2026-12-15",
+      "status": "built: E8 T12 (round 11, 4a9b8aac)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:52.680Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:06.462Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:52.680Z"
+      }
+    },
+    {
+      "id": "SIM-37",
+      "group": "engine",
+      "text": "An entry at an extreme frame (row 305): under adverse, an entry walks its own bar the way that hurts it, a sale meeting the low and then the high, a buy the high and then the low; after that bar the leg walks as SIM-33 says. Entries at the open frame and those filled where a condition crossed are unchanged.",
+      "since": "2026-12-15",
+      "status": "built: E8 T13 (round 11, cc61a8dd, 4d6aaea9)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:53.055Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:07.305Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:53.055Z"
+      }
+    },
+    {
+      "id": "PRJ-21",
+      "group": "plans",
+      "text": "An exit order after a seek back (row 306): an order on the other side of a leg placed by the replay's second whose lots are already closed later than that second is refused, naming the later exit, rather than opening a new leg.",
+      "since": "2026-12-15",
+      "status": "built: E8 T7 (round 11, f23d0855)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T08:43:53.391Z",
+      "said": "Yes, as picked",
+      "via": {
+        "session": "6e6608f7-fe84-43b9-8091-4885c2c716c7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T07:17:09.574Z"
+      },
+      "statusVia": {
+        "session": "9c90eb2a-33bd-4302-a0d3-d8e2d9d2bcd3",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T08:43:53.391Z"
       }
     }
   ],
