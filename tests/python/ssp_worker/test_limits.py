@@ -117,14 +117,38 @@ def test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs
     worker.prepare()
     drive(worker, ended(database, first.job))
     row = job_row(database, first.job)
-    assert (row["status"], row["error"]) == (
-        "failed",
+    assert row["status"] == "failed"
+    assert row["error"] in (
         "the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64",
+        SEGV_UNDER_64_MIB,
     )
     worker.limits = Limits()
     second = queue_analysis(database, tmp_path)
     drive(worker, ended(database, second.job))
     assert job_row(database, second.job)["status"] == "done"
+
+
+SEGV_UNDER_64_MIB = (
+    "the analysis most likely exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64: "
+    "the child was killed by signal 11 (SIGSEGV) under that address-space limit"
+)
+
+
+def test_a_child_ended_by_signal_11_fails_the_job_naming_its_memory_limit(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    queued = queue_analysis(database, tmp_path)
+    fake = tmp_path / "segfaulting-child"
+    fake.write_text("#!/bin/sh\nkill -SEGV $$\n")
+    fake.chmod(0o755)
+    worker = supervisor(
+        database, tmp_path, limits=Limits(memory_mib=64), python=str(fake)
+    )
+    worker.prepare()
+    drive(worker, ended(database, queued.job))
+    row = job_row(database, queued.job)
+    assert (row["status"], row["error"]) == ("failed", SEGV_UNDER_64_MIB)
 
 
 def test_a_child_killed_for_its_cpu_time_fails_the_job_naming_the_limit(

@@ -1,7 +1,6 @@
 import logging
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -17,12 +16,11 @@ from psycopg.rows import dict_row
 
 from ssp_worker import jobs, market_hours
 from ssp_worker.analyses import READS_MARKET
+from ssp_worker.child_end import ended_with, last_line
 from ssp_worker.event_days import event_rows
-from ssp_worker.inputs import INPUT_REFUSED, MEMORY_EXCEEDED
 from ssp_worker.job_record import Limits, job_record
 from ssp_worker.report import VIEW, OutputRefused, checked, stored_bytes, write_json
 
-TAIL_BYTES = 4096
 STOP_WAIT = 5
 ANALYSIS = (
     "select id, owner_id, subject_kind, subject_ids, adjustment_id, kind, parameters, "
@@ -85,39 +83,6 @@ def market_table(data: Path, underlying: dict | None, closed, hours) -> dict | N
         "closed": closed(),
         "sessions": hours(),
     }
-
-
-def last_line(path: Path) -> tuple[str, str]:
-    try:
-        with open(path, "rb") as file:
-            file.seek(0, os.SEEK_END)
-            file.seek(max(0, file.tell() - TAIL_BYTES))
-            tail = file.read().decode(errors="replace")
-    except FileNotFoundError:
-        return "", ""
-    lines = [line for line in tail.splitlines() if line.strip()]
-    return tail, (lines[-1].strip() if lines else "")
-
-
-def ended_with(code: int, line: str, limits: Limits) -> str:
-    if code == INPUT_REFUSED and line:
-        return line
-    if code == MEMORY_EXCEEDED:
-        return (
-            "the analysis exceeded its memory limit, "
-            f"SSP_WORKER_MEMORY_MIB={limits.memory_mib}"
-        )
-    if code == -signal.SIGXCPU:
-        return (
-            "the analysis exceeded its CPU limit, "
-            f"SSP_WORKER_CPU_SECONDS={limits.cpu_seconds}"
-        )
-    if code == -signal.SIGXFSZ:
-        return "the analysis exceeded its file size limit, 2 GiB"
-    if code < 0:
-        return f"the child was killed by signal {-code}"
-    said = f": {line}" if line else ""
-    return f"the child exited with code {code}{said}"
 
 
 class Supervisor:
