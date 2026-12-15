@@ -51,10 +51,11 @@ pub enum FillReason {
     ReEntry,
     Expiry,
     Signal,
+    EntryCancelled,
 }
 
 impl FillReason {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Entry,
         Self::StopLoss,
         Self::Target,
@@ -64,6 +65,7 @@ impl FillReason {
         Self::ReEntry,
         Self::Expiry,
         Self::Signal,
+        Self::EntryCancelled,
     ];
 
     pub fn name(self) -> &'static str {
@@ -77,6 +79,7 @@ impl FillReason {
             Self::ReEntry => "re_entry",
             Self::Expiry => "expiry",
             Self::Signal => "signal",
+            Self::EntryCancelled => "entry_cancelled",
         }
     }
 

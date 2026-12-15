@@ -5,7 +5,7 @@ import { reasonName } from '../format/reasons'
 
 const WHY_LEAD_MS = 60_000
 
-export const EXIT_REASONS = ['stop_loss', 'target', 'trail', 'time_exit', 'overall_sl', 're_entry', 'expiry', 'signal']
+export const EXIT_REASONS = ['stop_loss', 'target', 'trail', 'time_exit', 'overall_sl', 're_entry', 'expiry', 'signal', 'entry_cancelled']
 
 export type KeptDays = { dte: number[] | null; weekdays: string[] | null; excluded_dates: string[] | null }
 

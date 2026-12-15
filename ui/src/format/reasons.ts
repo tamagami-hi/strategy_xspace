@@ -8,6 +8,7 @@ const REASONS: Record<string, string> = {
   re_entry: 're-entry',
   expiry: 'expiry',
   signal: 'exit condition',
+  entry_cancelled: 'entry cancelled',
 }
 
 export function isReason(text: string) {

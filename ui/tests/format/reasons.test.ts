@@ -12,6 +12,11 @@ describe("why a fill was made", () => {
     expect(reasonName('some_later_reason')).toBe('some later reason')
   })
 
+  it('names a cancelled entry and offers it as an exit reason to filter by', () => {
+    expect(reasonName('entry_cancelled')).toBe('entry cancelled')
+    expect(EXIT_REASONS).toContain('entry_cancelled')
+  })
+
   it('holds no code in any exit reason the trades can be filtered by', () => {
     expect(EXIT_REASONS.map(reasonName).filter((name) => name.includes('_'))).toEqual([])
   })

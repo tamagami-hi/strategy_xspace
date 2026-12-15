@@ -102,7 +102,7 @@ impl Strategy<'_> {
             let leg = index as u16;
             sim.withdraw_for(leg, second, "entry_cancelled");
             if sim.position(leg).is_some() && !sim.has_pending(leg) {
-                let _ = sim.exit(view, second, leg, FillReason::Signal);
+                let _ = sim.exit(view, second, leg, FillReason::EntryCancelled);
             }
             self.legs[index].armed = None;
         }

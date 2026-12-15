@@ -446,7 +446,7 @@ All files carry a key-value metadata entry `ssp_schema` (an integer) so a reader
 | `displayed_qty` | i64 null | the quantity shown at the touch at the fill second |
 | `exceeded_displayed_qty` | bool | the order was larger than `displayed_qty` (filled whole, flagged; simulator §4) |
 | `settlement_approximate` | bool | an expiry settlement priced by the archive's proxy (simulator §9) |
-| `reason` | dictionary string | `entry`, `stop_loss`, `target`, `trail`, `time_exit`, `overall_sl`, `re_entry`, `expiry`, `signal`, … |
+| `reason` | dictionary string | `entry`, `stop_loss`, `target`, `trail`, `time_exit`, `overall_sl`, `re_entry`, `expiry`, `signal`, `entry_cancelled` (a filled leg of an entry cancelled by `unfilled_entry_cancel_seconds`, SPEC-30; a release before it does not know the name), … |
 
 The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 2` when both are known. Nor are the spread and the delay that add up to `spread_slippage` (SIM-13): `ssp-core::metrics::slippage_split` works them out from `fill_price`, `decision_ltp` and the decision second's touch, `decision_ask` for a buy and `decision_bid` for a sale ([simulator](../../engine/next/simulator.md) §5).
 
