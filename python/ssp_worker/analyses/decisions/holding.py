@@ -16,16 +16,20 @@ from ssp_worker.report import item
 NAME = "holding"
 OVER = f"{NAME}.over_holding_on"
 METHOD = (
-    "per adjustment, a stop or a target that opened lazy legs: the net P&L as run "
-    "of the stopped leg and the legs it opened, less the stopped leg's net P&L had "
-    "it been held to the position's own exit, the last exit as run of the other "
-    "legs held at the stop, priced from the market read there by the run's fill "
-    "model (the touch on a per-second day, the close moved by the run's candle "
-    "slippage on a candle day), its charges as run and the view's slippage "
-    "percentage on the price held to where the view slips its exits; mean with a "
-    "Student 95% interval clustered by day. The other legs' exits, and what the "
-    "added legs moved in an overall rule, are as run"
+    "per adjustment, a stop or a target that opened lazy legs (a target is scored as "
+    "a stop is): the net P&L as run of the stopped leg and the legs it opened, less "
+    "the stopped leg's net P&L had it been held to the position's own exit: the last "
+    "exit of the other legs held at the stop, as run, or when it was the position's "
+    "only leg, the strategy's time exit plus the run's fill delay; priced from the "
+    "market read at that second by the run's fill model (the touch shown on a "
+    "per-second day, the close moved by the run's candle slippage on a candle day), "
+    "or at an expiry settlement the run's own settlement value; its charges as run, "
+    "and the view's slippage percentage moved to the price held to where the view "
+    "slips its exits, none on a settlement; the base view only; mean with a Student "
+    "95% interval clustered by day. What the added legs moved in an overall rule "
+    "stays as run"
 )
+SETTLED = "settlement"
 NO_READ = (
     "the market read gave no held-on prices: ask for the attribution again to "
     "read the stopped legs' prices after their stops"
@@ -37,14 +41,17 @@ UNKNOWN_ADDED = "a leg it opened has an unknown net P&L"
 CAUSES = {
     "no_document": "the run's strategy document cannot be read to name the stopped leg",
     "no_stopped_trade": "the stopped leg's trade is not in the run",
-    "no_other_leg": (
-        "no other leg was held at the stop, so the position has no exit of its own "
-        "to hold to"
+    "no_time_exit": (
+        "it was the position's only leg and the strategy has no intraday time exit to "
+        "hold it to"
     ),
     "other_leg_not_ended": "a leg held at the stop has no exit",
-    "settled": (
-        "the position's other legs settled at expiry, and a held leg's settlement "
-        "is not read"
+    "not_expiring": (
+        "the position's other legs settled at expiry, and the stopped leg expires on "
+        "another day"
+    ),
+    "no_settlement_spot": (
+        "the run's log gives no settlement spot for the day the position settled"
     ),
     "no_market_data": "the day of the position's exit will not open",
     "no_minute_file": "no 1-minute file holds the day of the position's exit",
@@ -77,12 +84,13 @@ def known(value: float) -> float | None:
 
 
 def held_net(leg: dict, net: float, read: dict, fill: Fill) -> float:
-    if read["held_to_price"] is None or leg["exit_price"] is None:
+    price, own = read["held_to_price"], leg["exit_price"]
+    if price is None or own is None:
         return math.nan
-    moved = read["held_to_price"] - leg["exit_price"]
-    held = net + leg["side"] * leg["quantity"] * moved
+    held = net + leg["side"] * leg["quantity"] * (price - own)
     if fill.exits:
-        held -= fill.ppb * leg["quantity"] * moved / NANO
+        slipped = 0 if read["price_basis"] == SETTLED else price
+        held -= fill.ppb * leg["quantity"] * (slipped - own) / NANO
     return held
 
 

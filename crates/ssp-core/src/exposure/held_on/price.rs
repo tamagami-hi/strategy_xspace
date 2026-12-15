@@ -14,6 +14,7 @@ pub const BID: &str = "bid";
 pub const ASK: &str = "ask";
 pub const LTP: &str = "ltp";
 pub const CLOSE: &str = "close";
+pub const SETTLEMENT: &str = "settlement";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecondsFill {

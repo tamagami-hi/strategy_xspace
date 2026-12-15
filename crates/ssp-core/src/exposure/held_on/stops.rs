@@ -1,20 +1,25 @@
+use super::run::HeldOnRun;
+use crate::clock::unix_second;
 use crate::exposure::holding::{date_of, second_of};
 use crate::metrics::positions::Books;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
 use crate::results::trades::Trade;
+use crate::sim::settle::intrinsic;
 use serde_json::Value;
 use std::collections::BTreeSet;
-use time::Date;
+use time::{Date, Time};
 
 pub const LAZY_ARMED: &str = "lazy_armed";
 pub const STOP_LOSS: &str = "stop_loss";
 pub const TARGET: &str = "target";
 pub const NO_DOCUMENT: &str = "no_document";
 pub const NO_STOPPED_TRADE: &str = "no_stopped_trade";
-pub const NO_OTHER_LEG: &str = "no_other_leg";
+pub const NO_TIME_EXIT: &str = "no_time_exit";
 pub const OTHER_LEG_NOT_ENDED: &str = "other_leg_not_ended";
-pub const SETTLED: &str = "settled";
+pub const NOT_EXPIRING: &str = "not_expiring";
+pub const NO_SETTLEMENT_SPOT: &str = "no_settlement_spot";
+const SETTLEMENT_EVENT: &str = "settlement";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Legs {
@@ -23,9 +28,16 @@ pub struct Legs {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoneExit {
+    pub time: Option<Time>,
+    pub delay_seconds: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeldTo {
     pub second: u64,
     pub date: Date,
+    pub settlement: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,12 +75,44 @@ fn stopped<'a>(trades: &'a [Trade], legs: &Legs, by: &str, on: &str, ts: i64) ->
     })
 }
 
+fn lone(exit: LoneExit, date: Date) -> Result<HeldTo, &'static str> {
+    let decided = unix_second(date, exit.time.ok_or(NO_TIME_EXIT)?);
+    Ok(HeldTo {
+        second: decided + exit.delay_seconds,
+        date,
+        settlement: None,
+    })
+}
+
+fn settled(events: &[Event], stopped: &Trade, at: HeldTo) -> Result<HeldTo, &'static str> {
+    if stopped.expiry != Some(at.date) {
+        return Err(NOT_EXPIRING);
+    }
+    let spot = events
+        .iter()
+        .filter(|event| event.kind == SETTLEMENT_EVENT && event.date == at.date)
+        .find_map(|event| {
+            let detail: Value = serde_json::from_str(&event.detail).ok()?;
+            detail.get("spot_paise")?.as_i64()
+        })
+        .ok_or(NO_SETTLEMENT_SPOT)?;
+    let cash = match (stopped.option_type, stopped.strike) {
+        (Some(option_type), Some(strike)) => intrinsic(option_type, strike, spot),
+        (Some(_), None) => None,
+        (None, _) => Some(spot),
+    };
+    Ok(HeldTo {
+        settlement: Some(cash.ok_or(NO_SETTLEMENT_SPOT)?),
+        ..at
+    })
+}
+
 fn held_to(
+    run: &HeldOnRun,
     trades: &[Trade],
-    books: &Books,
-    stopped: &Trade,
-    ts: i64,
+    (stopped, date, ts): (&Trade, Date, i64),
 ) -> Result<HeldTo, &'static str> {
+    let books = &run.legs.as_ref().ok_or(NO_DOCUMENT)?.books;
     let book = books.of_leg(stopped.leg);
     let others: Vec<&Trade> = trades
         .iter()
@@ -83,29 +127,33 @@ fn held_to(
     for trade in &others {
         ends.push((trade.exit_ts.ok_or(OTHER_LEG_NOT_ENDED)?, *trade));
     }
-    let (end, last) = ends
-        .into_iter()
-        .max_by_key(|(end, _)| *end)
-        .ok_or(NO_OTHER_LEG)?;
-    if last.exit_reason == FillReason::Expiry {
-        return Err(SETTLED);
+    let Some((end, last)) = ends.into_iter().max_by_key(|(end, _)| *end) else {
+        return lone(run.lone_exit, date);
+    };
+    let second = second_of(end).ok_or(OTHER_LEG_NOT_ENDED)?;
+    let at = HeldTo {
+        second,
+        date: date_of(second).ok_or(OTHER_LEG_NOT_ENDED)?,
+        settlement: None,
+    };
+    match last.exit_reason {
+        FillReason::Expiry => settled(&run.events, stopped, at),
+        _ => Ok(at),
     }
-    let second = second_of(end).ok_or(NO_OTHER_LEG)?;
-    let date = date_of(second).ok_or(NO_OTHER_LEG)?;
-    Ok(HeldTo { second, date })
 }
 
 fn stop_of<'a>(
     event: &Event,
     (by, on): (String, String),
+    run: &HeldOnRun,
     trades: &'a [Trade],
-    legs: Option<&Legs>,
 ) -> Stop<'a> {
+    let legs = run.legs.as_ref();
     let found = legs.and_then(|legs| stopped(trades, legs, &by, &on, event.ts));
     let held_to = match (legs, found) {
         (None, _) => Err(NO_DOCUMENT),
         (Some(_), None) => Err(NO_STOPPED_TRADE),
-        (Some(legs), Some(trade)) => held_to(trades, &legs.books, trade, event.ts),
+        (Some(_), Some(trade)) => held_to(run, trades, (trade, event.date, event.ts)),
     };
     Stop {
         date: event.date,
@@ -117,15 +165,15 @@ fn stop_of<'a>(
     }
 }
 
-pub fn stops_of<'a>(events: &[Event], trades: &'a [Trade], legs: Option<&Legs>) -> Vec<Stop<'a>> {
+pub fn stops_of<'a>(run: &HeldOnRun, trades: &'a [Trade]) -> Vec<Stop<'a>> {
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
-    for event in events.iter().filter(|event| event.kind == LAZY_ARMED) {
+    for event in run.events.iter().filter(|event| event.kind == LAZY_ARMED) {
         let Some(names) = named(event) else {
             continue;
         };
         if seen.insert((event.date, event.ts, names.clone())) {
-            found.push(stop_of(event, names, trades, legs));
+            found.push(stop_of(event, names, run, trades));
         }
     }
     found

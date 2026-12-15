@@ -19,7 +19,7 @@ use crate::results::table::write_table;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::view::View;
-use price::{Pricing, price_at};
+use price::{Pricing, SETTLEMENT, price_at};
 use row::{HELD_ON_FILE, HeldOnRow};
 use run::HeldOnRun;
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,8 +76,7 @@ impl HeldOn {
             pricing: given.run.pricing,
             registry: Registry::default(),
         };
-        let legs = given.run.legs.as_ref();
-        for stop in stops_of(&given.run.events, given.trades, legs) {
+        for stop in stops_of(given.run, given.trades) {
             held.plan(&stop, &given);
         }
         held
@@ -91,6 +90,12 @@ impl HeldOn {
             (Ok(_), None, _) | (Ok(_), _, None) => NO_STOPPED_TRADE,
             (Ok(to), Some(holding), Some(trade)) => {
                 row.held_to_ts = Some(to.second as i64 * MS_PER_SECOND);
+                if let Some(cash) = to.settlement {
+                    row.held_to_price = Some(cash);
+                    row.price_basis = Some(SETTLEMENT.to_string());
+                    self.rows.push(row);
+                    return;
+                }
                 if self.minute_dates.contains(&to.date) && !given.candle_folder {
                     NO_CANDLE_FOLDER
                 } else {

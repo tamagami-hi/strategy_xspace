@@ -1,11 +1,11 @@
-use super::held_on_support::{DAY, armed, held, run_of, trade_of};
+use super::held_on_support::{DAY, EXPIRY, armed, held, run_of, settlement, trade_of};
 use super::support::ms;
 use crate::backtest::support::{Bench, example, fields};
 use crate::exposure::held_on::price::{Pricing, SecondsFill};
 use crate::exposure::held_on::run::HeldOnRun;
 use crate::exposure::held_on::stops::{
-    HeldTo, NO_DOCUMENT, NO_OTHER_LEG, NO_STOPPED_TRADE, OTHER_LEG_NOT_ENDED, SETTLED, Stop,
-    stops_of,
+    HeldTo, LoneExit, NO_DOCUMENT, NO_SETTLEMENT_SPOT, NO_STOPPED_TRADE, NO_TIME_EXIT,
+    NOT_EXPIRING, OTHER_LEG_NOT_ENDED, Stop, stops_of,
 };
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::FillReason;
@@ -19,6 +19,7 @@ fn at(date: Date, second: Time) -> HeldTo {
     HeldTo {
         second: (ms(date, second) / 1000) as u64,
         date,
+        settlement: None,
     }
 }
 
@@ -51,8 +52,7 @@ fn straddle_stopped() -> Vec<Trade> {
 }
 
 fn found<'a>(events: &[Event], trades: &'a [Trade]) -> Vec<Stop<'a>> {
-    let run = run_of(events.to_vec(), "next_touch");
-    stops_of(&run.events, trades, run.legs.as_ref())
+    stops_of(&run_of(events.to_vec(), "next_touch"), trades)
 }
 
 fn stop_loss() -> Event {
@@ -125,9 +125,18 @@ fn two_legs_stopped_at_one_second_each_find_their_own_trade() {
 }
 
 #[test]
-fn a_leg_alone_at_its_stop_has_no_exit_of_its_own_to_hold_to() {
+fn a_leg_alone_at_its_stop_is_held_to_the_strategy_s_time_exit_and_the_run_s_delay() {
     let trades = &straddle_stopped()[..1];
-    assert_eq!(found(&[stop_loss()], trades)[0].held_to, Err(NO_OTHER_LEG));
+    let lone = &found(&[stop_loss()], trades)[0];
+    assert_eq!(lone.held_to, Ok(at(DAY, time!(15:15:01))));
+}
+
+#[test]
+fn a_lone_leg_of_a_strategy_with_no_intraday_time_exit_is_unknown() {
+    let trades = &straddle_stopped()[..1];
+    let mut run = run_of(vec![stop_loss()], "next_touch");
+    run.lone_exit.time = None;
+    assert_eq!(stops_of(&run, trades)[0].held_to, Err(NO_TIME_EXIT));
 }
 
 #[test]
@@ -138,11 +147,60 @@ fn a_leg_held_beside_it_that_never_ended_leaves_it_unknown() {
     assert_eq!(stop.held_to, Err(OTHER_LEG_NOT_ENDED));
 }
 
+fn settled_at_expiry() -> Vec<Trade> {
+    let stopped = held(
+        1,
+        0,
+        time!(09:20),
+        Some((time!(10:00:01), 10_400)),
+        FillReason::StopLoss,
+    );
+    let settled = held(
+        2,
+        1,
+        time!(09:20),
+        Some((time!(15:30), 0)),
+        FillReason::Expiry,
+    );
+    [stopped, settled]
+        .iter()
+        .map(|leg| trade_of(leg, EXPIRY))
+        .collect()
+}
+
+fn settled_stop(trades: &[Trade], spot: Option<i64>) -> Result<HeldTo, &'static str> {
+    let stop = armed(EXPIRY, time!(10:00), 2, "ce", "stop_loss");
+    let events = [stop, settlement(EXPIRY, spot)];
+    found(&events, trades)[0].held_to
+}
+
 #[test]
-fn a_position_that_settled_at_expiry_is_not_held_to_a_settlement() {
-    let mut trades = straddle_stopped();
-    trades[1].exit_reason = FillReason::Expiry;
-    assert_eq!(found(&[stop_loss()], &trades)[0].held_to, Err(SETTLED));
+fn a_position_settled_at_expiry_gives_the_held_leg_the_run_s_own_settlement_value() {
+    let trades = settled_at_expiry();
+    let held = settled_stop(&trades, Some(2_510_000));
+    let close = HeldTo {
+        settlement: Some(10_000),
+        ..at(EXPIRY, time!(15:30))
+    };
+    assert_eq!(held, Ok(close));
+    let out_of_the_money = settled_stop(&trades, Some(2_490_000)).unwrap();
+    assert_eq!(out_of_the_money.settlement, Some(0));
+}
+
+#[test]
+fn a_held_leg_that_expires_another_day_is_unknown_at_the_others_settlement() {
+    let mut trades = settled_at_expiry();
+    trades[0].expiry = Some(date!(2026 - 11 - 10));
+    assert_eq!(settled_stop(&trades, Some(2_510_000)), Err(NOT_EXPIRING));
+}
+
+#[test]
+fn a_settlement_the_run_s_log_gives_no_spot_for_is_unknown() {
+    let trades = settled_at_expiry();
+    assert_eq!(settled_stop(&trades, None), Err(NO_SETTLEMENT_SPOT));
+    let stop = armed(EXPIRY, time!(10:00), 2, "ce", "stop_loss");
+    let unlogged = &found(&[stop], &trades)[0];
+    assert_eq!(unlogged.held_to, Err(NO_SETTLEMENT_SPOT));
 }
 
 #[test]
@@ -150,7 +208,7 @@ fn without_the_strategy_document_no_stopped_leg_is_named() {
     let trades = straddle_stopped();
     let mut run = run_of(vec![stop_loss()], "next_touch");
     run.legs = None;
-    let stops = stops_of(&run.events, &trades, run.legs.as_ref());
+    let stops = stops_of(&run, &trades);
     assert_eq!((stops[0].trade, stops[0].held_to), (None, Err(NO_DOCUMENT)));
 }
 
@@ -175,6 +233,12 @@ fn a_run_s_own_files_give_its_legs_its_fill_model_and_its_log() {
     assert_eq!(run.legs.map(|legs| legs.ids), Some(ids));
     assert_eq!(run.pricing, Pricing::of("next_touch", None));
     assert_eq!(run.pricing.seconds, Some(SecondsFill::Touch));
+    let exit_time = example().timing.exit_time.and_then(|time| time.literal());
+    let lone = LoneExit {
+        time: exit_time.map(|clock| clock.0),
+        delay_seconds: 1,
+    };
+    assert_eq!(run.lone_exit, lone);
     let logged: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
     assert_eq!(run.events, logged);
     fs::remove_file(folder.path().join(EVENTS_FILE)).unwrap();

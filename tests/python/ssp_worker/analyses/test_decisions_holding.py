@@ -240,3 +240,39 @@ def test_a_run_without_a_decision_log_cannot_name_its_adjustments():
     assert found["params"]["reason"] == (
         "the run keeps no decision log to name its adjustments"
     )
+
+
+def test_a_held_leg_settled_at_expiry_pays_no_slippage_there():
+    settings = {"slippage_pct_ppb": 10_000_000, "slippage_scope": "every_fill"}
+    read = read_of() | {"price_basis": "settlement"}
+    view = one_adjustment([read])
+    view = replace(view, record=view.record | {"settings": settings})
+    row = scored(view).tables[holding.NAME].to_pylist()[0]
+    assert row["held_net_pnl"] == pytest.approx(65 * STOPPED_AT / 100)
+
+
+@pytest.mark.parametrize(
+    "code, words",
+    [
+        ("no_time_exit", "no intraday time exit"),
+        ("not_expiring", "expires on another day"),
+        ("no_settlement_spot", "settlement spot"),
+    ],
+)
+def test_a_lone_or_settled_leg_s_cause_reads_in_words(code, words):
+    found = scored(one_adjustment([read_of(unknown=code)])).items[holding.OVER]
+    assert words in found["params"]["reason"]
+    assert code not in found["params"]["reason"]
+
+
+def test_the_method_names_each_choice_it_is_built_on():
+    method = scored(one_adjustment()).items[holding.OVER]["method"]
+    for named in (
+        "the other legs held at the stop, as run",
+        "only leg, the strategy's time exit",
+        "the run's own settlement value",
+        "charges as run",
+        "a target is scored as a stop is",
+        "the base view only",
+    ):
+        assert named in method

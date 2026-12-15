@@ -27,6 +27,9 @@ mod attribution_tests;
 #[path = "../../../../tests/unit/core/exposure/carried.rs"]
 mod carried;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/held_on_ends.rs"]
+mod held_on_ends;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/held_on_stops.rs"]
 mod held_on_stops;
 #[cfg(test)]

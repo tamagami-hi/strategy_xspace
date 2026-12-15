@@ -1,5 +1,8 @@
-use super::held_on_support::{DAY, EXPIRY, armed, held, run_of, trade_of};
-use super::support::{Quote, STRIKE, frame, hand_view, ms, view_day, write_day};
+use super::held_on_support::{
+    ASK_AT_CLOSE, BID_AT_CLOSE, DAY, EXPIRY, LTP_AT_CLOSE, armed, held, quote, read, run_of,
+    stored_of, trade_of, trades, write_market,
+};
+use super::support::{frame, hand_view, ms, view_day, write_day};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{day, day_identity};
 use crate::backtest::support::sessions;
@@ -11,7 +14,6 @@ use crate::exposure::both::Both;
 use crate::exposure::day::Market;
 use crate::exposure::held_on::price::{ASK, BID, CLOSE, LTP, NO_FRAME, NO_PRICE};
 use crate::exposure::held_on::row::{HELD_ON_FILE, HeldOnRow};
-use crate::exposure::held_on::run::HeldOnRun;
 use crate::exposure::held_on::{HeldOn, HeldOnGiven};
 use crate::exposure::minutes::{MinuteBasis, Mixed, NO_CANDLE_FOLDER};
 use crate::exposure::rows::{ATTRIBUTION_FILE, AttributionRow};
@@ -25,76 +27,6 @@ use crate::results::trades::Trade;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use time::macros::time;
-
-const ASK_AT_CLOSE: i64 = 10_010;
-const BID_AT_CLOSE: i64 = 9_990;
-const LTP_AT_CLOSE: i64 = 10_000;
-
-fn quote(call: [i64; 3]) -> Quote {
-    Quote {
-        strike: STRIKE,
-        call,
-        put: [8_000, 7_990, 8_010],
-    }
-}
-
-fn write_market(root: &Path, call_at_exit: [i64; 3]) {
-    let frames = [
-        frame(ms(DAY, time!(09:20)), &[quote([9_990, 9_980, 10_000])]),
-        frame(ms(DAY, time!(10:00:01)), &[quote([10_400, 10_390, 10_410])]),
-        frame(ms(DAY, time!(15:15:01)), &[quote(call_at_exit)]),
-    ];
-    write_day(root, DAY, EXPIRY, &frames);
-}
-
-fn trades(side: Side) -> Vec<Trade> {
-    let mut stopped = held(
-        1,
-        0,
-        time!(09:20),
-        Some((time!(10:00:01), 10_400)),
-        FillReason::StopLoss,
-    );
-    stopped.side = side;
-    let other = held(
-        2,
-        1,
-        time!(09:20),
-        Some((time!(15:15:01), 8_000)),
-        FillReason::TimeExit,
-    );
-    [stopped, other]
-        .iter()
-        .map(|leg| trade_of(leg, DAY))
-        .collect()
-}
-
-fn stored_of(trades: Vec<Trade>, source: Option<DataSource>) -> StoredView {
-    let mut day = view_day(DAY, Some(0));
-    day.day.data_source = source;
-    hand_view(trades, vec![day])
-}
-
-fn read(root: &Path, stored: &StoredView, run: &HeldOnRun) -> Vec<HeldOnRow> {
-    let mut part = HeldOn::new(HeldOnGiven {
-        trades: &stored.trades,
-        days: &stored.days,
-        run,
-        kind: stored.kind,
-        candle_folder: false,
-    });
-    let dates = part.dates();
-    let source = stored.sources(root);
-    walk(
-        source,
-        dates,
-        &mut part,
-        &mut |_, _| {},
-        &AtomicBool::new(false),
-    )
-    .unwrap();
-    part.finish()
-}
 
 fn one(root: &Path, side: Side, fill_model: &str) -> HeldOnRow {
     let stored = stored_of(trades(side), None);
