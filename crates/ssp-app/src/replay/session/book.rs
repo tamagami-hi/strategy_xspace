@@ -25,7 +25,7 @@ impl<D: StepDay> Session<'_, D> {
         let rows = manual.rows();
         Ok(PayoffBook {
             second,
-            legs: manual.held_legs(second),
+            legs: manual.held_legs(self.replay.second(), second),
             underlying: rows.underlying.clone(),
             date: rows.date,
             exchange: rows.exchange,

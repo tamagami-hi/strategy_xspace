@@ -168,10 +168,6 @@ impl<'r> Manual<'r> {
         }
     }
 
-    pub fn book(&self) -> &ManualBook {
-        &self.book
-    }
-
     pub fn book_at(&self, second: u64) -> ManualBook {
         self.book.as_of(second)
     }
@@ -185,8 +181,9 @@ impl<'r> Manual<'r> {
         Ok(quote.price_paise)
     }
 
-    pub fn held_legs(&self, second: u64) -> Vec<HeldLeg> {
-        let legs = self.book.legs().iter().map(|leg| HeldLeg {
+    pub fn held_legs(&self, reached: u64, second: u64) -> Vec<HeldLeg> {
+        let book = self.book_at(reached);
+        let legs = book.legs().iter().map(|leg| HeldLeg {
             future: matches!(leg.instrument.contract, Contract::Future)
                 .then(|| self.future_price(&leg.instrument, second)),
             leg: leg.clone(),

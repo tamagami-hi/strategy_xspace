@@ -62,3 +62,42 @@ fn an_option_s_lot_is_its_underlying_s_kind_as_the_replay_knows_it_not_as_its_na
         assert_eq!(lot.map(|lot| lot.size), Ok(size), "{underlying}");
     }
 }
+
+fn put() -> Instrument {
+    Instrument {
+        expiry: EXPIRY,
+        contract: Contract::Option {
+            side: ChainSide::Put,
+            strike_paise: 340_000,
+        },
+    }
+}
+
+fn sold(instrument: Instrument) -> crate::replay::book::Order {
+    crate::replay::book::Order {
+        instrument,
+        security_id: None,
+        side: Side::Sell,
+        lots: 1,
+        lot: Lot {
+            size: 65,
+            verified: false,
+            row: 2,
+        },
+    }
+}
+
+#[test]
+fn a_strike_entered_after_the_second_is_neither_held_nor_priced_for_the_chain_at_it() {
+    let registry = Registry::default();
+    let mut manual = Manual::new(rows_of("NIFTY", UnderlyingKind::Index), &registry);
+    manual.book.place(&sold(call()), 10, 10_000).unwrap();
+    manual.book.place(&sold(put()), 20, 9_000).unwrap();
+    let held = manual.held_legs(15, 15);
+    let ids: Vec<u16> = held.iter().map(|held| held.leg.id).collect();
+    assert_eq!(ids, [1]);
+    let options = crate::replay::alert_market::options_held(&manual, 15);
+    assert_eq!(options, [(ChainSide::Call, 360_000)]);
+    let both = manual.held_legs(20, 15);
+    assert_eq!(both.len(), 2);
+}

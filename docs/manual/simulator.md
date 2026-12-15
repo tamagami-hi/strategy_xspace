@@ -84,7 +84,7 @@ How the figures are made:
 - **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens; the figure names this basis under it, in the server's words.
 - **Today (T+0) and the Greeks** are Black-76 at each option's own IV at the second: on a day of seconds from the chain's bid and ask, on a candle day FYERS' IV for the minute, at the repo rate in force, with time run to the expiry's close.
 
-A figure that cannot be worked out reads "unknown" and why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown is left out and named.
+A figure that cannot be worked out reads "unknown" and why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown but by the second the replay has reached is left out and named; after moving back, a leg placed after the replay's second is neither priced nor named, and the delta alert and the chain's Greeks leave it out too, until the time reaches it again.
 
 ## Greeks
 

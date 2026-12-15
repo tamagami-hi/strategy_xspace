@@ -1,6 +1,7 @@
 use super::book::{NIFTY_LOT, option, order};
 use super::candles::{day_of, id_of, open_candles};
 use super::control;
+use crate::app::{Auth, Reply, TestApp};
 use crate::market_candle_days::{candle_app, candle_root};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
@@ -107,5 +108,42 @@ async fn on_a_candle_day_the_payoff_prices_at_fyers_iv_and_the_minute_s_spot() {
         }
         None => assert_eq!(leg["unknown"]["code"], "fyers_none", "{answer}"),
     }
+    held.app.stop().await;
+}
+
+async fn payoff_at(app: &TestApp, auth: &Auth, id: &str, query: String) -> Reply {
+    let path = format!("/api/v1/replays/{id}/payoff{query}");
+    app.call(reqwest::Method::GET, &path, auth, None).await
+}
+
+#[tokio::test]
+async fn after_seeking_back_the_payoff_neither_prices_nor_names_a_leg_placed_later() {
+    let held = candle_app(Some(&candle_root())).await;
+    let oracle = day_of("NIFTY", date!(2026 - 10 - 29));
+    let id = id_of(&open_candles(&held, "2026-10-29", "NIFTY").await);
+    let app = &held.app;
+    let (earlier, second) = (oracle.second(FRAME - 1), oracle.second(FRAME) + MID_MINUTE);
+    let seek = json!({"action": "seek", "ts": second * 1_000});
+    assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
+    let strikes = oracle.strikes();
+    let spot = oracle.spot(FRAME).close().unwrap();
+    let strike = strikes[nearest_strike(strikes, spot).unwrap()];
+    let expiry = oracle.expiry().unwrap().to_string();
+    let bought = order(app, &held.ann, &id, option("CE", &expiry, strike, "buy", 1)).await;
+    assert_eq!(bought.status, 200, "{}", bought.text);
+    let payoff = |query: String| payoff_at(app, &held.ann, &id, query);
+    let before = payoff(format!("?ts={}", earlier * 1_000)).await;
+    assert_eq!(before.status, 200, "{}", before.text);
+    assert_eq!(before.body["left_out"][0]["leg"], 1, "{}", before.text);
+    let back = json!({"action": "seek", "ts": earlier * 1_000});
+    assert_eq!(control(app, &held.ann, &id, back).await.status, 200);
+    let sought = payoff(String::new()).await;
+    assert_eq!(sought.status, 200, "{}", sought.text);
+    assert_eq!(sought.body["legs"], json!([]), "{}", sought.text);
+    assert_eq!(sought.body["left_out"], json!([]), "{}", sought.text);
+    assert_eq!(sought.body["unknown"]["code"], "no_legs", "{}", sought.text);
+    let included = payoff("?include=1".to_string()).await;
+    assert_eq!(included.status, 400, "{}", included.text);
+    assert_eq!(included.body["error"]["details"][0]["path"], "include");
     held.app.stop().await;
 }

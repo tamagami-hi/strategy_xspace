@@ -29,12 +29,15 @@ impl OptionPricing {
     }
 }
 
-fn options_held(manual: &Manual<'_>) -> Vec<(Side, i64)> {
-    let legs = manual.book().legs().iter();
-    let options = legs.filter_map(|leg| match leg.instrument.contract {
-        Contract::Option { side, strike_paise } => Some((side, strike_paise)),
-        Contract::Future => None,
-    });
+pub(in crate::replay) fn options_held(manual: &Manual<'_>, second: u64) -> Vec<(Side, i64)> {
+    let book = manual.book_at(second);
+    let options = book
+        .legs()
+        .iter()
+        .filter_map(|leg| match leg.instrument.contract {
+            Contract::Option { side, strike_paise } => Some((side, strike_paise)),
+            Contract::Future => None,
+        });
     options.collect()
 }
 
@@ -49,7 +52,7 @@ fn market_at(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> M
     let unpriced = |code, words| Market::unpriced(second * MILLIS, &Cause::new(code, words));
     match &rows.pricing {
         OptionPricing::Chain => match chain {
-            Some(snapshot) => Market::of_frame(&snapshot, &tables, &options_held(manual)),
+            Some(snapshot) => Market::of_frame(&snapshot, &tables, &options_held(manual, second)),
             None => unpriced("no_frame", NO_FRAME),
         },
         OptionPricing::Candles(day) => Market::of_candles(day, second, &tables),
@@ -59,8 +62,9 @@ fn market_at(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> M
 
 pub fn book_delta(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> Option<f64> {
     let market = market_at(manual, chain, second);
-    let held = manual.held_legs(second);
-    let placed = held.iter().filter(|held| held.leg.entry_second <= second);
-    let greeks = placed.map(|held| priced(held, second, &market).greeks.ok());
+    let held = manual.held_legs(second, second);
+    let greeks = held
+        .iter()
+        .map(|held| priced(held, second, &market).greeks.ok());
     Figures::total(greeks).map(|total| total.delta)
 }
