@@ -2,7 +2,7 @@ use crate::adjustments::finished;
 use crate::runs::RUNS;
 use reqwest::Method;
 use serde_json::{Value, json};
-use ssp_core::backtest::record::{RUN_FILE, RunRecord};
+use ssp_core::backtest::record::{GapDay, RUN_FILE, RunRecord};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
 use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::table::read_table;
@@ -64,4 +64,26 @@ async fn a_session_run_s_days_and_trades_read_their_session_counts() {
     assert_eq!(grouped.status, 200, "{}", grouped.text);
     assert_eq!(grouped.body["dte_basis"], json!("session"));
     assert_eq!(grouped.body["rows"][0]["key"], json!("30"));
+}
+
+#[tokio::test]
+async fn the_days_name_each_day_a_crossing_bridged_a_gap_with_its_longest() {
+    let done = finished().await;
+    let days: Vec<DailyRow> = read_table(&done.folder.join(DAILY_FILE)).unwrap();
+    let daily = format!("{RUNS}/{}/daily", done.run);
+    let mut record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
+    record.crosses_after_gaps = None;
+    write_json(&done.folder.join(RUN_FILE), &record).unwrap();
+    let before = done.app.call(Method::GET, &daily, &done.ann, None).await;
+    assert_eq!(before.body["crosses_after_gaps"], Value::Null);
+    record.crosses_after_gaps = Some(vec![GapDay {
+        date: days[0].date,
+        longest_gap_seconds: 252,
+    }]);
+    write_json(&done.folder.join(RUN_FILE), &record).unwrap();
+    let after = done.app.call(Method::GET, &daily, &done.ann, None).await;
+    assert_eq!(
+        after.body["crosses_after_gaps"],
+        json!([{"date": days[0].date.to_string(), "longest_gap_seconds": 252}])
+    );
 }

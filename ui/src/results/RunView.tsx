@@ -15,6 +15,7 @@ import { BreakdownsTab } from './BreakdownsTab'
 import { PerformanceTab, RiskTab } from './CategoryTabs'
 import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
+import { GapCrosses } from './GapCrosses'
 import { LostDays } from './LostDays'
 import { type Jump, OverviewTab } from './OverviewTab'
 import { baseSettings, settingsText, withChoice } from './panelState'
@@ -186,6 +187,7 @@ export function RunView({ state }: { state: RunViewState }) {
               lots={detail.job?.progress?.lot_size_rows ?? []}
             />
             <LostDays days={days} />
+            <GapCrosses gaps={daily.data?.crosses_after_gaps} onOpen={() => setTab('days')} />
             {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
           </>
         )}
@@ -243,7 +245,15 @@ export function RunView({ state }: { state: RunViewState }) {
             onKeep={owner && strategyType === 'intraday' ? state.keep : null}
           />
         )}
-        {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} dteBasis={daily.data?.dte_basis} />}
+        {tab === 'days' && (
+          <DaysTab
+            run={detail.id}
+            view={view}
+            days={days}
+            dteBasis={daily.data?.dte_basis}
+            gaps={daily.data?.crosses_after_gaps}
+          />
+        )}
         {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} charts={charts} />}
         {tab === 'statistics' && (
           <StatisticsTab

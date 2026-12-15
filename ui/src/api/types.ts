@@ -321,9 +321,14 @@ export interface TradeRow {
   exit_candle?: TradeCandle | null
 }
 export type DteBasis = 'calendar' | 'session'
+export interface GapDay {
+  date: string
+  longest_gap_seconds: number
+}
 export interface DaysPage {
   view: string
   dte_basis?: DteBasis
+  crosses_after_gaps?: GapDay[] | null
   days: DayRow[]
 }
 export interface TradesPage {

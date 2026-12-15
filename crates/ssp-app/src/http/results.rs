@@ -191,6 +191,7 @@ pub async fn daily(
         Format::Json => Ok(Json(json!({
             "view": opened.name(),
             "dte_basis": basis,
+            "crosses_after_gaps": record.as_ref().and_then(|record| record.crosses_after_gaps.as_ref()),
             "days": kept,
         }))
         .into_response()),

@@ -2,9 +2,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
-import type { DayRow, DteBasis } from '../api/types'
+import type { DayRow, DteBasis, GapDay } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import { dayStatusText, isGap, isLost } from '../format/dayStatus'
+import { spanText } from '../format/duration'
 import { vixText } from '../format/numbers'
 import { istTime } from '../format/time'
 import { ReadFailure } from '../components/ReadFailure'
@@ -12,6 +13,7 @@ import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
 import { dteHeader, dteRem } from './dteHeader'
+import { gapsByDate } from './GapCrosses'
 import { money } from './tradeColumns'
 import { shownOr } from './Unknown'
 
@@ -45,7 +47,7 @@ function vix(value: number | null) {
 const UNDERLYING_FROM_TRADES = 20
 const NOT_RUN = '–'
 
-export const dayColumns = (basis?: DteBasis): Column<DayRow>[] => [
+export const dayColumns = (basis?: DteBasis, gaps: Map<string, number> = new Map()): Column<DayRow>[] => [
   { key: 'date', header: 'Date', rem: 7, cell: (day) => day.date },
   { key: 'weekday', header: 'Day', rem: 4, text: 'line', cell: (day) => day.weekday },
   { key: 'dte', header: dteHeader(basis), rem: dteRem(basis), cell: dteText },
@@ -62,7 +64,16 @@ export const dayColumns = (basis?: DteBasis): Column<DayRow>[] => [
   { key: 'vix_open', header: 'VIX open', rem: 5.5, cell: ofRun((day) => vix(day.vix_open_x100)) },
   { key: 'vix_entry', header: 'VIX entry', rem: 5.5, cell: ofRun((day) => vix(day.vix_entry_x100)) },
   { key: 'gaps', header: 'Gaps', rem: 4.5, cell: gapsText },
+  ...(gaps.size === 0 ? [] : [crossedColumn(gaps)]),
 ]
+
+function crossedColumn(gaps: Map<string, number>): Column<DayRow> {
+  const crossed = (day: DayRow) => {
+    const gap = gaps.get(day.date)
+    return gap === undefined ? '' : spanText(gap)
+  }
+  return { key: 'crossed', header: 'Crossed after a gap', rem: 11, cell: crossed }
+}
 
 export const DAY_COLUMNS = dayColumns()
 
@@ -71,11 +82,13 @@ export function DaysTab({
   view,
   days,
   dteBasis,
+  gaps,
 }: {
   run: string
   view: string
   days: DayRow[] | undefined
   dteBasis?: DteBasis
+  gaps?: GapDay[] | null
 }) {
   const navigate = useNavigate()
   const market = useMarketStatus(true)
@@ -101,7 +114,7 @@ export function DaysTab({
       <ReadFailure what="The underlying" query={trades} />
       <VirtualTable
         label="Days"
-        columns={dayColumns(dteBasis)}
+        columns={dayColumns(dteBasis, gapsByDate(gaps))}
         rows={days ?? []}
         rowKey={(day) => day.date}
         onRow={setAsked}
