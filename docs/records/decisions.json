@@ -4850,6 +4850,150 @@
         "agent": "claude-opus-5-5 (local)",
         "at": "2026-12-14T22:14:24.907Z"
       }
+    },
+    {
+      "id": "SPEC-29",
+      "group": "engine",
+      "text": "ATM off the strike axis (row 249): while the spot is inside the listed strikes, ATM is the nearest listed strike; when the spot lies beyond the outermost listed strike by more than half the gap between the two outermost strikes on that side, ATM is unknown, nothing enters on it and the reason is named. The audit's item 5; the fixtures whose spot sits off their short axes are reworked with it.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:48.720Z",
+      "said": "Yes (batch 1 as picked: ATM unknown, named, when the spot is more than half a strike gap beyond the outermost listed strike; the nearest strike inside the range)",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SPEC-30",
+      "group": "engine",
+      "text": "Entries (rows 255 and 259): a breakout or condition reading an option contract's LTP reads it unknown while the contract's day volume is 0, as the strike rules do. An entry cancelled by unfilled_entry_cancel_seconds closes its filled legs with the exit reason entry_cancelled, counts toward max_entries, and later entries may still open within max_entries.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:49.010Z",
+      "said": "other than this all the questions of batch 2 are accepted as you have recommended",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SPEC-31",
+      "group": "engine",
+      "text": "Session DTE everywhere a strategy chooses days (rows 262 to 264): under dte_basis session, a positional entry_dte and exit_dte and the days' and trades' DTE columns count sessions, the days table labelling its column Session DTE; IV and Greeks stay calendar (SPEC-27). A full trading session counts as a trading day on any weekday, a Saturday or Sunday included; a special session that is not full, such as Muhurat, does not. Full weekend sessions are entered beside the holidays, never guessed (rule 7).",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:49.275Z",
+      "said": "Yes as you have picked,  but one change, a full trading session to be counted as trading day regardless of the weekday (Saturday or Sunday) but special sessions not full like the muhrat session is not something to include in trading day",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SIM-30",
+      "group": "engine",
+      "text": "Freeze quantities and cash legs (rows 250 and 275): the lot import fills freeze_quantities day by day from NSE's F&O contract file (MaxTradQty; whether the freeze is that figure or one less is settled from NSE's circular and written with the source); rows entered by hand still stand. An equity (cash) leg counts as one order, its brokerage not marked a floor, since the cash market has no freeze quantity.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:49.581Z",
+      "said": "Yes (batch 1 as picked: the lot import fills freeze rows from NSE's contract file; an equity leg is one order with no 'at least')",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SIM-31",
+      "group": "engine",
+      "text": "A stale decision frame (row 260): on per-second runs a decision frame older than 5 s reads unknown and the decision waits; each held decision is counted and named. Measured on beonedge first: the chain and the INDICES_FnO file gap at the same seconds on all 426 trusted days, so it changes no result on today's archive.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:49.863Z",
+      "said": "For Q260: i would like to go with what you have recommended and both as well.",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SIM-32",
+      "group": "engine",
+      "text": "A priced exit not yet filled (row 261): at expiry a pending exit fills at its decision touch before settlement (confirmed); a position whose priced exit has not filled stays in the overall MTM, at its mark, until the exit fills.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:50.160Z",
+      "said": "other than this all the questions of batch 2 are accepted as you have recommended",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "SIM-33",
+      "group": "engine",
+      "text": "Candle paths and the tick (rows 269 and 271): the path inside a candle is adverse first, per leg (a sold leg meets its bar's high before its low, a bought leg its low first), replacing colour, so it never reads the close. A fill moved by the percentage slippage lands on the contract's tick, a purchase rounded up and a sale down, both roundings recorded.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:50.479Z",
+      "said": "Yes as picked.",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "PRJ-20",
+      "group": "plans",
+      "text": "The manual book (rows 272 and 273): an order whose price is more than 5 s old is warned about, never refused; an imported leg timed after the replay's second is still refused, and an import, which replaces the whole book, clears the order keys already used.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:50.851Z",
+      "said": "Yes as picked.",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "id": "UI-21",
+      "group": "plans",
+      "text": "Say where it matters (row 266 and the live case of 2026-11-05): the Days tab marks each day on which a crossing fired across a gap with its longest gap, and a one-line note on the result points there. The builder explains the entry wait where unfilled_entry_cancel_seconds sits: empty, an entry waits for OI and a quote with no time limit up to the close; a number, the entry is cancelled if any leg has not filled that many seconds after its decision, and its filled legs are closed. The setting itself does not change.",
+      "since": "2026-12-15",
+      "status": "decided, not built: board row 50",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T03:33:51.186Z",
+      "said": "No if the feature is already there no need to change it, it just that I must have a notice or indication about the behaviour, explained in there.",
+      "via": {
+        "session": "fbb42eff-98c6-4cfa-8de1-940d14f0158e",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
     }
   ],
   "replaced": [

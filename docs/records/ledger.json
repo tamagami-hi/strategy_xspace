@@ -11693,10 +11693,7 @@
           "deferred": [
             {
               "what": "the audit's item 5: no ATM, or ATM within a tolerance, when the spot sits far from every listed strike (Q249)",
-              "parked": {
-                "why": "waits on the operator's answer to Q249; meanwhile ATM is the nearest listed strike",
-                "owner": "operator"
-              }
+              "to": "E8:5 row 48's answers"
             },
             {
               "what": "round 10's review findings N1 to N6 (board row 49)",
@@ -11740,6 +11737,24 @@
           "cites": [
             "SPEC-28",
             "SIM-29"
+          ]
+        },
+        {
+          "id": "5 row 48's answers",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator's answers to Q249 to Q275 (docs/engine/reports/2026-12-15/row-48-answers.md), for the cloud after row 49: ATM unknown beyond half a strike gap past the outermost listed strike, with the audit's item 5 and its fixtures (SPEC-29); an untraded contract's LTP unknown to breakouts and conditions, and a cancelled entry's exit reason and max_entries (SPEC-30); session DTE for positional DTE and the DTE columns, full weekend sessions counted and part sessions not (SPEC-31); freeze quantities from NSE's contract file and an equity leg as one order (SIM-30); a decision frame older than 5 s unknown on per-second runs (SIM-31); a pending priced exit in the overall MTM (SIM-32); the candle path adverse first per leg and percentage slippage on the tick (SIM-33); the manual book's price-age warning and an import clearing its keys (PRJ-20); the Days tab's gap marks and the builder's words on the entry wait (UI-21). Board row 50.",
+          "cites": [
+            "SPEC-29",
+            "SPEC-30",
+            "SPEC-31",
+            "SIM-30",
+            "SIM-31",
+            "SIM-32",
+            "SIM-33",
+            "PRJ-20",
+            "UI-21"
           ]
         },
         {
@@ -12376,6 +12391,18 @@
     {
       "commit": "022fee6",
       "note": "the board: round 10 landed, row 49 for its review's findings, Q275"
+    },
+    {
+      "commit": "6275f3c",
+      "note": "CLAUDE.md's standing block after round 10 landed"
+    },
+    {
+      "commit": "63b311f",
+      "note": "docs: row 48's answers (Q249 to Q275) and board row 50 for their work"
+    },
+    {
+      "commit": "31fa3e8",
+      "note": "docs: CLAUDE.md's standing block after Q249 to Q275 were answered"
     }
   ]
 }
