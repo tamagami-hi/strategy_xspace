@@ -176,7 +176,9 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None. Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/reports/2026-12-15/row-49-50-answers.md)); their work is row 51, built locally. Q249 to Q275 ([row-48 answers](../../../engine/reports/2026-12-15/row-48-answers.md)) were row 50's. A new question goes in your report; the local session gives it the next row, 307.
+**Q307** (2026-12-15, [the proposal](../../../market_data/reports/2026-12-15/q307-stock-option-keys.md), Q184's key form, E4 T10): a stock option of M&M, BAJAJ-AUTO, GVT&D or NAM-INDIA keyed with its tradingsymbol as its `EQ:` and `FUT:` keys already are, `OPT:NFO:M&M:<expiry>:<strike paise>:<CE|PE>`? Meanwhile: their options stay `no_key`, refused by name.
+
+Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/reports/2026-12-15/row-49-50-answers.md)); their work is row 51, built locally. Q249 to Q275 ([row-48 answers](../../../engine/reports/2026-12-15/row-48-answers.md)) were row 50's. A new question goes in your report; the local session gives it the next row, 308.
 
 ## Where things are
 
