@@ -129,7 +129,7 @@ pub(crate) async fn minute_attached(
     attached: Attached,
     walked: Walked,
     date: Date,
-    registry: Registry,
+    registry: Arc<Registry>,
 ) -> Result<Attached, ApiError> {
     let Walked::Minutes(bar, candles) = walked else {
         return Ok(attached);

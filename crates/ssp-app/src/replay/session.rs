@@ -62,7 +62,7 @@ pub struct Thread {
     pub id: Uuid,
     pub day: ReplayDay,
     pub seconds: Vec<u64>,
-    pub registry: Registry,
+    pub registry: Arc<Registry>,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
     pub manual: Option<ManualRows>,

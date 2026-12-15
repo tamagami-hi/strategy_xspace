@@ -14,6 +14,7 @@ use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 enum Walked {
@@ -24,7 +25,7 @@ enum Walked {
 
 pub(crate) struct TrialSource {
     pub(crate) catalogue: Catalogue,
-    pub(crate) registry: Registry,
+    pub(crate) registry: Arc<Registry>,
     pub(crate) store: Option<StoreAccess>,
     walked: Walked,
     dhan: PathBuf,
@@ -60,7 +61,7 @@ impl Builder {
             };
             return Ok(TrialSource {
                 catalogue: candle_catalogue_of(tables, fields, document, on)?,
-                registry: *registry,
+                registry,
                 store: None,
                 walked: Walked::Candles(root, candles),
                 dhan,

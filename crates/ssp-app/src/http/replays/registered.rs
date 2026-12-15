@@ -3,9 +3,10 @@ use crate::http::error::ApiError;
 use ssp_core::archive::layout::{Underlying, chain_day_files};
 use ssp_core::registry::register::source_of;
 use ssp_core::registry::table::Registry;
+use std::sync::Arc;
 use time::Date;
 
-pub(crate) fn registry_read(state: &AppState) -> Result<Registry, ApiError> {
+pub(crate) fn registry_read(state: &AppState) -> Result<Arc<Registry>, ApiError> {
     let registry = state.catalogues.registry();
     let read = registry.filter(|registry| registry.keys().next().is_some());
     read.ok_or_else(ApiError::registry_unread)
@@ -16,7 +17,7 @@ pub(crate) fn registry_holding(
     watched: &str,
     date: Date,
     source: &str,
-) -> Result<Registry, ApiError> {
+) -> Result<Arc<Registry>, ApiError> {
     let registry = registry_read(state)?;
     if !registry.is_registered(date, source) {
         return Err(ApiError::awaiting_registration(watched, date));
@@ -28,7 +29,7 @@ pub(crate) fn chain_registered(
     state: &AppState,
     underlying: Underlying,
     date: Date,
-) -> Result<Option<Registry>, ApiError> {
+) -> Result<Option<Arc<Registry>>, ApiError> {
     let Some(sources) = &state.sources else {
         return Ok(None);
     };

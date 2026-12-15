@@ -24,7 +24,7 @@ pub struct Sources {
 
 struct Read {
     days: Vec<IndexDay>,
-    registry: Registry,
+    registry: Arc<Registry>,
     lot_sizes: Vec<LotSizeRow>,
     charges: Vec<ChargeRow>,
     sessions: Vec<SessionRow>,
@@ -80,7 +80,7 @@ impl Catalogues {
             tokio::task::spawn_blocking(move || read_sources(&archive, &registry)).await??;
         let read = Read {
             days,
-            registry,
+            registry: Arc::new(registry),
             lot_sizes: tables::lot_sizes(pool).await?,
             charges: tables::charges(pool).await?,
             sessions: tables::sessions(pool).await?,
@@ -99,13 +99,13 @@ impl Catalogues {
         Some(trading_dates(&read.days).len())
     }
 
-    pub fn registry(&self) -> Option<Registry> {
+    pub fn registry(&self) -> Option<Arc<Registry>> {
         let read = self
             .current
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()?;
-        Some(read.registry.clone())
+        Some(Arc::clone(&read.registry))
     }
 
     pub fn answer(&self, query: &Query) -> Option<Catalogue> {

@@ -209,7 +209,7 @@ pub struct NewSession {
     pub most: usize,
     pub watched: Watched,
     pub day: ReplayDay,
-    pub registry: Registry,
+    pub registry: Arc<Registry>,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
     pub manual: Option<ManualRows>,

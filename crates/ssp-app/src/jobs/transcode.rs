@@ -43,7 +43,7 @@ struct Work {
     job: Uuid,
     cache: PathBuf,
     archive: PathBuf,
-    registry: Registry,
+    registry: Arc<Registry>,
     dates: Vec<Date>,
     budget_bytes: u64,
     built_at_ms: u64,

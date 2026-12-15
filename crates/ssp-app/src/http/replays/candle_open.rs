@@ -17,7 +17,6 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay};
 use ssp_core::clock::ClockError;
-use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
 
@@ -85,7 +84,7 @@ async fn candle_day(
     let spot_only = matches!(watched, Watched::Index(_)) && !day.has_chain();
     let candles = candles_view(&day, spot_only);
     let day = ReplayDay::Candles(Arc::new(day));
-    Ok(((watched, day, None, Registry::default()), candles))
+    Ok(((watched, day, None, Arc::default()), candles))
 }
 
 async fn minutes_followed(
@@ -97,7 +96,8 @@ async fn minutes_followed(
 ) -> Result<Watching, ApiError> {
     let attached = attached_of(state, signed, asked, (&watched, &walked), date).await?;
     let registry = registry_read(state)?;
-    let attached = minute_attached(state, attached, walked, date, registry.clone()).await?;
+    let held = Arc::clone(&registry);
+    let attached = minute_attached(state, attached, walked, date, held).await?;
     Ok((watched, day, Some(attached), registry))
 }
 

@@ -82,7 +82,7 @@ pub(super) async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     Ok(most as usize)
 }
 
-pub(super) type Watching = (Watched, ReplayDay, Option<Attached>, Registry);
+pub(super) type Watching = (Watched, ReplayDay, Option<Attached>, Arc<Registry>);
 
 async fn index_day(
     state: &AppState,
@@ -100,7 +100,7 @@ async fn index_day(
         None => None,
     };
     let registry = chain_registered(state, underlying, date)?.ok_or_else(ApiError::not_found)?;
-    let (cache, held) = (state.cache_dir.clone(), registry.clone());
+    let (cache, held) = (state.cache_dir.clone(), Arc::clone(&registry));
     let opened = tokio::task::spawn_blocking(move || {
         let opening = Opening {
             sources: &sources,
@@ -143,7 +143,7 @@ async fn stock_day(
     let stocks = MatrixKind::Stocks.folder();
     let registry = registry_holding(state, &body.underlying, date, stocks)?;
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
-    let (cache, held) = (state.cache_dir.clone(), registry.clone());
+    let (cache, held) = (state.cache_dir.clone(), Arc::clone(&registry));
     let symbol = body.underlying.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let opening = StockOpening {

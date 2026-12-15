@@ -17,7 +17,6 @@ use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, KindFilter};
 use ssp_core::feed::{Feed, FeedError};
 use ssp_core::store::day_source::StoreAccess;
 use std::collections::BTreeSet;
-use std::sync::Arc;
 use time::Date;
 
 const DEFAULT_LIMIT: usize = 50;
@@ -55,7 +54,7 @@ pub(crate) fn feed_of(state: &AppState) -> Result<Feed, ApiError> {
     Ok(Feed {
         archive: sources.archive.clone(),
         store,
-        registry: Arc::new(registry_read(state)?),
+        registry: registry_read(state)?,
     })
 }
 

@@ -113,6 +113,7 @@ mod register_candles;
 mod register_market;
 mod register_matrix;
 mod register_withdrawn;
+mod registry_shared;
 mod removal_files;
 mod replays;
 mod results;

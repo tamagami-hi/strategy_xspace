@@ -16,6 +16,7 @@ use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 pub const NO_CANDLE_ROOT: &str =
@@ -23,7 +24,7 @@ pub const NO_CANDLE_ROOT: &str =
 
 pub(crate) struct OnArchive {
     pub(crate) catalogue: Catalogue,
-    pub(crate) registry: Registry,
+    pub(crate) registry: Arc<Registry>,
     pub(crate) store: Option<StoreAccess>,
 }
 
@@ -33,7 +34,7 @@ pub(crate) enum Source {
         root: PathBuf,
         candles: RunCandles,
         as_of_ts: u64,
-        registry: Box<Registry>,
+        registry: Arc<Registry>,
     },
     Hybrid {
         archive: Box<OnArchive>,
@@ -73,7 +74,7 @@ impl Builder {
             root,
             candles,
             as_of_ts,
-            registry: Box::new(registry),
+            registry,
         }))
     }
 
@@ -115,7 +116,7 @@ impl Work {
         let candle_catalogue;
         let (catalogue, registry, store) = match &self.source {
             Source::Archive(on) | Source::Hybrid { archive: on, .. } => {
-                (&on.catalogue, &on.registry, on.store.as_ref())
+                (&on.catalogue, &*on.registry, on.store.as_ref())
             }
             Source::Candles {
                 root,
