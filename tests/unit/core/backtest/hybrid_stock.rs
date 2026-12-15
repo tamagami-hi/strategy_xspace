@@ -120,6 +120,7 @@ impl StockBench {
                 lot_sizes: &bench.lot_sizes,
                 charges: &bench.charges,
                 holidays: &bench.holidays,
+                ticks: &[],
             },
             catalogue,
             folder,

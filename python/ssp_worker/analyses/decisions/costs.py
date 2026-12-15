@@ -24,7 +24,8 @@ EVERY_FILL, ENTRY_ONLY, EXIT_ONLY = "every_fill", "entry_only", "exit_only"
 SETTLEMENT = "expiry"
 METHOD = (
     "the view's kept days' gross P&L less a slippage percentage of each fill's price "
-    "and quantity, summed and rounded up by the day as ssp-core's adjustment does, "
+    "and quantity, the moved price on the fill's tick where the view names one, "
+    "summed and rounded up by the day as ssp-core's adjustment does, "
     "less the charges as run"
 )
 AS_RUN = "charges as run"
@@ -56,14 +57,31 @@ def ist_date(ts: int):
 
 
 def fills_of(trade: dict) -> list[tuple]:
+    short = trade["side"] < 0
+    entry = trade["entry_fill_id"]
     found = [
         (trade["entry_date"], trade["entry_price"], trade["quantity"], True, False)
+        + (entry, short)
     ]
     if trade["exit_fill_id"] is not None:
         day = None if trade["exit_ts"] is None else ist_date(trade["exit_ts"])
         settled = trade["exit_reason"] == SETTLEMENT
-        found.append((day, trade["exit_price"], trade["quantity"], False, settled))
+        exit_fill = (trade["exit_fill_id"], not short)
+        found.append(
+            (day, trade["exit_price"], trade["quantity"], False, settled) + exit_fill
+        )
     return found
+
+
+def moved_nano(price: int, ppb: int, sold: bool, tick: int | None) -> int:
+    if tick is None or ppb == 0:
+        return price * ppb
+    step = tick * NANO
+    if sold:
+        moved = price * (NANO - ppb)
+        return price * NANO - max(moved // step * step, min(tick, price) * NANO)
+    moved = price * (NANO + ppb)
+    return -(-moved // step) * step - price * NANO
 
 
 def in_scope(scope: str, opens: bool, settled: bool) -> bool:
@@ -85,14 +103,15 @@ def kept_days(view: View) -> list[dict]:
 def day_lines(view: View, ppb: int, scope: str) -> dict:
     kept = {row["date"] for row in kept_days(view)}
     nano = dict.fromkeys(sorted(kept), 0)
+    ticks = view.fill_ticks or {}
     for trade in view.trades.to_pylist():
-        for day, price, quantity, opens, settled in fills_of(trade):
+        for day, price, quantity, opens, settled, fill, sold in fills_of(trade):
             if day not in kept or not in_scope(scope, opens, settled):
                 continue
             if price is None or nano[day] is None:
                 nano[day] = None
                 continue
-            nano[day] += price * ppb * quantity
+            nano[day] += moved_nano(price, ppb, sold, ticks.get(fill)) * quantity
     return {
         day: None if total is None else -(-total // NANO) for day, total in nano.items()
     }

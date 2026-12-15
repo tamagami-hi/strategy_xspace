@@ -3,6 +3,7 @@ use crate::auth::session::SignedIn;
 use crate::catalogue::Sources;
 use crate::db::caller::{self, Caller};
 use crate::db::freeze_rows::freeze_rows;
+use crate::db::tick_sizes::tick_rows;
 use crate::db::{runs, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
@@ -197,6 +198,7 @@ pub(crate) async fn attached_of(
         charges: tables::charges(pool).await.map_err(internal)?,
         plan,
         freezes: freeze_rows(pool).await.map_err(internal)?,
+        ticks: tick_rows(pool).await.map_err(internal)?,
         risk_free_rates: tables::risk_free_rates(pool).await.map_err(internal)?,
         market_rows: state
             .app_data

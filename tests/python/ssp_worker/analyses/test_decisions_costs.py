@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -88,6 +89,39 @@ def test_the_view_s_own_percentage_gives_back_its_own_net():
     rows = {row["slippage_pct"]: row for row in output.tables[costs.NAME].to_pylist()}
     assert rows[0.02]["slippage_paise"] == (10_000 + 8_000) * 20_000_000 * 75 // 10**9
     assert rows[0.0]["share_of_zero"] == 1.0
+
+
+def test_a_fill_s_moved_price_lands_on_its_tick_as_rust_s_view_rounds_it():
+    second = sold(DAY, 2, 3, 6, entry_fill_id=3, exit_fill_id=4)
+    trades = [sold(DAY, 1, 10_001, 9_003), second]
+    view = replace(view_with(trades, [day_row(DAY, 0)]), fill_ticks={1: 5, 2: 5, 3: 5})
+    sale, purchase = (10_001 - 9_950) * 75, (9_050 - 9_003) * 75
+    floored_sale, unticked = 0, 6 * HALF * 75
+    nano = (sale + purchase + floored_sale) * 10**9 + unticked
+    assert costs.day_lines(view, HALF, "every_fill") == {DAY: -(-nano // 10**9)}
+    assert costs.day_lines(view, 0, "every_fill") == {DAY: 0}
+
+
+def test_a_view_with_its_fill_ticks_agrees_with_its_own_ticked_line():
+    trades = [sold(DAY, 1, 10_001, 9_003)]
+    line = (10_001 - 9_950) * 75 + (9_050 - 9_003) * 75
+    days = [
+        day_row(
+            DAY,
+            0,
+            gross_pnl=150_000,
+            charges=2_000,
+            pct_slippage=line,
+            net_pnl=150_000 - line - 2_000,
+        )
+    ]
+    plain = view_with(trades, days, ppb=HALF)
+    output = costs.compute(plain, NONE, {})
+    assert output.items[costs.KEYS[HALF]]["value"] is None
+    ticked = replace(plain, fill_ticks={1: 5, 2: 5})
+    found = costs.compute(ticked, NONE, {}).items[costs.KEYS[HALF]]
+    assert found["value"] == 150_000 - line - 2_000
+    assert found["params"]["agrees_with_view"] is True
 
 
 def test_a_view_whose_own_line_disagrees_is_not_mirrored():

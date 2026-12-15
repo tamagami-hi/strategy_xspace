@@ -46,5 +46,8 @@ fn every_file_of_example_a_s_run_keeps_the_bytes_it_had_before_the_attribution()
     let mut found = sha256_of(folder.path());
     let added = found.remove(ENTRY_IV_FILE);
     assert!(added.is_some(), "ANA-41 adds {ENTRY_IV_FILE}");
+    for name in ["sale_floors.json", "analysis/base/view/fill_ticks.json"] {
+        assert!(found.remove(name).is_some(), "SIM-35 adds {name}");
+    }
     assert_eq!(found, *kept["files"].as_object().unwrap());
 }

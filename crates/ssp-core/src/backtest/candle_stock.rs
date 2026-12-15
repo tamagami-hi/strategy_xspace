@@ -72,7 +72,7 @@ pub(super) fn simulate_stock(
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let survey = stock_survey(&source, (&mut days, input.registry), stop)?;
-    let ticks = sale_ticks(candles, document, &days.run_dates())?;
+    let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,

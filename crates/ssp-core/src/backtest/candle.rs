@@ -10,7 +10,7 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_price::StockPrices;
-use crate::costs::ticks::SaleTicks;
+use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::expr::MinuteSeries;
 use crate::registry::candle_keys::left_out_by_registration;
 use crate::registry::key::{Index, Key};
@@ -40,22 +40,26 @@ pub(super) fn sale_ticks(
     candles: &CandleRun<'_>,
     document: &Document,
     dates: &[Date],
+    nse: &[TickRow],
 ) -> Result<Option<SaleTicks>, RunError> {
+    let name = super::matrix::name(document);
     if !super::matrix::trades_options(document) {
-        return Ok(None);
+        return Ok(Some(SaleTicks::EMPTY.with_nse(nse, name)));
     }
     let prices = match &document.underlying {
         document::Underlying::Stock { symbol } => StockPrices::of(candles.root, symbol),
         document::Underlying::Index { .. } => None,
     };
     let Some(folder) = candles.dhan else {
-        return Ok(Some(SaleTicks::default().with_prices(prices)));
+        return Ok(Some(
+            SaleTicks::EMPTY.with_prices(prices).with_nse(nse, name),
+        ));
     };
     let exchange = super::session::exchange(document)?;
-    let read = SaleTicks::read(folder, dates, exchange, super::matrix::name(document));
+    let read = SaleTicks::read(folder, dates, exchange, name);
     let read =
         read.map_err(|error| RunError::Unsupported(format!("Dhan's tick sizes: {error}")))?;
-    Ok(Some(read.with_prices(prices)))
+    Ok(Some(read.with_prices(prices).with_nse(nse, name)))
 }
 
 #[derive(Debug, Default)]

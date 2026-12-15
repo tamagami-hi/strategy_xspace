@@ -7,7 +7,7 @@ use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
-use crate::costs::ticks::SaleTicks;
+use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::registry::minutes::{MinuteRow, Pricing};
 use crate::registry::table::Registry;
 use crate::results::events::Event;
@@ -30,6 +30,7 @@ pub struct MinuteAsk<'a> {
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub registry: &'a Registry,
     pub date: Date,
+    pub ticks: &'a [TickRow],
 }
 
 #[derive(Debug)]
@@ -73,7 +74,7 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
     } = walked;
     let date = ask.date;
     kept(&mut days, date)?;
-    let ticks = sale_ticks(candles, document, &[date])?;
+    let ticks = sale_ticks(candles, document, &[date], ask.ticks)?;
     let day = match source.open(date) {
         Ok(day) => day,
         Err(error) => {

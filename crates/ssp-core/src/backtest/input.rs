@@ -1,6 +1,7 @@
 use crate::catalogue::object::{Catalogue, Reason};
 use crate::clock::ClockError;
 use crate::costs::brokerage::Plan;
+use crate::costs::ticks::TickRow;
 use crate::metrics::report::Metrics;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
@@ -134,6 +135,7 @@ pub struct AdminRows<'a> {
     pub lot_sizes: &'a [LotSizeRow],
     pub charges: &'a [ChargeRow],
     pub holidays: &'a [HolidayRow],
+    pub ticks: &'a [TickRow],
 }
 
 #[derive(Debug, Clone, Copy)]

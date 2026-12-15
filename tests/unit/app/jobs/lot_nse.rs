@@ -230,3 +230,42 @@ fn a_file_without_a_max_trade_qty_column_keeps_its_lots_and_knows_no_freeze_quan
     assert!(read.freezes.quantities.is_empty());
     assert_eq!(read.freezes.unknown.len(), 4);
 }
+
+#[test]
+fn a_tick_is_the_bid_intrvl_every_contract_of_the_underlying_and_kind_shares() {
+    let read = read_nse(DECEMBER_14.as_bytes()).unwrap();
+    let (option, future) = (InstrumentKind::IndexOption, InstrumentKind::IndexFuture);
+    let expected = [
+        (key("BANKNIFTY", option), 5),
+        (key("BANKNIFTY", future), 20),
+        (key("FINNIFTY", option), 5),
+        (key("INFY", InstrumentKind::StockOption), 1),
+        (key("MIDCPNIFTY", option), 5),
+        (key("NIFTY", option), 5),
+        (key("NIFTY", future), 10),
+        (key("RELIANCE", InstrumentKind::StockOption), 5),
+    ];
+    assert_eq!(read.ticks.paise.into_iter().collect::<Vec<_>>(), expected);
+    let future = InstrumentKind::StockFuture;
+    let unknown = [key("INFY", future), key("RELIANCE", future)];
+    assert_eq!(read.ticks.unknown.into_iter().collect::<Vec<_>>(), unknown);
+}
+
+#[test]
+fn a_bid_intrvl_that_is_not_a_whole_number_of_paise_from_one_gives_no_tick() {
+    for bid in ["0", "x", "2.5", ""] {
+        let header = format!("{HEADER},BidIntrvl");
+        let rows = format!(
+            "1,OPTIDX,NIFTY,{NOV_24},65,65,{bid}\n2,FUTIDX,NIFTY,{NOV_24},65,65,10\n\
+             3,FUTSTK,INFY,{DEC_29},400,400,10\n4,OPTSTK,INFY,{DEC_29},400,400,5\n"
+        );
+        let read = read_nse(format!("{header}\n{rows}").as_bytes()).unwrap();
+        let nifty = key("NIFTY", InstrumentKind::IndexOption);
+        assert!(read.ticks.unknown.contains(&nifty), "{bid}");
+        assert_eq!(read.ticks.paise.len(), 3, "{bid}");
+        assert_eq!(read.contracts.len(), 4, "{bid}");
+    }
+    let read = read("").unwrap();
+    assert!(read.ticks.paise.is_empty());
+    assert_eq!(read.ticks.unknown.len(), 4);
+}

@@ -131,6 +131,7 @@ impl Opened {
                 lot_sizes: &bench.lot_sizes,
                 charges: &bench.charges,
                 holidays: &[],
+                ticks: &[],
             },
             brokerage: None,
             model: Model::NEXT_TOUCH,

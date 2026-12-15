@@ -1,5 +1,5 @@
 use crate::db::runs::RunRow;
-use crate::db::{freeze_rows, tables};
+use crate::db::{freeze_rows, tables, tick_sizes};
 use crate::jobs::builder::{Builder, run_of, text};
 use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, FREEZE_ROWS, LOT_SIZE_ROWS};
 use crate::jobs::market;
@@ -12,6 +12,7 @@ use ssp_core::backtest::input::RunFields;
 use ssp_core::backtest::matrix;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::freeze::{FreezeRow, Freezes};
+use ssp_core::costs::ticks::TickRow;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
@@ -35,6 +36,7 @@ pub(crate) struct Tables {
     pub(crate) charges: Vec<ChargeRow>,
     pub(crate) plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub(crate) freezes: Vec<FreezeRow>,
+    pub(crate) ticks: Vec<TickRow>,
     pub(crate) risk_free_rates: Vec<RiskFreeRateRow>,
     pub(crate) market_rows: Vec<MarketRow>,
     pub(crate) minute_rows: Vec<MinuteRow>,
@@ -122,6 +124,7 @@ impl Builder {
             charges: tables::charges(pool).await.map_err(text)?,
             plan,
             freezes: freeze_rows::freeze_rows(pool).await.map_err(text)?,
+            ticks: tick_sizes::tick_rows(pool).await.map_err(text)?,
             risk_free_rates: tables::risk_free_rates(pool).await.map_err(text)?,
             market_rows,
             minute_rows,

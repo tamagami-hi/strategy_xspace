@@ -146,6 +146,7 @@ pub(crate) async fn minute_attached(
             risk_free_rates: &attached.risk_free_rates,
             registry: &registry,
             date,
+            ticks: &attached.ticks,
         };
         let minute = minute_day(&ask, &AtomicBool::new(false));
         (attached, minute)

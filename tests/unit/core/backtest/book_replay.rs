@@ -65,6 +65,7 @@ impl Replayed {
                 lot_sizes: &bench.lot_sizes,
                 charges: &bench.charges,
                 holidays: &[],
+                ticks: &[],
             },
             brokerage: None,
             model,

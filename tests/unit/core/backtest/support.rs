@@ -211,6 +211,7 @@ impl Bench {
                 lot_sizes: &self.lot_sizes,
                 charges: &self.charges,
                 holidays: &self.holidays,
+                ticks: &[],
             },
             catalogue,
             folder,

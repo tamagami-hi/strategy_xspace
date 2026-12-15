@@ -6,6 +6,7 @@ use crate::db::lot_days::{self, LotFile, LotRow, LotSource};
 use crate::db::lot_refresh::{keep_current, lock, system_event};
 use crate::db::settings;
 use crate::db::tables::TablesError;
+use crate::db::tick_sizes;
 use crate::jobs::lot_nse::{NseLots, contract_file, read_nse};
 use crate::jobs::runner::ARCHIVE_POLL;
 use aws_lc_rs::digest::{Digest, SHA256, digest};
@@ -345,10 +346,12 @@ impl LotDays {
         let source = import_source(file);
         let freezes =
             freeze_import::import(&mut transaction, file.day, &source, &lots.freezes, now).await?;
+        let ticks = tick_sizes::import(&mut transaction, file.day, &source, &lots.ticks).await?;
         let detail = json!({
             "date": date, "file": name, "sha256": sha256, "lots": rows.len(),
             "unequal": unequal_view(&lots), "disagreements": recorded.disagreements,
             "lot_sizes": recorded.lot_sizes, "freezes": freezes.view(&lots.freezes),
+            "ticks": tick_sizes::view(ticks, &lots.ticks),
         });
         audit::record(
             &mut transaction,

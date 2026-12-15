@@ -41,6 +41,7 @@ fn ask<'a>(
         risk_free_rates: &bench.rates,
         registry: &bench.registry,
         date,
+        ticks: &[],
     }
 }
 
@@ -97,6 +98,7 @@ pub(super) fn stepped(
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
             holidays: &bench.holidays,
+            ticks: &[],
         },
         brokerage: None,
         model: minute.model,

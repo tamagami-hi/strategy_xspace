@@ -253,6 +253,16 @@ freeze_quantities id bigserial, underlying text, instrument_kind text
                  -- never seeded: the lot import enters NSE's MaxTradQty - 1 day by day where it changes,
                  -- source 'nse <file> <date>' (SIM-30); a row the admin enters, source 'entered by <user>',
                  -- is never changed by the import
+tick_sizes       id bigserial, underlying text, instrument_kind text
+                 check (instrument_kind in ('index_option','index_future','stock_future','stock_option')),
+                 tick_paise bigint check (tick_paise >= 1), effective_from date, source text, note text
+                 unique (underlying, instrument_kind, effective_from)
+                 -- SIM-35, migration 0022: NSE's tick for an underlying and kind, never seeded and never
+                 -- entered by hand: the lot import enters the BidIntrvl every contract of the underlying
+                 -- and kind shares in each day's NSE_FO_contract file, where it differs from the row in
+                 -- force, source 'nse <file> <date>'; contracts that disagree or give none enter nothing
+                 -- and are named under ticks.unknown in nse_lots_read (the earlier row stands); the first
+                 -- start of the release reads every stored day once for them (nse_ticks_read)
 risk_free_rates  id bigserial, effective_from date unique,
                  rate_ppb bigint,                        -- the RBI repo rate, annual: 5.50% is 55000000 (ENG-8)
                  entered_by uuid null, entered_at timestamptz, note text,
@@ -309,7 +319,7 @@ Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and
 
 **`special_sessions`** starts empty and is entered by the admin (SIM-15). `ssp-app` and `ssp-feed` load its rows beside `market_sessions` as `SessionRow`s with `on_date` set, and `tables::session_in_force` takes the row dated on the date before any regular row, and never a dated row on another date, so a run, a replay, the margin walk, the minute table and the market-hours hold all read a special day's own hours. A special session on a weekend or a holiday makes that day a session for its exchange, for the hold and for a run over an archived day. `sessions_before`, `realised_vol`'s count of sessions, does not count it (Q-90's meanwhile). The Python worker's hold reads the table too. Runs, sweeps (walk-forwards among them) and views keep the include or leave-out choice in their own `special_sessions` columns; a hold-out's spend is a run and keeps its in the run's.
 
-**`exchange_holidays`** starts empty and is entered by the admin. The market-hours hold (PRJ-6), when the admin has it on, treats a weekday as a trading day for an exchange unless a row for that exchange lists it, and holds work while either exchange's session is open, so a holiday releases the hold only when both an `NSE` and a `BSE` row list it (PRJ-8); an empty table holds work on every weekday's session, the conservative reading. Past days come from the data (the calendar), never from this table. **`full_weekend_sessions`** starts empty too; `ssp-app` loads its rows into the same `HolidayRow` list with `kind` `full_session` (a holiday's `kind` is `holiday`), and every place that counts sessions counts them (SPEC-31, SPEC-35): `is_trading_day`, so session DTE, the market-hours hold, margin's session counts, SPEC-23's annualisation and lot coverage; a year counts as entered for session DTE only when it has a holiday row. The test stack's copy of the live admin tables carries it, when the dump holds it (`HELD_TABLES`). **`view/session_dte.json`** (SPEC-35) is written into a session run's view before its analysis (`keep_session_dte`), from `run.json`'s `session_dte` and `trade_session_dte`: `{"days": {date: n|null}, "trades": {trade_id: n|null}, "ssp_schema": 1}`. The worker reads it when present, so its DTE × weekday chart and the conditional `mean_dte` count sessions on a session run; the previous release never reads it.
+**`exchange_holidays`** starts empty and is entered by the admin. The market-hours hold (PRJ-6), when the admin has it on, treats a weekday as a trading day for an exchange unless a row for that exchange lists it, and holds work while either exchange's session is open, so a holiday releases the hold only when both an `NSE` and a `BSE` row list it (PRJ-8); an empty table holds work on every weekday's session, the conservative reading. Past days come from the data (the calendar), never from this table. **`full_weekend_sessions`** starts empty too; `ssp-app` loads its rows into the same `HolidayRow` list with `kind` `full_session` (a holiday's `kind` is `holiday`), and every place that counts sessions counts them (SPEC-31, SPEC-35): `is_trading_day`, so session DTE, the market-hours hold, margin's session counts, SPEC-23's annualisation and lot coverage; a year counts as entered for session DTE only when it has a holiday row. The test stack's copy of the live admin tables carries it, when the dump holds it (`HELD_TABLES`). **`view/session_dte.json`** (SPEC-35) is written into a session run's view before its analysis (`keep_session_dte`), from `run.json`'s `session_dte` and `trade_session_dte`: `{"days": {date: n|null}, "trades": {trade_id: n|null}, "ssp_schema": 1}`. The worker reads it when present, so its DTE × weekday chart and the conditional `mean_dte` count sessions on a session run; the previous release never reads it. **`view/fill_ticks.json`** (SIM-35, Q295) is written with every view, a run's base view and each adjustment's, `{"ticks": {fill_id: tick_paise}, "ssp_schema": 1}`, the tick each kept fill's slippage percentage landed on (`adjust::slippage::kept_ticks`); the worker's `cost_sensitivity` reads it when present and lands each level's moved price on it as the view does, so its levels agree with the view's own line; a view written before has none, and the previous release never reads it.
 
 ### Seeds
 
@@ -381,10 +391,12 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run
                                               written before has none, and the previous release ignores it (rule 9)
-      sale_floors.json                        an ohlc or hybrid run's tick for each option fill, a sale's and a purchase's
-                                              (SIM-27, G13, SIM-33): per fill_id, {tick_paise, source}: dhan (Dhan's
-                                              TICK_SIZE for the contract that day), nse_rule (NSE's rule, its start date
-                                              not known) or unknown (no price of the stock known at all: 1 paisa, Q213);
+      sale_floors.json                        every run's tick for each option and future fill, a sale's and a purchase's
+                                              (SIM-27, G13, SIM-33; per-second runs too from SIM-35, Q301): per fill_id,
+                                              {tick_paise, source}: dhan (Dhan's TICK_SIZE for the option that day, ohlc
+                                              and hybrid runs), nse (the tick_sizes row in force for the underlying and
+                                              kind, an NSE contract's only), nse_rule (NSE's rule for an option, its start
+                                              date not known) or unknown (no price of the stock known at all: 1 paisa, Q213);
                                               a view's slippage % lands each option price it moves on that tick, a
                                               purchase rounded up and a sale down, never a sale below it (SIM-26,
                                               SIM-33); a fill it does not name, of a per-second run or one written

@@ -58,8 +58,13 @@ fn a_recorded_tick_floors_its_sale_and_an_unrecorded_index_option_sale_floors_at
     );
     assert_eq!(
         floors.floor(&sold(7, 30), InstrumentKind::StockFuture),
+        Some(1)
+    );
+    assert_eq!(
+        floors.floor(&sold(8, 30), InstrumentKind::IndexFuture),
         None
     );
+    assert_eq!(floors.floor(&sold(7, 30), InstrumentKind::Equity), None);
     let bought = Fill {
         side: Side::Buy,
         ..sold(7, 30)
@@ -97,6 +102,14 @@ fn a_purchase_reads_its_recorded_tick_or_its_kinds_and_is_never_floored() {
     );
     assert_eq!(
         floors.tick_of(&bought(7), InstrumentKind::StockFuture),
+        Some(1)
+    );
+    assert_eq!(
+        floors.tick_of(&bought(8), InstrumentKind::StockFuture),
+        None
+    );
+    assert_eq!(
+        floors.tick_of(&bought(7), InstrumentKind::EquityIntraday),
         None
     );
     assert_eq!(floors.floor(&bought(7), InstrumentKind::StockOption), None);

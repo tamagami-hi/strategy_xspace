@@ -197,6 +197,39 @@ fn stored_settlement(fill: &Fill) -> Charged {
     }
 }
 
+pub fn fill_kinds(
+    trades: &[crate::results::trades::Trade],
+    by_id: &BTreeMap<u32, &Fill>,
+    run: InstrumentKind,
+) -> BTreeMap<u32, InstrumentKind> {
+    trades
+        .iter()
+        .flat_map(|trade| {
+            let exit = trade.exit_fill_id.and_then(|id| by_id.get(&id).copied());
+            let kind = trade_kind(trade, exit, run);
+            [Some(trade.entry_fill_id), trade.exit_fill_id]
+                .into_iter()
+                .flatten()
+                .map(move |fill| (fill, kind))
+        })
+        .collect()
+}
+
+pub fn kept_ticks(
+    fills: &[&Fill],
+    kinds: &BTreeMap<u32, InstrumentKind>,
+    run: InstrumentKind,
+    floors: &SaleFloors,
+) -> BTreeMap<u32, i64> {
+    fills
+        .iter()
+        .filter_map(|fill| {
+            let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run);
+            Some((fill.fill_id, fill_tick(fill, kind, floors)?))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/adjust/slippage.rs"]
 mod tests;

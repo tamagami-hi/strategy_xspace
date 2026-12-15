@@ -38,6 +38,7 @@ pub mod sweep_best;
 pub mod sweep_delete;
 pub mod sweeps;
 pub mod tables;
+pub mod tick_sizes;
 pub mod trials;
 pub mod usage;
 pub mod users;

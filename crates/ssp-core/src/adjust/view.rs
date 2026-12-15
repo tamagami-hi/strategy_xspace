@@ -1,6 +1,6 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
-use super::slippage::{Booked, Percentage, book, fill_tick, trade_kind};
+use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -61,6 +61,7 @@ pub struct Adjusted {
     pub record: ViewRecord,
     pub metrics: Metrics,
     pub positions: Vec<Position>,
+    pub fill_ticks: BTreeMap<u32, i64>,
 }
 
 pub fn base_settings(document: &Document) -> Settings {
@@ -125,23 +126,13 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|fill| (fill.fill_id, fill))
         .collect();
-    let kinds: BTreeMap<u32, InstrumentKind> = stored
-        .trades
-        .iter()
-        .flat_map(|trade| {
-            let exit = trade.exit_fill_id.and_then(|id| by_id.get(&id).copied());
-            let kind = trade_kind(trade, exit, run.kind);
-            [Some(trade.entry_fill_id), trade.exit_fill_id]
-                .into_iter()
-                .flatten()
-                .map(move |fill| (fill, kind))
-        })
-        .collect();
+    let kinds = fill_kinds(stored.trades, &by_id, run.kind);
+    let fill_ticks = kept_ticks(&fills, &kinds, run.kind, &run.floors);
     let booked: BTreeMap<u32, Booked> = fills
         .iter()
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
-            let tick = fill_tick(fill, kind, &run.floors);
+            let tick = fill_ticks.get(&fill.fill_id).copied();
             let exchange = run.charged_on(fill);
             let booked = book(fill, percentage, &run.tables, exchange, kind, tick);
             (fill.fill_id, booked)
@@ -221,6 +212,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         record,
         metrics,
         positions: counted.rows,
+        fill_ticks,
     }
 }
 

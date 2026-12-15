@@ -74,7 +74,7 @@ pub(super) fn simulated(
         .filter(|date| !split.on_candles.contains(date))
         .copied()
         .collect();
-    let ticks = sale_ticks(candles, &applied, &run_dates)?;
+    let ticks = sale_ticks(candles, &applied, &run_dates, input.tables.ticks)?;
     let documents = std::slice::from_ref(&applied);
     let origin = applied
         .filters

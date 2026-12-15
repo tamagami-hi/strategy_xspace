@@ -32,13 +32,20 @@ impl SaleFloors {
     }
 
     pub fn tick_of(&self, fill: &Fill, kind: InstrumentKind) -> Option<i64> {
-        if !kind.is_option() {
-            return None;
-        }
-        match self.floors.get(&fill.fill_id) {
-            Some(floor) => Some(floor.tick_paise),
-            None if kind == InstrumentKind::IndexOption => Some(OPTION_TICK_PAISE),
-            None => Some(NSE_FINE_TICK_PAISE),
+        let recorded = self.floors.get(&fill.fill_id);
+        match kind {
+            InstrumentKind::IndexFuture | InstrumentKind::StockFuture => {
+                recorded.map(|floor| floor.tick_paise)
+            }
+            InstrumentKind::IndexOption => {
+                Some(recorded.map_or(OPTION_TICK_PAISE, |floor| floor.tick_paise))
+            }
+            InstrumentKind::StockOption => {
+                Some(recorded.map_or(NSE_FINE_TICK_PAISE, |floor| floor.tick_paise))
+            }
+            InstrumentKind::Equity
+            | InstrumentKind::EquityIntraday
+            | InstrumentKind::EquityDelivery => None,
         }
     }
 

@@ -2,7 +2,7 @@ use crate::candles::stock_price::StockPrices;
 use crate::exchange::Exchange;
 use crate::results::trades::OptionType;
 use crate::sim::quote::Instrument;
-use crate::tables::InstrumentKind;
+use crate::tables::{InstrumentKind, in_force};
 use csv::{ByteRecord, ReaderBuilder};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -33,6 +33,7 @@ const OPTIONS: [&str; 2] = ["OPTIDX", "OPTSTK"];
 #[serde(rename_all = "snake_case")]
 pub enum TickSource {
     Dhan,
+    Nse,
     NseRule,
     Unknown,
 }
@@ -41,6 +42,7 @@ impl TickSource {
     pub fn name(self) -> &'static str {
         match self {
             Self::Dhan => "dhan",
+            Self::Nse => "nse",
             Self::NseRule => "nse_rule",
             Self::Unknown => "unknown",
         }
@@ -48,7 +50,7 @@ impl TickSource {
 
     pub fn note(self) -> Option<&'static str> {
         match self {
-            Self::Dhan => None,
+            Self::Dhan | Self::Nse => None,
             Self::NseRule => Some("NSE's rule, its start date not known"),
             Self::Unknown => Some("tick unknown: floored at 1 paisa"),
         }
@@ -61,12 +63,22 @@ pub struct SaleFloor {
     pub source: TickSource,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TickRow {
+    pub id: i64,
+    pub underlying: String,
+    pub instrument_kind: InstrumentKind,
+    pub tick_paise: i64,
+    pub effective_from: Date,
+}
+
 type Listed = (OptionType, i64, Date);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SaleTicks {
     days: BTreeMap<Date, HashMap<Listed, i64>>,
     prices: Option<StockPrices>,
+    nse: Vec<TickRow>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -198,10 +210,20 @@ impl SaleTicks {
     pub const EMPTY: Self = Self {
         days: BTreeMap::new(),
         prices: None,
+        nse: Vec::new(),
     };
 
     pub fn with_prices(self, prices: Option<StockPrices>) -> Self {
         Self { prices, ..self }
+    }
+
+    pub fn with_nse(self, rows: &[TickRow], underlying: &str) -> Self {
+        let nse = rows
+            .iter()
+            .filter(|row| row.underlying == underlying)
+            .cloned()
+            .collect();
+        Self { nse, ..self }
     }
 
     pub fn price_of(&self, date: Date, second: u64, spot: Option<i64>) -> Option<i64> {
@@ -220,7 +242,10 @@ impl SaleTicks {
                 days.insert(*date, held);
             }
         }
-        Ok(Self { days, prices: None })
+        Ok(Self {
+            days,
+            ..Self::EMPTY
+        })
     }
 
     pub fn floor(
@@ -230,18 +255,23 @@ impl SaleTicks {
         exchange: Exchange,
         underlying_paise: Option<i64>,
     ) -> Option<SaleFloor> {
-        let (side, strike_paise, expiry) = instrument.option_details()?;
-        let listed = self
-            .days
-            .get(&date)
-            .and_then(|held| held.get(&(side, strike_paise, expiry)));
-        if let Some(tick_paise) = listed {
+        let kind = instrument.kind();
+        if let Some(tick_paise) = self.listed(date, instrument) {
             return Some(SaleFloor {
-                tick_paise: *tick_paise,
+                tick_paise,
                 source: TickSource::Dhan,
             });
         }
-        let floor = match nse_rule(instrument.kind(), exchange, underlying_paise) {
+        if let Some(tick_paise) = self.nse_tick(date, instrument, exchange) {
+            return Some(SaleFloor {
+                tick_paise,
+                source: TickSource::Nse,
+            });
+        }
+        if !kind.is_option() {
+            return None;
+        }
+        let floor = match nse_rule(kind, exchange, underlying_paise) {
             Some(tick_paise) => SaleFloor {
                 tick_paise,
                 source: TickSource::NseRule,
@@ -252,6 +282,26 @@ impl SaleTicks {
             },
         };
         Some(floor)
+    }
+
+    fn listed(&self, date: Date, instrument: &Instrument) -> Option<i64> {
+        let (side, strike_paise, expiry) = instrument.option_details()?;
+        let held = self.days.get(&date)?;
+        held.get(&(side, strike_paise, expiry)).copied()
+    }
+
+    fn nse_tick(&self, date: Date, instrument: &Instrument, exchange: Exchange) -> Option<i64> {
+        if instrument.charged_on(exchange) != Exchange::Nse {
+            return None;
+        }
+        let kind = instrument.kind();
+        let row = in_force(
+            &self.nse,
+            |row| row.instrument_kind == kind,
+            |row| row.effective_from,
+            date,
+        )?;
+        Some(row.tick_paise)
     }
 }
 

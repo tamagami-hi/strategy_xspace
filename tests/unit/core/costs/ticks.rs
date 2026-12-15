@@ -162,3 +162,161 @@ fn a_tick_or_strike_that_is_not_whole_paise_leaves_the_contract_to_the_rule() {
     assert_eq!(floor(800, OptionType::Ce), ruled);
     assert_eq!(floor(812, OptionType::Pe), ruled);
 }
+
+fn tick_row(
+    id: i64,
+    underlying: &str,
+    kind: InstrumentKind,
+    tick_paise: i64,
+    from: Date,
+) -> TickRow {
+    TickRow {
+        id,
+        underlying: underlying.to_string(),
+        instrument_kind: kind,
+        tick_paise,
+        effective_from: from,
+    }
+}
+
+fn future(symbol: &str, exchange: Option<Exchange>) -> Instrument {
+    let contract = match exchange {
+        None => crate::sim::quote::Contract::IndexFuture {
+            symbol: symbol.to_string(),
+            expiry: EXPIRY,
+        },
+        Some(exchange) => crate::sim::quote::Contract::StockFuture {
+            symbol: symbol.to_string(),
+            expiry: EXPIRY,
+            exchange,
+        },
+    };
+    Instrument {
+        security_id: 40,
+        contract,
+    }
+}
+
+#[test]
+fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_before_the_rule() {
+    let rows = [
+        tick_row(
+            1,
+            "BANKNIFTY",
+            InstrumentKind::IndexFuture,
+            20,
+            date!(2026 - 12 - 01),
+        ),
+        tick_row(2, "BANKNIFTY", InstrumentKind::IndexFuture, 10, LISTED),
+        tick_row(
+            3,
+            "NIFTY",
+            InstrumentKind::IndexFuture,
+            5,
+            date!(2026 - 12 - 01),
+        ),
+        tick_row(
+            4,
+            "BANKNIFTY",
+            InstrumentKind::IndexOption,
+            5,
+            date!(2026 - 12 - 01),
+        ),
+        tick_row(
+            5,
+            "IDEA",
+            InstrumentKind::StockFuture,
+            1,
+            date!(2026 - 12 - 01),
+        ),
+        tick_row(
+            6,
+            "IDEA",
+            InstrumentKind::StockOption,
+            5,
+            date!(2026 - 12 - 01),
+        ),
+    ];
+    let nse = |tick_paise| {
+        Some(SaleFloor {
+            tick_paise,
+            source: TickSource::Nse,
+        })
+    };
+    let index = SaleTicks::default().with_nse(&rows, "BANKNIFTY");
+    let banknifty = future("BANKNIFTY", None);
+    assert_eq!(
+        index.floor(LISTED, &banknifty, Exchange::Nse, None),
+        nse(10)
+    );
+    let day_before = date!(2026 - 12 - 10);
+    assert_eq!(
+        index.floor(day_before, &banknifty, Exchange::Nse, None),
+        nse(20)
+    );
+    assert_eq!(
+        index.floor(date!(2026 - 11 - 30), &banknifty, Exchange::Nse, None),
+        None
+    );
+    let put = Instrument::option(72, OptionType::Pe, 5_000_000, EXPIRY);
+    assert_eq!(index.floor(LISTED, &put, Exchange::Nse, None), nse(5));
+    assert_eq!(
+        index
+            .floor(LISTED, &put, Exchange::Bse, None)
+            .map(|f| f.source),
+        Some(TickSource::NseRule)
+    );
+    let folder = kept(&[row("NSE", "OPTSTK", "IDEA", "8.00000", "CE", "1.0000")]);
+    let stock = SaleTicks::read(folder.path(), &[LISTED], Exchange::Nse, "IDEA")
+        .unwrap()
+        .with_nse(&rows, "IDEA");
+    let dhan = Some(SaleFloor {
+        tick_paise: 1,
+        source: TickSource::Dhan,
+    });
+    assert_eq!(
+        stock.floor(
+            LISTED,
+            &stock_option(800, OptionType::Ce),
+            Exchange::Nse,
+            Some(30_000)
+        ),
+        dhan
+    );
+    assert_eq!(
+        stock.floor(
+            LISTED,
+            &stock_option(950, OptionType::Ce),
+            Exchange::Nse,
+            Some(30_000)
+        ),
+        nse(5)
+    );
+    assert_eq!(
+        stock.floor(
+            LISTED,
+            &future("IDEA", Some(Exchange::Nse)),
+            Exchange::Nse,
+            None
+        ),
+        nse(1)
+    );
+    assert_eq!(
+        stock.floor(
+            LISTED,
+            &future("IDEA", Some(Exchange::Bse)),
+            Exchange::Nse,
+            None
+        ),
+        None
+    );
+    let equity = Instrument {
+        security_id: 9,
+        contract: crate::sim::quote::Contract::EquityIntraday {
+            symbol: "IDEA".to_string(),
+        },
+    };
+    assert_eq!(stock.floor(LISTED, &equity, Exchange::Nse, None), None);
+    assert_eq!(TickSource::Nse.name(), "nse");
+    assert_eq!(TickSource::Nse.note(), None);
+}

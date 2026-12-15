@@ -38,6 +38,7 @@ fn the_same(symbol: &str, legs: Value) -> Ran {
         risk_free_rates: &bench.rates,
         registry: &bench.registry,
         date: DAY,
+        ticks: &[],
     };
     let minute = minute_day(&ask, &AtomicBool::new(false)).unwrap();
     assert!(minute.minute_rows.is_empty());

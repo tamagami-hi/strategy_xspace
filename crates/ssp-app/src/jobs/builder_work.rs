@@ -139,6 +139,7 @@ impl Work {
                 lot_sizes: &tables.lot_sizes,
                 charges: &tables.charges,
                 holidays: &tables.holidays,
+                ticks: &tables.ticks,
             },
             catalogue,
             folder: &self.folder,

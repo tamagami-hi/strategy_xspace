@@ -1,7 +1,8 @@
 use crate::db::audit;
 use crate::db::freeze_import;
 use crate::db::lot_refresh::system_event;
-use crate::db::settings::{self, NSE_FREEZES_READ};
+use crate::db::settings::{self, NSE_FREEZES_READ, NSE_TICKS_READ};
+use crate::db::tick_sizes;
 use crate::jobs::lot_days::{Found, LotDays, Seens, import_source, read_file, stored_files};
 use crate::jobs::lot_nse::NseLots;
 use serde_json::{Value, json};
@@ -25,9 +26,18 @@ fn every_file(span: &Path, seen: &mut Seens) -> Vec<Read> {
     }
 }
 
+#[derive(Default)]
+struct Passed {
+    freezes: Vec<Value>,
+    ticks: Vec<Value>,
+    refused: Vec<Value>,
+}
+
 impl LotDays {
     pub async fn read_freezes(&self, span: &Path, seen: &mut Seens) -> anyhow::Result<()> {
-        if settings::nse_freezes_read(&self.pool).await? {
+        let freezes_due = !settings::nse_freezes_read(&self.pool).await?;
+        let ticks_due = !settings::nse_ticks_read(&self.pool).await?;
+        if !freezes_due && !ticks_due {
             return Ok(());
         }
         let (span, mut known) = (span.to_path_buf(), std::mem::take(seen));
@@ -42,35 +52,50 @@ impl LotDays {
         }
         let now = self.clock.now();
         let mut transaction = self.pool.begin().await?;
-        let (mut days, mut refused) = (Vec::<Value>::new(), Vec::<Value>::new());
+        let mut passed = Passed::default();
         for (file, lots) in &read {
             let date = file.day.to_string();
-            match lots {
-                Ok((_, lots)) => {
-                    let source = import_source(file);
-                    let imported = freeze_import::import(
-                        &mut transaction,
-                        file.day,
-                        &source,
-                        &lots.freezes,
-                        now,
-                    )
-                    .await?;
-                    let mut day = imported.view(&lots.freezes);
-                    day["date"] = json!(date);
-                    days.push(day);
+            let lots = match lots {
+                Ok((_, lots)) => lots,
+                Err(error) => {
+                    passed.refused.push(json!({ "date": date, "error": error }));
+                    continue;
                 }
-                Err(error) => refused.push(json!({ "date": date, "error": error })),
+            };
+            let source = import_source(file);
+            if freezes_due {
+                let imported =
+                    freeze_import::import(&mut transaction, file.day, &source, &lots.freezes, now)
+                        .await?;
+                let mut day = imported.view(&lots.freezes);
+                day["date"] = json!(date);
+                passed.freezes.push(day);
+            }
+            if ticks_due {
+                let added =
+                    tick_sizes::import(&mut transaction, file.day, &source, &lots.ticks).await?;
+                let mut day = tick_sizes::view(added, &lots.ticks);
+                day["date"] = json!(date);
+                passed.ticks.push(day);
             }
         }
-        let detail = json!({ "days": days, "refused": refused });
-        audit::record(
-            &mut transaction,
-            &system_event("nse_freezes_read", detail),
-            now,
-        )
-        .await?;
-        settings::set_true(&mut transaction, NSE_FREEZES_READ, now).await?;
+        let passes = [
+            (
+                freezes_due,
+                "nse_freezes_read",
+                NSE_FREEZES_READ,
+                passed.freezes,
+            ),
+            (ticks_due, "nse_ticks_read", NSE_TICKS_READ, passed.ticks),
+        ];
+        for (due, event, key, days) in passes {
+            if !due {
+                continue;
+            }
+            let detail = json!({ "days": days, "refused": passed.refused });
+            audit::record(&mut transaction, &system_event(event, detail), now).await?;
+            settings::set_true(&mut transaction, key, now).await?;
+        }
         transaction.commit().await?;
         Ok(())
     }

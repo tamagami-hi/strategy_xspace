@@ -15,6 +15,7 @@ use ssp_core::calendar::market::Unannualised;
 use ssp_core::catalogue::object::Reason;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::freeze::{FreezeRow, Freezes};
+use ssp_core::costs::ticks::TickRow;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
 use ssp_core::registry::table::Registry;
@@ -49,6 +50,7 @@ pub struct Attached {
     pub charges: Vec<ChargeRow>,
     pub plan: Option<(String, Vec<BrokeragePlanRow>)>,
     pub freezes: Vec<FreezeRow>,
+    pub ticks: Vec<TickRow>,
     pub risk_free_rates: Vec<RiskFreeRateRow>,
     pub market_rows: Vec<MarketRow>,
     pub minute_rows: Vec<MinuteRow>,
@@ -211,6 +213,7 @@ fn setup_of<'a>(
             lot_sizes: &attached.lot_sizes,
             charges: &attached.charges,
             holidays: &attached.holidays,
+            ticks: &attached.ticks,
         },
         brokerage: plan_of(attached),
         model: attached.model,

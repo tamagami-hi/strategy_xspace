@@ -20,7 +20,6 @@ use crate::expr::{ExtraColumn, Program};
 
 use crate::registry::minutes::Pricing;
 use crate::results::candles::CANDLE_FILLS_FILE;
-use crate::results::floors::{SALE_FLOORS_FILE, SaleFloors};
 use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
@@ -168,10 +167,6 @@ pub(super) fn finished(
         ),
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
-    let floors = SaleFloors {
-        floors: simulated.floors.clone(),
-    };
-    write_json(&input.folder.join(SALE_FLOORS_FILE), &floors)?;
     Ok(RunSummary {
         days_total: record.days_total,
         days_traded: record.days_traded,
@@ -295,7 +290,7 @@ fn simulate_on_candles(
         },
     });
     let surveyed = survey(source, (&mut days, input.registry), profile, stop)?;
-    let ticks = sale_ticks(candles, document, &days.run_dates())?;
+    let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
         in_run: None,

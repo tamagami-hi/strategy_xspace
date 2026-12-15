@@ -1,6 +1,8 @@
 use crate::admin::lots::valid_underlying;
 use crate::jobs::lot_master::{Contract, whole_lot};
-use crate::jobs::nse_freeze::{FreezeKey, FreezeReading, MAX_TRADE_QTY, NseFreezes};
+use crate::jobs::nse_freeze::{
+    BID_INTERVAL, FreezeKey, KindReading, MAX_TRADE_QTY, NseFreezes, NseTicks, freeze_of, tick_of,
+};
 use csv::{ByteRecord, ReaderBuilder};
 use ssp_core::span::elm::stored::indian;
 use ssp_core::tables::InstrumentKind;
@@ -30,6 +32,7 @@ pub struct NseLots {
     pub contracts: BTreeMap<Contract, i32>,
     pub unequal: BTreeSet<Contract>,
     pub freezes: NseFreezes,
+    pub ticks: NseTicks,
 }
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
@@ -68,6 +71,7 @@ pub enum NseError {
 struct Columns {
     found: [usize; COLUMNS.len()],
     max_trade_qty: Option<usize>,
+    bid_interval: Option<usize>,
 }
 
 struct Row<'a> {
@@ -76,6 +80,7 @@ struct Row<'a> {
     lot: &'a str,
     new_lot: &'a str,
     max_trade_qty: Option<&'a str>,
+    bid_interval: Option<&'a str>,
 }
 
 pub fn contract_file(date: Date) -> String {
@@ -89,6 +94,11 @@ fn expiry_of(text: &str) -> Option<Date> {
         .map(OffsetDateTime::date)
 }
 
+fn optional(record: &ByteRecord, column: Option<usize>) -> Option<&str> {
+    let cell = record.get(column?)?;
+    from_utf8(cell).ok().map(str::trim)
+}
+
 impl Columns {
     fn of(header: &ByteRecord) -> Result<Self, NseError> {
         let position = |name: &str| {
@@ -100,10 +110,10 @@ impl Columns {
         for (place, name) in found.iter_mut().zip(COLUMNS) {
             *place = position(name).ok_or(NseError::NoColumn(name))?;
         }
-        let max_trade_qty = position(MAX_TRADE_QTY);
         Ok(Self {
             found,
-            max_trade_qty,
+            max_trade_qty: position(MAX_TRADE_QTY),
+            bid_interval: position(BID_INTERVAL),
         })
     }
 
@@ -157,11 +167,8 @@ impl Columns {
             contract,
             lot: self.text(record, 3, line)?,
             new_lot: self.text(record, 4, line)?,
-            max_trade_qty: self
-                .max_trade_qty
-                .and_then(|column| record.get(column))
-                .and_then(|cell| from_utf8(cell).ok())
-                .map(str::trim),
+            max_trade_qty: optional(record, self.max_trade_qty),
+            bid_interval: optional(record, self.bid_interval),
         }))
     }
 }
@@ -205,7 +212,8 @@ pub fn read_nse(source: impl Read) -> Result<NseLots, NseError> {
         .map_err(|error| NseError::Unread(error.to_string()))?;
     let columns = Columns::of(header)?;
     let mut lots = NseLots::default();
-    let mut freezes = FreezeReading::default();
+    let mut freezes = KindReading::default();
+    let mut ticks = KindReading::default();
     let mut seen = BTreeSet::new();
     let mut record = ByteRecord::new();
     while reader
@@ -218,7 +226,8 @@ pub fn read_nse(source: impl Read) -> Result<NseLots, NseError> {
                 underlying: row.contract.underlying.clone(),
                 kind: row.contract.kind,
             };
-            freezes.hold(key, row.max_trade_qty);
+            freezes.hold(key.clone(), row.max_trade_qty.and_then(freeze_of));
+            ticks.hold(key, row.bid_interval.and_then(tick_of));
             lots.hold(row)?;
         }
     }
@@ -228,7 +237,8 @@ pub fn read_nse(source: impl Read) -> Result<NseLots, NseError> {
     for contract in &lots.unequal {
         lots.contracts.remove(contract);
     }
-    lots.freezes = freezes.read();
+    lots.freezes = freezes.freezes();
+    lots.ticks = ticks.ticks();
     Ok(lots)
 }
 

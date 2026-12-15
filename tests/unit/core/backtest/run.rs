@@ -21,8 +21,9 @@ use serde_json::Value;
 use std::path::Path;
 use time::macros::date;
 
-const ALL_FILES: [&str; 15] = [
+const ALL_FILES: [&str; 17] = [
     "analysis/base/view/daily.parquet",
+    "analysis/base/view/fill_ticks.json",
     "analysis/base/view/metrics.json",
     "analysis/base/view/positions.parquet",
     "analysis/base/view/trades.parquet",
@@ -36,6 +37,7 @@ const ALL_FILES: [&str; 15] = [
     "metrics.json",
     "path.parquet",
     "run.json",
+    "sale_floors.json",
     "trades.parquet",
 ];
 
@@ -92,6 +94,17 @@ fn a_run_writes_its_files_and_each_reads_back_with_ssp_schema_1() {
     let equity: Vec<EquityPoint> = read_table(&at(EQUITY_FILE)).unwrap();
     let events: Vec<Event> = read_table(&at(EVENTS_FILE)).unwrap();
     assert_eq!((fills.len(), trades.len(), days.len()), (4, 2, 1));
+    let floors = crate::results::floors::SaleFloors::read(folder.path()).unwrap();
+    let ruled = crate::results::floors::FillFloor {
+        tick_paise: 5,
+        source: crate::costs::ticks::TickSource::NseRule,
+    };
+    let every = fills.iter().map(|fill| (fill.fill_id, ruled)).collect();
+    assert_eq!(floors.floors, every);
+    let ticks: crate::results::view::FillTicks =
+        read_json(&view_dir(folder.path()).join("fill_ticks.json")).unwrap();
+    let five = fills.iter().map(|fill| (fill.fill_id, 5)).collect();
+    assert_eq!(ticks.ticks, five);
     assert_eq!(days[0].status, DayStatus::Traded);
     assert_eq!(
         equity.first().map(|point| point.ts),

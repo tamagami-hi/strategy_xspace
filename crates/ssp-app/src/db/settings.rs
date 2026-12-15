@@ -22,6 +22,7 @@ pub const MARKET_HOURS_HOLD: &str = "market_hours_hold";
 pub const STOCK_OPTION_ROWS: &str = "stock_option_rows_seeded";
 pub const NSE_LOTS_REREAD: &str = "nse_lots_reread";
 pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
+pub const NSE_TICKS_READ: &str = "nse_ticks_read";
 pub const DEFAULT_QUEUED: i64 = 50;
 pub const KEYS: [&str; 9] = [
     CACHE_BUDGET,
@@ -67,6 +68,10 @@ pub async fn nse_lots_reread<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<
 
 pub async fn nse_freezes_read<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
     is_true(executor, NSE_FREEZES_READ).await
+}
+
+pub async fn nse_ticks_read<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
+    is_true(executor, NSE_TICKS_READ).await
 }
 
 pub async fn set_true(

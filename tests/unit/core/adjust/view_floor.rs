@@ -33,3 +33,12 @@ fn a_view_of_any_run_never_takes_an_option_sale_below_its_floor() {
         Some((sale - 5) as i128 * 65 * NANO)
     );
 }
+
+#[test]
+fn a_view_names_the_tick_each_kept_fill_s_percentage_landed_on() {
+    let viewed = viewed();
+    let trade = &viewed.trades[0].trade;
+    let exit = trade.exit_fill_id.unwrap();
+    let expected = BTreeMap::from([(trade.entry_fill_id, 5), (exit, 5)]);
+    assert_eq!(viewed.fill_ticks, expected);
+}

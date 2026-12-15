@@ -82,6 +82,7 @@ fn run(
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
             holidays: &bench.holidays,
+            ticks: &[],
         },
         catalogue: &catalogue,
         folder: scratch.path(),

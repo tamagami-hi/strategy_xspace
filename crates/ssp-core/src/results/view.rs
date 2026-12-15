@@ -13,6 +13,12 @@ use time::Date;
 
 pub const VIEW_DIR: &str = "view";
 pub const VIEW_FILE: &str = "view.json";
+pub const FILL_TICKS_FILE: &str = "fill_ticks.json";
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FillTicks {
+    pub ticks: BTreeMap<u32, i64>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewDay {

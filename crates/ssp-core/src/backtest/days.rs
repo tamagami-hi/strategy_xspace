@@ -90,6 +90,14 @@ pub fn simulate_wave(
         .documents
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
+    let owned = wave.ticks.is_none().then(|| {
+        let name = super::matrix::name(document);
+        SaleTicks::EMPTY.with_nse(input.tables.ticks, name)
+    });
+    let wave = &Wave {
+        ticks: wave.ticks.or(owned.as_ref()),
+        ..*wave
+    };
     let days = match super::matrix::source_kind(document) {
         Some(kind) if !super::matrix::trades_options(document) => super::matrix::days(input, kind)?,
         _ => run_days(input, traded_underlying(document)?.0)?,

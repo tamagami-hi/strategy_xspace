@@ -157,6 +157,7 @@ impl Sweeper {
                     lot_sizes: &tables.lot_sizes,
                     charges: &tables.charges,
                     holidays: &tables.holidays,
+                    ticks: &tables.ticks,
                 },
                 catalogue: &source.catalogue,
                 folder: &parent,

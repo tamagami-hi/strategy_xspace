@@ -155,6 +155,7 @@ impl HybridBench {
                 lot_sizes: &bench.lot_sizes,
                 charges: &bench.charges,
                 holidays: &bench.holidays,
+                ticks: &[],
             },
             catalogue: &seconds,
             folder,

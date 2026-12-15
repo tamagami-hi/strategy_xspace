@@ -8,13 +8,14 @@ use crate::results::entry_iv::ENTRY_IV_FILE;
 use crate::results::equity::EQUITY_FILE;
 use crate::results::events::EVENTS_FILE;
 use crate::results::fills::FILLS_FILE;
+use crate::results::floors::{SALE_FLOORS_FILE, SaleFloors};
 use crate::results::json::write_json;
 use crate::results::orders::{BROKERAGE_ORDERS_FILE, BrokerageOrders};
 use crate::results::path::PATH_FILE;
 use crate::results::positions::POSITIONS_FILE;
 use crate::results::table::write_table;
 use crate::results::trades::TRADES_FILE;
-use crate::results::view::{VIEW_DIR, VIEW_FILE};
+use crate::results::view::{FILL_TICKS_FILE, FillTicks, VIEW_DIR, VIEW_FILE};
 use std::fs;
 use std::path::Path;
 
@@ -42,6 +43,10 @@ fn write_base_view(folder: &Path, base: &Adjusted) -> Result<(), ResultsError> {
     write_table(&view.join(TRADES_FILE), &base.trades)?;
     write_table(&view.join(POSITIONS_FILE), &base.positions)?;
     write_json(&view.join(METRICS_FILE), &base.metrics)?;
+    let ticks = FillTicks {
+        ticks: base.fill_ticks.clone(),
+    };
+    write_json(&view.join(FILL_TICKS_FILE), &ticks)?;
     Ok(())
 }
 
@@ -62,6 +67,10 @@ pub fn write_run(
         fills: simulated.brokerage_orders.clone(),
     };
     write_json(&folder.join(BROKERAGE_ORDERS_FILE), &orders)?;
+    let floors = SaleFloors {
+        floors: simulated.floors.clone(),
+    };
+    write_json(&folder.join(SALE_FLOORS_FILE), &floors)?;
     write_json(&folder.join(RUN_FILE), record)?;
     write_json(&folder.join(METRICS_FILE), &base.metrics)?;
     write_base_view(folder, base)

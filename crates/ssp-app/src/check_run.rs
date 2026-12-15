@@ -242,6 +242,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
             lot_sizes: &rows.lot_sizes,
             charges: &rows.charges,
             holidays: &rows.holidays,
+            ticks: &[],
         },
         catalogue: &catalogues.run,
         folder: partial.path(),

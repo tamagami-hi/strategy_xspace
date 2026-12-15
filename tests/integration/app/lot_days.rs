@@ -21,6 +21,7 @@ mod rederived;
 mod reread;
 mod routes;
 mod standing;
+mod ticks;
 
 pub const NSE_FIXTURE: &str = include_str!("../../fixtures/lot_days/NSE_FO_contract_29102026.csv");
 const SECONDS_BEFORE_1980: i64 = 315_532_800;
