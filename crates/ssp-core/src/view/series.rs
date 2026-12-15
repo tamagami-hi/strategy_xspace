@@ -119,16 +119,19 @@ fn matrix_samples(
     (0..day.len())
         .map(|frame| {
             let selected = row.and_then(|row| leg(day, frame, row).map(|leg| (row, leg)));
+            let volume = selected.and_then(|(row, leg)| {
+                let traded =
+                    day.holds(VOLUME) && !(kind == MatrixKind::IndexFno && leg == Leg::Spot);
+                traded
+                    .then(|| day.quantity(frame, row, leg, QuantityField::Volume))
+                    .flatten()
+            });
             Sample {
                 second: day.second(frame),
-                ltp: selected.and_then(|(row, leg)| day.price(frame, row, leg, PriceField::Ltp)),
-                volume: selected.and_then(|(row, leg)| {
-                    let traded =
-                        day.holds(VOLUME) && !(kind == MatrixKind::IndexFno && leg == Leg::Spot);
-                    traded
-                        .then(|| day.quantity(frame, row, leg, QuantityField::Volume))
-                        .flatten()
-                }),
+                ltp: selected
+                    .and_then(|(row, leg)| day.price(frame, row, leg, PriceField::Ltp))
+                    .filter(|_| volume != Some(0)),
+                volume,
             }
         })
         .collect()

@@ -206,3 +206,30 @@ fn a_straddle_s_bars_are_derived_from_its_one_series_while_its_strike_moves() {
         ]
     );
 }
+
+#[test]
+fn a_straddle_is_unknown_while_either_leg_has_not_traded_today() {
+    use crate::archive::support::{Cell, cell_frame};
+    let leg = |ltp, volume| Cell {
+        ltp,
+        oi: 1_000,
+        volume,
+        bid: ltp - 10,
+        ask: ltp + 10,
+    };
+    let (_root, day) = ltp_day(&[
+        cell_frame(
+            FIRST_MS,
+            2_500_100,
+            &[(2_500_000, leg(9_000, 0), leg(9_500, 40))],
+        ),
+        cell_frame(
+            FIRST_MS + 1_000,
+            2_500_100,
+            &[(2_500_000, leg(9_100, 5), leg(9_400, 41))],
+        ),
+    ]);
+    assert_eq!(straddle_at(&day, 0, 0), None);
+    assert_eq!(straddle_at(&day, 1, 0), Some(18_500));
+    assert_eq!(cheapest_straddle(&day, 0), None);
+}

@@ -73,6 +73,13 @@ impl<'v> MatrixSnapshot<'v> {
         self.day.quantity(self.frame, row, leg, field)
     }
 
+    pub fn traded_price(&self, row: usize, leg: Leg, field: PriceField) -> Option<i64> {
+        let index_spot = self.kind() == MatrixKind::IndexFno && leg == Leg::Spot;
+        let volume = self.held_quantity(row, leg, QuantityField::Volume);
+        let untraded = field == PriceField::Ltp && !index_spot && volume == Some(0);
+        self.price(row, leg, field).filter(|_| !untraded)
+    }
+
     pub fn held_quantity(&self, row: usize, leg: Leg, field: QuantityField) -> Option<u64> {
         self.day
             .holds(Column::Quantity(field))

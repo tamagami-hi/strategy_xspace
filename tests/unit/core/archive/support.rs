@@ -56,6 +56,7 @@ pub struct Cell {
 pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<u8> {
     let cell = |ltp| Cell {
         ltp,
+        volume: i64::from(ltp != 0),
         ..Cell::default()
     };
     let cells: Vec<_> = rows

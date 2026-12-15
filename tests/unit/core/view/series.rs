@@ -268,3 +268,29 @@ fn an_untraded_option_s_sample_has_no_ltp_since_it_is_yesterday_s_close() {
         [(Some(9_000), Some(40)), (Some(9_000), Some(40))]
     );
 }
+
+#[test]
+fn an_untraded_future_s_sample_has_no_ltp_since_it_is_yesterday_s_close() {
+    let root = three_roots();
+    let sources = Sources {
+        archive: root.path().to_path_buf(),
+        chain: None,
+        matrices: vec![MatrixSource {
+            kind: MatrixKind::Stocks,
+            symbols: vec!["M&M".into()],
+            columns: WIRE_ORDER.to_vec(),
+        }],
+        day_budget_bytes: 160 * 1024 * 1024,
+    };
+    let ids = Registry::default();
+    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    view.advance(FIRST + 3);
+    let future = PriceSeries::Matrix {
+        kind: MatrixKind::Stocks,
+        symbol: "M&M".into(),
+        leg: Leg::FutCurrent,
+    };
+    let samples = future.samples(&view);
+    assert_eq!(samples[1].volume, Some(0));
+    assert_eq!(samples[1].ltp, None);
+}

@@ -299,7 +299,7 @@ Here `ce_long` buys the ATM CE and `pe_long` the ATM PE, one lot each, each with
 | Key | Values |
 | --- | --- |
 | `kind`, `range_days` | `"intraday"`, `"btst"` (the range is the previous day's) or `"positional"`. `range_days` is required for `positional` and `E_TYPE` on the other two |
-| `source` | `"spot"`, `{"future":"current"|"mid"|"far"}`, or, for `kind: "intraday"` only, `{"leg":"id"}` (that leg's contract, resolved at `range_start`; `E_TYPE` on a `btst` or `positional` range). An option contract has no price until it first trades that day (SPEC-30): the range leaves out the previous close it shows before then |
+| `source` | `"spot"`, `{"future":"current"|"mid"|"far"}`, or, for `kind: "intraday"` only, `{"leg":"id"}` (that leg's contract, resolved at `range_start`; `E_TYPE` on a `btst` or `positional` range). A contract, an option, a future or a stock, has no price until it first trades that day (SPEC-30, SPEC-33): the range leaves out the previous close it shows before then |
 | `range_start`, `range_end` | times inside the session: the range is the source's high and low over `[range_start, range_end)`, known at the first captured second at or after `range_end`. On an intraday range, `timing.entry`'s range must start at or after `range_end` (`E_TIME_ORDER`) |
 | `breakout` | `"high"`, `"low"` or `"either"`: which side counts |
 | `buffer` | `{"type":"points","value_paise":500}` or `{"type":"pct","value":0.1}`, beyond the range's end |

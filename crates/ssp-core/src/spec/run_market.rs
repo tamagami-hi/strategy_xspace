@@ -146,7 +146,7 @@ impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
             }
             _ => {
                 let (matrix, row) = self.matrix()?;
-                matrix.price(row, matrix_leg(source)?, chain_price(field))
+                matrix.traded_price(row, matrix_leg(source)?, chain_price(field))
             }
         }
     }

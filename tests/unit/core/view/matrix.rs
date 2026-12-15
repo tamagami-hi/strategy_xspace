@@ -346,3 +346,29 @@ fn a_sources_view_sees_only_the_day_the_clock_handed_out() {
         assert!(matrices.matrix_at(kind, next_first).is_none());
     }
 }
+
+#[test]
+fn an_untraded_future_s_or_stock_s_last_price_is_unknown_and_an_index_spot_keeps_its_own() {
+    let root = three_roots();
+    let ids = golden();
+    let mut view = View::new(opened(root.path(), false), &ids);
+    let first = 1_793_245_500;
+    view.advance(first + 3);
+    let stocks = view.matrix_at(MatrixKind::Stocks, first + 1).unwrap();
+    let mm = stocks.row_of("M&M").unwrap();
+    assert!(stocks.price(mm, Leg::FutCurrent, PriceField::Ltp).is_some());
+    assert_eq!(
+        stocks.traded_price(mm, Leg::FutCurrent, PriceField::Ltp),
+        None
+    );
+    assert_eq!(
+        stocks.traded_price(mm, Leg::Spot, PriceField::Ltp),
+        Some(100_102_000)
+    );
+    let fno = view.matrix_latest(MatrixKind::IndexFno).unwrap();
+    let sensex = fno.row_of("SENSEX").unwrap();
+    assert_eq!(
+        fno.traded_price(sensex, Leg::Spot, PriceField::Ltp),
+        Some(100_303_000)
+    );
+}

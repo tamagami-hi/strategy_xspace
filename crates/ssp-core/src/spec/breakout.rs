@@ -197,14 +197,13 @@ impl Strategy<'_> {
         match (feed, &self.rules.document.underlying) {
             (Feed::Contract(contract), _) => {
                 let quote = Quotes::at(view, contract, t)?;
-                let option = contract.option_details().is_some();
-                quote.ltp.filter(|_| !(option && quote.untraded()))
+                quote.ltp.filter(|_| !quote.untraded())
             }
             (Feed::Spot, Underlying::Index { .. }) => view.at(t)?.spot(),
             (Feed::Spot, Underlying::Stock { symbol }) => {
                 let snapshot = view.matrix_at(MatrixKind::Stocks, t)?;
                 let row = snapshot.row_of(symbol)?;
-                snapshot.price(row, MatrixLeg::Spot, PriceField::Ltp)
+                snapshot.traded_price(row, MatrixLeg::Spot, PriceField::Ltp)
             }
         }
     }

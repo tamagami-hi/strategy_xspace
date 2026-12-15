@@ -55,7 +55,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `spot` | price series | an index's chain-file spot; a stock's equity LTP. It has no fields |
 | `future("current"\|"mid"\|"far")` | contract | the future in that slot; `.ltp` `.bid` `.ask` `.oi` `.volume` |
 | `option(ref, side)` | contract | `side` `"CE"` or `"PE"`; `ref` `"atm"`, `"atm+N"`, `"atm-N"` or `"strike:25000"` (rupees). A relative strike is re-resolved every second on the frame's own axis, and `+N` is *N* listed strikes **above** ATM whatever the side (OTM for a CE, ITM for a PE). Fields `.ltp` `.bid` `.ask` `.mid` `.oi` `.volume` `.iv` `.delta` |
-| `straddle(ref)` | price series | a CE's plus a PE's LTP at one strike: `ref` as `option()`'s, or `"min"`, the strike whose CE + PE is cheapest among those with both priced (a tie takes the lower). `straddle("atm")` is the replay's `atm_straddle` line |
+| `straddle(ref)` | price series | a CE's plus a PE's LTP at one strike, unknown until both have traded that day (SPEC-33): `ref` as `option()`'s, or `"min"`, the strike whose CE + PE is cheapest among those with both priced and traded (a tie takes the lower). `straddle("atm")` is the replay's `atm_straddle` line |
 | `straddle_vwap(ref)` | number series (paise) | the straddle's VWAP: each session minute from 09:15 weighs its last straddle price (CE + PE) by the smaller of the two legs' traded volume in it, from the session's start. `ref` is `"atm"`, the ATM strike at each second with one total carried across its changes (the replay's `atm_straddle_vwap` line), or `"strike:25000"`, one strike (the replay's `straddle_vwap` line); any other `ref` is refused. At each second it reads the minutes that have ended, never the one still forming, and is unknown until a minute carries volume, so the session's first minute never does. `straddle("atm") < straddle_vwap("atm")` is true while the ATM straddle trades below it |
 | `atm_iv` | number series | the mean of the ATM CE's and PE's IV, a fraction: the replay's `atm_iv` line |
 | `vix`, `vix("BANKNIFTY")` | number series | India VIX from NIFTY's chain file, or from the named index's chain file. The name is not checked at save: a misspelled index reads unknown for the whole run. On candles a named index reads India VIX's own minute file instead (Q219) |
@@ -69,7 +69,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 | `weekday` | string | `"mon"` to `"sun"` |
 | `param("name")` | the parameter's | a declared parameter ([sweeps.md](sweeps.md)): a number, a time, a duration or a string |
 
-A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the ATM call's LTP with ₹150. An option's LTP is unknown until the contract first trades that day (its day volume 0, so the LTP is the previous close; SPEC-30), and its bars hold only the seconds it traded. A contract read by name is unknown on a day the archive lacks its source; the run goes on.
+A contract with no field reads its LTP: `option("atm", "CE") > 150` compares the ATM call's LTP with ₹150. An option's, a future's or a stock's LTP is unknown until the contract first trades that day (its day volume 0, so the LTP is the previous close; SPEC-30, SPEC-33), and its bars hold only the seconds it traded. An index's spot has no volume and is never held back. A contract read by name is unknown on a day the archive lacks its source; the run goes on.
 
 ## Indicators and functions
 

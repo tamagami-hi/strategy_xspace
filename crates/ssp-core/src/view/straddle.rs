@@ -1,6 +1,8 @@
 use super::atm::atm_of;
-use crate::archive::chain::columns::{PriceField, Side};
+use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
+
+const VOLUME: Column = Column::Quantity(QuantityField::Volume);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StraddlePick {
@@ -26,8 +28,13 @@ pub fn straddle_by(day: &DayColumns, frame: usize, pick: StraddlePick) -> Option
 }
 
 pub fn straddle_at(day: &DayColumns, frame: usize, position: usize) -> Option<i64> {
-    let call = day.price(frame, Side::Call, PriceField::Ltp, position)?;
-    call.checked_add(day.price(frame, Side::Put, PriceField::Ltp, position)?)
+    let traded =
+        |side| !day.holds(VOLUME) || day.quantity(frame, side, QuantityField::Volume, position) > 0;
+    let leg = |side| {
+        day.price(frame, side, PriceField::Ltp, position)
+            .filter(|_| traded(side))
+    };
+    leg(Side::Call)?.checked_add(leg(Side::Put)?)
 }
 
 pub fn cheapest_straddle(day: &DayColumns, frame: usize) -> Option<(usize, i64)> {

@@ -31,7 +31,11 @@ fn frame(second: u64, spot: i64) -> Vec<u8> {
         for vector in 0..15 {
             bytes.extend((STRIKES.len() as u64).to_le_bytes());
             for _ in STRIKES {
-                let value = if vector == 0 { price } else { 0 };
+                let value = match vector {
+                    0 => price,
+                    2 => 1,
+                    _ => 0,
+                };
                 bytes.extend(value.to_le_bytes());
             }
         }
