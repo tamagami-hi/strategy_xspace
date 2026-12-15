@@ -183,3 +183,25 @@ async fn a_book_off_the_replay_s_day_its_times_or_its_prices_is_refused_and_name
     );
     app.stop().await;
 }
+
+#[tokio::test]
+async fn an_import_clears_the_order_keys_so_a_key_used_before_books_again() {
+    let app = app_at(START).await;
+    let admin = app.admin().await;
+    let id = opened(&app, &admin).await;
+    let strike = atm(&oracle(), oracle().second(0));
+    let mut asked = option("CE", EXPIRY, strike, "sell", 1);
+    asked["key"] = json!("0193a2b4-5c6d-7e8f-9a0b-1c2d3e4f5a6c");
+    let first = order(&app, &admin, &id, asked.clone()).await;
+    assert_eq!(first.status, 200, "{}", first.text);
+    let file = exported(&app, &admin, &id).await;
+    let imported = import(&app, &admin, &id, file).await;
+    assert_eq!(imported.status, 200, "{}", imported.text);
+    let again = order(&app, &admin, &id, asked).await;
+    assert_eq!(again.status, 200, "{}", again.text);
+    assert_eq!(again.body["repeated"], Value::Null, "{}", again.text);
+    assert_eq!(again.body["opened_leg"], 2, "{}", again.text);
+    let legs = again.body["book"]["legs"].as_array().map(Vec::len);
+    assert_eq!(legs, Some(2), "{}", again.text);
+    app.stop().await;
+}

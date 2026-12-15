@@ -1,5 +1,6 @@
 use super::{Imported, ImportedLeg, Manual};
 use crate::replay::book::{Instrument, Leg, ManualBook};
+use crate::replay::keyed::KeyedOrders;
 use crate::replay::refusal::{Refusal, day_of};
 use serde_json::Value;
 use ssp_core::view::{Holds, View};
@@ -99,6 +100,7 @@ impl Manual<'_> {
         });
         let legs = legs.collect::<Result<Vec<Leg>, Refusal>>()?;
         self.book = ManualBook::replaced(legs).map_err(|_| Refusal::BookFull)?;
+        self.keyed = KeyedOrders::default();
         Ok(self.view(view, second))
     }
 }
