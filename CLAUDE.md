@@ -43,12 +43,12 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - UI-6's fill marks: one wordless arrow per side per point, with the fills in a tooltip;
 - the sparklines use the chart pair.
 
-At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passed, 141 tests. Open: the attribution Greeks chart's x axis prints unix milliseconds, and a histogram's count axis can show half-steps. **DEP-7** (2026-11-23): a deploy no longer waits for the market to close; it goes out after the push and green CI, with the operator's go. **Phase D waits for the operator to close it.**
+At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passed, 141 tests. Open: the attribution Greeks chart's x axis prints unix milliseconds, and a histogram's count axis can show half-steps. **DEP-7** (2026-11-23): a deploy no longer waits for the market to close; it goes out after the push and green CI, with the operator's go. **Phase D was closed on the operator's word on 2026-12-15** (D1 to D76, 347 tasks); it is in tally's Done.
 
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **43%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 89%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **43%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 90%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -131,15 +131,15 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
 | E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed; 6 close landed in part: the stage E report, a real-data run of each kind on the test stack (e1-candle-runs.md T6, Local) |
-| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform | 5 of 11 tasks landed; main next: 5 the 2022 rows on live; vwapgap next: 11 the VWAP gap report; oneform next: 3 the three strategies written once |
+| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin | 6 of 12 tasks landed; main next: 5 the 2022 rows on live; vwapgap next: 11 the VWAP gap report; oneform next: 3 the three strategies written once |
 | E | E3 the option simulator page | main+closes | 12 of 12 tasks landed |
 | E | E4 candle data on a par with seconds | main | 9 of 10 tasks landed; main next: 4 close; 10 landed in part: the measured registration on the test stack (row 169, check register --candles); 10: 1 parked |
-| E | E5 the Fibonacci ladder on every chart | main+closes | 2 of 2 tasks landed |
+| E | E5 the Fibonacci ladder on every chart | main+equityladder+closes | 3 of 3 tasks landed |
 | E | E6 the analytics and CI review of 2026-12-11 | main+closes | 10 of 10 tasks landed |
-| E | E7 the second analytics review of 2026-12-14 | main+holdon | 4 of 6 tasks landed; main next: 5; holdon next: 6 the holding-on counterfactual; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
-| E | E8 the Rust audit of 2026-12-14 | main | 14 of 15 tasks landed; main next: 3 close |
+| E | E7 the second analytics review of 2026-12-14 | main+holdon+holdon2 | 5 of 7 tasks landed; main next: 5; holdon2 next: 7 a lone leg and a settled leg held on |
+| E | E8 the Rust audit of 2026-12-14 | main | 15 of 16 tasks landed; main next: 3 close; 16 NSE's MaxTradQty read in its own number form landed in part: the freeze pass run again on the test stack on a release with e848d46 (its flag cleared there first), entering freezes for the stored days |
 
-Tracks: holdon (`.temp/worktrees/holdon`, `track/holdon`); vwapgap (`.temp/worktrees/vwapgap`, `track/vwapgap`); oneform (`.temp/worktrees/oneform`, `track/oneform`). Open questions: 121 (engine), 122 (plans); the next row is 123.
+Tracks: vwapgap (`.temp/worktrees/vwapgap`, `track/vwapgap`); oneform (`.temp/worktrees/oneform`, `track/oneform`); holdon2 (`.temp/worktrees/holdon2`, `track/holdon2`). Open questions: none; the next row is 129.
 <!-- /tally:standing -->
 
 ## Task map
