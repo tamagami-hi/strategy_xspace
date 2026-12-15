@@ -3,28 +3,11 @@ use crate::db::audit::{self, AuditEvent};
 use crate::db::lot_refresh::lock;
 use crate::db::settings::{self, NSE_LOTS_REREAD, STOCK_OPTION_ROWS};
 use serde_json::json;
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use time::OffsetDateTime;
 
 const ROWS: &str = include_str!("stock_option_rows.sql");
 const FUTURE_DELIVERY_ROWS: &str = include_str!("stock_future_rows.sql");
-
-async fn set_true(
-    connection: &mut PgConnection,
-    key: &str,
-    now: OffsetDateTime,
-) -> sqlx::Result<()> {
-    sqlx::query(
-        "insert into settings (key, value, updated_at) values ($1, 'true'::jsonb, $2) \
-         on conflict (key) do update set value = excluded.value, updated_by = null, \
-         updated_at = excluded.updated_at",
-    )
-    .bind(key)
-    .bind(now)
-    .execute(connection)
-    .await?;
-    Ok(())
-}
 
 pub async fn seed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Option<u64>> {
     let mut transaction = pool.begin().await?;
@@ -43,7 +26,7 @@ pub async fn seed(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Option<u64
         .await?
         .rows_affected();
     for key in [STOCK_OPTION_ROWS, NSE_LOTS_REREAD] {
-        set_true(&mut transaction, key, now).await?;
+        settings::set_true(&mut transaction, key, now).await?;
     }
     let detail = json!({ "charge_rates": entered, "stock_future_delivery": deliveries });
     let event = AuditEvent {

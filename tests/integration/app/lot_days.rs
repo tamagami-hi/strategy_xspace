@@ -14,6 +14,7 @@ use tempfile::TempDir;
 use time::macros::date;
 use time::{Date, Duration, OffsetDateTime};
 
+mod freezes;
 mod nse_days;
 mod reading;
 mod rederived;

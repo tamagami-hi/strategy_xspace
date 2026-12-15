@@ -21,6 +21,7 @@ pub const MAX_QUEUED: &str = "max_queued_jobs_per_user";
 pub const MARKET_HOURS_HOLD: &str = "market_hours_hold";
 pub const STOCK_OPTION_ROWS: &str = "stock_option_rows_seeded";
 pub const NSE_LOTS_REREAD: &str = "nse_lots_reread";
+pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
 pub const DEFAULT_QUEUED: i64 = 50;
 pub const KEYS: [&str; 9] = [
     CACHE_BUDGET,
@@ -62,6 +63,27 @@ pub async fn stock_option_rows_seeded<'e>(executor: impl PgExecutor<'e>) -> sqlx
 
 pub async fn nse_lots_reread<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
     is_true(executor, NSE_LOTS_REREAD).await
+}
+
+pub async fn nse_freezes_read<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
+    is_true(executor, NSE_FREEZES_READ).await
+}
+
+pub async fn set_true(
+    connection: &mut PgConnection,
+    key: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "insert into settings (key, value, updated_at) values ($1, 'true'::jsonb, $2) \
+         on conflict (key) do update set value = excluded.value, updated_by = null, \
+         updated_at = excluded.updated_at",
+    )
+    .bind(key)
+    .bind(now)
+    .execute(connection)
+    .await?;
+    Ok(())
 }
 
 pub async fn seed_cache_budget(pool: &PgPool, gib: i64) -> sqlx::Result<u64> {

@@ -250,7 +250,9 @@ freeze_quantities id bigserial, underlying text, instrument_kind text
                  source text, verified bool default false, verified_by uuid null, verified_at timestamptz null, note text
                  unique (underlying, instrument_kind, effective_from)
                  -- SIM-29, migration 0019: an order's freeze quantity, which slices its brokerage (simulator §6);
-                 -- entered by the admin, never seeded
+                 -- never seeded: the lot import enters NSE's MaxTradQty - 1 day by day where it changes,
+                 -- source 'nse <file> <date>' (SIM-30); a row the admin enters, source 'entered by <user>',
+                 -- is never changed by the import
 risk_free_rates  id bigserial, effective_from date unique,
                  rate_ppb bigint,                        -- the RBI repo rate, annual: 5.50% is 55000000 (ENG-8)
                  entered_by uuid null, entered_at timestamptz, note text,

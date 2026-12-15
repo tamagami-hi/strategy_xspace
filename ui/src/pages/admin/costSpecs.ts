@@ -242,7 +242,7 @@ export const FREEZES: CostSpec<FreezeRow, NewFreeze> = {
     { name: 'effective_from', label: 'From', kind: 'date', required: true },
     NOTE,
   ],
-  help: 'An order above its freeze quantity pays brokerage on each slice; with no row in force, brokerage counts one order and shows as at least.',
+  help: 'An order above its freeze quantity pays brokerage on each slice; with no row in force, brokerage counts one order and shows as at least. Rows read from NSE\'s contract file name the file in Source; a row entered here names who entered it, and the import never changes it.',
   columns: [
     { key: 'underlying', header: 'Underlying', rem: 8, cell: (row) => row.underlying },
     { key: 'kind', header: 'Kind', rem: 9.5, cell: (row) => row.instrument_kind },

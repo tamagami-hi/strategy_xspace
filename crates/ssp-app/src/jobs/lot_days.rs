@@ -1,6 +1,7 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::db::audit;
+use crate::db::freeze_import::{self, IMPORTED};
 use crate::db::lot_days::{self, LotFile, LotRow, LotSource};
 use crate::db::lot_refresh::{keep_current, lock, system_event};
 use crate::db::settings;
@@ -149,6 +150,10 @@ pub fn read_file(path: &Path) -> Result<(String, NseLots), String> {
     Ok((sha256, lots))
 }
 
+pub fn import_source(file: &Found) -> String {
+    format!("{IMPORTED}{} {}", file.name, file.day)
+}
+
 pub fn rows_of(lots: &NseLots) -> Vec<LotRow> {
     lots.contracts
         .iter()
@@ -234,7 +239,10 @@ impl LotDays {
         let newly_seeded = now_seeded && !*seeded;
         let read = match &self.span {
             Some(span) => {
-                self.read_new(span, &held, seen).await? + self.reread(span, &held, seen).await?
+                let read = self.read_new(span, &held, seen).await?
+                    + self.reread(span, &held, seen).await?;
+                self.read_freezes(span, seen).await?;
+                read
             }
             None => 0,
         };
@@ -334,10 +342,13 @@ impl LotDays {
         let rows = rows_of(&lots);
         let mut transaction = self.pool.begin().await?;
         let recorded = record_day(&mut transaction, &lot_file, &rows, held, now).await?;
+        let source = import_source(file);
+        let freezes =
+            freeze_import::import(&mut transaction, file.day, &source, &lots.freezes, now).await?;
         let detail = json!({
             "date": date, "file": name, "sha256": sha256, "lots": rows.len(),
             "unequal": unequal_view(&lots), "disagreements": recorded.disagreements,
-            "lot_sizes": recorded.lot_sizes,
+            "lot_sizes": recorded.lot_sizes, "freezes": freezes.view(&lots.freezes),
         });
         audit::record(
             &mut transaction,

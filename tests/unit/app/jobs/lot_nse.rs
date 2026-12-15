@@ -1,4 +1,5 @@
 use super::*;
+use crate::jobs::nse_freeze::FreezeKey;
 use time::macros::date;
 
 const FIXTURE: &str = include_str!("../../../fixtures/lot_days/NSE_FO_contract_29102026.csv");
@@ -161,4 +162,71 @@ fn a_day_s_file_is_named_by_its_date() {
         contract_file(date!(2026 - 12 - 01)),
         "NSE_FO_contract_01122026.csv.gz"
     );
+}
+
+const DECEMBER_14: &str = include_str!("../../../fixtures/lot_days/NSE_FO_contract_14122026.csv");
+
+fn key(underlying: &str, kind: InstrumentKind) -> FreezeKey {
+    FreezeKey {
+        underlying: underlying.to_string(),
+        kind,
+    }
+}
+
+#[test]
+fn a_freeze_quantity_is_one_less_than_the_max_trade_qty_its_contracts_share() {
+    let read = read_nse(DECEMBER_14.as_bytes()).unwrap();
+    let (option, future) = (InstrumentKind::IndexOption, InstrumentKind::IndexFuture);
+    let stock_option = InstrumentKind::StockOption;
+    let expected = [
+        (key("BANKNIFTY", option), 600),
+        (key("BANKNIFTY", future), 600),
+        (key("FINNIFTY", option), 1_200),
+        (key("INFY", stock_option), 8_000),
+        (key("MIDCPNIFTY", option), 2_800),
+        (key("NIFTY", option), 1_800),
+        (key("NIFTY", future), 1_800),
+        (key("RELIANCE", stock_option), 10_000),
+    ];
+    assert_eq!(
+        read.freezes.quantities.into_iter().collect::<Vec<_>>(),
+        expected
+    );
+}
+
+#[test]
+fn contracts_of_one_underlying_and_kind_that_disagree_or_give_none_have_no_freeze_quantity() {
+    let read = read_nse(DECEMBER_14.as_bytes()).unwrap();
+    let future = InstrumentKind::StockFuture;
+    let unknown = [key("INFY", future), key("RELIANCE", future)];
+    assert_eq!(
+        read.freezes.unknown.into_iter().collect::<Vec<_>>(),
+        unknown
+    );
+    let reliance = contract(future, "RELIANCE", date!(2027 - 01 - 26));
+    assert_eq!(read.contracts.get(&reliance), Some(&250));
+}
+
+#[test]
+fn a_max_trade_qty_below_two_or_not_whole_gives_no_freeze_quantity_and_keeps_the_lots() {
+    for max in ["0", "1", "x", "12.5", ""] {
+        let header = format!("{HEADER},MaxTradQty");
+        let rows = format!(
+            "1,OPTIDX,NIFTY,{NOV_24},65,65,{max}\n2,FUTIDX,NIFTY,{NOV_24},65,65,1801\n\
+             3,FUTSTK,INFY,{DEC_29},400,400,1801\n4,OPTSTK,INFY,{DEC_29},400,400,1801\n"
+        );
+        let read = read_nse(format!("{header}\n{rows}").as_bytes()).unwrap();
+        let nifty = key("NIFTY", InstrumentKind::IndexOption);
+        assert!(!read.freezes.quantities.contains_key(&nifty), "{max}");
+        assert!(read.freezes.unknown.contains(&nifty), "{max}");
+        assert_eq!(read.contracts.len(), 4, "{max}");
+    }
+}
+
+#[test]
+fn a_file_without_a_max_trade_qty_column_keeps_its_lots_and_knows_no_freeze_quantity() {
+    let read = read("").unwrap();
+    assert_eq!(read.contracts.len(), 4);
+    assert!(read.freezes.quantities.is_empty());
+    assert_eq!(read.freezes.unknown.len(), 4);
 }
