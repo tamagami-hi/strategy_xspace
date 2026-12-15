@@ -29,6 +29,7 @@ fn paths(reply: &Reply) -> Vec<&str> {
 
 const RATES: &str = "/api/v1/admin/risk-free-rates";
 const HOLIDAYS: &str = "/api/v1/admin/holidays";
+const WEEKEND: &str = "/api/v1/admin/weekend-sessions";
 const PLANS: &str = "/api/v1/admin/brokerage-plans";
 
 #[tokio::test]
@@ -303,6 +304,9 @@ async fn every_admin_form_route_is_forbidden_to_a_user() {
         (Method::GET, HOLIDAYS.to_string()),
         (Method::POST, HOLIDAYS.to_string()),
         (Method::DELETE, format!("{HOLIDAYS}/1")),
+        (Method::GET, WEEKEND.to_string()),
+        (Method::POST, WEEKEND.to_string()),
+        (Method::DELETE, format!("{WEEKEND}/1")),
         (Method::GET, PLANS.to_string()),
         (Method::POST, PLANS.to_string()),
         (Method::PATCH, format!("{PLANS}/1")),

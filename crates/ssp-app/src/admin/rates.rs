@@ -1,7 +1,7 @@
 use crate::admin::percent;
 use crate::auth::login::{actor_event, detail, unix_ms};
 use crate::auth::session::{Admin, SignedIn};
-use crate::db::admin_rows::{self, HolidayRow, RowError};
+use crate::db::admin_rows::RowError;
 use crate::db::audit;
 use crate::db::rate_rows::{self, RateRow};
 use crate::http::AppState;
@@ -14,7 +14,6 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::layout::parse_date;
-use ssp_core::exchange::Exchange;
 use time::Date;
 
 #[derive(Debug, Deserialize)]
@@ -28,14 +27,6 @@ pub struct NewRate {
 pub struct RateCorrection {
     pub rate_pct: String,
     pub note: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct NewHoliday {
-    pub date: String,
-    pub exchange: String,
-    pub description: String,
-    pub source: String,
 }
 
 pub fn date_of(field: &str, text: &str, problems: &mut Vec<Detail>) -> Option<Date> {
@@ -82,18 +73,6 @@ pub fn rate_view(row: &RateRow) -> Value {
     })
 }
 
-fn holiday_view(row: &HolidayRow) -> Value {
-    json!({
-        "id": row.id,
-        "date": row.date.to_string(),
-        "exchange": row.exchange,
-        "description": row.description,
-        "source": row.source,
-        "entered_by": { "username": row.entered_by_username },
-        "entered_ts": unix_ms(row.entered_at),
-    })
-}
-
 async fn write_days_again(
     state: &AppState,
     effective_from: Date,
@@ -107,7 +86,7 @@ async fn write_days_again(
     market::write_again(transaction, span, state.clock.now()).await
 }
 
-async fn record(
+pub(crate) async fn record(
     state: &AppState,
     admin: &SignedIn,
     action: &str,
@@ -214,97 +193,4 @@ pub async fn correct_rate(
         .await?
         .ok_or_else(ApiError::not_found)?;
     Ok(Json(rate_view(&row)))
-}
-
-pub async fn list_holidays(
-    State(state): State<AppState>,
-    _: Admin,
-) -> Result<Json<Value>, ApiError> {
-    let rows = admin_rows::holidays(state.pool()?).await?;
-    let items: Vec<Value> = rows.iter().map(holiday_view).collect();
-    Ok(Json(json!({ "items": items })))
-}
-
-pub async fn add_holiday(
-    State(state): State<AppState>,
-    Admin(admin): Admin,
-    Body(holiday): Body<NewHoliday>,
-) -> Result<(StatusCode, Json<Value>), ApiError> {
-    let mut problems = Vec::new();
-    let date = date_of("date", &holiday.date, &mut problems);
-    let exchange = Exchange::from_name(holiday.exchange.trim());
-    if exchange.is_none() {
-        problems.push(detail("exchange", "NSE or BSE"));
-    }
-    let description = text_of("description", &holiday.description, &mut problems);
-    let source = text_of("source", &holiday.source, &mut problems);
-    let (Some(date), Some(exchange)) = (date, exchange) else {
-        return Err(refused(problems));
-    };
-    if !problems.is_empty() {
-        return Err(refused(problems));
-    }
-    let pool = state.pool()?;
-    let mut transaction = pool.begin().await?;
-    let now = state.clock.now();
-    let entered = admin_rows::insert_holiday(
-        &mut transaction,
-        date,
-        exchange.name(),
-        description,
-        source,
-        admin.user.id,
-        now,
-    )
-    .await;
-    let id = match entered {
-        Ok(id) => id,
-        Err(RowError::Taken) => {
-            let name = exchange.name();
-            return Err(ApiError::conflict(format!(
-                "{date} is already a holiday of {name}"
-            )));
-        }
-        Err(RowError::Database(error)) => return Err(error.into()),
-    };
-    let detail = json!({ "date": date.to_string(), "exchange": exchange.name() });
-    record(
-        &state,
-        &admin,
-        "holiday_entered",
-        ("exchange_holiday", id.to_string()),
-        detail,
-        &mut transaction,
-    )
-    .await?;
-    transaction.commit().await?;
-    let rows = admin_rows::holidays(pool).await?;
-    let row = rows
-        .iter()
-        .find(|row| row.id == id)
-        .ok_or_else(ApiError::not_found)?;
-    Ok((StatusCode::CREATED, Json(holiday_view(row))))
-}
-
-pub async fn remove_holiday(
-    State(state): State<AppState>,
-    Admin(admin): Admin,
-    Ids(id): Ids<i64>,
-) -> Result<StatusCode, ApiError> {
-    let mut transaction = state.pool()?.begin().await?;
-    let (date, exchange) = admin_rows::delete_holiday(&mut transaction, id)
-        .await?
-        .ok_or_else(ApiError::not_found)?;
-    let detail = json!({ "date": date.to_string(), "exchange": exchange });
-    record(
-        &state,
-        &admin,
-        "holiday_removed",
-        ("exchange_holiday", id.to_string()),
-        detail,
-        &mut transaction,
-    )
-    .await?;
-    transaction.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
 }

@@ -166,4 +166,5 @@ mod underlyings;
 mod view_metrics;
 mod walk_forward;
 mod walk_forward_held;
+mod weekend_sessions;
 mod worker_files;

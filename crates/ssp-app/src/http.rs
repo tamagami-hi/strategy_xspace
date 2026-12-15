@@ -50,7 +50,7 @@ mod view_metrics;
 pub mod walk_forward;
 
 use crate::admin;
-use crate::admin::{charges, freezes, lots, plans, rates, sessions, special_sessions};
+use crate::admin::{charges, days, freezes, lots, plans, rates, sessions, special_sessions};
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::login;
 use crate::catalogue::{Catalogues, Sources};
@@ -278,9 +278,17 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route(
             "/api/v1/admin/holidays",
-            get(rates::list_holidays).post(rates::add_holiday),
+            get(days::holidays).post(days::enter_holiday),
         )
-        .route("/api/v1/admin/holidays/{id}", delete(rates::remove_holiday))
+        .route("/api/v1/admin/holidays/{id}", delete(days::remove_holiday))
+        .route(
+            "/api/v1/admin/weekend-sessions",
+            get(days::weekend).post(days::enter_weekend),
+        )
+        .route(
+            "/api/v1/admin/weekend-sessions/{id}",
+            delete(days::remove_weekend),
+        )
         .route(
             "/api/v1/admin/special-sessions",
             get(special_sessions::list).post(special_sessions::add),
@@ -367,7 +375,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))
-        .route("/api/{*rest}", any(not_found))
+        .route("/api/{*rest}", any(|| async { ApiError::not_found() }))
         .fallback_service(dashboard::dashboard(ui_dir))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .route_layer(middleware::from_fn_with_state(
@@ -382,10 +390,6 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/health", get(health::health))
         .merge(api)
         .with_state(state)
-}
-
-async fn not_found() -> ApiError {
-    ApiError::not_found()
 }
 
 #[cfg(test)]

@@ -224,9 +224,16 @@ impl SessionRow {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DayKind {
+    Holiday,
+    FullSession,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HolidayRow {
     pub date: Date,
     pub exchange: Exchange,
+    pub kind: DayKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -321,7 +328,7 @@ pub fn session_for(
 
 pub fn holiday_on(rows: &[HolidayRow], exchange: Exchange, date: Date) -> Option<&HolidayRow> {
     rows.iter()
-        .find(|row| row.date == date && row.exchange == exchange)
+        .find(|row| row.date == date && row.exchange == exchange && row.kind == DayKind::Holiday)
 }
 
 pub fn rate_in_force(rows: &[RiskFreeRateRow], date: Date) -> Option<&RiskFreeRateRow> {

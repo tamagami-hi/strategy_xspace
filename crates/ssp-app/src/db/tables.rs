@@ -1,7 +1,7 @@
 use sqlx::{PgExecutor, PgPool};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
-    BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow,
+    BrokeragePlanRow, ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, DayKind, HolidayRow,
     InstrumentKind, LotSizeRow, RiskFreeRateRow, Segment, SessionRow,
 };
 use time::{Date, Time};
@@ -97,15 +97,26 @@ async fn regular_sessions(pool: &PgPool) -> Result<Vec<SessionRow>, TablesError>
 }
 
 pub async fn holidays(pool: &PgPool) -> Result<Vec<HolidayRow>, TablesError> {
-    let rows: Vec<(i64, Date, String)> =
-        sqlx::query_as("select id, date, exchange from exchange_holidays order by date, id")
-            .fetch_all(pool)
-            .await?;
+    let mut rows = days_of(pool, "exchange_holidays", DayKind::Holiday).await?;
+    rows.extend(days_of(pool, "full_weekend_sessions", DayKind::FullSession).await?);
+    Ok(rows)
+}
+
+async fn days_of(
+    pool: &PgPool,
+    table: &'static str,
+    kind: DayKind,
+) -> Result<Vec<HolidayRow>, TablesError> {
+    let query = format!("select id, date, exchange from {table} order by date, id");
+    let rows: Vec<(i64, Date, String)> = sqlx::query_as(sqlx::AssertSqlSafe(query))
+        .fetch_all(pool)
+        .await?;
     rows.into_iter()
         .map(|(id, date, exchange_name)| {
             Ok(HolidayRow {
                 date,
-                exchange: exchange("exchange_holidays", id, exchange_name)?,
+                exchange: exchange(table, id, exchange_name)?,
+                kind,
             })
         })
         .collect()

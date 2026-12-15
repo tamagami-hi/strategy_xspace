@@ -262,6 +262,13 @@ exchange_holidays
                  id bigserial, date date, exchange text ('NSE','BSE'), description text,
                  source text, entered_by uuid, entered_at timestamptz
                  unique (date, exchange)
+full_weekend_sessions
+                 id bigserial, date date check (a Saturday or a Sunday), exchange text ('NSE','BSE'),
+                 description text, source text, entered_by uuid, entered_at timestamptz
+                 unique (date, exchange)
+                 -- SPEC-31 (migration 0021): a full trading session on a weekend (the Budget session of
+                 -- 2025-02-01), entered by the admin beside the holidays, never guessed; session DTE counts it,
+                 -- a special session does not; refused on a date that is a holiday of that exchange, and back
 special_sessions id bigserial, date date, exchange text ('NSE','BSE'), segment text ('fo','cm'),
                  open time, close time check (open < close), label text, source text, note text default '',
                  entered_by uuid, entered_at timestamptz
@@ -300,7 +307,7 @@ Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and
 
 **`special_sessions`** starts empty and is entered by the admin (SIM-15). `ssp-app` and `ssp-feed` load its rows beside `market_sessions` as `SessionRow`s with `on_date` set, and `tables::session_in_force` takes the row dated on the date before any regular row, and never a dated row on another date, so a run, a replay, the margin walk, the minute table and the market-hours hold all read a special day's own hours. A special session on a weekend or a holiday makes that day a session for its exchange, for the hold and for a run over an archived day. `sessions_before`, `realised_vol`'s count of sessions, does not count it (Q-90's meanwhile). The Python worker's hold reads the table too. Runs, sweeps (walk-forwards among them) and views keep the include or leave-out choice in their own `special_sessions` columns; a hold-out's spend is a run and keeps its in the run's.
 
-**`exchange_holidays`** starts empty and is entered by the admin. The market-hours hold (PRJ-6), when the admin has it on, treats a weekday as a trading day for an exchange unless a row for that exchange lists it, and holds work while either exchange's session is open, so a holiday releases the hold only when both an `NSE` and a `BSE` row list it (PRJ-8); an empty table holds work on every weekday's session, the conservative reading. Past days come from the data (the calendar), never from this table.
+**`exchange_holidays`** starts empty and is entered by the admin. The market-hours hold (PRJ-6), when the admin has it on, treats a weekday as a trading day for an exchange unless a row for that exchange lists it, and holds work while either exchange's session is open, so a holiday releases the hold only when both an `NSE` and a `BSE` row list it (PRJ-8); an empty table holds work on every weekday's session, the conservative reading. Past days come from the data (the calendar), never from this table. **`full_weekend_sessions`** starts empty too; `ssp-app` loads its rows into the same `HolidayRow` list with `kind` `full_session` (a holiday's `kind` is `holiday`), and only session DTE counts them (SPEC-31): the hold, the calendar's trading days and annualisation read the holidays alone, and a year counts as entered for session DTE only when it has a holiday row.
 
 ### Seeds
 

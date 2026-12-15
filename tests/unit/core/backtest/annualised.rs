@@ -7,7 +7,7 @@ use crate::exchange::Exchange;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::FillReason;
 use crate::results::table::read_table;
-use crate::tables::HolidayRow;
+use crate::tables::{DayKind, HolidayRow};
 use serde_json::{Value, json};
 use time::Date;
 use time::macros::{date, time};
@@ -22,6 +22,7 @@ fn nse(dates: &[Date]) -> Vec<HolidayRow> {
         .map(|date| HolidayRow {
             date: *date,
             exchange: Exchange::Nse,
+            kind: DayKind::Holiday,
         })
         .collect()
 }

@@ -9,7 +9,7 @@ use crate::margin::walk::{Given, margin_days};
 use crate::results::trades::Trade;
 use crate::span::name::Kind;
 use crate::span::support::{BEGIN_OF_DAY, CONTRACT_ELM, DAY, call};
-use crate::tables::HolidayRow;
+use crate::tables::{DayKind, HolidayRow};
 use std::sync::atomic::AtomicBool;
 use time::Date;
 use time::macros::{date, time};
@@ -89,6 +89,7 @@ fn on_monday(store: &Store, holiday: Exchange) -> MarginDay {
     let holidays = [HolidayRow {
         date: FRIDAY,
         exchange: holiday,
+        kind: DayKind::Holiday,
     }];
     let given = Given {
         kind: crate::exchange::UnderlyingKind::Index,

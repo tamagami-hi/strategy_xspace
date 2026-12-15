@@ -1,6 +1,6 @@
 use crate::archive::chain::header::IST;
 use crate::exchange::Exchange;
-use crate::tables::{HolidayRow, Segment, SessionRow, holiday_on, session_in_force};
+use crate::tables::{DayKind, HolidayRow, Segment, SessionRow, holiday_on, session_in_force};
 use time::{Date, Duration, OffsetDateTime, Time, Weekday};
 
 const DAYS_BEFORE: i64 = 365;
@@ -30,6 +30,18 @@ pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -
     !weekend && holiday_on(holidays, exchange, date).is_none()
 }
 
+pub fn full_session_on(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {
+    holidays
+        .iter()
+        .any(|row| row.date == date && row.exchange == exchange && row.kind == DayKind::FullSession)
+}
+
+pub fn holidays_listed(holidays: &[HolidayRow], exchange: Exchange, year: i32) -> bool {
+    holidays.iter().any(|row| {
+        row.kind == DayKind::Holiday && row.exchange == exchange && row.date.year() == year
+    })
+}
+
 pub fn holds_a_session(
     sessions: &[SessionRow],
     holidays: &[HolidayRow],
@@ -56,12 +68,7 @@ pub enum Unannualised {
 fn unlisted_years(date: Date, exchange: Exchange, holidays: &[HolidayRow]) -> Option<(i32, i32)> {
     let first = date.checked_sub(Duration::days(DAYS_BEFORE))?.year();
     let last = date.previous_day()?.year();
-    let listed = |year: i32| {
-        holidays
-            .iter()
-            .any(|row| row.exchange == exchange && row.date.year() == year)
-    };
-    let mut unlisted = (first..=last).filter(|year| !listed(*year));
+    let mut unlisted = (first..=last).filter(|year| !holidays_listed(holidays, exchange, *year));
     let earliest = unlisted.next()?;
     Some((earliest, unlisted.next_back().unwrap_or(earliest)))
 }

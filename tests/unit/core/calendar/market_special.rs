@@ -71,10 +71,12 @@ fn a_special_session_on_a_holiday_opens_its_exchange_alone() {
         HolidayRow {
             date: diwali,
             exchange: Exchange::Nse,
+            kind: DayKind::Holiday,
         },
         HolidayRow {
             date: diwali,
             exchange: Exchange::Bse,
+            kind: DayKind::Holiday,
         },
     ];
     let nse = rows(&[(Exchange::Nse, diwali)]);

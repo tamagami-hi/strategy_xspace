@@ -13,7 +13,7 @@ use crate::results::json::read_json;
 use crate::results::settings::Settings;
 use crate::results::table::read_table;
 use crate::spec::document::Document;
-use crate::tables::{HolidayRow, InstrumentKind};
+use crate::tables::{DayKind, HolidayRow, InstrumentKind};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -32,6 +32,7 @@ fn expiry_moved_to_monday() -> Vec<HolidayRow> {
     vec![HolidayRow {
         date: date!(2026 - 10 - 27),
         exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
     }]
 }
 

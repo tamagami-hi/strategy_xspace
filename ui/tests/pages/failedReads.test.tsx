@@ -132,6 +132,7 @@ describe('run setup', () => {
 describe('the admin lists', () => {
   it.each([
     ['/admin/holidays', 'GET /api/v1/admin/holidays', 'The holidays could not be read: the server failed'],
+    ['/admin/holidays', 'GET /api/v1/admin/weekend-sessions', 'The full weekend sessions could not be read: the server failed'],
     ['/admin/rates', 'GET /api/v1/admin/risk-free-rates', 'The rates could not be read: the server failed'],
   ])('%s', async (path, route, text) => {
     renderAt(path, { [route]: FAILED })

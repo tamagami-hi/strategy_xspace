@@ -51,7 +51,11 @@ fn seeded() -> Vec<SessionRow> {
 }
 
 fn holiday(date: Date, exchange: Exchange) -> HolidayRow {
-    HolidayRow { date, exchange }
+    HolidayRow {
+        date,
+        exchange,
+        kind: DayKind::Holiday,
+    }
 }
 
 fn at(instant: OffsetDateTime) -> MarketHours {
@@ -247,6 +251,7 @@ fn listed(rows: &[(Date, Exchange)]) -> Vec<HolidayRow> {
         .map(|(date, exchange)| HolidayRow {
             date: *date,
             exchange: *exchange,
+            kind: DayKind::Holiday,
         })
         .collect()
 }

@@ -23,7 +23,9 @@ const EVERY_TABLE: &str = r#"{
   "charge_rates": [
     {"id": 9, "exchange": "BSE", "instrument_kind": "index_option", "component": "gst",
      "side": "both", "basis": "charges", "rate_ppb": 180000000,
-     "applies_to": ["brokerage", "exchange_txn", "sebi_fee"], "effective_from": "2024-10-01"}]
+     "applies_to": ["brokerage", "exchange_txn", "sebi_fee"], "effective_from": "2024-10-01"}],
+  "exchange_holidays": [{"id": 4, "date": "2025-02-26", "exchange": "NSE"}],
+  "full_weekend_sessions": [{"id": 5, "date": "2025-02-01", "exchange": "NSE"}]
 }"#;
 
 #[test]
@@ -90,6 +92,21 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
             effective_from: date!(2024 - 10 - 01),
             verified: false,
         }]
+    );
+    assert_eq!(
+        rows.holidays,
+        [
+            HolidayRow {
+                date: date!(2025 - 02 - 26),
+                exchange: Exchange::Nse,
+                kind: DayKind::Holiday,
+            },
+            HolidayRow {
+                date: date!(2025 - 02 - 01),
+                exchange: Exchange::Nse,
+                kind: DayKind::FullSession,
+            },
+        ]
     );
 }
 

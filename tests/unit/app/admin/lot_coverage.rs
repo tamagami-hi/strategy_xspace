@@ -1,4 +1,5 @@
 use super::*;
+use ssp_core::tables::DayKind;
 use time::macros::{date, datetime};
 
 fn read(source: &str, day: Date, lots: i32, error: Option<&str>) -> FileRead {
@@ -23,6 +24,7 @@ fn every_market_day_from_the_first_read_to_today_is_listed_with_each_source() {
     let holidays = [HolidayRow {
         date: date!(2026 - 11 - 30),
         exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
     }];
     let days = covered_days(
         &files,

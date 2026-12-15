@@ -4,8 +4,8 @@ use serde_json::Value;
 use ssp_core::archive::layout::parse_date;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, HolidayRow, InstrumentKind, LotSizeRow,
-    RiskFreeRateRow, Segment, SessionRow,
+    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, DayKind, HolidayRow, InstrumentKind,
+    LotSizeRow, RiskFreeRateRow, Segment, SessionRow,
 };
 use std::path::Path;
 use time::macros::format_description;
@@ -28,6 +28,7 @@ struct File {
     lot_sizes: Vec<Lot>,
     charge_rates: Vec<Charge>,
     exchange_holidays: Vec<Holiday>,
+    full_weekend_sessions: Vec<Holiday>,
 }
 
 #[derive(Deserialize)]
@@ -142,11 +143,17 @@ pub fn read_admin_rows(path: &Path) -> Result<AdminRows, String> {
             .iter()
             .map(charge)
             .collect::<Result<_, _>>()?,
-        holidays: file
-            .exchange_holidays
-            .iter()
-            .map(holiday)
-            .collect::<Result<_, _>>()?,
+        holidays: days(
+            &file.exchange_holidays,
+            "exchange_holidays",
+            DayKind::Holiday,
+        )
+        .chain(days(
+            &file.full_weekend_sessions,
+            "full_weekend_sessions",
+            DayKind::FullSession,
+        ))
+        .collect::<Result<_, _>>()?,
     })
 }
 
@@ -172,14 +179,21 @@ fn session(found: &Session) -> Result<SessionRow, String> {
     })
 }
 
-fn holiday(found: &Holiday) -> Result<HolidayRow, String> {
-    let row = Row {
-        table: "exchange_holidays",
-        id: found.id,
-    };
-    Ok(HolidayRow {
-        date: row.date(&found.date)?,
-        exchange: row.named("exchange", &found.exchange, Exchange::from_name)?,
+fn days<'a>(
+    found: &'a [Holiday],
+    table: &'static str,
+    kind: DayKind,
+) -> impl Iterator<Item = Result<HolidayRow, String>> + 'a {
+    found.iter().map(move |found| {
+        let row = Row {
+            table,
+            id: found.id,
+        };
+        Ok(HolidayRow {
+            date: row.date(&found.date)?,
+            exchange: row.named("exchange", &found.exchange, Exchange::from_name)?,
+            kind,
+        })
     })
 }
 

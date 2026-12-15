@@ -83,6 +83,7 @@ fn a_holiday_is_found_for_its_own_exchange_and_date_only() {
     let rows = [HolidayRow {
         date: date!(2026 - 11 - 10),
         exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
     }];
     assert_eq!(
         holiday_on(&rows, Exchange::Nse, date!(2026 - 11 - 10)),

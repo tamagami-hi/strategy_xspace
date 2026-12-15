@@ -62,35 +62,73 @@ pub async fn plan_exists(pool: &PgPool, id: i64) -> sqlx::Result<bool> {
         .await
 }
 
-pub async fn holidays(pool: &PgPool) -> sqlx::Result<Vec<HolidayRow>> {
-    sqlx::query_as(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DayTable {
+    Holidays,
+    WeekendSessions,
+}
+
+impl DayTable {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Holidays => "exchange_holidays",
+            Self::WeekendSessions => "full_weekend_sessions",
+        }
+    }
+}
+
+pub async fn holidays(pool: &PgPool, table: DayTable) -> sqlx::Result<Vec<HolidayRow>> {
+    let name = table.name();
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "select h.id, h.date, h.exchange, h.description, h.source, \
-         u.username as entered_by_username, h.entered_at from exchange_holidays h \
-         join users u on u.id = h.entered_by order by h.date, h.exchange",
-    )
+         u.username as entered_by_username, h.entered_at from {name} h \
+         join users u on u.id = h.entered_by order by h.date, h.exchange"
+    )))
     .fetch_all(pool)
     .await
 }
 
-pub async fn insert_holiday(
+pub async fn day_entered(
     connection: &mut PgConnection,
+    table: DayTable,
     date: Date,
     exchange: &str,
-    description: &str,
-    source: &str,
-    entered_by: Uuid,
-    now: OffsetDateTime,
-) -> Result<i64, RowError> {
-    sqlx::query_scalar(
-        "insert into exchange_holidays (date, exchange, description, source, entered_by, \
-         entered_at) values ($1, $2, $3, $4, $5, $6) returning id",
-    )
+) -> sqlx::Result<bool> {
+    let name = table.name();
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "select exists (select 1 from {name} where date = $1 and exchange = $2)"
+    )))
     .bind(date)
     .bind(exchange)
-    .bind(description)
-    .bind(source)
-    .bind(entered_by)
-    .bind(now)
+    .fetch_one(connection)
+    .await
+}
+
+pub struct NewDay<'a> {
+    pub date: Date,
+    pub exchange: &'a str,
+    pub description: &'a str,
+    pub source: &'a str,
+    pub entered_by: Uuid,
+    pub now: OffsetDateTime,
+}
+
+pub async fn insert_holiday(
+    connection: &mut PgConnection,
+    table: DayTable,
+    day: NewDay<'_>,
+) -> Result<i64, RowError> {
+    let name = table.name();
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "insert into {name} (date, exchange, description, source, entered_by, \
+         entered_at) values ($1, $2, $3, $4, $5, $6) returning id"
+    )))
+    .bind(day.date)
+    .bind(day.exchange)
+    .bind(day.description)
+    .bind(day.source)
+    .bind(day.entered_by)
+    .bind(day.now)
     .fetch_one(connection)
     .await
     .map_err(taken)
@@ -98,12 +136,16 @@ pub async fn insert_holiday(
 
 pub async fn delete_holiday(
     connection: &mut PgConnection,
+    table: DayTable,
     id: i64,
 ) -> sqlx::Result<Option<(Date, String)>> {
-    sqlx::query_as("delete from exchange_holidays where id = $1 returning date, exchange")
-        .bind(id)
-        .fetch_optional(connection)
-        .await
+    let name = table.name();
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "delete from {name} where id = $1 returning date, exchange"
+    )))
+    .bind(id)
+    .fetch_optional(connection)
+    .await
 }
 
 const PLANS: &str = "select id, name, instrument_kind, per_order_paise, pct_ppb, cap_paise, \

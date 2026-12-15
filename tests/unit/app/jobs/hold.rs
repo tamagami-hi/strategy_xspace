@@ -1,4 +1,5 @@
 use super::*;
+use ssp_core::tables::DayKind;
 use time::macros::{date, datetime, time};
 
 fn session(id: i64, exchange: Exchange, close: Time, from: Date) -> SessionRow {
@@ -26,6 +27,7 @@ fn holiday(exchange: Exchange) -> HolidayRow {
     HolidayRow {
         date: date!(2026 - 10 - 30),
         exchange,
+        kind: DayKind::Holiday,
     }
 }
 

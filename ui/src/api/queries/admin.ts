@@ -8,6 +8,7 @@ export const usersKey = ['admin', 'users']
 export const ratesKey = ['admin', 'rates']
 export const rateImportKey = ['admin', 'rates', 'import']
 export const holidaysKey = ['admin', 'holidays']
+export const weekendSessionsKey = ['admin', 'weekend-sessions']
 export const specialSessionsKey = ['admin', 'special-sessions']
 export const plansKey = ['admin', 'plans']
 export const freezesKey = ['admin', 'freezes']
@@ -55,6 +56,9 @@ export function useRateImport() {
 }
 export function useHolidays() {
   return useQuery({ queryKey: holidaysKey, queryFn: () => getJson<Items<HolidayRow>>('/api/v1/admin/holidays') })
+}
+export function useWeekendSessions() {
+  return useQuery({ queryKey: weekendSessionsKey, queryFn: () => getJson<Items<HolidayRow>>('/api/v1/admin/weekend-sessions') })
 }
 export function useSpecialSessions() {
   return useQuery({

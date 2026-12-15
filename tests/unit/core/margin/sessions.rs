@@ -1,6 +1,6 @@
 use super::{previous_session, sessions_to};
 use crate::exchange::Exchange;
-use crate::tables::HolidayRow;
+use crate::tables::{DayKind, HolidayRow};
 use time::Date;
 use time::macros::date;
 
@@ -10,6 +10,7 @@ fn holiday(date: Date) -> HolidayRow {
     HolidayRow {
         date,
         exchange: NSE,
+        kind: DayKind::Holiday,
     }
 }
 

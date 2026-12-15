@@ -4,7 +4,7 @@ use crate::backtest::support::{Bench, fields};
 use crate::exchange::Exchange;
 use crate::results::json::read_json;
 use crate::spec::document::Document;
-use crate::tables::HolidayRow;
+use crate::tables::{DayKind, HolidayRow};
 use serde_json::json;
 use std::collections::BTreeMap;
 use time::macros::{date, time};
@@ -21,6 +21,7 @@ fn covered() -> Bench {
     bench.holidays = vec![HolidayRow {
         date: date!(2026 - 01 - 26),
         exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
     }];
     bench
 }
@@ -51,6 +52,7 @@ fn a_holiday_moves_a_session_exit_to_the_session_before_it() {
     bench.holidays = vec![HolidayRow {
         date: NEXT,
         exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
     }];
     let out = bench.simulate(&on_sessions(1, 1, "09:25:00"), fields(FIRST, LAST), None);
     assert_eq!(out.fills.len(), 2);
