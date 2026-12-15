@@ -21,17 +21,22 @@ impl Manual<'_> {
             second: asked.second,
         };
         if let Some(key) = asked.key {
-            match self.keyed.seen(key, &ordered) {
+            match self.keyed.seen(key, &ordered, second) {
                 Seen::New => {}
                 Seen::Reused => return Err(Refusal::KeyReused),
-                Seen::Repeated(answer) => {
-                    return answer.map(|fill| self.repeated(view, second, fill));
+                Seen::Hidden { filled } => {
+                    return Err(Refusal::AheadOfReplay {
+                        asked: filled,
+                        reached: second,
+                    });
                 }
+                Seen::Repeated(fill) => return Ok(self.repeated(view, second, fill)),
             }
         }
         let placed = self.placed(view, second, asked);
         if let Some(key) = asked.key {
-            self.keyed.keep(key, ordered, &placed);
+            let at = asked.second.unwrap_or(second);
+            self.keyed.keep(key, ordered, at, &placed);
         }
         placed
     }

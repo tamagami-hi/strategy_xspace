@@ -17,12 +17,14 @@ pub struct Ordered {
 
 struct Kept {
     ordered: Ordered,
-    answer: Result<Value, Refusal>,
+    second: u64,
+    fill: Value,
 }
 
 pub enum Seen {
     New,
-    Repeated(Result<Value, Refusal>),
+    Repeated(Value),
+    Hidden { filled: u64 },
     Reused,
 }
 
@@ -33,26 +35,45 @@ pub struct KeyedOrders {
 }
 
 impl KeyedOrders {
-    pub fn seen(&self, key: Uuid, ordered: &Ordered) -> Seen {
+    pub fn seen(&self, key: Uuid, ordered: &Ordered, reached: u64) -> Seen {
         match self.kept.get(&key) {
             None => Seen::New,
-            Some(kept) if kept.ordered == *ordered => Seen::Repeated(kept.answer.clone()),
-            Some(_) => Seen::Reused,
+            Some(kept) if kept.ordered != *ordered => Seen::Reused,
+            Some(kept) if kept.second > reached => Seen::Hidden {
+                filled: kept.second,
+            },
+            Some(kept) => Seen::Repeated(kept.fill.clone()),
         }
     }
 
-    pub fn keep(&mut self, key: Uuid, ordered: Ordered, answer: &Result<Value, Refusal>) {
+    pub fn keep(
+        &mut self,
+        key: Uuid,
+        ordered: Ordered,
+        second: u64,
+        answer: &Result<Value, Refusal>,
+    ) {
+        let Ok(answer) = answer else {
+            return;
+        };
         if self.keys.len() == MOST_KEPT
             && let Some(oldest) = self.keys.pop_front()
         {
             self.kept.remove(&oldest);
         }
-        let mut answer = answer.clone();
-        if let Ok(Value::Object(fill)) = &mut answer {
-            fill.remove("book");
+        let mut fill = answer.clone();
+        if let Value::Object(fields) = &mut fill {
+            fields.remove("book");
         }
         self.keys.push_back(key);
-        self.kept.insert(key, Kept { ordered, answer });
+        self.kept.insert(
+            key,
+            Kept {
+                ordered,
+                second,
+                fill,
+            },
+        );
     }
 }
 
