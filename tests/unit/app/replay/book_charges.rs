@@ -199,3 +199,33 @@ fn an_underlying_with_no_exchange_has_unknown_charges() {
         vec!["the underlying has no exchange classified".to_string()]
     );
 }
+
+#[test]
+fn an_equity_order_is_one_order_and_its_brokerage_is_no_floor() {
+    let mut book = ManualBook::default();
+    book.place(&order(Side::Sell, 400), 10, 10_000).unwrap();
+    let plan = BookPlan {
+        rows: vec![BrokeragePlanRow {
+            instrument_kind: InstrumentKind::EquityIntraday,
+            ..flat(date!(2026 - 01 - 01)).rows[0].clone()
+        }],
+        ..flat(date!(2026 - 01 - 01))
+    };
+    let charging = Charging {
+        plan: Some(plan),
+        freezes: vec![freeze(50)],
+    };
+    let rows = rows();
+    let market = ChargeMarket {
+        date: DAY,
+        underlying: "NIFTY",
+        exchange: Some(Exchange::Nse),
+        charges: &rows,
+    };
+    let equity = |_: &Instrument| Some(InstrumentKind::EquityIntraday);
+    let charged = charges_of(&book, &market, &charging, equity);
+    assert_eq!(charged.paise, Some(2_000));
+    assert!(!charged.brokerage_floor);
+    let view = charges_view(&charging, &charged, Some(0));
+    assert_eq!(view["brokerage_at_least"], json!(false));
+}

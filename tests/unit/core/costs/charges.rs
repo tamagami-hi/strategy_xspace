@@ -1,7 +1,9 @@
 use super::*;
 use crate::costs::day::DayCharges;
+use crate::costs::freeze::Freezes;
 use crate::costs::support::{NANO, day, seeded_charges, tables, trade};
 use crate::costs::units::E27;
+use crate::tables::BrokeragePlanRow;
 use time::macros::date;
 
 const OPTION: InstrumentKind = InstrumentKind::IndexOption;
@@ -330,4 +332,39 @@ fn a_sell_row_and_a_both_row_from_one_date_leave_that_component_unknown() {
     assert_eq!(sell.components.stt, None);
     assert!(sell.unknown.contains(&"stt"));
     assert!(!sell.rows.contains(&99));
+}
+
+#[test]
+fn an_equity_leg_s_brokerage_is_one_order_and_never_a_floor() {
+    let rows = [BrokeragePlanRow {
+        id: 9,
+        name: "flat 20".to_string(),
+        instrument_kind: InstrumentKind::EquityIntraday,
+        per_order_paise: Some(2_000),
+        pct_ppb: None,
+        cap_paise: None,
+        effective_from: date!(2024 - 01 - 01),
+        verified: true,
+    }];
+    let tables = Tables {
+        charges: seeded_charges(),
+        plan: Some(Plan {
+            name: "flat 20",
+            rows: &rows,
+            freezes: Freezes::NONE,
+        }),
+    };
+    let sell = trade(
+        date!(2026 - 10 - 01),
+        Exchange::Nse,
+        InstrumentKind::EquityIntraday,
+        Side::Sell,
+        250_000,
+        20_000,
+    );
+    let charged = charge(&tables, &sell);
+    assert_eq!(charged.components.brokerage, Some(2_000 * NANO));
+    assert_eq!(charged.brokerage_row, Some(9));
+    assert_eq!(charged.brokerage_slicing, None);
+    assert!(!charged.brokerage_floor());
 }

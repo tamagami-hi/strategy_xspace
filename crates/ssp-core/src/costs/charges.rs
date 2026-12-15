@@ -262,9 +262,11 @@ pub fn charge(tables: &Tables<'_>, trade: &Trade) -> Charged {
             verified,
             slicing,
         } => {
-            let freeze_unverified = slicing.freeze.is_some_and(|freeze| !freeze.verified);
+            let freeze_unverified = slicing
+                .and_then(|slicing| slicing.freeze)
+                .is_some_and(|freeze| !freeze.verified);
             brokerage_row = Some(row);
-            brokerage_slicing = Some(slicing);
+            brokerage_slicing = slicing;
             brokerage_unverified = !verified || freeze_unverified;
             Some(e18)
         }

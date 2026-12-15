@@ -77,7 +77,7 @@ fn no_plan_books_none_and_a_plan_with_no_row_in_force_is_unknown() {
             e18: 2_000 * NANO * NANO,
             row: 7,
             verified: true,
-            slicing: Slicing::UNKNOWN,
+            slicing: Some(Slicing::UNKNOWN),
         }
     );
     assert_eq!(
@@ -119,6 +119,40 @@ fn a_capped_percentage_is_charged_on_each_slice_s_own_turnover() {
     else {
         panic!("a plan row is in force");
     };
-    assert_eq!(slicing.orders, 2);
+    assert_eq!(slicing.map(|slicing| slicing.orders), Some(2));
     assert_eq!(e18, 2_450 * NANO * NANO);
+}
+
+#[test]
+fn a_cash_leg_is_one_order_whatever_its_quantity_and_names_no_freeze() {
+    let on = date!(2026 - 10 - 29);
+    let nifty = crate::costs::support::freezes();
+    for kind in [
+        InstrumentKind::Equity,
+        InstrumentKind::EquityIntraday,
+        InstrumentKind::EquityDelivery,
+    ] {
+        let rows = [BrokeragePlanRow {
+            instrument_kind: kind,
+            ..plan_row(Some(2_000), None, None)
+        }];
+        let plan = Plan {
+            name: "p",
+            rows: &rows,
+            freezes: Freezes {
+                underlying: "NIFTY",
+                rows: nifty,
+            },
+        };
+        assert_eq!(
+            brokerage(Some(plan), kind, on, PRICE, 50_000),
+            Brokerage::Charged {
+                e18: 2_000 * NANO * NANO,
+                row: 1,
+                verified: false,
+                slicing: None,
+            },
+            "{kind:?}"
+        );
+    }
 }

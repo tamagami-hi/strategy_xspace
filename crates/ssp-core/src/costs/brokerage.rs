@@ -1,6 +1,6 @@
 use super::freeze::{Freezes, Slicing};
 use super::units::E18;
-use crate::tables::{BrokeragePlanRow, InstrumentKind, brokerage_in_force};
+use crate::tables::{BrokeragePlanRow, InstrumentKind, Segment, brokerage_in_force};
 use time::Date;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ pub enum Brokerage {
         e18: i128,
         row: i64,
         verified: bool,
-        slicing: Slicing,
+        slicing: Option<Slicing>,
     },
     Unknown,
 }
@@ -83,8 +83,12 @@ pub fn brokerage(
     let Some(row) = brokerage_in_force(plan.rows, plan.name, kind, date) else {
         return Brokerage::Unknown;
     };
-    let slicing = plan.freezes.slicing(kind, date, quantity);
-    match sliced(row, &slicing, price_nano, quantity) {
+    let slicing = match kind.segment() {
+        Segment::Fo => Some(plan.freezes.slicing(kind, date, quantity)),
+        Segment::Cm => None,
+    };
+    let orders = slicing.unwrap_or(Slicing::UNKNOWN);
+    match sliced(row, &orders, price_nano, quantity) {
         Some(e18) => Brokerage::Charged {
             e18,
             row: row.id,

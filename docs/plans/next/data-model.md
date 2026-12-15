@@ -375,7 +375,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them
       brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
-                                              or null where none was in force (one order, its brokerage a floor); a run
+                                              or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run
                                               written before has none, and the previous release ignores it (rule 9)
       sale_floors.json                        an ohlc or hybrid run's floor for each option sale (SIM-27, G13): per fill_id,
                                               {tick_paise, source}: dhan (Dhan's TICK_SIZE for the contract that day),
