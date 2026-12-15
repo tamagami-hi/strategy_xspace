@@ -10588,6 +10588,28 @@
           ]
         },
         {
+          "id": "12 the candle VWAP's first minute unweighted",
+          "track": "firstmin",
+          "status": "landed",
+          "commit": "90d4af8",
+          "also": [
+            "4a065e1"
+          ],
+          "brief": "SPEC-36 (Q121, the operator: 'yes 1st min no weight'): a candle run's vwap() and straddle_vwap() give the session's first minute (the 09:15 candle) no weight, as the per-second VWAP does (UI-9), through the shared VWAP code (ssp-core view/vwap.rs, view/straddle_vwap.rs); per-second runs unchanged. Then the E2 T11 gap measurement run again with the change (the vwapgap track's scripts), its figures added to docs/engine/reports/2026-12-15/e2-t11-vwap-gap.md or a report beside it.",
+          "cites": [
+            "SPEC-36",
+            "SPEC-25"
+          ],
+          "accept": [
+            "a candle run's vwap() and straddle_vwap() on a fixture day equal the per-second formula, the 09:15 candle weighing nothing (control: fails with the change undone)",
+            "no VWAP is seen before the close of a minute that carries weight (rule 6)",
+            "per-second runs and the replay's VWAP lines unchanged",
+            "the manual and strategy-spec say so",
+            "the gap re-measured with its command"
+          ],
+          "landedAt": "2026-12-15T10:53:01.382Z"
+        },
+        {
           "id": "8 save the strategies and close",
           "track": "main",
           "status": "planned",
@@ -11290,6 +11312,25 @@
           "landedAt": "2026-12-13T12:41:37.410Z"
         },
         {
+          "id": "3 the ladder on the equity chart",
+          "track": "equityladder",
+          "status": "landed",
+          "commit": "67c7cba",
+          "also": [],
+          "brief": "UI-22 (Q122, the operator: 'Yes'): the results' equity chart (ui/src/charts/EquityChart.tsx, on OverviewTab) gets an indicator menu with the Fibonacci ladder, off until ticked, worked on the equity curve's own points as UI-15 works it on a chart's bars (the replay's ladder in ui/src/replay/charts/indicators.ts and its picker): EMAs of 8 to 89 points, the ladder line the longest known (first_known), unknown until the 8-point EMA is known (rule 5). Its look follows the replay's ladder (UI-20's graded shades, the line's own colour). dashboard.md and the manual say so.",
+          "cites": [
+            "UI-22",
+            "UI-15"
+          ],
+          "accept": [
+            "the equity chart offers the ladder, off until ticked, in both themes at 1280",
+            "its EMAs count the curve's points and the line follows first_known; unknown before the 8-point EMA (Vitest, control: fails with the ladder removed)",
+            "a journey ticks it on a run's Overview",
+            "dashboard.md and the manual say so; no px (UI-1)"
+          ],
+          "landedAt": "2026-12-15T10:44:52.996Z"
+        },
+        {
           "id": "2 close",
           "track": "closes",
           "status": "landed",
@@ -11671,8 +11712,11 @@
         {
           "id": "6 the holding-on counterfactual",
           "track": "holdon",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "c65175a",
+          "also": [
+            "060855a"
+          ],
           "brief": "ANA-42 (Q243): an adjustment scored against holding on, the original position held to its own exit with no stop and no added leg; the stopped leg's prices after its stop from a market read, as the attribution's are; nothing new stored (ANA-12). Board row 47's last part.",
           "cites": [
             "ANA-42",
@@ -11682,6 +11726,25 @@
             "an adjustment's score compares with the original position held to its own exit, the stopped leg priced after its stop from a market read",
             "until the read has run the item stays labelled as the added legs' net P&L",
             "tests first, each proven by a failing control"
+          ],
+          "landedAt": "2026-12-15T10:41:18.254Z"
+        },
+        {
+          "id": "7 a lone leg and a settled leg held on",
+          "track": "holdon2",
+          "status": "planned",
+          "also": [],
+          "brief": "ANA-43 (the operator's answers to Q123 to Q128, 'as you have answered'): (1) a stopped leg that was its position's only leg is held to the strategy's time exit, in place of unknown with no_other_leg; (3) a held leg whose position was settled at expiry takes its settlement value, as the run's own expiry settlement does (SIM-6), in place of unknown with settled. (2), (4), (5) and (6) stay as built in E7 T6. The method text and the docs name each choice.",
+          "cites": [
+            "ANA-43",
+            "ANA-42",
+            "SIM-6"
+          ],
+          "accept": [
+            "a lone stopped leg held to the strategy's time exit is scored, priced from the frame at that second (rules 5 and 6), unknown with its cause where it cannot be read",
+            "a held leg settled at expiry takes the settlement value the run's own settlement uses",
+            "tests first, each proven by a failing control",
+            "the method text, analytics-plan and the worker manual name all six choices"
           ]
         }
       ]
@@ -11993,6 +12056,30 @@
             "a candle minute's VWAP price is its close under every path order"
           ],
           "landedAt": "2026-12-15T08:43:37.394Z"
+        },
+        {
+          "id": "16 NSE's MaxTradQty read in its own number form",
+          "track": "main",
+          "status": "landed",
+          "commit": "e848d46",
+          "also": [],
+          "brief": "The test stack's first freeze pass (1766) read 71 days and entered no freeze: NSE writes MaxTradQty as 6.010000E+02 and the reader took whole numbers only, so every contract's freeze read unknown. Read NSE's exponent form exactly (whole numbers only, anything else unknown), for MaxTradQty and BidIntrvl alike; the fixture carries the real file's form. Found by the test stack check of SIM-30 (Q304).",
+          "cites": [
+            "SIM-30",
+            "SIM-35"
+          ],
+          "accept": [
+            "6.010000E+02 reads as MaxTradQty 601, freeze 600; a fraction or a negative exponent leaving one reads unknown",
+            "the December fixture's MaxTradQty is in NSE's own form and the freeze import enters its rows",
+            "on the test stack the pass, run again, enters freezes for the stored days"
+          ],
+          "deferred": [
+            {
+              "what": "the freeze pass run again on the test stack on a release with e848d46 (its flag cleared there first), entering freezes for the stored days",
+              "to": "E8:3 close"
+            }
+          ],
+          "landedAt": "2026-12-15T09:58:06.877Z"
         },
         {
           "id": "3 close",

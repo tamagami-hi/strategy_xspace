@@ -30,7 +30,14 @@
       "openedBy": {
         "track": "main",
         "agent": "claude-opus-5-5"
-      }
+      },
+      "closedAt": "2026-12-15T10:55:47.755Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "summary": "Stage D, after the first run, closed on the operator's word (2026-12-15): D1 to D76, 347 tasks. Sign-in by user id (ACC-1), the dashboard and navigation overhauls, slippage by time, unknowns that say why, backtesting while the market is open, the replay redesigned and widened, spike detection and the one-book strategy, margin on the result, the test stack, lots day by day, the FYERS backfill and candles in the replay, and the repo rate from RBI.",
+      "commit": "4a065e1"
     },
     {
       "id": "E",

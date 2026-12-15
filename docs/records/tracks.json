@@ -3133,7 +3133,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-15T08:58:06.884Z"
+      "openedAt": "2026-12-15T08:58:06.884Z",
+      "closedAt": "2026-12-15T10:42:10.173Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/holdon"
+      ]
     },
     {
       "name": "vwapgap",
@@ -3189,6 +3197,76 @@
         "agent": "claude-opus-5-5"
       },
       "openedAt": "2026-12-15T09:24:15.774Z"
+    },
+    {
+      "name": "firstmin",
+      "branch": "track/firstmin",
+      "worktree": ".temp/worktrees/firstmin",
+      "purpose": "E2 T12, SPEC-36 (Q121): a candle run's VWAP gives the 09:15 candle no weight, as the per-second VWAP does; the gap re-measured",
+      "paths": [
+        "crates",
+        "tests",
+        "docs/engine",
+        "docs/manual",
+        "docs/plans/next"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T10:04:24.053Z",
+      "closedAt": "2026-12-15T10:54:45.954Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/firstmin"
+      ]
+    },
+    {
+      "name": "equityladder",
+      "branch": "track/equityladder",
+      "worktree": ".temp/worktrees/equityladder",
+      "purpose": "E5 T3, UI-22 (Q122): the results' equity chart offers the Fibonacci ladder on its own points",
+      "paths": [
+        "ui",
+        "docs/plans/next",
+        "docs/manual"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T10:04:24.988Z",
+      "closedAt": "2026-12-15T10:55:14.568Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/equityladder"
+      ]
+    },
+    {
+      "name": "holdon2",
+      "branch": "track/holdon2",
+      "worktree": ".temp/worktrees/holdon2",
+      "purpose": "E7 T7, ANA-43 (1) and (3): a lone stopped leg held to the time exit, a settled held leg valued at settlement",
+      "paths": [
+        "crates",
+        "python",
+        "ui",
+        "tests",
+        "docs/engine",
+        "docs/plans/next",
+        "docs/manual"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T10:55:32.417Z"
     }
   ]
 }

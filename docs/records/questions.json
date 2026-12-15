@@ -1,26 +1,7 @@
 {
   "schema": 1,
-  "nextRow": 123,
-  "open": [
-    {
-      "row": 121,
-      "group": "engine",
-      "question": "The first minute in a candle VWAP (E2 T11). A candle run's vwap() and straddle_vwap() weigh the session's first minute (the 09:15 candle) by its own volume. The per-second VWAP gives that minute no weight (UI-9: no reading before 09:15). On NIFTY's 63 trusted days this is most of the gap between the two: the median absolute ATM straddle VWAP gap is ₹0.19 as built and ₹0.08 with the 09:15 candle unweighted, and the 99th percentile is ₹2.31 and ₹1.00. 59 of the 63 days have their worst gap between 09:16 and 09:30, and the candle VWAP is known at 09:16 while the per-second one is not ([report](../engine/reports/2026-12-15/e2-t11-vwap-gap.md)). Should the candle path also give the session's first minute no weight, so that a candle run reads the per-second formula? Or should it keep the candle's own volume, as SPEC-25 words it?",
-      "meanwhile": "As built in E2 T10: the 09:15 candle is weighed by its volume, and the candle VWAP is known from 09:16.",
-      "asked": "2026-12-15T09:23:31.283Z",
-      "by": "claude-opus",
-      "track": "vwapgap"
-    },
-    {
-      "row": 122,
-      "group": "plans",
-      "question": "The Fibonacci ladder on the results' equity chart (UI-15, E5's close). UI-15 says every chart offers the ladder. As built in E5 T1, every price chart offers it: the replay's charts and the simulator's Charts tab. The results' equity chart has no indicator menu, so it offers none, and dashboard.md says so. Should the equity chart (the run's P&L curve, not a price) also offer the ladder, worked on its own points?",
-      "meanwhile": "As built: the ladder on every price chart, none on the results' equity chart.",
-      "asked": "2026-12-15T09:37:11.432Z",
-      "by": "claude-opus",
-      "track": "main"
-    }
-  ],
+  "nextRow": 129,
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -1624,6 +1605,142 @@
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
         "track": "main",
         "agent": "claude-opus-local"
+      }
+    },
+    {
+      "row": 121,
+      "group": "engine",
+      "question": "The first minute in a candle VWAP (E2 T11). A candle run's vwap() and straddle_vwap() weigh the session's first minute (the 09:15 candle) by its own volume. The per-second VWAP gives that minute no weight (UI-9: no reading before 09:15). On NIFTY's 63 trusted days this is most of the gap between the two: the median absolute ATM straddle VWAP gap is ₹0.19 as built and ₹0.08 with the 09:15 candle unweighted, and the 99th percentile is ₹2.31 and ₹1.00. 59 of the 63 days have their worst gap between 09:16 and 09:30, and the candle VWAP is known at 09:16 while the per-second one is not ([report](../engine/reports/2026-12-15/e2-t11-vwap-gap.md)). Should the candle path also give the session's first minute no weight, so that a candle run reads the per-second formula? Or should it keep the candle's own volume, as SPEC-25 words it?",
+      "meanwhile": "As built in E2 T10: the 09:15 candle is weighed by its volume, and the candle VWAP is known from 09:16.",
+      "asked": "2026-12-15T09:23:31.283Z",
+      "by": "claude-opus",
+      "track": "vwapgap",
+      "answeredAt": "2026-12-15T10:03:57.493Z",
+      "decision": "SPEC-36",
+      "said": "Q121 yes 1st min no weight.",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 122,
+      "group": "plans",
+      "question": "The Fibonacci ladder on the results' equity chart (UI-15, E5's close). UI-15 says every chart offers the ladder. As built in E5 T1, every price chart offers it: the replay's charts and the simulator's Charts tab. The results' equity chart has no indicator menu, so it offers none, and dashboard.md says so. Should the equity chart (the run's P&L curve, not a price) also offer the ladder, worked on its own points?",
+      "meanwhile": "As built: the ladder on every price chart, none on the results' equity chart.",
+      "asked": "2026-12-15T09:37:11.432Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:03:57.990Z",
+      "decision": "UI-22",
+      "said": "Q122 Yes",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 123,
+      "group": "engine",
+      "question": "Holding on, a lone leg (ANA-42, E7 T6). When the stopped leg was its position's only leg, there is no other leg's exit to hold it to. Should it be held to the strategy's time exit instead?",
+      "meanwhile": "Unknown, with the cause no_other_leg.",
+      "asked": "2026-12-15T10:42:26.055Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:11.781Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (hold it to the strategy's time exit)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 124,
+      "group": "engine",
+      "question": "Holding on, the other legs' exits (ANA-42). The held leg is held to the other legs' last exit as the run made it, even when the stop itself moved those exits (a trail to breakeven) or the added legs set off an overall rule. Should those exits be worked out again as if no stop had fired?",
+      "meanwhile": "The other legs' exits as run; the method text says so.",
+      "asked": "2026-12-15T10:42:26.540Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:12.184Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (keep as run)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 125,
+      "group": "engine",
+      "question": "Holding on to expiry (ANA-42). When the position was settled at expiry, the held leg's settlement value is not worked out. Should it be, from the settlement price as the run's own expiry settlement does (SIM-6)?",
+      "meanwhile": "Unknown, with the cause settled.",
+      "asked": "2026-12-15T10:42:26.958Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:12.569Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (work out the settlement value)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 126,
+      "group": "engine",
+      "question": "Holding on, the held leg's charges and price (ANA-42). The held leg's exit keeps the charges the run paid at the stop's price, not charges worked out again at the held price; the held price is the touch shown, not walked through the depth, not put on its tick and with no sale floor on candle days. Should the held exit be charged and priced as a real fill would be?",
+      "meanwhile": "Charges as run, labelled so; the held price is the touch shown.",
+      "asked": "2026-12-15T10:42:27.393Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:12.984Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (keep as run)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 127,
+      "group": "engine",
+      "question": "Holding on after a target (ANA-42). ANA-42 says 'a stop', but the run's adjustments include those a target sets off (R7-A6). Should a target-triggered adjustment be scored against holding on too, held with no target?",
+      "meanwhile": "Scored the same way as a stop's, held with no target.",
+      "asked": "2026-12-15T10:42:27.852Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:13.375Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (keep)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 128,
+      "group": "engine",
+      "question": "Holding on in an adjustment's view (ANA-42). The score rides the attribution's market read, which runs for the base view only, so an adjustment (a view with its own filters or slippage) shows no holding-on score. Should each adjustment's view get its own read for it?",
+      "meanwhile": "The base view only; an adjustment's full analysis keeps the added legs' net P&L.",
+      "asked": "2026-12-15T10:42:28.299Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-15T10:55:13.767Z",
+      "decision": "ANA-43",
+      "said": "As you have answered (base view only)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
       }
     }
   ]
