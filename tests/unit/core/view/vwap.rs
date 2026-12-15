@@ -209,22 +209,59 @@ fn bar(end: u64, price: Option<i64>, weight: u64) -> Bar {
 }
 
 #[test]
-fn a_bars_vwap_is_its_price_by_its_own_weight_and_stamped_at_its_end() {
-    let stamps = bar_stamps([bar(60, Some(100), 3), bar(120, Some(200), 1)]);
+fn a_bars_vwap_weighs_each_bar_after_the_first_priced_one_by_its_own_weight_at_its_end() {
+    let stamps = bar_stamps([
+        bar(60, Some(100), 3),
+        bar(120, Some(200), 1),
+        bar(180, Some(300), 3),
+    ]);
     assert_eq!(
-        stamps[0],
-        Stamp {
-            end: 60,
-            vwap: Some(100.0)
-        }
+        stamps,
+        [
+            Stamp {
+                end: 60,
+                vwap: None
+            },
+            Stamp {
+                end: 120,
+                vwap: Some(200.0)
+            },
+            Stamp {
+                end: 180,
+                vwap: Some(275.0)
+            },
+        ]
     );
-    assert_eq!(
-        stamps[1],
-        Stamp {
-            end: 120,
-            vwap: Some(125.0)
-        }
-    );
+}
+
+#[test]
+fn bars_give_the_vwap_seconds_give_over_the_same_minutes_the_first_priced_one_weighing_nothing() {
+    let minutes = [(None, 5), (Some(100), 4), (Some(200), 2), (Some(150), 6)];
+    let bars = minutes
+        .iter()
+        .zip(1..)
+        .map(|((price, weight), minute)| bar(60 * minute, *price, *weight));
+    let by_bars = bar_stamps(bars);
+    let seconds: Vec<Sample> = minutes
+        .iter()
+        .zip(1..)
+        .scan(0, |traded, ((price, weight), minute)| {
+            *traded += weight;
+            Some(Sample {
+                second: 60 * minute - 1,
+                ltp: *price,
+                volume: Some(*traded),
+            })
+        })
+        .collect();
+    let by_seconds = minute_stamps(0, &seconds);
+    let read = |stamps: &[Stamp]| -> Vec<Option<f64>> {
+        (1..=4)
+            .map(|minute| stamp_by(stamps, 60 * minute))
+            .collect()
+    };
+    assert_eq!(read(&by_bars), [None, None, Some(200.0), Some(162.5)]);
+    assert_eq!(read(&by_bars), read(&by_seconds));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use crate::candles::path::PathOrder;
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
 
-const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
+const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, the first minute with a price by none, seen from its closing frame";
 
 fn ran(condition: &str) -> (Vec<Fill>, Vec<String>) {
     let root = run_week();

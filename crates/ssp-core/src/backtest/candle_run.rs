@@ -31,7 +31,7 @@ use time::Date;
 
 pub(super) const ONE_FRAME: &str =
     "next_bar_open takes no fill delay but 0: the next frame is its delay";
-const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
+const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, the first minute with a price by none, seen from its closing frame";
 
 pub fn run_on_candles(
     input: &RunInput<'_>,

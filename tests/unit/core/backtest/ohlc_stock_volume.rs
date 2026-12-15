@@ -12,7 +12,7 @@ use tempfile::TempDir;
 
 type Seen = Vec<(u16, Side, i64, i64, i64)>;
 
-const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, seen from its closing frame";
+const MINUTE_VWAP: &str = "VWAP worked from minute candles: each minute's close weighed by its traded volume, the first minute with a price by none, seen from its closing frame";
 
 fn exiting(legs: Value, condition: &str) -> (Seen, Vec<String>) {
     exiting_on("M&M", legs, condition)
@@ -21,6 +21,8 @@ fn exiting(legs: Value, condition: &str) -> (Seen, Vec<String>) {
 fn exiting_on(symbol: &str, legs: Value, condition: &str) -> (Seen, Vec<String>) {
     let mut document = on_a_stock(symbol, legs);
     document["exit_conditions"] = json!([{ "exit": "all", "expr": condition }]);
+    document["timing"]["exit_time"] = json!("09:18:00");
+    document["timing"]["no_reentry_after"] = json!("09:18:00");
     let bench = stock_bench();
     let fields = ohlc_fields(DAY, DAY);
     let (folder, result) = run_document(&bench, (symbol, document), fields, SLIPPAGE);
@@ -35,7 +37,7 @@ fn a_stock_s_equity_exits_on_its_vwap_from_its_minute_volume() {
         fills,
         [
             (0, Side::Buy, ENTRY_MS, 320_100 + 50, 1),
-            (0, Side::Sell, ENTRY_MS + 15_000, 320_040 - 50, 1)
+            (0, Side::Sell, ENTRY_MS + 75_000, 320_140 - 50, 1)
         ]
     );
     assert!(labels.contains(&MINUTE_VWAP.to_string()), "{labels:?}");
@@ -70,7 +72,7 @@ fn a_stock_option_strategy_s_spot_vwap_reads_its_equity_minute_volume() {
     let exits: Vec<_> = fills.iter().map(|fill| (fill.1, fill.2)).collect();
     assert_eq!(
         exits,
-        [(Side::Sell, ENTRY_MS), (Side::Buy, ENTRY_MS + 15_000)]
+        [(Side::Sell, ENTRY_MS), (Side::Buy, ENTRY_MS + 75_000)]
     );
     assert!(labels.contains(&MINUTE_VWAP.to_string()), "{labels:?}");
 }

@@ -50,15 +50,16 @@ fn worked(minutes: impl Iterator<Item = (f64, f64)>) -> f64 {
 }
 
 #[tokio::test]
-async fn a_strikes_straddle_vwap_on_a_candle_day_is_worked_from_its_minute_bars() {
+async fn a_strikes_straddle_vwap_on_a_candle_day_is_worked_from_its_minute_bars_after_its_first() {
     let held = candle_app(Some(&candle_root())).await;
     let id = id_of(&open_candles(&held, WIDE, "SENSEX").await);
     let query = format!("of=straddle_vwap&strike_paise={ATM_BEFORE}");
     let answer = line(&held, &id, &query).await;
-    let by_hand = (100_080.0 * 120.0 + 100_120.0 * 140.0 + 100_160.0 * 160.0) / 420.0;
-    assert!((at(&answer, 0) - 100_080.0).abs() < TOLERANCE, "{answer}");
+    let by_hand = (100_120.0 * 140.0 + 100_160.0 * 160.0) / 300.0;
+    assert_eq!(answer["value"][0], Value::Null, "{answer}");
+    assert!((at(&answer, 1) - 100_120.0).abs() < TOLERANCE, "{answer}");
     assert!((at(&answer, 2) - by_hand).abs() < TOLERANCE, "{answer}");
-    let to_frame = |last: i64| worked((0..=last).map(|minute| wide_straddle(0, minute)));
+    let to_frame = |last: i64| worked((1..=last).map(|minute| wide_straddle(0, minute)));
     assert!((at(&answer, 120) - to_frame(120)).abs() < TOLERANCE);
     assert_eq!(answer["worked_from"], "minutes", "{answer}");
     assert_eq!(answer["source"], "candles", "{answer}");
@@ -73,7 +74,7 @@ async fn the_atm_straddle_vwap_carries_its_total_across_a_strike_change() {
     let held = candle_app(Some(&candle_root())).await;
     let id = id_of(&open_candles(&held, WIDE, "SENSEX").await);
     let atm = line(&held, &id, "of=atm_straddle_vwap").await;
-    let before = (0..STRIKE_CHANGE as i64).map(|minute| wide_straddle(0, minute));
+    let before = (1..STRIKE_CHANGE as i64).map(|minute| wide_straddle(0, minute));
     let carried = worked(before.chain([wide_straddle(1, STRIKE_CHANGE as i64)]));
     assert!(
         (at(&atm, STRIKE_CHANGE) - carried).abs() < TOLERANCE,

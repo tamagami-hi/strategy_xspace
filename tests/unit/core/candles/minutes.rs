@@ -38,7 +38,7 @@ fn first_three(stamps: &[Stamp]) -> Vec<(u64, Option<f64>)> {
 }
 
 #[test]
-fn the_atm_straddle_weighs_each_minutes_close_by_the_smaller_leg_volume_from_its_first_minute() {
+fn the_atm_straddle_weighs_each_minutes_close_by_the_smaller_leg_volume_after_its_first_minute() {
     let stamps = thursday().straddle_stamps(StraddleOf::Atm);
     assert_eq!(stamps.len(), 375);
     let even_minute = 8_000.0 + 8_000.0;
@@ -46,12 +46,9 @@ fn the_atm_straddle_weighs_each_minutes_close_by_the_smaller_leg_volume_from_its
     assert_eq!(
         first_three(&stamps),
         [
-            (at(time!(09:16:00)), Some(even_minute)),
-            (at(time!(09:17:00)), Some((even_minute + odd_minute) / 2.0)),
-            (
-                at(time!(09:18:00)),
-                Some((even_minute + odd_minute + even_minute) / 3.0)
-            ),
+            (at(time!(09:16:00)), None),
+            (at(time!(09:17:00)), Some(odd_minute)),
+            (at(time!(09:18:00)), Some((odd_minute + even_minute) / 2.0)),
         ]
     );
 }
@@ -62,10 +59,11 @@ fn a_fixed_strike_straddle_reads_that_strike_at_every_minute() {
     let even_minute = 6_400.0 + 12_400.0;
     let odd_minute = 6_420.0 + 12_300.0;
     assert_eq!(
-        first_three(&stamps)[..2],
+        first_three(&stamps),
         [
-            (at(time!(09:16:00)), Some(even_minute)),
-            (at(time!(09:17:00)), Some((even_minute + odd_minute) / 2.0)),
+            (at(time!(09:16:00)), None),
+            (at(time!(09:17:00)), Some(odd_minute)),
+            (at(time!(09:18:00)), Some((odd_minute + even_minute) / 2.0)),
         ]
     );
 }
@@ -74,10 +72,11 @@ fn a_fixed_strike_straddle_reads_that_strike_at_every_minute() {
 fn one_option_weighs_its_close_by_its_own_volume() {
     let stamps = thursday().option_stamps(Side::Call, ATM);
     assert_eq!(
-        first_three(&stamps)[..2],
+        first_three(&stamps),
         [
-            (at(time!(09:16:00)), Some(8_000.0)),
-            (at(time!(09:17:00)), Some(8_050.0)),
+            (at(time!(09:16:00)), None),
+            (at(time!(09:17:00)), Some(8_100.0)),
+            (at(time!(09:18:00)), Some(8_050.0)),
         ]
     );
     assert!(
@@ -114,30 +113,32 @@ fn view_through(clock: Time) -> (Vec<Option<f64>>, Option<f64>) {
     let track = view.track_bars(series, one, time!(15:30:00), 0);
     view.advance(at(clock));
     let frames = [
-        time!(09:15:15),
-        time!(09:15:30),
-        time!(09:15:45),
         time!(09:16:00),
         time!(09:16:15),
         time!(09:16:30),
         time!(09:16:45),
         time!(09:17:00),
+        time!(09:17:15),
+        time!(09:17:30),
+        time!(09:17:45),
+        time!(09:18:00),
     ];
     let line = frames
         .iter()
         .map(|frame| view.straddle_vwap_by(StraddleOf::Atm, at(*frame)))
         .collect();
-    (line, view.vwap_by(track, at(time!(09:17:00))))
+    (line, view.vwap_by(track, at(time!(09:18:00))))
 }
 
 #[test]
 fn a_minutes_vwap_is_seen_from_its_closing_frame_and_the_three_before_see_the_last_minute() {
-    let first = 16_000.0;
-    let second = (16_000.0 + 16_080.0) / 2.0;
-    let (line, option) = view_through(time!(09:17:00));
+    let first = 16_080.0;
+    let second = (16_080.0 + 16_000.0) / 2.0;
+    let (line, option) = view_through(time!(09:18:00));
     assert_eq!(
         line,
         [
+            None,
             None,
             None,
             None,
@@ -149,9 +150,9 @@ fn a_minutes_vwap_is_seen_from_its_closing_frame_and_the_three_before_see_the_la
         ]
     );
     assert_eq!(option, Some(8_050.0));
-    let (early, unseen) = view_through(time!(09:16:45));
-    assert_eq!(early[6], Some(first));
-    assert_eq!((early[7], unseen), (None, None));
+    let (early, unseen) = view_through(time!(09:17:45));
+    assert_eq!(early[7], Some(first));
+    assert_eq!((early[8], unseen), (None, None));
 }
 
 #[test]

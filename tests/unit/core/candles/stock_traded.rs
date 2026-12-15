@@ -61,7 +61,7 @@ fn a_stock_s_minute_volumes_are_its_candles_seen_at_each_minute_s_close() {
 }
 
 #[test]
-fn a_stock_s_vwap_weighs_each_minute_s_close_by_its_volume() {
+fn a_stock_s_vwap_weighs_each_minute_s_close_by_its_volume_after_its_first_minute() {
     let traded = StockTraded::of("M&M", &mm().minutes(DAY).unwrap());
     let stamps = traded.stamps("M&M", StockLeg::Leg(Leg::Spot)).unwrap();
     let seen: Vec<(u64, Option<f64>)> = stamps.iter().map(|s| (s.end, s.vwap)).collect();
@@ -69,9 +69,9 @@ fn a_stock_s_vwap_weighs_each_minute_s_close_by_its_volume() {
     assert_eq!(
         seen,
         [
-            (first, Some(320_040.0)),
-            (second, Some(320_090.0)),
-            (third, Some(320_140.0))
+            (first, None),
+            (second, Some(320_140.0)),
+            (third, Some(320_190.0))
         ]
     );
     assert!(traded.heap_bytes() > 0);
@@ -108,7 +108,7 @@ fn a_stock_bar_s_volume_and_vwap_read_its_minute_volume_once_the_run_reads_them(
     };
     assert_eq!(
         read(mm().with_traded(true)),
-        (vec![Some(900); 3], vec![Some(300); 3], Some(320_090.0))
+        (vec![Some(900); 3], vec![Some(300); 3], Some(320_140.0))
     );
     assert_eq!(read(mm()), (vec![None; 3], vec![None; 3], None));
 }

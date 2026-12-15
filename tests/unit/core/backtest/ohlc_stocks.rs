@@ -293,7 +293,11 @@ fn reading(change: impl FnOnce(&mut Value)) -> u32 {
 fn a_stock_option_strategy_enters_on_its_chain_s_straddle_vwap() {
     let entering = |condition: &str| {
         reading(|document| {
-            document["timing"]["entry"] = json!({ "between": ["09:15:00", "09:16:45"] });
+            document["timing"] = json!({
+                "entry": { "between": ["09:15:00", "09:17:30"] },
+                "exit_time": "09:18:00",
+                "no_reentry_after": "09:18:00"
+            });
             document["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
         })
     };

@@ -150,3 +150,7 @@ impl CandleMinutes {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/minutes.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/minutes_per_second.rs"]
+mod per_second_tests;

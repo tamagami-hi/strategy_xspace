@@ -27,14 +27,16 @@ pub struct Bar {
 struct Running {
     weighted: f64,
     weight: f64,
+    has_baseline: bool,
 }
 
 impl Running {
     fn add(&mut self, price: i64, weight: u64) {
-        if weight > 0 {
+        if self.has_baseline && weight > 0 {
             self.weighted += price as f64 * weight as f64;
             self.weight += weight as f64;
         }
+        self.has_baseline = true;
     }
 
     fn vwap(&self) -> Option<f64> {
