@@ -366,7 +366,7 @@ fn an_option_s_ltp_is_unknown_to_an_expression_until_the_contract_trades_that_da
         ask: ltp + 10,
     };
     let start = SIX_DAYS_MS - 3_600 * SECOND_MS;
-    let frame = |at: u64, call| cell_frame(at, 2_500_100, &[(2_500_000, call, quoted(9_000, 30))]);
+    let frame = |at: u64, call| cell_frame(at, 2_500_000, &[(2_500_000, call, quoted(9_000, 30))]);
     let (_root, day) = ltp_day(&[
         frame(start, quoted(5_000, 0)),
         frame(start + SECOND_MS, quoted(10_000, 12)),
