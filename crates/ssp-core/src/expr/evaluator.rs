@@ -56,7 +56,10 @@ impl Evaluator {
             .collect();
         let daily = (0..slots.len())
             .filter(|index| {
-                slots[*index].clock == Clock::Second || slots[*index].op.is_session_bound()
+                let across =
+                    matches!(&slots[*index].op, Op::Crosses(cross) if cross.across_sessions);
+                (slots[*index].clock == Clock::Second && !across)
+                    || slots[*index].op.is_session_bound()
             })
             .collect();
         let mut evaluator = Self {

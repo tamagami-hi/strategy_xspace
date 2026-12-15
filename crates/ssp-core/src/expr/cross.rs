@@ -25,6 +25,7 @@ pub(super) struct Cross {
     pub(super) previous: Option<Known>,
     pub(super) unknown_since: bool,
     pub(super) fired: Option<CrossFired>,
+    pub(super) across_sessions: bool,
 }
 
 impl Cross {
@@ -36,6 +37,14 @@ impl Cross {
             previous: None,
             unknown_since: false,
             fired: None,
+            across_sessions: false,
+        }
+    }
+
+    pub(super) fn across_sessions(self) -> Self {
+        Self {
+            across_sessions: true,
+            ..self
         }
     }
 
@@ -71,9 +80,9 @@ impl Cross {
             return Value::Unknown;
         };
         let across = self.unknown_since;
-        let reaches = self
-            .previous
-            .filter(|before| !across || ist_date(before.second) == ist_date(now.second));
+        let reaches = self.previous.filter(|before| {
+            self.across_sessions || !across || ist_date(before.second) == ist_date(now.second)
+        });
         self.previous = Some(now);
         self.unknown_since = false;
         let Some(before) = reaches else {

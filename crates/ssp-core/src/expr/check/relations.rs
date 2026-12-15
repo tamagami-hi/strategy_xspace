@@ -2,6 +2,7 @@ use super::anchor::{Part, Span, crossing_of, relation_of};
 use super::{Checker, Scalar};
 use crate::expr::ast::{Comparison, Direction, Expr};
 use crate::expr::op::{Clock, Cross, Op};
+use crate::expr::program::Timeframe;
 use crate::expr::value::ValueType;
 
 impl Checker<'_> {
@@ -60,7 +61,16 @@ impl Checker<'_> {
         if !first.is_numeric() || !second.is_numeric() || !series {
             return self.refuse_type(offset, "a crossing needs a series of prices or numbers");
         }
-        let op = Op::Crosses(Cross::new(direction, first.slot, second.slot));
+        let cross = Cross::new(direction, first.slot, second.slot);
+        let daily = |clock: Clock| match clock {
+            Clock::Constant => true,
+            Clock::Feed(feed) => self.feeds[feed].timeframe == Timeframe::Day,
+            Clock::Scalar | Clock::Second => false,
+        };
+        let op = Op::Crosses(match daily(first.clock) && daily(second.clock) {
+            true => cross.across_sessions(),
+            false => cross,
+        });
         let needs = first.needs.max(second.needs);
         let (left, right) = Self::spans((left, &first), (right, &second));
         let scalar = self.push(op, Clock::Second, ValueType::Bool, needs);

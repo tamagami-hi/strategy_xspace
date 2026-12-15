@@ -155,3 +155,20 @@ fn a_bar_cross_never_fires_from_yesterday_s_last_bar_to_today_s_first() {
     );
     assert_eq!(run.take_fired(), []);
 }
+
+#[test]
+fn a_daily_bar_cross_compares_one_day_s_bar_with_the_next() {
+    let mut run = evaluator(r#"bar(spot,"1d").close crosses_above 1"#);
+    let first = vec![bar(DAY_ONE, 90)];
+    assert_eq!(
+        run.step(&Tape::at(DAY_ONE + 600).with_feed(first), DAY_ONE + 600),
+        Value::Unknown
+    );
+    run.start_day();
+    let next = vec![bar(DAY_ONE, 90), bar(DAY_TWO, 110)];
+    assert_eq!(
+        run.step(&Tape::at(DAY_TWO + 600).with_feed(next), DAY_TWO + 600),
+        Value::Bool(true)
+    );
+    assert_eq!(run.take_fired(), [fired(DAY_TWO + 600, 86_400, false)]);
+}
