@@ -31,6 +31,8 @@ async fn an_order_fills_at_the_second_shown_when_the_replay_has_moved_on() {
     assert_eq!(filled.body["price_paise"], seen, "{}", filled.text);
     let frame_second = filled.body["price_ts"].as_u64().unwrap() / 1_000;
     assert_eq!(filled.body["price_age_seconds"], shown - frame_second);
+    assert!(shown - frame_second <= 5);
+    assert_eq!(filled.body["price_warning"], Value::Null);
     assert_eq!(filled.body["book"]["legs"][0]["entry_ts"], shown * 1_000);
     let ahead = at(option("CE", EXPIRY, strike, "sell", 1), reached + 1);
     let refused = order(&app, &admin, &id, ahead).await;

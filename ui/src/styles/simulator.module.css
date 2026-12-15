@@ -9,6 +9,15 @@
   color: var(--color-muted);
   font-size: 0.8125rem;
 }
+.warned {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-warning);
+  font-size: 0.8125rem;
+  background: var(--color-warning-tint);
+  border: var(--hairline) solid var(--color-warning-border);
+  border-radius: var(--radius-panel);
+}
 .muted {
   color: var(--color-muted);
   font-family: var(--font-body);

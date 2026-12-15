@@ -1,10 +1,12 @@
 use crate::replay::book::{Exit, Instrument, Leg, ManualBook, Order, Placed, side_name};
 use crate::replay::grid::MILLIS;
+use crate::replay::refusal::clock;
 use serde_json::{Value, json};
 
 pub const MANUAL_EXIT: &str = "manual";
 pub const FORMAT: &str = "ssp-manual-book";
 pub const VERSION: u32 = 1;
+pub const STALE_AFTER_SECONDS: u64 = 5;
 
 pub fn instrument_view(instrument: &Instrument) -> Value {
     json!({
@@ -113,8 +115,19 @@ pub struct Filled<'a> {
     pub price_ms: u64,
 }
 
+fn price_warning(age: u64, priced: u64) -> Option<String> {
+    (age > STALE_AFTER_SECONDS).then(|| {
+        format!(
+            "the price is {age} s old, from {}, more than {STALE_AFTER_SECONDS} s before the order",
+            clock(priced)
+        )
+    })
+}
+
 pub fn fill_view(filled: &Filled<'_>, book: Value) -> Value {
     let order = filled.order;
+    let priced = filled.price_ms / MILLIS;
+    let age = filled.second.saturating_sub(priced);
     let closed: Vec<Value> = filled
         .placed
         .closed
@@ -130,7 +143,8 @@ pub fn fill_view(filled: &Filled<'_>, book: Value) -> Value {
     json!({
         "ts": filled.second * MILLIS,
         "price_ts": filled.price_ms,
-        "price_age_seconds": filled.second.saturating_sub(filled.price_ms / MILLIS),
+        "price_age_seconds": age,
+        "price_warning": price_warning(age, priced),
         "instrument": instrument_view(&order.instrument),
         "security_id": order.security_id,
         "side": side_name(order.side),
@@ -193,3 +207,7 @@ pub fn pnl_view(book: &ManualBook, price_of: impl Fn(&Instrument) -> Option<i64>
         "slippage_pct_paise": null,
     })
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/book_view.rs"]
+mod tests;

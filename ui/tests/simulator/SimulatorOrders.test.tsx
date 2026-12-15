@@ -76,6 +76,27 @@ describe('the simulator book', () => {
     )
   })
 
+  it('warns beside the fill when its price is more than 5 s old, and fills all the same', async () => {
+    const words = 'the price is 30 s old, from 09:14:30, more than 5 s before the order'
+    const old = filled(bookOf(0, [BOUGHT]), { price_ts: at(0) - 30_000, price_age_seconds: 30, price_warning: words })
+    await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': json(old) }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    expect(await screen.findByRole('status', { name: 'The last fill' })).toHaveTextContent('at ₹101.70, its last price at 09:14:30, 30 s before the order at 09:15:00')
+    expect(screen.getByRole('note', { name: 'The fill’s price age' })).toHaveTextContent(`Warning: ${words}`)
+    await showPositions()
+    expect(within(legsTable()).getByRole('row', { name: /25,000 CE/ })).toHaveTextContent('₹101.70')
+  })
+
+  it('warns of no price age when the price is 5 s old or newer', async () => {
+    const recent = filled(bookOf(0, [BOUGHT]), { price_ts: at(0) - 5_000, price_age_seconds: 5 })
+    await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': json(recent) }))
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    await userEvent.click(within(chain).getByRole('button', { name: 'Buy 25,000 CE' }))
+    await screen.findByRole('status', { name: 'The last fill' })
+    expect(screen.queryByRole('note', { name: 'The fill’s price age' })).not.toBeInTheDocument()
+  })
+
   it('says an order filled at a price of its own second', async () => {
     await simulate(simRoutes({ 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [BOUGHT]))) }))
     const chain = await screen.findByRole('table', { name: 'Option chain' })

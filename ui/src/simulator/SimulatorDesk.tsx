@@ -108,6 +108,11 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
               {filledText(last, session.underlying)}
             </p>
           )}
+          {last?.price_warning && (
+            <p role="note" aria-label="The fill’s price age" className={styles.warned}>
+              Warning: {last.price_warning}
+            </p>
+          )}
           <Tabs label="The book" tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
             {tab === 'chain' ? (
               <ChainTab session={session} state={state} onOrder={shown} />

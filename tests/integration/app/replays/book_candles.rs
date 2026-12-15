@@ -1,4 +1,4 @@
-use super::book::{NIFTY_LOT, option, order};
+use super::book::{NIFTY_LOT, clock, option, order};
 use super::candles::{day_of, id_of, open_candles};
 use super::control;
 use crate::app::{Auth, Reply, TestApp};
@@ -40,6 +40,11 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     assert_eq!(bought.body["ts"], second * 1_000);
     assert_eq!(bought.body["price_ts"], oracle.second(FRAME) * 1_000);
     assert_eq!(bought.body["price_age_seconds"], MID_MINUTE);
+    let warned = format!(
+        "the price is {MID_MINUTE} s old, from {}, more than 5 s before the order",
+        clock(oracle.second(FRAME))
+    );
+    assert_eq!(bought.body["price_warning"], json!(warned));
     assert_eq!(bought.body["quantity"], NIFTY_LOT);
     assert_eq!(bought.body["security_id"], Value::Null);
     let step = json!({"action": "step", "seconds": MINUTE});

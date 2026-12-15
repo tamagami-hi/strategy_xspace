@@ -70,6 +70,7 @@ export interface OrderFilled {
   ts: number
   price_ts: number
   price_age_seconds: number
+  price_warning: string | null
   instrument: BookInstrument
   security_id: number | null
   side: BookSide

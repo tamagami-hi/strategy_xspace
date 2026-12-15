@@ -89,6 +89,7 @@ export function filled(book: ManualBook, overrides: Partial<OrderFilled> = {}): 
     ts: book.ts,
     price_ts: book.ts,
     price_age_seconds: 0,
+    price_warning: null,
     instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM },
     security_id: 72,
     side: 'buy',
