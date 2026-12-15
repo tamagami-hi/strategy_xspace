@@ -369,7 +369,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               crosses_after_gaps (SPEC-28): the days on which a crossing fired across an unknown
                                               sample, each {date, longest_gap_seconds}, longest first, from the cross_fired events;
                                               absent in a run written before it; the daily route returns it and the Days
-                                              tab marks each day with its gap (UI-21)
+                                              tab marks each day with its gap (UI-21);
+                                              held_decisions (SIM-31): per day, the decisions held because a frame the
+                                              strategy reads was over 5 s old, each {date, held}, from the decisions_resumed
+                                              and decisions_held_to_close events; absent in a run written before it; the
+                                              daily route returns it
       instruments.json                        an ohlc run's instruments: each security id its fills carry, with its key as
                                               security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them

@@ -1,5 +1,5 @@
 {
- "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs); analysis/base/view/metrics.json added at Q143, the run's metrics.json copied into the base view's folder; brokerage_orders.json added and both metrics.json re-hashed at SIM-29 (the plan's brokerage a floor: no freeze quantity in force); run.json re-hashed at SPEC-28 (crosses_after_gaps, empty: no cross fired across a gap)",
+ "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs); analysis/base/view/metrics.json added at Q143, the run's metrics.json copied into the base view's folder; brokerage_orders.json added and both metrics.json re-hashed at SIM-29 (the plan's brokerage a floor: no freeze quantity in force); run.json re-hashed at SPEC-28 (crosses_after_gaps, empty: no cross fired across a gap); run.json re-hashed at SIM-31 (held_decisions, empty: no decision waited on a frame over 5 s old)",
  "files": {
   "analysis/base/view/daily.parquet": "10d4ab4ecb3a4e49aa9939d07bd5cab0532005efc03c9d72acbd4ad6ca3d8879",
   "analysis/base/view/metrics.json": "88213b73e18c0bfb87eb129b324fc8adbb962afb9a7a18b8449d9898709d0ec1",
@@ -13,7 +13,7 @@
   "fills.parquet": "ac1922754aefa3740c95cd4d4b2696b289b0f5e287f4bcd6585800c6e7063ffd",
   "metrics.json": "88213b73e18c0bfb87eb129b324fc8adbb962afb9a7a18b8449d9898709d0ec1",
   "path.parquet": "2a760b10ca78df6bb4f5039187360b427fa33048e81403959ec562aa5369b73f",
-  "run.json": "044bff5125568a70a67440002c01638a6d43958b9dd13a9d7ee46ea7e246aa06",
+  "run.json": "300a9c9472aab6723d27905ef25f2a8968f616134851e73644a2c9a69b1dca10",
   "trades.parquet": "57e2d2d429017f59dab45e07eb290b4527e4f1685a417d1ac4ae1f8c84d28c27"
  }
 }

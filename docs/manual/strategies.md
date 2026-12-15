@@ -71,7 +71,7 @@ The rest of this page describes each part in turn. More whole strategies are in 
 
 ## What happens at each second
 
-For each captured second *t* of the strategy's session, in this order (a second at which a source the legs trade has no frame decides nothing):
+For each captured second *t* of the strategy's session, in this order (a second at which a source the legs trade has no frame decides nothing; on a per-second run, nor does a second at which a source the strategy reads last had a frame more than 5 s before: the decisions wait for a fresh frame, and the events say when they were held and for how many seconds, SIM-31):
 
 1. **Fill** the orders decided at earlier seconds, in the order they were decided. Each is priced at the touch `fill_delay_seconds` after its decision (with 0, the decision second's own touch), or under `ltp` at the decision second's LTP (the run settings, below).
 2. **Mark** every open position at *t*.

@@ -31,6 +31,9 @@ const ENTRIES: readonly string[] = ['entry', 're_entry']
 const SENTENCES: Record<string, string> = {
   adjustment: 'A stop or target opened a lazy leg',
   breakout: 'The range broke',
+  decisions_held: 'A source read is over 5 s old: decisions wait',
+  decisions_held_to_close: 'Decisions waited until the close',
+  decisions_resumed: 'A fresh frame: decisions go on',
   entry_delayed: 'Entry later than its time',
   lazy_armed: 'A lazy leg is armed',
   level_unknown: 'A stop or target level is not known',
@@ -47,6 +50,7 @@ const SENTENCES: Record<string, string> = {
   unresolved_leg: 'A leg could not be chosen',
 }
 const ALERTS: readonly string[] = [
+  'decisions_held',
   'entry_missed',
   'entry_unfilled',
   'holding_unclosed',

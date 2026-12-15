@@ -8,6 +8,8 @@ mod example_b;
 mod exposure_quoted;
 #[path = "matrix_hold.rs"]
 mod hold;
+#[path = "stale_frames.rs"]
+mod stale_frames;
 #[path = "matrix_support.rs"]
 mod support;
 use crate::clock::unix_second;

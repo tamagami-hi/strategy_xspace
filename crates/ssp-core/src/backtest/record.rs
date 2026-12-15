@@ -10,6 +10,7 @@ use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, opt
 use crate::results::trades::Trade;
 use crate::results::view::StrategyVersion;
 use crate::spec::cross_events::CROSS_FIRED;
+use crate::spec::stale::{DECISIONS_HELD_TO_CLOSE, DECISIONS_RESUMED};
 use crate::tables::HolidayRow;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,6 +69,8 @@ pub struct RunRecord {
     pub trade_session_dte: Option<BTreeMap<u32, Option<i16>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crosses_after_gaps: Option<Vec<GapDay>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_decisions: Option<Vec<HeldDay>>,
     pub ssp_core_version: String,
 }
 
@@ -116,6 +119,29 @@ pub fn crosses_after_gaps(events: &[Event]) -> Vec<GapDay> {
         .collect();
     days.sort_by_key(|day| std::cmp::Reverse(day.longest_gap_seconds));
     days
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeldDay {
+    #[serde(with = "iso_date")]
+    pub date: Date,
+    pub held: u64,
+}
+
+pub fn held_decisions(events: &[Event]) -> Vec<HeldDay> {
+    let mut held: BTreeMap<Date, u64> = BTreeMap::new();
+    let ended = [DECISIONS_RESUMED, DECISIONS_HELD_TO_CLOSE];
+    for event in events
+        .iter()
+        .filter(|event| ended.contains(&event.kind.as_str()))
+    {
+        let detail = serde_json::from_str::<serde_json::Value>(&event.detail);
+        let count = detail.ok().and_then(|detail| detail["held"].as_u64());
+        *held.entry(event.date).or_default() += count.unwrap_or_default();
+    }
+    held.into_iter()
+        .map(|(date, held)| HeldDay { date, held })
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

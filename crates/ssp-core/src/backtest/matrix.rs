@@ -86,7 +86,7 @@ pub(super) fn needs_chain(document: &Document) -> bool {
         || (index && expression_sources(document).iter().any(on_a_chain))
 }
 
-fn reads_chain(document: &Document) -> bool {
+pub(crate) fn reads_chain(document: &Document) -> bool {
     let index = matches!(document.underlying, Underlying::Index { .. });
     needs_chain(document) || (index && named_sources(document).iter().any(on_a_chain))
 }

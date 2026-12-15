@@ -325,10 +325,15 @@ export interface GapDay {
   date: string
   longest_gap_seconds: number
 }
+export interface HeldDay {
+  date: string
+  held: number
+}
 export interface DaysPage {
   view: string
   dte_basis?: DteBasis
   crosses_after_gaps?: GapDay[] | null
+  held_decisions?: HeldDay[] | null
   days: DayRow[]
 }
 export interface TradesPage {

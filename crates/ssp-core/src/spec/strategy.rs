@@ -150,6 +150,7 @@ pub struct Strategy<'a> {
     pub(super) atm_spot: Option<i64>,
     pub(super) risk_suspended: Option<u64>,
     pub(super) unfilled: super::unfilled::Unfilled,
+    pub(super) stale: super::stale::Stale,
 }
 
 impl<'a> Strategy<'a> {
@@ -167,7 +168,7 @@ impl<'a> Strategy<'a> {
         let last = rules.session_end.saturating_sub(1);
         let exit = timing.exit_time.as_ref().and_then(literal).map_or_else(
             || {
-                if document_is_intraday(rules.document) {
+                if rules.document.strategy_type == StrategyType::Intraday {
                     last
                 } else {
                     u64::MAX
@@ -206,12 +207,13 @@ impl<'a> Strategy<'a> {
             atm_spot: None,
             risk_suspended: None,
             unfilled: Default::default(),
+            stale: Default::default(),
         }
     }
 
     pub fn step<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         self.track_range(view, now.second);
-        if !super::contracts::fresh(view, self.rules.document, now.second) {
+        if !self.decides(view, now.second) {
             return;
         }
         self.bars.stepped = now.second;
@@ -261,6 +263,7 @@ impl<'a> Strategy<'a> {
             self.missed();
         }
         self.exit_late(view, sim);
+        self.close_held_decisions(now.second);
         self.close_expressions(view, sim, now);
         self.note_crosses();
         let filtered_by = self.aside.or_else(|| {
@@ -387,10 +390,6 @@ impl<'a> Strategy<'a> {
             leg.armed = None;
         }
     }
-}
-
-fn document_is_intraday(document: &Document) -> bool {
-    document.strategy_type == StrategyType::Intraday
 }
 
 #[cfg(test)]

@@ -1,6 +1,8 @@
 use super::days::{Simulated, simulate};
 use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
-use super::record::{RunRecord, crosses_after_gaps, fills_elsewhere, trade_session_dte};
+use super::record::{
+    RunRecord, crosses_after_gaps, fills_elsewhere, held_decisions, trade_session_dte,
+};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
@@ -293,6 +295,7 @@ pub(super) fn record(
         trade_session_dte: (document.dte_basis() == DteBasis::Session)
             .then(|| trade_session_dte(&simulated.trades, exchange, input.tables.holidays)),
         crosses_after_gaps: Some(crosses_after_gaps(&simulated.events)),
+        held_decisions: Some(held_decisions(&simulated.events)),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }
