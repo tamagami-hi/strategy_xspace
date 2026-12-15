@@ -4369,9 +4369,15 @@
         "3def8bb8",
         "5c530ccf",
         "1d0addf6",
-        "cb1fb2e3"
+        "cb1fb2e3",
+        "78eab38",
+        "dcacfd8",
+        "609bf15",
+        "801611f",
+        "ec91bbe3",
+        "448958df"
       ],
-      "built": "The review's CI changes, its drops and its decision analyses (round 3), its fixes F11 to F16 (round 4), and the answers Q137 to Q158 with ANA-40's event-day table (round 5), all built by the cloud agent and landed after the full local CI.",
+      "built": "The review's CI changes, its drops and its decision analyses (round 3), its fixes F11 to F16 (round 4), and the answers Q137 to Q158 with ANA-40's event-day table (round 5), all built by the cloud agent and landed after the full local CI.\n\nRounds 6 to 9 and the close (2026-12-15): Greek attribution in every run, worked once per run on its base view, read by every view kept to its own days, a candle day's from the 1MIN files (T5, H1, H2; ANA-39); each entry's ATM IV kept for the variance premium, an event's underlying, the MTM path of the positions still open, the clustered-interval title and the test stack's copy of the event spans (T8; ANA-41, G8, G9, G12, Q206); a future or equity leg's attribution on a candle day from its own minute file, and an adjustment's slippage below the gross (T9; J7, J8); an option's kind from the exchange classifier in the holding and margin, so a stock option is priced and margined as a stock's (T10; K4). The three open items of the section above landed: T8 dcacfd8, T5 78eab38, the close 448958d.",
       "verified": [
         {
           "what": "round 5's full local CI on 4bfa7fb8",
@@ -4381,16 +4387,243 @@
             "journeys_passed": 216,
             "journeys_skipped": 1
           }
+        },
+        {
+          "what": "main's full local CI run cw12 on the code at f1ce7b5 (main at d6ccb00e when it started; tally offers no checks tool since 0.12, so this run is the checks record)",
+          "check": "Rust fmt, clippy, cargo test, llvm-cov, audit; uv run --locked ruff check and pytest ../tests/python --cov=ssp_worker; the dashboard's typecheck, Vitest with coverage, build and every journey; the release scripts (.temp/ci-and-deploy/localci/*-cw12.log)",
+          "totals": {
+            "rust_passed": 4466,
+            "llvm_cov_lines": "96.76%",
+            "pytest_passed": 1592,
+            "pytest_failed": 2,
+            "pytest_skipped": 8,
+            "worker_lines": "97%",
+            "vitest_passed": 2975,
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
+        },
+        {
+          "what": "the run before, cw11 on fc7c7708",
+          "check": "the same sweep",
+          "totals": {
+            "rust_passed": 4446,
+            "pytest_passed": 1578,
+            "pytest_failed": 0,
+            "worker_lines": "97%",
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
         }
       ],
       "decided": [
         "Q142: seeded SPA and MCS values change for the same seed, since the reality check no longer draws first (522feb35); stored reports keep their numbers (rule 9).",
-        "ANA-39 (attribution in every run, after the board's rows), ANA-40 (event days from an admin table, with an underlying), ANA-41 (the ATM IV at each entry, the operator's Q178)."
+        "ANA-39 (attribution in every run, after the board's rows), ANA-40 (event days from an admin table, with an underlying), ANA-41 (the ATM IV at each entry, the operator's Q178).",
+        "ANA-39 restated (attribution on seconds and minutes alike, worked once per run), Q221 (an adjustment's slippage stays below the gross) and Q222 (a candle day's future and equity legs from their own minute files)."
+      ],
+      "corrected": [
+        "analytics-worker's and analytics-plan's status lines said the attribution runs only when asked; the CI manual said a docs-only change runs only the release scripts, where tools/ci/changes.sh runs the dashboard, its journeys and the app's image for docs/manual/ (448958d)."
       ],
       "open": [
         "E6 T8: ANA-41, an event's underlying (G8), the MTM path (G9), the clustered-interval title (G12), the copy script (Q206)",
         "E6 T5: attribution in every run (ANA-39)",
-        "E6 T6: the close"
+        "E6 T6: the close",
+        "cw12 is not green: the worker's two tests on the newest migration (test_jobs.py::test_the_newest_migration_known_is_the_newest_file, test_supervisor.py::test_a_rolled_back_worker_works_on_a_newer_migration_and_says_so) failed on SIM-35's migration 22, fixed by 65cbfc2 during the run and not yet re-run; the journey steady.spec.ts:267 failed in cw11 and cw12.",
+        "A real day's attribution residual is still unmeasured (analytics-plan §13)."
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E1",
+      "title": "E1, C1's later tasks: every run kind on candles",
+      "date": "2026-12-15",
+      "markdown": "",
+      "commits": [
+        "d176a137",
+        "83ecb90a",
+        "7df64b6b",
+        "da562503",
+        "39038d79",
+        "f15b258a",
+        "fb9e6170",
+        "e01fcefa",
+        "d197513c",
+        "96d45a74",
+        "7b147724",
+        "5f57f316",
+        "74a40203",
+        "031a1dd4",
+        "b059d3d6",
+        "e441a6ad",
+        "13cab3dc",
+        "54b80e90",
+        "7380126e",
+        "6baa0320",
+        "9daa41a1"
+      ],
+      "built": "Every run kind on FYERS' candles, built by the cloud agent in rounds 1 to 9 and landed after the full local CI: ohlc sweeps, walk-forwards and hold-out spends (T1); 3m to 60m runs, their bars built from the 1-minute candles wherever those hold the day (T2, T7, T13; BAR-8) and bar() on them (T8, SPEC-26); BTST and positional holds settled on the 30 one-minute closes and every option sale floored at its contract's tick (T4, T9, T13; SIM-25 to SIM-27); a stock strategy's equity, future and option legs with their lots, charges and the seed step after the health gate (T3, T11, T16, T18; PRJ-17, SID-5, ENG-13); the hybrid run and its sweeps, walk-forwards and hold-outs, the chosen type first (T5, T12, T14; ENG-12, Q199 to Q201); Seconds, Minutes or Both in the setups (T10, UI-17); and a candle day's replay that follows a strategy, a stock's and a hybrid run's day included, opened from a run with its date checked (T15, T17, T18; SIM-28). The close (6baa032, 9daa41a) corrected the docs that still called hybrid, the candle replay's strategy and the candle run's files unbuilt.",
+      "verified": [
+        {
+          "what": "Rust, main's full local CI run cw12 on the code at f1ce7b5 (main at d6ccb00e when it started; tally offers no checks tool since 0.12, so this run is the checks record)",
+          "check": "cargo fmt --check; cargo clippy --all-targets --locked -- -D warnings; cargo test --locked; cargo llvm-cov --workspace --locked --fail-under-lines 80; cargo audit (.temp/ci-and-deploy/localci/*-cw12.log)",
+          "totals": {
+            "rust_passed": 4466,
+            "rust_failed": 0,
+            "llvm_cov_lines": "96.76%",
+            "llvm_cov_regions": "93.85%",
+            "audit": "clean"
+          }
+        },
+        {
+          "what": "the worker, run cw12",
+          "check": "uv run --locked ruff check; uv run --locked pytest ../tests/python --cov=ssp_worker --cov-fail-under=80",
+          "totals": {
+            "pytest_passed": 1592,
+            "pytest_failed": 2,
+            "pytest_skipped": 8,
+            "worker_lines": "97%"
+          }
+        },
+        {
+          "what": "the dashboard, run cw12",
+          "check": "npm run typecheck; npx vitest run --coverage; npm run build; npm audit --omit=dev; npm run e2e",
+          "totals": {
+            "vitest_passed": 2975,
+            "vitest_lines": "98.09%",
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
+        },
+        {
+          "what": "the release scripts, run cw12",
+          "check": "rel-cw12.sh (shell checks and tests/release)",
+          "totals": {
+            "exit": 0
+          }
+        },
+        {
+          "what": "the run before, cw11 on fc7c7708",
+          "check": "the same sweep",
+          "totals": {
+            "rust_passed": 4446,
+            "pytest_passed": 1578,
+            "pytest_failed": 0,
+            "vitest_passed": 2975,
+            "journeys_passed": 216,
+            "journeys_failed": 1,
+            "llvm_cov_lines": "96.79%"
+          }
+        }
+      ],
+      "decided": [
+        "The operator's decisions E1 built: PRJ-17, ENG-12 (replacing ENG-4), SID-5, BAR-8 (restated by Q181), SPEC-26, SIM-25 to SIM-28, UI-17 and ENG-13, with SIM-6 restated twice (a stock option, then a stock future, held to expiry is a delivery).",
+        "Builder: a coarser bar's four frames sit a quarter of the bar apart (E1 T2); the close defers the stage E report and a real-data run of each kind on the test stack to E8's close, the last of stage E."
+      ],
+      "corrected": [
+        "simulator.md's and strategy-spec's status lines said hybrid runs were not built; simulator §2 said the app refuses a hybrid run and that a strategy on a candle replay day answers 422; candles-plan said the hybrid run was not built; http-api promised /market/bars?source=candles for C1's later part; data-model said the candle run's files wait for C1 (6baa032, 9daa41a)."
+      ],
+      "open": [
+        "Not built on candles: an index's future leg, a breakout over earlier days' range and an earlier day's value (candle_refusals.rs, 'waits on C1's later tasks'), candles() in an expression, bars() across days and GET /market/bars?source=candles (BAR-4).",
+        "Deferred to E8:3 close: the stage E report, and a real-data run of each kind on the test stack.",
+        "cw12 is not green, on no E1 code: two worker tests on the newest migration (test_jobs.py::test_the_newest_migration_known_is_the_newest_file, test_supervisor.py::test_a_rolled_back_worker_works_on_a_newer_migration_and_says_so) failed because the worker did not yet know SIM-35's migration 22, which 65cbfc2 fixed during the run; and the journey steady.spec.ts:267 'a page draws its first chart with no long task over 200 ms' failed in cw11 and cw12 alike.",
+        "Live with E2's one deploy."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "E3",
+      "title": "E3, the option simulator page",
+      "date": "2026-12-15",
+      "markdown": "",
+      "commits": [
+        "7ae5285d",
+        "aca88014",
+        "cc44e3ff",
+        "23c1afb9",
+        "59d7070a",
+        "4792437d",
+        "b9d2c2cf",
+        "7eada1eb",
+        "03b9361b",
+        "15091b56",
+        "570bc26c",
+        "f0ffccbb",
+        "674b04ec",
+        "38cab347"
+      ],
+      "built": "The Simulator page (PRJ-11 to PRJ-16), a replay with no strategy traded by hand, built by the cloud agent in rounds 1 to 6. The manual book fills an option or a future at once at its second's last traded price, on archive and candle days alike (a candle day's future from its 1MIN/FUTURES file, counted in the day's memory), with exits, the book's MTM in the stream, margin over it, export and import (T2, T8, T9); payoff and Greeks by Black-76 at each leg's IV, with exact breakevens, max profit and loss, POP naming its basis and the server's risk/reward (T3, T10, T12); the page's time bar, Option Chain, Positions, Payoff, Greeks per unit or for the whole position, Charts and Activity (T4, T5, T11, T12; UI-19); alerts on the MTM, delta and the underlying with a chosen direction (T7, T11; PRJ-14, PRJ-18); and the user's manual on the Docs page. The close (38cab34) moved the plan to docs/completed/option-simulator/.",
+      "verified": [
+        {
+          "what": "main's full local CI run cw12 on the code at f1ce7b5 (main at d6ccb00e when it started; tally offers no checks tool since 0.12, so this run is the checks record)",
+          "check": "Rust fmt, clippy, cargo test, llvm-cov, audit; the worker's ruff and pytest; the dashboard's typecheck, Vitest with coverage, build and every Playwright journey; the release scripts (.temp/ci-and-deploy/localci/*-cw12.log)",
+          "totals": {
+            "rust_passed": 4466,
+            "llvm_cov_lines": "96.76%",
+            "pytest_passed": 1592,
+            "pytest_failed": 2,
+            "vitest_passed": 2975,
+            "vitest_lines": "98.09%",
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
+        },
+        {
+          "what": "the run before, cw11 on fc7c7708",
+          "check": "the same sweep",
+          "totals": {
+            "rust_passed": 4446,
+            "pytest_passed": 1578,
+            "vitest_passed": 2975,
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
+        }
+      ],
+      "decided": [
+        "The operator's decisions E3 built: PRJ-11 to PRJ-16, PRJ-18, UI-18 to UI-20; Q177 (Total MTM the whole book's, the payoff's marker the included legs') and Q193 (the per-unit total weighted by lots).",
+        "Builder: the plan is fully built but for what its §6 leaves out of this cut (drawing tools, more than one book per user), so it moved to docs/completed/option-simulator/ at the close; http-api §7, dashboard's 'The option simulator' and the simulator manual describe the code."
+      ],
+      "corrected": [
+        "dashboard.md marked Q177 open though round-5-answers.md answered it; the simulator manual did not list PRJ-21's refusal (an order after a seek back on a leg closed later), which f23d085 had put in http-api only (38cab34)."
+      ],
+      "open": [
+        "docs/README.md's completed/ index does not list option-simulator.md: the file is outside the closes track's paths, so the local session adds the row.",
+        "cw12 is not green, on no E3 code: two worker tests on SIM-35's migration 22 (fixed by 65cbfc2 during the run) and the journey steady.spec.ts:267 (first chart with no long task over 200 ms), which failed in cw11 too.",
+        "Live with E2's one deploy."
+      ]
+    },
+    {
+      "group": "plans",
+      "milestone": "E5",
+      "title": "E5, the Fibonacci ladder on every chart",
+      "date": "2026-12-15",
+      "markdown": "",
+      "commits": [
+        "ddb38cf",
+        "5c74ba29",
+        "4257abf0"
+      ],
+      "built": "UI-15: the replay's price charts, and the simulator's Charts tab that draws them, offer the Fibonacci ladder as the indicator menu's last entry, off until ticked: the EMAs of 8, 13, 21, 34, 55 and 89 of the chart's own bars (a 5m chart counts five-minute bars) and the ladder line on the longest one known, worked again on a timeframe switch (T1, ddb38cf). E3 T11 and T12 added the line's factor set on the chart (UI-18, 'Ladder line ×', kept with the chart's look), the EMAs graded in one hue of the palette's sequential scale (UI-20, ladderShade) and the line's own colour with no label on the price axis. The results' equity chart has no indicator menu, so it offers no ladder.",
+      "verified": [
+        {
+          "what": "main's full local CI run cw12 on the code at f1ce7b5 (main at d6ccb00e when it started); the ladder's code under ui/src/replay/charts/ has not changed since 5c74ba29",
+          "check": "npm run typecheck; npx vitest run --coverage; npm run build; npm run e2e (.temp/ci-and-deploy/localci/*-cw12.log)",
+          "totals": {
+            "vitest_passed": 2975,
+            "vitest_lines": "98.09%",
+            "journeys_passed": 216,
+            "journeys_failed": 1
+          }
+        }
+      ],
+      "decided": [
+        "The operator's decisions E5 built: UI-15, with UI-18 and UI-20 from E3; Q194 answered yes (the 89-bar line the strongest on either theme: darkest on light, lightest on dark)."
+      ],
+      "corrected": [
+        "dashboard.md marked Q194 open though round-5-answers.md answered it (4257abf)."
+      ],
+      "open": [
+        "cw12's one failed journey, steady.spec.ts:267 (first chart with no long task over 200 ms, on the sweep Analysis page), failed in cw11 too; it is no ladder test."
       ]
     }
   ]

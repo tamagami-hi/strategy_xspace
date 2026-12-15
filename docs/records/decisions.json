@@ -2395,10 +2395,10 @@
       "section": "5. Analytics",
       "text": "**Every run shows the margin it used beside the capital entered.** A finished run (not a sweep's or a walk-forward's trial) works out its base view's margin by itself when the SPAN folder is configured, as its full analysis is prepared (PY-2), and a new adjustment its own view's. The result shows the peak margin used with its date, its share of the capital entered, the days above that capital, and the gain as a percentage of the capital and of the peak margin. Held days with no SPAN file are counted and named, and a figure they leave unknown stays unknown (rule 5).",
       "since": "2026-11-30",
-      "status": "decided, not built: D41",
-      "state": "decided, not built",
+      "status": "built in D41 (56a2cc8 to 2aaa8a5): a finished run works out its base view's margin and the result shows it beside the capital",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-30T05:21:40.719Z",
+      "on": "2026-12-15T09:32:20.494Z",
       "said": "\"in my strategy space i don't see anything related to margin used in this trade, only i had to enter the traded capital, but the strategy's margin that is being used should be displayed as well. and only compared with the capital entered such that the growth/gain % can be calculated.\" Then: \"after the builds including the strategy that i discussed with you, make a clean build with worktree clean and then deploy and test them\".",
       "via": {
         "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
@@ -2417,7 +2417,13 @@
         "crates/ssp-app/src/jobs/**",
         "ui/src/results/**",
         "python/ssp_worker/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:20.494Z"
+      }
     },
     {
       "id": "DEP-10",
@@ -2520,10 +2526,10 @@
       "section": "5. Analytics",
       "text": "**A margin with held days lacking a SPAN file shows its figures over the known days, labelled with their count.** The peak, the share of capital and the gain on peak margin are also given over the held days that have a file, each reading as such (\"over 58 of 60 held days\"); the figures over every held day stay unknown (rule 5), and the days left out are named.",
       "since": "2026-11-30",
-      "status": "decided, not built: D41 task 6",
-      "state": "decided, not built",
+      "status": "built in D41 T6 (2aaa8a5, fbfbe60): the peak, its share and the gain over the held days with a file, labelled with their count",
+      "state": "built",
       "by": "operator",
-      "on": "2026-11-30T10:03:06.644Z",
+      "on": "2026-12-15T09:32:20.841Z",
       "said": "Asked \"Q-81: show margin over only the days with SPAN files, labelled like 'over 58 of 60 held days'?\", the operator: \"Q81 yes\".",
       "via": {
         "session": "868ab5ab-5ef6-4c65-905e-7b7f9ec27d92",
@@ -2532,6 +2538,12 @@
       },
       "confirmed": {
         "at": "2026-11-30T13:15:57.619Z"
+      },
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:20.841Z"
       }
     },
     {
@@ -2961,10 +2973,10 @@
       "section": "The dashboard",
       "text": "**Every table fills the window below it and keeps its columns still.** A table's panel reaches the window's bottom whatever its row count: a short table's panel stretches, with the blank space inside the panel, and a long one scrolls inside a panel one window tall at most. Every column has a declared width, so no width moves when the table is scrolled or refreshed; a column that a table can show is always shown.",
       "since": "2026-12-03",
-      "status": "decided 2026-12-03, building as D65 (track tablefit)",
-      "state": "decided, not built",
+      "status": "built in D65 (f855bad to 4598b06, the tablefit and tablefix tracks)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-03T05:08:42.065Z",
+      "on": "2026-12-15T09:32:21.232Z",
       "said": "\"for some pages the table are not covering the pages entire and leaves a space at the bottom. also table's column width changes as we scroll.\" Asked whether a short table's panel should stretch to the window's bottom or end at its last row: \"Yes, stretch it\"",
       "via": {
         "session": "8eecfd3d-e9a6-4da6-980d-474ebf3ffc6f",
@@ -2983,7 +2995,13 @@
         "ui/src/components/**",
         "ui/src/**",
         "docs/plans/next/dashboard.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:21.232Z"
+      }
     },
     {
       "id": "SPEC-19",
@@ -3660,10 +3678,10 @@
       "section": "Fills on candles",
       "text": "When SIM-20's re-check of an unplaced ohlc entry is unknown at the next frame (for example atm_iv under the black76 or fyers IV bases, known only at a minute's close), the entry fills at the next frame as it did before SIM-20. A re-check that is known and false still stops it.",
       "since": "2026-12-08",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in C1 T23 (b8ba149): an unknown re-check fills at the next frame as before SIM-20",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T07:23:55.137Z",
+      "on": "2026-12-15T09:32:21.700Z",
       "said": "\"fill as before.\" (answer to Q-109, 2026-12-08)",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3680,7 +3698,13 @@
         "crates/ssp-core/src/spec/**",
         "crates/ssp-core/src/sim/**",
         "docs/engine/next/simulator.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:21.700Z"
+      }
     },
     {
       "id": "DEP-16",
@@ -3750,10 +3774,10 @@
       "section": "Decided",
       "text": "One strategy document runs alike on per-second data and on candles. (1) An indicator's length may be written as a duration, counted in the run's own samples: `ema(straddle(\"atm\"), 89m)` is 5,340 samples in a per_second run and 356 frames in an ohlc run; the duration must be a whole number of samples, and a plain number keeps today's meaning (samples). (2) In an ohlc run a window shorter than 15 s reads as the previous frame, so `last_when(c, 1, 1s)` and `ago(x, 1s)` are accepted there; a window of 15 s or more must still be a whole multiple of 15 s. Per-second runs and every existing document give the same results as before.",
       "since": "2026-12-08",
-      "status": "decided, not built; to be built when the operator says (planned for the end of the weekly window)",
-      "state": "decided, not built",
+      "status": "partly built in E2 T1 (6ca6fb2), T2 (24935a8) and T10 (f66dfcb); the three strategies written once and proven in both modes wait for E2 T3 (track oneform)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-08T17:17:45.360Z",
+      "on": "2026-12-15T09:32:22.558Z",
       "said": "\"The engine change and as well as the deploy of the latest version of engine on the live stack.\" Asked whether the two rules (a length written as a duration, counted in the run's samples; a window under 15 s read as the previous frame on candles) read right as written: \"yes the rules as written\".",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3767,7 +3791,13 @@
         "ema(straddle(\"atm\"), 89m) compiles to 5340 samples per second and 356 frames on candles",
         "held3, lock 50 and trail 50/75 written once give the per-second documents' trades in a per_second run and the c documents' trades in an ohlc run",
         "every existing document's per-second and ohlc results are unchanged"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:22.558Z"
+      }
     },
     {
       "id": "ENG-11",
@@ -3924,10 +3954,10 @@
       "group": "plans",
       "text": "Every signed-in user sees the option simulator page, in the menu's Test group.",
       "since": "2026-12-11",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E3 T4 (23c1afb): the Simulator is in the menu's Test group for every signed-in user",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-11T04:58:20.414Z",
+      "on": "2026-12-15T09:32:22.117Z",
       "said": "Q115 Yes every signed in user.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -3936,6 +3966,12 @@
       },
       "confirmed": {
         "at": "2026-12-11T05:00:42.490Z"
+      },
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:22.117Z"
       }
     },
     {
@@ -4025,10 +4061,10 @@
       "group": "market_data",
       "text": "Security ids cover every kind of data, per-second and FYERS minute candles alike: an instrument seen only in the candle files gets an id, and the same contract has one id whatever its timeframe. The registry is appended to as SID-3 says, readable by the previous release (rule 9).",
       "since": "2026-12-11",
-      "status": "partly built in E4 T3 (93dc745), T7 (e98b159), T8 (2aa224a) and T9 (0285399); a stock whose name is not capitals and digits waits for Q184's key form (E4 T10, local)",
+      "status": "partly built in E4 T3 (93dc745), T7 (e98b159), T8 (2aa224a) and T9 (0285399); a stock whose name is not capitals and digits waits for the board's Q307, the key form proposed in E4 T10 (b3019b3), parked there for the operator",
       "state": "partly built",
       "by": "operator",
-      "on": "2026-12-14T13:41:55.859Z",
+      "on": "2026-12-15T09:31:29.397Z",
       "said": "Q95 security id's should cover every kind of data including seconds and minus cause you know they have the same underlying, just different time frames.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -4039,10 +4075,10 @@
         "at": "2026-12-11T05:00:47.394Z"
       },
       "statusVia": {
-        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
         "track": "main",
         "agent": "claude-opus",
-        "at": "2026-12-14T13:41:55.859Z"
+        "at": "2026-12-15T09:31:29.397Z"
       }
     },
     {
@@ -4189,10 +4225,10 @@
       "section": "The expression language on candles",
       "text": "A strategy run on candles (ohlc) accepts vwap() and straddle_vwap(), worked from the minute bars with the formula ANA-38 gave the replay (UI-9's one-minute VWAP: the minute's close weighed by its traded volume; a straddle's CE plus PE at the close, weighed by the smaller of their volumes), through the shared VWAP code. A minute's VWAP is seen only from that minute's closing frame (s+60); the s+15, s+30 and s+45 frames see the previous minute's value (rule 6). Each candle run's basis says its VWAP was worked from minute candles. The gap to the per-second VWAP is measured on the days both sources hold, in rupees and as a percent of the straddle, and a VWAP strategy (straddle-jump) is run both ways over those days, trade by trade, before a candle result is trusted.",
       "since": "2026-12-11",
-      "status": "decided, not built; E2 T10 (the engine, cloud) and E2 T11 (the gap report, local)",
-      "state": "decided, not built",
+      "status": "partly built in E2 T10 (f66dfcb), E1 T8 and E4 T8; the gap report is E2 T11 (track vwapgap), and Q121 asks whether the candle VWAP should give the 09:15 minute no weight",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-11T11:39:35.739Z",
+      "on": "2026-12-15T09:32:22.961Z",
       "said": "Q-120, after the recommendation to turn it on with three safeguards (no look-ahead, measure the gap on the overlap days, label each run): \"Yes\"",
       "via": {
         "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
@@ -4213,7 +4249,13 @@
         "crates/ssp-core/src/view/vwap.rs",
         "crates/ssp-core/src/backtest/**",
         "docs/manual/expressions.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:22.961Z"
+      }
     },
     {
       "id": "DEP-19",
@@ -4436,10 +4478,10 @@
       "group": "market_data",
       "text": "A stock option has a security-id key, OPT:NFO:<STOCK>:<expiry>:<strike>:<CE|PE>, spelled like the index options' keys in security-id-plan §2 and appended as SID-3 says (row 160, PRJ-17).",
       "since": "2026-12-13",
-      "status": "partly built in E1 T3 (7df64b6) and T11 (96d45a7); BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA wait for Q184's key form (E4 T10, local)",
+      "status": "partly built in E1 T3 (7df64b6) and T11 (96d45a7); BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA wait for the board's Q307, the key form proposed in E4 T10 (b3019b3), parked there for the operator",
       "state": "partly built",
       "by": "operator",
-      "on": "2026-12-14T13:41:56.224Z",
+      "on": "2026-12-15T09:31:29.756Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4450,10 +4492,10 @@
         "at": "2026-12-13T16:31:33.001Z"
       },
       "statusVia": {
-        "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
         "track": "main",
         "agent": "claude-opus",
-        "at": "2026-12-14T13:41:56.224Z"
+        "at": "2026-12-15T09:31:29.756Z"
       }
     },
     {
@@ -4461,10 +4503,10 @@
       "group": "market_data",
       "text": "registry_check also runs once a day after the candle root changes (after the minute save, and after a backfill stage's conversion), not only at start and after an archive change (row 170).",
       "since": "2026-12-13",
-      "status": "decided, not built: E4 T7",
-      "state": "decided, not built",
+      "status": "built in E4 T7 (e98b159) and T9 (0285399): the runner looks at the candle root once a date after the session, and a change queues at most one registry_check a date (Q191)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:40:13.742Z",
+      "on": "2026-12-15T09:31:28.752Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4473,6 +4515,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:32.149Z"
+      },
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:31:28.752Z"
       }
     },
     {
@@ -4480,10 +4528,10 @@
       "group": "market_data",
       "text": "An ohlc run names its instruments by the registry's ids, so a candle fill and a per-second fill of one contract carry one id; old runs keep their files (rule 9) (row 172).",
       "since": "2026-12-13",
-      "status": "decided, not built: E4 T7",
-      "state": "decided, not built",
+      "status": "built in E4 T7 (e98b159): an ohlc run reads the stored registry and its fills carry its ids; old runs' instruments.json still reads",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-13T12:40:14.102Z",
+      "on": "2026-12-15T09:31:29.076Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4492,6 +4540,12 @@
       },
       "confirmed": {
         "at": "2026-12-13T16:31:31.628Z"
+      },
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:31:29.076Z"
       }
     },
     {
@@ -4758,10 +4812,10 @@
       "group": "engine",
       "text": "An adjustment is scored against holding on: the original position held to its own exit, with no stop and no added leg. The stopped leg's prices after its stop come from a market read, as the attribution's do, and nothing new is stored (ANA-12). Until it is built, the item is labelled as the added legs' net P&L (Q243).",
       "since": "2026-12-14",
-      "status": "decided, not built: E7 T4 (L1, board row 47)",
-      "state": "decided, not built",
+      "status": "partly built in E7 T4 (83b5cdb): the added legs' net P&L is named; the holding-on counterfactual from a market read is E7 T6 (track holdon)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-14T13:26:13.700Z",
+      "on": "2026-12-15T09:32:23.367Z",
       "said": "Keep the stopped leg too (Recommended)",
       "via": {
         "session": "9813ff1b-afb0-43a9-9968-e5841dcf4577",
@@ -4773,7 +4827,13 @@
       },
       "accept": [
         "A stop at -2R that opens a leg making +0.5R reads -1.5R against holding on when the stopped leg would have recovered"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T09:32:23.367Z"
+      }
     },
     {
       "id": "SPEC-27",

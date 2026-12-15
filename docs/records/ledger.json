@@ -10313,10 +10313,24 @@
         },
         {
           "id": "6 close",
-          "track": "-",
-          "status": "planned",
-          "also": [],
-          "brief": "The docs, the build log record, the checks, and the stage E report."
+          "track": "closes",
+          "status": "landed",
+          "commit": "6baa032",
+          "also": [
+            "9daa41a"
+          ],
+          "brief": "The docs, the build log record, the checks, and the stage E report.",
+          "deferred": [
+            {
+              "what": "the stage E report",
+              "to": "E8:3 close"
+            },
+            {
+              "what": "a real-data run of each kind on the test stack (e1-candle-runs.md T6, Local)",
+              "to": "E8:3 close"
+            }
+          ],
+          "landedAt": "2026-12-15T09:07:25.910Z"
         }
       ]
     },
@@ -10412,22 +10426,6 @@
             "a length that is not a whole number of samples is refused, naming it"
           ],
           "landedAt": "2026-12-11T11:19:44.682Z"
-        },
-        {
-          "id": "3 the three strategies written once",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "held3, lock 50 and trail 50/75 from .temp/strategies/spike-held3/ in the one form (EMA lengths 89m..8m, last_when 1s, premium[1]); on the test stack each per_second run equals the .per-second.json run and each ohlc run the .candles.json run, trade for trade (Sep-Dec 2026 per second; 2022-2025 and 2026 on candles).",
-          "covers": [
-            "E2-strategies"
-          ],
-          "cites": [
-            "SPEC-24"
-          ],
-          "accept": [
-            "every trade equal in both modes, for all three"
-          ]
         },
         {
           "id": "4 the live candle mount",
@@ -10557,15 +10555,36 @@
         },
         {
           "id": "11 the VWAP gap report",
-          "track": "main",
+          "track": "vwapgap",
           "status": "planned",
           "also": [],
-          "brief": "SPEC-25's measurement, local on the server's data: on the days both the per-second archive and the FYERS candles hold, the candle VWAP against the per-second VWAP (median and worst gap, in rupees and as a percent of the straddle), and straddle-jump run both ways over those days, trade by trade. A report in docs/engine/reports/. Needs T10 landed. Board row 27.",
+          "brief": "SPEC-25's measurement, local on the server's data: on the days both the per-second archive and the FYERS candles hold, the candle VWAP against the per-second VWAP (median and worst gap, in rupees and as a percent of the straddle), and straddle-jump run both ways over those days, trade by trade. A report in docs/engine/reports/. Board row 27.",
           "cites": [
             "SPEC-25"
           ],
           "accept": [
-            "the gap is reported with its command, and straddle-jump's trades in both modes are compared"
+            "median and worst VWAP gap per day, in rupees and as a percent of the straddle, over every day both sources hold",
+            "straddle-jump on seconds and on candles over those days, trade by trade, its differences explained",
+            "every number with the command that measured it"
+          ]
+        },
+        {
+          "id": "3 the three strategies written once",
+          "track": "oneform",
+          "status": "planned",
+          "also": [],
+          "brief": "held3, lock 50 and trail 50/75 from .temp/strategies/spike-held3/ in the one form (EMA lengths 89m..8m, last_when 1s, premium[1]); on the test stack each per_second run equals the .per-second.json run and each ohlc run the .candles.json run, trade for trade (Sep-Dec 2026 per second; 2022-2025 and 2026 on candles).",
+          "covers": [
+            "E2-strategies"
+          ],
+          "cites": [
+            "SPEC-24"
+          ],
+          "accept": [
+            "three one-form documents, each valid on the new release",
+            "each per_second one-form run equals its .per-second.json run trade for trade, Sep to Dec 2026",
+            "each ohlc one-form run equals its .candles.json run trade for trade, 2022 to 2025 and 2026",
+            "a report in docs/engine/reports with the run ids and every difference explained"
           ]
         },
         {
@@ -10927,16 +10946,17 @@
         },
         {
           "id": "6 close",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "Mon 15 Dec. The docs (http-api, dashboard, the manual), the build log record, the checks; deployed with E1 after full local CI.",
+          "track": "closes",
+          "status": "landed",
+          "commit": "38cab34",
+          "also": [
+            "255ca18"
+          ],
+          "brief": "The docs (http-api, dashboard, the manual), the build log record, the checks.",
           "covers": [
             "E3-docs"
           ],
-          "accept": [
-            "every line about the simulator describes the code"
-          ]
+          "landedAt": "2026-12-15T09:09:48.765Z"
         }
       ]
     },
@@ -11165,7 +11185,8 @@
         {
           "id": "10",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b3019b3",
           "also": [],
           "brief": "The local parts of ids following the candles: the measured registration on the test stack (row 169, check register --candles) and Q184's key form for BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA. Local session.",
           "cites": [
@@ -11173,7 +11194,21 @@
             "SID-5",
             "SID-6",
             "SID-7"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the measured registration on the test stack (row 169, check register --candles)",
+              "to": "E4:4 close"
+            },
+            {
+              "what": "the stock option key form for M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA, built once the operator answers the board's Q307 (meanwhile no_key, refused by name)",
+              "parked": {
+                "why": "waits on the operator's answer to the board's Q307, the proposed OPT:NFO:<tradingsymbol> key form",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-12-15T09:30:58.113Z"
         },
         {
           "id": "9",
@@ -11256,10 +11291,12 @@
         },
         {
           "id": "2 close",
-          "track": "main",
-          "status": "planned",
+          "track": "closes",
+          "status": "landed",
+          "commit": "4257abf",
           "also": [],
-          "brief": "Sun 14 Dec. The docs (dashboard, the manual), the build log record."
+          "brief": "The docs (dashboard, the manual), the build log record.",
+          "landedAt": "2026-12-15T09:10:27.846Z"
         }
       ]
     },
@@ -11526,10 +11563,12 @@
         },
         {
           "id": "6 close",
-          "track": "main",
-          "status": "planned",
+          "track": "closes",
+          "status": "landed",
+          "commit": "448958d",
           "also": [],
-          "brief": "The docs, the build log record, the checks."
+          "brief": "The docs, the build log record, the checks.",
+          "landedAt": "2026-12-15T09:11:46.582Z"
         }
       ]
     },
@@ -11631,12 +11670,18 @@
         },
         {
           "id": "6 the holding-on counterfactual",
-          "track": "main",
+          "track": "holdon",
           "status": "planned",
           "also": [],
-          "brief": "ANA-42 (Q243): an adjustment scored against holding on, the original position held to its own exit with no stop and no added leg; the stopped leg's prices after its stop from a market read, as the attribution's are. Board row 47's last part.",
+          "brief": "ANA-42 (Q243): an adjustment scored against holding on, the original position held to its own exit with no stop and no added leg; the stopped leg's prices after its stop from a market read, as the attribution's are; nothing new stored (ANA-12). Board row 47's last part.",
           "cites": [
-            "ANA-42"
+            "ANA-42",
+            "ANA-12"
+          ],
+          "accept": [
+            "an adjustment's score compares with the original position held to its own exit, the stopped leg priced after its stop from a market read",
+            "until the read has run the item stays labelled as the added legs' net P&L",
+            "tests first, each proven by a failing control"
           ]
         }
       ]
@@ -11786,14 +11831,18 @@
         {
           "id": "6 round 11's local fixes",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "39781a2",
+          "also": [
+            "84d9a8a"
+          ],
           "brief": "The local review's fixes to rows 49 and 50: the one-time freeze pass sets its flag only after reading files; a child ended by a signal names its last line of standard error; what the journeys found.",
           "accept": [
             "the freeze flag stays unset when no stored NSE file is listed",
             "a signal end's message carries the child's last stderr line",
             "the whole journey suite passes"
-          ]
+          ],
+          "landedAt": "2026-12-15T09:41:12.779Z"
         },
         {
           "id": "7 an exit order after a seek back is refused",
@@ -11915,7 +11964,9 @@
           "track": "main",
           "status": "landed",
           "commit": "f1ce7b5",
-          "also": [],
+          "also": [
+            "65cbfc2"
+          ],
           "brief": "SIM-35 (rows 295, 300, 301).",
           "cites": [
             "SIM-35"
@@ -11927,13 +11978,6 @@
             "cost_sensitivity reads each fill's tick from the view"
           ],
           "landedAt": "2026-12-15T08:43:38.534Z"
-        },
-        {
-          "id": "3 close",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "close"
         },
         {
           "id": "12 candle minute VWAP from the close",
@@ -11949,6 +11993,13 @@
             "a candle minute's VWAP price is its close under every path order"
           ],
           "landedAt": "2026-12-15T08:43:37.394Z"
+        },
+        {
+          "id": "3 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The docs, the build log record, the checks; with E1 T6's deferred parts: the stage E report, and a real-data run of each run kind on the test stack (e1-candle-runs.md T6)."
         }
       ]
     }
@@ -12597,6 +12648,10 @@
     {
       "commit": "fb12739",
       "note": "the board and answers of rows 276 to 306: rows 49 and 50 landed, row 51 built locally"
+    },
+    {
+      "commit": "d6ccb00",
+      "note": "CLAUDE.md's standing block written by tally views claude after round 11's landings"
     }
   ]
 }

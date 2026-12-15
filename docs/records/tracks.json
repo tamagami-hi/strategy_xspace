@@ -3113,6 +3113,82 @@
       "keptFolders": [
         ".temp/closed/ohlcrecheck"
       ]
+    },
+    {
+      "name": "holdon",
+      "branch": "track/holdon",
+      "worktree": ".temp/worktrees/holdon",
+      "purpose": "E7 T6, ANA-42: an adjustment scored against holding on, the stopped leg's prices after its stop from a market read",
+      "paths": [
+        "crates",
+        "python",
+        "ui",
+        "tests",
+        "docs/engine",
+        "docs/plans/next",
+        "docs/manual",
+        "migrations"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-15T08:58:06.884Z"
+    },
+    {
+      "name": "vwapgap",
+      "branch": "track/vwapgap",
+      "worktree": ".temp/worktrees/vwapgap",
+      "purpose": "E2 T11, SPEC-25's measurement: candle VWAP against per-second VWAP on the days both sources hold, and straddle-jump both ways",
+      "paths": [
+        "docs/engine/reports"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-15T08:58:07.550Z"
+    },
+    {
+      "name": "closes",
+      "branch": "track/closes",
+      "worktree": ".temp/worktrees/closes",
+      "purpose": "the closes of E1, E3, E5 and E6, whose build tasks have all landed: the docs match the code, the build log records",
+      "paths": [
+        "docs/plans",
+        "docs/engine",
+        "docs/market_data",
+        "docs/manual",
+        "docs/completed",
+        "README.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-15T08:58:08.339Z",
+      "closedAt": "2026-12-15T09:36:54.659Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/closes"
+      ]
+    },
+    {
+      "name": "oneform",
+      "branch": "track/oneform",
+      "worktree": ".temp/worktrees/oneform",
+      "purpose": "E2 T3: held3, lock 50 and trail 50/75 written once in the one form and checked on the test stack against their two-form runs, trade for trade",
+      "paths": [
+        "docs/engine/reports"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-15T09:24:15.774Z"
     }
   ]
 }

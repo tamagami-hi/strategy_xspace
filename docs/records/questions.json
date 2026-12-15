@@ -1,7 +1,26 @@
 {
   "schema": 1,
-  "nextRow": 121,
-  "open": [],
+  "nextRow": 123,
+  "open": [
+    {
+      "row": 121,
+      "group": "engine",
+      "question": "The first minute in a candle VWAP (E2 T11). A candle run's vwap() and straddle_vwap() weigh the session's first minute (the 09:15 candle) by its own volume. The per-second VWAP gives that minute no weight (UI-9: no reading before 09:15). On NIFTY's 63 trusted days this is most of the gap between the two: the median absolute ATM straddle VWAP gap is ₹0.19 as built and ₹0.08 with the 09:15 candle unweighted, and the 99th percentile is ₹2.31 and ₹1.00. 59 of the 63 days have their worst gap between 09:16 and 09:30, and the candle VWAP is known at 09:16 while the per-second one is not ([report](../engine/reports/2026-12-15/e2-t11-vwap-gap.md)). Should the candle path also give the session's first minute no weight, so that a candle run reads the per-second formula? Or should it keep the candle's own volume, as SPEC-25 words it?",
+      "meanwhile": "As built in E2 T10: the 09:15 candle is weighed by its volume, and the candle VWAP is known from 09:16.",
+      "asked": "2026-12-15T09:23:31.283Z",
+      "by": "claude-opus",
+      "track": "vwapgap"
+    },
+    {
+      "row": 122,
+      "group": "plans",
+      "question": "The Fibonacci ladder on the results' equity chart (UI-15, E5's close). UI-15 says every chart offers the ladder. As built in E5 T1, every price chart offers it: the replay's charts and the simulator's Charts tab. The results' equity chart has no indicator menu, so it offers none, and dashboard.md says so. Should the equity chart (the run's P&L curve, not a price) also offer the ladder, worked on its own points?",
+      "meanwhile": "As built: the ladder on every price chart, none on the results' equity chart.",
+      "asked": "2026-12-15T09:37:11.432Z",
+      "by": "claude-opus",
+      "track": "main"
+    }
+  ],
   "answered": [
     {
       "row": 1,
