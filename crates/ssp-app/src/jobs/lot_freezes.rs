@@ -37,6 +37,9 @@ impl LotDays {
         })
         .await?;
         *seen = known;
+        if read.is_empty() {
+            return Ok(());
+        }
         let now = self.clock.now();
         let mut transaction = self.pool.begin().await?;
         let (mut days, mut refused) = (Vec::<Value>::new(), Vec::<Value>::new());

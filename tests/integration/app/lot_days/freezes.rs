@@ -153,3 +153,20 @@ async fn days_read_before_freezes_were_imported_are_read_once_more_for_them() {
     assert_eq!(read[before]["refused"], json!([]));
     app.stop().await;
 }
+
+#[tokio::test]
+async fn the_one_time_pass_waits_while_no_stored_nse_file_is_listed() {
+    let span = TempDir::new().unwrap();
+    let app = app_with_span(START, &fixtures(), span.path(), None).await;
+    registered(&app).await;
+    looked_again(&app).await;
+    looked_again(&app).await;
+    let flagged: i64 =
+        sqlx::query_scalar("select count(*) from settings where key = 'nse_freezes_read'")
+            .fetch_one(&app.pool)
+            .await
+            .unwrap();
+    assert_eq!(flagged, 0);
+    assert_eq!(audited(&app, "nse_freezes_read").await, Vec::<Value>::new());
+    app.stop().await;
+}
