@@ -149,7 +149,7 @@ Indian Stamp Act 1899 as amended by the Finance Act 2019 (No. 7 of 2019). It is 
 **Stock F&O lot sizes: read them, do not type them**
 
 - **NSE `fo_mktlots.csv`** at `https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv` gives the lot per symbol per expiry month. Dated copies are kept as `fo_mktlots_DDMMYYYY.csv`.
-- **NSE MII contract file** `NSE_FO_contract_ddmmyyyy.csv.gz` is published daily at `https://www.nseindia.com/all-reports-derivatives`. It also carries the tick size and, as `MaxTradQty`, the freeze quantity plus one per contract (§8).
+- **NSE MII contract file** `NSE_FO_contract_ddmmyyyy.csv.gz` is published daily at `https://www.nseindia.com/all-reports-derivatives`. It also carries the tick size (`BidIntrvl`, whole paise) and, as `MaxTradQty`, the freeze quantity plus one per contract (§8), written in exponent form: `6.010000E+02` is 601 (every contract of the 2026-09-01 and 2026-12-14 files, 76,484 and 88,218 rows).
 - **Revisions are announced by circular.** [NSE/FAOP/73549](https://www.coimbatorecapital.com/pdf/circular/2095714165Revision-in-Market-Lot-of-Derivative-Contracts-on-Individual-Stocks.pdf) (2026-03-30, read from a broker's copy) took effect 2026-04-29: downward revisions for May 2026 and later expiries, upward for July 2026 and later. NSE/FAOP/76657 (2026-09-30) took effect 2026-10-28; its detail comes from FYERS (unverified: secondary source).
 - **On BSE,** the annexure to each notice (e.g. 20260930-58) carries the stock lots.
 - **Broker instrument dumps** are a cross-check only.

@@ -94,8 +94,8 @@ async fn each_day_s_file_enters_a_freeze_quantity_where_it_changes_and_a_hand_ro
     assert_eq!(hand.status, 201, "{}", hand.text);
     store_day(span.path(), "2026-12-15", Some(&gzipped(DECEMBER_14)));
     let raised = DECEMBER_14
-        .replace(",601,", ",901,")
-        .replace(",1801,", ",1901,");
+        .replace(",6.010000E+02,", ",9.010000E+02,")
+        .replace(",1.801000E+03,", ",1.901000E+03,");
     store_day(span.path(), "2026-12-16", Some(&gzipped(&raised)));
     looked_again(&app).await;
     files_read(&app, "nse", 3).await;

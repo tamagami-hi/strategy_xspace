@@ -26,14 +26,45 @@ pub struct NseTicks {
 #[derive(Debug, Default)]
 pub struct KindReading(BTreeMap<FreezeKey, BTreeSet<Option<i64>>>);
 
+const MOST_ZEROS: usize = 9;
+
 pub fn freeze_of(max_trade_qty: &str) -> Option<i64> {
-    whole_lot(max_trade_qty)
+    nse_whole(max_trade_qty)
         .filter(|quantity| *quantity >= 2)
         .map(|quantity| i64::from(quantity) - 1)
 }
 
 pub fn tick_of(bid_interval: &str) -> Option<i64> {
-    whole_lot(bid_interval).map(i64::from)
+    nse_whole(bid_interval).map(i64::from)
+}
+
+fn nse_whole(text: &str) -> Option<i32> {
+    match text.split_once(['E', 'e']) {
+        None => whole_lot(text),
+        Some((mantissa, exponent)) => scaled(mantissa, exponent.parse().ok()?),
+    }
+}
+
+fn scaled(mantissa: &str, exponent: i32) -> Option<i32> {
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    if whole.is_empty() || !digits.bytes().all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    let shift = i64::from(exponent) - i64::try_from(fraction.len()).ok()?;
+    let kept = match usize::try_from(shift) {
+        Ok(zeros) if zeros <= MOST_ZEROS => format!("{digits}{}", "0".repeat(zeros)),
+        Ok(_) => return None,
+        Err(_) => {
+            let cut = digits.len().checked_sub(usize::try_from(-shift).ok()?)?;
+            let (kept, dropped) = digits.split_at(cut);
+            if dropped.bytes().any(|digit| digit != b'0') {
+                return None;
+            }
+            kept.to_string()
+        }
+    };
+    whole_lot(&kept)
 }
 
 impl KindReading {

@@ -209,7 +209,21 @@ fn contracts_of_one_underlying_and_kind_that_disagree_or_give_none_have_no_freez
 
 #[test]
 fn a_max_trade_qty_below_two_or_not_whole_gives_no_freeze_quantity_and_keeps_the_lots() {
-    for max in ["0", "1", "x", "12.5", ""] {
+    let refused = [
+        "0",
+        "1",
+        "x",
+        "12.5",
+        "",
+        "1.8015E+03",
+        "1.801000E-03",
+        "E+03",
+        "1.8x1E+03",
+        "9.9E+99",
+        "1.0E+00",
+        "-1.801000E+03",
+    ];
+    for max in refused {
         let header = format!("{HEADER},MaxTradQty");
         let rows = format!(
             "1,OPTIDX,NIFTY,{NOV_24},65,65,{max}\n2,FUTIDX,NIFTY,{NOV_24},65,65,1801\n\
@@ -221,6 +235,46 @@ fn a_max_trade_qty_below_two_or_not_whole_gives_no_freeze_quantity_and_keeps_the
         assert!(read.freezes.unknown.contains(&nifty), "{max}");
         assert_eq!(read.contracts.len(), 4, "{max}");
     }
+}
+
+#[test]
+fn a_max_trade_qty_in_nse_s_exponent_form_gives_its_freeze_quantity() {
+    let cases = [
+        ("1.801000E+03", 1_800),
+        ("6.010000E+02", 600),
+        ("2.250100E+04", 22_500),
+        ("1.801E+3", 1_800),
+        ("18010.00E-01", 1_800),
+    ];
+    for (max, freeze) in cases {
+        let header = format!("{HEADER},MaxTradQty");
+        let rows = format!(
+            "1,OPTIDX,NIFTY,{NOV_24},65,65,{max}\n2,FUTIDX,NIFTY,{NOV_24},65,65,1801\n\
+             3,FUTSTK,INFY,{DEC_29},400,400,1801\n4,OPTSTK,INFY,{DEC_29},400,400,1801\n"
+        );
+        let read = read_nse(format!("{header}\n{rows}").as_bytes()).unwrap();
+        let nifty = key("NIFTY", InstrumentKind::IndexOption);
+        assert_eq!(read.freezes.quantities.get(&nifty), Some(&freeze), "{max}");
+    }
+}
+
+#[test]
+fn a_bid_intrvl_in_nse_s_exponent_form_gives_its_tick() {
+    let header = format!("{HEADER},BidIntrvl");
+    let rows = format!(
+        "1,OPTIDX,NIFTY,{NOV_24},65,65,5.000000E+00\n2,FUTIDX,NIFTY,{NOV_24},65,65,1.0E+01\n\
+         3,FUTSTK,INFY,{DEC_29},400,400,10\n4,OPTSTK,INFY,{DEC_29},400,400,5\n"
+    );
+    let read = read_nse(format!("{header}\n{rows}").as_bytes()).unwrap();
+    let paise = read.ticks.paise;
+    assert_eq!(
+        paise.get(&key("NIFTY", InstrumentKind::IndexOption)),
+        Some(&5)
+    );
+    assert_eq!(
+        paise.get(&key("NIFTY", InstrumentKind::IndexFuture)),
+        Some(&10)
+    );
 }
 
 #[test]
